@@ -72,14 +72,18 @@ def _resolve(importer, path, names):
     return path if path in names else None
 
 
-def build_view(contents, entry):
-    """Anonymize and blank one project's current contents ({real name: bytes})."""
+def build_view(contents, entry, blank=True):
+    """Anonymize and blank one project's current contents ({real name: bytes}).
+
+    `blank=False` keeps comments visible (the D10 ablation of PROMPTS 3.9); file names are
+    anonymized either way.
+    """
     order = [entry] + sorted(n for n in contents if n != entry)
     ids = {name: "F%d" % (i + 1) for i, name in enumerate(order)}
     lines, spans, imports, missing = {}, {}, {}, {}
     for name in order:
         raw = contents[name]
-        masked = blank_comments(raw)
+        masked = blank_comments(raw) if blank else raw
         file_id = ids[name]
         shown, targets = bytearray(), {}
         position = 0
@@ -178,12 +182,16 @@ def knowledge_query(diagnostics, version, issues, group):
                  categories=tuple(sorted(categories)), group=group)
 
 
-def knowledge_block(kb, query, k):
-    """Top-k K1-K3 hits as short texts, with the ids for the record."""
-    if kb is None:
+def knowledge_block(kb, query, k, sources=("K1", "K2", "K3"), embed=None):
+    """Top-k hits of the chosen sources as short texts, with the ids for the record.
+
+    `sources` drops knowledge sources (PROMPTS 3.9 ablations; () is no RAG); `embed`
+    replaces BM25 by embedding similarity (the 3.4 ablation; rag/retrieve.py).
+    """
+    if kb is None or not sources:
         return "", []
-    sources = ("K1", "K2", "K3") if query.group is not None else ("K1", "K2")
-    found = retrieve(kb, query, k, sources)
+    sources = tuple(s for s in sources if s != "K3" or query.group is not None)
+    found = retrieve(kb, query, k, sources, embed=embed)
     by_id = {e.entry_id: e for e in kb.entries}
     parts, ids = [], []
     for source in sources:
@@ -236,6 +244,7 @@ CAUSE: <why the attempts failed and what the code really needs, in one to three 
 NEED: <any of: files, library, docs; or none>
 SYMBOLS: <identifiers whose declarations or library files are needed, comma separated; or none>"""
 NEEDS = ("files", "library", "docs")
+ANALYSIS_LIMIT = 24000
 
 
 def analysis_prompt(view, diagnostics, version, window, attempts):
@@ -247,6 +256,14 @@ def analysis_prompt(view, diagnostics, version, window, attempts):
     tried = ["Attempt %d (%s):\n%s\nResulting errors:\n%s" % (
         i + 1, a["reason"], a["patch"].strip()[:1200], "\n".join(a["errors"][:5]) or "(none)")
         for i, a in enumerate(attempts)]
+    # Every rejected attempt is shown (3.6 item 1); only if they exceed ANALYSIS_LIMIT
+    # characters are the oldest left out, and the prompt says how many.
+    omitted = 0
+    while sum(len(t) for t in tried) > ANALYSIS_LIMIT and len(tried) > 1:
+        tried.pop(0)
+        omitted += 1
+    if omitted:
+        tried.insert(0, "(%d earlier attempts omitted for length)" % omitted)
     return "\n\n".join(["Compiler: solc %s." % version, "Errors:\n" + "\n".join(errors), "Code:\n" + code,
                         "Rejected repair attempts:\n" + ("\n\n".join(tried) or "(none)"), ANALYSIS_FORMAT])
 
@@ -266,7 +283,7 @@ def parse_analysis(text):
     return found
 
 
-def expanded_context(view, diagnostics, analysis, kb, query, k, limit):
+def expanded_context(view, diagnostics, analysis, kb, query, k, limit, sources=("K1", "K2", "K3"), embed=None):
     """Context agent (PROMPTS 3.6 item 2): widen what the proposers see, as the analysis asks.
 
     files: whole other project files, first those declaring the named symbols, then the
@@ -287,10 +304,10 @@ def expanded_context(view, diagnostics, analysis, kb, query, k, limit):
             sections.append(("Whole file " + file_id, text))
             used += len(text)
     if kb is not None and ("library" in analysis["need"] or "docs" in analysis["need"]):
-        sources = tuple(s for s, need in (("K2", "library"), ("K1", "docs")) if need in analysis["need"])
+        sources = tuple(s for s, need in (("K2", "library"), ("K1", "docs")) if need in analysis["need"] and s in sources)
         wider = replace(query, symbols=tuple(sorted(set(query.symbols) | set(analysis["symbols"]))),
                         errors=query.errors + ((None, analysis["cause"]),))
-        found = retrieve(kb, wider, 2 * k, sources)
+        found = retrieve(kb, wider, 2 * k, sources, embed=embed)
         by_id = {e.entry_id: e for e in kb.entries}
         for source in sources:
             for hit in found[source]:

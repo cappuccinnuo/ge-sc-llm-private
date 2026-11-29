@@ -546,13 +546,23 @@ def repair_unit(unit, compilers, store, journal, order="ascending",
             rank = (result.status != "success", errors if errors is not None else float("inf"),
                     -summary.get("votes", 1), summary["changed_bytes"], summary["candidate"])
             trials.append((rank, improves, result, steps[-1], candidate, working, maps, summary))
-        chosen = min((t for t in trials if t[1]), key=lambda t: t[0], default=None)
+        # The best acceptable candidate; with a review agent (D9 ablation) the first in rank
+        # order that the reviewer keeps.
+        chosen, vetoed = None, set()
+        for trial in sorted((t for t in trials if t[1]), key=lambda t: t[0]):
+            approved, verdict = agent.review(trial[7])
+            if verdict is not None:
+                trial[3]["review"] = verdict
+            if approved:
+                chosen = trial
+                break
+            vetoed.add(id(trial))
         outcomes = []
         for trial in trials:
             if trial is not chosen:
                 rows = _failed_diagnostics(trial[2])
-                outcomes.append((trial[7], "not accepted: %s" % (trial[2].reason or trial[2].status),
-                                 ["%s: %s" % (r["kind"], r["message"]) for r in rows][:5]))
+                reason = "review rejected" if id(trial) in vetoed else "not accepted: %s" % (trial[2].reason or trial[2].status)
+                outcomes.append((trial[7], reason, ["%s: %s" % (r["kind"], r["message"]) for r in rows][:5]))
         if chosen is not None:
             _, _, result, measurement, project, overlays, origins, _ = chosen
             select(result, measurement)

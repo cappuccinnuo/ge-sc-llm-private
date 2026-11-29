@@ -3,6 +3,7 @@ from collections import Counter, defaultdict, deque, namedtuple
 from dataclasses import asdict
 from functools import lru_cache
 import hashlib
+import io
 import json
 import posixpath
 import re
@@ -1841,3 +1842,60 @@ def score_dependency_repair(base, mutation, original, damaged, damage_maps, dire
                   accepted_steps=[s["step"] for s in accepted], result_path=str(receipt), result_sha256=sha256(receipt),
                   graph_sha256=sha256(graph_path) if actual is not None else None)
     return report
+
+
+# ---- CP10: damage-repair samples for the evaluation runner (PROMPTS 3.9) ------------------
+
+# Swarm/IPFS hashes of solc metadata embedded in bytecode literals depend on the source-unit
+# name, not on the code; graphs are also compared with them masked.
+_METADATA_HASH = re.compile(r"(a165627a7a72305820|a265627a7a72315820|a2646970667358221220)[0-9a-f]{64}")
+
+
+def _masked_metadata(graph):
+    return dict(graph, nodes=[dict(n, ir=[_METADATA_HASH.sub(r"\1" + "0" * 64, op) for op in n["ir"]])
+                              for n in graph["nodes"]])
+
+
+def single_file_run(raw, directory, compilers, agent=None, group=None):
+    """Repair one standalone file (written as input.sol) in a new store; (record, graph or None)."""
+    path = Path(directory) / "input.sol"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(raw)
+    store = ArtifactStore(Path(directory) / "run")
+    record = repair_unit(CompilationUnit("u", (SourceFile(str(path), hashlib.sha256(raw).hexdigest(), raw),)),
+                         compilers, store, io.StringIO(), agent=agent, group=group)
+    graph = store.path / "units/u/graph.json"
+    return record, json.loads(graph.read_bytes()) if graph.exists() else None
+
+
+def damage_repair_sample(raw, truth, operator, site, base, compilers, directory, agent=None, group=None):
+    """Damage one compilable single-file base with a CP4 operator, repair it, score the graph.
+
+    `truth` is this pipeline's graph of the unchanged base. Returns a row with the repair
+    status, change level and the CP4 scores (score_graphs): exact (graph equal and every
+    added node near the damage), graph_equal (every condition except that proximity) and
+    the same exactness with metadata hashes masked. The CP6 mini-benchmark logic, made
+    reusable so every evaluation variant (rules only, agents, ablations) is scored alike.
+    """
+    damaged_files, _, damage = build_mutation(dict(base, project_root=None), {"": raw}, site, operator)
+    damaged = damaged_files[""]
+    record, graph = single_file_run(damaged, directory, compilers, agent, group)
+    row = dict(operator=operator, status=record.status, reason=record.reason, selected_version=record.selected_version,
+               steps=sorted({c.step for p in record.provenance.values() for c in p.changes}))
+    if graph is None:
+        return row, record
+    proof = next(iter(record.provenance.values()))
+    repaired, trace = apply_patches(damaged, tuple(Patch(c.start, c.end, c.old, c.new, c.step, c.round, c.reason)
+                                                   for c in proof.changes))
+    schema = graph.get("schema")
+    if schema == "compile-repair-project-graph-v1":
+        graph = _single_file_wrapper_graph(graph, "input.sol")
+    score = score_graphs(truth, graph, {"": raw}, {"": damaged}, {"": repaired}, {"": damage}, {"": trace}, 0, True)
+    masked = score_graphs(_masked_metadata(truth), _masked_metadata(graph), {"": raw}, {"": damaged}, {"": repaired},
+                          {"": damage}, {"": trace}, 0, True)
+    row.update(level=proof.level, exact=score["exact"], exact_masking_metadata_hash=masked["exact"],
+               near_damage=score["added_bytes_near_damage"], repair_equals_original=repaired == raw,
+               graph_equal=bool(score["kept"]["equal"] == score["kept"]["units"] and not score["lost"]
+                                and not score["removed_by_repair"] and not score["added"]
+                                and score["cfg_edges"]["ratio"] == 1 and score["calls"]["ratio"] == 1))
+    return row, record

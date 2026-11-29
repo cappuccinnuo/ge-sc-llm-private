@@ -1,0 +1,1984 @@
+{
+ "baseline": "rules",
+ "benchmark_samples": [
+  {
+   "base": "cp3_12005",
+   "entry_sha256": "88254ed32b965d6d39431681556e0438f51dc82cdb02e873603dd62b003f44e1",
+   "sample": "88254ed32b965d6d_duplicate_definition"
+  },
+  {
+   "base": "cp3_12005",
+   "entry_sha256": "88254ed32b965d6d39431681556e0438f51dc82cdb02e873603dd62b003f44e1",
+   "sample": "88254ed32b965d6d_encoding"
+  },
+  {
+   "base": "cp3_12005",
+   "entry_sha256": "88254ed32b965d6d39431681556e0438f51dc82cdb02e873603dd62b003f44e1",
+   "sample": "88254ed32b965d6d_unbalanced_structure"
+  },
+  {
+   "base": "cp3_12005",
+   "entry_sha256": "88254ed32b965d6d39431681556e0438f51dc82cdb02e873603dd62b003f44e1",
+   "sample": "88254ed32b965d6d_parser_error_other"
+  },
+  {
+   "base": "cp3_12005",
+   "entry_sha256": "88254ed32b965d6d39431681556e0438f51dc82cdb02e873603dd62b003f44e1",
+   "sample": "88254ed32b965d6d_docstring_error"
+  },
+  {
+   "base": "cp3_12005",
+   "entry_sha256": "88254ed32b965d6d39431681556e0438f51dc82cdb02e873603dd62b003f44e1",
+   "sample": "88254ed32b965d6d_syntax_error"
+  },
+  {
+   "base": "cp3_12005",
+   "entry_sha256": "88254ed32b965d6d39431681556e0438f51dc82cdb02e873603dd62b003f44e1",
+   "sample": "88254ed32b965d6d_unsupported_disjunction"
+  },
+  {
+   "base": "cp3_12005",
+   "entry_sha256": "88254ed32b965d6d39431681556e0438f51dc82cdb02e873603dd62b003f44e1",
+   "sample": "88254ed32b965d6d_unsupported_expression"
+  },
+  {
+   "base": "cp3_12005",
+   "entry_sha256": "88254ed32b965d6d39431681556e0438f51dc82cdb02e873603dd62b003f44e1",
+   "sample": "88254ed32b965d6d_unterminated_pragma"
+  },
+  {
+   "base": "cp3_12005",
+   "entry_sha256": "88254ed32b965d6d39431681556e0438f51dc82cdb02e873603dd62b003f44e1",
+   "sample": "88254ed32b965d6d_pragma_missing_semicolon_candidate"
+  },
+  {
+   "base": "cp3_14827",
+   "entry_sha256": "e77be76bfab3add1466448ddee86696d198ca91db450a8ad2dac3617e59cc151",
+   "sample": "e77be76bfab3add1_duplicate_definition"
+  },
+  {
+   "base": "cp3_14827",
+   "entry_sha256": "e77be76bfab3add1466448ddee86696d198ca91db450a8ad2dac3617e59cc151",
+   "sample": "e77be76bfab3add1_encoding"
+  },
+  {
+   "base": "cp3_14827",
+   "entry_sha256": "e77be76bfab3add1466448ddee86696d198ca91db450a8ad2dac3617e59cc151",
+   "sample": "e77be76bfab3add1_unbalanced_structure"
+  },
+  {
+   "base": "cp3_14827",
+   "entry_sha256": "e77be76bfab3add1466448ddee86696d198ca91db450a8ad2dac3617e59cc151",
+   "sample": "e77be76bfab3add1_parser_error_other"
+  },
+  {
+   "base": "cp3_14827",
+   "entry_sha256": "e77be76bfab3add1466448ddee86696d198ca91db450a8ad2dac3617e59cc151",
+   "sample": "e77be76bfab3add1_unimplemented_feature"
+  },
+  {
+   "base": "cp3_14827",
+   "entry_sha256": "e77be76bfab3add1466448ddee86696d198ca91db450a8ad2dac3617e59cc151",
+   "sample": "e77be76bfab3add1_unsupported_disjunction"
+  },
+  {
+   "base": "cp3_14827",
+   "entry_sha256": "e77be76bfab3add1466448ddee86696d198ca91db450a8ad2dac3617e59cc151",
+   "sample": "e77be76bfab3add1_unsupported_expression"
+  },
+  {
+   "base": "cp3_14827",
+   "entry_sha256": "e77be76bfab3add1466448ddee86696d198ca91db450a8ad2dac3617e59cc151",
+   "sample": "e77be76bfab3add1_unterminated_pragma"
+  },
+  {
+   "base": "cp3_14827",
+   "entry_sha256": "e77be76bfab3add1466448ddee86696d198ca91db450a8ad2dac3617e59cc151",
+   "sample": "e77be76bfab3add1_pragma_missing_semicolon_candidate"
+  },
+  {
+   "base": "cp3_14827",
+   "entry_sha256": "e77be76bfab3add1466448ddee86696d198ca91db450a8ad2dac3617e59cc151",
+   "sample": "e77be76bfab3add1_codegen_only"
+  },
+  {
+   "base": "cp3_18814",
+   "entry_sha256": "815084ceaf33c571930761275a4ec06261816efd36fe73027c669a5a8f50edd5",
+   "sample": "815084ceaf33c571_duplicate_definition"
+  },
+  {
+   "base": "cp3_18814",
+   "entry_sha256": "815084ceaf33c571930761275a4ec06261816efd36fe73027c669a5a8f50edd5",
+   "sample": "815084ceaf33c571_encoding"
+  },
+  {
+   "base": "cp3_18814",
+   "entry_sha256": "815084ceaf33c571930761275a4ec06261816efd36fe73027c669a5a8f50edd5",
+   "sample": "815084ceaf33c571_unbalanced_structure"
+  },
+  {
+   "base": "cp3_18814",
+   "entry_sha256": "815084ceaf33c571930761275a4ec06261816efd36fe73027c669a5a8f50edd5",
+   "sample": "815084ceaf33c571_parser_error_other"
+  },
+  {
+   "base": "cp3_18814",
+   "entry_sha256": "815084ceaf33c571930761275a4ec06261816efd36fe73027c669a5a8f50edd5",
+   "sample": "815084ceaf33c571_unsupported_disjunction"
+  },
+  {
+   "base": "cp3_18814",
+   "entry_sha256": "815084ceaf33c571930761275a4ec06261816efd36fe73027c669a5a8f50edd5",
+   "sample": "815084ceaf33c571_unsupported_expression"
+  },
+  {
+   "base": "cp3_18814",
+   "entry_sha256": "815084ceaf33c571930761275a4ec06261816efd36fe73027c669a5a8f50edd5",
+   "sample": "815084ceaf33c571_unterminated_pragma"
+  },
+  {
+   "base": "cp3_18814",
+   "entry_sha256": "815084ceaf33c571930761275a4ec06261816efd36fe73027c669a5a8f50edd5",
+   "sample": "815084ceaf33c571_pragma_missing_semicolon_candidate"
+  },
+  {
+   "base": "cp3_13733",
+   "entry_sha256": "eee78f1338b4dad47188f9b398a2c5c0102098e181af45a3efc112a3e8424f55",
+   "sample": "eee78f1338b4dad4_docstring_error"
+  },
+  {
+   "base": "cp3_13733",
+   "entry_sha256": "eee78f1338b4dad47188f9b398a2c5c0102098e181af45a3efc112a3e8424f55",
+   "sample": "eee78f1338b4dad4_syntax_error"
+  },
+  {
+   "base": "cp3_13733",
+   "entry_sha256": "eee78f1338b4dad47188f9b398a2c5c0102098e181af45a3efc112a3e8424f55",
+   "sample": "eee78f1338b4dad4_unimplemented_feature"
+  },
+  {
+   "base": "cp3_13733",
+   "entry_sha256": "eee78f1338b4dad47188f9b398a2c5c0102098e181af45a3efc112a3e8424f55",
+   "sample": "eee78f1338b4dad4_declaration_error"
+  },
+  {
+   "base": "cp3_13733",
+   "entry_sha256": "eee78f1338b4dad47188f9b398a2c5c0102098e181af45a3efc112a3e8424f55",
+   "sample": "eee78f1338b4dad4_codegen_only"
+  },
+  {
+   "base": "cp3_03054",
+   "entry_sha256": "4a04d0a20a19e3ef1dcabae9cad9ba006430a4e7eec4d9b519db87999722c98a",
+   "sample": "4a04d0a20a19e3ef_type_error_other"
+  },
+  {
+   "base": "cp3_03054",
+   "entry_sha256": "4a04d0a20a19e3ef1dcabae9cad9ba006430a4e7eec4d9b519db87999722c98a",
+   "sample": "4a04d0a20a19e3ef_docstring_error"
+  },
+  {
+   "base": "cp3_03054",
+   "entry_sha256": "4a04d0a20a19e3ef1dcabae9cad9ba006430a4e7eec4d9b519db87999722c98a",
+   "sample": "4a04d0a20a19e3ef_syntax_error"
+  },
+  {
+   "base": "cp3_03054",
+   "entry_sha256": "4a04d0a20a19e3ef1dcabae9cad9ba006430a4e7eec4d9b519db87999722c98a",
+   "sample": "4a04d0a20a19e3ef_declaration_error"
+  },
+  {
+   "base": "cp3_15831",
+   "entry_sha256": "3d7a1a38a6edafa3ad5d15361671bef84b7ae27386461bd2adc70d5861974b73",
+   "sample": "3d7a1a38a6edafa3_multiple_license_or_pragma"
+  },
+  {
+   "base": "cp3_15831",
+   "entry_sha256": "3d7a1a38a6edafa3ad5d15361671bef84b7ae27386461bd2adc70d5861974b73",
+   "sample": "3d7a1a38a6edafa3_unimplemented_feature"
+  },
+  {
+   "base": "cp3_15831",
+   "entry_sha256": "3d7a1a38a6edafa3ad5d15361671bef84b7ae27386461bd2adc70d5861974b73",
+   "sample": "3d7a1a38a6edafa3_declaration_error"
+  },
+  {
+   "base": "cp3_15831",
+   "entry_sha256": "3d7a1a38a6edafa3ad5d15361671bef84b7ae27386461bd2adc70d5861974b73",
+   "sample": "3d7a1a38a6edafa3_codegen_only"
+  },
+  {
+   "base": "cp3_13468",
+   "entry_sha256": "c6ffca39fb50f94d82258b8716a51e3ca7a1bdd07292756815e37dd9688532af",
+   "sample": "c6ffca39fb50f94d_missing_base_contract"
+  },
+  {
+   "base": "cp3_13468",
+   "entry_sha256": "c6ffca39fb50f94d82258b8716a51e3ca7a1bdd07292756815e37dd9688532af",
+   "sample": "c6ffca39fb50f94d_undeclared_identifier"
+  },
+  {
+   "base": "cp3_13468",
+   "entry_sha256": "c6ffca39fb50f94d82258b8716a51e3ca7a1bdd07292756815e37dd9688532af",
+   "sample": "c6ffca39fb50f94d_type_error_other"
+  },
+  {
+   "base": "cp3_12414",
+   "entry_sha256": "9aa25ef7d435fae9365a57cbfb1392c7acc0f5d96e669b6839f9b46a65fed4e8",
+   "sample": "9aa25ef7d435fae9_undeclared_identifier"
+  },
+  {
+   "base": "cp3_12414",
+   "entry_sha256": "9aa25ef7d435fae9365a57cbfb1392c7acc0f5d96e669b6839f9b46a65fed4e8",
+   "sample": "9aa25ef7d435fae9_multiple_license_or_pragma"
+  },
+  {
+   "base": "cp3_12414",
+   "entry_sha256": "9aa25ef7d435fae9365a57cbfb1392c7acc0f5d96e669b6839f9b46a65fed4e8",
+   "sample": "9aa25ef7d435fae9_type_error_other"
+  },
+  {
+   "base": "cp3_05882",
+   "entry_sha256": "62e2bb609b0cba1d640c688ab33ab2458fdd1f64ca894adf4041b96877c88a07",
+   "sample": "62e2bb609b0cba1d_multiple_license_or_pragma"
+  },
+  {
+   "base": "cp3_03787",
+   "entry_sha256": "8d2362c435a9a019c53c9c554eee8030c82c2062e899197fc95f40e6b3ac6295",
+   "sample": "8d2362c435a9a019_missing_base_contract"
+  },
+  {
+   "base": "cp3_03787",
+   "entry_sha256": "8d2362c435a9a019c53c9c554eee8030c82c2062e899197fc95f40e6b3ac6295",
+   "sample": "8d2362c435a9a019_undeclared_identifier"
+  },
+  {
+   "base": "cp3_08238",
+   "entry_sha256": "c0e1aaa82c782d9951da42c3f4899974cd7494781e20745be87890af55d3a8b1",
+   "sample": "c0e1aaa82c782d99_missing_base_contract"
+  }
+ ],
+ "code_commit": "da05961cae8107235b5b2fe00411133d20790402",
+ "configs": {
+  "agents_placeholder": {
+   "path": "<scratch>/cp10/placeholder_agents.json",
+   "sha256": "9811504ddaf69aa968c6802e74c3388d45e5a3d69089764cbb625e94f4224924"
+  },
+  "rules": null
+ },
+ "not_reported": [
+  "downstream detection by change level (after D13)"
+ ],
+ "plan": {
+  "path": "<scratch>/cp10/plan.json",
+  "sha256": "d0ddfc1e61837e1f5e85f3dc4058c2a1774238b8b4ed2054d7e5a80004c35696"
+ },
+ "schema": "compile-repair-evaluation-v1",
+ "seed": 20261129,
+ "tables": {
+  "ablation": {
+   "agents_placeholder": {
+    "cached_calls": 0,
+    "cost_per_success": 0.0,
+    "cost_usd": 0,
+    "gained": 0,
+    "llm_calls": 0,
+    "lost": 0,
+    "rate": 0.3158,
+    "stopped": {
+     "stage1:budget_exhausted, stage2:skipped:budget_exhausted": 117
+    },
+    "success": 54,
+    "tokens": 0,
+    "units": 171
+   },
+   "rules": {
+    "cached_calls": 0,
+    "cost_per_success": 0.0,
+    "cost_usd": 0,
+    "gained": 0,
+    "llm_calls": 0,
+    "lost": 0,
+    "rate": 0.3158,
+    "stopped": {},
+    "success": 54,
+    "tokens": 0,
+    "units": 171
+   }
+  },
+  "benchmark": {
+   "agents_placeholder": {
+    "codegen_only": {
+     "exact": 0,
+     "exact_masking_metadata_hash": 0,
+     "graph_equal": 0,
+     "levels": {
+      "none": 3
+     },
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 3
+    },
+    "declaration_error": {
+     "exact": 0,
+     "exact_masking_metadata_hash": 0,
+     "graph_equal": 0,
+     "levels": {},
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 0
+    },
+    "docstring_error": {
+     "exact": 3,
+     "exact_masking_metadata_hash": 3,
+     "graph_equal": 3,
+     "levels": {
+      "rewrite": 3
+     },
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 3
+    },
+    "duplicate_definition": {
+     "exact": 3,
+     "exact_masking_metadata_hash": 3,
+     "graph_equal": 3,
+     "levels": {
+      "rewrite": 3
+     },
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 3
+    },
+    "encoding": {
+     "exact": 0,
+     "exact_masking_metadata_hash": 0,
+     "graph_equal": 0,
+     "levels": {
+      "none": 1
+     },
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 1
+    },
+    "missing_base_contract": {
+     "exact": 0,
+     "exact_masking_metadata_hash": 0,
+     "graph_equal": 1,
+     "levels": {
+      "additive": 1
+     },
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 1
+    },
+    "multiple_license_or_pragma": {
+     "exact": 0,
+     "exact_masking_metadata_hash": 0,
+     "graph_equal": 0,
+     "levels": {},
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 0
+    },
+    "parser_error_other": {
+     "exact": 0,
+     "exact_masking_metadata_hash": 0,
+     "graph_equal": 0,
+     "levels": {},
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 0
+    },
+    "pragma_missing_semicolon_candidate": {
+     "exact": 3,
+     "exact_masking_metadata_hash": 3,
+     "graph_equal": 3,
+     "levels": {
+      "additive": 3
+     },
+     "restored_bytes": 3,
+     "samples": 3,
+     "success": 3
+    },
+    "syntax_error": {
+     "exact": 3,
+     "exact_masking_metadata_hash": 3,
+     "graph_equal": 3,
+     "levels": {
+      "additive": 2,
+      "none": 1
+     },
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 3
+    },
+    "type_error_other": {
+     "exact": 0,
+     "exact_masking_metadata_hash": 0,
+     "graph_equal": 0,
+     "levels": {},
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 0
+    },
+    "unbalanced_structure": {
+     "exact": 3,
+     "exact_masking_metadata_hash": 3,
+     "graph_equal": 3,
+     "levels": {
+      "additive": 3
+     },
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 3
+    },
+    "undeclared_identifier": {
+     "exact": 2,
+     "exact_masking_metadata_hash": 2,
+     "graph_equal": 2,
+     "levels": {
+      "additive": 2
+     },
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 2
+    },
+    "unimplemented_feature": {
+     "exact": 0,
+     "exact_masking_metadata_hash": 0,
+     "graph_equal": 0,
+     "levels": {},
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 0
+    },
+    "unsupported_disjunction": {
+     "exact": 2,
+     "exact_masking_metadata_hash": 2,
+     "graph_equal": 2,
+     "levels": {
+      "none": 2
+     },
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 2
+    },
+    "unsupported_expression": {
+     "exact": 0,
+     "exact_masking_metadata_hash": 0,
+     "graph_equal": 0,
+     "levels": {},
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 0
+    },
+    "unterminated_pragma": {
+     "exact": 3,
+     "exact_masking_metadata_hash": 3,
+     "graph_equal": 3,
+     "levels": {
+      "additive": 3
+     },
+     "restored_bytes": 3,
+     "samples": 3,
+     "success": 3
+    }
+   },
+   "rules": {
+    "codegen_only": {
+     "exact": 0,
+     "exact_masking_metadata_hash": 0,
+     "graph_equal": 0,
+     "levels": {
+      "none": 3
+     },
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 3
+    },
+    "declaration_error": {
+     "exact": 0,
+     "exact_masking_metadata_hash": 0,
+     "graph_equal": 0,
+     "levels": {},
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 0
+    },
+    "docstring_error": {
+     "exact": 3,
+     "exact_masking_metadata_hash": 3,
+     "graph_equal": 3,
+     "levels": {
+      "rewrite": 3
+     },
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 3
+    },
+    "duplicate_definition": {
+     "exact": 3,
+     "exact_masking_metadata_hash": 3,
+     "graph_equal": 3,
+     "levels": {
+      "rewrite": 3
+     },
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 3
+    },
+    "encoding": {
+     "exact": 0,
+     "exact_masking_metadata_hash": 0,
+     "graph_equal": 0,
+     "levels": {
+      "none": 1
+     },
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 1
+    },
+    "missing_base_contract": {
+     "exact": 0,
+     "exact_masking_metadata_hash": 0,
+     "graph_equal": 1,
+     "levels": {
+      "additive": 1
+     },
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 1
+    },
+    "multiple_license_or_pragma": {
+     "exact": 0,
+     "exact_masking_metadata_hash": 0,
+     "graph_equal": 0,
+     "levels": {},
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 0
+    },
+    "parser_error_other": {
+     "exact": 0,
+     "exact_masking_metadata_hash": 0,
+     "graph_equal": 0,
+     "levels": {},
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 0
+    },
+    "pragma_missing_semicolon_candidate": {
+     "exact": 3,
+     "exact_masking_metadata_hash": 3,
+     "graph_equal": 3,
+     "levels": {
+      "additive": 3
+     },
+     "restored_bytes": 3,
+     "samples": 3,
+     "success": 3
+    },
+    "syntax_error": {
+     "exact": 3,
+     "exact_masking_metadata_hash": 3,
+     "graph_equal": 3,
+     "levels": {
+      "additive": 2,
+      "none": 1
+     },
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 3
+    },
+    "type_error_other": {
+     "exact": 0,
+     "exact_masking_metadata_hash": 0,
+     "graph_equal": 0,
+     "levels": {},
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 0
+    },
+    "unbalanced_structure": {
+     "exact": 3,
+     "exact_masking_metadata_hash": 3,
+     "graph_equal": 3,
+     "levels": {
+      "additive": 3
+     },
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 3
+    },
+    "undeclared_identifier": {
+     "exact": 2,
+     "exact_masking_metadata_hash": 2,
+     "graph_equal": 2,
+     "levels": {
+      "additive": 2
+     },
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 2
+    },
+    "unimplemented_feature": {
+     "exact": 0,
+     "exact_masking_metadata_hash": 0,
+     "graph_equal": 0,
+     "levels": {},
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 0
+    },
+    "unsupported_disjunction": {
+     "exact": 2,
+     "exact_masking_metadata_hash": 2,
+     "graph_equal": 2,
+     "levels": {
+      "none": 2
+     },
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 2
+    },
+    "unsupported_expression": {
+     "exact": 0,
+     "exact_masking_metadata_hash": 0,
+     "graph_equal": 0,
+     "levels": {},
+     "restored_bytes": 0,
+     "samples": 3,
+     "success": 0
+    },
+    "unterminated_pragma": {
+     "exact": 3,
+     "exact_masking_metadata_hash": 3,
+     "graph_equal": 3,
+     "levels": {
+      "additive": 3
+     },
+     "restored_bytes": 3,
+     "samples": 3,
+     "success": 3
+    }
+   }
+  },
+  "contribution_by_category": {
+   "agents_placeholder": {
+    "closure_version_conflict": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 2
+    },
+    "io_error": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 10
+    },
+    "missing_relative_file": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 5
+    },
+    "other": {
+     "deterministic": 3,
+     "environment": 0,
+     "rate": 0.2,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "8 structure": 3
+     },
+     "success": 3,
+     "units": 15
+    },
+    "slither_incomplete": {
+     "deterministic": 8,
+     "environment": 2,
+     "rate": 1.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "10 Slither rewrite": 8,
+      "6 pragma override": 1
+     },
+     "success": 10,
+     "units": 10
+    },
+    "type_error_other": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 2
+    },
+    "undeclared_identifier": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 1
+    },
+    "unresolved_package_import": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 3
+    },
+    "unsupported_expression": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 1
+    },
+    "version_dependent": {
+     "deterministic": 13,
+     "environment": 1,
+     "rate": 0.1728,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "7 stub": 2,
+      "8 structure": 12,
+      "9 AST-only": 1
+     },
+     "success": 14,
+     "units": 81
+    }
+   },
+   "rules": {
+    "closure_version_conflict": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 2
+    },
+    "io_error": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 10
+    },
+    "missing_relative_file": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 5
+    },
+    "other": {
+     "deterministic": 3,
+     "environment": 0,
+     "rate": 0.2,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "8 structure": 3
+     },
+     "success": 3,
+     "units": 15
+    },
+    "slither_incomplete": {
+     "deterministic": 8,
+     "environment": 2,
+     "rate": 1.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "10 Slither rewrite": 8,
+      "6 pragma override": 1
+     },
+     "success": 10,
+     "units": 10
+    },
+    "type_error_other": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 2
+    },
+    "undeclared_identifier": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 1
+    },
+    "unresolved_package_import": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 3
+    },
+    "unsupported_expression": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 1
+    },
+    "version_dependent": {
+     "deterministic": 13,
+     "environment": 1,
+     "rate": 0.1728,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "7 stub": 2,
+      "8 structure": 12,
+      "9 AST-only": 1
+     },
+     "success": 14,
+     "units": 81
+    }
+   }
+  },
+  "contribution_by_corpus": {
+   "agents_placeholder": {
+    "DAppSCAN": {
+     "deterministic": 4,
+     "environment": 3,
+     "rate": 0.28,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "10 Slither rewrite": 4,
+      "9 AST-only": 1
+     },
+     "success": 7,
+     "units": 25
+    },
+    "SOChecker": {
+     "deterministic": 16,
+     "environment": 0,
+     "rate": 0.1818,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "7 stub": 2,
+      "8 structure": 15
+     },
+     "success": 16,
+     "units": 88
+    },
+    "Trace_on_chain": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 1
+    },
+    "Trace_repo": {
+     "deterministic": 4,
+     "environment": 0,
+     "rate": 0.6667,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "10 Slither rewrite": 4,
+      "6 pragma override": 1
+     },
+     "success": 4,
+     "units": 6
+    },
+    "benchmark:codegen_only": {
+     "deterministic": 0,
+     "environment": 3,
+     "rate": 1.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "9 AST-only": 3
+     },
+     "success": 3,
+     "units": 3
+    },
+    "benchmark:declaration_error": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 3
+    },
+    "benchmark:docstring_error": {
+     "deterministic": 3,
+     "environment": 0,
+     "rate": 1.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "5 migration": 3
+     },
+     "success": 3,
+     "units": 3
+    },
+    "benchmark:duplicate_definition": {
+     "deterministic": 3,
+     "environment": 0,
+     "rate": 1.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "5 normalize": 3
+     },
+     "success": 3,
+     "units": 3
+    },
+    "benchmark:encoding": {
+     "deterministic": 0,
+     "environment": 1,
+     "rate": 0.3333,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 1,
+     "units": 3
+    },
+    "benchmark:missing_base_contract": {
+     "deterministic": 1,
+     "environment": 0,
+     "rate": 0.3333,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "7 stub": 1
+     },
+     "success": 1,
+     "units": 3
+    },
+    "benchmark:multiple_license_or_pragma": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 3
+    },
+    "benchmark:parser_error_other": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 3
+    },
+    "benchmark:pragma_missing_semicolon_candidate": {
+     "deterministic": 3,
+     "environment": 0,
+     "rate": 1.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "5 normalize": 3
+     },
+     "success": 3,
+     "units": 3
+    },
+    "benchmark:syntax_error": {
+     "deterministic": 2,
+     "environment": 1,
+     "rate": 1.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "5 migration": 2
+     },
+     "success": 3,
+     "units": 3
+    },
+    "benchmark:type_error_other": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 3
+    },
+    "benchmark:unbalanced_structure": {
+     "deterministic": 3,
+     "environment": 0,
+     "rate": 1.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "8 structure": 3
+     },
+     "success": 3,
+     "units": 3
+    },
+    "benchmark:undeclared_identifier": {
+     "deterministic": 2,
+     "environment": 0,
+     "rate": 0.6667,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "7 stub": 2
+     },
+     "success": 2,
+     "units": 3
+    },
+    "benchmark:unimplemented_feature": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 3
+    },
+    "benchmark:unsupported_disjunction": {
+     "deterministic": 0,
+     "environment": 2,
+     "rate": 0.6667,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "1 pragma disjunction": 2
+     },
+     "success": 2,
+     "units": 3
+    },
+    "benchmark:unsupported_expression": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 3
+    },
+    "benchmark:unterminated_pragma": {
+     "deterministic": 3,
+     "environment": 0,
+     "rate": 1.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "5 normalize": 3
+     },
+     "success": 3,
+     "units": 3
+    }
+   },
+   "rules": {
+    "DAppSCAN": {
+     "deterministic": 4,
+     "environment": 3,
+     "rate": 0.28,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "10 Slither rewrite": 4,
+      "9 AST-only": 1
+     },
+     "success": 7,
+     "units": 25
+    },
+    "SOChecker": {
+     "deterministic": 16,
+     "environment": 0,
+     "rate": 0.1818,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "7 stub": 2,
+      "8 structure": 15
+     },
+     "success": 16,
+     "units": 88
+    },
+    "Trace_on_chain": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 1
+    },
+    "Trace_repo": {
+     "deterministic": 4,
+     "environment": 0,
+     "rate": 0.6667,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "10 Slither rewrite": 4,
+      "6 pragma override": 1
+     },
+     "success": 4,
+     "units": 6
+    },
+    "benchmark:codegen_only": {
+     "deterministic": 0,
+     "environment": 3,
+     "rate": 1.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "9 AST-only": 3
+     },
+     "success": 3,
+     "units": 3
+    },
+    "benchmark:declaration_error": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 3
+    },
+    "benchmark:docstring_error": {
+     "deterministic": 3,
+     "environment": 0,
+     "rate": 1.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "5 migration": 3
+     },
+     "success": 3,
+     "units": 3
+    },
+    "benchmark:duplicate_definition": {
+     "deterministic": 3,
+     "environment": 0,
+     "rate": 1.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "5 normalize": 3
+     },
+     "success": 3,
+     "units": 3
+    },
+    "benchmark:encoding": {
+     "deterministic": 0,
+     "environment": 1,
+     "rate": 0.3333,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 1,
+     "units": 3
+    },
+    "benchmark:missing_base_contract": {
+     "deterministic": 1,
+     "environment": 0,
+     "rate": 0.3333,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "7 stub": 1
+     },
+     "success": 1,
+     "units": 3
+    },
+    "benchmark:multiple_license_or_pragma": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 3
+    },
+    "benchmark:parser_error_other": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 3
+    },
+    "benchmark:pragma_missing_semicolon_candidate": {
+     "deterministic": 3,
+     "environment": 0,
+     "rate": 1.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "5 normalize": 3
+     },
+     "success": 3,
+     "units": 3
+    },
+    "benchmark:syntax_error": {
+     "deterministic": 2,
+     "environment": 1,
+     "rate": 1.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "5 migration": 2
+     },
+     "success": 3,
+     "units": 3
+    },
+    "benchmark:type_error_other": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 3
+    },
+    "benchmark:unbalanced_structure": {
+     "deterministic": 3,
+     "environment": 0,
+     "rate": 1.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "8 structure": 3
+     },
+     "success": 3,
+     "units": 3
+    },
+    "benchmark:undeclared_identifier": {
+     "deterministic": 2,
+     "environment": 0,
+     "rate": 0.6667,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "7 stub": 2
+     },
+     "success": 2,
+     "units": 3
+    },
+    "benchmark:unimplemented_feature": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 3
+    },
+    "benchmark:unsupported_disjunction": {
+     "deterministic": 0,
+     "environment": 2,
+     "rate": 0.6667,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "1 pragma disjunction": 2
+     },
+     "success": 2,
+     "units": 3
+    },
+    "benchmark:unsupported_expression": {
+     "deterministic": 0,
+     "environment": 0,
+     "rate": 0.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {},
+     "success": 0,
+     "units": 3
+    },
+    "benchmark:unterminated_pragma": {
+     "deterministic": 3,
+     "environment": 0,
+     "rate": 1.0,
+     "stage1": 0,
+     "stage2": 0,
+     "steps": {
+      "5 normalize": 3
+     },
+     "success": 3,
+     "units": 3
+    }
+   }
+  },
+  "corpora": {
+   "agents_placeholder": {
+    "DAppSCAN": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "none": 3,
+      "rewrite": 4
+     },
+     "llm_calls": 0,
+     "rate": 0.28,
+     "success": 7,
+     "tokens": 0,
+     "units": 25
+    },
+    "SOChecker": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "additive": 16
+     },
+     "llm_calls": 0,
+     "rate": 0.1818,
+     "success": 16,
+     "tokens": 0,
+     "units": 88
+    },
+    "Trace_on_chain": {
+     "cost_per_success": null,
+     "cost_usd": 0,
+     "levels": {},
+     "llm_calls": 0,
+     "rate": 0.0,
+     "success": 0,
+     "tokens": 0,
+     "units": 1
+    },
+    "Trace_repo": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "rewrite": 4
+     },
+     "llm_calls": 0,
+     "rate": 0.6667,
+     "success": 4,
+     "tokens": 0,
+     "units": 6
+    },
+    "benchmark:codegen_only": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "none": 3
+     },
+     "llm_calls": 0,
+     "rate": 1.0,
+     "success": 3,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:declaration_error": {
+     "cost_per_success": null,
+     "cost_usd": 0,
+     "levels": {},
+     "llm_calls": 0,
+     "rate": 0.0,
+     "success": 0,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:docstring_error": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "rewrite": 3
+     },
+     "llm_calls": 0,
+     "rate": 1.0,
+     "success": 3,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:duplicate_definition": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "rewrite": 3
+     },
+     "llm_calls": 0,
+     "rate": 1.0,
+     "success": 3,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:encoding": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "none": 1
+     },
+     "llm_calls": 0,
+     "rate": 0.3333,
+     "success": 1,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:missing_base_contract": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "additive": 1
+     },
+     "llm_calls": 0,
+     "rate": 0.3333,
+     "success": 1,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:multiple_license_or_pragma": {
+     "cost_per_success": null,
+     "cost_usd": 0,
+     "levels": {},
+     "llm_calls": 0,
+     "rate": 0.0,
+     "success": 0,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:parser_error_other": {
+     "cost_per_success": null,
+     "cost_usd": 0,
+     "levels": {},
+     "llm_calls": 0,
+     "rate": 0.0,
+     "success": 0,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:pragma_missing_semicolon_candidate": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "additive": 3
+     },
+     "llm_calls": 0,
+     "rate": 1.0,
+     "success": 3,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:syntax_error": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "additive": 2,
+      "none": 1
+     },
+     "llm_calls": 0,
+     "rate": 1.0,
+     "success": 3,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:type_error_other": {
+     "cost_per_success": null,
+     "cost_usd": 0,
+     "levels": {},
+     "llm_calls": 0,
+     "rate": 0.0,
+     "success": 0,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:unbalanced_structure": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "additive": 3
+     },
+     "llm_calls": 0,
+     "rate": 1.0,
+     "success": 3,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:undeclared_identifier": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "additive": 2
+     },
+     "llm_calls": 0,
+     "rate": 0.6667,
+     "success": 2,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:unimplemented_feature": {
+     "cost_per_success": null,
+     "cost_usd": 0,
+     "levels": {},
+     "llm_calls": 0,
+     "rate": 0.0,
+     "success": 0,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:unsupported_disjunction": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "none": 2
+     },
+     "llm_calls": 0,
+     "rate": 0.6667,
+     "success": 2,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:unsupported_expression": {
+     "cost_per_success": null,
+     "cost_usd": 0,
+     "levels": {},
+     "llm_calls": 0,
+     "rate": 0.0,
+     "success": 0,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:unterminated_pragma": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "additive": 3
+     },
+     "llm_calls": 0,
+     "rate": 1.0,
+     "success": 3,
+     "tokens": 0,
+     "units": 3
+    }
+   },
+   "rules": {
+    "DAppSCAN": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "none": 3,
+      "rewrite": 4
+     },
+     "llm_calls": 0,
+     "rate": 0.28,
+     "success": 7,
+     "tokens": 0,
+     "units": 25
+    },
+    "SOChecker": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "additive": 16
+     },
+     "llm_calls": 0,
+     "rate": 0.1818,
+     "success": 16,
+     "tokens": 0,
+     "units": 88
+    },
+    "Trace_on_chain": {
+     "cost_per_success": null,
+     "cost_usd": 0,
+     "levels": {},
+     "llm_calls": 0,
+     "rate": 0.0,
+     "success": 0,
+     "tokens": 0,
+     "units": 1
+    },
+    "Trace_repo": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "rewrite": 4
+     },
+     "llm_calls": 0,
+     "rate": 0.6667,
+     "success": 4,
+     "tokens": 0,
+     "units": 6
+    },
+    "benchmark:codegen_only": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "none": 3
+     },
+     "llm_calls": 0,
+     "rate": 1.0,
+     "success": 3,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:declaration_error": {
+     "cost_per_success": null,
+     "cost_usd": 0,
+     "levels": {},
+     "llm_calls": 0,
+     "rate": 0.0,
+     "success": 0,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:docstring_error": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "rewrite": 3
+     },
+     "llm_calls": 0,
+     "rate": 1.0,
+     "success": 3,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:duplicate_definition": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "rewrite": 3
+     },
+     "llm_calls": 0,
+     "rate": 1.0,
+     "success": 3,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:encoding": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "none": 1
+     },
+     "llm_calls": 0,
+     "rate": 0.3333,
+     "success": 1,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:missing_base_contract": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "additive": 1
+     },
+     "llm_calls": 0,
+     "rate": 0.3333,
+     "success": 1,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:multiple_license_or_pragma": {
+     "cost_per_success": null,
+     "cost_usd": 0,
+     "levels": {},
+     "llm_calls": 0,
+     "rate": 0.0,
+     "success": 0,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:parser_error_other": {
+     "cost_per_success": null,
+     "cost_usd": 0,
+     "levels": {},
+     "llm_calls": 0,
+     "rate": 0.0,
+     "success": 0,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:pragma_missing_semicolon_candidate": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "additive": 3
+     },
+     "llm_calls": 0,
+     "rate": 1.0,
+     "success": 3,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:syntax_error": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "additive": 2,
+      "none": 1
+     },
+     "llm_calls": 0,
+     "rate": 1.0,
+     "success": 3,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:type_error_other": {
+     "cost_per_success": null,
+     "cost_usd": 0,
+     "levels": {},
+     "llm_calls": 0,
+     "rate": 0.0,
+     "success": 0,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:unbalanced_structure": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "additive": 3
+     },
+     "llm_calls": 0,
+     "rate": 1.0,
+     "success": 3,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:undeclared_identifier": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "additive": 2
+     },
+     "llm_calls": 0,
+     "rate": 0.6667,
+     "success": 2,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:unimplemented_feature": {
+     "cost_per_success": null,
+     "cost_usd": 0,
+     "levels": {},
+     "llm_calls": 0,
+     "rate": 0.0,
+     "success": 0,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:unsupported_disjunction": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "none": 2
+     },
+     "llm_calls": 0,
+     "rate": 0.6667,
+     "success": 2,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:unsupported_expression": {
+     "cost_per_success": null,
+     "cost_usd": 0,
+     "levels": {},
+     "llm_calls": 0,
+     "rate": 0.0,
+     "success": 0,
+     "tokens": 0,
+     "units": 3
+    },
+    "benchmark:unterminated_pragma": {
+     "cost_per_success": 0.0,
+     "cost_usd": 0,
+     "levels": {
+      "additive": 3
+     },
+     "llm_calls": 0,
+     "rate": 1.0,
+     "success": 3,
+     "tokens": 0,
+     "units": 3
+    }
+   }
+  }
+ },
+ "units": [
+  "cp3_30365",
+  "cp3_29757",
+  "cp3_29649",
+  "cp3_04472",
+  "cp3_30099",
+  "cp3_30330",
+  "cp3_29924",
+  "cp3_30034",
+  "cp3_30458",
+  "cp3_29822",
+  "cp3_28969",
+  "cp3_29678",
+  "cp3_18307",
+  "cp3_30134",
+  "cp3_29852",
+  "cp3_30089",
+  "cp3_30185",
+  "cp3_30194",
+  "cp3_05386",
+  "cp3_30423",
+  "cp3_29901",
+  "cp3_29919",
+  "cp3_30209",
+  "cp3_30256",
+  "cp3_18298",
+  "cp3_11630",
+  "cp3_09634",
+  "cp3_09604",
+  "cp3_30125",
+  "cp3_29812",
+  "cp3_09990",
+  "cp3_30095",
+  "cp3_18306",
+  "cp3_29609",
+  "cp3_30319",
+  "cp3_30353",
+  "cp3_11690",
+  "cp3_09633",
+  "cp3_30076",
+  "cp3_30262",
+  "cp3_04639",
+  "cp3_29792",
+  "cp3_05452",
+  "cp3_29627",
+  "cp3_28959",
+  "cp3_30035",
+  "cp3_30036",
+  "cp3_29902",
+  "cp3_30358",
+  "cp3_30225",
+  "cp3_29642",
+  "cp3_30190",
+  "cp3_01022",
+  "cp3_30003",
+  "cp3_09989",
+  "cp3_29978",
+  "cp3_19882",
+  "cp3_30369",
+  "cp3_30414",
+  "cp3_29786",
+  "cp3_30139",
+  "cp3_29669",
+  "cp3_29952",
+  "cp3_30273",
+  "cp3_29660",
+  "cp3_28967",
+  "cp3_20902",
+  "cp3_29783",
+  "cp3_30425",
+  "cp3_29944",
+  "cp3_29735",
+  "cp3_29863",
+  "cp3_27361",
+  "cp3_29601",
+  "cp3_03742",
+  "cp3_30413",
+  "cp3_29640",
+  "cp3_29706",
+  "cp3_30281",
+  "cp3_29648",
+  "cp3_29630",
+  "cp3_30439",
+  "cp3_30144",
+  "cp3_29989",
+  "cp3_30188",
+  "cp3_30288",
+  "cp3_30175",
+  "cp3_30166",
+  "cp3_30171",
+  "cp3_30245",
+  "cp3_30341",
+  "cp3_30105",
+  "cp3_30037",
+  "cp3_30113",
+  "cp3_29777",
+  "cp3_19828",
+  "cp3_30184",
+  "cp3_29724",
+  "cp3_16451",
+  "cp3_29899",
+  "cp3_30257",
+  "cp3_23033",
+  "cp3_29816",
+  "cp3_29046",
+  "cp3_03746",
+  "cp3_30381",
+  "cp3_28957",
+  "cp3_29875",
+  "cp3_29573",
+  "cp3_30067",
+  "cp3_30001",
+  "cp3_01014",
+  "cp3_12265",
+  "cp3_01003",
+  "cp3_30266",
+  "cp3_30049",
+  "cp3_29869",
+  "cp3_29858",
+  "cp3_29991",
+  "cp3_13377"
+ ],
+ "units_sha256": "c31eeb4ef628ca7fe8f50c6653c5a0baf7f2142689b349b4307052f0c3117150"
+}

@@ -31,3 +31,7 @@
 
 - `agent_config.example.json`：多模型配置模板（预算为 0）。
 - `dry_run_cloud.json`、`mando_check_cloud.json`、`production_tests_cloud.json`：上表的证据；模拟运行脚本为 `artifacts/cp8_v1/dry_run.py`（已扩展到两个阶段，`--stage1-only` 只跑第一阶段）。
+
+## 更正（2026-11-29）
+
+计票与失败分析的两处与 PROMPTS 3.6 不符，已在 CP10 修正，见 CP9_REPORT.md 末尾“更正”与 docs/CHANGE_LOG.md §87。

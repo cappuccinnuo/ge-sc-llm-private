@@ -10,8 +10,9 @@ every patch stage 1 tried and why it failed. Per round:
 3. 2-3 proposers on different models each write one patch, independently (no proposer
    sees another's answer);
 4. the pipeline adjudicates: compile, D3, D7 (agents/patch.py), fewest errors, then
-   most votes (identical resulting files count as one patch with several votes, the
-   Agentless rule), then fewest changed bytes;
+   most votes (patches whose resulting files have the same tokens, i.e. equal after
+   format normalization, count as one patch with several votes: the Agentless rule),
+   then fewest changed bytes;
 5. if no proposal is accepted, one exchange round: each proposer sees the other patches
    and their errors and revises once; if that also fails the stage ends (unrepaired).
 After an accepted proposal the unit goes back through the rules, and stage 2 starts a
@@ -25,14 +26,28 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from compile_repair.agents.llm import Budget, BudgetExhausted, HttpClient, Pricing
+from compile_repair.agents.llm import Budget, BudgetExhausted, EmbeddingClient, HttpClient, Pricing
 from compile_repair.agents.patch import PatchRejected, candidate_patches
 from compile_repair.agents.prompt import (ANALYSIS_SYSTEM, SYSTEM, analysis_prompt, build_view, error_lines,
     exchange_section, expanded_context, knowledge_block, knowledge_query, parse_analysis, repair_prompt)
 from compile_repair.agents.stage1 import Stage1
 from compile_repair.rag.knowledge import KnowledgeBase
+from compile_repair.toolchain.solc import lexical_tokens
 
 WINDOW, ROUNDS, K, CONTEXT_LIMIT = 20, 2, 5, 12000
+
+
+def normalized_key(edits):
+    """Vote key of a patch (PROMPTS 3.6 item 4): its resulting files as token sequences.
+
+    Whitespace and comments are not tokens, so patches that differ only in layout or
+    comments vote together; string literals and every other token must be identical.
+    """
+    digest = hashlib.sha256()
+    for name in sorted(edits):
+        digest.update(name.encode("utf8") + b"\0")
+        digest.update(b"\x1f".join(text for _, _, _, text in lexical_tokens(edits[name])) + b"\0")
+    return digest.hexdigest()
 
 
 @dataclass
@@ -46,6 +61,9 @@ class Stage2:
     context_limit: int = CONTEXT_LIMIT
     analysis: bool = True          # ablation: no failure analysis
     exchange: bool = True          # ablation: no exchange round
+    sources: tuple = ("K1", "K2", "K3")
+    show_comments: bool = False
+    embed: object = None
     attempts: list = field(default_factory=list)
     used_rounds: int = 0
     phase: str = "propose"
@@ -72,7 +90,7 @@ class Stage2:
         if self.phase == "propose" and self.used_rounds >= self.rounds:
             self.stopped = "rounds_exhausted"
             return [], dict(stage=2, stopped=self.stopped)
-        view = build_view(contents, entry)
+        view = build_view(contents, entry, blank=not self.show_comments)
         query = knowledge_query(diagnostics, version, issues, group)
         evidence = dict(stage=2, phase=self.phase, round=self.used_rounds + (self.phase == "propose"), version=version)
         extra, calls = [], []
@@ -82,7 +100,7 @@ class Stage2:
             analysis = dict(cause="", need=list(("files", "library", "docs")), symbols=[])
             if self.analysis:
                 answer = self._ask(self.analyst, ANALYSIS_SYSTEM,
-                                   analysis_prompt(view, diagnostics, version, self.window, self.attempts[-8:]),
+                                   analysis_prompt(view, diagnostics, version, self.window, self.attempts),
                                    "stage2_analysis")
                 if answer is None:
                     return [], dict(evidence, stopped=self.stopped)
@@ -90,9 +108,9 @@ class Stage2:
                 calls.append(dict(purpose="analysis", request_sha256=answer.request_sha256, cost_usd=answer.cost_usd))
             self.context = [("Failure analysis", analysis["cause"])] if analysis["cause"] else []
             self.context += expanded_context(view, diagnostics, analysis, self.knowledge, query, self.k,
-                                             self.context_limit)
+                                             self.context_limit, tuple(self.sources), self.embed)
             evidence.update(analysis=analysis, context_sections=[title for title, _ in self.context])
-        knowledge, hit_ids = knowledge_block(self.knowledge, query, self.k)
+        knowledge, hit_ids = knowledge_block(self.knowledge, query, self.k, tuple(self.sources), self.embed)
         allowed = error_lines(diagnostics, view)
         texts = []
         for index, client in enumerate(self.proposers):
@@ -117,8 +135,8 @@ class Stage2:
                 self.last[index] = dict(reason=str(exc), patch=text, errors=[])
                 self.attempts.append(dict(reason=str(exc), patch=text, errors=[]))
                 continue
-            key = hashlib.sha256(json.dumps({n: e.hex() for n, e in sorted(edits.items())}).encode()).hexdigest()
-            if key in seen:  # identical resulting files: one patch, one more vote
+            key = normalized_key(edits)
+            if key in seen:  # the same patch after format normalization: one more vote
                 seen[key][2]["votes"] += 1
                 seen[key][2]["proposers"].append(index)
                 continue
@@ -145,12 +163,43 @@ class Stage2:
             self.stopped = "exchange_failed" if self.phase == "exchange" else "stalled"
 
 
+REVIEW_SYSTEM = ("You check whether a patch to Solidity code keeps the code's behaviour. "
+                 "Answer with one word: KEEP or REJECT.")
+
+
+class Reviewer:
+    """Review agent (D9): an ablation only, never in the main configuration (PROMPTS 3.9).
+
+    Asked about a candidate that compiled and would be accepted: does the patch change
+    behaviour beyond making the code compile? Only an answer starting with KEEP approves;
+    if the budget is exhausted the candidate is not approved.
+    """
+
+    def __init__(self, client):
+        self.client = client
+
+    def approve(self, summary):
+        prompt = ("Patch (REPLACE blocks show the original lines with their numbers):\n%s\n\n"
+                  "Does this patch keep the behaviour of the code apart from making it compile? "
+                  "Answer KEEP or REJECT." % summary["text"].strip()[:4000])
+        try:
+            answer = self.client.complete(REVIEW_SYSTEM, prompt, 1, "review")
+        except BudgetExhausted:
+            return False, "budget_exhausted"
+        verdict = answer.texts[0].strip().upper()[:20]
+        return verdict.startswith("KEEP"), verdict
+
+
 class AgentChain:
     """Stage 1, then stage 2 from the best state; one budget and one call record for both."""
 
-    def __init__(self, stage1, stage2=None, description=None):
-        self.stage1, self.stage2, self.description = stage1, stage2, description
+    def __init__(self, stage1, stage2=None, description=None, reviewer=None):
+        self.stage1, self.stage2, self.description, self.reviewer = stage1, stage2, description, reviewer
         self.current = stage1
+
+    def review(self, summary):
+        """(approved, verdict); without a reviewer every candidate is approved."""
+        return (True, None) if self.reviewer is None else self.reviewer.approve(summary)
 
     @property
     def records(self):
@@ -201,10 +250,12 @@ class AgentChain:
 
 # ---- configuration (docs/AGENT_INTERFACE.md) ---------------------------------------------
 
-TOP_KEYS = {"budget", "cache_dir", "knowledge", "models", "stage1", "stage2"}
+TOP_KEYS = {"budget", "cache_dir", "knowledge", "models", "stage1", "stage2", "reviewer", "view", "embedding"}
 MODEL_KEYS = {"model", "api", "key_env", "base_url", "pricing", "temperature", "max_output_tokens", "timeout"}
-STAGE1_KEYS = {"model", "window", "candidates", "rounds", "stall_rounds", "k"}
-STAGE2_KEYS = {"analyst", "proposers", "window", "rounds", "k", "context_limit", "analysis", "exchange"}
+STAGE1_KEYS = {"model", "window", "candidates", "rounds", "stall_rounds", "k", "sources"}
+STAGE2_KEYS = {"analyst", "proposers", "window", "rounds", "k", "context_limit", "analysis", "exchange", "sources"}
+EMBEDDING_KEYS = {"model", "api", "key_env", "base_url", "pricing", "batch", "timeout"}
+SOURCE_NAMES = ("K1", "K2", "K3")
 
 
 def _looks_like_key(value):
@@ -237,9 +288,28 @@ def agents_from_config(path):
                                    max_output_tokens=spec.get("max_output_tokens", 2048),
                                    temperature=spec.get("temperature", 0.8))
     knowledge = KnowledgeBase.load(config["knowledge"]) if config.get("knowledge") else None
+    view = config.get("view") or {}
+    _check(view, {"comments"}, "view")
+    embed = None
+    if config.get("embedding"):
+        spec = config["embedding"]
+        _check(spec, EMBEDDING_KEYS, "embedding")
+        embed = EmbeddingClient(spec["model"], spec["api"], budget, Pricing(spec["pricing"]["input_per_million"], 0.0),
+                                spec.get("key_env"), spec.get("base_url"), config.get("cache_dir"), records,
+                                spec.get("batch", 64), spec.get("timeout", 120))
+    common = dict(show_comments=bool(view.get("comments", False)), embed=embed)
+
+    def options(stage, skip):
+        found = {k: v for k, v in stage.items() if k not in skip}
+        if "sources" in found:
+            if set(found["sources"]) - set(SOURCE_NAMES):
+                raise ValueError("sources may only name K1, K2, K3")
+            found["sources"] = tuple(found["sources"])
+        return dict(found, **common)
+
     first = config["stage1"]
     _check(first, STAGE1_KEYS, "stage1")
-    stage1 = Stage1(clients[first["model"]], knowledge, **{k: v for k, v in first.items() if k != "model"})
+    stage1 = Stage1(clients[first["model"]], knowledge, **options(first, ("model",)))
     stage2 = None
     if config.get("stage2"):
         second = config["stage2"]
@@ -247,9 +317,11 @@ def agents_from_config(path):
         if not 1 <= len(second["proposers"]) <= 3:
             raise ValueError("stage2.proposers names 1-3 models (2-3 different models per D8; 1 is an ablation)")
         stage2 = Stage2(clients[second["analyst"]], [clients[n] for n in second["proposers"]], knowledge,
-                        **{k: v for k, v in second.items() if k not in ("analyst", "proposers")})
+                        **options(second, ("analyst", "proposers")))
+    reviewer = Reviewer(clients[config["reviewer"]]) if config.get("reviewer") else None
     models = {name: {k: v for k, v in spec.items()} for name, spec in config["models"].items()}
     description = dict(models=models, stage1=first, stage2=config.get("stage2"), budget=config["budget"],
+                       reviewer=config.get("reviewer"), view=view, embedding=config.get("embedding"),
                        heterogeneous=stage2 is not None and len({clients[n].model for n in config["stage2"]["proposers"]}) > 1,
                        knowledge_counts=None if knowledge is None else {s: len(e) for s, e in knowledge.by_source.items()})
-    return AgentChain(stage1, stage2, description)
+    return AgentChain(stage1, stage2, description, reviewer)

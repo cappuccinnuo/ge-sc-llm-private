@@ -1,0 +1,53 @@
+{
+ "seed": 20261129,
+ "baseline": "full",
+ "real": [
+  {
+   "name": "<corpus name>",
+   "targets": "<targets.json in the CP6 format>",
+   "limit": 120
+  }
+ ],
+ "benchmark": {
+  "bases": "compile_repair/artifacts/cp4_v1/bases.jsonl.gz",
+  "corpus_root": "<DAppSCAN-source directory>",
+  "recorded_prefix": "DAppSCAN@66a56619c44770e05c2db600fa6468115ff0dcd5/DAppSCAN-source/",
+  "operators": [
+   "missing_base_contract",
+   "undeclared_identifier",
+   "duplicate_definition",
+   "multiple_license_or_pragma",
+   "encoding",
+   "unbalanced_structure",
+   "parser_error_other",
+   "type_error_other",
+   "docstring_error",
+   "syntax_error",
+   "unimplemented_feature",
+   "unsupported_disjunction",
+   "unsupported_expression",
+   "unterminated_pragma",
+   "pragma_missing_semicolon_candidate",
+   "declaration_error",
+   "codegen_only"
+  ],
+  "per_operator": 5
+ },
+ "variants": {
+  "rules": null,
+  "full": "compile_repair/artifacts/cp10_v1/ablations/full.json",
+  "no_k1": "compile_repair/artifacts/cp10_v1/ablations/no_k1.json",
+  "no_k2": "compile_repair/artifacts/cp10_v1/ablations/no_k2.json",
+  "no_k3": "compile_repair/artifacts/cp10_v1/ablations/no_k3.json",
+  "no_rag": "compile_repair/artifacts/cp10_v1/ablations/no_rag.json",
+  "embedding_retrieval": "compile_repair/artifacts/cp10_v1/ablations/embedding_retrieval.json",
+  "candidates_1": "compile_repair/artifacts/cp10_v1/ablations/candidates_1.json",
+  "candidates_5": "compile_repair/artifacts/cp10_v1/ablations/candidates_5.json",
+  "single_model": "compile_repair/artifacts/cp10_v1/ablations/single_model.json",
+  "stage1_equal_budget": "compile_repair/artifacts/cp10_v1/ablations/stage1_equal_budget.json",
+  "no_analysis": "compile_repair/artifacts/cp10_v1/ablations/no_analysis.json",
+  "no_exchange": "compile_repair/artifacts/cp10_v1/ablations/no_exchange.json",
+  "reviewer": "compile_repair/artifacts/cp10_v1/ablations/reviewer.json",
+  "comments_visible": "compile_repair/artifacts/cp10_v1/ablations/comments_visible.json"
+ }
+}

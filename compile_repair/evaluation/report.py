@@ -1,11 +1,24 @@
-"""CP3 observed-failure aggregation and the CP7 retrieval benchmark; policy stays in the pipeline."""
+"""Metrics, ablation tables and reports (PROMPTS 3.9): CP3 failure aggregation, the CP7
+retrieval benchmark, and the CP10 evaluation runner. Policy stays in the pipeline."""
+import gzip
+import hashlib
+import io
+import json
 import re
+import subprocess
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from compile_repair.agents.stage2 import agents_from_config
+from compile_repair.core.model import CompilationUnit, SourceFile
+from compile_repair.core.store import ArtifactStore
+from compile_repair.evaluation.benchmark import SourceLayout, damage_repair_sample, mutation_sites, single_file_run
+from compile_repair.pipeline import repair_unit
 from compile_repair.rag.retrieve import Query, retrieve
+from compile_repair.toolchain.project import ProjectIndex, resolve_project
 from compile_repair.toolchain.solc import (
-    classify_constraints, classify_diagnostic, classify_slither, parse_diagnostics, version_tuple)
+    classify_constraints, classify_diagnostic, classify_slither, load_trusted_compilers, parse_diagnostics,
+    version_tuple)
 
 
 def classify_record(record):
@@ -339,3 +352,283 @@ def choose_k(rates, ks, split="dev", tolerance=0.95):
     cell = rates["all"][split]
     best = cell["hit@%d" % ks[-1]]
     return next(k for k in ks if cell["hit@%d" % k] >= tolerance * best)
+
+
+# ---- CP10: evaluation runner, contribution, corpus, benchmark and ablation tables ----------
+
+# Provenance step labels by PROMPTS 3.2 step; flags mark steps that change no byte.
+STEP_LABELS = {"dependency": "3 dependency", "relative_import": "4 relative import", "normalize": "5 normalize",
+               "migrate": "5 migration", "pragma_override": "6 pragma override", "stub": "7 stub",
+               "structure": "8 structure", "slither_compat": "10 Slither rewrite",
+               "stage1": "stage 1 agent", "stage2": "stage 2 agents"}
+FLAG_LABELS = {"ast_only_compilation": "9 AST-only", "pragma_disjunction": "1 pragma disjunction"}
+CLASSES = ("environment", "deterministic", "stage1", "stage2")
+
+
+def contribution(record):
+    """The latest stage that took part in a success (3.9 item 1), and every step that did.
+
+    environment: compiled with no byte change (step 1/2, possibly 9 or a disjunction);
+    deterministic: rule changes only; stage1 / stage2: an agent change was accepted.
+    """
+    names = {c["step"] for p in (record.get("provenance") or {}).values() for c in p.get("changes", [])}
+    labels = sorted({STEP_LABELS.get(n, n) for n in names} | {FLAG_LABELS[f] for f in record.get("flags", ())
+                                                             if f in FLAG_LABELS})
+    if record.get("status") != "success":
+        return None, labels
+    kind = "stage2" if "stage2" in names else "stage1" if "stage1" in names else "deterministic" if names else "environment"
+    return kind, labels
+
+
+def evaluation_row(unit_id, corpus, categories, record, calls=None):
+    """One unit's evaluation facts from its result.json (and llm_calls.json if any)."""
+    levels = {p.get("level", "none") for p in (record.get("provenance") or {}).values()}
+    kind, labels = contribution(record)
+    spent = (calls or {}).get("calls", [])
+    return dict(unit_id=unit_id, corpus=corpus, categories=list(categories), status=record.get("status"),
+                reason=record.get("reason"), contribution=kind, steps=labels,
+                level="rewrite" if "rewrite" in levels else "additive" if "additive" in levels else "none",
+                llm_calls=sum(not c.get("cached") for c in spent), cached_calls=sum(bool(c.get("cached")) for c in spent),
+                tokens=sum(c.get("input_tokens", 0) + c.get("output_tokens", 0) for c in spent),
+                cost_usd=round(sum(c.get("cost_usd", 0.0) for c in spent), 6),
+                stopped=(calls or {}).get("stopped"))
+
+
+def _rate(part, whole):
+    return round(part / whole, 4) if whole else None
+
+
+def contribution_table(rows, key):
+    """Successes per class of `contribution`, grouped by `key(row)` (corpus or category)."""
+    table = defaultdict(lambda: dict(units=0, success=0, **{c: 0 for c in CLASSES}, steps=Counter()))
+    for row in rows:
+        for group in key(row):
+            cell = table[group]
+            cell["units"] += 1
+            if row["status"] == "success":
+                cell["success"] += 1
+                cell[row["contribution"]] += 1
+                cell["steps"].update(row["steps"])
+    return {g: dict(c, rate=_rate(c["success"], c["units"]), steps=dict(sorted(c["steps"].items())))
+            for g, c in sorted(table.items())}
+
+
+def corpus_table(rows):
+    """Repair rate, change-level distribution and cost per corpus (3.9 item 3)."""
+    table = {}
+    for corpus in sorted({r["corpus"] for r in rows}):
+        part = [r for r in rows if r["corpus"] == corpus]
+        success = [r for r in part if r["status"] == "success"]
+        cost = round(sum(r["cost_usd"] for r in part), 6)
+        table[corpus] = dict(units=len(part), success=len(success), rate=_rate(len(success), len(part)),
+                             levels=dict(Counter(r["level"] for r in success)), llm_calls=sum(r["llm_calls"] for r in part),
+                             tokens=sum(r["tokens"] for r in part), cost_usd=cost,
+                             cost_per_success=round(cost / len(success), 6) if success else None)
+    return table
+
+
+def benchmark_table(rows):
+    """Per operator: samples, repaired, exact, graph-equal, near-damage, byte-restored (3.9 item 2)."""
+    table = {}
+    for op in sorted({r["operator"] for r in rows}):
+        part = [r for r in rows if r["operator"] == op]
+        table[op] = dict(samples=len(part), success=sum(r["status"] == "success" for r in part),
+                         exact=sum(r.get("exact") is True for r in part),
+                         graph_equal=sum(r.get("graph_equal") is True for r in part),
+                         exact_masking_metadata_hash=sum(r.get("exact_masking_metadata_hash") is True for r in part),
+                         restored_bytes=sum(r.get("repair_equals_original") is True for r in part),
+                         levels=dict(Counter(r.get("level") for r in part if r["status"] == "success")))
+    return table
+
+
+def ablation_table(rows_by_variant, baseline):
+    """Each variant against the baseline on the same units: rate, gained, lost, calls, cost (3.9 item 4)."""
+    reference = {r["unit_id"]: r["status"] == "success" for r in rows_by_variant[baseline]}
+    table = {}
+    for name, rows in rows_by_variant.items():
+        ok = {r["unit_id"]: r["status"] == "success" for r in rows}
+        shared = sorted(set(ok) & set(reference))
+        success = sum(ok.values())
+        cost = round(sum(r["cost_usd"] for r in rows), 6)
+        table[name] = dict(units=len(rows), success=success, rate=_rate(success, len(rows)),
+                           gained=sum(ok[u] and not reference[u] for u in shared),
+                           lost=sum(reference[u] and not ok[u] for u in shared),
+                           llm_calls=sum(r["llm_calls"] for r in rows), cached_calls=sum(r["cached_calls"] for r in rows),
+                           tokens=sum(r["tokens"] for r in rows), cost_usd=cost,
+                           cost_per_success=round(cost / success, 6) if success else None,
+                           stopped=dict(Counter(str(r["stopped"]) for r in rows if r["stopped"])))
+    return table
+
+
+def evaluation_tables(rows_by_variant, benchmark_by_variant, baseline):
+    """Every 3.9 table for every variant."""
+    real = {v: [r for r in rows if not r["corpus"].startswith("benchmark:")] for v, rows in rows_by_variant.items()}
+    return dict(
+        contribution_by_corpus={v: contribution_table(rows, lambda r: [r["corpus"]]) for v, rows in rows_by_variant.items()},
+        contribution_by_category={v: contribution_table(rows, lambda r: r["categories"] or ["(none)"])
+                                  for v, rows in real.items()},
+        corpora={v: corpus_table(rows) for v, rows in rows_by_variant.items()},
+        benchmark={v: benchmark_table(rows) for v, rows in benchmark_by_variant.items()},
+        ablation=ablation_table(rows_by_variant, baseline) if baseline in rows_by_variant else None)
+
+
+def _sha_file(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _ordered(items, seed, limit, key):
+    """Deterministic sample: order by SHA-256(seed:key), keep the first `limit` (all if None)."""
+    ranked = sorted(items, key=lambda item: hashlib.sha256(("%s:%s" % (seed, key(item))).encode()).hexdigest())
+    return ranked if limit is None else ranked[:limit]
+
+
+def _commit(root):
+    """(commit, dirty): the checkout's HEAD and whether the module has uncommitted changes."""
+    try:
+        head = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True,
+                              check=True).stdout.strip()
+        status = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "--", "."], capture_output=True,
+                                text=True, check=True).stdout
+        return head, bool(status.strip())
+    except (OSError, subprocess.CalledProcessError):
+        return None, None
+
+
+def run_evaluation(plan_path, output):
+    """Run every variant of an evaluation plan and write report.json and report.md (CP10).
+
+    The plan (JSON; docs/AGENT_INTERFACE.md section 6):
+      seed: sampling seed; variants: {name: agent configuration path, or null for rules only};
+      baseline: variant the ablation table compares with;
+      real: [{name, targets, limit}] unit lists in the CP6 target format (unit_id, corpus,
+            primary, path, sha, project_root);
+      benchmark (optional): {bases, corpus_root, recorded_prefix, operators, per_operator}
+            single-file CP4 bases damaged by CP4 operators.
+    Every variant runs on the same units. Input files are checked unchanged after each unit.
+    Raises ValueError for a malformed plan and stops (RuntimeError) if an input changed.
+    """
+    plan_path, out = Path(plan_path), Path(output)
+    plan = json.loads(plan_path.read_text(encoding="utf8"))
+    unknown = set(plan) - {"seed", "variants", "baseline", "real", "benchmark"}
+    if unknown or not plan.get("variants") or plan.get("baseline") not in plan["variants"]:
+        raise ValueError("Evaluation plan needs variants and a baseline among them; unknown keys: %s" % sorted(unknown))
+    out.mkdir(parents=True, exist_ok=False)
+    compilers, _, _ = load_trusted_compilers()
+    seed = plan.get("seed", 20261129)
+    units = []
+    for spec in plan.get("real", ()):
+        targets = json.loads(Path(spec["targets"]).read_text(encoding="utf8"))
+        units += [dict(t, set=spec["name"]) for t in _ordered(targets, seed, spec.get("limit"), lambda t: t["unit_id"])]
+    samples = []
+    if plan.get("benchmark"):
+        spec = plan["benchmark"]
+        opener = gzip.open if str(spec["bases"]).endswith(".gz") else open
+        with opener(spec["bases"], "rt", encoding="utf8") as fp:
+            bases = [json.loads(line) for line in fp]
+        counts, seen = Counter(), set()
+        for base in _ordered(bases, seed, None, lambda b: b.get("unit_id") or b["entry_sha256"]):
+            if all(counts[op] >= spec["per_operator"] for op in spec["operators"]):
+                break
+            if base.get("input_count") != 1 or spec["recorded_prefix"] not in base["entry"]:
+                continue
+            entry = Path(spec["corpus_root"]) / base["entry"].split(spec["recorded_prefix"], 1)[1]
+            if not entry.is_file():
+                continue
+            raw = entry.read_bytes()
+            digest = hashlib.sha256(raw).hexdigest()
+            if digest in seen:  # each distinct content once (frequency by distinct sources)
+                continue
+            seen.add(digest)
+            sites = mutation_sites(dict(base, project_root=None), {"": raw}, {"": SourceLayout(raw)}, [])
+            wanted = [op for op in spec["operators"] if op in sites and counts[op] < spec["per_operator"]]
+            if not wanted:
+                continue
+            record, truth = single_file_run(raw, out / "truth" / digest[:16], compilers)
+            if truth is None:
+                continue
+            for op in wanted:
+                samples.append(dict(base=base, raw=raw, truth=truth, operator=op, site=sites[op], digest=digest))
+                counts[op] += 1
+    rows_by_variant, bench_by_variant, configs = {}, {}, {}
+    for name, config in plan["variants"].items():
+        rows, bench = [], []
+        configs[name] = None if config is None else dict(path=str(config), sha256=_sha_file(config))
+        agent = None if config is None else agents_from_config(config)
+        for unit in units:
+            directory = out / name / unit["unit_id"]
+            entry = Path(unit["path"])
+            group = unit.get("project_root") or str(entry)
+            store = ArtifactStore(directory)
+            if unit.get("project_root"):
+                index = ProjectIndex(Path(unit["project_root"]))
+                project = resolve_project(index.root, entry.resolve(), (), index)
+                record = repair_unit(CompilationUnit(unit["unit_id"], project.files), compilers, store, io.StringIO(),
+                                     project=project, project_index=index, agent=agent, group=group)
+            else:
+                raw = entry.read_bytes()
+                record = repair_unit(CompilationUnit(unit["unit_id"], (SourceFile(str(entry), hashlib.sha256(raw).hexdigest(),
+                                                                                  raw),)),
+                                     compilers, store, io.StringIO(), agent=agent, group=group)
+            if unit.get("sha") and _sha_file(entry) != unit["sha"]:
+                raise RuntimeError("Input changed during evaluation: " + str(entry))
+            prefix = store.path / "units" / unit["unit_id"]
+            calls = json.loads((prefix / "llm_calls.json").read_text()) if (prefix / "llm_calls.json").exists() else None
+            rows.append(evaluation_row(unit["unit_id"], unit.get("corpus", unit["set"]), unit.get("primary") or (),
+                                       json.loads((prefix / "result.json").read_text()), calls))
+        for index, sample in enumerate(samples):
+            sample_id = "%s_%s" % (sample["digest"][:16], sample["operator"])
+            row, record = damage_repair_sample(sample["raw"], sample["truth"], sample["operator"], sample["site"],
+                                               sample["base"], compilers, out / name / "benchmark" / sample_id,
+                                               agent, group="benchmark:" + sample["digest"])
+            prefix = out / name / "benchmark" / sample_id / "run" / "units" / "u"
+            calls = json.loads((prefix / "llm_calls.json").read_text()) if (prefix / "llm_calls.json").exists() else None
+            bench.append(dict(row, sample=sample_id))
+            rows.append(evaluation_row(sample_id, "benchmark:" + sample["operator"], [sample["operator"]],
+                                       json.loads((prefix / "result.json").read_text()), calls))
+        rows_by_variant[name], bench_by_variant[name] = rows, bench
+        with (out / name / "rows.jsonl").open("w", encoding="utf8") as fp:
+            fp.writelines(json.dumps(r, sort_keys=True) + "\n" for r in rows)
+    commit, dirty = _commit(Path(__file__).resolve().parents[1])
+    report = dict(schema="compile-repair-evaluation-v1", plan=dict(path=str(plan_path), sha256=_sha_file(plan_path)),
+                  code_commit=commit, code_dirty=dirty, seed=seed, configs=configs,
+                  units=[u["unit_id"] for u in units],
+                  units_sha256=hashlib.sha256(json.dumps([[u["unit_id"], u.get("sha")] for u in units]).encode()).hexdigest(),
+                  benchmark_samples=[dict(sample="%s_%s" % (s["digest"][:16], s["operator"]), base=s["base"].get("unit_id"),
+                                          entry_sha256=s["digest"]) for s in samples],
+                  baseline=plan["baseline"], tables=evaluation_tables(rows_by_variant, bench_by_variant, plan["baseline"]),
+                  not_reported=["downstream detection by change level (after D13)"])
+    (out / "report.json").write_text(json.dumps(report, indent=1, sort_keys=True) + "\n", encoding="utf8")
+    (out / "report.md").write_text(render_report(report), encoding="utf8")
+    return report
+
+
+def render_report(report):
+    """A short Markdown view of report.json (the JSON is the record)."""
+    tables = report["tables"]
+    lines = ["# CompileRepair evaluation", "",
+             "Plan %s (sha256 %s), code %s%s, seed %s, %d units, %d benchmark samples." % (
+                 report["plan"]["path"], report["plan"]["sha256"][:12], report["code_commit"],
+                 " (with uncommitted changes)" if report.get("code_dirty") else "", report["seed"],
+                 len(report["units"]), len(report["benchmark_samples"])), ""]
+    if tables["ablation"]:
+        lines += ["## Variants (baseline %s)" % report["baseline"], "",
+                  "| variant | units | success | rate | gained | lost | LLM calls | cost USD |", "|---|---|---|---|---|---|---|---|"]
+        for name, c in tables["ablation"].items():
+            lines.append("| %s | %d | %d | %s | %d | %d | %d | %.4f |" % (name, c["units"], c["success"], c["rate"],
+                                                                     c["gained"], c["lost"], c["llm_calls"], c["cost_usd"]))
+        lines.append("")
+    for name, table in tables["contribution_by_corpus"].items():
+        lines += ["## Contribution by corpus: %s" % name, "", "| corpus | units | success | environment | deterministic | stage 1 | stage 2 |",
+                  "|---|---|---|---|---|---|---|"]
+        for corpus, c in table.items():
+            lines.append("| %s | %d | %d | %d | %d | %d | %d |" % (corpus, c["units"], c["success"], c["environment"],
+                                                               c["deterministic"], c["stage1"], c["stage2"]))
+        lines.append("")
+    for name, table in tables["benchmark"].items():
+        if table:
+            lines += ["## Damage-repair benchmark: %s" % name, "", "| operator | samples | repaired | exact | graph equal |",
+                      "|---|---|---|---|---|"]
+            for op, c in table.items():
+                lines.append("| %s | %d | %d | %d | %d |" % (op, c["samples"], c["success"], c["exact"], c["graph_equal"]))
+            lines.append("")
+    return "\n".join(lines) + "\n"

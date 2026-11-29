@@ -3446,3 +3446,37 @@ D10 确认（文件匿名化与注释遮蔽保留）。D12：模型与 API 暂�
 ### 86.5 验收、资源、未执行事项与停止
 
 费用 0，没有真实 LLM 调用。未执行：真实修复率、费用与同等预算对照（等 D12）。doc_check：本节、DECISIONS、HANDOVER、PROGRESS、PROMPTS、docs/README.md、docs/AGENT_INTERFACE.md、三份报告与 cp9_v1/README.md 全部通过（命令见提交前运行）。Codex 不需要运行。下一步 CP10。
+
+## 87. 2026-11-29 CompileRepair CP10：全量评估与消融（不调用模型的部分；修改 AI：Claude）
+
+### 87.1 任务、依据与范围
+
+用户 2026-11-29 03:18：仔细核对上一阶段是否完成，确认无误后开始 CP10；需要 AI 代理的地方照旧留出 API 占位，到验证时只需填入凭据。分支 compile-repair，起始 HEAD da05961ca（工作树与 GitHub 一致）。规格写入 PROMPTS r2.41 §4.10。
+
+CP9 核对：逐条对照 3.6 节，第 4 条（规范化格式后相同的补丁计票）与第 1 条（读全部被拒补丁）与实现不符，已修正（agents/stage2.py `normalized_key`、agents/prompt.py `analysis_prompt`），在 CP9_REPORT.md 与 cp9_v1/README.md 追加更正。
+
+新增：`tests/test_cp10.py`、`CP10_REPORT.md`、`artifacts/cp10_v1/`。修改：`evaluation/report.py`、`evaluation/benchmark.py`、`agents/llm.py`、`agents/prompt.py`、`agents/stage1.py`、`agents/stage2.py`、`rag/retrieve.py`、`pipeline.py`（审查代理的接受顺序）、`cli.py`（`evaluate`）、`docs/AGENT_INTERFACE.md`（第 6、7 节）、`CP9_REPORT.md` 与 `artifacts/cp9_v1/README.md`（追加更正）。
+
+### 87.2 实施方式和重要选择
+
+- 评估运行器在同一批单元上运行每个变体；表由逐单元行计算，报告记录可复现所需的哈希与提交号。
+- 消融全部是配置项（DECISIONS CP10 表）；为接入模型准备了 14 份消融配置模板与示例计划，预算全为 0。
+- 端到端测试经本地模拟的 OpenAI 兼容服务走通真实 HTTP 客户端：评估、计费、密钥只在请求头中、请求中没有真实文件名。
+
+### 87.3 实测与数据结论
+
+| 核对 | 结果 |
+|---|---|
+| 生产测试 | 1,364 passed / 6 skipped |
+| MANDO（不传代理） | 843 个图不变 |
+| 评估运行（120 个真实单元 + 51 个破坏样本，两个变体） | 只用规则与代理占位逐项相同：171 个中 54 个成功；占位 0 次调用，117 个失败单元在发送前因预算为 0 停止 |
+| 只用规则的基准 | 6 种算子 3/3 exact；undeclared_identifier、unsupported_disjunction 2/3 exact；codegen_only 3/3 成功但不 exact；6 种 0/3 |
+| 14 份消融模板 | 全部可加载 |
+
+### 87.4 用户批准、原文差异与待确认设计
+
+与 PROMPTS 的差异：无（审查代理按 D9 的建议只作消融）。待用户：D12 接入模型（首次上限 US$10）；D9 确认；D13（下游检测）；规则桩最小函数体例外。
+
+### 87.5 验收、资源、未执行事项与停止
+
+费用 0，没有真实 LLM 调用。未执行：代理变体的修复率、费用与消融结论（等 D12）；下游检测按改动等级（等 D13）。doc_check：本节、DECISIONS、HANDOVER、PROGRESS、PROMPTS、AGENT_INTERFACE.md、CP9 与 CP10 报告、cp9_v1 与 cp10_v1 的 README 全部通过。Codex 不需要运行。

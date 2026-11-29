@@ -190,3 +190,61 @@ class HttpClient(Client):
                             {"authorization": "Bearer " + self._key()})
         return ([c["message"]["content"] or "" for c in answer["choices"]],
                 answer["usage"]["prompt_tokens"], answer["usage"]["completion_tokens"])
+
+
+class EmbeddingClient:
+    """Embeddings for the retrieval ablation (PROMPTS 3.4): an OpenAI-compatible
+    `/v1/embeddings` endpoint (`api="openai"`), or `api="scripted"` with a function.
+
+    Request: {"model", "input": [texts]}; response fields read: data[].embedding (in
+    input order, by `index`) and usage.prompt_tokens. Texts go in batches of `batch`;
+    every batch is metered against the shared Budget (input tokens only), cached by
+    request SHA-256 and recorded like a completion (purpose "embedding").
+    """
+
+    def __init__(self, model, api, budget, pricing, key_env=None, base_url=None, cache_dir=None, records=None,
+                 batch=64, timeout=120, vectors=None):
+        if api not in ("openai", "scripted"):
+            raise ValueError("embedding api must be 'openai' or 'scripted'")
+        self.model, self.api, self.budget, self.pricing, self.key_env = model, api, budget, pricing, key_env
+        self.base_url = base_url or "https://api.openai.com/v1/embeddings"
+        self.cache = Path(cache_dir) if cache_dir else None
+        self.records = records if records is not None else []
+        self.batch, self.timeout, self.vectors = batch, timeout, vectors
+
+    def __call__(self, texts):
+        out = []
+        for start in range(0, len(texts), self.batch):
+            out += self._batch(list(texts[start:start + self.batch]))
+        return out
+
+    def _batch(self, texts):
+        request = dict(model=self.model, input=texts)
+        digest = request_sha256(request)
+        path = self.cache / (digest + ".json") if self.cache else None
+        record = dict(purpose="embedding", model=self.model, request_sha256=digest, n=len(texts))
+        if path is not None and path.exists():
+            self.records.append(dict(record, cached=True, cost_usd=0.0, error=None))
+            return json.loads(path.read_text(encoding="utf8"))["vectors"]
+        estimate = sum(len(t) for t in texts) // 3 + 1
+        self.budget.check(estimate, self.pricing.cost(estimate, 0))
+        if self.api == "scripted":
+            vectors, tokens = [list(self.vectors(t)) for t in texts], estimate
+        else:
+            key = os.environ.get(self.key_env or "")
+            if not key:
+                raise RuntimeError("Environment variable %s is not set" % self.key_env)
+            body = json.dumps(request).encode("utf8")
+            http = urllib.request.Request(self.base_url, data=body, headers={
+                "authorization": "Bearer " + key, "content-type": "application/json"})
+            with urllib.request.urlopen(http, timeout=self.timeout) as response:
+                answer = json.loads(response.read().decode("utf8"))
+            vectors = [d["embedding"] for d in sorted(answer["data"], key=lambda d: d["index"])]
+            tokens = answer["usage"]["prompt_tokens"]
+        cost = self.pricing.cost(tokens, 0)
+        self.budget.charge(tokens, cost)
+        if path is not None:
+            self.cache.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(dict(request=request, vectors=vectors)), encoding="utf8")
+        self.records.append(dict(record, cached=False, input_tokens=tokens, cost_usd=round(cost, 6), error=None))
+        return vectors

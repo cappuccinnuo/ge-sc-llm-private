@@ -37,6 +37,9 @@ class Stage1:
     rounds: int = ROUNDS
     stall_rounds: int = STALL_ROUNDS
     k: int = K
+    sources: tuple = ("K1", "K2", "K3")   # ablations: drop sources, () = no RAG
+    show_comments: bool = False           # ablation: comments visible (D10)
+    embed: object = None                  # ablation: embedding retrieval instead of BM25
     history: list = field(default_factory=list)
     used_rounds: int = 0
     stalled: int = 0
@@ -48,6 +51,10 @@ class Stage1:
 
     def active(self):
         return self.stopped is None
+
+    def review(self, summary):
+        """A stage used alone has no reviewer (D9 is an ablation of the chain)."""
+        return True, None
 
     @property
     def records(self):
@@ -80,7 +87,7 @@ class Stage1:
         if self.used_rounds >= self.rounds:
             self.stopped = "rounds_exhausted"
             return [], dict(stopped=self.stopped)
-        view = build_view(contents, entry)
+        view = build_view(contents, entry, blank=not self.show_comments)
         evidence = dict(round=self.used_rounds + 1, version=version, files=len(view.ids))
         if self.used_rounds == 0:
             ok, check = self.language_ok(view, language_status, parser_only)
@@ -89,7 +96,8 @@ class Stage1:
             if not ok:
                 evidence["stopped"] = self.stopped
                 return [], evidence
-        knowledge, hit_ids = knowledge_block(self.knowledge, knowledge_query(diagnostics, version, issues, group), self.k)
+        knowledge, hit_ids = knowledge_block(self.knowledge, knowledge_query(diagnostics, version, issues, group), self.k,
+                                             tuple(self.sources), self.embed)
         prompt = repair_prompt(view, diagnostics, version, self.window, knowledge, self.history[-self.candidates:])
         try:
             answer = self.client.complete(SYSTEM, prompt, self.candidates, "stage1_repair")

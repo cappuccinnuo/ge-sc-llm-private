@@ -1,4 +1,4 @@
-# CompileRepair 代理接口：如何接入一个模型（修改 AI：Claude，2026-11-27）
+# CompileRepair 代理接口：如何接入一个模型（修改 AI：Claude，2026-11-27；CP10 补充于 2026-11-29）
 
 本文说明 LLM 代理（第一阶段 agents/stage1.py、第二阶段 agents/stage2.py）需要什么样的模型 API、配置文件怎么写、运行后留下什么记录。模型尚未选定（D12）：选定后只需按第 3 节填写一个 JSON 文件，不需要改代码。设计依据见 PROMPTS 3.5、3.6 与 4.8、4.9 节。
 
@@ -63,6 +63,10 @@ OpenAI 兼容协议也适用于提供同样接口的其他服务或本地服务�
 | `models.<名>.pricing` | 每百万输入与输出令牌的美元单价，按服务商价目表填写；为 0 时费用记为 0、只有调用数与令牌数限制有效 |
 | `stage1` | `model` 指向 `models` 中的名字；`candidates`（N）、`rounds`、`stall_rounds`（连续多少轮未接受即停止）、`window`（错误前后行数）、`k`（每个知识来源的条数） |
 | `stage2` | 省略则只运行第一阶段。`analyst` 做失败分析；`proposers` 为 1–3 个模型名（D8 要求 2–3 个不同模型；1 个只用于消融）；`context_limit` 为整份文件上下文的字符上限；`analysis`、`exchange` 为消融开关 |
+| `stage1.sources`、`stage2.sources` | 使用的知识来源，默认 `["K1","K2","K3"]`；`[]` 为无 RAG（消融，第 6 节） |
+| `reviewer` | 审查代理使用的模型名（D9，只用于消融；第 6 节） |
+| `view` | `{"comments": true}` 让模型看到注释（D10 的消融；文件名仍匿名） |
+| `embedding` | 嵌入检索的模型（3.4 节的消融；第 6 节）；省略则用 BM25 |
 
 `window`、`candidates`、`rounds` 目前是暂定值，由第一次授权运行在 CP4 基准 dev 划分上确定（PROMPTS 4.8）。
 
@@ -85,3 +89,48 @@ OpenAI 兼容协议也适用于提供同样接口的其他服务或本地服务�
 | `seal.json` 的 `tools.agent` | 配置中的模型、阶段参数与预算（不含密钥；只有环境变量名） |
 
 密钥从不进入请求记录、缓存文件、日志或任何产物；测试 `test_http_client_reads_the_key_from_the_environment_only` 核对这一点。
+
+## 6. 消融开关（CP10，PROMPTS 3.9）
+
+每个消融就是一份配置文件；同一批单元上跑多份配置，由 `evaluate`（第 7 节）对照。全部模板在 `artifacts/cp10_v1/ablations/`（预算为 0），示例计划为 `artifacts/cp10_v1/ablation_plan.example.json`。
+
+| 消融 | 配置写法 |
+|---|---|
+| 无 RAG / 去掉某个知识来源 | `stage1.sources`、`stage2.sources` 设为 `[]` 或去掉其中的 K1、K2、K3 |
+| 嵌入检索代替 BM25 | 加 `embedding` 段（下表）；精确键仍先取，其余按余弦相似度 |
+| 候选数 N | `stage1.candidates` |
+| 单模型与异构模型 | `stage2.proposers` 只写一个模型名，或写 2–3 个不同模型 |
+| 第二阶段与“第一阶段同等额外预算”的对照 | A：stage1 + stage2；B：去掉 `stage2`，把 `stage1.rounds` 加大，使 B 的调用上限与 A 的实际调用数相同 |
+| 无失败分析 / 无交流轮 | `stage2.analysis: false` / `stage2.exchange: false` |
+| 加入审查代理（D9） | `reviewer: "<模型名>"`：通过编译、本应被接受的候选先问审查模型是否保持行为，答 KEEP 才接受，否则试下一个候选 |
+| LLM 视图中注释可见（D10） | `view: {"comments": true}` |
+
+嵌入模型的要求与写法（agents/llm.py `EmbeddingClient`）：OpenAI 兼容的 `/v1/embeddings` 接口，请求 `{"model", "input": [文本…]}`，读取 `data[].embedding`（按 `index` 排序）与 `usage.prompt_tokens`；每批 `batch` 条（默认 64），与对话模型共用预算、缓存与记录（用途 `embedding`）。
+
+```json
+"embedding": {"model": "<嵌入模型 id>", "api": "openai", "key_env": "OPENAI_API_KEY",
+              "base_url": "https://api.openai.com/v1/embeddings", "pricing": {"input_per_million": 0.0}, "batch": 64}
+```
+
+## 7. 评估计划与报告（CP10）
+
+`compile_repair evaluate --plan <计划.json> --output <新目录>`：每个变体在同一批单元上运行，写出 `report.json`（记录）与 `report.md`（摘要），以及每个变体的逐单元 `rows.jsonl` 与运行目录。
+
+```json
+{
+ "seed": 20261129,
+ "baseline": "full",
+ "real": [{"name": "DAppSCAN failures", "targets": "<CP6 格式的 targets.json>", "limit": 120}],
+ "benchmark": {"bases": "compile_repair/artifacts/cp4_v1/bases.jsonl.gz", "corpus_root": "<DAppSCAN-source 目录>",
+               "recorded_prefix": "DAppSCAN@66a56619c44770e05c2db600fa6468115ff0dcd5/DAppSCAN-source/",
+               "operators": ["missing_base_contract", "syntax_error"], "per_operator": 5},
+ "variants": {"rules": null, "full": "<配置.json>", "no_rag": "<配置.json>", "single_model": "<配置.json>"}
+}
+```
+
+- `real`：真实失败单元（字段 unit_id、corpus、primary、path、sha、project_root）；`limit` 按 SHA-256(seed:unit_id) 排序后取前若干个，可复现。每个单元运行后核对输入文件未变，变了即停止。
+- `benchmark`（可选）：单文件 CP4 基础按算子破坏、修复后与原图比较（evaluation/benchmark.py `damage_repair_sample`，即 CP6 mini-benchmark 的评分）；每种内容只用一次。
+- `variants`：`null` 为只用确定性规则；其余为第 3 节的配置文件。`baseline` 是消融表比较的对象。
+- 报告的表（PROMPTS 3.9）：每一步的贡献（按语料、按失败类别：环境、确定性、第一阶段、第二阶段，以及参与的各步骤）；外部语料的修复率、改动等级分布、调用、令牌、费用与每次成功的费用；破坏-修复基准（修复、exact、graph_equal、屏蔽元数据哈希后的 exact、恢复原字节）；消融表（相对基线的成功数、多修复、少修复、调用、费用、停止原因）。下游检测按改动等级的报告在 D13 之后。
+- 可复现性：报告记录计划文件与每份配置的 SHA-256、代码提交号与是否有未提交改动（`code_dirty`）、种子、单元列表及其哈希、基准样本；LLM 响应缓存（`cache_dir`）使重跑不再计费。
+

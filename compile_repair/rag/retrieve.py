@@ -1,8 +1,8 @@
 """Exact-key lookup, then BM25 (PROMPTS 3.4, CP7).
 
 For each source the exact matches come first (ordered by BM25 score), then the best
-remaining BM25 matches fill the list up to k. Embedding retrieval is not used here; it
-is only an ablation (PROMPTS 3.4).
+remaining BM25 matches fill the list up to k. Embedding retrieval is only an ablation
+(PROMPTS 3.4): with an `embed` function the fill is ranked by cosine similarity.
 
 Filters applied before ranking:
 - K1: the section must be in the docs of the query's compiler version;
@@ -141,8 +141,34 @@ def query_keys(kb, query, source):
     return keys, text
 
 
-def retrieve(kb, query, k, sources=("K1", "K2", "K3")):
-    """Top-k hits per source: exact key matches first, then BM25."""
+def _dense_scores(kb, source, text, allowed, embed):
+    """Cosine similarity between the query and every allowed entry (embedding ablation).
+
+    `embed(texts) -> [vector]` is supplied by the caller (agents/llm.py EmbeddingClient);
+    entry vectors are computed once per knowledge base and source and kept in its cache.
+    """
+    entries = kb.by_source[source]
+    key = ("embedding", source, id(embed))
+    if key not in kb.cache:
+        texts = [(e.title + "\n" + e.text)[:4000] for e in entries]
+        kb.cache[key] = [_unit(v) for v in embed(texts)]
+    vectors = kb.cache[key]
+    query = _unit(embed([text[:4000]])[0])
+    positions = range(len(entries)) if allowed is None else sorted(allowed)
+    return {i: sum(a * b for a, b in zip(query, vectors[i])) for i in positions}
+
+
+def _unit(vector):
+    norm = math.sqrt(sum(x * x for x in vector)) or 1.0
+    return [x / norm for x in vector]
+
+
+def retrieve(kb, query, k, sources=("K1", "K2", "K3"), embed=None):
+    """Top-k hits per source: exact key matches first, then BM25 (or embeddings).
+
+    With `embed` (the PROMPTS 3.4 ablation) the fill after the exact matches is ranked
+    by embedding similarity instead of BM25; filters and exact keys are unchanged.
+    """
     result = {}
     for source in sources:
         entries = kb.by_source[source]
@@ -155,12 +181,13 @@ def retrieve(kb, query, k, sources=("K1", "K2", "K3")):
         exact = set().union(*(key_index.get(key, set()) for key in keys)) if keys else set()
         if allowed is not None:
             exact &= allowed
-        scores = bm25.scores(text, allowed)
+        scores = bm25.scores(text, allowed) if embed is None else _dense_scores(kb, source, text, allowed, embed)
+        fill = "bm25" if embed is None else "embedding"
         ranked = sorted(exact, key=lambda i: (-scores.get(i, 0.0), entries[i].entry_id))
         hits = [Hit(entries[i].entry_id, source, scores.get(i, 0.0), "exact") for i in ranked[:k]]
         if len(hits) < k:
             rest = sorted((i for i, s in scores.items() if s > 0 and i not in exact),
                           key=lambda i: (-scores[i], entries[i].entry_id))
-            hits += [Hit(entries[i].entry_id, source, scores[i], "bm25") for i in rest[:k - len(hits)]]
+            hits += [Hit(entries[i].entry_id, source, scores[i], fill) for i in rest[:k - len(hits)]]
         result[source] = hits
     return result

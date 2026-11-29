@@ -1,10 +1,10 @@
 # CompileRepair 交接文档
 
-> 本轮先读 docs/AGENT_INTERFACE.md、artifacts/cp9_v1/README.md 与 CHANGE_LOG §86。
+> 本轮先读 artifacts/cp10_v1/README.md、docs/AGENT_INTERFACE.md 第 6、7 节与 CHANGE_LOG §87。
 
 ## 0. 一句话
 
-CP9 模拟模型部分完成（CHANGE_LOG §86）：第二阶段（失败分析、上下文扩展、1–3 个模型独立提议、编译裁决与计票、一轮交流）与两阶段串联；接入模型的说明在 docs/AGENT_INTERFACE.md。CP8 同样只完成模拟部分（§85）。真实运行等 D12 接入模型，首次上限 US$10。下一步 CP10。
+CP10 不调用模型的部分完成（CHANGE_LOG §87）：评估运行器（`cli evaluate`）与 3.9 节全部表、全部消融开关与 14 份消融配置模板；云端两个变体（只用规则、预算为 0 的代理占位）结果逐项相同、0 次调用。开始前核对 CP9，修正计票与失败分析两处。CP8–CP10 的代理部分都等 D12 接入模型（首次上限 US$10）；按改动等级的下游检测等 D13。
 
 ## 1. 当前状态
 
@@ -20,6 +20,7 @@ CP9 模拟模型部分完成（CHANGE_LOG §86）：第二阶段（失败分析�
 | CP7 | 完成（CHANGE_LOG §83、§84；artifacts/cp7_v1/README.md） |
 | CP8 | 模拟 LLM 部分完成；真实运行待 D12（CHANGE_LOG §85；artifacts/cp8_v1/README.md） |
 | CP9 | 模拟模型部分完成；真实运行待 D12（CHANGE_LOG §86；artifacts/cp9_v1/README.md；接口 docs/AGENT_INTERFACE.md） |
+| CP10 | 不调用模型的部分完成；代理变体待 D12、下游检测待 D13（CHANGE_LOG §87；artifacts/cp10_v1/README.md） |
 | 工作方式 | Claude 在 GitHub 编码并云端核验 → 本地运行步骤 → Codex 本机运行 → Claude 审查 |
 | 已知限制 | 内容不同或不同类的重名不处理；普通变量与普通调用的未声明不加桩；片段中未导入的库合约、不在语料中的导入目标、不相容的 pragma 留给代理；三元表达式的 SlithIR 限制（1 个项目）；小基准严格 exact 受内嵌元数据哈希影响 |
 | 下一步 | CP7：RAG 知识库（K1 下载对应版本文档，K2 复用 CP5 索引，K3 留一项目），Claude 在 GitHub 实现并云端核验 |
@@ -990,3 +991,13 @@ Codex 的 K2 本机全量（951b4db7）经核对：脚本与输出哈希一致�
 与 PROMPTS 的差异只有一处：上下文代理实现为由失败分析驱动的确定性步骤，不另调用模型（DECISIONS CP9 表）。待用户的事项是 D12 接入模型（首次授权运行上限 US$10）、D9 与规则桩最小函数体例外；真实修复率、费用与同等预算对照在接入模型后运行。
 
 本文开头、第 0、1 节换成本轮状态。所有新建与追加的文档运行 doc_check 通过；已提交并 push；没有真实 LLM 调用，没有下载与安装，Codex 不需要运行。详见 CHANGE_LOG §86。
+
+### 2026-11-29 CompileRepair CP10：全量评估与消融（修改 AI：Claude）
+
+分支 compile-repair，起始 HEAD da05961ca，工作树与 GitHub 一致；读 PROMPTS r2.40 的 3.6、3.9 节与 4.6 表。开始前逐条核对 CP9：计票未按规范化格式、失败分析只读最近 8 个被拒补丁，两处已修正并加测试，CP9_REPORT.md 与 cp9_v1/README.md 追加更正。方案修订到 r2.41（新增 4.10 节）。
+
+CP10 新增评估运行器（evaluation/report.py `run_evaluation`，`cli evaluate`）与 3.9 节全部表，可接受代理的破坏-修复样本函数（evaluation/benchmark.py），以及四个消融开关（知识来源、嵌入检索、审查代理、注释可见）；嵌入模型的接口写在 agents/llm.py 与 docs/AGENT_INTERFACE.md 第 6 节。云端：生产测试 1,364 passed / 6 skipped，MANDO 843 个图不变，120 个真实单元加 51 个破坏样本的两个变体逐项相同、占位配置 0 次调用。
+
+与 PROMPTS 无差异；审查代理按 D9 的建议只作消融。为接入模型准备了 artifacts/cp10_v1/ablations/ 下 14 份配置模板与 ablation_plan.example.json，预算全为 0，填写模型、单价、预算并设置密钥环境变量即可运行。待用户：D12、D9、D13 与规则桩最小函数体例外。
+
+本文开头、第 0、1 节换成本轮状态。所有新建与追加的文档运行 doc_check 通过；已提交并 push；没有真实 LLM 调用，没有下载与安装，Codex 不需要运行。详见 CHANGE_LOG §87。

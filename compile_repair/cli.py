@@ -1,4 +1,4 @@
-"""CompileRepair command line; survey, revalidation and CP1 repair (PROMPTS 3.10)."""
+"""CompileRepair command line: survey, revalidation, repair, benchmark and evaluation (PROMPTS 3.10)."""
 import argparse
 import json
 from pathlib import Path
@@ -38,6 +38,9 @@ def main(argv=None, result_check=None):
     benchmark.add_argument("--operator", required=True)
     benchmark.add_argument("--seed", type=int, default=20261122)
     benchmark.add_argument("--output", type=Path, required=True)
+    evaluate = sub.add_parser("evaluate", help="CP10: run every variant of an evaluation plan and write the report")
+    evaluate.add_argument("--plan", type=Path, required=True)
+    evaluate.add_argument("--output", type=Path, required=True)
     score = sub.add_parser("benchmark-score", help="Score graphs from a checked CP4 byte/provenance request")
     score.add_argument("--request", type=Path, required=True)
     score.add_argument("--output", type=Path, required=True)
@@ -51,6 +54,15 @@ def main(argv=None, result_check=None):
     elif args.command == "benchmark":
         from compile_repair.evaluation.benchmark import benchmark_entry
         result = benchmark_entry(args.catalog, args.unit_id, args.operator, args.output, args.seed)
+    elif args.command == "evaluate":
+        from compile_repair.evaluation.report import run_evaluation
+        try:
+            report = run_evaluation(args.plan, args.output)
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
+        result = dict(status="complete", summary=dict(output=str(args.output), units=len(report["units"]),
+                                                      benchmark_samples=len(report["benchmark_samples"]),
+                                                      ablation=report["tables"]["ablation"]))
     elif args.command == "benchmark-score":
         from compile_repair.evaluation.benchmark import score_request
         result = score_request(args.request, args.output)
