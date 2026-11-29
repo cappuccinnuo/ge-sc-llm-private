@@ -19,13 +19,14 @@ upstream sources (pinned) ──► fetch ──► build (upstream generators, 
 | `graphs.py` | run directory in upstream's layout; graph build with upstream's generators; verification |
 | `training.py` | upstream's line-level script as released; its contract-level loop for source code; reports |
 | `upstream/` | the authors' code, verbatim (`UPSTREAM.md`: provenance, blob ids, known defects) |
-| `env/` | faithful environment (Python 3.8, torch 1.8.1, DGL 0.6.1, Slither 0.8.0) |
+| `env/` | environment: a clone of the MANDO-LLM `mando` conda env plus extras (default), or a new venv |
 
 ## Running it
 
 ```bash
-bash mandohgt/env/setup.sh cpu            # or: cu111 (CUDA 11.1 GPUs up to Ampere, e.g. RTX 3050)
-source .venv-mandohgt/bin/activate
+sudo apt-get install -y build-essential libgraphviz-dev   # once, for pygraphviz
+bash mandohgt/env/setup.sh                # clones the conda env `mando` to `mandohgt`, adds the extras
+conda activate mandohgt
 python -m mandohgt fetch                  # ~1 min; pinned checkout + 20 compilers (SHA-256 checked)
 python -m mandohgt build                  # all 7 categories x {line, contract} x {cfg, cg, cfg_cg}
 python -m mandohgt verify                 # must print "all checks passed"
@@ -55,21 +56,17 @@ The full protocol (7 × 20 runs per level) therefore takes about 12 hours on CPU
 GPU is much faster. To build or train several categories in parallel, run one process
 per category; they can share the work area.
 
-**Reusing an existing CUDA 11.1 environment.** An environment with Python 3.7 or 3.8,
-torch 1.8.x+cu111, DGL 0.6.1, Slither 0.8.0 and networkx < 3 can be used instead of
-`setup.sh` (for example the MANDO-LLM `mando` env from the RTX 3050). Clone it first, so
-the original stays untouched. Add only what upstream imports and such an env may lack,
-not `requirements-faithful.txt`, which would downgrade its pins:
+**Environment.** The default is the MANDO-LLM `mando` conda env used on the RTX 3050
+(Python 3.7.12, torch 1.8.1+cu111, DGL 0.6.1, Slither 0.8.0, networkx 2.6.3,
+torch-geometric 1.7.2), the same stack the authors used. `setup.sh` clones it to
+`mandohgt`, so `mando` itself is not changed. It then installs `env/requirements-extras.txt`
+(pygraphviz and py-solc, which MANDO-LLM never needed), using the env's current versions
+as constraints, so no installed package changes. Last, it refuses an env that cannot
+reproduce the authors' graphs. Other forms:
 
-```bash
-conda create -n mandohgt --clone mando && conda activate mandohgt
-sudo apt-get install -y libgraphviz-dev
-pip install pygraphviz==1.7 py-solc==3.2.0 timebudget==0.7.1 tabulate tqdm pandas matplotlib
-python -c "import torch, dgl, torch_geometric, slither, networkx, pygraphviz, solc, timebudget; print(torch.__version__, dgl.__version__, networkx.__version__)"
-```
-
-Different minor versions (for example torch-geometric 1.7.2, networkx 2.6.3) are fine as
-long as `verify` passes, because it checks the graphs against the authors' evidence.
+* `setup.sh mando OTHER_ENV NEW_NAME`: clone a different source env.
+* `setup.sh extras`: add the extras to the active env.
+* `setup.sh cpu` or `setup.sh cu111`: a new Python 3.8 venv (`cpu` is what the cloud checks use).
 
 **The RTX 5080 cannot run the faithful environment.** Blackwell needs CUDA 12.8 or newer,
 and torch 1.8.1 / DGL 0.6.1 exist only for CUDA 11.1 or older. Run the faithful baseline
@@ -182,6 +179,16 @@ only the node numbering, not the graph content. The line-level training split al
 `os.listdir` order with `torch.randperm`, so splits are machine-dependent even with a
 fixed seed. That is upstream behaviour, and it is kept.
 
+**Build-to-build variation in `cg`.** Upstream's call-graph generator keys nodes by
+`<file>_<contract>_<function signature>`. Inherited and overriding functions often share
+that key (hundreds per category), and which function's attributes are kept depends on
+an iteration order that changes from build to build. So the standalone `cg` graphs of a
+few contract-level sets differ between builds in some call-graph nodes' source lines.
+Across all 846 contracts, only one colliding key (denial of service) could also flip a
+label. The training graph `cfg_cg` takes its nodes and labels from the CFG, which keeps
+duplicates apart. In four builds across two environments, its content was identical
+every time. `cfg_cg` is what `train` uses and what `run.json` records.
+
 **Contract level.** The released `experiments/graph_classification.py` is configured for
 bytecode, and the source-code `graph_labels.json` were never released. `training.py`
 restates its loop for the source-code sets with upstream's own `nodetype()` and
@@ -193,7 +200,7 @@ clean ones (`graphs.contract_labels`). As upstream does, the split is an unseede
 of the runs. `report` prints both the mean over all runs and that statistic, labelled
 separately. Use the mean over all runs for comparisons.
 
-**Environment.** uv has no Python 3.7 build, so Python 3.8 is used (upstream says 3.7.12).
+**Environment (`setup.sh cpu|cu111`).** uv has no Python 3.7 build, so these venvs use Python 3.8 (upstream says 3.7.12).
 torch 1.8.1, DGL 0.6.1, PyG 2.0.1 and Slither 0.8.0 all support 3.8. Other changes:
 
 * the conflicting torch pin is dropped;
