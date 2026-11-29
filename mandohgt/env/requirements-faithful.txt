@@ -1,0 +1,24 @@
+# Faithful MANDO-HGT environment (Python 3.8), verified with `python -m mandohgt` on CPU.
+# Upstream pins (mandohgt/upstream/requirements.txt) where they install; changes:
+#   - upstream lists torch twice (1.8.1+cu111 and 1.9.0+cpu); 1.8.1 is the one its
+#     README and DGL 0.6.1 / PyG 2.0.1 wheels target
+#   - timebudget is imported by experiments/graph_classification.py but not pinned
+#   - pandas/matplotlib/Pillow are unpinned upstream; these are the last that work with numpy 1.20
+# torch, dgl, torch-scatter and torch-sparse are installed by setup.sh (CPU or CUDA 11.1).
+numpy==1.20.2
+scipy==1.6.3
+scikit-learn==0.24.2
+networkx==2.5.1
+pandas==1.3.5
+matplotlib==3.5.3
+Pillow==8.3.1
+tabulate==0.8.9
+timebudget==0.7.1
+tqdm==4.70.1
+torch-geometric==2.0.1
+slither-analyzer==0.8.0
+crytic-compile==0.2.0
+solc-select==0.2.0
+py-solc==3.2.0
+pygraphviz==1.7
+pysha3==1.0.2

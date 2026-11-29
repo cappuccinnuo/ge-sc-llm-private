@@ -1,0 +1,88 @@
+"""Command line: python -m mandohgt {fetch,build,verify,train,report}
+
+    python -m mandohgt fetch                      # pinned upstream data checkout + solc store (verified)
+    python -m mandohgt build                      # graphs for all 7 categories, line and contract level
+    python -m mandohgt build --categories reentrancy --levels node
+    python -m mandohgt verify                     # against the authors' released matrices / graphs
+    python -m mandohgt train --levels node        # upstream protocol: 50 epochs x 20 repeats
+    python -m mandohgt train --epochs 2 --repeat 1 --categories denial_of_service   # smoke run
+    python -m mandohgt report
+
+The work area is $MANDOHGT_WORK (default <repo>/data/mandohgt). verify exits non-zero on
+any mismatch; build and train can be re-run and continue where they stopped.
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from mandohgt import config, graphs, sources, training
+
+LEVELS = ("node", "contract")
+
+
+def build_parser():
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--work", type=Path, default=config.WORK)
+    common.add_argument("--categories", nargs="+", default=list(config.CATEGORIES),
+                        choices=list(config.CATEGORIES))
+    common.add_argument("--levels", nargs="+", default=list(LEVELS), choices=LEVELS,
+                        help="node = line level, contract = contract level")
+    parser = argparse.ArgumentParser(prog="python -m mandohgt", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("fetch", parents=[common], help="fetch and verify the pinned inputs")
+    commands.add_parser("build", parents=[common], help="build graphs with upstream's generators")
+    commands.add_parser("verify", parents=[common], help="check graphs against the authors' evidence")
+    train = commands.add_parser("train", parents=[common], help="upstream training protocol")
+    train.add_argument("--epochs", type=int, default=config.EPOCHS)
+    train.add_argument("--repeat", type=int, default=config.REPEAT)
+    train.add_argument("--seed", type=int, default=1)
+    train.add_argument("--device", default="auto", help="auto, cpu or cuda:N")
+    rep = commands.add_parser("report", parents=[common], help="summarise test reports")
+    rep.add_argument("--json", type=Path, help="also write the rows to this file")
+    return parser
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
+    if args.command == "fetch":
+        sources.fetch_upstream(args.work)
+        mismatched = sources.vendored_code_matches()
+        if mismatched:
+            sys.exit(f"vendored code differs from the pinned commit: {mismatched}")
+        sources.fetch_compilers(args.work)
+        print(f"upstream {config.UPSTREAM_COMMIT[:12]} and {len(config.AUTHORS_COMPILERS)} "
+              f"compilers in {args.work}")
+    elif args.command == "build":
+        graphs.build(args.categories, args.levels, args.work)
+    elif args.command == "verify":
+        failures = graphs.verify(args.categories, args.levels, args.work)
+        for failure in failures:
+            print("FAIL", failure)
+        if failures:
+            sys.exit(1)
+        print("all checks passed")
+    elif args.command == "train":
+        kwargs = dict(epochs=args.epochs, repeat=args.repeat, seed=args.seed,
+                      device=args.device, work=args.work)
+        if "node" in args.levels:
+            training.train_node_level(args.categories, **kwargs)
+        if "contract" in args.levels:
+            training.train_contract_level(args.categories, **kwargs)
+    elif args.command == "report":
+        rows = training.report(args.categories, args.work)
+        print(f"{'level':9s}{'category':28s}{'runs':>5s}{'buggy F1':>16s}{'macro F1':>10s}"
+              f"{'buggy F1*':>11s}{'macro F1*':>11s}")
+        for r in rows:
+            print(f"{r['level']:9s}{r['category']:28s}{r['runs']:5d}"
+                  f"{r['buggy_f1_mean']:9.2f} ±{r['buggy_f1_sd']:5.2f}{r['macro_f1_mean']:10.2f}"
+                  f"{r['buggy_f1_upstream']:11.2f}{r['macro_f1_upstream']:11.2f}")
+        print("* upstream's own statistic: mean of the best half of the runs "
+              "(experiments/*.py get_avg_results, top_rate=0.5)")
+        if args.json:
+            args.json.write_text(json.dumps(rows, indent=2))
+
+
+if __name__ == "__main__":
+    main()

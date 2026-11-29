@@ -1,0 +1,135 @@
+# mandohgt — faithful MANDO-HGT reproduction
+
+Reproduces MANDO-HGT ([Nguyen et al., MSR 2023](https://github.com/MANDO-Project/ge-sc-transformer))
+on the source-code track, from the authors' released code and Solidity sources, with
+their graphs rebuilt and checked against what they released. This is the baseline for
+the MANDO-HGT migration. The new graph construction will be a separate package built
+on these graphs, and it does not modify this one.
+
+```
+upstream sources (pinned) ──► fetch ──► build (upstream generators, unmodified) ──► verify
+                                                │
+                                                └──► train (upstream protocol) ──► report
+```
+
+| Module | Role |
+|---|---|
+| `config.py` | pins: upstream commit, categories, compiler builds and hashes, the authors' compiler set |
+| `sources.py` | sparse checkout of the pinned commit (data + Solidity sources, 1.9 GB); compiler store; vendored-code check |
+| `graphs.py` | run directory in upstream's layout; graph build with upstream's generators; verification |
+| `training.py` | upstream's line-level script as released; its contract-level loop for source code; reports |
+| `upstream/` | the authors' code, verbatim (`UPSTREAM.md`: provenance, blob ids, known defects) |
+| `env/` | faithful environment (Python 3.8, torch 1.8.1, DGL 0.6.1, Slither 0.8.0) |
+
+## Running it
+
+```bash
+bash mandohgt/env/setup.sh cpu            # or: cu111 (CUDA 11.1 GPUs up to Ampere, e.g. RTX 3050)
+source .venv-mandohgt/bin/activate
+python -m mandohgt fetch                  # ~1 min; pinned checkout + 20 compilers (SHA-256 checked)
+python -m mandohgt build                  # all 7 categories x {line, contract} x {cfg, cg, cfg_cg}
+python -m mandohgt verify                 # must print "all checks passed"
+python -m mandohgt train --levels node    # upstream protocol: 50 epochs x 20 repeats per category
+python -m mandohgt train --levels contract
+python -m mandohgt report
+```
+
+`MANDOHGT_WORK` moves the work area (default `data/mandohgt/`). Build and train can be
+interrupted and re-run. `train --epochs 2 --repeat 1 --categories denial_of_service` is a
+quick smoke run (about 15 s).
+
+Measured on 2 CPU cores:
+
+| Step | Time |
+|---|---|
+| `fetch` | about 1 min |
+| `build` (all seven categories, in parallel) | about 25 min |
+| `verify` | 6 s |
+| one line-level run (50 epochs) | about 2 min |
+| one contract-level run (50 epochs) | about 1 min |
+
+The full protocol (7 × 20 runs per level) therefore takes about 7 hours on CPU. A CUDA 11.1
+GPU is much faster. To build or train several categories in parallel, run one process
+per category; they can share the work area.
+
+**The RTX 5080 cannot run the faithful environment.** Blackwell needs CUDA 12.8 or newer,
+and torch 1.8.1 / DGL 0.6.1 exist only for CUDA 11.1 or older. Run the faithful baseline
+on CPU or on a CUDA 11.1 GPU (RTX 3050). Moving the model to the 5080 stack is a separate
+step, and it is checked against these numbers.
+
+## What was verified
+
+The rebuilt graphs were checked against the two kinds of evidence the authors released:
+
+* **Node-embedding matrices.** Upstream ships GAE/LINE/node2vec matrices for each
+  category graph, and each matrix has one row per node of the authors' graph. Every
+  rebuilt graph has exactly that many nodes: 7 categories, line and contract level,
+  cfg / cg / cfg_cg.
+* **Released graphs.** The denial-of-service line-level graphs were released by mistake
+  as `*_compressed_graphs.gpickle copy`. The rebuild has the same nodes with all their
+  attributes (including the 7,339 vulnerability labels) and the same edges. Only the
+  node numbering differs (see "File order").
+
+The vendored code is checked byte for byte against the pinned commit (`tests/mandohgt`).
+
+## Findings and decisions
+
+**The source-code graphs were never released.** Upstream's `.gitignore` excludes `*.gpickle`
+and `*.json`. The inspection scripts need `<category>/buggy_curated/cfg_cg_compressed_graphs.gpickle`,
+and those files are missing from the repository, so the graphs must be rebuilt.
+
+**Compiler set.** Upstream compiles each contract with the first `x.y.z` in its pragma
+from `.solc-select/artifacts/solc-<v>` and falls back to 0.4.25 when that file is
+missing. The authors' graphs are reproduced only if **0.4.10, 0.4.11, 0.4.13, 0.4.16, 0.4.18
+and 0.4.20 are not installed**:
+
+* Installing 0.4.11 makes one 2,469-line contract fail to compile (it uses `view`);
+  its line-level graph then falls short by 3,068 nodes.
+* With 0.4.10 installed, upstream's CFG builder crashes (a node without source lines).
+* The other four versions each make one to three clean contracts fail.
+
+Versions below 0.4.10 have no native Linux build and fall back to 0.4.25, as they did
+for the authors. With this set, every contract compiles: line level 423/423, contract
+level 846/846.
+
+**Label source.** Each category is labelled from its own SolidiFI `vulnerabilities.json`
+plus the SmartBugs-curated one. The generators' `__main__` blocks hard-code the reentrancy
+file for every category. The per-category files are the ones that reproduce the released
+labels.
+
+**File order.** Upstream builds graphs in `os.listdir` order, which depends on the
+authors' file system and cannot be recovered. Builds here use sorted order. This changes
+only the node numbering, not the graph content. The line-level training split also uses
+`os.listdir` order with `torch.randperm`, so splits are machine-dependent even with a
+fixed seed. That is upstream behaviour, and it is kept.
+
+**Contract level.** The released `experiments/graph_classification.py` is configured for
+bytecode, and the source-code `graph_labels.json` were never released. `training.py`
+restates its loop for the source-code sets with upstream's own `nodetype()` and
+`train()`. The targets are 1 for the category's `buggy_curated` contracts and 0 for the
+clean ones (`graphs.contract_labels`). As upstream does, the split is an unseeded
+`train_test_split` with 70/30.
+
+**Reported statistic.** Upstream's result tables (`get_avg_results`) average the best half
+of the runs. `report` prints both the mean over all runs and that statistic, labelled
+separately. Use the mean over all runs for comparisons.
+
+**Environment.** uv has no Python 3.7 build, so Python 3.8 is used (upstream says 3.7.12).
+torch 1.8.1, DGL 0.6.1, PyG 2.0.1 and Slither 0.8.0 all support 3.8. Other changes:
+
+* the conflicting torch pin is dropped;
+* `timebudget` is added;
+* pandas, matplotlib and Pillow are pinned to the last versions that work with numpy 1.20.
+
+torch-scatter and torch-sparse are built from source on CPU (about 7 minutes).
+
+## Layout of the work area
+
+```
+data/mandohgt/
+  upstream/   pinned sparse checkout (data/, experiments/ge-sc-data/source_code/)
+  solc/       compiler store (the authors' set)
+  run/        cwd for upstream code: .solc-select/artifacts, data -> ../upstream/data,
+              experiments/ge-sc-data/source_code/<category>/<set>/{*.sol links, *_compressed_graphs.gpickle,
+              graph_labels.json (contract level), manifest.json, build.log}, experiments/logs/ (reports)
+```

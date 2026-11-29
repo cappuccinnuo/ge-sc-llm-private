@@ -1,0 +1,85 @@
+"""Unit tests for mandohgt that need neither the faithful environment nor the data.
+
+The end-to-end checks (graphs equal to the authors' evidence) run with
+`python -m mandohgt verify` in the faithful environment; see mandohgt/README.md.
+"""
+import io
+import json
+import pickle
+
+import pytest
+
+from mandohgt import config, graphs, sources
+
+
+def test_vendored_upstream_code_is_unmodified():
+    assert sources.vendored_code_matches() == []
+    assert len(sources.pinned_blobs()) == 21
+
+
+def test_authors_compiler_set():
+    assert set(config.NOT_INSTALLED_BY_AUTHORS) & set(config.AUTHORS_COMPILERS) == set()
+    assert config.FALLBACK_SOLC in config.AUTHORS_COMPILERS
+    assert set(config.AUTHORS_COMPILERS) <= set(config.SOLC_BUILDS)
+    keys = [tuple(map(int, v.split("."))) for v in config.AUTHORS_COMPILERS]
+    assert keys == sorted(keys)
+    assert all(len(digest) == 64 for _, digest in config.SOLC_BUILDS.values())
+
+
+def test_label_files_follow_the_category():
+    for category in config.CATEGORIES:
+        solidifi, smartbugs = config.label_files(category)
+        assert f"/{category}/" in solidifi
+        assert smartbugs.endswith("smartbug-dataset/vulnerabilities.json")
+
+
+def test_allowlist_unpickler_refuses_code():
+    class Evil:
+        def __reduce__(self):
+            import os
+            return (os.system, ("true",))
+
+    with pytest.raises(pickle.UnpicklingError):
+        graphs._AllowlistUnpickler(io.BytesIO(pickle.dumps(Evil()))).load()
+    assert graphs._AllowlistUnpickler(io.BytesIO(pickle.dumps({"a": [1]}))).load() == {"a": [1]}
+
+
+def test_contract_labels(tmp_path):
+    root = tmp_path / "run" / graphs.SOURCE_CODE / "reentrancy"
+    (root / "buggy_curated").mkdir(parents=True)
+    (root / "clean_71_buggy_curated_0").mkdir(parents=True)
+    for name in ("b1.sol", "b2.sol"):
+        (root / "buggy_curated" / name).write_text("")
+        (root / "clean_71_buggy_curated_0" / name).write_text("")
+    (root / "clean_71_buggy_curated_0" / "c1.sol").write_text("")
+    labels = graphs.contract_labels("reentrancy", tmp_path)
+    assert labels == [{"contract_name": "b1.sol", "targets": 1},
+                      {"contract_name": "b2.sol", "targets": 1},
+                      {"contract_name": "c1.sol", "targets": 0}]
+    (root / "buggy_curated" / "b3.sol").write_text("")
+    with pytest.raises(RuntimeError):
+        graphs.contract_labels("reentrancy", tmp_path)
+
+
+def test_canonical_form_ignores_node_numbering():
+    nx = pytest.importorskip("networkx")
+    a = nx.MultiDiGraph()
+    a.add_node(0, node_type="ENTRY_POINT", source_file="x.sol")
+    a.add_node(1, node_type="EXPRESSION", source_file="x.sol")
+    a.add_edge(0, 1, edge_type="next")
+    b = nx.relabel_nodes(a, {0: 7, 1: 3})
+    assert graphs._canonical(a) == graphs._canonical(b)
+    b.add_edge(3, 7, edge_type="next")
+    assert graphs._canonical(a) != graphs._canonical(b)
+
+
+def test_report_statistics(tmp_path):
+    from mandohgt import training
+    path = tmp_path / "run" / str(training.NODE_REPORT).format(category="reentrancy")
+    path.parent.mkdir(parents=True)
+    runs = [{"1": {"f1-score": f}, "macro avg": {"f1-score": f}} for f in (0.9, 0.8, 0.7, 0.6)]
+    path.write_text(json.dumps(runs))
+    (row,) = training.report(["reentrancy"], tmp_path)
+    assert row["runs"] == 4
+    assert row["buggy_f1_mean"] == pytest.approx(75.0)
+    assert row["buggy_f1_upstream"] == pytest.approx(85.0)   # best half, as upstream reports

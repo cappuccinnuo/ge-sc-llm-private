@@ -114,3 +114,11 @@ main 的 README 冲突保留当前仓库内的集成入口；auto_version_solc.p
 - 修正：`get_node_token` 改为每类节点收集后一次 `torch.stack`（逐行、dtype 完全相同）；`get_node_label` 对相同标签字符串只解析一次。两者在四张真实图上与原实现逐张量/逐项一致，并加回归测试。DFG、NodeSem、EdgeSem 三处同一拟合（fold 0、2 轮、CPU）前后初始权重摘要、损失曲线、预测与分数完全一致，耗时由 41/47/47 秒降至 16/28/18 秒。
 - 三个训练器的 `result.json` 增加 `timing`（fold_setup、build、fit、score、per_epoch，GPU 工作在每个阶段结束时同步计入），日志逐次打印，用于定位 5080 上的剩余开销。
 
+
+## 2026-11-29：MANDO-HGT 忠实复现（mandohgt/，分支 mandohgt）
+
+- 目的：MANDO-HGT 迁移的基线。上游为 MANDO-Project/ge-sc-transformer（MSR 2023），固定在 `f791a855`；代码原样放在 `mandohgt/upstream/`（21 个文件，逐个核对 git blob id），数据按固定提交稀疏检出到 `data/mandohgt/upstream/`。
+- 上游未发布源码轨道的图和 `graph_labels.json`（`.gitignore` 排除 `*.gpickle`、`*.json`），因此用上游自带的 Slither 0.8.0 生成器重建。核验依据为作者发布的节点嵌入矩阵（每行一个节点）和误提交的拒绝服务行级图（`*.gpickle copy`）：7 类 × 行级/合约级 × cfg/cg/cfg_cg 节点数全部一致，拒绝服务行级图的节点属性（含 7,339 个漏洞标签）与边逐项一致，共 135 项检查通过；423/423、846/846 个合约全部编译。
+- 复现条件：作者的编译器目录中没有 0.4.10、0.4.11、0.4.13、0.4.16、0.4.18、0.4.20（这些 pragma 回退到 0.4.25）；装上任一版本，作者已编译的合约就会失败，0.4.10 还会使上游 CFG 生成器崩溃。标签使用各类别自己的 SolidiFI `vulnerabilities.json`（上游 `__main__` 写死为重入）。文件顺序无法恢复（上游用 `os.listdir`），改为排序，只影响节点编号。
+- 训练：行级原样运行上游 `experiments/node_classification.py`；合约级的上游脚本是字节码配置，按源码集合复述其循环并调用上游的 `nodetype()`、`train()`，标签为 buggy_curated=1、clean=0。报告同时给出全部运行的均值和上游自己的统计量（最好一半运行的均值）。
+- 环境：`mandohgt/env/setup.sh cpu|cu111`（Python 3.8；torch 1.8.1、DGL 0.6.1、PyG 2.0.1）。CUDA 11.1 不支持 RTX 5080，忠实基线在 CPU 或 RTX 3050 上运行。云端（CPU）已完成 fetch、build、verify 与两个层级的冒烟训练；单次 50 轮训练行级约 2 分钟、合约级约 1 分钟，完整协议约 7 小时 CPU。

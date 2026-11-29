@@ -25,6 +25,7 @@ Solidity sources ──► hcg ──► dfg ──► nodesem ──► (traini
 | [`combined`](combined/README.md) | the proposed method: DFG G3R + NodeSem S6 + EdgeSem G4R-AC in one model (benchmark profile FULL), compared with G0 over seeds | `runs/method/` |
 | [`mando`](mando/README.md) | the upstream MANDO-LLM baseline: HGT models, tree-sitter graph construction, trainers, inference | — |
 | [`benchmark`](benchmark/README.md) | the baseline from source to final detection under the paper's and the grouped protocol, scored on nodes and source lines and set against the paper's Tables 3 and 5 | `runs/benchmark/` |
+| [`mandohgt`](mandohgt/README.md) | faithful MANDO-HGT (MSR 2023) reproduction: the authors' code, verbatim, rebuilding their source-code graphs with Slither 0.8.0 (checked against their released evidence), and their training protocol; baseline for the MANDO-HGT migration | `data/mandohgt/` |
 
 ## Layout
 
@@ -34,6 +35,7 @@ combined/                     the proposed method: the three enhancements in one
 mando/                        upstream MANDO-LLM baseline (models/, graphs/, classifiers, inference)
 benchmark/                    end-to-end evaluation of the pipeline against the paper
 compile_repair/               compile-repair subsystem (in development)
+mandohgt/                     faithful MANDO-HGT reproduction (own environment: mandohgt/env/setup.sh)
 tests/                        per-package tests: hcg/ dfg/ nodesem/ edgesem/ combined/ mando/ benchmark/ (+ reference data)
 data/upstream_mando_llm/      the authors' released graphs (reference for hcg)
 experiments/ge-sc-data/       Dataset A Solidity sources (Dataset B: hcg/datasets/dataset_b.json -> data/corpus/B)
