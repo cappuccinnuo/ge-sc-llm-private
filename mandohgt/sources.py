@@ -32,8 +32,12 @@ def fetch_upstream(work=None):
         dest.mkdir(parents=True, exist_ok=True)
         _git(dest, "init", "-q")
         _git(dest, "remote", "add", "origin", config.UPSTREAM_URL)
+        # pattern file + core.sparseCheckout works with any git (`sparse-checkout set
+        # --no-cone` needs git >= 2.35; Ubuntu 22.04 ships 2.34)
         _git(dest, "config", "core.sparseCheckout", "true")
-        _git(dest, "sparse-checkout", "set", "--no-cone", *config.UPSTREAM_SPARSE)
+        info = dest / ".git" / "info"
+        info.mkdir(parents=True, exist_ok=True)
+        (info / "sparse-checkout").write_text("\n".join(config.UPSTREAM_SPARSE) + "\n")
     _git(dest, "fetch", "-q", "--depth", "1", "--filter=blob:none", "origin",
          config.UPSTREAM_COMMIT)
     _git(dest, "checkout", "-q", "--detach", config.UPSTREAM_COMMIT)

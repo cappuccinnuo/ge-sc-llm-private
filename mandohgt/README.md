@@ -55,6 +55,22 @@ The full protocol (7 × 20 runs per level) therefore takes about 12 hours on CPU
 GPU is much faster. To build or train several categories in parallel, run one process
 per category; they can share the work area.
 
+**Reusing an existing CUDA 11.1 environment.** An environment with Python 3.7 or 3.8,
+torch 1.8.x+cu111, DGL 0.6.1, Slither 0.8.0 and networkx < 3 can be used instead of
+`setup.sh` (for example the MANDO-LLM `mando` env from the RTX 3050). Clone it first, so
+the original stays untouched. Add only what upstream imports and such an env may lack,
+not `requirements-faithful.txt`, which would downgrade its pins:
+
+```bash
+conda create -n mandohgt --clone mando && conda activate mandohgt
+sudo apt-get install -y libgraphviz-dev
+pip install pygraphviz==1.7 py-solc==3.2.0 timebudget==0.7.1 tabulate tqdm pandas matplotlib
+python -c "import torch, dgl, torch_geometric, slither, networkx, pygraphviz, solc, timebudget; print(torch.__version__, dgl.__version__, networkx.__version__)"
+```
+
+Different minor versions (for example torch-geometric 1.7.2, networkx 2.6.3) are fine as
+long as `verify` passes, because it checks the graphs against the authors' evidence.
+
 **The RTX 5080 cannot run the faithful environment.** Blackwell needs CUDA 12.8 or newer,
 and torch 1.8.1 / DGL 0.6.1 exist only for CUDA 11.1 or older. Run the faithful baseline
 on CPU or on a CUDA 11.1 GPU (RTX 3050). Moving the model to the 5080 stack is a separate
