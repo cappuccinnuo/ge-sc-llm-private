@@ -45,7 +45,7 @@ def test_allowlist_unpickler_refuses_code():
 
 
 def test_contract_labels(tmp_path):
-    root = tmp_path / "run" / graphs.SOURCE_CODE / "reentrancy"
+    root = tmp_path / graphs.SOURCE_CODE / "reentrancy"
     (root / "buggy_curated").mkdir(parents=True)
     (root / "clean_71_buggy_curated_0").mkdir(parents=True)
     for name in ("b1.sol", "b2.sol"):
@@ -75,14 +75,101 @@ def test_canonical_form_ignores_node_numbering():
 
 def test_report_statistics(tmp_path):
     from mandohgt import training
-    path = tmp_path / "run" / str(training.NODE_REPORT).format(category="reentrancy")
+    cfg = training.run_config("node")
+    path = training.run_root(cfg, tmp_path) / str(training.REPORTS["node"]).format(category="reentrancy")
     path.parent.mkdir(parents=True)
     runs = [{"1": {"f1-score": f}, "macro avg": {"f1-score": f}} for f in (0.9, 0.8, 0.7, 0.6)]
     path.write_text(json.dumps(runs))
-    (row,) = training.report(["reentrancy"], tmp_path)
+    (row,) = training.report("node", ["reentrancy"], work=tmp_path)
     assert row["runs"] == 4
     assert row["buggy_f1_mean"] == pytest.approx(75.0)
     assert row["buggy_f1_upstream"] == pytest.approx(85.0)   # best half, as upstream reports
+    assert row["paper_buggy_f1"] == config.PAPER_BUGGY_F1["node"]["reentrancy"]
+
+
+def _label_files(tmp_path, solidifi, smartbugs):
+    for name, entries in ((config.label_files("reentrancy")[0], solidifi),
+                          (config.label_files("reentrancy")[1], smartbugs)):
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(entries))
+
+
+def test_label_policies(tmp_path):
+    dup = "0x627f.sol"
+    solidifi = [{"name": "buggy_1.sol", "vulnerabilities": [{"lines": [5], "category": "reentrancy"}]}]
+    smartbugs = [{"name": dup, "vulnerabilities": [{"lines": [94], "category": "reentrancy"}]},
+                 {"name": dup, "vulnerabilities": [{"lines": [44], "category": "unchecked_low_level_calls"}]},
+                 {"name": "other.sol", "vulnerabilities": [{"lines": [7], "category": "arithmetic"}]}]
+    _label_files(tmp_path, solidifi, smartbugs)
+    authors = graphs.vulnerability_entries("reentrancy", "authors", tmp_path)
+    assert authors == solidifi + smartbugs            # upstream then keeps the *last* match
+    last = [e for e in authors if e["name"] == dup][-1]
+    assert last["vulnerabilities"][0]["category"] == "unchecked_low_level_calls"
+    category = graphs.vulnerability_entries("reentrancy", "category", tmp_path)
+    assert category == [
+        {"name": "buggy_1.sol", "vulnerabilities": [{"lines": [5], "category": "reentrancy"}]},
+        {"name": dup, "vulnerabilities": [{"lines": [94], "category": "reentrancy"}]}]
+
+
+def test_run_ids_separate_every_configuration():
+    from mandohgt import training
+    base = training.run_config("node")
+    assert base["epochs"] == 100 and base["lr"] == 0.0002
+    assert training.run_id(training.run_config("node")) == training.run_id(base)
+    others = [training.run_config("node", epochs=50), training.run_config("node", epochs=2),
+              training.run_config("node", labels="category"), training.run_config("node", seed=2),
+              training.run_config("contract")]
+    ids = {training.run_id(c) for c in others}
+    assert len(ids) == len(others) and training.run_id(base) not in ids
+
+
+def test_runs_of_other_configurations_are_not_counted(tmp_path):
+    from mandohgt import training
+    smoke, paper = training.run_config("node", epochs=2), training.run_config("node")
+    for cfg, n in ((smoke, 3), (paper, 1)):
+        path = training.run_root(cfg, tmp_path) / str(training.REPORTS["node"]).format(category="reentrancy")
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps([{}] * n))
+    assert training.completed(training.run_root(paper, tmp_path), paper, "reentrancy") == 1
+    assert training.completed(training.run_root(smoke, tmp_path), smoke, "reentrancy") == 3
+
+
+def test_changed_graph_is_refused_once_runs_exist(tmp_path):
+    from mandohgt import training
+    cfg = training.run_config("node")
+    graph_dir = graphs.graph_root("authors", tmp_path) / graphs.SOURCE_CODE / "reentrancy" / "buggy_curated"
+    graph_dir.mkdir(parents=True)
+    (graph_dir / "cfg_cg_compressed_graphs.gpickle").write_bytes(b"graph")
+
+    def built(content):
+        (graph_dir / "manifest.json").write_text(
+            json.dumps({"graphs": {"cfg_cg": {"content_sha256": content}}}))
+
+    built("v1")
+    root = training.prepare_run(cfg, tmp_path)
+    training.bind_graph(root, cfg, "reentrancy")
+    built("v2")                                       # rebuilt before any run: accepted
+    training.bind_graph(root, cfg, "reentrancy")
+    report = root / str(training.REPORTS["node"]).format(category="reentrancy")
+    report.parent.mkdir(parents=True)
+    report.write_text(json.dumps([{}]))
+    training.bind_graph(root, cfg, "reentrancy")      # same content again: accepted
+    built("v3")                                       # content changed after a run: refused
+    with pytest.raises(RuntimeError, match="graph content changed"):
+        training.bind_graph(root, cfg, "reentrancy")
+
+
+def test_content_digest_ignores_numbering_but_not_labels():
+    nx = pytest.importorskip("networkx")
+    a = nx.MultiDiGraph()
+    a.add_node(0, node_type="ENTRY_POINT", node_info_vulnerabilities=None)
+    a.add_node(1, node_type="EXPRESSION", node_info_vulnerabilities=[{"lines": [3], "category": "reentrancy"}])
+    a.add_edge(0, 1, edge_type="next")
+    b = nx.relabel_nodes(a, {0: 1, 1: 0})
+    assert graphs.content_digest(a) == graphs.content_digest(b)
+    b.nodes[0]["node_info_vulnerabilities"] = None
+    assert graphs.content_digest(a) != graphs.content_digest(b)
 
 
 def test_paper_protocol_and_reference_values():

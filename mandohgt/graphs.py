@@ -1,8 +1,16 @@
 """Faithful graph construction with upstream's own generators, and its verification.
 
-The run directory mirrors the layout upstream's scripts expect (relative paths such as
-.solc-select/artifacts/solc-<v> and experiments/ge-sc-data/source_code/...), so the
-vendored generators and trainers run unmodified with the run directory as cwd.
+Graphs are built per label policy in <work>/graphs/<labels>/, a directory in the layout
+upstream's scripts expect (relative paths such as .solc-select/artifacts/solc-<v> and
+experiments/ge-sc-data/source_code/...), so the vendored generators run unmodified with
+it as cwd. Label policies (config.LABEL_POLICIES):
+
+* authors  - upstream's labelling, unchanged: the vulnerabilities.json files are merged
+             and the *last* entry with the contract's file name wins, whatever its
+             category. Reproduces the authors' graphs (the paper's baseline).
+* category - one entry per contract holding all its vulnerabilities of the set's
+             category, from every matching entry. Removes the one cross-category
+             label in the data (README.md, "Labels").
 
 Verification uses what upstream released: the node-embedding matrices fix the node
 count of every graph the authors built, and the denial-of-service line-level graphs
@@ -26,13 +34,15 @@ MATRICES = SOURCE_CODE / "gesc_matrices_node_embedding"
 
 # --------------------------------------------------------------------------- layout
 
-def run_dir(work=None):
-    return Path(work or config.WORK) / "run"
+def graph_root(labels, work=None):
+    if labels not in config.LABEL_POLICIES:
+        raise ValueError(f"unknown label policy {labels!r} (one of {config.LABEL_POLICIES})")
+    return Path(work or config.WORK) / "graphs" / labels
 
 
-def prepare_run_dir(work=None):
-    """Create <work>/run: compiler links (authors' set only), data link, source mirrors."""
-    run, checkout, store = run_dir(work), sources.checkout_dir(work), sources.solc_dir(work)
+def prepare_graph_root(labels, work=None):
+    """Create <work>/graphs/<labels>: compiler links (authors' set), data link, sources."""
+    run, checkout, store = graph_root(labels, work), sources.checkout_dir(work), sources.solc_dir(work)
     artifacts = run / ".solc-select" / "artifacts"
     artifacts.mkdir(parents=True, exist_ok=True)
     wanted = {f"solc-{v}" for v in config.AUTHORS_COMPILERS}
@@ -84,11 +94,28 @@ def _upstream_cwd(run):
         sys.path.remove(str(config.UPSTREAM_CODE))
 
 
+# --------------------------------------------------------------------------- labels
+
+def vulnerability_entries(category, labels, checkout):
+    """The `vulnerabilities` list handed to upstream's generators, in upstream's format."""
+    merged = []
+    for name in config.label_files(category):
+        merged.extend(json.loads((Path(checkout) / name).read_text()))
+    if labels == "authors":
+        return merged                       # upstream's get_vulnerabilities keeps the last match
+    by_name = {}
+    for entry in merged:
+        kept = [v for v in entry["vulnerabilities"] if v["category"] == category]
+        by_name.setdefault(entry["name"], []).extend(kept)
+    return [{"name": name, "vulnerabilities": vulns} for name, vulns in by_name.items() if vulns]
+
+
 # --------------------------------------------------------------------------- build
 
-def build(categories, levels=("node", "contract"), work=None, log=print):
+def build(categories, levels=("node", "contract"), labels=config.DEFAULT_LABELS, work=None,
+          log=print):
     """Build cfg, cg and cfg_cg graphs for each category and level; returns manifests."""
-    run = prepare_run_dir(work)
+    run = prepare_graph_root(labels, work)
     manifests = []
     with _upstream_cwd(run):
         import networkx as nx
@@ -102,17 +129,16 @@ def build(categories, levels=("node", "contract"), work=None, log=print):
                           config.contract_level_set)(category)
                 out = SOURCE_CODE / category / subset
                 contracts = sorted(str(out / f.name) for f in out.glob("*.sol"))
-                labels = cfg_gen.merge_data_from_vulnerabilities_json_files(
-                    [str(checkout / f) for f in config.label_files(category)])
-                log(f"{category} {level}: {len(contracts)} contracts")
+                vulnerabilities = vulnerability_entries(category, labels, checkout)
+                log(f"{category} {level} ({labels} labels): {len(contracts)} contracts")
                 record = io.StringIO()
                 with contextlib.redirect_stdout(record), contextlib.redirect_stderr(record):
                     cfg_gen.compress_full_smart_contracts(
                         contracts, None, str(out / "cfg_compressed_graphs.gpickle"),
-                        vulnerabilities=labels)
+                        vulnerabilities=vulnerabilities)
                     cg_gen.compress_full_smart_contracts(
                         contracts, str(out / "cg_compressed_graphs.gpickle"),
-                        vulnerabilities=labels)
+                        vulnerabilities=vulnerabilities)
                 (out / "build.log").write_text(record.getvalue())
                 cfg = nx.read_gpickle(out / "cfg_compressed_graphs.gpickle")
                 cg = nx.read_gpickle(out / "cg_compressed_graphs.gpickle")
@@ -120,10 +146,10 @@ def build(categories, levels=("node", "contract"), work=None, log=print):
                 merged = comb.add_new_cfg_edges_from_call_graph(cfg, mapping, cg)
                 comb.update_cfg_node_types_by_call_graph_node_types(merged, mapping)
                 nx.write_gpickle(merged, out / "cfg_cg_compressed_graphs.gpickle")
-                manifest = _manifest(category, level, out, contracts, nx)
+                manifest = _manifest(category, level, labels, out, contracts, nx)
                 if level == "contract":
                     (out / "graph_labels.json").write_text(
-                        json.dumps(contract_labels(category, work), indent=2))
+                        json.dumps(contract_labels(category, run), indent=2))
                 (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
                 manifests.append(manifest)
                 log(f"  compiled {manifest['compiled']}/{manifest['contracts']}, "
@@ -131,7 +157,7 @@ def build(categories, levels=("node", "contract"), work=None, log=print):
     return manifests
 
 
-def _manifest(category, level, out, contracts, nx):
+def _manifest(category, level, labels, out, contracts, nx):
     graphs, compiled = {}, set()
     for kind in config.GRAPH_KINDS:
         path = out / f"{kind}_compressed_graphs.gpickle"
@@ -141,18 +167,19 @@ def _manifest(category, level, out, contracts, nx):
         graphs[kind] = {"nodes": g.number_of_nodes(), "edges": g.number_of_edges(),
                         "labeled_nodes": sum(1 for _, d in g.nodes(data=True)
                                              if d.get("node_info_vulnerabilities")),
-                        "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+                        "content_sha256": content_digest(g),
+                        "file_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
     names = [Path(c).name for c in contracts]
-    return {"category": category, "level": level, "set": out.name,
+    return {"category": category, "level": level, "set": out.name, "labels": labels,
             "upstream_commit": config.UPSTREAM_COMMIT,
             "compilers": list(config.AUTHORS_COMPILERS), "label_files": list(config.label_files(category)),
             "contracts": len(names), "compiled": len(compiled),
             "not_compiled": sorted(set(names) - compiled), "graphs": graphs}
 
 
-def contract_labels(category, work=None):
+def contract_labels(category, root):
     """Contract-level targets: 1 for the category's buggy_curated contracts, else 0."""
-    root = run_dir(work) / SOURCE_CODE / category
+    root = Path(root) / SOURCE_CODE / category
     buggy = {p.name for p in (root / config.node_level_set(category)).glob("*.sol")}
     files = sorted(p.name for p in (root / config.contract_level_set(category)).glob("*.sol"))
     missing = buggy - set(files)
@@ -195,9 +222,23 @@ def _canonical(graph):
     return nodes, edges
 
 
-def verify(categories, levels=("node", "contract"), work=None, log=print):
-    """Check every built graph against upstream's released evidence; returns failures."""
-    run = run_dir(work)
+def content_digest(graph):
+    """SHA-256 of the graph's nodes (all attributes, labels included) and edges, independent
+    of node numbering. Upstream's generators number nodes differently from build to build
+    (iteration over objects hashed by address), so file hashes differ while content does not."""
+    nodes, edges = _canonical(graph)
+    blob = json.dumps([sorted(nodes.items()), sorted(edges.items())])
+    return hashlib.sha256(blob.encode()).hexdigest()
+
+
+def verify(categories, levels=("node", "contract"), labels=config.DEFAULT_LABELS, work=None,
+           log=print):
+    """Check built graphs against upstream's released evidence; returns failures.
+
+    Node counts are checked for every label policy (labels do not change the graph);
+    the exact content check against the authors' released graphs applies to `authors`
+    labels, and `category` labels are checked to carry no other category."""
+    run = graph_root(labels, work)
     failures = []
     mismatched = sources.vendored_code_matches()
     if mismatched:
@@ -223,10 +264,18 @@ def verify(categories, levels=("node", "contract"), work=None, log=print):
                                         f"authors' {feat} matrix has {rows}")
                 reference = sources.checkout_dir(work) / SOURCE_CODE / category / subset / \
                     f"{kind}_compressed_graphs.gpickle copy"
-                if reference.exists():
+                if labels == "category":
+                    checked.append(f"{kind}/category")
+                    foreign = sum(1 for _, d in graph.nodes(data=True)
+                                  for v in (d.get("node_info_vulnerabilities") or [])
+                                  if v["category"] != category)
+                    if foreign:
+                        failures.append(f"{category} {level} {kind}: {foreign} labels of "
+                                        "another category")
+                elif reference.exists():
                     checked.append(f"{kind}/exact")
                     if _canonical(_load(reference)) != _canonical(graph):
                         failures.append(f"{category} {level} {kind}: content differs from "
                                         "the authors' released graph")
-            log(f"{category} {level}: checked {len(checked)} ({', '.join(checked) or 'no reference'})")
+            log(f"{category} {level} ({labels} labels): checked {len(checked)} ({', '.join(checked) or 'no reference'})")
     return failures

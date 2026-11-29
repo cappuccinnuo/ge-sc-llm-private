@@ -2,17 +2,23 @@
 
 Line level (node classification) runs upstream experiments/node_classification.py as
 released (HGT with node-type features on the cfg_cg graph, Adam 0.0002 -> 0.005, a 70/30
-split by contract file, 20 repeats) for the paper's 100 epochs. Contract level (graph
+split by contract file) for the paper's 100 epochs. Contract level (graph
 classification): the released experiments/graph_classification.py is configured for
 bytecode and its source-code graphs and labels were never released, so its loop is
 re-stated here for the source-code sets with upstream's own nodetype(); its train() is
 replaced by the same loop with the paper's contract-level learning rate (0.0005 -> 0.01,
 as in upstream graph_classifier.py). See README.md, "Paper versus released code".
 
-Each run appends one entry to upstream's test_report.json; a category that already has
-`repeat` entries is skipped, so an interrupted run resumes where it stopped (the
-resumed repeats draw from a freshly seeded RNG, so they differ from an uninterrupted run).
+Every configuration trains in its own directory, <work>/runs/<run id>/, whose id is
+derived from everything that changes a result (level, labels, epochs, learning rates,
+seed and the fixed protocol constants). Upstream appends one entry per run to
+test_report.json in that directory only, so runs of another configuration (a smoke
+run, 50 epochs, another learning rate or label policy) are never counted. run.json
+records the configuration and, per category, the content digest of the graph trained on
+(graphs.content_digest: nodes, labels and edges, independent of node numbering);
+training refuses to continue a category whose graph content has changed since.
 """
+import hashlib
 import importlib
 import json
 import statistics
@@ -21,9 +27,95 @@ from pathlib import Path
 
 from mandohgt import config, graphs
 
-NODE_REPORT = Path("experiments/logs/node_classification/han/cfg_cg/nodetype/{category}/buggy_curated/test_report.json")
-CONTRACT_REPORT = Path("experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/{category}/test_report.json")
+REPORTS = {
+    "node": Path("experiments/logs/node_classification/han/cfg_cg/nodetype/{category}/buggy_curated/test_report.json"),
+    "contract": Path("experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/{category}/test_report.json"),
+}
+# Fixed parts of the protocol; changing any of them changes every run id.
+PROTOCOL_CONSTANTS = {"upstream_commit": config.UPSTREAM_COMMIT, "graph": "cfg_cg",
+                      "node_feature": "nodetype", "train_rate": 0.7,
+                      "node_set": "buggy_curated", "contract_set": "clean_<n>_buggy_curated_0"}
 
+
+# --------------------------------------------------------------------------- run identity
+
+def run_config(level, labels=config.DEFAULT_LABELS, epochs=None, seed=1):
+    protocol = config.PROTOCOL[level]
+    if labels not in config.LABEL_POLICIES:
+        raise ValueError(f"unknown label policy {labels!r}")
+    return {"level": level, "labels": labels, "epochs": epochs or protocol["epochs"],
+            "lr": protocol["lr"], "max_lr": protocol["max_lr"], "seed": seed,
+            **PROTOCOL_CONSTANTS}
+
+
+def run_id(cfg):
+    digest = hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:8]
+    return (f"{cfg['level']}-{cfg['labels']}-e{cfg['epochs']}-lr{cfg['lr']}-{cfg['max_lr']}"
+            f"-s{cfg['seed']}-{digest}")
+
+
+def run_root(cfg, work=None):
+    return Path(work or config.WORK) / "runs" / run_id(cfg)
+
+
+def _read_record(root):
+    path = root / "run.json"
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def _write_record(root, record):
+    tmp = root / "run.json.tmp"
+    tmp.write_text(json.dumps(record, indent=2))
+    tmp.replace(root / "run.json")
+
+
+def prepare_run(cfg, work=None):
+    """Create the run directory; its experiments/ge-sc-data points at the label policy's graphs."""
+    root = run_root(cfg, work)
+    (root / "experiments").mkdir(parents=True, exist_ok=True)
+    graphs._relink(root / "experiments" / "ge-sc-data",
+                   graphs.graph_root(cfg["labels"], work) / "experiments" / "ge-sc-data")
+    record = _read_record(root)
+    if record is None:
+        _write_record(root, {"id": run_id(cfg), "config": cfg, "graphs": {}})
+    elif record["config"] != cfg:               # cannot happen unless run.json was edited
+        raise RuntimeError(f"{root}/run.json does not match this configuration")
+    return root
+
+
+def _graph_path(root, cfg, category):
+    subset = (config.node_level_set if cfg["level"] == "node" else
+              config.contract_level_set)(category)
+    return root / graphs.SOURCE_CODE / category / subset / "cfg_cg_compressed_graphs.gpickle"
+
+
+def bind_graph(root, cfg, category):
+    """Record the graph a category trains on; refuse if its content differs from earlier runs."""
+    path = _graph_path(root, cfg, category)
+    manifest = path.parent / "manifest.json"
+    if not path.exists() or not manifest.exists():
+        raise RuntimeError(f"no graph for {category} ({cfg['labels']} labels): run "
+                           f"`python -m mandohgt build --labels {cfg['labels']}` first")
+    digest = json.loads(manifest.read_text())["graphs"]["cfg_cg"]["content_sha256"]
+    record = _read_record(root)
+    known = record["graphs"].get(category)
+    if known is None or (known != digest and completed(root, cfg, category) == 0):
+        record["graphs"][category] = digest
+        _write_record(root, record)
+    elif known != digest:
+        raise RuntimeError(
+            f"{category}: the graph content changed since this run's earlier repeats were trained "
+            f"({known[:12]} -> {digest[:12]}); delete {root / str(REPORTS[cfg['level']]).format(category=category)} "
+            "and its entry in run.json to start this category again")
+    return path
+
+
+def completed(root, cfg, category):
+    path = root / str(REPORTS[cfg["level"]]).format(category=category)
+    return len(json.loads(path.read_text())) if path.exists() else 0
+
+
+# --------------------------------------------------------------------------- training
 
 def _import_upstream(module, argv):
     """Import an upstream script module (it parses sys.argv at import time)."""
@@ -36,11 +128,6 @@ def _import_upstream(module, argv):
         sys.argv = saved
 
 
-def _done(run, template, category):
-    path = run / str(template).format(category=category)
-    return len(json.loads(path.read_text())) if path.exists() else 0
-
-
 def _device(name):
     import torch
     if name == "auto":
@@ -48,56 +135,57 @@ def _device(name):
     return name
 
 
-def train_node_level(categories, epochs=config.PROTOCOL["node"]["epochs"], repeat=config.REPEAT, seed=1,
-                     device="auto", work=None, log=print):
-    run = graphs.run_dir(work)
-    with graphs._upstream_cwd(run):
+def train(level, categories, labels=config.DEFAULT_LABELS, epochs=None, repeat=config.REPEAT,
+          seed=1, device="auto", work=None, log=print):
+    """Train `repeat` runs per category for one configuration; resumes an interrupted run."""
+    cfg = run_config(level, labels, epochs, seed)
+    legacy = Path(work or config.WORK) / "run"
+    if legacy.exists():
+        log(f"note: {legacy} is from an earlier mandohgt layout; its graphs and results are "
+            "not used (rebuild with `build`; the directory can be deleted)")
+    root = prepare_run(cfg, work)
+    log(f"run {run_id(cfg)}")
+    with graphs._upstream_cwd(root):
         device = _device(device)
         for category in categories:
-            remaining = repeat - _done(run, NODE_REPORT, category)
+            bind_graph(root, cfg, category)
+            remaining = repeat - completed(root, cfg, category)
             if remaining <= 0:
-                log(f"{category} line level: {repeat} runs present, skipped")
+                log(f"{category}: {repeat} runs present, skipped")
                 continue
-            mod = _import_upstream("experiments.node_classification",
-                                   ["--epochs", str(epochs), "--repeat", str(remaining),
-                                    "--seed", str(seed)])
-            mod.bug_list = [category]
-            log(f"{category} line level: {remaining} runs on {device}")
-            mod.main(device)
+            log(f"{category}: {remaining} runs on {device}")
+            (_train_node if level == "node" else _train_contract)(cfg, category, remaining, device)
+    return root
 
 
-def train_contract_level(categories, epochs=config.PROTOCOL["contract"]["epochs"], repeat=config.REPEAT, seed=1,
-                         device="auto", work=None, log=print):
-    run = graphs.run_dir(work)
-    with graphs._upstream_cwd(run):
-        import torch
-        from sklearn.model_selection import train_test_split
-        device = _device(device)
-        for category in categories:
-            remaining = repeat - _done(run, CONTRACT_REPORT, category)
-            if remaining <= 0:
-                log(f"{category} contract level: {repeat} runs present, skipped")
-                continue
-            mod = _import_upstream("experiments.graph_classification",
-                                   ["--epochs", str(epochs), "--repeat", str(remaining),
-                                    "--seed", str(seed), "--model", "hgt", "--bytecode", "source"])
-            mod.DATASET = "source_code"
-            mod.train = _contract_train(mod, **{k: v for k, v in config.PROTOCOL["contract"].items()
-                                               if k != "epochs"})
-            subset = graphs.SOURCE_CODE / category / config.contract_level_set(category)
-            compressed_graph = str(subset / "cfg_cg_compressed_graphs.gpickle")
-            annotations = json.loads((subset / "graph_labels.json").read_text())
-            # contracts that did not compile have no nodes and cannot be classified
-            failed = set(json.loads((subset / "manifest.json").read_text())["not_compiled"])
-            annotations = [a for a in annotations if a["contract_name"] not in failed]
-            files = [a["contract_name"] for a in annotations]
-            log(f"{category} contract level: {remaining} runs on {device}, {len(files)} contracts")
-            for _ in range(remaining):
-                targets = torch.tensor([a["targets"] for a in annotations], device=device)
-                x_train, x_val, y_train, y_val = train_test_split(files, targets,
-                                                                  train_size=mod.TRAIN_RATE)
-                mod.nodetype(compressed_graph, (tuple(x_train), tuple(x_val), y_train, y_val),
-                             None, category, device)
+def _train_node(cfg, category, runs, device):
+    mod = _import_upstream("experiments.node_classification",
+                           ["--epochs", str(cfg["epochs"]), "--repeat", str(runs),
+                            "--seed", str(cfg["seed"])])
+    mod.bug_list = [category]
+    mod.main(device)
+
+
+def _train_contract(cfg, category, runs, device):
+    import torch
+    from sklearn.model_selection import train_test_split
+    mod = _import_upstream("experiments.graph_classification",
+                           ["--epochs", str(cfg["epochs"]), "--repeat", str(runs),
+                            "--seed", str(cfg["seed"]), "--model", "hgt", "--bytecode", "source"])
+    mod.DATASET = "source_code"
+    mod.train = _contract_train(mod, cfg["lr"], cfg["max_lr"])
+    subset = graphs.SOURCE_CODE / category / config.contract_level_set(category)
+    compressed_graph = str(subset / "cfg_cg_compressed_graphs.gpickle")
+    annotations = json.loads((subset / "graph_labels.json").read_text())
+    # contracts that did not compile have no nodes and cannot be classified
+    failed = set(json.loads((subset / "manifest.json").read_text())["not_compiled"])
+    annotations = [a for a in annotations if a["contract_name"] not in failed]
+    files = [a["contract_name"] for a in annotations]
+    for _ in range(runs):
+        targets = torch.tensor([a["targets"] for a in annotations], device=device)
+        x_train, x_val, y_train, y_val = train_test_split(files, targets, train_size=mod.TRAIN_RATE)
+        mod.nodetype(compressed_graph, (tuple(x_train), tuple(x_val), y_train, y_val),
+                     None, category, device)
 
 
 def _contract_train(mod, lr, max_lr):
@@ -122,26 +210,39 @@ def _contract_train(mod, lr, max_lr):
     return train
 
 
-def report(categories, work=None):
-    """Mean over all runs, and upstream's own statistic (mean of the best half of runs)."""
-    run = graphs.run_dir(work)
+# --------------------------------------------------------------------------- reports
+
+def report(level, categories, labels=config.DEFAULT_LABELS, epochs=None, seed=1, work=None):
+    """One configuration: mean over all its runs, and upstream's best-half statistic."""
+    cfg = run_config(level, labels, epochs, seed)
+    root = run_root(cfg, work)
     rows = []
-    for level, template in (("line", NODE_REPORT), ("contract", CONTRACT_REPORT)):
-        for category in categories:
-            path = run / str(template).format(category=category)
-            if not path.exists():
-                continue
-            results = json.loads(path.read_text())
-            buggy = [r["1"]["f1-score"] * 100 for r in results]
-            macro = [r["macro avg"]["f1-score"] * 100 for r in results]
-            top = max(1, len(results) // 2)
-            rows.append({
-                "level": level, "category": category, "runs": len(results),
-                "buggy_f1_mean": statistics.mean(buggy),
-                "buggy_f1_sd": statistics.stdev(buggy) if len(buggy) > 1 else 0.0,
-                "macro_f1_mean": statistics.mean(macro),
-                "buggy_f1_upstream": statistics.mean(sorted(buggy, reverse=True)[:top]),
-                "macro_f1_upstream": statistics.mean(sorted(macro, reverse=True)[:top]),
-                "paper_buggy_f1": config.PAPER_BUGGY_F1["node" if level == "line" else "contract"][category],
-            })
+    for category in categories:
+        path = root / str(REPORTS[level]).format(category=category)
+        if not path.exists():
+            continue
+        results = json.loads(path.read_text())
+        buggy = [r["1"]["f1-score"] * 100 for r in results]
+        macro = [r["macro avg"]["f1-score"] * 100 for r in results]
+        top = max(1, len(results) // 2)
+        rows.append({
+            "run": run_id(cfg), "level": level, "category": category, "runs": len(results),
+            "buggy_f1_mean": statistics.mean(buggy),
+            "buggy_f1_sd": statistics.stdev(buggy) if len(buggy) > 1 else 0.0,
+            "macro_f1_mean": statistics.mean(macro),
+            "buggy_f1_upstream": statistics.mean(sorted(buggy, reverse=True)[:top]),
+            "paper_buggy_f1": config.PAPER_BUGGY_F1[level][category],
+        })
     return rows
+
+
+def list_runs(work=None):
+    """Every run directory with its configuration and the number of runs per category."""
+    runs = []
+    for record_path in sorted((Path(work or config.WORK) / "runs").glob("*/run.json")):
+        record = json.loads(record_path.read_text())
+        root = record_path.parent
+        counts = {c: completed(root, record["config"], c) for c in config.CATEGORIES}
+        runs.append({"id": record["id"], "config": record["config"],
+                     "runs": {c: n for c, n in counts.items() if n}})
+    return runs

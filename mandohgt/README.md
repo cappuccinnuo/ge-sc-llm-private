@@ -29,10 +29,13 @@ source .venv-mandohgt/bin/activate
 python -m mandohgt fetch                  # ~1 min; pinned checkout + 20 compilers (SHA-256 checked)
 python -m mandohgt build                  # all 7 categories x {line, contract} x {cfg, cg, cfg_cg}
 python -m mandohgt verify                 # must print "all checks passed"
-python -m mandohgt train --levels node    # paper protocol: 100 epochs x 20 runs per category
-python -m mandohgt train --levels contract
-python -m mandohgt report
+python -m mandohgt train                  # paper protocol: line 100 epochs, contract 50, 20 runs each
+python -m mandohgt report                 # paper-protocol runs vs Tables II and III
+python -m mandohgt report --all           # every run directory and its run counts
 ```
+
+Add `--labels category` to `build`, `verify`, `train` and `report` for category-filtered
+labels (see "Labels"). The default, `authors`, is the faithful baseline.
 
 `MANDOHGT_WORK` moves the work area (default `data/mandohgt/`). Build and train can be
 interrupted and re-run. `train --epochs 2 --repeat 1 --categories denial_of_service` is a
@@ -129,6 +132,34 @@ plus the SmartBugs-curated one. The generators' `__main__` blocks hard-code the 
 file for every category. The per-category files are the ones that reproduce the released
 labels.
 
+**Labels: upstream does not filter by category.** `get_vulnerabilities` keeps the last
+entry whose `name` matches the contract. No step checks the category:
+`get_vulnerabilities_of_node_by_source_code_line` copies every vulnerability whose lines
+touch a node, and `get_node_label` sets target 1 for any vulnerability. Measured on the
+data, the effect is limited to one contract:
+
+* Only one SmartBugs name occurs twice, `0x627fa62c…`. It appears as reentrancy at line 94
+  and as unchecked low-level calls at line 44.
+* In the reentrancy sets, the last entry (line 44) wins. That gives 5 false-positive
+  nodes, and the 6 nodes on line 94 are missed. That is out of 11,238 labelled nodes in
+  both the line-level and the contract-level sets.
+* In the unchecked-low-level-calls sets, the last entry is its own category, so the
+  labels are right.
+* No other contract in any set carries a label of another category, and no clean
+  contract carries any label.
+
+`--labels authors` (the default) keeps this behaviour, because it produced the paper's
+numbers. `--labels category` gives each contract one entry with all of its vulnerabilities
+in the set's category, without changing upstream code. It reproduces the same node counts,
+and `verify` checks that it contains no other category. Use `category` labels for the
+baseline and for every new method alike when comparing methods.
+
+**Run isolation.** Each configuration trains in its own `runs/<id>/` directory. The id
+covers the level, label policy, epochs, learning rates, seed and fixed protocol
+constants, so smoke runs and runs under other settings are never counted toward
+another configuration. `run.json` records the SHA-256 of each category's graph. If the
+graph changes after runs exist, `train` refuses to continue that category.
+
 **File order.** Upstream builds graphs in `os.listdir` order, which depends on the
 authors' file system and cannot be recovered. Builds here use sorted order. This changes
 only the node numbering, not the graph content. The line-level training split also uses
@@ -161,7 +192,9 @@ torch-scatter and torch-sparse are built from source on CPU (about 7 minutes).
 data/mandohgt/
   upstream/   pinned sparse checkout (data/, experiments/ge-sc-data/source_code/)
   solc/       compiler store (the authors' set)
-  run/        cwd for upstream code: .solc-select/artifacts, data -> ../upstream/data,
+  graphs/<labels>/   cwd for the generators: .solc-select/artifacts, data -> ../../upstream/data,
               experiments/ge-sc-data/source_code/<category>/<set>/{*.sol links, *_compressed_graphs.gpickle,
-              graph_labels.json (contract level), manifest.json, build.log}, experiments/logs/ (reports)
+              graph_labels.json (contract level), manifest.json, build.log}
+  runs/<id>/  one training configuration: run.json, experiments/ge-sc-data -> graphs/<labels>,
+              experiments/logs/ (upstream's test_report.json per category), experiments/models/
 ```

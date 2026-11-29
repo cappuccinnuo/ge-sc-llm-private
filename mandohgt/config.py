@@ -49,6 +49,12 @@ def label_files(category):
             "data/smartbug-dataset/vulnerabilities.json")
 
 
+# How node labels are taken from the vulnerabilities.json files (mandohgt/graphs.py):
+# "authors" reproduces upstream exactly; "category" keeps only the set's category.
+LABEL_POLICIES = ("authors", "category")
+DEFAULT_LABELS = "authors"
+
+
 # Native Linux solc builds (ethereum/solc-bin, linux-amd64) for every version named by a
 # pragma in the source-code track. Versions below 0.4.10 (0.4.0, 0.4.2, 0.4.6, 0.4.9)
 # have no native build; upstream then falls back to 0.4.25, as it did for the authors.
