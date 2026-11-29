@@ -29,7 +29,7 @@ source .venv-mandohgt/bin/activate
 python -m mandohgt fetch                  # ~1 min; pinned checkout + 20 compilers (SHA-256 checked)
 python -m mandohgt build                  # all 7 categories x {line, contract} x {cfg, cg, cfg_cg}
 python -m mandohgt verify                 # must print "all checks passed"
-python -m mandohgt train --levels node    # upstream protocol: 50 epochs x 20 repeats per category
+python -m mandohgt train --levels node    # paper protocol: 100 epochs x 20 runs per category
 python -m mandohgt train --levels contract
 python -m mandohgt report
 ```
@@ -45,10 +45,10 @@ Measured on 2 CPU cores:
 | `fetch` | about 1 min |
 | `build` (all seven categories, in parallel) | about 25 min |
 | `verify` | 6 s |
-| one line-level run (50 epochs) | about 2 min |
+| one line-level run (100 epochs) | about 4 min |
 | one contract-level run (50 epochs) | about 1 min |
 
-The full protocol (7 × 20 runs per level) therefore takes about 7 hours on CPU. A CUDA 11.1
+The full protocol (7 × 20 runs per level) therefore takes about 12 hours on CPU. A CUDA 11.1
 GPU is much faster. To build or train several categories in parallel, run one process
 per category; they can share the work area.
 
@@ -71,6 +71,38 @@ The rebuilt graphs were checked against the two kinds of evidence the authors re
   node numbering differs (see "File order").
 
 The vendored code is checked byte for byte against the pinned commit (`tests/mandohgt`).
+
+## Paper versus released code
+
+The paper is Nguyen et al., MSR 2023, Sections IV.D and V. Where the paper and the
+released scripts disagree, `mandohgt` follows the paper, because the paper's numbers are
+the comparison target.
+
+| Setting | Paper | Released code | `mandohgt` |
+|---|---|---|---|
+| Data (Table I) | 846 contracts, 423 buggy, 1:1 clean | `clean_<n>_buggy_curated_0` sets | same sets; 846/846 compile |
+| Model | 2 HGT layers, 8 heads, 128 hidden, MLP + softmax | `HGTVul*Classifier` defaults (2, 8, 128) | upstream model, unchanged |
+| Node features | one-hot node type (main MANDO-HGT setting) | `nodetype` | `nodetype` |
+| Line-level epochs | loss plateaus after 100 | 50 in the README's inspection command | **100** |
+| Line-level learning rate | 0.0002 → 0.005 | Adam 0.0002, one-cycle to 0.005 | same |
+| Contract-level epochs | 50 | 50 | 50 |
+| Contract-level learning rate | 0.0005 → 0.01 | `graph_classifier.py`: 0.0005 → 0.01; `experiments/graph_classification.py`: 0.0002 → 0.005 | **0.0005 → 0.01** |
+| Split | 70/30 train/test, proportion of buggy nodes kept | 70/30 per file, per source (SolidiFI / curated) | same |
+| Runs | 20 random seeds, average reported, t-tests | `get_avg_results` averages the best half of the runs | mean over all runs; the best-half statistic is shown separately |
+| Metric | Buggy-F1 (macro-F1 "very close", not shown) | classification report | buggy F1 and macro F1 |
+
+`report` puts the paper's MANDO-HGT one-hot values (Tables II and III) next to each
+category. As a check, 3 contract-level runs for denial of service give 90.15 ± 3.19
+against the paper's 89.33.
+
+**Open: the contracts used at line level.** The paper says clean contracts are mixed with
+the buggy ones at 1:1 for the experiments. Upstream's line-level script, the README
+example commands, and the released line-level embedding matrices
+(`*_cfg_cg_buggy_curated.pkl`) all use only the 423 buggy contracts (`buggy_curated`).
+`mandohgt` follows the code. A 1:1 mix would add clean contracts whose nodes are all
+labelled 0, which makes the line-level task easier. The graphs for that variant are
+already built (the contract-level sets carry the same node labels), so it can be run
+if needed.
 
 ## Findings and decisions
 

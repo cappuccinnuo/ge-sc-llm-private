@@ -92,6 +92,26 @@ AUTHORS_COMPILERS = tuple(sorted((v for v in SOLC_BUILDS if v not in NOT_INSTALL
                                  key=lambda v: tuple(map(int, v.split(".")))))
 
 
-# Faithful training protocol (upstream experiments/*.py, README "Inspection scripts").
-EPOCHS = 50
+# Training protocol of the paper (Nguyen et al., MSR 2023, Sections IV.D and V.C-D):
+# HGT, 2 layers, 8 heads, 128 hidden; Adam with one-cycle learning rate; 20 runs, 70/30.
+# The paper's settings win where the released scripts differ (mandohgt/README.md,
+# "Paper versus released code"): the line level trains 100 epochs (the inspection
+# command in upstream's README uses 50), and the contract level uses 0.0005 -> 0.01
+# (as in upstream graph_classifier.py; experiments/graph_classification.py uses the
+# line-level 0.0002 -> 0.005).
 REPEAT = 20
+PROTOCOL = {
+    "node": {"epochs": 100, "lr": 0.0002, "max_lr": 0.005},
+    "contract": {"epochs": 50, "lr": 0.0005, "max_lr": 0.01},
+}
+
+# Buggy-F1 of MANDO-HGT with node-type one-hot features on source code: Table II
+# (contract level) and Table III (line level) of the paper; averages over 20 runs.
+PAPER_BUGGY_F1 = {
+    "contract": {"access_control": 82.86, "arithmetic": 88.13, "denial_of_service": 89.33,
+                 "front_running": 92.69, "reentrancy": 93.84, "time_manipulation": 95.68,
+                 "unchecked_low_level_calls": 80.11},
+    "node": {"access_control": 89.46, "arithmetic": 91.18, "denial_of_service": 86.81,
+             "front_running": 94.02, "reentrancy": 92.59, "time_manipulation": 95.04,
+             "unchecked_low_level_calls": 90.09},
+}

@@ -83,3 +83,41 @@ def test_report_statistics(tmp_path):
     assert row["runs"] == 4
     assert row["buggy_f1_mean"] == pytest.approx(75.0)
     assert row["buggy_f1_upstream"] == pytest.approx(85.0)   # best half, as upstream reports
+
+
+def test_paper_protocol_and_reference_values():
+    assert config.PROTOCOL["node"] == {"epochs": 100, "lr": 0.0002, "max_lr": 0.005}
+    assert config.PROTOCOL["contract"] == {"epochs": 50, "lr": 0.0005, "max_lr": 0.01}
+    for level in ("node", "contract"):
+        assert set(config.PAPER_BUGGY_F1[level]) == set(config.CATEGORIES)
+
+
+def test_contract_train_uses_the_paper_learning_rate(monkeypatch):
+    torch = pytest.importorskip("torch")
+    from types import SimpleNamespace
+    from mandohgt import training
+    seen = {}
+    adam_class = torch.optim.Adam
+
+    def make_adam(params, lr):            # patched in torch.optim only, so the real class's
+        seen["lr"] = lr                   # own super() calls still resolve
+        seen["optimizer"] = adam_class(params, lr=lr)
+        return seen["optimizer"]
+
+    monkeypatch.setattr(torch.optim, "Adam", make_adam)
+
+    class Model(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.w = torch.nn.Parameter(torch.zeros(2, 2))
+
+        def forward(self, files):
+            return self.w.expand(len(files), 2), None
+
+    train = training._contract_train(SimpleNamespace(EPOCHS=3), lr=0.0005, max_lr=0.01)
+    train(Model(), ["a.sol", "b.sol"], torch.tensor([0, 1]), "cpu")
+    group = seen["optimizer"].param_groups[0]
+    assert seen["lr"] == 0.0005
+    assert group["max_lr"] == 0.01                      # set by OneCycleLR
+    (state,) = seen["optimizer"].state.values()
+    assert int(state["step"]) == 3                      # one optimizer step per epoch

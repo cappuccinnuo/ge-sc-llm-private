@@ -4,7 +4,7 @@
     python -m mandohgt build                      # graphs for all 7 categories, line and contract level
     python -m mandohgt build --categories reentrancy --levels node
     python -m mandohgt verify                     # against the authors' released matrices / graphs
-    python -m mandohgt train --levels node        # upstream protocol: 50 epochs x 20 repeats
+    python -m mandohgt train --levels node        # paper protocol: 100 epochs (line), 50 (contract), 20 runs
     python -m mandohgt train --epochs 2 --repeat 1 --categories denial_of_service   # smoke run
     python -m mandohgt report
 
@@ -35,7 +35,8 @@ def build_parser():
     commands.add_parser("build", parents=[common], help="build graphs with upstream's generators")
     commands.add_parser("verify", parents=[common], help="check graphs against the authors' evidence")
     train = commands.add_parser("train", parents=[common], help="upstream training protocol")
-    train.add_argument("--epochs", type=int, default=config.EPOCHS)
+    train.add_argument("--epochs", type=int, default=None,
+                       help="default: the paper's (line 100, contract 50)")
     train.add_argument("--repeat", type=int, default=config.REPEAT)
     train.add_argument("--seed", type=int, default=1)
     train.add_argument("--device", default="auto", help="auto, cpu or cuda:N")
@@ -64,22 +65,24 @@ def main(argv=None):
             sys.exit(1)
         print("all checks passed")
     elif args.command == "train":
-        kwargs = dict(epochs=args.epochs, repeat=args.repeat, seed=args.seed,
-                      device=args.device, work=args.work)
-        if "node" in args.levels:
-            training.train_node_level(args.categories, **kwargs)
-        if "contract" in args.levels:
-            training.train_contract_level(args.categories, **kwargs)
+        kwargs = dict(repeat=args.repeat, seed=args.seed, device=args.device, work=args.work)
+        for level, run in (("node", training.train_node_level),
+                           ("contract", training.train_contract_level)):
+            if level in args.levels:
+                run(args.categories, epochs=args.epochs or config.PROTOCOL[level]["epochs"], **kwargs)
     elif args.command == "report":
         rows = training.report(args.categories, args.work)
-        print(f"{'level':9s}{'category':28s}{'runs':>5s}{'buggy F1':>16s}{'macro F1':>10s}"
-              f"{'buggy F1*':>11s}{'macro F1*':>11s}")
+        print(f"{'level':9s}{'category':28s}{'runs':>5s}{'buggy F1':>16s}{'paper':>8s}{'diff':>8s}"
+              f"{'macro F1':>10s}{'buggy F1*':>11s}")
         for r in rows:
             print(f"{r['level']:9s}{r['category']:28s}{r['runs']:5d}"
-                  f"{r['buggy_f1_mean']:9.2f} ±{r['buggy_f1_sd']:5.2f}{r['macro_f1_mean']:10.2f}"
-                  f"{r['buggy_f1_upstream']:11.2f}{r['macro_f1_upstream']:11.2f}")
-        print("* upstream's own statistic: mean of the best half of the runs "
-              "(experiments/*.py get_avg_results, top_rate=0.5)")
+                  f"{r['buggy_f1_mean']:9.2f} ±{r['buggy_f1_sd']:5.2f}{r['paper_buggy_f1']:8.2f}"
+                  f"{r['buggy_f1_mean'] - r['paper_buggy_f1']:+8.2f}{r['macro_f1_mean']:10.2f}"
+                  f"{r['buggy_f1_upstream']:11.2f}")
+        print("buggy F1 = mean over all runs (as the paper reports); paper = MANDO-HGT node-type "
+              "one-hot, Tables II (contract) and III (line)")
+        print("* upstream scripts' own statistic: mean of the best half of the runs "
+              "(get_avg_results, top_rate=0.5); not what the paper describes")
         if args.json:
             args.json.write_text(json.dumps(rows, indent=2))
 
