@@ -19,6 +19,8 @@ upstream sources (pinned) ──► fetch ──► build (upstream generators, 
 | `graphs.py` | run directory in upstream's layout; graph build with upstream's generators; verification |
 | `training.py` | upstream's line-level script as released; its contract-level loop for source code; run identity; reports |
 | `models.py` | contract-level model variants: upstream's released classifier, or the same with gradient-preserving pooling |
+| `dataset_b.py` | Dataset B: its compiled view in upstream's set layout, labels, exclusions |
+| `solc_releases.py` | every native solc release from 0.4.10 with its SHA-256 (Dataset B's compilers) |
 | `upstream/` | the authors' code, verbatim (`UPSTREAM.md`: provenance, blob ids, known defects) |
 | `env/` | environment: a clone of the MANDO-LLM `mando` conda env plus extras (default), or a new venv |
 
@@ -73,6 +75,65 @@ reproduce the authors' graphs. Other forms:
 and torch 1.8.1 / DGL 0.6.1 exist only for CUDA 11.1 or older. Run the faithful baseline
 on CPU or on a CUDA 11.1 GPU (RTX 3050). Moving the model to the 5080 stack is a separate
 step, and it is checked against these numbers.
+
+## Dataset B
+
+`--dataset B` runs the same pipeline on MANDO-LLM's DAppSCAN-based Dataset B
+(`hcg/datasets/dataset_b.json`), read through its compiled view (`hcg/compiled`):
+every file repaired to compile with every line at its original number, so the
+original line labels apply unchanged. 1,090 of its 1,190 distinct files are kept;
+100 are left out with their reasons (`hcg/compiled/README.md`).
+
+```bash
+python -m mandohgt fetch --dataset B          # + every native solc release, Dataset B's pinned sources
+python -m mandohgt build --dataset B --labels category
+python -m mandohgt verify --dataset B --labels category
+python -m mandohgt train --dataset B --labels category      # runs under runs/B-<level>-...
+```
+
+`$MANDO_DATA_DIR` (default `<repo>/data`) holds the pinned sources, as for `hcg`.
+
+* **Sets** (upstream's names, so the scripts run unmodified): `buggy_curated` = the
+  buggy rows (DAppSCAN + SolidiFI), line level; `curated` = the DAppSCAN buggy rows,
+  the stratum upstream's line-level split keeps apart (SmartBugs curated in A);
+  `clean_<n>_buggy_curated_0` = every kept row, contract level.
+* **Compilers**: every native release from 0.4.10 (`solc_releases.py`), so
+  upstream's rule always finds the release a pragma names. Dataset A keeps the
+  authors' set.
+* **Labels**: `category` only, the lines each source labels for the category.
+* **`verify`** has no released graphs to compare with. It checks that every file of a
+  set has nodes, that labels are of the category only, that no clean file has a
+  labelled node, that no node lying only on the imported-code line is labelled, and
+  that contract targets match the composition. It lists buggy files with no labelled
+  node: a label on lines no node covers (one file, a struct field).
+* **Splits**: upstream's random 70/30 file split, as for A. It does not keep a
+  DAppSCAN project on one side; the grouped protocol is separate work.
+
+Built and verified (cloud, 2 cores):
+
+| Category | line: files / nodes / labelled | contract: files / nodes |
+|---|---|---|
+| access control | 105 / 57,055 / 8,054 | 213 / 105,764 |
+| arithmetic | 157 / 80,467 / 11,188 | 318 / 178,412 |
+| denial of service | 134 / 85,224 / 10,094 | 268 / 159,704 |
+| front running | 113 / 66,166 / 20,795 | 224 / 135,837 |
+| reentrancy | 143 / 99,191 / 14,938 | 286 / 162,779 |
+| time manipulation | 77 / 35,164 / 10,081 | 153 / 73,445 |
+| unchecked low-level calls | 102 / 46,440 / 5,890 | 203 / 98,117 |
+
+**Graph size.** The graphs are 2-5 times Dataset A's (time manipulation 16,765 /
+28,806 nodes in A). 65-74% of DAppSCAN nodes come from imported code, which the
+compiled view puts in the file (Dataset A's contracts carry their libraries in the
+file too). Upstream trains on the whole graph at once; measured peak memory is about
+0.1 MB per node (3.9 GB for time manipulation's line level on CPU), so most
+categories need more than a 4 GB GPU, and the largest contract-level graphs (160-180k
+nodes) about 16 GB. Leaving out the contracts declared only in imported code (their
+inherited copies stay) halves the graphs (time manipulation contract level 46,159,
+access control 52,790); that is a graph-construction choice, not made here.
+
+Smoke runs (2 epochs, 1-2 repeats) completed at both levels: line level on time
+manipulation, contract level on a 60-contract subset of it (the full contract-level
+graph needs more than the cloud machine's 8 GB).
 
 ## What was verified
 

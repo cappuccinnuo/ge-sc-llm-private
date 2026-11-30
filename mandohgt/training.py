@@ -163,6 +163,8 @@ def train(level, categories, labels=config.DEFAULT_LABELS, epochs=None, repeat=c
             "not used (rebuild with `build`; the directory can be deleted)")
     root = prepare_run(cfg, work)
     log(f"run {run_id(cfg)}")
+    if dataset == "B":       # imported now: inside the run directory the repository is not on sys.path
+        import mandohgt.dataset_b  # noqa: F401
     with graphs._upstream_cwd(root):
         device = _device(device)
         for category in categories:
