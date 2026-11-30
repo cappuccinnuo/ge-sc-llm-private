@@ -8,6 +8,8 @@
     python -m mandohgt train --epochs 2 --repeat 1 --categories denial_of_service   # smoke run
     python -m mandohgt train --levels contract --pooling differentiable   # corrected contract model
     python -m mandohgt report                     # the paper-protocol runs; --all lists every run
+    python -m mandohgt fetch --dataset B          # + Dataset B's sources and every solc release
+    python -m mandohgt build --dataset B --labels category   # Dataset B from its compiled view
 
 --labels selects the label policy (authors = upstream's labels, the default; category =
 only the set's category). Each configuration trains in its own directory under
@@ -33,7 +35,9 @@ def build_parser():
     common.add_argument("--levels", nargs="+", default=list(LEVELS), choices=LEVELS,
                         help="node = line level, contract = contract level")
     common.add_argument("--labels", default=config.DEFAULT_LABELS, choices=config.LABEL_POLICIES,
-                        help="label policy (default: authors, as upstream)")
+                        help="label policy (default: authors, as upstream; Dataset B: category)")
+    common.add_argument("--dataset", default=config.DEFAULT_DATASET, choices=config.DATASETS,
+                        help="A = the paper's (default); B = MANDO-LLM's DAppSCAN-based set")
     run = argparse.ArgumentParser(add_help=False)
     run.add_argument("--epochs", type=int, default=None,
                      help="default: the paper's (line 100, contract 50)")
@@ -61,10 +65,11 @@ def _print_rows(rows):
     print(f"{'level':9s}{'category':28s}{'runs':>5s}{'buggy F1':>16s}{'paper':>8s}{'diff':>8s}"
           f"{'macro F1':>10s}{'buggy F1*':>11s}")
     for r in rows:
+        paper = r["paper_buggy_f1"]
         print(f"{r['level']:9s}{r['category']:28s}{r['runs']:5d}"
-              f"{r['buggy_f1_mean']:9.2f} ±{r['buggy_f1_sd']:5.2f}{r['paper_buggy_f1']:8.2f}"
-              f"{r['buggy_f1_mean'] - r['paper_buggy_f1']:+8.2f}{r['macro_f1_mean']:10.2f}"
-              f"{r['buggy_f1_upstream']:11.2f}")
+              f"{r['buggy_f1_mean']:9.2f} ±{r['buggy_f1_sd']:5.2f}"
+              + (f"{paper:8.2f}{r['buggy_f1_mean'] - paper:+8.2f}" if paper is not None else f"{'-':>8s}{'-':>8s}")
+              + f"{r['macro_f1_mean']:10.2f}{r['buggy_f1_upstream']:11.2f}")
     print("buggy F1 = mean over all runs (as the paper reports); paper = MANDO-HGT node-type "
           "one-hot, Tables II (contract) and III (line)")
     print("* upstream scripts' own statistic: mean of the best half of the runs "
@@ -73,18 +78,24 @@ def _print_rows(rows):
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
+    if args.dataset == "B" and args.labels != "category" and args.command != "fetch":
+        sys.exit("Dataset B has category labels only: add --labels category")
     if args.command == "fetch":
         sources.fetch_upstream(args.work)
         mismatched = sources.vendored_code_matches()
         if mismatched:
             sys.exit(f"vendored code differs from the pinned commit: {mismatched}")
-        sources.fetch_compilers(args.work)
-        print(f"upstream {config.UPSTREAM_COMMIT[:12]} and {len(config.AUTHORS_COMPILERS)} "
+        sources.fetch_compilers(args.work, args.dataset)
+        if args.dataset == "B":
+            from mandohgt import dataset_b
+            dataset_b.fetch()
+        print(f"upstream {config.UPSTREAM_COMMIT[:12]} and {len(config.compilers(args.dataset))} "
               f"compilers in {args.work}")
     elif args.command == "build":
-        graphs.build(args.categories, args.levels, args.labels, args.work)
+        graphs.build(args.categories, args.levels, args.labels, args.work, dataset=args.dataset)
     elif args.command == "verify":
-        failures = graphs.verify(args.categories, args.levels, args.labels, args.work)
+        failures = graphs.verify(args.categories, args.levels, args.labels, args.work,
+                                 dataset=args.dataset)
         for failure in failures:
             print("FAIL", failure)
         if failures:
@@ -94,7 +105,7 @@ def main(argv=None):
         for level in args.levels:
             training.train(level, args.categories, labels=args.labels, epochs=args.epochs,
                            repeat=args.repeat, seed=args.seed, device=args.device, work=args.work,
-                           pooling=args.pooling)
+                           pooling=args.pooling, dataset=args.dataset)
     elif args.command == "report":
         if args.all:
             for run in training.list_runs(args.work):
@@ -102,10 +113,11 @@ def main(argv=None):
             return
         rows = []
         for level in args.levels:
-            cfg = training.run_config(level, args.labels, args.epochs, args.seed, args.pooling)
+            cfg = training.run_config(level, args.labels, args.epochs, args.seed, args.pooling,
+                                      args.dataset)
             print(f"{level}: run {training.run_id(cfg)}")
             rows += training.report(level, args.categories, args.labels, args.epochs,
-                                    args.seed, args.work, args.pooling)
+                                    args.seed, args.work, args.pooling, args.dataset)
         _print_rows(rows)
         if args.json:
             args.json.write_text(json.dumps(rows, indent=2))

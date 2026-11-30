@@ -7,6 +7,8 @@
     python -m hcg build                          # Dataset A, all seven categories
     python -m hcg build --categories reentrancy access_control --no-tokens
     python -m hcg build --dataset B              # assembles data/corpus/B from hcg/datasets/dataset_b.json
+    python -m hcg compile --dataset B --solc DIR [--faithful PYTHON]
+                                                 # rewrites Dataset B's compiled view (hcg/compiled)
     python -m hcg compose --dataset B            # maintainers: rewrite dataset_b.json from the sources
 
 Outputs: <out>/<dataset>/<category>/{contract_level,line_level}.gpickle,
@@ -52,6 +54,17 @@ def build_parser():
                                   help="rewrite a composed dataset's composition document")
     compose.add_argument("--dataset", default="B")
     compose.add_argument("--seed", type=int, default=1)
+    compiled = commands.add_parser("compile", parents=[common],
+                                   help="rewrite a composed dataset's compiled view (Slither builds)")
+    compiled.add_argument("--dataset", default="B")
+    compiled.add_argument("--solc", type=Path, required=True,
+                          help="directory of solc-<release> binaries, every native release from 0.4.10 "
+                               "(`python -m mandohgt fetch --dataset B` fills <work>/solc)")
+    compiled.add_argument("--faithful", type=Path, default=None,
+                          help="python of the faithful MANDO-HGT environment: every compiled file is "
+                               "also built with upstream's generators (Slither 0.8.0)")
+    compiled.add_argument("--cache", type=Path, default=REPO / "data/compiled-cache",
+                          help="npm releases and repository checkouts")
     return parser
 
 
@@ -82,6 +95,28 @@ def main(argv=None):
         document = dataset_b.compose(args.label_root, args.seed)
         dataset_b.write(document, REPO / dataset.composition)
         print("wrote %s" % dataset.composition)
+        return 0
+    if args.command == "compile":
+        if dataset.name != "B":
+            raise SystemExit("only Dataset B has a compiled view")
+        from hcg.compiled import build as compiled
+        from hcg.sources import composition
+        document = composition.load(REPO / dataset.composition)
+        repos.ensure(args.label_root, dataset.sources)
+        corpus = dataset.corpus(REPO, "x").parent          # data/corpus/B, as `build` assembles it
+        for category in document["categories"]:
+            composition.assemble(document, category, args.label_root, dataset.corpus(REPO, category))
+        projects = {r["project"] for c in document["categories"] for r in composition.entries(document, c)
+                    if r["source"].startswith("DAppSCAN")}
+        dappscan = compiled.sources.dappscan_checkout(args.label_root, projects)
+        store = {p.name[len("solc-"):]: p.resolve() for p in args.solc.glob("solc-*")}
+        faithful = (args.faithful, args.solc.resolve()) if args.faithful else None
+        doc, texts = compiled.compose(document, args.label_root, corpus, dappscan, store, args.cache, faithful)
+        compiled.write(doc, texts)
+        steps = {}
+        for entry in doc["files"].values():
+            steps[entry["step"]] = steps.get(entry["step"], 0) + 1
+        print("wrote %s: %s" % (compiled.DOCUMENT.relative_to(REPO), steps))
         return 0
     known = [c.name for c in dataset.categories]
     names = known if args.categories == ["all"] else args.categories

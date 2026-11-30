@@ -36,6 +36,9 @@ hcg/
   datasets/registry.py       Dataset / Category; Datasets A and B, contract-label rule, paper counts
   datasets/dataset_b.py      the rules that compose Dataset B (writes dataset_b.json)
   datasets/dataset_b.json    the committed composition of Dataset B
+  datasets/dataset_b_compiled.json, dataset_b_compiled/
+                             Dataset B's compiled view: overlay + changed files (hcg/compiled)
+  compiled/                  repairs each file to compile without moving a line (README.md there)
   sources/repos.py           pinned source repositories (partial checkout for the large ones)
   sources/composition.py     composed corpora: read, assemble and hash-check a composition
   sources/annotations.py     SmartBugs / SolidiFI / DAppSCAN loading, preprocessing, projection
@@ -137,6 +140,15 @@ reached in `manifest.json` (`annotated_lines_reached`, overall and per source).
 
 `python -m hcg compose --dataset B` rewrites the composition from the pinned sources;
 `tests/hcg/test_dataset_b.py` checks that this reproduces the committed file.
+
+**Compiled view (Slither-based builds).** MANDO-HGT builds graphs with Slither, which
+needs code that compiles; 549 of the 1,190 distinct files do not as they are (mostly
+DAppSCAN imports missing from the authors' release). `hcg/compiled` makes 1,090 of
+them compile and build with MANDO-HGT's generators, with every line at its original
+number and no change on a labelled line, so the labels apply unchanged. It is an
+overlay (`datasets/dataset_b_compiled.json`): this corpus and everything above are
+unchanged. Rules, provenance of the imported files and the 100 files left out:
+`hcg/compiled/README.md`.
 
 ## Equivalence with the authors' graphs (Dataset A)
 

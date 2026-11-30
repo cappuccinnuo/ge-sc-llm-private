@@ -34,18 +34,22 @@ MATRICES = SOURCE_CODE / "gesc_matrices_node_embedding"
 
 # --------------------------------------------------------------------------- layout
 
-def graph_root(labels, work=None):
+def graph_root(labels, work=None, dataset=config.DEFAULT_DATASET):
     if labels not in config.LABEL_POLICIES:
         raise ValueError(f"unknown label policy {labels!r} (one of {config.LABEL_POLICIES})")
-    return Path(work or config.WORK) / "graphs" / labels
+    if dataset not in config.DATASETS:
+        raise ValueError(f"unknown dataset {dataset!r} (one of {config.DATASETS})")
+    if dataset == "B" and labels != "category":
+        raise ValueError("Dataset B has category labels only (--labels category)")
+    return Path(work or config.WORK) / ("graphs" if dataset == "A" else "graphs-B") / labels
 
 
-def prepare_graph_root(labels, work=None):
-    """Create <work>/graphs/<labels>: compiler links (authors' set), data link, sources."""
-    run, checkout, store = graph_root(labels, work), sources.checkout_dir(work), sources.solc_dir(work)
+def prepare_graph_root(labels, work=None, dataset=config.DEFAULT_DATASET):
+    """Create the dataset's graph root: compiler links (its set), data link, sources."""
+    run, checkout, store = graph_root(labels, work, dataset), sources.checkout_dir(work), sources.solc_dir(work)
     artifacts = run / ".solc-select" / "artifacts"
     artifacts.mkdir(parents=True, exist_ok=True)
-    wanted = {f"solc-{v}" for v in config.AUTHORS_COMPILERS}
+    wanted = {f"solc-{v}" for v in config.compilers(dataset)}
     for link in artifacts.iterdir():          # only links outside the set are removed, so
         if link.name not in wanted:           # concurrent builds never see a missing compiler
             link.unlink()
@@ -54,6 +58,12 @@ def prepare_graph_root(labels, work=None):
     missing = sorted(n for n in wanted if not (store / n).exists())
     if missing:
         raise RuntimeError(f"compilers missing from {store}: {missing} (run fetch)")
+    if dataset == "B":
+        from mandohgt import dataset_b
+        for category in config.CATEGORIES:
+            dataset_b.write_sources(category, run / SOURCE_CODE, config.node_level_set(category, "B"),
+                                    config.contract_level_set(category, "B"))
+        return run
     _relink(run / "data", checkout / "data")
     src_root = run / SOURCE_CODE
     src_root.mkdir(parents=True, exist_ok=True)
@@ -113,9 +123,9 @@ def vulnerability_entries(category, labels, checkout):
 # --------------------------------------------------------------------------- build
 
 def build(categories, levels=("node", "contract"), labels=config.DEFAULT_LABELS, work=None,
-          log=print):
+          log=print, dataset=config.DEFAULT_DATASET):
     """Build cfg, cg and cfg_cg graphs for each category and level; returns manifests."""
-    run = prepare_graph_root(labels, work)
+    run = prepare_graph_root(labels, work, dataset)
     manifests = []
     with _upstream_cwd(run):
         import networkx as nx
@@ -126,10 +136,14 @@ def build(categories, levels=("node", "contract"), labels=config.DEFAULT_LABELS,
         for category in categories:
             for level in levels:
                 subset = (config.node_level_set if level == "node" else
-                          config.contract_level_set)(category)
+                          config.contract_level_set)(category, dataset)
                 out = SOURCE_CODE / category / subset
                 contracts = sorted(str(out / f.name) for f in out.glob("*.sol"))
-                vulnerabilities = vulnerability_entries(category, labels, checkout)
+                if dataset == "A":
+                    vulnerabilities = vulnerability_entries(category, labels, checkout)
+                else:
+                    from mandohgt import dataset_b
+                    vulnerabilities = dataset_b.vulnerability_entries(category)
                 log(f"{category} {level} ({labels} labels): {len(contracts)} contracts")
                 record = io.StringIO()
                 with contextlib.redirect_stdout(record), contextlib.redirect_stderr(record):
@@ -146,10 +160,10 @@ def build(categories, levels=("node", "contract"), labels=config.DEFAULT_LABELS,
                 merged = comb.add_new_cfg_edges_from_call_graph(cfg, mapping, cg)
                 comb.update_cfg_node_types_by_call_graph_node_types(merged, mapping)
                 nx.write_gpickle(merged, out / "cfg_cg_compressed_graphs.gpickle")
-                manifest = _manifest(category, level, labels, out, contracts, nx)
+                manifest = _manifest(category, level, labels, out, contracts, nx, dataset)
                 if level == "contract":
                     (out / "graph_labels.json").write_text(
-                        json.dumps(contract_labels(category, run), indent=2))
+                        json.dumps(contract_labels(category, run, dataset), indent=2))
                 (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
                 manifests.append(manifest)
                 log(f"  compiled {manifest['compiled']}/{manifest['contracts']}, "
@@ -157,7 +171,7 @@ def build(categories, levels=("node", "contract"), labels=config.DEFAULT_LABELS,
     return manifests
 
 
-def _manifest(category, level, labels, out, contracts, nx):
+def _manifest(category, level, labels, out, contracts, nx, dataset=config.DEFAULT_DATASET):
     graphs, compiled = {}, set()
     for kind in config.GRAPH_KINDS:
         path = out / f"{kind}_compressed_graphs.gpickle"
@@ -170,18 +184,19 @@ def _manifest(category, level, labels, out, contracts, nx):
                         "content_sha256": content_digest(g),
                         "file_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
     names = [Path(c).name for c in contracts]
-    return {"category": category, "level": level, "set": out.name, "labels": labels,
-            "upstream_commit": config.UPSTREAM_COMMIT,
-            "compilers": list(config.AUTHORS_COMPILERS), "label_files": list(config.label_files(category)),
+    return {"dataset": dataset, "category": category, "level": level, "set": out.name, "labels": labels,
+            "upstream_commit": config.UPSTREAM_COMMIT, "compilers": list(config.compilers(dataset)),
+            "label_files": (list(config.label_files(category)) if dataset == "A"
+                            else ["hcg/datasets/dataset_b_compiled.json"]),
             "contracts": len(names), "compiled": len(compiled),
             "not_compiled": sorted(set(names) - compiled), "graphs": graphs}
 
 
-def contract_labels(category, root):
+def contract_labels(category, root, dataset=config.DEFAULT_DATASET):
     """Contract-level targets: 1 for the category's buggy_curated contracts, else 0."""
     root = Path(root) / SOURCE_CODE / category
-    buggy = {p.name for p in (root / config.node_level_set(category)).glob("*.sol")}
-    files = sorted(p.name for p in (root / config.contract_level_set(category)).glob("*.sol"))
+    buggy = {p.name for p in (root / config.node_level_set(category, dataset)).glob("*.sol")}
+    files = sorted(p.name for p in (root / config.contract_level_set(category, dataset)).glob("*.sol"))
     missing = buggy - set(files)
     if missing:
         raise RuntimeError(f"{category}: buggy contracts absent from the contract-level set: "
@@ -232,12 +247,15 @@ def content_digest(graph):
 
 
 def verify(categories, levels=("node", "contract"), labels=config.DEFAULT_LABELS, work=None,
-           log=print):
+           log=print, dataset=config.DEFAULT_DATASET):
     """Check built graphs against upstream's released evidence; returns failures.
 
     Node counts are checked for every label policy (labels do not change the graph);
     the exact content check against the authors' released graphs applies to `authors`
-    labels, and `category` labels are checked to carry no other category."""
+    labels, and `category` labels are checked to carry no other category. Dataset B
+    has no released graphs: ``verify_b`` checks its labels against the compiled view."""
+    if dataset == "B":
+        return verify_b(categories, levels, labels, work, log)
     run = graph_root(labels, work)
     failures = []
     mismatched = sources.vendored_code_matches()
@@ -278,4 +296,55 @@ def verify(categories, levels=("node", "contract"), labels=config.DEFAULT_LABELS
                         failures.append(f"{category} {level} {kind}: content differs from "
                                         "the authors' released graph")
             log(f"{category} {level} ({labels} labels): checked {len(checked)} ({', '.join(checked) or 'no reference'})")
+    return failures
+
+
+def verify_b(categories, levels=("node", "contract"), labels="category", work=None, log=print):
+    """Dataset B: every file of a set has nodes; every buggy file has labelled nodes,
+    of its category only, and no clean file has any; no node that lies only on a line
+    holding imported code is labelled; contract targets match the composition."""
+    from mandohgt import dataset_b
+    run = graph_root(labels, work, "B")
+    failures = []
+    for category in categories:
+        edited = dataset_b.edited_lines(category)
+        buggy = {e["name"] for e in dataset_b.vulnerability_entries(category)}
+        for level in levels:
+            subset = (config.node_level_set if level == "node" else config.contract_level_set)(category, "B")
+            out = run / SOURCE_CODE / category / subset
+            names = {p.name for p in out.glob("*.sol")}
+            manifest = json.loads((out / "manifest.json").read_text())
+            if manifest["not_compiled"]:
+                failures.append(f"{category} {level}: not built {manifest['not_compiled'][:5]}")
+            graph = _load(out / "cfg_cg_compressed_graphs.gpickle")
+            labelled, nodes = Counter(), Counter()
+            for _, d in graph.nodes(data=True):
+                name = d["source_file"]
+                nodes[name] += 1
+                vulns = d.get("node_info_vulnerabilities") or []
+                if any(v["category"] != category for v in vulns):
+                    failures.append(f"{category} {level} {name}: label of another category")
+                if vulns:
+                    labelled[name] += 1
+                    lines = set(d.get("node_source_code_lines") or [])
+                    if lines and lines <= set(edited.get(name, ())):
+                        failures.append(f"{category} {level} {name}: imported-code node labelled")
+            missing = sorted(names - set(nodes))
+            if missing:
+                failures.append(f"{category} {level}: files without nodes {missing[:5]}")
+            # a label on lines no node covers (state variables, for instance) leaves a
+            # buggy file without labelled nodes: a limit of the graph, not of the view
+            unlabelled = sorted((names & buggy) - set(labelled))
+            if unlabelled:
+                log(f"  note: {len(unlabelled)} buggy files have no labelled node: {unlabelled[:3]}")
+            stray = sorted((names - buggy) & set(labelled))
+            if stray:
+                failures.append(f"{category} {level}: clean files with labelled nodes {stray[:5]}")
+            if level == "contract":
+                targets = {a["contract_name"]: a["targets"]
+                           for a in json.loads((out / "graph_labels.json").read_text())}
+                if targets != {n: int(n in buggy) for n in names}:
+                    failures.append(f"{category} contract: graph_labels.json differs from the composition")
+            log(f"{category} {level} (B): {len(names)} files, {sum(nodes.values())} nodes, "
+                f"{sum(labelled.values())} labelled in {len(labelled)} files")
     return failures

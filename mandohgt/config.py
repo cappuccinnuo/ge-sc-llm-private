@@ -29,14 +29,46 @@ CATEGORIES = {
 GRAPH_KINDS = ("cfg", "cg", "cfg_cg")
 
 
-def node_level_set(category):
-    """Line-level (node classification) source set: SolidiFI buggy + SmartBugs curated."""
+# Datasets: A is the authors' (the paper's); B is MANDO-LLM's DAppSCAN-based set, read
+# through its compiled view (mandohgt/dataset_b.py). Both use upstream's set names.
+DATASETS = ("A", "B")
+DEFAULT_DATASET = "A"
+
+
+def clean_count(category, dataset=DEFAULT_DATASET):
+    if dataset == "A":
+        return CATEGORIES[category]
+    from mandohgt import dataset_b
+    return dataset_b.clean_count(category)
+
+
+def node_level_set(category, dataset=DEFAULT_DATASET):
+    """Line-level (node classification) source set: the buggy contracts (A: SolidiFI +
+    SmartBugs curated; B: SolidiFI + DAppSCAN)."""
     return "buggy_curated"
 
 
-def contract_level_set(category):
+def contract_level_set(category, dataset=DEFAULT_DATASET):
     """Contract-level (graph classification) source set: clean contracts + buggy_curated."""
-    return f"clean_{CATEGORIES[category]}_buggy_curated_0"
+    return f"clean_{clean_count(category, dataset)}_buggy_curated_0"
+
+
+def compilers(dataset=DEFAULT_DATASET):
+    """Releases installed for a dataset's build: the authors' set for A (it reproduces
+    their graphs); every native release from 0.4.10 for B, so upstream's rule always
+    finds the release a pragma names (README.md, "Dataset B")."""
+    if dataset == "A":
+        return AUTHORS_COMPILERS
+    from mandohgt.solc_releases import RELEASES
+    return tuple(sorted(RELEASES, key=lambda v: tuple(map(int, v.split(".")))))
+
+
+def solc_build(version):
+    """(file name in solc-bin, SHA-256) of a release."""
+    if version in SOLC_BUILDS:
+        return SOLC_BUILDS[version]
+    from mandohgt.solc_releases import RELEASES
+    return RELEASES[version]
 
 
 def label_files(category):

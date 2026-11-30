@@ -74,13 +74,13 @@ def _sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def fetch_compilers(work=None):
-    """Download the authors' compiler set (pinned builds, SHA-256 checked); {version: path}."""
+def fetch_compilers(work=None, dataset=config.DEFAULT_DATASET):
+    """Download a dataset's compiler set (pinned builds, SHA-256 checked); {version: path}."""
     store = solc_dir(work)
     store.mkdir(parents=True, exist_ok=True)
     paths = {}
-    for version in config.AUTHORS_COMPILERS:
-        name, digest = config.SOLC_BUILDS[version]
+    for version in config.compilers(dataset):
+        name, digest = config.solc_build(version)
         path = store / f"solc-{version}"
         if not path.exists() or _sha256(path) != digest:
             data = urllib.request.urlopen(config.SOLC_BIN_URL + name, timeout=120).read()

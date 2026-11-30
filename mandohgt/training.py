@@ -43,7 +43,7 @@ PROTOCOL_CONSTANTS = {"upstream_commit": config.UPSTREAM_COMMIT, "graph": "cfg_c
 # --------------------------------------------------------------------------- run identity
 
 def run_config(level, labels=config.DEFAULT_LABELS, epochs=None, seed=1,
-               pooling=config.DEFAULT_POOLING):
+               pooling=config.DEFAULT_POOLING, dataset=config.DEFAULT_DATASET):
     """Everything that changes a result. `pooling` applies to the contract level only;
     it is recorded only when it is not upstream's, so the ids of runs made before the
     option existed (upstream's pooling) stay valid."""
@@ -57,13 +57,16 @@ def run_config(level, labels=config.DEFAULT_LABELS, epochs=None, seed=1,
            **PROTOCOL_CONSTANTS}
     if level == "contract" and pooling != config.DEFAULT_POOLING:
         cfg["pooling"] = pooling
+    if dataset != config.DEFAULT_DATASET:     # recorded only for B: A's run ids stay valid
+        cfg["dataset"] = dataset
     return cfg
 
 
 def run_id(cfg):
     digest = hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:8]
     pooling = f"-{cfg['pooling']}" if "pooling" in cfg else ""
-    return (f"{cfg['level']}-{cfg['labels']}{pooling}-e{cfg['epochs']}-lr{cfg['lr']}-{cfg['max_lr']}"
+    dataset = "B-" if cfg.get("dataset") == "B" else ""
+    return (f"{dataset}{cfg['level']}-{cfg['labels']}{pooling}-e{cfg['epochs']}-lr{cfg['lr']}-{cfg['max_lr']}"
             f"-s{cfg['seed']}-{digest}")
 
 
@@ -87,7 +90,8 @@ def prepare_run(cfg, work=None):
     root = run_root(cfg, work)
     (root / "experiments").mkdir(parents=True, exist_ok=True)
     graphs._relink(root / "experiments" / "ge-sc-data",
-                   graphs.graph_root(cfg["labels"], work) / "experiments" / "ge-sc-data")
+                   graphs.graph_root(cfg["labels"], work, cfg.get("dataset", config.DEFAULT_DATASET))
+                   / "experiments" / "ge-sc-data")
     record = _read_record(root)
     if record is None:
         _write_record(root, {"id": run_id(cfg), "config": cfg, "graphs": {}})
@@ -98,7 +102,7 @@ def prepare_run(cfg, work=None):
 
 def _graph_path(root, cfg, category):
     subset = (config.node_level_set if cfg["level"] == "node" else
-              config.contract_level_set)(category)
+              config.contract_level_set)(category, cfg.get("dataset", config.DEFAULT_DATASET))
     return root / graphs.SOURCE_CODE / category / subset / "cfg_cg_compressed_graphs.gpickle"
 
 
@@ -149,9 +153,10 @@ def _device(name):
 
 
 def train(level, categories, labels=config.DEFAULT_LABELS, epochs=None, repeat=config.REPEAT,
-          seed=1, device="auto", work=None, log=print, pooling=config.DEFAULT_POOLING):
+          seed=1, device="auto", work=None, log=print, pooling=config.DEFAULT_POOLING,
+          dataset=config.DEFAULT_DATASET):
     """Train `repeat` runs per category for one configuration; resumes an interrupted run."""
-    cfg = run_config(level, labels, epochs, seed, pooling)
+    cfg = run_config(level, labels, epochs, seed, pooling, dataset)
     legacy = Path(work or config.WORK) / "run"
     if legacy.exists():
         log(f"note: {legacy} is from an earlier mandohgt layout; its graphs and results are "
@@ -188,7 +193,8 @@ def _train_contract(cfg, category, runs, device):
     mod.DATASET = "source_code"
     mod.GraphClassifier = models.graph_classifier(cfg.get("pooling", config.DEFAULT_POOLING))
     mod.train = _contract_train(mod, cfg["lr"], cfg["max_lr"])
-    subset = graphs.SOURCE_CODE / category / config.contract_level_set(category)
+    subset = graphs.SOURCE_CODE / category / config.contract_level_set(
+        category, cfg.get("dataset", config.DEFAULT_DATASET))
     compressed_graph = str(subset / "cfg_cg_compressed_graphs.gpickle")
     annotations = json.loads((subset / "graph_labels.json").read_text())
     # contracts that did not compile have no nodes and cannot be classified
@@ -227,9 +233,9 @@ def _contract_train(mod, lr, max_lr):
 # --------------------------------------------------------------------------- reports
 
 def report(level, categories, labels=config.DEFAULT_LABELS, epochs=None, seed=1, work=None,
-           pooling=config.DEFAULT_POOLING):
+           pooling=config.DEFAULT_POOLING, dataset=config.DEFAULT_DATASET):
     """One configuration: mean over all its runs, and upstream's best-half statistic."""
-    cfg = run_config(level, labels, epochs, seed, pooling)
+    cfg = run_config(level, labels, epochs, seed, pooling, dataset)
     root = run_root(cfg, work)
     rows = []
     for category in categories:
@@ -246,7 +252,7 @@ def report(level, categories, labels=config.DEFAULT_LABELS, epochs=None, seed=1,
             "buggy_f1_sd": statistics.stdev(buggy) if len(buggy) > 1 else 0.0,
             "macro_f1_mean": statistics.mean(macro),
             "buggy_f1_upstream": statistics.mean(sorted(buggy, reverse=True)[:top]),
-            "paper_buggy_f1": config.PAPER_BUGGY_F1[level][category],
+            "paper_buggy_f1": config.PAPER_BUGGY_F1[level][category] if dataset == "A" else None,
         })
     return rows
 
