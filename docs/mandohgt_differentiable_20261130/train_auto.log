@@ -1,0 +1,23 @@
+run contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67
+access_control: 5 runs on cuda:0
+Using backend: pytorch
+Run experiments on 7 kinds of bug for 7 kinds of model.
+Repeat 5 times and 50 epochs for each experiment.
+arithmetic: 5 runs on cuda:0
+Run experiments on 7 kinds of bug for 7 kinds of model.
+Repeat 5 times and 50 epochs for each experiment.
+denial_of_service: 5 runs on cuda:0
+Run experiments on 7 kinds of bug for 7 kinds of model.
+Repeat 5 times and 50 epochs for each experiment.
+front_running: 5 runs on cuda:0
+Run experiments on 7 kinds of bug for 7 kinds of model.
+Repeat 5 times and 50 epochs for each experiment.
+reentrancy: 5 runs on cuda:0
+Run experiments on 7 kinds of bug for 7 kinds of model.
+Repeat 5 times and 50 epochs for each experiment.
+time_manipulation: 5 runs on cuda:0
+Run experiments on 7 kinds of bug for 7 kinds of model.
+Repeat 5 times and 50 epochs for each experiment.
+unchecked_low_level_calls: 5 runs on cuda:0
+Run experiments on 7 kinds of bug for 7 kinds of model.
+Repeat 5 times and 50 epochs for each experiment.

@@ -1,0 +1,36 @@
+{
+  "status": "PASS",
+  "source_commit": "3a7dd07c8f2504aca24fe15376c68f8cf4ce4aea",
+  "completed_runs": 35,
+  "counts": {
+    "denial_of_service": 5,
+    "arithmetic": 5,
+    "reentrancy": 5,
+    "time_manipulation": 5,
+    "access_control": 5,
+    "front_running": 5,
+    "unchecked_low_level_calls": 5
+  },
+  "baseline_unchanged": true,
+  "graphs_and_labels_unchanged": true,
+  "report_statistics_recomputed": true,
+  "cpu_fallback": false,
+  "result_sha256": {
+    "data/mandohgt/runs/contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67/run.json": "50589cfdd4ce04e4c1130f7f32d0b8558b3b368f1bdc56bb341108c92692c84a",
+    "data/mandohgt/runs/contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67/experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/denial_of_service/test_report.json": "ca36ab1cc3080e719ef6bce0090949844a9a28a2bcd32d9e7b80dd04418ae6e9",
+    "data/mandohgt/runs/contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67/experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/arithmetic/test_report.json": "b248f323bf55bae584944ae68eb465cc87b4571a7def13d1ef52ef8877b8380c",
+    "data/mandohgt/runs/contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67/experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/reentrancy/test_report.json": "9b3f80afc032e28c43c34077fca600df82bbdce548c51f110884633e09263278",
+    "data/mandohgt/runs/contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67/experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/time_manipulation/test_report.json": "298aecc2f8cbcab776b8916b473af24e06559e08aa8ba30f1673ce9222275d68",
+    "data/mandohgt/runs/contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67/experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/access_control/test_report.json": "eeab59be8ce3c5660d4552003bf3e25206db80d583a894537e04324b0c92f665",
+    "data/mandohgt/runs/contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67/experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/front_running/test_report.json": "1788de5500f81fe9f4d2f4603dd53361dce1f07e6925a16c8037b2f0f14b9e99",
+    "data/mandohgt/runs/contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67/experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/unchecked_low_level_calls/test_report.json": "30c670cfc32181f635f7c6361416a52122badecb725d4e6164ac44a5fd989291",
+    "report_differentiable.json": "6f1793f194c5a050b48ae513e2d4bfd168189e9737fee23d21ce943c71f3a5f7",
+    "report_authors.json": "b7997fc0ec1382b913aeedaa19bb2f6d2a90b513f5b3677e0e34e52cbcf86a79"
+  },
+  "publication_branch": "results/mandohgt-differentiable-20261130",
+  "finished_utc": "2026-11-30T04:28:57.881475+00:00",
+  "limits": [
+    "Random splits are not paired with the old baseline.",
+    "Per-repeat checkpoints are not retained by the upstream script."
+  ]
+}

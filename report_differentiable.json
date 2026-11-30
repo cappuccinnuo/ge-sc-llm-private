@@ -1,0 +1,79 @@
+[
+  {
+    "run": "contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67",
+    "level": "contract",
+    "category": "access_control",
+    "runs": 5,
+    "buggy_f1_mean": 89.40706802775767,
+    "buggy_f1_sd": 9.762024626735554,
+    "macro_f1_mean": 90.14581435596017,
+    "buggy_f1_upstream": 98.71794871794872,
+    "paper_buggy_f1": 82.86
+  },
+  {
+    "run": "contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67",
+    "level": "contract",
+    "category": "arithmetic",
+    "runs": 5,
+    "buggy_f1_mean": 91.92930435577495,
+    "buggy_f1_sd": 2.473387699738826,
+    "macro_f1_mean": 92.17814336506287,
+    "buggy_f1_upstream": 94.09722222222223,
+    "paper_buggy_f1": 88.13
+  },
+  {
+    "run": "contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67",
+    "level": "contract",
+    "category": "denial_of_service",
+    "runs": 5,
+    "buggy_f1_mean": 93.47940024664163,
+    "buggy_f1_sd": 3.597499854943285,
+    "macro_f1_mean": 92.67085004543578,
+    "buggy_f1_upstream": 96.92451071761417,
+    "paper_buggy_f1": 89.33
+  },
+  {
+    "run": "contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67",
+    "level": "contract",
+    "category": "front_running",
+    "runs": 5,
+    "buggy_f1_mean": 94.9029177718833,
+    "buggy_f1_sd": 4.005509506963336,
+    "macro_f1_mean": 94.79234558544904,
+    "buggy_f1_upstream": 98.27586206896552,
+    "paper_buggy_f1": 92.69
+  },
+  {
+    "run": "contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67",
+    "level": "contract",
+    "category": "reentrancy",
+    "runs": 5,
+    "buggy_f1_mean": 95.27365492582884,
+    "buggy_f1_sd": 2.40160459190439,
+    "macro_f1_mean": 95.31883820182337,
+    "buggy_f1_upstream": 97.53753753753753,
+    "paper_buggy_f1": 93.84
+  },
+  {
+    "run": "contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67",
+    "level": "contract",
+    "category": "time_manipulation",
+    "runs": 5,
+    "buggy_f1_mean": 93.29603954603955,
+    "buggy_f1_sd": 2.488029027400586,
+    "macro_f1_mean": 93.79208010500916,
+    "buggy_f1_upstream": 95.52364864864865,
+    "paper_buggy_f1": 95.68
+  },
+  {
+    "run": "contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67",
+    "level": "contract",
+    "category": "unchecked_low_level_calls",
+    "runs": 5,
+    "buggy_f1_mean": 85.2097902097902,
+    "buggy_f1_sd": 6.84234556250368,
+    "macro_f1_mean": 85.33082125248025,
+    "buggy_f1_upstream": 90.38461538461539,
+    "paper_buggy_f1": 80.11
+  }
+]

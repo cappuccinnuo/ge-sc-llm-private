@@ -1,0 +1,89 @@
+{
+  "status": "PASSED",
+  "source_commit": "3a7dd07c8f2504aca24fe15376c68f8cf4ce4aea",
+  "interpreter": "/home/zhao/miniconda3/envs/mando/bin/python",
+  "torch": "1.8.1+cu111",
+  "cuda_available": true,
+  "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "new_run_id": "contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67",
+  "new_run_root": "/home/zhao/SmartContract/ge-sc-llm-mandohgt/data/mandohgt/runs/contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67",
+  "config": {
+    "level": "contract",
+    "labels": "authors",
+    "epochs": 50,
+    "lr": 0.0005,
+    "max_lr": 0.01,
+    "seed": 1,
+    "upstream_commit": "f791a855cd58b52420c7690200a90a415a449e1c",
+    "graph": "cfg_cg",
+    "node_feature": "nodetype",
+    "train_rate": 0.7,
+    "node_set": "buggy_curated",
+    "contract_set": "clean_<n>_buggy_curated_0",
+    "pooling": "differentiable"
+  },
+  "graphs": [
+    {
+      "category": "access_control",
+      "graph": "/home/zhao/SmartContract/ge-sc-llm-mandohgt/data/mandohgt/graphs/authors/experiments/ge-sc-data/source_code/access_control/clean_57_buggy_curated_0/cfg_cg_compressed_graphs.gpickle",
+      "sha256": "ac06cfe1c77316f4a7a0a3a756af1d0a897d8f3592d31c75e4e061488c1194af",
+      "content_sha256": "778d5df30f74d0d85733d0027a20b44f1aaf19a8e7612d802c429f34f71e6ca9",
+      "labels_sha256": "5315147cf9eae5a20a977b0ac0143e29f918dbbeb075f86e1c9c17e3e42c1f54"
+    },
+    {
+      "category": "arithmetic",
+      "graph": "/home/zhao/SmartContract/ge-sc-llm-mandohgt/data/mandohgt/graphs/authors/experiments/ge-sc-data/source_code/arithmetic/clean_60_buggy_curated_0/cfg_cg_compressed_graphs.gpickle",
+      "sha256": "df6aa02b9635f7c1c528966bab93965501d8e348732bb3a8a27e550bb949be8c",
+      "content_sha256": "39d48ed2e78ca0c5b4e7a59d104c7fcaeaa17095d94abf48f59a7b63d2861f37",
+      "labels_sha256": "6a65363a89cc0a8be84dcc52579b05616f990e7855f3e49c0cea86b6c9107442"
+    },
+    {
+      "category": "denial_of_service",
+      "graph": "/home/zhao/SmartContract/ge-sc-llm-mandohgt/data/mandohgt/graphs/authors/experiments/ge-sc-data/source_code/denial_of_service/clean_46_buggy_curated_0/cfg_cg_compressed_graphs.gpickle",
+      "sha256": "58045d9f3c86fc25fe5c4dcdacceaba3c5fe87fda89bdef89b7edb2b23663544",
+      "content_sha256": "fb401f8a4d48eadd10f10655f2289621e104bbdabdacfe04474badf43dc64a9f",
+      "labels_sha256": "1999d1c8611af42ba132712c8c768d50f82dec8c8c35d67c6f2724cc7b07a4d6"
+    },
+    {
+      "category": "front_running",
+      "graph": "/home/zhao/SmartContract/ge-sc-llm-mandohgt/data/mandohgt/graphs/authors/experiments/ge-sc-data/source_code/front_running/clean_44_buggy_curated_0/cfg_cg_compressed_graphs.gpickle",
+      "sha256": "b0a19d7f454928aa9a35cf7cb68a587e3fbb7336214d0362b07eea7e45b7e3d0",
+      "content_sha256": "1aee8be5261bd657704df20ee2e4650e4f1838f2c91439bc4b4e6a8650514650",
+      "labels_sha256": "53d857926f1d8bfaf3ebedcdb99f9f66466c13e6383adcfb14f6786ffef7a000"
+    },
+    {
+      "category": "reentrancy",
+      "graph": "/home/zhao/SmartContract/ge-sc-llm-mandohgt/data/mandohgt/graphs/authors/experiments/ge-sc-data/source_code/reentrancy/clean_71_buggy_curated_0/cfg_cg_compressed_graphs.gpickle",
+      "sha256": "85ec3046923e15439832f74c8c0f1f592f5dbdb71d780aa58287e63cbaff9766",
+      "content_sha256": "d08bfb71512293b411419de6c299dfae05914811433a4188c2ef5a14c8b8604f",
+      "labels_sha256": "14e212893b6ebc060e2ff9deea78dbf546c12a6aea73aaf78224c9c33b4e5ffe"
+    },
+    {
+      "category": "time_manipulation",
+      "graph": "/home/zhao/SmartContract/ge-sc-llm-mandohgt/data/mandohgt/graphs/authors/experiments/ge-sc-data/source_code/time_manipulation/clean_50_buggy_curated_0/cfg_cg_compressed_graphs.gpickle",
+      "sha256": "b30d2b15531f2ec9d9a985de5e204cb01ab8fbf9e286c1e9bf3cb31df1b502d7",
+      "content_sha256": "0bb2081a3d304860202681109e24dbca9e60bd2ee5c13feefdb15e1e4aa6bd54",
+      "labels_sha256": "da3e673ac1a1ba151cce766e8fc769b277e13a1e2296687e2b27fe1c4715dae3"
+    },
+    {
+      "category": "unchecked_low_level_calls",
+      "graph": "/home/zhao/SmartContract/ge-sc-llm-mandohgt/data/mandohgt/graphs/authors/experiments/ge-sc-data/source_code/unchecked_low_level_calls/clean_95_buggy_curated_0/cfg_cg_compressed_graphs.gpickle",
+      "sha256": "1e894e690b9e333c445b80218a9a46555f83bda51437f2f000eca988dcda55f1",
+      "content_sha256": "89ade553ae8ade65ee13d7be47fed042850c7225e3d10ff6e6d038cefa65f21e",
+      "labels_sha256": "f427e9f5d98de0273eea7c6bb8538dbf836c94a2d014ed92ff809bd39a6aed0f"
+    }
+  ],
+  "baseline_sha256": {
+    "/home/zhao/SmartContract/ge-sc-llm-mandohgt/data/mandohgt/runs/contract-authors-e50-lr0.0005-0.01-s1-fd487190/run.json": "15112ea418b950612c4bd8bbb2014d282944e6f2c7d94843accf0096622f59d0",
+    "/home/zhao/SmartContract/ge-sc-llm-mandohgt/data/mandohgt/runs/contract-authors-e50-lr0.0005-0.01-s1-fd487190/experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/denial_of_service/test_report.json": "7da8499a843f0325903e13333596039330bc1a25d1294b63459c2d12aec41dac",
+    "/home/zhao/SmartContract/ge-sc-llm-mandohgt/data/mandohgt/runs/contract-authors-e50-lr0.0005-0.01-s1-fd487190/experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/arithmetic/test_report.json": "7c57d9a5414fa71059952b1011f3fd6ab103f6b17af65452eaf3ce4f01840e97",
+    "/home/zhao/SmartContract/ge-sc-llm-mandohgt/data/mandohgt/runs/contract-authors-e50-lr0.0005-0.01-s1-fd487190/experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/reentrancy/test_report.json": "a85894161864b55202b0f57141e43b952b2d4fcdb5fff14fd9813ea41e8a49b9",
+    "/home/zhao/SmartContract/ge-sc-llm-mandohgt/data/mandohgt/runs/contract-authors-e50-lr0.0005-0.01-s1-fd487190/experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/time_manipulation/test_report.json": "09555f630e44fc7b414fc4b58107f307aa369c2339fc32c60796f187b6316da8",
+    "/home/zhao/SmartContract/ge-sc-llm-mandohgt/data/mandohgt/runs/contract-authors-e50-lr0.0005-0.01-s1-fd487190/experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/access_control/test_report.json": "292063aa5b8d0de37cb8372f66b4ccb89446b56f8e772bbb782f43c97f07a16b",
+    "/home/zhao/SmartContract/ge-sc-llm-mandohgt/data/mandohgt/runs/contract-authors-e50-lr0.0005-0.01-s1-fd487190/experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/front_running/test_report.json": "6ebaf289eb8562a41eb5586d9cc1e9744ecdc75f57ad19d9da5db36f6d1b67da",
+    "/home/zhao/SmartContract/ge-sc-llm-mandohgt/data/mandohgt/runs/contract-authors-e50-lr0.0005-0.01-s1-fd487190/experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/unchecked_low_level_calls/test_report.json": "64747bc41003fc0ba1091feabd825aad98c6888387e22119fdc3efa080873b03"
+  },
+  "requires_network_for_training_or_reports": false,
+  "windows_auto_sleep_and_hibernate_ac_dc_seconds": 0,
+  "completed_utc": "2026-11-30T03:57:43.733148+00:00"
+}

@@ -1,0 +1,150 @@
+{
+  "summary": {
+    "current_mean": 91.92831072624516,
+    "previous_mean": 86.26145948164856,
+    "paper_mean": 88.94857142857143,
+    "training_seconds": 1762.217203
+  },
+  "rows": [
+    {
+      "run": "contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67",
+      "level": "contract",
+      "category": "access_control",
+      "runs": 5,
+      "buggy_f1_mean": 89.40706802775767,
+      "buggy_f1_sd": 9.762024626735554,
+      "macro_f1_mean": 90.14581435596017,
+      "buggy_f1_upstream": 98.71794871794872,
+      "paper_buggy_f1": 82.86,
+      "previous_mean": 74.46074646074645,
+      "delta_pp": 14.946321567011225,
+      "individual_f1": [
+        100.0,
+        84.84848484848484,
+        97.43589743589743,
+        75.86206896551724,
+        88.88888888888889
+      ]
+    },
+    {
+      "run": "contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67",
+      "level": "contract",
+      "category": "arithmetic",
+      "runs": 5,
+      "buggy_f1_mean": 91.92930435577495,
+      "buggy_f1_sd": 2.473387699738826,
+      "macro_f1_mean": 92.17814336506287,
+      "buggy_f1_upstream": 94.09722222222223,
+      "paper_buggy_f1": 88.13,
+      "previous_mean": 92.60076751374577,
+      "delta_pp": -0.6714631579708197,
+      "individual_f1": [
+        92.3076923076923,
+        94.44444444444444,
+        88.23529411764706,
+        90.9090909090909,
+        93.75
+      ]
+    },
+    {
+      "run": "contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67",
+      "level": "contract",
+      "category": "denial_of_service",
+      "runs": 5,
+      "buggy_f1_mean": 93.47940024664163,
+      "buggy_f1_sd": 3.597499854943285,
+      "macro_f1_mean": 92.67085004543578,
+      "buggy_f1_upstream": 96.92451071761417,
+      "paper_buggy_f1": 89.33,
+      "previous_mean": 85.76480071652485,
+      "delta_pp": 7.714599530116786,
+      "individual_f1": [
+        97.2972972972973,
+        90.9090909090909,
+        96.55172413793103,
+        88.8888888888889,
+        93.75
+      ]
+    },
+    {
+      "run": "contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67",
+      "level": "contract",
+      "category": "front_running",
+      "runs": 5,
+      "buggy_f1_mean": 94.9029177718833,
+      "buggy_f1_sd": 4.005509506963336,
+      "macro_f1_mean": 94.79234558544904,
+      "buggy_f1_upstream": 98.27586206896552,
+      "paper_buggy_f1": 92.69,
+      "previous_mean": 88.42273307790549,
+      "delta_pp": 6.4801846939778045,
+      "individual_f1": [
+        96.55172413793103,
+        89.65517241379311,
+        100.0,
+        92.3076923076923,
+        96.00000000000001
+      ]
+    },
+    {
+      "run": "contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67",
+      "level": "contract",
+      "category": "reentrancy",
+      "runs": 5,
+      "buggy_f1_mean": 95.27365492582884,
+      "buggy_f1_sd": 2.40160459190439,
+      "macro_f1_mean": 95.31883820182337,
+      "buggy_f1_upstream": 97.53753753753753,
+      "paper_buggy_f1": 93.84,
+      "previous_mean": 89.71043389080825,
+      "delta_pp": 5.5632210350205895,
+      "individual_f1": [
+        95.65217391304348,
+        93.33333333333333,
+        92.3076923076923,
+        97.2972972972973,
+        97.77777777777777
+      ]
+    },
+    {
+      "run": "contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67",
+      "level": "contract",
+      "category": "time_manipulation",
+      "runs": 5,
+      "buggy_f1_mean": 93.29603954603955,
+      "buggy_f1_sd": 2.488029027400586,
+      "macro_f1_mean": 93.79208010500916,
+      "buggy_f1_upstream": 95.52364864864865,
+      "paper_buggy_f1": 95.68,
+      "previous_mean": 91.1297304845692,
+      "delta_pp": 2.1663090614703577,
+      "individual_f1": [
+        92.85714285714286,
+        91.66666666666666,
+        93.75,
+        90.9090909090909,
+        97.2972972972973
+      ]
+    },
+    {
+      "run": "contract-authors-differentiable-e50-lr0.0005-0.01-s1-ea8c3d67",
+      "level": "contract",
+      "category": "unchecked_low_level_calls",
+      "runs": 5,
+      "buggy_f1_mean": 85.2097902097902,
+      "buggy_f1_sd": 6.84234556250368,
+      "macro_f1_mean": 85.33082125248025,
+      "buggy_f1_upstream": 90.38461538461539,
+      "paper_buggy_f1": 80.11,
+      "previous_mean": 81.74100422723991,
+      "delta_pp": 3.468785982550287,
+      "individual_f1": [
+        88.46153846153845,
+        92.3076923076923,
+        88.46153846153845,
+        74.99999999999999,
+        81.81818181818183
+      ]
+    }
+  ]
+}
