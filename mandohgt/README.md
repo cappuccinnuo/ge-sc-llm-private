@@ -17,7 +17,8 @@ upstream sources (pinned) ──► fetch ──► build (upstream generators, 
 | `config.py` | pins: upstream commit, categories, compiler builds and hashes, the authors' compiler set |
 | `sources.py` | sparse checkout of the pinned commit (data + Solidity sources, 1.9 GB); compiler store; vendored-code check |
 | `graphs.py` | run directory in upstream's layout; graph build with upstream's generators; verification |
-| `training.py` | upstream's line-level script as released; its contract-level loop for source code; reports |
+| `training.py` | upstream's line-level script as released; its contract-level loop for source code; run identity; reports |
+| `models.py` | contract-level model variants: upstream's released classifier, or the same with gradient-preserving pooling |
 | `upstream/` | the authors' code, verbatim (`UPSTREAM.md`: provenance, blob ids, known defects) |
 | `env/` | environment: a clone of the MANDO-LLM `mando` conda env plus extras (default), or a new venv |
 
@@ -100,16 +101,53 @@ the comparison target.
 | Model | 2 HGT layers, 8 heads, 128 hidden, MLP + softmax | `HGTVul*Classifier` defaults (2, 8, 128) | upstream model, unchanged |
 | Node features | one-hot node type (main MANDO-HGT setting) | `nodetype` | `nodetype` |
 | Line-level epochs | loss plateaus after 100 | 50 in the README's inspection command | **100** |
-| Line-level learning rate | 0.0002 → 0.005 | Adam 0.0002, one-cycle to 0.005 | same |
+| Line-level learning rate | 0.0002 → 0.005 | Adam 0.0002, one-cycle to 0.005; effective 0.0002 → 0.005 → 2e-8 | same |
 | Contract-level epochs | 50 | 50 | 50 |
-| Contract-level learning rate | 0.0005 → 0.01 | `graph_classifier.py`: 0.0005 → 0.01; `experiments/graph_classification.py`: 0.0002 → 0.005 | **0.0005 → 0.01** |
+| Contract-level learning rate | 0.0005 → 0.01 | `graph_classifier.py`: Adam 0.0005, one-cycle to 0.01 (effective 0.0004 → 0.01 → 4e-8); `experiments/graph_classification.py`: 0.0002 → 0.005 | **as `graph_classifier.py`** |
 | Split | 70/30 train/test, proportion of buggy nodes kept | 70/30 per file, per source (SolidiFI / curated) | same |
 | Runs | 20 random seeds, average reported, t-tests | `get_avg_results` averages the best half of the runs | mean over all runs; the best-half statistic is shown separately |
 | Metric | Buggy-F1 (macro-F1 "very close", not shown) | classification report | buggy F1 and macro F1 |
 
+**Effective one-cycle schedule.** torch's `OneCycleLR` replaces the Adam learning rate.
+With its defaults (`div_factor` 25, `final_div_factor` 10⁴, 30% warm-up, cosine) a run
+starts at `max_lr`/25, peaks at `max_lr`, and ends at `max_lr`/25/10⁴. At line level the
+start, 0.0002, equals the paper's. At contract level the start is 0.0004, not the
+paper's "0.0005": the paper names the Adam argument, and the authors' own trainer
+(`graph_classifier.py`) runs exactly 0.0004 → 0.01 → 4e-8. `mandohgt` keeps the authors'
+calls. `config.effective_schedule` gives the effective values, and a test checks them
+against torch.
+
 `report` puts the paper's MANDO-HGT one-hot values (Tables II and III) next to each
 category. As a check, 3 contract-level runs for denial of service give 90.15 ± 3.19
 against the paper's 89.33.
+
+**Contract-level gradient (`--pooling`).** Upstream's `HGTVulGraphClassifier.forward`
+averages each contract's node embeddings through `.tolist()` and `torch.tensor(...)`,
+which cuts the autograd graph. Measured on denial of service, only the final linear
+layer is trained: 258 of 3,465,222 parameters (0.007%), with 404 of 406 parameter
+tensors getting no gradient. The HGT layers therefore stay at their random
+initialisation, and run-to-run variance is high. The line-level model is not affected.
+
+* `--pooling authors` (the default) is the released model. The faithful reproduction
+  uses it.
+* `--pooling differentiable` (`models.py`) is the same `forward` with the pooled
+  embeddings kept as tensors (`torch.stack`). With the same weights its output is
+  identical to upstream's (difference 0). Its gradient reaches 306 of 406 tensors, and
+  75.7% of parameters change in 50 epochs. Its runs get their own run id. Use it as the
+  contract-level baseline when evaluating new methods.
+
+Five runs per category on an RTX 3050, released contract model (`results/mandohgt-faithful-20261129-repeat5`),
+Buggy-F1 mean ± SD (paper):
+
+| Category | Line level | Contract level |
+|---|---|---|
+| access control | 88.69 ± 1.07 (89.46) | 74.46 ± 7.50 (82.86) |
+| arithmetic | 91.24 ± 0.26 (91.18) | 92.60 ± 5.01 (88.13) |
+| denial of service | 87.50 ± 0.59 (86.81) | 85.76 ± 4.17 (89.33) |
+| front running | 94.08 ± 0.43 (94.02) | 88.42 ± 6.29 (92.69) |
+| reentrancy | 92.32 ± 0.63 (92.59) | 89.71 ± 4.53 (93.84) |
+| time manipulation | 95.93 ± 0.14 (95.04) | 91.13 ± 5.82 (95.68) |
+| unchecked low-level calls | 93.10 ± 0.93 (90.09) | 81.74 ± 4.17 (80.11) |
 
 **Open: the contracts used at line level.** The paper says clean contracts are mixed with
 the buggy ones at 1:1 for the experiments. Upstream's line-level script, the README

@@ -6,6 +6,7 @@
     python -m mandohgt verify                     # against the authors' released matrices / graphs
     python -m mandohgt train                      # paper protocol: line 100 epochs, contract 50, 20 runs
     python -m mandohgt train --epochs 2 --repeat 1 --categories denial_of_service   # smoke run
+    python -m mandohgt train --levels contract --pooling differentiable   # corrected contract model
     python -m mandohgt report                     # the paper-protocol runs; --all lists every run
 
 --labels selects the label policy (authors = upstream's labels, the default; category =
@@ -37,6 +38,10 @@ def build_parser():
     run.add_argument("--epochs", type=int, default=None,
                      help="default: the paper's (line 100, contract 50)")
     run.add_argument("--seed", type=int, default=1)
+    run.add_argument("--pooling", default=config.DEFAULT_POOLING, choices=config.CONTRACT_POOLINGS,
+                     help="contract level only: authors = upstream's released model (its "
+                          ".tolist() pooling trains only the last layer); differentiable = "
+                          "gradient reaches the HGT layers")
     parser = argparse.ArgumentParser(prog="python -m mandohgt", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -88,7 +93,8 @@ def main(argv=None):
     elif args.command == "train":
         for level in args.levels:
             training.train(level, args.categories, labels=args.labels, epochs=args.epochs,
-                           repeat=args.repeat, seed=args.seed, device=args.device, work=args.work)
+                           repeat=args.repeat, seed=args.seed, device=args.device, work=args.work,
+                           pooling=args.pooling)
     elif args.command == "report":
         if args.all:
             for run in training.list_runs(args.work):
@@ -96,10 +102,10 @@ def main(argv=None):
             return
         rows = []
         for level in args.levels:
-            cfg = training.run_config(level, args.labels, args.epochs, args.seed)
+            cfg = training.run_config(level, args.labels, args.epochs, args.seed, args.pooling)
             print(f"{level}: run {training.run_id(cfg)}")
             rows += training.report(level, args.categories, args.labels, args.epochs,
-                                    args.seed, args.work)
+                                    args.seed, args.work, args.pooling)
         _print_rows(rows)
         if args.json:
             args.json.write_text(json.dumps(rows, indent=2))

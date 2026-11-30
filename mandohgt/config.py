@@ -102,14 +102,38 @@ AUTHORS_COMPILERS = tuple(sorted((v for v in SOLC_BUILDS if v not in NOT_INSTALL
 # HGT, 2 layers, 8 heads, 128 hidden; Adam with one-cycle learning rate; 20 runs, 70/30.
 # The paper's settings win where the released scripts differ (mandohgt/README.md,
 # "Paper versus released code"): the line level trains 100 epochs (the inspection
-# command in upstream's README uses 50), and the contract level uses 0.0005 -> 0.01
-# (as in upstream graph_classifier.py; experiments/graph_classification.py uses the
-# line-level 0.0002 -> 0.005).
+# command in upstream's README uses 50), and the contract level uses Adam 0.0005 with
+# one-cycle to 0.01, as upstream graph_classifier.py does (experiments/
+# graph_classification.py reuses the line-level 0.0002 -> 0.005).
+#
+# `lr` is the Adam argument and `max_lr` the one-cycle peak, as in upstream's calls.
+# torch's OneCycleLR (defaults div_factor=25, final_div_factor=1e4, pct_start=0.3, cos)
+# replaces the Adam value: the effective schedule starts at max_lr/25 and ends at
+# max_lr/25/1e4. Line level: 0.0002 -> 0.005 -> 2e-8 (the start equals the paper's
+# 0.0002). Contract level: 0.0004 -> 0.01 -> 4e-8, exactly what upstream
+# graph_classifier.py runs; the paper's "0.0005 to 0.01" names the Adam argument.
 REPEAT = 20
 PROTOCOL = {
     "node": {"epochs": 100, "lr": 0.0002, "max_lr": 0.005},
     "contract": {"epochs": 50, "lr": 0.0005, "max_lr": 0.01},
 }
+ONE_CYCLE_DIV_FACTOR = 25.0          # torch default, as in upstream
+ONE_CYCLE_FINAL_DIV_FACTOR = 1e4     # torch default, as in upstream
+
+
+def effective_schedule(level):
+    """(first, peak, last) learning rate that OneCycleLR actually applies."""
+    peak = PROTOCOL[level]["max_lr"]
+    first = peak / ONE_CYCLE_DIV_FACTOR
+    return first, peak, first / ONE_CYCLE_FINAL_DIV_FACTOR
+
+
+# Contract-level pooling (mandohgt/models.py): "authors" is upstream's released model,
+# whose .tolist() pooling stops the gradient before the HGT layers; "differentiable"
+# keeps the pooled embeddings on the autograd graph.
+CONTRACT_POOLINGS = ("authors", "differentiable")
+DEFAULT_POOLING = "authors"
+
 
 # Buggy-F1 of MANDO-HGT with node-type one-hot features on source code: Table II
 # (contract level) and Table III (line level) of the paper; averages over 20 runs.

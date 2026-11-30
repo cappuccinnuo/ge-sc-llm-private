@@ -208,3 +208,47 @@ def test_contract_train_uses_the_paper_learning_rate(monkeypatch):
     assert group["max_lr"] == 0.01                      # set by OneCycleLR
     (state,) = seen["optimizer"].state.values()
     assert int(state["step"]) == 3                      # one optimizer step per epoch
+
+
+def test_existing_run_ids_are_unchanged_by_the_pooling_option():
+    from mandohgt import training
+    # ids of the uploaded five-repeat results (results/mandohgt-faithful-20261129-repeat5)
+    assert training.run_id(training.run_config("contract")) == "contract-authors-e50-lr0.0005-0.01-s1-fd487190"
+    assert training.run_id(training.run_config("node")) == "node-authors-e100-lr0.0002-0.005-s1-6191783f"
+    corrected = training.run_config("contract", pooling="differentiable")
+    assert corrected["pooling"] == "differentiable"
+    assert training.run_id(corrected).startswith("contract-authors-differentiable-e50-")
+    assert training.run_config("node", pooling="differentiable") == training.run_config("node")
+    with pytest.raises(ValueError):
+        training.run_config("contract", pooling="max")
+
+
+def test_effective_one_cycle_schedule():
+    assert config.effective_schedule("contract") == pytest.approx((0.0004, 0.01, 4e-8))
+    assert config.effective_schedule("node") == pytest.approx((0.0002, 0.005, 2e-8))
+    torch = pytest.importorskip("torch")
+    for level in ("node", "contract"):
+        p = config.PROTOCOL[level]
+        opt = torch.optim.Adam([torch.nn.Parameter(torch.zeros(1))], lr=p["lr"])
+        sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=p["max_lr"], total_steps=p["epochs"])
+        seen = []
+        for _ in range(p["epochs"]):
+            seen.append(opt.param_groups[0]["lr"])
+            opt.step()
+            sched.step()
+        first, peak, last = config.effective_schedule(level)
+        assert seen[0] == pytest.approx(first) and max(seen) == pytest.approx(peak)
+        assert seen[-1] == pytest.approx(last, rel=1e-3)
+
+
+def test_mean_pool_keeps_the_gradient():
+    torch = pytest.importorskip("torch")
+    from mandohgt import models
+    hiddens = torch.arange(12.0).reshape(4, 3).requires_grad_()
+    pooled = models.mean_pool(hiddens, [[0, 1], [2, 3]])
+    assert torch.equal(pooled.detach(), torch.tensor([[1.5, 2.5, 3.5], [7.5, 8.5, 9.5]]))
+    pooled.sum().backward()
+    assert torch.equal(hiddens.grad, torch.full((4, 3), 0.5))
+    # upstream's pooling (.tolist() -> torch.tensor) cuts the graph
+    cut = torch.tensor([hiddens[[0, 1]].mean(0).tolist()])
+    assert not cut.requires_grad

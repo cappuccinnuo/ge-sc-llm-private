@@ -6,8 +6,11 @@ split by contract file) for the paper's 100 epochs. Contract level (graph
 classification): the released experiments/graph_classification.py is configured for
 bytecode and its source-code graphs and labels were never released, so its loop is
 re-stated here for the source-code sets with upstream's own nodetype(); its train() is
-replaced by the same loop with the paper's contract-level learning rate (0.0005 -> 0.01,
-as in upstream graph_classifier.py). See README.md, "Paper versus released code".
+replaced by the same loop with the paper's contract-level learning rate (Adam 0.0005,
+one-cycle to 0.01, as in upstream graph_classifier.py; effective 0.0004 -> 0.01 -> 4e-8,
+config.effective_schedule). `pooling` selects upstream's released contract model or the
+variant whose pooling keeps the gradient (models.py). See README.md, "Paper versus
+released code".
 
 Every configuration trains in its own directory, <work>/runs/<run id>/, whose id is
 derived from everything that changes a result (level, labels, epochs, learning rates,
@@ -25,7 +28,7 @@ import statistics
 import sys
 from pathlib import Path
 
-from mandohgt import config, graphs
+from mandohgt import config, graphs, models
 
 REPORTS = {
     "node": Path("experiments/logs/node_classification/han/cfg_cg/nodetype/{category}/buggy_curated/test_report.json"),
@@ -39,18 +42,28 @@ PROTOCOL_CONSTANTS = {"upstream_commit": config.UPSTREAM_COMMIT, "graph": "cfg_c
 
 # --------------------------------------------------------------------------- run identity
 
-def run_config(level, labels=config.DEFAULT_LABELS, epochs=None, seed=1):
+def run_config(level, labels=config.DEFAULT_LABELS, epochs=None, seed=1,
+               pooling=config.DEFAULT_POOLING):
+    """Everything that changes a result. `pooling` applies to the contract level only;
+    it is recorded only when it is not upstream's, so the ids of runs made before the
+    option existed (upstream's pooling) stay valid."""
     protocol = config.PROTOCOL[level]
     if labels not in config.LABEL_POLICIES:
         raise ValueError(f"unknown label policy {labels!r}")
-    return {"level": level, "labels": labels, "epochs": epochs or protocol["epochs"],
-            "lr": protocol["lr"], "max_lr": protocol["max_lr"], "seed": seed,
-            **PROTOCOL_CONSTANTS}
+    if pooling not in config.CONTRACT_POOLINGS:
+        raise ValueError(f"unknown pooling {pooling!r}")
+    cfg = {"level": level, "labels": labels, "epochs": epochs or protocol["epochs"],
+           "lr": protocol["lr"], "max_lr": protocol["max_lr"], "seed": seed,
+           **PROTOCOL_CONSTANTS}
+    if level == "contract" and pooling != config.DEFAULT_POOLING:
+        cfg["pooling"] = pooling
+    return cfg
 
 
 def run_id(cfg):
     digest = hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:8]
-    return (f"{cfg['level']}-{cfg['labels']}-e{cfg['epochs']}-lr{cfg['lr']}-{cfg['max_lr']}"
+    pooling = f"-{cfg['pooling']}" if "pooling" in cfg else ""
+    return (f"{cfg['level']}-{cfg['labels']}{pooling}-e{cfg['epochs']}-lr{cfg['lr']}-{cfg['max_lr']}"
             f"-s{cfg['seed']}-{digest}")
 
 
@@ -136,9 +149,9 @@ def _device(name):
 
 
 def train(level, categories, labels=config.DEFAULT_LABELS, epochs=None, repeat=config.REPEAT,
-          seed=1, device="auto", work=None, log=print):
+          seed=1, device="auto", work=None, log=print, pooling=config.DEFAULT_POOLING):
     """Train `repeat` runs per category for one configuration; resumes an interrupted run."""
-    cfg = run_config(level, labels, epochs, seed)
+    cfg = run_config(level, labels, epochs, seed, pooling)
     legacy = Path(work or config.WORK) / "run"
     if legacy.exists():
         log(f"note: {legacy} is from an earlier mandohgt layout; its graphs and results are "
@@ -173,6 +186,7 @@ def _train_contract(cfg, category, runs, device):
                            ["--epochs", str(cfg["epochs"]), "--repeat", str(runs),
                             "--seed", str(cfg["seed"]), "--model", "hgt", "--bytecode", "source"])
     mod.DATASET = "source_code"
+    mod.GraphClassifier = models.graph_classifier(cfg.get("pooling", config.DEFAULT_POOLING))
     mod.train = _contract_train(mod, cfg["lr"], cfg["max_lr"])
     subset = graphs.SOURCE_CODE / category / config.contract_level_set(category)
     compressed_graph = str(subset / "cfg_cg_compressed_graphs.gpickle")
@@ -212,9 +226,10 @@ def _contract_train(mod, lr, max_lr):
 
 # --------------------------------------------------------------------------- reports
 
-def report(level, categories, labels=config.DEFAULT_LABELS, epochs=None, seed=1, work=None):
+def report(level, categories, labels=config.DEFAULT_LABELS, epochs=None, seed=1, work=None,
+           pooling=config.DEFAULT_POOLING):
     """One configuration: mean over all its runs, and upstream's best-half statistic."""
-    cfg = run_config(level, labels, epochs, seed)
+    cfg = run_config(level, labels, epochs, seed, pooling)
     root = run_root(cfg, work)
     rows = []
     for category in categories:
