@@ -1,0 +1,156 @@
+[
+  {
+    "run": "node-authors-e100-lr0.0002-0.005-s1-6191783f",
+    "level": "node",
+    "category": "access_control",
+    "runs": 5,
+    "buggy_f1_mean": 88.68959305016355,
+    "buggy_f1_sd": 1.0689040598082897,
+    "macro_f1_mean": 88.98213974382475,
+    "buggy_f1_upstream": 89.67058457818905,
+    "paper_buggy_f1": 89.46
+  },
+  {
+    "run": "node-authors-e100-lr0.0002-0.005-s1-6191783f",
+    "level": "node",
+    "category": "arithmetic",
+    "runs": 5,
+    "buggy_f1_mean": 91.24113886539277,
+    "buggy_f1_sd": 0.2584244029672436,
+    "macro_f1_mean": 88.91818987743382,
+    "buggy_f1_upstream": 91.49538683813694,
+    "paper_buggy_f1": 91.18
+  },
+  {
+    "run": "node-authors-e100-lr0.0002-0.005-s1-6191783f",
+    "level": "node",
+    "category": "denial_of_service",
+    "runs": 5,
+    "buggy_f1_mean": 87.49931393921621,
+    "buggy_f1_sd": 0.5891393918007805,
+    "macro_f1_mean": 86.28233392278656,
+    "buggy_f1_upstream": 88.06903200757327,
+    "paper_buggy_f1": 86.81
+  },
+  {
+    "run": "node-authors-e100-lr0.0002-0.005-s1-6191783f",
+    "level": "node",
+    "category": "front_running",
+    "runs": 5,
+    "buggy_f1_mean": 94.07858213139318,
+    "buggy_f1_sd": 0.43142782259767065,
+    "macro_f1_mean": 87.58521514717317,
+    "buggy_f1_upstream": 94.37183581592726,
+    "paper_buggy_f1": 94.02
+  },
+  {
+    "run": "node-authors-e100-lr0.0002-0.005-s1-6191783f",
+    "level": "node",
+    "category": "reentrancy",
+    "runs": 5,
+    "buggy_f1_mean": 92.32145181192432,
+    "buggy_f1_sd": 0.6284309169690364,
+    "macro_f1_mean": 90.49870417589472,
+    "buggy_f1_upstream": 92.93421170819275,
+    "paper_buggy_f1": 92.59
+  },
+  {
+    "run": "node-authors-e100-lr0.0002-0.005-s1-6191783f",
+    "level": "node",
+    "category": "time_manipulation",
+    "runs": 5,
+    "buggy_f1_mean": 95.9343717724486,
+    "buggy_f1_sd": 0.14438554622559177,
+    "macro_f1_mean": 95.20844857680999,
+    "buggy_f1_upstream": 96.04417086548366,
+    "paper_buggy_f1": 95.04
+  },
+  {
+    "run": "node-authors-e100-lr0.0002-0.005-s1-6191783f",
+    "level": "node",
+    "category": "unchecked_low_level_calls",
+    "runs": 5,
+    "buggy_f1_mean": 93.09995470423405,
+    "buggy_f1_sd": 0.9265327015384462,
+    "macro_f1_mean": 94.4438759030329,
+    "buggy_f1_upstream": 93.77898238294335,
+    "paper_buggy_f1": 90.09
+  },
+  {
+    "run": "contract-authors-e50-lr0.0005-0.01-s1-fd487190",
+    "level": "contract",
+    "category": "access_control",
+    "runs": 5,
+    "buggy_f1_mean": 74.46074646074645,
+    "buggy_f1_sd": 7.500433266876128,
+    "macro_f1_mean": 75.11137594858525,
+    "buggy_f1_upstream": 80.69498069498069,
+    "paper_buggy_f1": 82.86
+  },
+  {
+    "run": "contract-authors-e50-lr0.0005-0.01-s1-fd487190",
+    "level": "contract",
+    "category": "arithmetic",
+    "runs": 5,
+    "buggy_f1_mean": 92.60076751374577,
+    "buggy_f1_sd": 5.007165110393574,
+    "macro_f1_mean": 91.43271284494209,
+    "buggy_f1_upstream": 97.03574542284221,
+    "paper_buggy_f1": 88.13
+  },
+  {
+    "run": "contract-authors-e50-lr0.0005-0.01-s1-fd487190",
+    "level": "contract",
+    "category": "denial_of_service",
+    "runs": 5,
+    "buggy_f1_mean": 85.76480071652485,
+    "buggy_f1_sd": 4.172063678075044,
+    "macro_f1_mean": 84.7930360837649,
+    "buggy_f1_upstream": 88.82758620689654,
+    "paper_buggy_f1": 89.33
+  },
+  {
+    "run": "contract-authors-e50-lr0.0005-0.01-s1-fd487190",
+    "level": "contract",
+    "category": "front_running",
+    "runs": 5,
+    "buggy_f1_mean": 88.42273307790549,
+    "buggy_f1_sd": 6.292568044338113,
+    "macro_f1_mean": 88.09284802043423,
+    "buggy_f1_upstream": 94.10919540229884,
+    "paper_buggy_f1": 92.69
+  },
+  {
+    "run": "contract-authors-e50-lr0.0005-0.01-s1-fd487190",
+    "level": "contract",
+    "category": "reentrancy",
+    "runs": 5,
+    "buggy_f1_mean": 89.71043389080825,
+    "buggy_f1_sd": 4.527989765207912,
+    "macro_f1_mean": 89.75382951956973,
+    "buggy_f1_upstream": 94.06873614190687,
+    "paper_buggy_f1": 93.84
+  },
+  {
+    "run": "contract-authors-e50-lr0.0005-0.01-s1-fd487190",
+    "level": "contract",
+    "category": "time_manipulation",
+    "runs": 5,
+    "buggy_f1_mean": 91.1297304845692,
+    "buggy_f1_sd": 5.821102267566143,
+    "macro_f1_mean": 91.68877359849785,
+    "buggy_f1_upstream": 96.00614439324116,
+    "paper_buggy_f1": 95.68
+  },
+  {
+    "run": "contract-authors-e50-lr0.0005-0.01-s1-fd487190",
+    "level": "contract",
+    "category": "unchecked_low_level_calls",
+    "runs": 5,
+    "buggy_f1_mean": 81.74100422723991,
+    "buggy_f1_sd": 4.171706244895112,
+    "macro_f1_mean": 80.98781088542918,
+    "buggy_f1_upstream": 86.01917723476646,
+    "paper_buggy_f1": 80.11
+  }
+]

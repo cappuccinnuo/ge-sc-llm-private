@@ -1,0 +1,274 @@
+{
+  "status": "PASS_REPORT_RECOMPUTATION",
+  "source_commit": "8acd68606d09ada10081fcd80ace28c7904545d8",
+  "configuration_count": 2,
+  "category_level_groups": 14,
+  "completed_training_runs": 70,
+  "repeats_per_group": 5,
+  "seed_argument": 1,
+  "labels": "authors",
+  "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "cpu_fallback": false,
+  "source_code_modified": false,
+  "exit_codes": {
+    "fetch": 0,
+    "build": 0,
+    "verify": 0,
+    "source_integrity": 0,
+    "train_node_gpu": 0,
+    "train_contract_gpu": 0,
+    "report": 0,
+    "report_all": 0,
+    "comparison": 0,
+    "final_code_integrity": 0
+  },
+  "durations_seconds": {
+    "build": 1183.0,
+    "verify": 6.0,
+    "train_node_gpu": 2906.0,
+    "train_contract_gpu": 814.0
+  },
+  "graph_reference_checks": 121,
+  "metrics_summary": {
+    "contract": {
+      "current_mean": 86.26145948164856,
+      "paper_mean": 88.94857142857143
+    },
+    "node": {
+      "current_mean": 91.83777232496753,
+      "paper_mean": 91.31285714285714
+    }
+  },
+  "raw_report_checks": [
+    {
+      "level": "node",
+      "category": "access_control",
+      "runs": 5,
+      "individual_f1": [
+        89.87608136544306,
+        87.94992175273865,
+        89.46508779093506,
+        87.28252879196275,
+        88.87434554973822
+      ],
+      "mean": 88.68959305016355,
+      "sd": 1.0689040598082897,
+      "file": "data/mandohgt/runs/node-authors-e100-lr0.0002-0.005-s1-6191783f/experiments/logs/node_classification/han/cfg_cg/nodetype/access_control/buggy_curated/test_report.json",
+      "sha256": "8012d20af9d49dd81cd4874e9a0b9475da4196523e00dabb2ac1b4351dfce8e0"
+    },
+    {
+      "level": "node",
+      "category": "arithmetic",
+      "runs": 5,
+      "individual_f1": [
+        91.57312252964427,
+        91.0408042578356,
+        91.2251655629139,
+        90.9489508299405,
+        91.41765114662961
+      ],
+      "mean": 91.24113886539277,
+      "sd": 0.2584244029672436,
+      "file": "data/mandohgt/runs/node-authors-e100-lr0.0002-0.005-s1-6191783f/experiments/logs/node_classification/han/cfg_cg/nodetype/arithmetic/buggy_curated/test_report.json",
+      "sha256": "14a08180368a47649ef385b653a8b4ac74237bc963901fb4376bbed4cfa18609"
+    },
+    {
+      "level": "node",
+      "category": "denial_of_service",
+      "runs": 5,
+      "individual_f1": [
+        87.17672413793103,
+        88.06466951973371,
+        88.07339449541284,
+        87.47913188647746,
+        86.702649656526
+      ],
+      "mean": 87.49931393921621,
+      "sd": 0.5891393918007805,
+      "file": "data/mandohgt/runs/node-authors-e100-lr0.0002-0.005-s1-6191783f/experiments/logs/node_classification/han/cfg_cg/nodetype/denial_of_service/buggy_curated/test_report.json",
+      "sha256": "18b9bcdf1d9393fb027a7f0a7b901a99246020ab95ce4e6f828badaaae8a59fb"
+    },
+    {
+      "level": "node",
+      "category": "front_running",
+      "runs": 5,
+      "individual_f1": [
+        94.37275227416966,
+        93.97634212920838,
+        94.30804800176153,
+        93.36484889414149,
+        94.37091935768484
+      ],
+      "mean": 94.07858213139318,
+      "sd": 0.43142782259767065,
+      "file": "data/mandohgt/runs/node-authors-e100-lr0.0002-0.005-s1-6191783f/experiments/logs/node_classification/han/cfg_cg/nodetype/front_running/buggy_curated/test_report.json",
+      "sha256": "651f278d9966a4ac8b1972bf96a0ebec72be3f2d83798b8c8a9394a732560653"
+    },
+    {
+      "level": "node",
+      "category": "reentrancy",
+      "runs": 5,
+      "individual_f1": [
+        92.225872047552,
+        91.76680017801513,
+        92.6333615580017,
+        91.74616341766901,
+        93.23506185838379
+      ],
+      "mean": 92.32145181192432,
+      "sd": 0.6284309169690364,
+      "file": "data/mandohgt/runs/node-authors-e100-lr0.0002-0.005-s1-6191783f/experiments/logs/node_classification/han/cfg_cg/nodetype/reentrancy/buggy_curated/test_report.json",
+      "sha256": "93283d27e845265d24de403dfd8a4c883ce9da760c4db47990128a8cb2a2f90f"
+    },
+    {
+      "level": "node",
+      "category": "time_manipulation",
+      "runs": 5,
+      "individual_f1": [
+        95.92862935928629,
+        95.985727029438,
+        95.94898724681171,
+        95.70590052517764,
+        96.10261470152935
+      ],
+      "mean": 95.9343717724486,
+      "sd": 0.14438554622559177,
+      "file": "data/mandohgt/runs/node-authors-e100-lr0.0002-0.005-s1-6191783f/experiments/logs/node_classification/han/cfg_cg/nodetype/time_manipulation/buggy_curated/test_report.json",
+      "sha256": "f2e2d89d44ae62f7e4b0adf6df81c6fa61b1043075b8e96b8fcacee21442a6c0"
+    },
+    {
+      "level": "node",
+      "category": "unchecked_low_level_calls",
+      "runs": 5,
+      "individual_f1": [
+        93.1962503779861,
+        94.23264907135875,
+        93.32531569452796,
+        93.0915371329879,
+        91.65402124430956
+      ],
+      "mean": 93.09995470423405,
+      "sd": 0.9265327015384462,
+      "file": "data/mandohgt/runs/node-authors-e100-lr0.0002-0.005-s1-6191783f/experiments/logs/node_classification/han/cfg_cg/nodetype/unchecked_low_level_calls/buggy_curated/test_report.json",
+      "sha256": "4285cd37ee0709d61ad79a787f6251aadf973caaf7a095c83f2774a3d7f1c455"
+    },
+    {
+      "level": "contract",
+      "category": "access_control",
+      "runs": 5,
+      "individual_f1": [
+        75.67567567567566,
+        68.57142857142857,
+        75.67567567567566,
+        85.71428571428571,
+        66.66666666666666
+      ],
+      "mean": 74.46074646074645,
+      "sd": 7.500433266876128,
+      "file": "data/mandohgt/runs/contract-authors-e50-lr0.0005-0.01-s1-fd487190/experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/access_control/test_report.json",
+      "sha256": "292063aa5b8d0de37cb8372f66b4ccb89446b56f8e772bbb782f43c97f07a16b"
+    },
+    {
+      "level": "contract",
+      "category": "arithmetic",
+      "runs": 5,
+      "individual_f1": [
+        97.2972972972973,
+        85.0,
+        90.9090909090909,
+        96.7741935483871,
+        93.02325581395348
+      ],
+      "mean": 92.60076751374577,
+      "sd": 5.007165110393574,
+      "file": "data/mandohgt/runs/contract-authors-e50-lr0.0005-0.01-s1-fd487190/experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/arithmetic/test_report.json",
+      "sha256": "7c57d9a5414fa71059952b1011f3fd6ab103f6b17af65452eaf3ce4f01840e97"
+    },
+    {
+      "level": "contract",
+      "category": "denial_of_service",
+      "runs": 5,
+      "individual_f1": [
+        86.66666666666666,
+        87.99999999999999,
+        85.71428571428571,
+        78.7878787878788,
+        89.65517241379311
+      ],
+      "mean": 85.76480071652485,
+      "sd": 4.172063678075044,
+      "file": "data/mandohgt/runs/contract-authors-e50-lr0.0005-0.01-s1-fd487190/experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/denial_of_service/test_report.json",
+      "sha256": "7da8499a843f0325903e13333596039330bc1a25d1294b63459c2d12aec41dac"
+    },
+    {
+      "level": "contract",
+      "category": "front_running",
+      "runs": 5,
+      "individual_f1": [
+        82.75862068965517,
+        89.65517241379311,
+        91.66666666666666,
+        96.55172413793103,
+        81.48148148148148
+      ],
+      "mean": 88.42273307790549,
+      "sd": 6.292568044338113,
+      "file": "data/mandohgt/runs/contract-authors-e50-lr0.0005-0.01-s1-fd487190/experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/front_running/test_report.json",
+      "sha256": "6ebaf289eb8562a41eb5586d9cc1e9744ecdc75f57ad19d9da5db36f6d1b67da"
+    },
+    {
+      "level": "contract",
+      "category": "reentrancy",
+      "runs": 5,
+      "individual_f1": [
+        83.72093023255815,
+        92.68292682926828,
+        88.8888888888889,
+        95.45454545454545,
+        87.80487804878048
+      ],
+      "mean": 89.71043389080825,
+      "sd": 4.527989765207912,
+      "file": "data/mandohgt/runs/contract-authors-e50-lr0.0005-0.01-s1-fd487190/experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/reentrancy/test_report.json",
+      "sha256": "a85894161864b55202b0f57141e43b952b2d4fcdb5fff14fd9813ea41e8a49b9"
+    },
+    {
+      "level": "contract",
+      "category": "time_manipulation",
+      "runs": 5,
+      "individual_f1": [
+        81.81818181818181,
+        96.7741935483871,
+        95.23809523809523,
+        90.9090909090909,
+        90.9090909090909
+      ],
+      "mean": 91.1297304845692,
+      "sd": 5.821102267566143,
+      "file": "data/mandohgt/runs/contract-authors-e50-lr0.0005-0.01-s1-fd487190/experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/time_manipulation/test_report.json",
+      "sha256": "09555f630e44fc7b414fc4b58107f307aa369c2339fc32c60796f187b6316da8"
+    },
+    {
+      "level": "contract",
+      "category": "unchecked_low_level_calls",
+      "runs": 5,
+      "individual_f1": [
+        80.0,
+        80.0,
+        85.24590163934425,
+        86.79245283018867,
+        76.66666666666667
+      ],
+      "mean": 81.74100422723991,
+      "sd": 4.171706244895112,
+      "file": "data/mandohgt/runs/contract-authors-e50-lr0.0005-0.01-s1-fd487190/experiments/logs/graph_classification/byte_code/source_code/source/hgt/cfg_cg/nodetype/unchecked_low_level_calls/test_report.json",
+      "sha256": "64747bc41003fc0ba1091feabd825aad98c6888387e22119fdc3efa080873b03"
+    }
+  ],
+  "limitations": [
+    "Five sequential repeats with seed argument 1, not five explicitly assigned seed values.",
+    "Metrics recomputed from saved classification reports; per-repeat predictions and checkpoints were not independently replayed.",
+    "Author train/test splitting retains duplicate-content leakage risk.",
+    "Local B baseline differs in labels, LR schedule, split and repeat count."
+  ]
+}

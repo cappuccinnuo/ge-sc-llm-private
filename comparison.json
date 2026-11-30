@@ -1,0 +1,316 @@
+{
+  "baseline": {
+    "baseline_directory": "/home/zhao/SmartContract/ge-sc-transformer/artifacts/source_repro/b_paper_range_seed1_20261129_v1",
+    "baseline_results_sha256": "dc0e2f33ad08ad61604118b5dd427f91e732953bd47a113d25cd311dc1fe70dc",
+    "baseline_seed": 1,
+    "baseline_runs": 14,
+    "baseline_label_policy": "task_annotations",
+    "baseline_pooling": "author-original-tolist-detached",
+    "baseline_metrics": [
+      {
+        "task": "access_control",
+        "level": "graph",
+        "buggy_f1": 0.8292682926829269,
+        "epochs": 50
+      },
+      {
+        "task": "access_control",
+        "level": "node",
+        "buggy_f1": 0.8919496556637377,
+        "epochs": 100
+      },
+      {
+        "task": "arithmetic",
+        "level": "graph",
+        "buggy_f1": 0.923076923076923,
+        "epochs": 50
+      },
+      {
+        "task": "arithmetic",
+        "level": "node",
+        "buggy_f1": 0.9062887511071744,
+        "epochs": 100
+      },
+      {
+        "task": "denial_of_service",
+        "level": "graph",
+        "buggy_f1": 0.8571428571428572,
+        "epochs": 50
+      },
+      {
+        "task": "denial_of_service",
+        "level": "node",
+        "buggy_f1": 0.8695864937607046,
+        "epochs": 100
+      },
+      {
+        "task": "front_running",
+        "level": "graph",
+        "buggy_f1": 0.896551724137931,
+        "epochs": 50
+      },
+      {
+        "task": "front_running",
+        "level": "node",
+        "buggy_f1": 0.9305585049904439,
+        "epochs": 100
+      },
+      {
+        "task": "reentrancy",
+        "level": "graph",
+        "buggy_f1": 0.9130434782608695,
+        "epochs": 50
+      },
+      {
+        "task": "reentrancy",
+        "level": "node",
+        "buggy_f1": 0.9264200247558795,
+        "epochs": 100
+      },
+      {
+        "task": "time_manipulation",
+        "level": "graph",
+        "buggy_f1": 1.0,
+        "epochs": 50
+      },
+      {
+        "task": "time_manipulation",
+        "level": "node",
+        "buggy_f1": 0.9448507007921998,
+        "epochs": 100
+      },
+      {
+        "task": "unchecked_low_level_calls",
+        "level": "graph",
+        "buggy_f1": 0.8846153846153846,
+        "epochs": 50
+      },
+      {
+        "task": "unchecked_low_level_calls",
+        "level": "node",
+        "buggy_f1": 0.9088954582101585,
+        "epochs": 100
+      }
+    ],
+    "paper": {
+      "source": "https://hoanghnguyen.com/assets/pdf/nguyen2023msr.pdf",
+      "paper_seeds": 20,
+      "tables": "II source NodeType One-Hot and III NodeType One-Hot",
+      "tasks": {
+        "access_control": {
+          "graph": 82.86,
+          "node": 89.46
+        },
+        "arithmetic": {
+          "graph": 88.13,
+          "node": 91.18
+        },
+        "denial_of_service": {
+          "graph": 89.33,
+          "node": 86.81
+        },
+        "front_running": {
+          "graph": 92.69,
+          "node": 94.02
+        },
+        "reentrancy": {
+          "graph": 93.84,
+          "node": 92.59
+        },
+        "time_manipulation": {
+          "graph": 95.68,
+          "node": 95.04
+        },
+        "unchecked_low_level_calls": {
+          "graph": 80.11,
+          "node": 90.09
+        }
+      }
+    }
+  },
+  "claude_runs": 70,
+  "rows": [
+    {
+      "run": "node-authors-e100-lr0.0002-0.005-s1-6191783f",
+      "level": "node",
+      "category": "access_control",
+      "runs": 5,
+      "buggy_f1_mean": 88.68959305016355,
+      "buggy_f1_sd": 1.0689040598082897,
+      "macro_f1_mean": 88.98213974382475,
+      "buggy_f1_upstream": 89.67058457818905,
+      "paper_buggy_f1": 89.46,
+      "baseline_buggy_f1": 89.19496556637377,
+      "claude_minus_baseline_pp": -0.5053725162102154
+    },
+    {
+      "run": "node-authors-e100-lr0.0002-0.005-s1-6191783f",
+      "level": "node",
+      "category": "arithmetic",
+      "runs": 5,
+      "buggy_f1_mean": 91.24113886539277,
+      "buggy_f1_sd": 0.2584244029672436,
+      "macro_f1_mean": 88.91818987743382,
+      "buggy_f1_upstream": 91.49538683813694,
+      "paper_buggy_f1": 91.18,
+      "baseline_buggy_f1": 90.62887511071744,
+      "claude_minus_baseline_pp": 0.6122637546753253
+    },
+    {
+      "run": "node-authors-e100-lr0.0002-0.005-s1-6191783f",
+      "level": "node",
+      "category": "denial_of_service",
+      "runs": 5,
+      "buggy_f1_mean": 87.49931393921621,
+      "buggy_f1_sd": 0.5891393918007805,
+      "macro_f1_mean": 86.28233392278656,
+      "buggy_f1_upstream": 88.06903200757327,
+      "paper_buggy_f1": 86.81,
+      "baseline_buggy_f1": 86.95864937607047,
+      "claude_minus_baseline_pp": 0.5406645631457394
+    },
+    {
+      "run": "node-authors-e100-lr0.0002-0.005-s1-6191783f",
+      "level": "node",
+      "category": "front_running",
+      "runs": 5,
+      "buggy_f1_mean": 94.07858213139318,
+      "buggy_f1_sd": 0.43142782259767065,
+      "macro_f1_mean": 87.58521514717317,
+      "buggy_f1_upstream": 94.37183581592726,
+      "paper_buggy_f1": 94.02,
+      "baseline_buggy_f1": 93.0558504990444,
+      "claude_minus_baseline_pp": 1.0227316323487798
+    },
+    {
+      "run": "node-authors-e100-lr0.0002-0.005-s1-6191783f",
+      "level": "node",
+      "category": "reentrancy",
+      "runs": 5,
+      "buggy_f1_mean": 92.32145181192432,
+      "buggy_f1_sd": 0.6284309169690364,
+      "macro_f1_mean": 90.49870417589472,
+      "buggy_f1_upstream": 92.93421170819275,
+      "paper_buggy_f1": 92.59,
+      "baseline_buggy_f1": 92.64200247558794,
+      "claude_minus_baseline_pp": -0.3205506636636244
+    },
+    {
+      "run": "node-authors-e100-lr0.0002-0.005-s1-6191783f",
+      "level": "node",
+      "category": "time_manipulation",
+      "runs": 5,
+      "buggy_f1_mean": 95.9343717724486,
+      "buggy_f1_sd": 0.14438554622559177,
+      "macro_f1_mean": 95.20844857680999,
+      "buggy_f1_upstream": 96.04417086548366,
+      "paper_buggy_f1": 95.04,
+      "baseline_buggy_f1": 94.48507007921998,
+      "claude_minus_baseline_pp": 1.4493016932286196
+    },
+    {
+      "run": "node-authors-e100-lr0.0002-0.005-s1-6191783f",
+      "level": "node",
+      "category": "unchecked_low_level_calls",
+      "runs": 5,
+      "buggy_f1_mean": 93.09995470423405,
+      "buggy_f1_sd": 0.9265327015384462,
+      "macro_f1_mean": 94.4438759030329,
+      "buggy_f1_upstream": 93.77898238294335,
+      "paper_buggy_f1": 90.09,
+      "baseline_buggy_f1": 90.88954582101584,
+      "claude_minus_baseline_pp": 2.210408883218207
+    },
+    {
+      "run": "contract-authors-e50-lr0.0005-0.01-s1-fd487190",
+      "level": "contract",
+      "category": "access_control",
+      "runs": 5,
+      "buggy_f1_mean": 74.46074646074645,
+      "buggy_f1_sd": 7.500433266876128,
+      "macro_f1_mean": 75.11137594858525,
+      "buggy_f1_upstream": 80.69498069498069,
+      "paper_buggy_f1": 82.86,
+      "baseline_buggy_f1": 82.92682926829269,
+      "claude_minus_baseline_pp": -8.466082807546243
+    },
+    {
+      "run": "contract-authors-e50-lr0.0005-0.01-s1-fd487190",
+      "level": "contract",
+      "category": "arithmetic",
+      "runs": 5,
+      "buggy_f1_mean": 92.60076751374577,
+      "buggy_f1_sd": 5.007165110393574,
+      "macro_f1_mean": 91.43271284494209,
+      "buggy_f1_upstream": 97.03574542284221,
+      "paper_buggy_f1": 88.13,
+      "baseline_buggy_f1": 92.3076923076923,
+      "claude_minus_baseline_pp": 0.2930752060534587
+    },
+    {
+      "run": "contract-authors-e50-lr0.0005-0.01-s1-fd487190",
+      "level": "contract",
+      "category": "denial_of_service",
+      "runs": 5,
+      "buggy_f1_mean": 85.76480071652485,
+      "buggy_f1_sd": 4.172063678075044,
+      "macro_f1_mean": 84.7930360837649,
+      "buggy_f1_upstream": 88.82758620689654,
+      "paper_buggy_f1": 89.33,
+      "baseline_buggy_f1": 85.71428571428572,
+      "claude_minus_baseline_pp": 0.05051500223912342
+    },
+    {
+      "run": "contract-authors-e50-lr0.0005-0.01-s1-fd487190",
+      "level": "contract",
+      "category": "front_running",
+      "runs": 5,
+      "buggy_f1_mean": 88.42273307790549,
+      "buggy_f1_sd": 6.292568044338113,
+      "macro_f1_mean": 88.09284802043423,
+      "buggy_f1_upstream": 94.10919540229884,
+      "paper_buggy_f1": 92.69,
+      "baseline_buggy_f1": 89.65517241379311,
+      "claude_minus_baseline_pp": -1.2324393358876193
+    },
+    {
+      "run": "contract-authors-e50-lr0.0005-0.01-s1-fd487190",
+      "level": "contract",
+      "category": "reentrancy",
+      "runs": 5,
+      "buggy_f1_mean": 89.71043389080825,
+      "buggy_f1_sd": 4.527989765207912,
+      "macro_f1_mean": 89.75382951956973,
+      "buggy_f1_upstream": 94.06873614190687,
+      "paper_buggy_f1": 93.84,
+      "baseline_buggy_f1": 91.30434782608695,
+      "claude_minus_baseline_pp": -1.5939139352787066
+    },
+    {
+      "run": "contract-authors-e50-lr0.0005-0.01-s1-fd487190",
+      "level": "contract",
+      "category": "time_manipulation",
+      "runs": 5,
+      "buggy_f1_mean": 91.1297304845692,
+      "buggy_f1_sd": 5.821102267566143,
+      "macro_f1_mean": 91.68877359849785,
+      "buggy_f1_upstream": 96.00614439324116,
+      "paper_buggy_f1": 95.68,
+      "baseline_buggy_f1": 100.0,
+      "claude_minus_baseline_pp": -8.870269515430806
+    },
+    {
+      "run": "contract-authors-e50-lr0.0005-0.01-s1-fd487190",
+      "level": "contract",
+      "category": "unchecked_low_level_calls",
+      "runs": 5,
+      "buggy_f1_mean": 81.74100422723991,
+      "buggy_f1_sd": 4.171706244895112,
+      "macro_f1_mean": 80.98781088542918,
+      "buggy_f1_upstream": 86.01917723476646,
+      "paper_buggy_f1": 80.11,
+      "baseline_buggy_f1": 88.46153846153845,
+      "claude_minus_baseline_pp": -6.72053423429854
+    }
+  ]
+}
