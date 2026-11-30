@@ -133,8 +133,18 @@ initialisation, and run-to-run variance is high. The line-level model is not aff
 * `--pooling differentiable` (`models.py`) is the same `forward` with the pooled
   embeddings kept as tensors (`torch.stack`). With the same weights its output is
   identical to upstream's (difference 0). Its gradient reaches 306 of 406 tensors, and
-  75.7% of parameters change in 50 epochs. Its runs get their own run id. Use it as the
-  contract-level baseline when evaluating new methods.
+  75.7% of parameters change in 50 epochs. Its runs get their own run id.
+
+Decision (2026-11-30): new methods are evaluated with the released model
+(`--pooling authors`), the model behind the paper's numbers. At contract level only
+its final linear layer learns, so contract-level differences between graph
+constructions show how well a randomly initialised, untrained HGT separates contracts
+on each graph. Line level trains end to end and is the primary comparison.
+
+Five-run comparison of the two contract-level models
+(`results/mandohgt-differentiable-20261130`, unpaired splits): mean of the seven
+categories 86.26 (released) and 91.93 (differentiable). A structure-free baseline,
+node-type counts per contract with a random forest (20 splits), reaches 86.61.
 
 Five runs per category on an RTX 3050, released contract model (`results/mandohgt-faithful-20261129-repeat5`),
 Buggy-F1 mean ± SD (paper):
