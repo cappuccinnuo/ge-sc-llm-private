@@ -113,20 +113,20 @@ Built and verified (cloud, 2 cores):
 
 | Category | line: files / nodes / labelled | contract: files / nodes |
 |---|---|---|
-| access control | 105 / 57,055 / 8,054 | 213 / 105,764 |
-| arithmetic | 157 / 80,467 / 11,188 | 318 / 178,412 |
-| denial of service | 134 / 85,224 / 10,094 | 268 / 159,704 |
-| front running | 113 / 66,166 / 20,795 | 224 / 135,837 |
-| reentrancy | 143 / 99,191 / 14,938 | 286 / 162,779 |
-| time manipulation | 77 / 35,164 / 10,081 | 153 / 73,445 |
-| unchecked low-level calls | 102 / 46,440 / 5,890 | 203 / 98,117 |
+| access control | 108 / 59,937 / 8,087 | 222 / 112,461 |
+| arithmetic | 170 / 91,789 / 11,360 | 337 / 192,518 |
+| denial of service | 141 / 91,750 / 10,184 | 284 / 171,830 |
+| front running | 118 / 70,508 / 20,875 | 232 / 142,655 |
+| reentrancy | 149 / 105,301 / 15,002 | 301 / 178,570 |
+| time manipulation | 80 / 38,065 / 10,112 | 161 / 84,887 |
+| unchecked low-level calls | 115 / 60,085 / 5,964 | 223 / 119,935 |
 
 **Graph size.** The graphs are 2-5 times Dataset A's (time manipulation 16,765 /
 28,806 nodes in A). 65-74% of DAppSCAN nodes come from imported code, which the
 compiled view puts in the file (Dataset A's contracts carry their libraries in the
 file too). Upstream trains on the whole graph at once; measured peak memory is about
 0.1 MB per node (3.9 GB for time manipulation's line level on CPU), so most
-categories need more than a 4 GB GPU, and the largest contract-level graphs (160-180k
+categories need more than a 4 GB GPU, and the largest contract-level graphs (170-190k
 nodes) about 16 GB. Leaving out the contracts declared only in imported code (their
 inherited copies stay) halves the graphs (time manipulation contract level 46,159,
 access control 52,790); that is a graph-construction choice, not made here.
