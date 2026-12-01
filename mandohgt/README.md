@@ -81,8 +81,8 @@ step, and it is checked against these numbers.
 `--dataset B` runs the same pipeline on MANDO-LLM's DAppSCAN-based Dataset B
 (`hcg/datasets/dataset_b.json`), read through its compiled view (`hcg/compiled`):
 every file repaired to compile with every line at its original number, so the
-original line labels apply unchanged. 1,090 of its 1,190 distinct files are kept;
-100 are left out with their reasons (`hcg/compiled/README.md`).
+original line labels apply unchanged. 1,133 of its 1,190 distinct files are kept;
+57 are left out with their reasons (`hcg/compiled/REPAIR_REPORT.md`).
 
 ```bash
 python -m mandohgt fetch --dataset B          # + every native solc release, Dataset B's pinned sources

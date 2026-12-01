@@ -92,18 +92,96 @@ def one_line(text):
     return "".join(parts).strip()
 
 
+def _feature(pragma_text):
+    """Normalised feature pragma; ``pragma experimental ABIEncoderV2`` and ``pragma
+    abicoder v2`` select the same coder (a unit may state only one)."""
+    norm = re.sub(r"\s+", " ", pragma_text.replace("'", "").replace('"', ""))
+    return "abicoder" if re.search(r"ABIEncoderV2|abicoder", norm) else norm
+
+
 def feature_pragmas(text):
     """Normalised ``pragma experimental X;`` / ``pragma abicoder vN;`` of a text."""
-    return [re.sub(r"\s+", " ", m.group(0).replace("'", "").replace('"', ""))
-            for m in _FEATURE_PRAGMA.finditer(strip_comments(text))]
+    return [_feature(m.group(0)) for m in _FEATURE_PRAGMA.finditer(strip_comments(text))]
 
 
 def drop_feature_pragmas(line, present):
     """``line`` without the feature pragmas already in ``present`` (a set, updated)."""
     def keep(match):
-        norm = re.sub(r"\s+", " ", match.group(0).replace("'", "").replace('"', ""))
+        norm = _feature(match.group(0))
         if norm in present:
             return " "
         present.add(norm)
         return match.group(0)
     return _FEATURE_PRAGMA.sub(keep, line)
+
+
+def rename(line, old, new):
+    """``line`` with the identifier ``old`` renamed outside string literals."""
+    parts, cursor = [], 0
+    pattern = re.compile(r"(?<![\w$.])%s(?![\w$])" % re.escape(old))
+    for match in _STRING.finditer(line):
+        parts.append(pattern.sub(new, line[cursor:match.start()]))
+        parts.append(match.group(0))
+        cursor = match.end()
+    parts.append(pattern.sub(new, line[cursor:]))
+    return "".join(parts)
+
+
+_PUNCTUATION = re.compile(r"\s*([(){}\[\],;:=<>+\-*/!&|^%?.])\s*")
+
+
+def tokens(text):
+    """A one-line text with spacing around punctuation removed: equal for two texts that
+    differ only in formatting (strings left as they are)."""
+    parts, cursor = [], 0
+    for match in _STRING.finditer(text):
+        parts.append(_PUNCTUATION.sub(r"\1", text[cursor:match.start()]))
+        parts.append(match.group(0))
+        cursor = match.end()
+    parts.append(_PUNCTUATION.sub(r"\1", text[cursor:]))
+    return "".join(parts).strip()
+
+
+def declaration_span(line, name):
+    """(start, end) of the top-level declaration of ``name`` in a one-line text: from
+    its keyword to its closing brace (or semicolon); None if not found."""
+    masked = _masked(line)
+    depth, outside = 0, []
+    for char in masked:
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+        outside.append(depth == 0)
+    for match in _DECLARATION.finditer(masked):
+        found = next(g for g in match.groups()[1:] if g)
+        if found != name or not outside[match.start()]:
+            continue
+        start = match.start()
+        prefix = re.search(r"(abstract\s+)$", masked[:start])
+        start = prefix.start() if prefix else start
+        brace, semicolon = masked.find("{", match.end()), masked.find(";", match.end())
+        if brace == -1 or (semicolon != -1 and semicolon < brace):
+            return start, semicolon + 1
+        depth = 0
+        for index in range(brace, len(masked)):
+            depth += {"{": 1, "}": -1}.get(masked[index], 0)
+            if depth == 0:
+                return start, index + 1
+    return None
+
+
+def aliases(text, start, end):
+    """The renames an import directive asks for: [(name, alias)] for
+    ``import {A as B, C} from "f"``; None for namespace forms (``* as M``,
+    ``"f" as M``), which flattening cannot express."""
+    directive = _masked(text)[start:end]
+    if "{" not in directive:
+        return None if re.search(r"\bas\b", directive) else []
+    inside = directive[directive.index("{") + 1:directive.index("}")]
+    pairs = []
+    for item in inside.split(","):
+        parts = item.split()
+        if len(parts) == 3 and parts[1] == "as":
+            pairs.append((parts[0], parts[2]))
+    return pairs

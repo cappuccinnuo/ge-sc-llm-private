@@ -94,7 +94,7 @@ def compose(document, label_root, corpus_root, dappscan_root, store, cache, fait
         context = None
         if row["source"].startswith("DAppSCAN"):
             context = sources.Context(dappscan_root, row["project"], _original(dappscan_root, origin),
-                                      npm, github)
+                                      npm, github, manual.sources(origin))
         result = repair.repair(text, row["name"], store, context, set(flat), set(refused[origin]))
         entry = dict(source=row["source"], name=row["name"], step=result["step"],
                      compiler=result["compiler"], edits=patched + result["edits"],

@@ -23,6 +23,8 @@ upstream's generators failed, so the next admitted release is tried).
 
 Anything else is left as it is and reported ``unfixed`` with the compiler's error.
 """
+import re
+
 from hcg.compiled import check, flatten, pragma, solidity
 from hcg.compiled.sources import Unresolved
 
@@ -48,18 +50,70 @@ def attempt(text, name, version, store, resolver=None, protected=(), strict=True
     if solidity.imports(text):
         if resolver is None:
             return None, [], [], "imports and no resolver"
-        try:
-            sources = flatten.dependencies(text, resolver.base, resolver.for_compiler(version, strict))
-            bundled, sources = flatten.bundle(text, sources, version, strict)
-            fixed, edits = flatten.rewrite(text, bundled, pin, protected)
-        except Unresolved as error:
-            return None, [], [], "unresolved: %s" % error
+        unit = resolver.for_compiler(version, strict)
+        unit.banned = {}
+        for _ in range(OLDER_LIMIT + 1):
+            try:
+                unit.pins, unit.needs = {}, {}
+                sources = flatten.dependencies(text, resolver.base, unit)
+                aliases = dict(sources.aliases or {})
+                bundled, kept, renames = _bundle(text, sources, version, strict, name, store,
+                                                 {"*": aliases} if aliases else {})
+                fixed, edits = flatten.rewrite(text, bundled, pin, protected)
+                for package, names in renames.items():
+                    edits.append(dict(line=None, kind="rename", package=package, names=names))
+            except Unresolved as error:
+                return None, [], [], "unresolved: %s" % error
+            error = check.solc_errors(fixed, name, store[version])
+            pins = sorted(unit.pins.items())
+            if error is None or not pins:
+                return fixed, edits, kept, error
+            # the compiler rejected the newest fitting releases: try the next older
+            # release of one package at a time (release drift since the audit)
+            (package, _), (release, _) = pins[sum(map(len, unit.banned.values())) % len(pins)]
+            unit.banned.setdefault(package, set()).add(release)
+        return fixed, edits, kept, error
     elif pin is None:
         fixed, edits = text, []
     else:
         fixed, edits = flatten.rewrite(text, bundled, pin, protected)
     error = check.solc_errors(fixed, name, store[version])
     return fixed, edits, sources, error
+
+
+OLDER_LIMIT = 12           # older npm releases tried per compiler
+
+
+def _bundle(text, sources, version, strict, name, store, renames=None, limit=3):
+    """flatten.bundle; on a name two npm packages both declare, rename it in one
+    package's files (the later one first), and keep the rename only if the unit then
+    compiles. Returns (line, kept sources, renames)."""
+    renames = {k: dict(v) for k, v in (renames or {}).items()}
+    for _ in range(limit + 1):
+        try:
+            line, kept = flatten.bundle(text, sources, version, strict, renames)
+            return line, kept, renames
+        except flatten.Collision as clash:
+            options = [flatten.group(s) for s in (clash.second, clash.first) if s is not None and flatten.group(s)]
+            for package in options:
+                trial = {k: dict(v) for k, v in renames.items()}
+                trial.setdefault(package, {})[clash.name] = "%s_%s" % (clash.name, _tag(package))
+                try:
+                    line, kept = flatten.bundle(text, sources, version, strict, trial)
+                except flatten.Collision:
+                    renames = trial          # this clash is gone; try the next one
+                    break
+                fixed, _ = flatten.rewrite(text, line, None)
+                if check.solc_errors(fixed, name, store[version]) is None or len(options) == 1:
+                    renames = trial
+                    break
+            else:
+                raise
+    raise flatten.Collision("names still collide after %d renames" % limit)
+
+
+def _tag(package):
+    return re.sub(r"\W+", "_", package.split("/")[-1])
 
 
 def repair(text, name, store, resolver=None, protected=(), refuse=()):
@@ -79,7 +133,7 @@ def repair(text, name, store, resolver=None, protected=(), refuse=()):
     plan = [(v, first, True) for v in inside]
     plan += [(v, "pragma-outside", True) for v in _outside(text, releases, admitted)]
     if solidity.imports(text):
-        plan += [(v, "imports-relaxed", False) for v in inside]
+        plan += [(v, "imports-relaxed", False) for v in inside + _outside(text, releases, admitted)]
     for version, step, strict in plan:
         if version in refuse or (step == "pragma" and version == chosen):
             continue

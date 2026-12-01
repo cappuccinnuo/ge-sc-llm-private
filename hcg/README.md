@@ -143,11 +143,11 @@ reached in `manifest.json` (`annotated_lines_reached`, overall and per source).
 
 **Compiled view (Slither-based builds).** MANDO-HGT builds graphs with Slither, which
 needs code that compiles; 549 of the 1,190 distinct files do not as they are (mostly
-DAppSCAN imports missing from the authors' release). `hcg/compiled` makes 1,090 of
-them compile and build with MANDO-HGT's generators, with every line at its original
+DAppSCAN imports missing from the authors' release). With `hcg/compiled`, 1,133 of
+the 1,190 compile and build with MANDO-HGT's generators, with every line at its original
 number and no change on a labelled line, so the labels apply unchanged. It is an
 overlay (`datasets/dataset_b_compiled.json`): this corpus and everything above are
-unchanged. Rules, provenance of the imported files and the 100 files left out:
+unchanged. Rules, provenance of the imported files and the 57 files left out:
 `hcg/compiled/README.md`.
 
 ## Equivalence with the authors' graphs (Dataset A)

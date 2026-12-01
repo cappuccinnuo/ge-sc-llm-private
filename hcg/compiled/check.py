@@ -78,7 +78,7 @@ def label_safe(original, fixed, label_lines, edits):
     if len(before) != len(after):
         problems.append("line count %d -> %d" % (len(before), len(after)))
         return problems
-    edited = {e["line"] for e in edits}
+    edited = {e["line"] for e in edits if e.get("line") is not None}   # renames have no line
     changed = {n for n, (a, b) in enumerate(zip(before, after), 1) if a != b}
     if changed != edited:
         problems.append("unrecorded edits on lines %s" % sorted(changed ^ edited))

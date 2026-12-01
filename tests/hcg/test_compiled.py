@@ -109,7 +109,27 @@ def test_bundle_dedupes_texts_and_feature_pragmas_and_checks_pragmas():
         flatten.bundle("contract C {}", [a], "0.7.0")
     assert flatten.bundle("contract C {}", [a], "0.7.0", strict=False)[0]
     with pytest.raises(flatten.Collision):
-        flatten.bundle("contract C {}", [a, src("c", "library A { }  ")], "0.6.12")
+        flatten.bundle("contract C {}", [a, src("c", "library A { function f() internal {} }")], "0.6.12")
+    # formatting-only differences: the same file / the same declaration, kept once
+    spaced = src("d", "pragma solidity ^0.6.0;\nlibrary A {\n}\ncontract D {}")
+    line, kept = flatten.bundle("contract C {}", [a, spaced], "0.6.12")
+    assert line.count("library A") == 1 and "contract D" in line
+
+
+def test_rename_is_package_local_and_skips_strings():
+    assert solidity.rename('contract I {} contract J is I { string s = "I"; } x.I', "I", "I_u") == \
+        'contract I_u {} contract J is I_u { string s = "I"; } x.I'
+    def npm_src(ident, package, text):
+        return sources.Source(ident, text.encode(), {"kind": "npm"}, base=Path("."),
+                              package=(package, "1.0.0", Path(".")))
+    plain = npm_src("p", "@oz/contracts", "abstract contract Init { bool done; }")
+    upgradeable = npm_src("u", "@oz/contracts-upgradeable", "abstract contract Init { bool done2; } "
+                          "contract Own is Init {}")
+    with pytest.raises(flatten.Collision):
+        flatten.bundle("contract C {}", [plain, upgradeable], "0.8.4")
+    line, _ = flatten.bundle("contract C {}", [plain, upgradeable], "0.8.4",
+                             renames={"@oz/contracts-upgradeable": {"Init": "Init_u"}})
+    assert "contract Init {" in line and "contract Own is Init_u" in line
 
 
 # ---------------------------------------------------------------- sources --
@@ -170,3 +190,50 @@ def test_committed_view_is_consistent():
             assert hashlib.sha256(text.encode("utf8")).hexdigest() == entry["sha256"], origin
         flat = sorted({n for ls in entry.get("labels", {}).values() for n in ls})
         assert not ({e["line"] for e in entry["edits"] if e["kind"] in ("imports", "manual")} & set(flat)), origin
+
+
+# ------------------------------------------------- rules added for the last 100 --
+def test_aliases_and_namespace_imports():
+    text = 'import {A as B, C} from "./x.sol";\nimport * as M from "./y.sol";\nimport "./z.sol" as N;\n'
+    found = solidity.imports(text)
+    assert solidity.aliases(text, found[0][0], found[0][1]) == [("A", "B")]
+    assert solidity.aliases(text, found[1][0], found[1][1]) is None
+    assert solidity.aliases(text, found[2][0], found[2][1]) is None
+
+
+def test_coder_pragmas_count_as_one_feature():
+    present = set(solidity.feature_pragmas("pragma experimental ABIEncoderV2;"))
+    assert solidity.drop_feature_pragmas("pragma abicoder v2; contract A {}", present).strip() == "contract A {}"
+
+
+def test_bases_are_flattened_before_derived():
+    def src(ident, text):
+        return sources.Source(ident, text.encode(), {"kind": "test"}, base=Path("."))
+    derived = src("d", "contract Lighthouse is LighthouseAPI { }")
+    base = src("b", "contract LighthouseAPI { }")
+    line, kept = flatten.bundle("contract T {}", [derived, base], "0.4.24")
+    assert line.index("contract LighthouseAPI") < line.index("contract Lighthouse is")
+
+
+def test_tokens_ignore_formatting_only():
+    assert solidity.tokens("f( a , b ) external") == solidity.tokens("f(a, b) external")
+    assert solidity.tokens('x = "a , b"') != solidity.tokens('x = "a, b"')
+
+
+def test_declaration_span():
+    line = "library L { function f() internal {} } interface I { function g() external; }"
+    start, end = solidity.declaration_span(line, "I")
+    assert line[start:end] == "interface I { function g() external; }"
+
+
+def test_exact_prerelease_pins_and_release_lines():
+    assert sources._exact_prerelease("3.0.35-8") and not sources._exact_prerelease("^2.3.0-rc3")
+    assert sources._admits("2.3.5", "not-a-range")       # unreadable ranges do not constrain
+
+
+def test_every_hand_decision_has_a_reason():
+    for origin, choices in manual.SOURCES.items():
+        assert all(choice.get("reason") for choice in choices.values()), origin
+    for origin, patches in manual.PATCHES.items():
+        assert all(p.get("reason") for p in patches), origin
+    assert all(manual.LEFT_OUT.values())
