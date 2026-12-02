@@ -189,6 +189,31 @@ Upstream's `reflect_graph` stores each edge's reverse under the same edge type. 
 
 `--reflect directional` stores reverses as `rev_<type>` instead. It applies to every variant alike, including V0, so it is a separate experimental factor. The default stays upstream's.
 
+## Development runs on the RTX 3050 (Codex)
+
+Everything above was verified in the cloud. On the 3050, only build the graphs and train. Do not re-run the gates other than `audit`, which only reads the local build. Use the `mandohgt` clone of the `mando` env. Every variant must use the same `--split`, `--batch-files`, `--reflect` and `--pooling`, or `compare` cannot pair them.
+
+```bash
+git fetch origin && git checkout semgraph && git pull
+conda activate mandohgt
+python -m mandohgt build --labels category          # skipped where already built
+python -m semgraph build --labels category          # about 8 min on 2 cores in the cloud
+python -m semgraph audit --labels category          # must print "all audit gates passed"
+# 1-minute CUDA smoke on the new device
+python -m semgraph train --labels category --variants V3 --categories denial_of_service \
+    --levels node --epochs 2 --repeat 1 --batch-files 16 --device cuda:0
+# stage 1: the core comparison, 5 repeats
+python -m semgraph train --labels category --variants V0 V2 V3 P --repeat 5 --batch-files 16 --device cuda:0
+# stage 2: the ablations
+python -m semgraph train --labels category --variants V1 V3noDFG --repeat 5 --batch-files 16 --device cuda:0
+python -m semgraph report  --labels category --batch-files 16 --json semgraph_report.json
+python -m semgraph compare --labels category --batch-files 16 --baseline V2 --variants V3 P --json compare_V2.json
+python -m semgraph compare --labels category --batch-files 16 --baseline P  --variants V3    --json compare_P.json
+python -m semgraph compare --labels category --batch-files 16 --baseline V0 --variants V1 V2 V3 V3noDFG P --json compare_V0.json
+```
+
+Stage 1 is about 140 line-level and 140 contract-level runs. On the cloud CPU, one 100-epoch line-level run takes about 6 min for V0 and about 20 min for V3. The 3050 ran the faithful line-level protocol about 4× faster than this CPU, so stage 1 is several hours. Push `semgraph_report.json`, the `compare_*.json` files, `<work>/splits/A/` and the `test_report.json` of every run directory under `<work>/runs/*-fixed-*`.
+
 ## Layout
 
 ```
