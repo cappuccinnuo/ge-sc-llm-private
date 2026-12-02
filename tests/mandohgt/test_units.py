@@ -252,3 +252,65 @@ def test_mean_pool_keeps_the_gradient():
     # upstream's pooling (.tolist() -> torch.tensor) cuts the graph
     cut = torch.tensor([hiddens[[0, 1]].mean(0).tolist()])
     assert not cut.requires_grad
+
+
+def test_paired_options_enter_the_run_id_only_when_set():
+    from mandohgt import training
+    base = training.run_config("node")
+    assert not training.paired(base)
+    fixed = training.run_config("node", split="fixed")
+    assert training.paired(fixed) and training.run_id(fixed) != training.run_id(base)
+    assert "-fixed-" in training.run_id(fixed)
+    variant = training.run_config("node", variant="V3", split="fixed")
+    assert "-V3-fixed-" in training.run_id(variant)
+    batched = training.run_config("node", split="fixed", batch_files=64)
+    assert training.run_id(batched) != training.run_id(fixed)
+    assert training.run_config("node")["graph"] == "cfg_cg"       # protocol constant untouched
+    with pytest.raises(ValueError):
+        training.run_config("node", batch_files=64)               # needs a recorded split
+    with pytest.raises(ValueError):
+        training.run_config("node", variant="V3")
+    with pytest.raises(ValueError):
+        training.run_config("node", split="random")
+
+
+def test_variant_runs_need_their_graph_root(tmp_path):
+    from mandohgt import training
+    with pytest.raises(ValueError):
+        training.prepare_run(training.run_config("node", variant="V3", split="fixed"), tmp_path)
+
+
+def test_fixed_splits_are_recorded_stratified_and_shared(tmp_path, monkeypatch):
+    from mandohgt import splits
+    monkeypatch.setattr(splits, "_curated_names", lambda category: {f"c{i}.sol" for i in range(10)})
+    files = [f"c{i}.sol" for i in range(10)] + [f"o{i}.sol" for i in range(20)]
+    doc, digest = splits.load_or_draw(files, "A", "fixed", "node", "reentrancy", tmp_path)
+    again, digest2 = splits.load_or_draw(list(reversed(files)), "A", "fixed", "node", "reentrancy", tmp_path)
+    assert doc == again and digest == digest2 and len(doc["repeats"]) == splits.REPEATS
+    for rep in doc["repeats"]:
+        assert sorted(rep["train"] + rep["test"]) == sorted(files)
+        assert sum(f.startswith("c") for f in rep["train"]) == 7      # int(0.7 * 10)
+        assert sum(f.startswith("o") for f in rep["train"]) == 14     # int(0.7 * 20)
+    assert len({tuple(r["test"]) for r in doc["repeats"]}) > 1
+    with pytest.raises(RuntimeError):
+        splits.load_or_draw(files[:-1], "A", "fixed", "node", "reentrancy", tmp_path)
+
+
+def test_grouped_splits_keep_projects_and_duplicates_together(monkeypatch):
+    from mandohgt import dataset_b, splits
+    rows = ([{"name": f"p{i}.sol", "source": "DAppSCAN", "project": f"proj{i // 3}", "sha256": f"h{i}"}
+             for i in range(12)]
+            + [{"name": f"s{i}.sol", "source": "SolidiFI", "project": None, "sha256": f"x{i % 5}"}
+               for i in range(10)])
+    monkeypatch.setattr(dataset_b, "rows", lambda category: (rows, None))
+    doc = splits.draw([r["name"] for r in rows], "B", "grouped", "node", "reentrancy")
+    for rep in doc["repeats"]:
+        test = set(rep["test"])
+        for g in range(4):
+            members = {f"p{i}.sol" for i in range(3 * g, 3 * g + 3)}
+            assert members <= test or not members & test
+        for h in range(5):
+            members = {f"s{i}.sol" for i in range(10) if i % 5 == h}
+            assert members <= test or not members & test
+    with pytest.raises(ValueError):
+        splits.draw(["a.sol"], "A", "grouped", "node", "reentrancy")

@@ -1,4 +1,4 @@
-"""Command line: python -m mandohgt {fetch,build,verify,train,report}
+"""Command line: python -m mandohgt {fetch,build,verify,train,report,check-batching}
 
     python -m mandohgt fetch                      # pinned upstream data checkout + solc store (verified)
     python -m mandohgt build                      # graphs for all 7 categories, line and contract level
@@ -8,6 +8,8 @@
     python -m mandohgt train --epochs 2 --repeat 1 --categories denial_of_service   # smoke run
     python -m mandohgt train --levels contract --pooling differentiable   # corrected contract model
     python -m mandohgt report                     # the paper-protocol runs; --all lists every run
+    python -m mandohgt train --split fixed --batch-files 64   # recorded splits, file-batched (exact)
+    python -m mandohgt check-batching --batch-files 64        # gate: batched == whole graph
     python -m mandohgt fetch --dataset B          # + Dataset B's sources and every solc release
     python -m mandohgt build --dataset B --labels category   # Dataset B from its compiled view
 
@@ -27,6 +29,15 @@ from mandohgt import config, graphs, sources, training
 LEVELS = ("node", "contract")
 
 
+def passes(rows, tolerance):
+    """Gate verdict for check-batching rows (printed per failing row)."""
+    failing = [r for r in rows if r["logit_max_abs_diff"] > tolerance
+               or r["gradient_max_rel_diff"] > tolerance]
+    for r in failing:
+        print("FAIL", json.dumps(r))
+    return not failing
+
+
 def build_parser():
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--work", type=Path, default=config.WORK)
@@ -42,6 +53,13 @@ def build_parser():
     run.add_argument("--epochs", type=int, default=None,
                      help="default: the paper's (line 100, contract 50)")
     run.add_argument("--seed", type=int, default=1)
+    run.add_argument("--split", default="upstream", choices=training.SPLITS,
+                     help="upstream = upstream's own draws; fixed / grouped = recorded splits shared "
+                          "by every graph variant (grouped: Dataset B, by DAppSCAN project)")
+    run.add_argument("--batch-files", type=int, default=0,
+                     help="train and score in batches of this many files (exact; 0 = one batch)")
+    run.add_argument("--reflect", default="upstream", choices=training.REFLECTIONS,
+                     help="directional = reverse edges as rev_<type>, keeping edge direction")
     run.add_argument("--pooling", default=config.DEFAULT_POOLING, choices=config.CONTRACT_POOLINGS,
                      help="contract level only: authors = upstream's released model (its "
                           ".tolist() pooling trains only the last layer); differentiable = "
@@ -55,6 +73,14 @@ def build_parser():
     train = commands.add_parser("train", parents=[common, run], help="paper training protocol")
     train.add_argument("--repeat", type=int, default=config.REPEAT)
     train.add_argument("--device", default="auto", help="auto, cpu or cuda:N")
+    gate = commands.add_parser("check-batching", parents=[common],
+                               help="whole-graph vs file-batched outputs and gradients (dropout off)")
+    gate.add_argument("--batch-files", type=int, required=True)
+    gate.add_argument("--pooling", default=config.DEFAULT_POOLING, choices=config.CONTRACT_POOLINGS)
+    gate.add_argument("--reflect", default="upstream", choices=training.REFLECTIONS)
+    gate.add_argument("--device", default="auto", help="auto, cpu or cuda:N")
+    gate.add_argument("--tolerance", type=float, default=1e-4,
+                      help="largest accepted logit difference and relative gradient difference")
     rep = commands.add_parser("report", parents=[common, run], help="summarise one configuration")
     rep.add_argument("--all", action="store_true", help="list every run directory instead")
     rep.add_argument("--json", type=Path, help="also write the rows to this file")
@@ -105,7 +131,15 @@ def main(argv=None):
         for level in args.levels:
             training.train(level, args.categories, labels=args.labels, epochs=args.epochs,
                            repeat=args.repeat, seed=args.seed, device=args.device, work=args.work,
-                           pooling=args.pooling, dataset=args.dataset)
+                           pooling=args.pooling, dataset=args.dataset, split=args.split,
+                           batch_files=args.batch_files, reflect=args.reflect)
+    elif args.command == "check-batching":
+        rows = [row for level in args.levels for row in training.check_batching(
+            level, args.categories, args.batch_files, args.labels, args.work, args.pooling,
+            args.dataset, reflect=args.reflect, device=args.device)]
+        if not passes(rows, args.tolerance):
+            sys.exit(1)
+        print("batched training matches whole-graph training")
     elif args.command == "report":
         if args.all:
             for run in training.list_runs(args.work):
@@ -113,11 +147,12 @@ def main(argv=None):
             return
         rows = []
         for level in args.levels:
+            options = dict(split=args.split, batch_files=args.batch_files, reflect=args.reflect)
             cfg = training.run_config(level, args.labels, args.epochs, args.seed, args.pooling,
-                                      args.dataset)
+                                      args.dataset, **options)
             print(f"{level}: run {training.run_id(cfg)}")
             rows += training.report(level, args.categories, args.labels, args.epochs,
-                                    args.seed, args.work, args.pooling, args.dataset)
+                                    args.seed, args.work, args.pooling, args.dataset, **options)
         _print_rows(rows)
         if args.json:
             args.json.write_text(json.dumps(rows, indent=2))

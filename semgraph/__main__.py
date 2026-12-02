@@ -1,0 +1,171 @@
+"""Command line: python -m semgraph {build,audit,check-batching,train,report,compare}
+
+    python -m semgraph build --labels category                # all variants, A, both levels
+    python -m semgraph audit --labels category                # gates on the recorded audit
+    python -m semgraph check-batching --labels category --variants V3 --batch-files 64
+    python -m semgraph train --labels category --variants V0 V3 P --repeat 5
+    python -m semgraph report --labels category --variants V0 V1 V2 V3 V3noDFG P
+    python -m semgraph compare --labels category --baseline V2 --variants V3 P   # paired tests
+
+Graphs come from ``mandohgt build`` (same --work, --dataset, --labels). Training and
+reports go through mandohgt: every variant trains with upstream's models and steps on
+the recorded ``--split`` (fixed by default; grouped for Dataset B's project-grouped
+protocol), so the variants of one experiment are scored on the same test files. V0 is
+mandohgt's own graph on that split.
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from mandohgt import config as mconfig
+from mandohgt import training
+from semgraph import build as builder
+from semgraph.layers import variants
+
+LEVELS = ("node", "contract")
+ALL_VARIANTS = ("V0",) + tuple(variants.VARIANTS)
+MIN_MATCHED_SHARE = 0.99
+
+
+def _run_options(variant, args):
+    """mandohgt keyword arguments for one variant (V0 = mandohgt's graph, no variant tag)."""
+    graph = None if variant == "V0" else builder.variant_root(args.dataset, args.labels, variant, args.work)
+    return dict(variant=None if variant == "V0" else variant, graph_root=graph)
+
+
+def audit(work, dataset, labels, categories, levels, log=print):
+    """Gate failures of the recorded build audits (empty list = all gates pass)."""
+    failures = []
+    root = builder.semgraph_root(work) / dataset / labels / "audit"
+    for category in categories:
+        for level in levels:
+            path = root / f"{category}-{level}.json"
+            if not path.exists():
+                failures.append(f"{category} {level}: no audit (run build)")
+                continue
+            a = json.loads(path.read_text())
+            share = a["matched_share"] or 0.0
+            log(f"{category:20s} {level:8s} matched {a['matched_nodes']}/{a['statement_nodes']} "
+                f"({100 * share:.2f}%), files without facts {len(a['files_without_facts'])}, "
+                f"edges {sum(a['edges_by_type'].values())}")
+            if share < MIN_MATCHED_SHARE:
+                failures.append(f"{category} {level}: {100 * share:.2f}% of statements matched "
+                                f"(gate {100 * MIN_MATCHED_SHARE:.0f}%)")
+            built = a["variants"]
+            for name, v in built.items():
+                if name in variants.PLACEBO_OF:
+                    real = next((r for r, kinds in variants.VARIANTS.items()
+                                if set(kinds) == set(variants.VARIANTS["V2"]) | set(variants.PLACEBO_OF[name])), None)
+                    if real in built and v["relation_triples"]["triples"] != built[real]["relation_triples"]["triples"]:
+                        failures.append(f"{category} {level}: placebo {name} has other relation triples than {real}")
+    return failures
+
+
+def build_parser():
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--work", type=Path, default=mconfig.WORK)
+    common.add_argument("--dataset", default=mconfig.DEFAULT_DATASET, choices=mconfig.DATASETS)
+    common.add_argument("--labels", default="category", choices=mconfig.LABEL_POLICIES)
+    common.add_argument("--categories", nargs="+", default=list(mconfig.CATEGORIES),
+                        choices=list(mconfig.CATEGORIES))
+    common.add_argument("--levels", nargs="+", default=list(LEVELS), choices=LEVELS)
+    common.add_argument("--variants", nargs="+", default=list(ALL_VARIANTS), choices=ALL_VARIANTS)
+    run = argparse.ArgumentParser(add_help=False)
+    run.add_argument("--split", default="fixed", choices=("fixed", "grouped"))
+    run.add_argument("--batch-files", type=int, default=0)
+    run.add_argument("--reflect", default="upstream", choices=training.REFLECTIONS)
+    run.add_argument("--pooling", default=mconfig.DEFAULT_POOLING, choices=mconfig.CONTRACT_POOLINGS)
+    run.add_argument("--epochs", type=int, default=None)
+    run.add_argument("--seed", type=int, default=1)
+    run.add_argument("--device", default="auto")
+    parser = argparse.ArgumentParser(prog="python -m semgraph", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    b = commands.add_parser("build", parents=[common], help="build the variants and their audit")
+    b.add_argument("--processes", type=int, default=None)
+    commands.add_parser("audit", parents=[common], help="check the recorded audit against the gates")
+    gate = commands.add_parser("check-batching", parents=[common, run],
+                               help="whole-graph vs file-batched outputs and gradients")
+    gate.add_argument("--tolerance", type=float, default=1e-4)
+    t = commands.add_parser("train", parents=[common, run], help="train variants through mandohgt")
+    t.add_argument("--repeat", type=int, default=5, help="5 while developing, 20 for final runs")
+    rep = commands.add_parser("report", parents=[common, run], help="per-variant results")
+    rep.add_argument("--json", type=Path)
+    cmp_ = commands.add_parser("compare", parents=[common, run],
+                               help="paired tests of each --variants entry against --baseline")
+    cmp_.add_argument("--baseline", required=True, choices=ALL_VARIANTS)
+    cmp_.add_argument("--json", type=Path)
+    return parser
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
+    if args.command == "build":
+        names = [v for v in args.variants if v != "V0"]
+        builder.build(args.dataset, args.categories, args.levels, args.labels, names, args.work,
+                      args.processes)
+        return
+    if args.command == "audit":
+        failures = audit(args.work, args.dataset, args.labels, args.categories, args.levels)
+        for f in failures:
+            print("FAIL", f)
+        if failures:
+            sys.exit(1)
+        print("all audit gates passed")
+        return
+    if args.command == "check-batching":
+        from mandohgt.__main__ import passes
+        if not args.batch_files:
+            sys.exit("--batch-files must be positive")
+        rows = []
+        for variant in args.variants:
+            opts = _run_options(variant, args)
+            for level in args.levels:
+                for row in training.check_batching(
+                        level, args.categories, args.batch_files, args.labels, args.work, args.pooling,
+                        args.dataset, reflect=args.reflect, device=args.device,
+                        log=lambda line, v=variant: print(v, line), **opts):
+                    rows.append({"variant": variant, **row})
+        if not passes(rows, args.tolerance):
+            sys.exit(1)
+        print("batched training matches whole-graph training")
+        return
+    common = dict(labels=args.labels, epochs=args.epochs, seed=args.seed, work=args.work,
+                  pooling=args.pooling, dataset=args.dataset, split=args.split,
+                  batch_files=args.batch_files, reflect=args.reflect)
+    if args.command == "train":
+        for variant in args.variants:
+            for level in args.levels:
+                training.train(level, args.categories, repeat=args.repeat, device=args.device,
+                               **common, **_run_options(variant, args))
+        return
+    if args.command == "compare":
+        from semgraph import analysis
+        options = {k: v for k, v in common.items() if k != "work"}
+        tag = (lambda v: None if v == "V0" else v)
+        rows = []
+        for variant in args.variants:
+            if variant == args.baseline:
+                continue
+            for row in analysis.compare(tag(args.baseline), tag(variant), args.levels,
+                                        args.categories, args.work, options):
+                rows.append({"baseline": args.baseline, "variant": variant, **row})
+                print(json.dumps(rows[-1]))
+        if args.json:
+            args.json.write_text(json.dumps(rows, indent=2))
+        return
+    rows = []
+    for variant in args.variants:
+        for level in args.levels:
+            opts = _run_options(variant, args)
+            for row in training.report(level, args.categories, variant=opts["variant"], **common):
+                rows.append({"variant": variant, **row})
+    for row in rows:
+        print(json.dumps(row))
+    if args.json:
+        args.json.write_text(json.dumps(rows, indent=2))
+
+
+if __name__ == "__main__":
+    main()

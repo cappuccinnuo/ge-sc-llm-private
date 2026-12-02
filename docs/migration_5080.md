@@ -126,3 +126,21 @@ main 的 README 冲突保留当前仓库内的集成入口；auto_version_solc.p
 - 复核两项问题（2026-11-29）：（1）标签。上游 `get_vulnerabilities` 取文件名最后一次匹配的条目，且全流程不按类别过滤（`get_node_label` 对任意类别都记为 1）。在数据上只影响一个合约：SmartBugs 中唯一重名的 `0x627fa62c…`（重入第 94 行、未检查低级调用第 44 行），在重入的行级与合约级集合中被标为第 44 行，产生 5 个误标正例、漏掉第 94 行的 6 个节点（共 11,238 个正例节点）；其他集合无跨类别标签，干净合约无标签。新增 `--labels category`（每个合约只保留本类别的全部漏洞，不改上游代码）：仅重入两个集合内容变化（11,238 → 11,239），其余逐项相同，两种标签均通过 verify。`authors`（默认）保留作为论文基线；比较方法时基线与新方法统一用 `category`。（2）运行计数。原先每个类别只有一个 test_report.json，不区分轮数、学习率、标签或种子，冒烟测试会被计入正式配置。现每个配置一个目录 `runs/<id>/`（id 由层级、标签、轮数、学习率、种子及固定协议常量导出），`run.json` 记录每个类别所用图的内容摘要；已有运行后图内容改变则拒绝续跑。上游生成器每次构建的节点编号不同（按对象地址的集合迭代，固定 PYTHONHASHSEED 也不稳定），文件哈希因此不同而内容相同，故用与编号无关的内容摘要。云端端到端核对：冒烟运行未计入正式配置；拒绝服务合约级 2 次 89.29 ± 5.05（论文 89.33）。旧布局的 `run/` 目录不再使用。
 - 环境改为默认复用 MANDO-LLM 的 conda 环境 `mando`（Python 3.7.12、torch 1.8.1+cu111、DGL 0.6.1、Slither 0.8.0、networkx 2.6.3、torch-geometric 1.7.2）：`mandohgt/env/setup.sh` 克隆为 `mandohgt`（不改动 `mando`），以现有版本为约束补装 `requirements-extras.txt`（实际只新增 pygraphviz、py-solc），并拒绝无法复现作者图的环境；`cpu|cu111` 新建 venv 作为备选。云端按 `mando` 的版本搭建同等环境（Python 3.8）：补装只新增 3 个包；7 类、两个层级全部重建，verify 135 项通过；两级训练冒烟通过。另发现：上游调用图按“文件_合约_函数签名”建节点，继承与重写的函数常同键，保留哪一个随构建而变，因此少数合约级集合的独立 `cg` 图在若干调用图节点的源码行上随构建不同（846 个合约中只有拒绝服务一个同键可能翻转标签）；训练用的 `cfg_cg` 节点与标签来自 CFG，四次构建（两种环境）内容完全相同。
 - 2026-11-29（晚）：（1）OneCycle 核对。torch 的 `OneCycleLR` 会覆盖 Adam 的学习率，默认 div_factor=25、final_div_factor=1e4：合约级实际为 0.0004 → 0.01 → 4e-8，行级 0.0002 → 0.005 → 2e-8（torch 1.8.1 实测）。作者自己的合约训练器 `graph_classifier.py` 正是 Adam 0.0005 + OneCycle 0.01，即实际同为 0.0004 起步；论文的“0.0005 到 0.01”写的是 Adam 参数。保持作者的调用不变，仅更正文档并新增 `config.effective_schedule` 与对应测试。（2）合约级梯度修正。上游 `HGTVulGraphClassifier.forward` 经 `.tolist()`/`torch.tensor` 池化，只训练最后的线性层（258/3,465,222 个参数，406 个参数张量中 404 个无梯度）。新增 `--pooling differentiable`（`mandohgt/models.py`，子类覆盖 forward，用 `torch.stack`，不改上游代码）：同一权重下输出与原模型完全一致；梯度到达 306/406 个张量，50 轮内 75.7% 参数更新。原模型 `--pooling authors` 保留为默认，已上传的五次结果运行 id 不变。云端拒绝服务合约级修正版 3 次 93.91 ± 5.15（原模型 2 次 89.29 ± 5.05），次数太少，仅说明流程可用。
+
+## 2026-12-02：失败感知语义层（semgraph/，分支 semgraph）
+
+- 在 mandohgt 重建的 MANDO-HGT 图上加边。不改节点、标签和上游边；V1 起每个文件加一个 REVERT 节点。
+  - 变体：V1（ICFG）、V2（+经典 CDG + DFG）、V3（+abort/catch/cdep_abort，失败感知）、V3noDFG、P（安慰剂，见下）。
+  - P 把 V3 的失败边在文件内按源/目标节点类型随机重连，关系三元组与 V3 完全相同。
+  - 设计与门槛见 `semgraph/README.md`。
+- Dataset A（category 标签）7 类 × 2 层全部构建：语句匹配 100%，所有集合的 P 三元组都与 V3 相同。
+- 训练侧（mandohgt）：
+  - `--split fixed|grouped`：固定记录的划分，所有变体共用。
+  - `--batch-files`：按文件分批、梯度精确累加；与整图一致，logits 差 ≤5e-7，梯度相对差 ≤2e-6。
+  - `--reflect directional`：方向保留。
+  - `semgraph compare`：逐类别 Wilcoxon + Holm 校正，加汇总的符号翻转检验。
+- 显存：HGT 每层的开销 ∝ 关系三元组数 × 节点数。
+  - V3（约 210 个三元组）在 CPU 上整图合约级前向加反向超过 8 GB。
+  - 用 `--batch-files 16` 时峰值 2.6 GB（V0 为 1.2 GB）。
+  - 在 3050 上跑 V1–P 都应加 `--batch-files`。
+- 5080：新栈只有在 `check-batching` 通过、且复现 Dataset A 忠实基线后才采用（与 mandohgt 相同）。

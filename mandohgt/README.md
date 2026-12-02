@@ -76,6 +76,21 @@ and torch 1.8.1 / DGL 0.6.1 exist only for CUDA 11.1 or older. Run the faithful 
 on CPU or on a CUDA 11.1 GPU (RTX 3050). Moving the model to the 5080 stack is a separate
 step, and it is checked against these numbers.
 
+## Paired runs: recorded splits, file batching
+
+Comparing graph constructions requires the same test files for every variant. Upstream draws a new split in every run (`torch.randperm` at line level, an unseeded `train_test_split` at contract level), so its runs cannot be paired. Three options switch a run to `mandohgt`'s paired path. It uses upstream's models, optimiser, schedule and loss unchanged:
+
+* `--split fixed|grouped` (`splits.py`): splits drawn once per (dataset, protocol, level, category, repeat) and stored in `<work>/splits/`. Every result records the split's digest.
+  * `fixed` follows upstream's rules: line level 70/30 per stratum, contract level 70/30.
+  * `grouped` (Dataset B) keeps each DAppSCAN project, and each set of identical files, on one side of the split.
+* `--batch-files N` (`batching.py`): train and score in batches of N whole files.
+  * The batch losses add up to the whole-graph loss, and Adam and the one-cycle schedule step once per epoch.
+  * Files share no edges and HGT normalises per node, so the result equals whole-graph training up to rounding and dropout masks.
+  * `python -m mandohgt check-batching --batch-files N` is the gate. On Dataset A reentrancy (2026-12-02) the largest logit difference was 5e-7 and the largest gradient difference 2e-6 of the largest gradient.
+* `--reflect directional`: reverse edges get their own relation `rev_<type>`. Upstream's `reflect_graph` merges both directions whenever source and target node types are equal.
+
+These settings enter the run id only when set, so the ids of earlier runs are unchanged. Batching and directional reflection require a recorded split. `semgraph` uses this path to train its graph variants (`semgraph/README.md`).
+
 ## Dataset B
 
 `--dataset B` runs the same pipeline on MANDO-LLM's DAppSCAN-based Dataset B

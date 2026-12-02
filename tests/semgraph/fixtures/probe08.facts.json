@@ -1,0 +1,1038 @@
+{
+ "functions": [
+  {
+   "aliases": {},
+   "calls": [],
+   "canonical": "IToken.transfer(address,uint256)",
+   "contract": "IToken",
+   "defs": {},
+   "entry": null,
+   "fail": {},
+   "full_name": "transfer(address,uint256)",
+   "kind": "function",
+   "mod_calls": [],
+   "params": {},
+   "placeholders": [],
+   "returns": {},
+   "sig": [],
+   "sons": [],
+   "swallowed": [],
+   "try": {},
+   "types": [],
+   "uses": {}
+  },
+  {
+   "aliases": {},
+   "calls": [],
+   "canonical": "Base.inc(uint256)",
+   "contract": "Base",
+   "defs": {
+    "TMP_0": 1,
+    "TMP_1": 1,
+    "TMP_2": 2
+   },
+   "entry": 0,
+   "fail": {
+    "1": [
+     "require"
+    ],
+    "2": [
+     "checked_arith"
+    ]
+   },
+   "full_name": "inc(uint256)",
+   "kind": "function",
+   "mod_calls": [],
+   "params": {
+    "1": {
+     "a_1": 0
+    },
+    "2": {
+     "a_1": 0
+    }
+   },
+   "placeholders": [],
+   "returns": {
+    "2": [
+     "TMP_2"
+    ]
+   },
+   "sig": [
+    [
+     "ENTRY_POINT",
+     [
+      6
+     ],
+     null
+    ],
+    [
+     "EXPRESSION",
+     [
+      6
+     ],
+     "require(bool)(a < 10)"
+    ],
+    [
+     "RETURN",
+     [
+      6
+     ],
+     "a + 1"
+    ]
+   ],
+   "sons": [
+    [
+     1
+    ],
+    [
+     2
+    ],
+    []
+   ],
+   "swallowed": [],
+   "try": {},
+   "types": [
+    "ENTRY_POINT",
+    "EXPRESSION",
+    "RETURN"
+   ],
+   "uses": {
+    "1": [
+     "TMP_0",
+     "a_1"
+    ],
+    "2": [
+     "TMP_2",
+     "a_1"
+    ]
+   }
+  },
+  {
+   "aliases": {
+    "total_2": "total_1"
+   },
+   "calls": [
+    {
+     "args": [
+      "x_1"
+     ],
+     "kind": "internal",
+     "lvalue": "TMP_3",
+     "pos": 1,
+     "target": 1
+    }
+   ],
+   "canonical": "Base.f(uint256)",
+   "contract": "Base",
+   "defs": {
+    "TMP_3": 1,
+    "TMP_4": 2,
+    "TMP_5": 3,
+    "TMP_6": 4,
+    "TMP_7": 5,
+    "total_4": 3,
+    "y_1": 1,
+    "y_2": 2
+   },
+   "entry": 0,
+   "fail": {
+    "3": [
+     "checked_arith"
+    ],
+    "5": [
+     "revert"
+    ]
+   },
+   "full_name": "f(uint256)",
+   "kind": "function",
+   "mod_calls": [
+    {
+     "args": [],
+     "kind": "modifier",
+     "lvalue": null,
+     "pos": 8,
+     "target": 3
+    }
+   ],
+   "params": {
+    "1": {
+     "x_1": 0
+    }
+   },
+   "placeholders": [],
+   "returns": {
+    "7": [
+     "y_2"
+    ]
+   },
+   "sig": [
+    [
+     "ENTRY_POINT",
+     [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+     ],
+     null
+    ],
+    [
+     "NEW VARIABLE",
+     [
+      8
+     ],
+     "y = inc(x)"
+    ],
+    [
+     "EXPRESSION",
+     [
+      9
+     ],
+     "y = y * 2"
+    ],
+    [
+     "EXPRESSION",
+     [
+      10
+     ],
+     "total = total + y"
+    ],
+    [
+     "IF",
+     [
+      11
+     ],
+     "y > 3"
+    ],
+    [
+     "EXPRESSION",
+     [
+      11
+     ],
+     "revert(string)(big)"
+    ],
+    [
+     "END_IF",
+     [
+      11
+     ],
+     null
+    ],
+    [
+     "RETURN",
+     [
+      12
+     ],
+     "y"
+    ],
+    [
+     "EXPRESSION",
+     [
+      7
+     ],
+     "onlyOwner()"
+    ]
+   ],
+   "sons": [
+    [
+     8
+    ],
+    [
+     2
+    ],
+    [
+     3
+    ],
+    [
+     4
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     6
+    ],
+    [
+     7
+    ],
+    [],
+    [
+     1
+    ]
+   ],
+   "swallowed": [],
+   "try": {},
+   "types": [
+    "ENTRY_POINT",
+    "NEW VARIABLE",
+    "EXPRESSION",
+    "EXPRESSION",
+    "IF",
+    "EXPRESSION",
+    "END_IF",
+    "RETURN",
+    "EXPRESSION"
+   ],
+   "uses": {
+    "1": [
+     "TMP_3",
+     "x_1"
+    ],
+    "2": [
+     "TMP_4",
+     "y_1"
+    ],
+    "3": [
+     "TMP_5",
+     "total_3",
+     "y_2"
+    ],
+    "4": [
+     "TMP_6",
+     "y_2"
+    ],
+    "7": [
+     "y_2"
+    ]
+   }
+  },
+  {
+   "aliases": {},
+   "calls": [],
+   "canonical": "Base.onlyOwner()",
+   "contract": "Base",
+   "defs": {
+    "TMP_10": 1,
+    "TMP_9": 1,
+    "total_6": 3
+   },
+   "entry": 0,
+   "fail": {
+    "1": [
+     "require"
+    ],
+    "3": [
+     "checked_arith"
+    ]
+   },
+   "full_name": "onlyOwner()",
+   "kind": "modifier",
+   "mod_calls": [],
+   "params": {},
+   "placeholders": [
+    2
+   ],
+   "returns": {},
+   "sig": [
+    [
+     "ENTRY_POINT",
+     [
+      5
+     ],
+     null
+    ],
+    [
+     "EXPRESSION",
+     [
+      5
+     ],
+     "require(bool,string)(msg.sender == owner,no)"
+    ],
+    [
+     "_",
+     [
+      5
+     ],
+     null
+    ],
+    [
+     "EXPRESSION",
+     [
+      5
+     ],
+     "total += 1"
+    ]
+   ],
+   "sons": [
+    [
+     1
+    ],
+    [
+     2
+    ],
+    [
+     3
+    ],
+    []
+   ],
+   "swallowed": [],
+   "try": {},
+   "types": [
+    "ENTRY_POINT",
+    "EXPRESSION",
+    "_",
+    "EXPRESSION"
+   ],
+   "uses": {
+    "1": [
+     "TMP_9",
+     "owner_1"
+    ],
+    "3": [
+     "total_5"
+    ]
+   }
+  },
+  {
+   "aliases": {},
+   "calls": [],
+   "canonical": "Base.inc(uint256)",
+   "contract": "C",
+   "defs": {
+    "TMP_11": 1,
+    "TMP_12": 1,
+    "TMP_13": 2
+   },
+   "entry": 0,
+   "fail": {
+    "1": [
+     "require"
+    ],
+    "2": [
+     "checked_arith"
+    ]
+   },
+   "full_name": "inc(uint256)",
+   "kind": "function",
+   "mod_calls": [],
+   "params": {
+    "1": {
+     "a_1": 0
+    },
+    "2": {
+     "a_1": 0
+    }
+   },
+   "placeholders": [],
+   "returns": {
+    "2": [
+     "TMP_13"
+    ]
+   },
+   "sig": [
+    [
+     "ENTRY_POINT",
+     [
+      6
+     ],
+     null
+    ],
+    [
+     "EXPRESSION",
+     [
+      6
+     ],
+     "require(bool)(a < 10)"
+    ],
+    [
+     "RETURN",
+     [
+      6
+     ],
+     "a + 1"
+    ]
+   ],
+   "sons": [
+    [
+     1
+    ],
+    [
+     2
+    ],
+    []
+   ],
+   "swallowed": [],
+   "try": {},
+   "types": [
+    "ENTRY_POINT",
+    "EXPRESSION",
+    "RETURN"
+   ],
+   "uses": {
+    "1": [
+     "TMP_11",
+     "a_1"
+    ],
+    "2": [
+     "TMP_13",
+     "a_1"
+    ]
+   }
+  },
+  {
+   "aliases": {
+    "total_2": "total_1"
+   },
+   "calls": [
+    {
+     "args": [
+      "x_1"
+     ],
+     "kind": "internal",
+     "lvalue": "TMP_14",
+     "pos": 1,
+     "target": 4
+    }
+   ],
+   "canonical": "Base.f(uint256)",
+   "contract": "C",
+   "defs": {
+    "TMP_14": 1,
+    "TMP_15": 2,
+    "TMP_16": 3,
+    "TMP_17": 4,
+    "TMP_18": 5,
+    "total_4": 3,
+    "y_1": 1,
+    "y_2": 2
+   },
+   "entry": 0,
+   "fail": {
+    "3": [
+     "checked_arith"
+    ],
+    "5": [
+     "revert"
+    ]
+   },
+   "full_name": "f(uint256)",
+   "kind": "function",
+   "mod_calls": [
+    {
+     "args": [],
+     "kind": "modifier",
+     "lvalue": null,
+     "pos": 8,
+     "target": 7
+    }
+   ],
+   "params": {
+    "1": {
+     "x_1": 0
+    }
+   },
+   "placeholders": [],
+   "returns": {
+    "7": [
+     "y_2"
+    ]
+   },
+   "sig": [
+    [
+     "ENTRY_POINT",
+     [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+     ],
+     null
+    ],
+    [
+     "NEW VARIABLE",
+     [
+      8
+     ],
+     "y = inc(x)"
+    ],
+    [
+     "EXPRESSION",
+     [
+      9
+     ],
+     "y = y * 2"
+    ],
+    [
+     "EXPRESSION",
+     [
+      10
+     ],
+     "total = total + y"
+    ],
+    [
+     "IF",
+     [
+      11
+     ],
+     "y > 3"
+    ],
+    [
+     "EXPRESSION",
+     [
+      11
+     ],
+     "revert(string)(big)"
+    ],
+    [
+     "END_IF",
+     [
+      11
+     ],
+     null
+    ],
+    [
+     "RETURN",
+     [
+      12
+     ],
+     "y"
+    ],
+    [
+     "EXPRESSION",
+     [
+      7
+     ],
+     "onlyOwner()"
+    ]
+   ],
+   "sons": [
+    [
+     8
+    ],
+    [
+     2
+    ],
+    [
+     3
+    ],
+    [
+     4
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     6
+    ],
+    [
+     7
+    ],
+    [],
+    [
+     1
+    ]
+   ],
+   "swallowed": [],
+   "try": {},
+   "types": [
+    "ENTRY_POINT",
+    "NEW VARIABLE",
+    "EXPRESSION",
+    "EXPRESSION",
+    "IF",
+    "EXPRESSION",
+    "END_IF",
+    "RETURN",
+    "EXPRESSION"
+   ],
+   "uses": {
+    "1": [
+     "TMP_14",
+     "x_1"
+    ],
+    "2": [
+     "TMP_15",
+     "y_1"
+    ],
+    "3": [
+     "TMP_16",
+     "total_3",
+     "y_2"
+    ],
+    "4": [
+     "TMP_17",
+     "y_2"
+    ],
+    "7": [
+     "y_2"
+    ]
+   }
+  },
+  {
+   "aliases": {
+    "arr_3": "arr_2",
+    "arr_4": "arr_3",
+    "arr_5": "arr_4",
+    "owner_3": "owner_2",
+    "owner_4": "owner_3",
+    "owner_5": "owner_4",
+    "t_3": "t_2",
+    "t_4": "t_3",
+    "t_5": "t_4"
+   },
+   "calls": [
+    {
+     "args": [
+      "x_1"
+     ],
+     "kind": "internal",
+     "lvalue": "TMP_20",
+     "pos": 1,
+     "target": 5
+    }
+   ],
+   "canonical": "C.f(uint256)",
+   "contract": "C",
+   "defs": {
+    "REF_5": 11,
+    "TMP_20": 1,
+    "TMP_21": 4,
+    "TMP_22": 4,
+    "TMP_23": 5,
+    "TMP_25": 6,
+    "TMP_26": 11,
+    "TMP_27": 12,
+    "TUPLE_0": 3,
+    "ok_1": 3,
+    "r_1": 1,
+    "s_1": 4,
+    "total_5": 11,
+    "total_6": 8,
+    "total_7": 10
+   },
+   "entry": 0,
+   "fail": {
+    "5": [
+     "transfer"
+    ],
+    "11": [
+     "external",
+     "index"
+    ],
+    "12": [
+     "div_mod"
+    ]
+   },
+   "full_name": "f(uint256)",
+   "kind": "function",
+   "mod_calls": [],
+   "params": {
+    "1": {
+     "x_1": 0
+    },
+    "11": {
+     "x_1": 0
+    },
+    "12": {
+     "x_1": 0
+    }
+   },
+   "placeholders": [],
+   "returns": {
+    "12": [
+     "TMP_27"
+    ]
+   },
+   "sig": [
+    [
+     "ENTRY_POINT",
+     [
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25
+     ],
+     null
+    ],
+    [
+     "NEW VARIABLE",
+     [
+      18
+     ],
+     "r = super.f(x)"
+    ],
+    [
+     "NEW VARIABLE",
+     [
+      19
+     ],
+     null
+    ],
+    [
+     "EXPRESSION",
+     [
+      19
+     ],
+     "(ok) = owner.call{value: 1}()"
+    ],
+    [
+     "NEW VARIABLE",
+     [
+      20
+     ],
+     "s = address(owner).send(1)"
+    ],
+    [
+     "EXPRESSION",
+     [
+      21
+     ],
+     "address(owner).transfer(1)"
+    ],
+    [
+     "TRY",
+     [
+      22
+     ],
+     "t.transfer(owner,r)"
+    ],
+    [
+     "CATCH",
+     [
+      22
+     ],
+     null
+    ],
+    [
+     "EXPRESSION",
+     [
+      22
+     ],
+     "total = 1"
+    ],
+    [
+     "CATCH",
+     [
+      22
+     ],
+     null
+    ],
+    [
+     "EXPRESSION",
+     [
+      22
+     ],
+     "total = 2"
+    ],
+    [
+     "EXPRESSION",
+     [
+      23
+     ],
+     "t.transfer(owner,arr[x])"
+    ],
+    [
+     "RETURN",
+     [
+      24
+     ],
+     "r / x"
+    ]
+   ],
+   "sons": [
+    [
+     1
+    ],
+    [
+     2
+    ],
+    [
+     3
+    ],
+    [
+     4
+    ],
+    [
+     5
+    ],
+    [
+     6
+    ],
+    [
+     7,
+     9,
+     11
+    ],
+    [
+     8
+    ],
+    [
+     11
+    ],
+    [
+     10
+    ],
+    [
+     11
+    ],
+    [
+     12
+    ],
+    []
+   ],
+   "swallowed": [
+    3,
+    4
+   ],
+   "try": {
+    "6": [
+     9
+    ]
+   },
+   "types": [
+    "ENTRY_POINT",
+    "NEW VARIABLE",
+    "NEW VARIABLE",
+    "EXPRESSION",
+    "NEW VARIABLE",
+    "EXPRESSION",
+    "TRY",
+    "CATCH",
+    "EXPRESSION",
+    "CATCH",
+    "EXPRESSION",
+    "EXPRESSION",
+    "RETURN"
+   ],
+   "uses": {
+    "1": [
+     "TMP_20",
+     "x_1"
+    ],
+    "3": [
+     "TUPLE_0",
+     "owner_2"
+    ],
+    "4": [
+     "TMP_21",
+     "TMP_22",
+     "owner_3"
+    ],
+    "5": [
+     "TMP_23",
+     "owner_3"
+    ],
+    "6": [
+     "owner_3",
+     "r_1",
+     "t_3"
+    ],
+    "11": [
+     "REF_5",
+     "arr_4",
+     "owner_4",
+     "t_4",
+     "total_6",
+     "total_7",
+     "x_1"
+    ],
+    "12": [
+     "TMP_27",
+     "r_1",
+     "x_1"
+    ]
+   }
+  },
+  {
+   "aliases": {},
+   "calls": [],
+   "canonical": "Base.onlyOwner()",
+   "contract": "C",
+   "defs": {
+    "TMP_28": 1,
+    "TMP_29": 1,
+    "total_9": 3
+   },
+   "entry": 0,
+   "fail": {
+    "1": [
+     "require"
+    ],
+    "3": [
+     "checked_arith"
+    ]
+   },
+   "full_name": "onlyOwner()",
+   "kind": "modifier",
+   "mod_calls": [],
+   "params": {},
+   "placeholders": [
+    2
+   ],
+   "returns": {},
+   "sig": [
+    [
+     "ENTRY_POINT",
+     [
+      5
+     ],
+     null
+    ],
+    [
+     "EXPRESSION",
+     [
+      5
+     ],
+     "require(bool,string)(msg.sender == owner,no)"
+    ],
+    [
+     "_",
+     [
+      5
+     ],
+     null
+    ],
+    [
+     "EXPRESSION",
+     [
+      5
+     ],
+     "total += 1"
+    ]
+   ],
+   "sons": [
+    [
+     1
+    ],
+    [
+     2
+    ],
+    [
+     3
+    ],
+    []
+   ],
+   "swallowed": [],
+   "try": {},
+   "types": [
+    "ENTRY_POINT",
+    "EXPRESSION",
+    "_",
+    "EXPRESSION"
+   ],
+   "uses": {
+    "1": [
+     "TMP_28",
+     "owner_6"
+    ],
+    "3": [
+     "total_8"
+    ]
+   }
+  }
+ ],
+ "solc": "solc-0.8.4"
+}

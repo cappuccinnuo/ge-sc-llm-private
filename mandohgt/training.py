@@ -20,6 +20,12 @@ run, 50 epochs, another learning rate or label policy) are never counted. run.js
 records the configuration and, per category, the content digest of the graph trained on
 (graphs.content_digest: nodes, labels and edges, independent of node numbering);
 training refuses to continue a category whose graph content has changed since.
+
+Paired experiments (``split`` fixed or grouped, ``batch_files``, ``reflect``, or a
+graph ``variant`` from another builder such as ``semgraph``) run the same models and steps through
+``batching`` on recorded splits (``splits``): every graph variant of an experiment then
+trains and is scored on exactly the same files in every repeat. Those settings enter the
+run id only when they differ from upstream's, so earlier run ids stay valid.
 """
 import hashlib
 import importlib
@@ -42,8 +48,14 @@ PROTOCOL_CONSTANTS = {"upstream_commit": config.UPSTREAM_COMMIT, "graph": "cfg_c
 
 # --------------------------------------------------------------------------- run identity
 
+PAIRED_DEFAULTS = {"variant": None, "split": "upstream", "batch_files": 0, "reflect": "upstream"}
+SPLITS = ("upstream",) + ("fixed", "grouped")
+REFLECTIONS = ("upstream", "directional")
+
+
 def run_config(level, labels=config.DEFAULT_LABELS, epochs=None, seed=1,
-               pooling=config.DEFAULT_POOLING, dataset=config.DEFAULT_DATASET):
+               pooling=config.DEFAULT_POOLING, dataset=config.DEFAULT_DATASET, variant=None,
+               split="upstream", batch_files=0, reflect="upstream"):
     """Everything that changes a result. `pooling` applies to the contract level only;
     it is recorded only when it is not upstream's, so the ids of runs made before the
     option existed (upstream's pooling) stay valid."""
@@ -59,15 +71,33 @@ def run_config(level, labels=config.DEFAULT_LABELS, epochs=None, seed=1,
         cfg["pooling"] = pooling
     if dataset != config.DEFAULT_DATASET:     # recorded only for B: A's run ids stay valid
         cfg["dataset"] = dataset
+    if split not in SPLITS:
+        raise ValueError(f"unknown split {split!r} (one of {SPLITS})")
+    if reflect not in REFLECTIONS:
+        raise ValueError(f"unknown reflection {reflect!r} (one of {REFLECTIONS})")
+    if split == "upstream" and (variant, batch_files, reflect) != (None, 0, "upstream"):
+        raise ValueError("graph variants, file batches and directional reflection run on recorded "
+                         "splits: pass split='fixed' (or 'grouped' for Dataset B)")
+    for key, value in (("variant", variant), ("split", split), ("batch_files", batch_files),
+                       ("reflect", reflect)):
+        if value != PAIRED_DEFAULTS[key]:      # recorded only when not upstream's
+            cfg[key] = value
     return cfg
+
+
+def paired(cfg):
+    """Whether the run goes through the recorded-split path rather than upstream's scripts."""
+    return "split" in cfg
 
 
 def run_id(cfg):
     digest = hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:8]
     pooling = f"-{cfg['pooling']}" if "pooling" in cfg else ""
     dataset = "B-" if cfg.get("dataset") == "B" else ""
-    return (f"{dataset}{cfg['level']}-{cfg['labels']}{pooling}-e{cfg['epochs']}-lr{cfg['lr']}-{cfg['max_lr']}"
-            f"-s{cfg['seed']}-{digest}")
+    variant = f"-{cfg['variant'].replace(':', '_')}" if cfg.get("variant") else ""
+    split = f"-{cfg['split']}" if "split" in cfg else ""
+    return (f"{dataset}{cfg['level']}-{cfg['labels']}{pooling}{variant}{split}-e{cfg['epochs']}"
+            f"-lr{cfg['lr']}-{cfg['max_lr']}-s{cfg['seed']}-{digest}")
 
 
 def run_root(cfg, work=None):
@@ -85,13 +115,16 @@ def _write_record(root, record):
     tmp.replace(root / "run.json")
 
 
-def prepare_run(cfg, work=None):
-    """Create the run directory; its experiments/ge-sc-data points at the label policy's graphs."""
+def prepare_run(cfg, work=None, graph_root=None):
+    """Create the run directory; its experiments/ge-sc-data points at the graphs it trains
+    on (mandohgt's for the label policy, or ``graph_root`` for another builder's)."""
     root = run_root(cfg, work)
     (root / "experiments").mkdir(parents=True, exist_ok=True)
-    graphs._relink(root / "experiments" / "ge-sc-data",
-                   graphs.graph_root(cfg["labels"], work, cfg.get("dataset", config.DEFAULT_DATASET))
-                   / "experiments" / "ge-sc-data")
+    if cfg.get("variant") and graph_root is None:
+        raise ValueError(f"run {run_id(cfg)} trains on graph variant {cfg['variant']!r}: pass its graph_root")
+    source = Path(graph_root) if graph_root is not None else \
+        graphs.graph_root(cfg["labels"], work, cfg.get("dataset", config.DEFAULT_DATASET))
+    graphs._relink(root / "experiments" / "ge-sc-data", source / "experiments" / "ge-sc-data")
     record = _read_record(root)
     if record is None:
         _write_record(root, {"id": run_id(cfg), "config": cfg, "graphs": {}})
@@ -154,17 +187,23 @@ def _device(name):
 
 def train(level, categories, labels=config.DEFAULT_LABELS, epochs=None, repeat=config.REPEAT,
           seed=1, device="auto", work=None, log=print, pooling=config.DEFAULT_POOLING,
-          dataset=config.DEFAULT_DATASET):
+          dataset=config.DEFAULT_DATASET, variant=None, graph_root=None, split="upstream",
+          batch_files=0, reflect="upstream"):
     """Train `repeat` runs per category for one configuration; resumes an interrupted run."""
-    cfg = run_config(level, labels, epochs, seed, pooling, dataset)
+    cfg = run_config(level, labels, epochs, seed, pooling, dataset, variant, split, batch_files, reflect)
     legacy = Path(work or config.WORK) / "run"
     if legacy.exists():
         log(f"note: {legacy} is from an earlier mandohgt layout; its graphs and results are "
             "not used (rebuild with `build`; the directory can be deleted)")
-    root = prepare_run(cfg, work)
+    root = prepare_run(cfg, work, graph_root)
     log(f"run {run_id(cfg)}")
-    if dataset == "B":       # imported now: inside the run directory the repository is not on sys.path
+    # imported now: inside the run directory the repository is not on sys.path
+    if dataset == "B":
         import mandohgt.dataset_b  # noqa: F401
+    if paired(cfg):
+        import mandohgt.batching  # noqa: F401
+        import mandohgt.sources  # noqa: F401
+        import mandohgt.splits  # noqa: F401
     with graphs._upstream_cwd(root):
         device = _device(device)
         for category in categories:
@@ -174,7 +213,11 @@ def train(level, categories, labels=config.DEFAULT_LABELS, epochs=None, repeat=c
                 log(f"{category}: {repeat} runs present, skipped")
                 continue
             log(f"{category}: {remaining} runs on {device}")
-            (_train_node if level == "node" else _train_contract)(cfg, category, remaining, device)
+            if paired(cfg):
+                _train_paired(root, cfg, category, completed(root, cfg, category), remaining, device,
+                              work, log)
+            else:
+                (_train_node if level == "node" else _train_contract)(cfg, category, remaining, device)
     return root
 
 
@@ -232,12 +275,111 @@ def _contract_train(mod, lr, max_lr):
     return train
 
 
+def _paired_model(cfg, graph_path, device):
+    """Upstream's classifier for the level on `graph_path` (relative to the run directory),
+    its file index, the files it scores and their targets (node tensor or {file: label})."""
+    import torch
+
+    from mandohgt import batching
+    from sco_models.model_hgt import HGTVulNodeClassifier
+
+    with batching.directional_reflection(cfg.get("reflect") == "directional"):
+        if cfg["level"] == "node":
+            model = HGTVulNodeClassifier(graph_path, feature_extractor=None, node_feature="nodetype",
+                                         device=device)
+        else:
+            model = models.graph_classifier(cfg.get("pooling", config.DEFAULT_POOLING))(
+                graph_path, feature_extractor=None, node_feature="nodetype", device=device)
+    model.reset_parameters()
+    model.to(device)
+    index = batching.FileIndex(model)
+    files = sorted(index.global_ids)
+    if cfg["level"] == "node":
+        return model, index, files, torch.tensor(model.node_labels, device=device)
+    labels = {a["contract_name"]: a["targets"]
+              for a in json.loads((Path(graph_path).parent / "graph_labels.json").read_text())}
+    return model, index, [f for f in files if f in labels], {f: labels[f] for f in files if f in labels}
+
+
+def _train_paired(root, cfg, category, start, runs, device, work, log):
+    """Repeats start..start+runs-1 on the recorded split, with upstream's models and steps."""
+    import random
+    import time
+
+    import torch
+
+    from mandohgt import batching, splits
+    from sco_models.utils import get_classification_report
+
+    dataset = cfg.get("dataset", config.DEFAULT_DATASET)
+    level, batch = cfg["level"], cfg.get("batch_files", 0)
+    graph_path = str(_graph_path(root, cfg, category).relative_to(root))
+    report_path = root / str(REPORTS[level]).format(category=category)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    differentiable = cfg.get("pooling") == "differentiable"
+    for r in range(start, start + runs):
+        if r >= splits.REPEATS:
+            raise ValueError(f"recorded splits cover {splits.REPEATS} repeats")
+        torch_seed = int(hashlib.sha256(f"{cfg['seed']}:{r}".encode()).hexdigest()[:8], 16)
+        torch.manual_seed(torch_seed)
+        random.seed(torch_seed)
+        model, index, files, targets = _paired_model(cfg, graph_path, device)
+        document, digest = splits.load_or_draw(files, dataset, cfg["split"], level, category, work)
+        split = document["repeats"][r]
+        t0 = time.time()
+        if level == "node":
+            batching.train_node(model, index, split["train"], targets, cfg["epochs"], cfg["lr"],
+                                cfg["max_lr"], batch)
+            t1 = time.time()
+            y, logits = batching.evaluate_node(model, index, split["test"], targets, batch)
+        else:
+            batching.train_contract(model, index, split["train"], targets, cfg["epochs"], cfg["lr"],
+                                    cfg["max_lr"], batch, differentiable)
+            t1 = time.time()
+            y, logits = batching.evaluate_contract(model, index, split["test"], targets, batch,
+                                                   differentiable)
+        result = get_classification_report(y, logits, output_dict=True)
+        result.update({"train_time": str(t1 - t0), "test_time": str(time.time() - t1), "repeat": r,
+                       "split_protocol": cfg["split"], "split_sha256": digest,
+                       "test_files": len(split["test"])})
+        existing = json.loads(report_path.read_text()) if report_path.exists() else []
+        if len(existing) != r:
+            raise RuntimeError(f"{report_path}: {len(existing)} results, expected {r} before repeat {r}")
+        report_path.write_text(json.dumps(existing + [result], indent=2))
+        log(f"{category} repeat {r}: buggy F1 {100 * result['1']['f1-score']:.2f} "
+            f"({t1 - t0:.0f}s train)")
+
+
+def check_batching(level, categories, batch_files, labels=config.DEFAULT_LABELS, work=None,
+                   pooling=config.DEFAULT_POOLING, dataset=config.DEFAULT_DATASET, variant=None,
+                   graph_root=None, reflect="upstream", device="auto", log=print):
+    """Gate for file batching: whole-graph vs batched outputs and gradients per category."""
+    import torch
+
+    import mandohgt.batching as batching
+    cfg = run_config(level, labels, None, 1, pooling, dataset, variant, "fixed", batch_files, reflect)
+    root = prepare_run(cfg, work, graph_root)
+    rows = []
+    with graphs._upstream_cwd(root):
+        device = _device(device)
+        for category in categories:
+            graph_path = str(bind_graph(root, cfg, category).relative_to(root))
+            torch.manual_seed(0)
+            model, _, _, targets = _paired_model(cfg, graph_path, device)
+            row = {"category": category, "level": level, **batching.check(
+                model, level, targets, batch_files, cfg.get("pooling") == "differentiable")}
+            log(json.dumps(row))
+            rows.append(row)
+    return rows
+
+
 # --------------------------------------------------------------------------- reports
 
 def report(level, categories, labels=config.DEFAULT_LABELS, epochs=None, seed=1, work=None,
-           pooling=config.DEFAULT_POOLING, dataset=config.DEFAULT_DATASET):
+           pooling=config.DEFAULT_POOLING, dataset=config.DEFAULT_DATASET, variant=None,
+           split="upstream", batch_files=0, reflect="upstream"):
     """One configuration: mean over all its runs, and upstream's best-half statistic."""
-    cfg = run_config(level, labels, epochs, seed, pooling, dataset)
+    cfg = run_config(level, labels, epochs, seed, pooling, dataset, variant, split, batch_files, reflect)
     root = run_root(cfg, work)
     rows = []
     for category in categories:
