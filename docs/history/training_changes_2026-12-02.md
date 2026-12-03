@@ -127,3 +127,8 @@
 | semgraph/reference/ | graphs-A-category.json（42 个摘要），fingerprint-*.json.gz（4 个用例，共约 150 KB） | 导出不含时间戳与文件名，重复导出逐字节相同 |
 
 训练计算本身（模型、优化器、学习率曲线、损失、划分、分批）没有改变。旧栈上全部检查重新通过：分批等价，参考导出逐字节相同。
+
+| 位置 | 当前行为 | 说明 |
+| --- | --- | --- |
+| mandohgt/crosscheck.py `fingerprint` | 行级 logits 按节点内容排序（`_node_key`），并记录排序摘要 `node_order`；格式 v2 | 上游每次构建编号不同；按编号排序时，重建后的图会让 G3 误报 |
+| docker/semgraph.sh | 宿主机分阶段运行 accept / g5 / final / publish | 替代 5080 上的 Codex；训练计算不变 |

@@ -191,6 +191,26 @@ in what upstream needs from newer libraries (networkx 3 has no `read_gpickle`).
 Each run records its software stack (`run.json`: Python, PyTorch, DGL, device, CUDA) and
 refuses to continue under another, so 3050 and 5080 results never mix within a run.
 
+**`docker/semgraph.sh` runs all of this from the host**, one stage at a time. Each stage
+stops at its first failure, logs to `runs/semgraph-5080/<stage>.log`, and resumes when run
+again. Run the long stages in `tmux`, or with
+`nohup bash docker/semgraph.sh <stage> >/dev/null 2>&1 &`.
+
+```bash
+cd ~/work/ge-sc-llm-private && git fetch origin
+git worktree add ../semgraph origin/semgraph && cd ../semgraph      # once
+bash docker/semgraph.sh accept          # G1-G4, graph build included (~40 min)
+bash docker/semgraph.sh publish accept  # optional: push the logs to a results branch
+bash docker/semgraph.sh g5              # after the 3050's results branch exists
+bash docker/semgraph.sh final           # timing, then V0 V3 P x 20 repeats (hours)
+bash docker/semgraph.sh publish final   # push the results
+```
+
+The script finds or creates the build environment: `.venv-mandohgt`, else the conda env
+`mandohgt`, else a clone of `mando`, else a new uv venv. The host needs
+`libgraphviz-dev`; the script says so if it is missing. The manual commands below are
+what the stages run.
+
 ```bash
 # once: a worktree of the semgraph branch next to the existing checkout
 cd ~/work/ge-sc-llm-private && git fetch origin

@@ -208,3 +208,8 @@ main 的 README 冲突保留当前仓库内的集成入口；auto_version_solc.p
 - **发现并处理：零梯度与无梯度。** 新版 PyTorch/DGL 对没有训练节点的节点类型给出全零梯度，旧版给出 None。在训练文件固定的运行中，这类参数每轮都是零梯度，Adam 两种情况下都不更新它。比较时把没有梯度视为零梯度，按数值容差判断。
 - **3050 结果的交接。** 3050 按以往惯例推送到 `results/semgraph-dev-3050-<日期>` 分支（工作目录路径、`git add -f`）。5080 用 `git worktree` 取出后作为 `--baseline-work`。
 - **镜像中的 DGL 2.5 / CUDA 12.9 需在 5080 上由 G1、G3–G5 验证；** 云端无法下载该版本（PyTorch 与 DGL 的 wheel 站点不在白名单内）。
+
+- **2026-12-03 补记：运行脚本与重编号问题。**
+  - 新增 `docker/semgraph.sh accept|g5|final|publish`，在宿主机上分阶段运行，替代 Codex：每阶段遇错即停，日志写在 `runs/semgraph-5080/`，可续跑；g5 要求 accept 已通过，final 要求 g5 已通过。
+  - 云端用“镜像替身”（新栈 CPU）完整跑了 accept：重建图后 G2 42/42 一致，但 G3 行级 logits 相差达 2.7，梯度却一致。原因是上游生成器每次构建的节点编号不同，而指纹按编号顺序保存 logits。已改为按节点内容排序（`_node_key`，与 `graphs.content_digest` 一致，去掉编号相关的 `node_hetero_id`），并检查排序摘要。随机重编号的图得到相同指纹（V0 6e-7、V3 1.2e-6），参考文件已重新导出（格式 v2）。
+  - `mandohgt build` 每次都会全部重建（云端 2 核约 25 分钟，内容相同），并非“已建则跳过”，3050 步骤中的这条注释已更正。

@@ -43,7 +43,7 @@ def test_graph_check_needs_every_reference_graph_equal_to_its_file_and_manifest(
 
 def _fingerprint(gradients, logits=((0.1, -0.2),), **extra):
     doc = {"level": "node", "graph": "g", "ntypes": ["A"], "etypes": [["A", "next", "A"]],
-           "parameters": {"w": [2, 2], "u": [2]}, "files": 3, "train_files": 2,
+           "parameters": {"w": [2, 2], "u": [2]}, "files": 3, "train_files": 2, "node_order": "o",
            "logits": [list(r) for r in logits], "gradients": gradients}
     doc.update(extra)
     return doc

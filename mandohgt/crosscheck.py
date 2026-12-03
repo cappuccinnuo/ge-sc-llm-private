@@ -9,7 +9,11 @@
   by each parameter's name (``deterministic_parameters``), not from torch's random
   stream, so no weights need to be stored: the reference holds the outputs (logits of
   every scored node or contract) and three numbers per parameter gradient (sum, sum of
-  absolute values, projection on a fixed random direction). A parameter without a
+  absolute values, projection on a fixed random direction). Upstream's generators number
+  nodes differently on every build, so node logits are stored in the order of the
+  nodes' content (``_node_key``, as ``graphs.content_digest``), not of their numbers;
+  gradients are sums and contract rows follow file names, so neither depends on it.
+  A parameter without a
   gradient counts as having a zero one: newer stacks return exact zeros where older
   ones return none, and either way Adam leaves it unchanged. Dropout is off, and the
   forward and backward passes are ``batching``'s (exact; ``check-batching``), so the
@@ -25,8 +29,10 @@ from pathlib import Path
 
 from mandohgt import config, graphs
 
-FORMAT = "mandohgt-crosscheck-v1"
+FORMAT = "mandohgt-crosscheck-v2"
 TRAIN_SHARE = 0.7          # the first 70% of the sorted files carry the loss (as check-batching)
+# Attributes upstream adds when it loads a graph, numbered like the graph's nodes.
+NUMBERING_ATTRIBUTES = ("node_hetero_id",)
 
 
 # --------------------------------------------------------------------------- graphs (G2)
@@ -108,13 +114,18 @@ def fingerprint(model, level, targets, batch_files, differentiable=False):
     files = sorted(targets) if level == "contract" else sorted(index.global_ids)
     train = files[: int(TRAIN_SHARE * len(files))]
     model.zero_grad()
+    order = None
     with torch.no_grad():
         if level == "node":
             rows = batching.node_logits(index, files, batch_files)
-            logits = torch.stack([rows[n] for f in files for n in index.scored[f]])
+            keyed = sorted((_node_key(model.nx_graph.nodes[n]), [round(float(v), 7) for v in rows[n].tolist()])
+                           for f in files for n in index.scored[f])
+            logits = [row for _, row in keyed]
+            order = hashlib.sha256(json.dumps([k for k, _ in keyed]).encode()).hexdigest()
         else:
-            logits = model.classify(batching.contract_embeddings(model, index, files, batch_files,
-                                                                 differentiable))
+            out = model.classify(batching.contract_embeddings(model, index, files, batch_files,
+                                                              differentiable))
+            logits = [[round(float(v), 7) for v in row] for row in out.cpu().tolist()]
     if level == "node":
         batching.node_backward(model, index, train, targets, batch_files)
     else:
@@ -131,8 +142,12 @@ def fingerprint(model, level, targets, batch_files, differentiable=False):
             "differentiable": differentiable, "files": len(files), "train_files": len(train),
             "ntypes": list(graph.ntypes), "etypes": [list(e) for e in graph.canonical_etypes],
             "parameters": {n: list(p.shape) for n, p in model.named_parameters()},
-            "logits": [[round(float(v), 7) for v in row] for row in logits.cpu().tolist()],
-            "gradients": gradients}
+            "node_order": order, "logits": logits, "gradients": gradients}
+
+
+def _node_key(data):
+    """A node's content, without the attributes that follow its number."""
+    return json.dumps({k: str(v) for k, v in sorted(data.items()) if k not in NUMBERING_ATTRIBUTES})
 
 
 def compare(reference, current, tolerance):
@@ -144,7 +159,7 @@ def compare(reference, current, tolerance):
     if reference.get("graph") != current.get("graph"):
         row.update(passed=False, structure="the graphs differ (run the graphs check first)")
         return row
-    for key in ("ntypes", "etypes", "parameters", "files", "train_files"):
+    for key in ("ntypes", "etypes", "parameters", "files", "train_files", "node_order"):
         if reference[key] != current[key]:
             row.update(passed=False, structure=f"{key} differ")
             return row

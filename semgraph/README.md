@@ -234,7 +234,7 @@ V1, V2 and V3noDFG stay buildable but are not run. Every variant must use the sa
 ```bash
 git fetch origin && git checkout semgraph && git pull
 conda activate mandohgt
-python -m mandohgt build --labels category          # skipped where already built
+python -m mandohgt build --labels category          # rebuilds Dataset A (same content each time)
 python -m semgraph build --labels category          # about 10 min on 2 cores in the cloud
 python -m semgraph audit --labels category          # must print "all audit gates passed"
 python -m semgraph train --labels category --variants V3 P V0 --repeat 5 --batch-files 16 --device cuda:0
@@ -272,6 +272,8 @@ The 5080 trains in NVIDIA's DGL image (Python 3.12, PyTorch 2.x, DGL 2.x, networ
 * `python -m semgraph crosscheck graphs` (G2) compares every trained graph (V0, V3, P; 7 categories × 2 levels) with `semgraph/reference/graphs-A-category.json`. Each file is hashed again and must match its own manifest.
 * `python -m semgraph crosscheck export` (faithful stack) / `compare` (new stack) (G3). Four cases (V0 and V3, line level and contract level with differentiable pooling, reentrancy) are set to parameters drawn from generators seeded by parameter name, so no weights are stored. The check compares the logits of every scored node or contract and three fingerprints of every gradient (`semgraph/reference/fingerprint-*.json.gz`, 150 KB). A parameter without a gradient counts as a zero gradient: newer PyTorch/DGL return exact zeros where older ones return none (a node type without training nodes), and Adam leaves such a parameter unchanged either way.
 * `semgraph compare --baseline-work` reads the baseline from another work folder, such as the 3050's results branch (G5).
+* Node logits are stored in the order of the nodes' content, not their numbers, because upstream's generators number nodes differently on every build. The first version kept node order, and a rebuilt graph (as on the 5080) failed G3 at line level even though the content was identical. A graph renumbered at random now gives the same fingerprint (V0: 6e-7, V3: 1.2e-6).
+* `docker/semgraph.sh accept|g5|final|publish` runs the 5080 stages from the host. In the cloud it ran end to end with a stand-in for the image (new stack on CPU; G1 needs the GPU and was skipped).
 
 Checked in the cloud on 2026-12-03, Python 3.12.3 / PyTorch 2.2.1 / DGL 2.1.0 / networkx 3.7, CPU. This is the newest DGL with a Linux Python 3.12 wheel on PyPI, and the stack CI uses:
 

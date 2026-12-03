@@ -1,0 +1,201 @@
+#!/usr/bin/env bash
+# MANDO-HGT + semgraph on the RTX 5080: graphs built on the host (Slither 0.8.0, Python 3.8),
+# training in the image (docker/run.sh). Run on the host, from the semgraph worktree:
+#
+#   bash docker/semgraph.sh accept     # G1-G4: image check, graph build, G2 graphs, G3 model, G4 batching
+#   bash docker/semgraph.sh g5         # V0 on the 5080 against the 3050's results (needs its results branch)
+#   bash docker/semgraph.sh final      # timing, then V0 V3 P x 20 repeats, reports and paired tests
+#   bash docker/semgraph.sh publish <name>   # push runs/semgraph-5080 and the run results to a results branch
+#
+# Steps and gates: docker/README.md, section 7. Every stage stops at its first failure and
+# appends to runs/semgraph-5080/<stage>.log. Rerunning a stage resumes training where it
+# stopped; graphs are rebuilt each time (same content; semgraph reuses its cached facts).
+# g5 runs only after accept passed, final only after g5 passed. For the long stages: run
+# inside tmux, or
+#   nohup bash docker/semgraph.sh final >/dev/null 2>&1 &   (then: tail -f runs/semgraph-5080/final.log)
+#
+# Settings (environment):
+#   BUILD_PYTHON  interpreter of the build environment (default: .venv-mandohgt, else the conda
+#                 env mandohgt, else one is created with mandohgt/env/setup.sh)
+#   RESULTS_3050  the 3050's results branch for g5 (default: the newest results/semgraph-dev-3050-*)
+#   BATCH         --batch-files for final (default: measured, whole graph if it fits and is faster)
+#   DEVICE        training device (default cuda:0); CONTAINER: how to run a command in the image
+#                 (default docker/run.sh)
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+STAGE="${1:-}"
+case "$STAGE" in accept|g5|final|publish) ;; *) sed -n '2,8p' "$0"; exit 2 ;; esac
+OUT=runs/semgraph-5080
+mkdir -p "$OUT/.done"
+exec > >(tee -a "$OUT/$STAGE.log") 2>&1
+echo; echo "##### $STAGE $(date -Is) at $(git rev-parse --short HEAD)"
+read -r -a IMAGE <<< "${CONTAINER:-docker/run.sh}"
+DEVICE="${DEVICE:-cuda:0}"
+L="--labels category"
+
+step() {          # step <name> <command...>
+    local name="$1" start=$SECONDS
+    shift
+    echo; echo "=== $name"
+    "$@"
+    echo "--- $name: $((SECONDS - start)) s"
+}
+
+need() {          # need <marker> <stage>: a later stage runs only after the earlier one passed
+    [ -f "$OUT/.done/$1" ] || { echo "run 'bash docker/semgraph.sh $2' first (it has not passed yet)" >&2; exit 1; }
+}
+
+build_python() {
+    if [ -n "${BUILD_PYTHON:-}" ]; then echo "$BUILD_PYTHON"; return; fi
+    if [ -x .venv-mandohgt/bin/python ]; then echo "$PWD/.venv-mandohgt/bin/python"; return; fi
+    if command -v conda >/dev/null; then
+        local prefix
+        prefix=$(conda env list | awk '$1 == "mandohgt" {print $NF}')
+        if [ -n "$prefix" ]; then echo "$prefix/bin/python"; return; fi
+    fi
+    return 1
+}
+
+make_build_env() {
+    if ! dpkg -s libgraphviz-dev >/dev/null 2>&1; then
+        echo "the build environment needs the graphviz headers: sudo apt-get install -y build-essential libgraphviz-dev" >&2
+        exit 1
+    fi
+    if command -v conda >/dev/null && conda env list | awk '{print $1}' | grep -qx mando; then
+        bash mandohgt/env/setup.sh mando             # clone MANDO-LLM's env (unchanged) to mandohgt
+    elif command -v uv >/dev/null; then
+        bash mandohgt/env/setup.sh cpu               # new Python 3.8 venv in .venv-mandohgt
+    else
+        echo "no conda env 'mando' and no uv: install uv (pip install uv) or set BUILD_PYTHON" >&2
+        exit 1
+    fi
+}
+
+accept() {
+    step "G1: image, GPU and DGL kernels" "${IMAGE[@]}" python docker/check_env.py
+    local py
+    py=$(build_python) || { step "build environment" make_build_env; py=$(build_python); }
+    step "build environment: $py" "$py" -c "import slither, sys; print(sys.version.split()[0])"
+    step "fetch sources and compilers" "$py" -m mandohgt fetch
+    # shellcheck disable=SC2086
+    step "MANDO-HGT graphs (V0)" "$py" -m mandohgt build $L
+    # shellcheck disable=SC2086
+    step "semgraph variants" "$py" -m semgraph build $L
+    # shellcheck disable=SC2086
+    step "build audit" "$py" -m semgraph audit $L
+    step "G2: trained graphs equal the reference build" "$py" -m semgraph crosscheck graphs
+    step "unit tests in the image" "${IMAGE[@]}" python -m pytest -q tests/mandohgt tests/semgraph
+    step "G3: outputs and gradients on the GPU" "${IMAGE[@]}" python -m semgraph crosscheck compare --device "$DEVICE"
+    # shellcheck disable=SC2086
+    step "G4: batched equals whole-graph training on the GPU" "${IMAGE[@]}" python -m semgraph check-batching $L \
+        --categories reentrancy --variants V0 V3 --levels node --batch-files 16 --device "$DEVICE"
+    touch "$OUT/.done/accept"
+    echo; echo "accept: G1-G4 passed"
+}
+
+g5() {
+    need accept accept
+    local branch="${RESULTS_3050:-}"
+    if [ -z "$branch" ]; then
+        branch=$(git ls-remote --heads origin 'results/semgraph-dev-3050-*' | awk '{print $2}' | sed 's|refs/heads/||' | sort | tail -1)
+    fi
+    [ -n "$branch" ] || { echo "no results/semgraph-dev-3050-* branch on origin yet (set RESULTS_3050)" >&2; exit 1; }
+    git fetch -q origin "$branch"
+    if [ -e data/results-3050/.git ]; then
+        git -C data/results-3050 checkout -q --detach FETCH_HEAD
+    else
+        git worktree add --detach data/results-3050 FETCH_HEAD
+    fi
+    echo "3050 results: $branch at $(git -C data/results-3050 rev-parse --short HEAD)"
+    # shellcheck disable=SC2086
+    step "V0, 5 repeats, the 3050's settings" "${IMAGE[@]}" python -m semgraph train $L --variants V0 --repeat 5 \
+        --batch-files 16 --device "$DEVICE"
+    # shellcheck disable=SC2086
+    step "paired comparison with the 3050" "${IMAGE[@]}" python -m semgraph compare $L --batch-files 16 \
+        --baseline V0 --variants V0 --baseline-work data/results-3050/data/mandohgt --json "$OUT/g5_compare.json"
+    step "G5 verdict" python3 - "$OUT/g5_compare.json" <<'PY'
+import json, sys
+rows = json.load(open(sys.argv[1]))
+pooled = {r["level"]: r for r in rows if r["category"] == "pooled"}
+for level in ("node", "contract"):
+    r = pooled.get(level)
+    if r is None:
+        sys.exit(f"G5: no paired results at {level} level")
+    print(f"{level}: mean difference {r['mean_difference']:+.2f} buggy F1 over {r['repeats']} pairs, "
+          f"sign-flip p = {r['p_sign_flip']:.3f}")
+    if r["p_sign_flip"] < 0.05:
+        sys.exit(f"G5 failed at {level} level: the 5080 differs systematically from the 3050")
+PY
+    touch "$OUT/.done/g5"
+    echo; echo "g5: passed"
+}
+
+train_seconds() {  # total "(Ns train)" over a training log
+    grep -o '([0-9]*s train)' "$1" | tr -dc '0-9\n' | awk '{s += $1} END {print s + 0}'
+}
+
+final() {
+    need g5 g5
+    local batch="${BATCH:-}"
+    if [ -z "$batch" ] && [ -f "$OUT/batch_files" ]; then batch=$(cat "$OUT/batch_files"); fi
+    if [ -z "$batch" ]; then
+        echo; echo "=== timing: V3 on reentrancy, 2 epochs, whole graph vs batches of 16 files"
+        local fits=1
+        # shellcheck disable=SC2086
+        "${IMAGE[@]}" python -m semgraph train $L --variants V3 --categories reentrancy --epochs 2 --repeat 1 \
+            --batch-files 0 --device "$DEVICE" > "$OUT/timing_0.log" 2>&1 || fits=0
+        # shellcheck disable=SC2086
+        "${IMAGE[@]}" python -m semgraph train $L --variants V3 --categories reentrancy --epochs 2 --repeat 1 \
+            --batch-files 16 --device "$DEVICE" > "$OUT/timing_16.log" 2>&1
+        local t0 t16
+        t16=$(train_seconds "$OUT/timing_16.log")
+        if [ "$fits" = 1 ]; then t0=$(train_seconds "$OUT/timing_0.log"); else t0=none; fi
+        echo "whole graph: ${t0} s (fits: $fits); batches of 16 files: ${t16} s"
+        batch=16
+        if [ "$fits" = 1 ] && [ "$t0" -gt 0 ] && [ "$t0" -lt "$t16" ]; then batch=0; fi
+        echo "$batch" > "$OUT/batch_files"
+        echo "chosen: --batch-files $batch (same for every variant; results are equal either way)"
+    fi
+    # shellcheck disable=SC2086
+    step "V3 P V0, 20 repeats, both levels" "${IMAGE[@]}" python -m semgraph train $L --variants V3 P V0 \
+        --repeat 20 --batch-files "$batch" --device "$DEVICE"
+    # shellcheck disable=SC2086
+    step "report" "${IMAGE[@]}" python -m semgraph report $L --batch-files "$batch" --variants V0 V3 P \
+        --json "$OUT/final_report.json"
+    # shellcheck disable=SC2086
+    step "V3 vs P (primary)" "${IMAGE[@]}" python -m semgraph compare $L --batch-files "$batch" \
+        --baseline P --variants V3 --json "$OUT/final_compare_P.json"
+    # shellcheck disable=SC2086
+    step "V3 vs V0" "${IMAGE[@]}" python -m semgraph compare $L --batch-files "$batch" \
+        --baseline V0 --variants V3 --json "$OUT/final_compare_V0.json"
+    touch "$OUT/.done/final"
+    echo; echo "final: done; results in $OUT"
+}
+
+publish() {
+    local name="${2:-}"
+    [ -n "$name" ] || { echo "usage: bash docker/semgraph.sh publish <name> (e.g. accept, g5, final)" >&2; exit 2; }
+    local branch tmp
+    branch="results/semgraph-$name-5080-$(date +%Y%m%d)"
+    tmp="data/publish-$name"
+    git fetch -q origin semgraph
+    git worktree add -B "$branch" "$tmp" origin/semgraph
+    mkdir -p "$tmp/$OUT"
+    cp "$OUT"/*.log "$OUT"/*.json "$tmp/$OUT"/ 2>/dev/null || true
+    (cd data/mandohgt 2>/dev/null && find runs -path '*-fixed-*' \( -name run.json -o -name test_report.json \) \
+        -print 2>/dev/null; find splits/A -type f -print 2>/dev/null) | while read -r f; do
+        mkdir -p "$tmp/data/mandohgt/$(dirname "$f")"
+        cp "data/mandohgt/$f" "$tmp/data/mandohgt/$f"
+    done
+    (
+        cd "$tmp"
+        git add -f "$OUT"
+        if [ -d data/mandohgt ]; then git add -f data/mandohgt; fi
+        git commit -q -m "results: semgraph $name on the RTX 5080 ($(date +%Y-%m-%d))"
+        git push -u origin "$branch"
+    )
+    git worktree remove --force "$tmp"
+    echo "pushed $branch"
+}
+
+"$STAGE" "$@"
