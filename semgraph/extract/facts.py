@@ -13,7 +13,11 @@ in Slither's order, the facts record:
 * ``fail``: the failure points of the Solidity specification found in the node (see
   FAILURE_KINDS), ``try``: the catch clauses of a try statement.
 * ``defs`` / ``aliases`` / ``uses`` / ``params`` / ``returns``: SSA definitions and uses
-  within the function (see ``_dataflow`` for entry Phis and callback Phis).
+  of local values within the function (see ``_dataflow`` for entry Phis and callback
+  Phis). State variables are left out: Slither's SSA does not version them across
+  internal calls, so their flow is computed by ``dependence`` from ``sreads`` /
+  ``swrites``: the state variables each statement reads and writes (by canonical name;
+  ``strong`` = a value-type variable, whose write replaces the whole value).
 
 Facts are plain JSON so they can be cached per file and recomputed nowhere else.
 """
@@ -101,6 +105,7 @@ def _function_facts(contract, function, index):
         "placeholders": [pos[n.node_id] for n in order if str(n.type) == "_"],
         "calls": [], "mod_calls": [], "fail": {}, "swallowed": [], "try": {},
         "defs": {}, "aliases": {}, "uses": {}, "params": {}, "returns": {},
+        "sreads": {}, "swrites": {},
     }
     parameters = list(function.parameters)
     for node in order:
@@ -116,7 +121,20 @@ def _function_facts(contract, function, index):
         for call in _calls(contract, node, index):
             (facts["mod_calls"] if call["kind"] == "modifier" else facts["calls"]).append(dict(call, pos=p))
         _dataflow(node, p, facts, parameters)
+        _storage(node, p, facts)
     return facts
+
+
+def _storage(node, p, facts):
+    """State variables a statement reads and writes (whole variables, by canonical name)."""
+    from slither.core.solidity_types import ElementaryType
+    reads = sorted({v.canonical_name for v in node.state_variables_read})
+    writes = sorted({(v.canonical_name, isinstance(v.type, ElementaryType))
+                     for v in node.state_variables_written})
+    if reads:
+        facts["sreads"][p] = reads
+    if writes:
+        facts["swrites"][p] = [[name, strong] for name, strong in writes]
 
 
 def _failure_kinds(node):
@@ -207,8 +225,9 @@ def _calls(contract, node, index):
             continue
         if isinstance(ir, LibraryCall):
             kind, resolved = "library", index.get(id(target))
-        elif isinstance(ir, HighLevelCall):
-            kind, resolved = "external", index.get(id(target)) if target.nodes else None
+        elif isinstance(ir, HighLevelCall):         # this.f() runs on the caller's own storage
+            kind = "self" if str(ir.destination) == "this" else "external"
+            resolved = index.get(id(target)) if target.nodes else None
         else:
             kind = "modifier" if isinstance(target, Modifier) else "internal"
             resolved = _copy_in(contract, target, index)
@@ -229,7 +248,7 @@ def _copy_in(contract, target, index):
 
 
 def _dataflow(node, p, facts, parameters):
-    """SSA definitions and uses of one node.
+    """SSA definitions and uses of one node's local values (state variables: ``_storage``).
 
     Phi functions at the entry point model incoming values (parameters, storage) and
     define nothing. ``PhiCallback`` (Slither's model of a reentrant callback at an
@@ -238,6 +257,7 @@ def _dataflow(node, p, facts, parameters):
     transaction's own statements and no callback edge is created."""
     from slither.core.cfg.node import NodeType
     from slither.slithir.operations import Phi, PhiCallback, Return
+    from slither.slithir.variables import StateIRVariable
     uses, params = set(), {}
     for ir in node.irs_ssa:
         if isinstance(ir, PhiCallback):
@@ -247,7 +267,7 @@ def _dataflow(node, p, facts, parameters):
         if isinstance(ir, Phi) and node.type == NodeType.ENTRYPOINT:
             continue
         for value in ir.read:
-            if not _is_variable(value):
+            if not _is_variable(value) or isinstance(value, StateIRVariable):
                 continue
             name = _ssa_name(value)
             base = getattr(value, "non_ssa_version", None)
@@ -255,7 +275,7 @@ def _dataflow(node, p, facts, parameters):
                 params[name] = parameters.index(base)
             uses.add(name)
         lvalue = getattr(ir, "lvalue", None)
-        if lvalue is not None and _is_variable(lvalue):
+        if lvalue is not None and _is_variable(lvalue) and not isinstance(lvalue, StateIRVariable):
             facts["defs"].setdefault(_ssa_name(lvalue), p)
         if isinstance(ir, Return):
             facts["returns"][p] = [_ssa_name(v) for v in ir.values if _is_variable(v)]

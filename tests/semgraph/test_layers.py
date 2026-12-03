@@ -5,6 +5,9 @@ checked/unchecked arithmetic, revert in an if, low-level call / send / transfer,
 try/catch with a success clause, an indexed external call, division.
 probe04.sol (solc 0.4.24): throw, internal call to a function with assert, phi at a
 merge, enum conversion, index and division in unchecked (pre-0.8) code.
+probe_ip.sol (solc 0.8.4): virtual dispatch, super, library, external call with a body,
+base-constructor call, modifier with an argument, state variables flowing through an
+internal call.
 """
 import json
 from pathlib import Path
@@ -176,3 +179,71 @@ def test_variant_definitions():
     assert set(variants.VARIANTS["V3"]) == set(variants.VARIANTS["V2"]) | set(variants.FAILURE)
     assert set(variants.VARIANTS["V3noDFG"]) == set(variants.VARIANTS["V3"]) - set(variants.DFG)
     assert variants.VARIANTS["P"] == variants.VARIANTS["V2"] and variants.PLACEBO_OF["P"] == variants.FAILURE
+
+
+# --------------------------------------------------------------------------- interprocedural (probe_ip.sol)
+
+@pytest.fixture(scope="module")
+def ip():
+    return load("probe_ip")
+
+
+def _copy(functions, contract, canonical):
+    return next(i for i, f in enumerate(functions) if f["contract"] == contract and f["canonical"] == canonical)
+
+
+def test_calls_resolve_virtual_super_library_external_and_base_constructor(ip):
+    calls = icfg.edges(ip)["call"]
+    d_run = _copy(ip, "Derived", "Base.run(uint256)")
+    d_hook = _copy(ip, "Derived", "Derived.hook(uint256)")
+    b_hook_in_d = _copy(ip, "Derived", "Base.hook(uint256)")
+    b_run, b_hook = _copy(ip, "Base", "Base.run(uint256)"), _copy(ip, "Base", "Base.hook(uint256)")
+    twice = _copy(ip, "L", "L.twice(uint256)")
+    pay = _copy(ip, "Token", "Token.pay(address,uint256)")
+    ctor = _copy(ip, "Derived", "Derived.constructor(Token)")
+    base_ctor = _copy(ip, "Derived", "Base.constructor(address)")
+    entry = lambda fi: (fi, ip[fi]["entry"])                                  # noqa: E731
+    assert ((d_run, node(ip, d_run, "r = hook(a)")), entry(d_hook)) in calls        # virtual: the override
+    assert ((b_run, node(ip, b_run, "r = hook(a)")), entry(b_hook)) in calls        # in Base: Base's
+    assert ((d_hook, node(ip, d_hook, "b = super.hook(a)")), entry(b_hook_in_d)) in calls
+    assert ((d_hook, node(ip, d_hook, "b.twice()")), entry(twice)) in calls
+    dep = _copy(ip, "Derived", "Derived.deposit(uint256)")
+    assert ((dep, node(ip, dep, "token.pay(msg.sender,t)")), entry(pay)) in calls
+    assert ((ctor, node(ip, ctor, "Base(msg.sender)")), entry(base_ctor)) in calls
+
+
+def test_storage_flows_through_calls_within_a_transaction(ip):
+    data = dependence.data_edges(ip)
+    dep = _copy(ip, "Derived", "Derived.deposit(uint256)")
+    bump = _copy(ip, "Derived", "Base.bump(uint256)")
+    write = (dep, node(ip, dep, "total = a"))
+    callee = (bump, node(ip, bump, "total = total + a"))
+    read = (dep, node(ip, dep, "t = total"))
+    assert (write, callee) in data["param"]          # caller's write -> callee's read of its entry value
+    assert (callee, read) in data["retval"]          # callee's write -> caller's later read
+    assert (write, read) not in data["ddep"]         # killed: bump always overwrites the value type
+    owner_read = _copy(ip, "Derived", "Base.onlyOwner(address)")
+    ctor_writes = {(f, p) for f, fn in enumerate(ip) for p, w in fn["swrites"].items()
+                   if any(name == "Base.owner" for name, _ in w)}
+    every = set().union(*data.values())
+    assert not any(u in ctor_writes and v[0] == owner_read for u, v in every)   # no inter-transaction edge
+
+
+def test_storage_writes_to_mappings_do_not_kill(ip):
+    pay = _copy(ip, "Token", "Token.pay(address,uint256)")
+    data = dependence.data_edges(ip)["ddep"]
+    first = (pay, node(ip, pay, "bal[msg.sender] -= v"))
+    second = (pay, node(ip, pay, "bal[to] += v"))
+    assert (first, second) in data and ((pay, node(ip, pay, "require(bool)")), first) not in data
+
+
+def test_every_statement_that_always_runs_depends_on_its_entry(ip):
+    _, classic, _ = dependence.control_edges(ip, dependence.failure_points(ip))
+    dep = _copy(ip, "Derived", "Derived.deposit(uint256)")
+    entry = (dep, ip[dep]["entry"])
+    branch = (dep, node(ip, dep, "t > 10"))
+    pay_call = (dep, node(ip, dep, "token.pay(msg.sender,t)"))
+    assert (entry, branch) in classic and (branch, pay_call) in classic
+    assert (entry, pay_call) not in classic
+    mod = _copy(ip, "Derived", "Base.onlyOwner(address)")
+    assert (entry, (mod, node(ip, mod, "require(bool)"))) in classic     # stitched modifier

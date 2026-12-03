@@ -28,7 +28,7 @@ from semgraph.extract import facts as factlib
 from semgraph.extract import matching
 from semgraph.layers import dependence, icfg, variants
 
-FACTS_VERSION = "semgraph-facts-v2"
+FACTS_VERSION = "semgraph-facts-v3"
 
 
 def semgraph_root(work=None):
@@ -52,7 +52,7 @@ def _set_dir(root, category, level, dataset):
 def _normalize(facts):
     """JSON turns int keys into strings; restore them."""
     for function in facts.get("functions", []):
-        for field in ("fail", "try", "uses", "params", "returns"):
+        for field in ("fail", "try", "uses", "params", "returns", "sreads", "swrites"):
             function[field] = {int(k): v for k, v in function[field].items()}
     return facts
 

@@ -20,9 +20,10 @@ fetch` and `python -m mandohgt build --labels category`:
 python -m semgraph build --labels category        # facts + 5 variants x 7 categories x 2 levels
 python -m semgraph audit --labels category        # gates: >= 99% matched, placebo triples
 python -m semgraph check-batching --labels category --variants V0 V3 --batch-files 16
-python -m semgraph train --labels category --variants V0 V1 V2 V3 V3noDFG P --repeat 5
-python -m semgraph compare --labels category --baseline V2 --variants V3 P
-python -m semgraph report --labels category --variants V0 V3
+python -m semgraph train --labels category --variants V3 P V0 --repeat 5 --batch-files 16
+python -m semgraph compare --labels category --batch-files 16 --baseline P  --variants V3   # primary
+python -m semgraph compare --labels category --batch-files 16 --baseline V0 --variants V3   # secondary
+python -m semgraph report --labels category --batch-files 16 --variants V0 V3 P
 ```
 
 Options shared by `train`, `report`, `compare` and `check-batching`:
@@ -73,11 +74,11 @@ Facts are cached per (file content, compiler) under `<work>/semgraph/facts/`.
 | `mod_enter` | ICFG | modifier invocation → modifier entry |
 | `placeholder` | ICFG | modifier `_` → what runs there (next modifier or the body) |
 | `mod_exit` | ICFG | exits of what ran at `_` → statements after `_` |
-| `cdep` | CDG | classic control dependence (post-dominance, one EXIT; Ferrante et al. 1987) |
+| `cdep` | CDG | classic control dependence (post-dominance, one EXIT; Ferrante et al. 1987), including entry → every statement that runs whenever the function runs |
 | `cdep_abort` | failure | control dependences that exist only when failure is modelled |
-| `ddep` | DFG | SSA definition → use within a function |
-| `param` | DFG | argument definition (or the call itself) → callee's uses of the parameter |
-| `retval` | DFG | callee return statements → caller's uses of the result |
+| `ddep` | DFG | definition → use within a function (local values over SSA; state variables over reaching definitions, see below) |
+| `param` | DFG | argument definition (or the call itself) → callee's uses of the parameter; caller's state-variable definition → callee's reads of the value it was entered with |
+| `retval` | DFG | callee return statements → caller's uses of the result; callee's state-variable writes left at its exits → caller's later reads |
 | `abort` | failure | failure point → the file's REVERT node |
 | `catch` | failure | try statement → its catch clauses (not the success clause) |
 
@@ -86,6 +87,24 @@ How the control dependences are computed:
 * The unit is a function with its modifiers stitched in, plus every modifier on its own. Calls are not inlined; a call to a callee that can fail is itself a failure point.
 * The failure-aware CDG adds a branch to REVERT at every failure point. Unconditional failure points (`revert`, `throw`) lose their normal successors. EXIT and REVERT both lead to END, and post-dominance is computed from END. This is the exception-aware construction of Sinha & Harrold (TSE 2000) applied to Solidity's failure model.
 * `cdep` together with `cdep_abort` is the failure-aware CDG; `cdep` alone is the classic CDG.
+* The entry branches to END (Ferrante et al.'s augmentation), so statements that always run depend on their entry. Together with the `call` edge to that entry, this is the interprocedural control dependence of a system dependence graph (Horwitz, Reps & Binkley 1990).
+
+How state variables flow (`dependence.storage_edges`):
+
+* Slither's SSA does not version state variables across internal calls. Its def-use would link a write before `f()` to a read after it even when `f` overwrites the value, and it misses the flow into and out of `f`. State variables are therefore left out of the SSA def-use.
+* Instead, reaching definitions are computed over each function's stitched unit. A definition is a statement's write, the writes a callee leaves at its exits, or the value the unit was entered with. This is the system-dependence-graph treatment of globals as extra parameters.
+* Only a value-type variable that is written whole kills earlier definitions: written by the statement itself, or by a callee on every path. Writes into mappings, arrays and structs never kill.
+* Internal, library and `this.f()` calls share the caller's storage. Other external calls run on another contract's storage, so they carry no storage flow.
+* Writes on a path that ends in `revert`/`throw` are rolled back and reach nothing.
+* Callee summaries (what a callee reads on entry, what it leaves at its exits, what it always overwrites) are a fixpoint over the call graph, recursion included.
+* Flow between transactions is not linked: a write in one public function reaching a read in another only through persistent storage is a different relation from a dependence within one execution. It is the one dependence kind the plan leaves out.
+
+Example (`tests/semgraph/fixtures/probe_ip.sol`): in `deposit`, `total = a; bump(3); uint t = total;`. This gives `total = a` → `bump`'s `total = total + a` (`param`) and `bump`'s write → `t = total` (`retval`). There is no `total = a` → `t = total`, because `bump` always overwrites `total`.
+
+Known limits:
+* External calls whose target has no body in the file (interfaces, addresses, low-level calls) get no `call`/`ret` edges.
+* Writes through storage pointers passed to library functions (`self.x = …`) are not tracked; Slither does not report them as state-variable writes.
+* Base constructors called implicitly (no arguments, no call in the source) have no call site to link.
 
 **Variants** (`layers/variants.py`). Every variant keeps upstream's graph. V1 and later variants add one unlabelled REVERT node per file.
 
@@ -103,7 +122,7 @@ V3 against P separates "failure semantics help" from "more relation types help".
 ## Gates (Dataset A, category labels; cloud, 2026-12-02)
 
 * **Matching: 100% in every set.** All 7 categories × 2 levels; 0 files without facts. For example, reentrancy line level matched 15,523/15,523 statements and contract level 26,084/26,084. The gate is ≥ 99%.
-* **Placebo.** P has V3's relation triples in all 14 sets, for example 206 at reentrancy line level and 215 at contract level. V2 has 167 and 173 there.
+* **Placebo.** P has V3's relation triples in all 14 sets, for example 221 at reentrancy line level and 232 at contract level.
 * **File batching equals the whole graph** (dropout off; reentrancy, batches of 8–16 files). The tolerance is 1e-4.
 
   | case | logits, max abs diff | gradients, max diff / largest gradient |
@@ -111,22 +130,24 @@ V3 against P separates "failure semantics help" from "more relation types help".
   | V0, line level | ≤ 5e-7 | ≤ 7e-7 |
   | V0, contract level, both poolings | 3e-8 | ≤ 2e-6 |
   | V3 and P, line level (both reflections for V3) | ≤ 5e-7 | ≤ 1e-6 |
-  | V3 and P, contract level, differentiable pooling, both reflections | ≤ 6e-8 | ≤ 3e-7 |
+  | V3 and P, contract level, differentiable pooling, both reflections | ≤ 6e-8 | ≤ 4e-7 |
 
-  The V3 and P contract-level checks ran on 50 of the 142 files (136 relation triples). The whole-graph reference pass, which is what batching avoids, needs more than this machine's 8 GB.
+  The V3 and P contract-level checks ran on 50 of the 142 files (148 relation triples). The whole-graph reference pass, which is what batching avoids, needs more than this machine's 8 GB. The V3 rows were re-run after the 2026-12-03 rebuild.
 * **Unit tests:** `tests/semgraph` (layers, matching, placebo, statistics).
 
 Audit summary (`<work>/semgraph/A/category/audit/*.json`):
 
 | set | files | failure points | statements whose controllers change | labelled statements whose controllers change |
 |---|---|---|---|---|
-| access_control, line | 57 | 4,191 | 3,331 / 3,945 | 1,166 / 5,927 |
-| arithmetic, line | 60 | 3,350 | 4,489 / 4,981 | 2,018 / 9,672 |
-| denial_of_service, line | 46 | 2,492 | 2,954 / 3,787 | 861 / 7,339 |
-| front_running, line | 44 | 7,073 | 6,479 / 7,762 | 4,383 / 16,170 |
-| reentrancy, line | 71 | 4,443 | 6,330 / 8,072 | 4,017 / 11,239 |
-| time_manipulation, line | 50 | 3,172 | 3,871 / 5,562 | 1,535 / 9,406 |
-| unchecked_low_level_calls, line | 95 | 4,749 | 3,919 / 5,250 | 56 / 5,415 |
+| access_control, line | 57 | 4,191 | 3,331 / 7,101 | 1,166 / 5,927 |
+| arithmetic, line | 60 | 3,350 | 4,489 / 9,896 | 2,018 / 9,672 |
+| denial_of_service, line | 46 | 2,492 | 2,954 / 8,018 | 861 / 7,339 |
+| front_running, line | 44 | 7,073 | 6,479 / 13,840 | 4,383 / 16,170 |
+| reentrancy, line | 71 | 4,443 | 6,330 / 12,617 | 4,017 / 11,239 |
+| time_manipulation, line | 50 | 3,172 | 3,871 / 10,683 | 1,535 / 9,406 |
+| unchecked_low_level_calls, line | 95 | 4,749 | 3,919 / 9,767 | 56 / 5,415 |
+
+"Statements with controllers" now counts entry dependences, so the totals are larger than in the first build; the statements whose controllers change are the same.
 
 Failure points over all 14 sets, by kind:
 
@@ -158,7 +179,7 @@ Files share no edges. Upstream HGT normalises per node (`edge_softmax(norm_by='d
 
 Peak memory follows the batch size, not the dataset. `check-batching` is the gate and must pass on any new stack, including the 5080 port.
 
-The memory cost of an HGT layer grows with (relation triples × nodes), because each triple projects all source nodes of its type. Measured on CPU, reentrancy, batches of 16 files, two repeats of two epochs at each level:
+The memory cost of an HGT layer grows with (relation triples × nodes), because each triple projects all source nodes of its type. Measured on CPU in the first build (before entry and storage edges added relation types; see the 3050 table for current per-epoch costs), reentrancy, batches of 16 files, two repeats of two epochs at each level:
 
 | variant | peak RSS | time per line-level epoch | time per contract-level epoch |
 |---|---|---|---|
@@ -191,28 +212,39 @@ Upstream's `reflect_graph` stores each edge's reverse under the same edge type. 
 
 ## Development runs on the RTX 3050 (Codex)
 
-Everything above was verified in the cloud. On the 3050, only build the graphs and train. Do not re-run the gates other than `audit`, which only reads the local build. Use the `mandohgt` clone of the `mando` env. Every variant must use the same `--split`, `--batch-files`, `--reflect` and `--pooling`, or `compare` cannot pair them.
+Everything above was verified in the cloud. On the 3050, only build the graphs and train. Do not re-run the gates other than `audit`, which only reads the local build. Use the `mandohgt` clone of the `mando` env.
+
+Only three variants run: **V0** (original graph), **V3** (the method) and **P** (V3's relation types and edge counts, failure edges rewired at random). There are two tests:
+
+* **V3 vs P** (primary): do the failure semantics help, beyond the added structure?
+* **V3 vs V0** (secondary): does the layer improve on the original graph?
+
+V1, V2 and V3noDFG stay buildable but are not run. Every variant must use the same `--split`, `--batch-files`, `--reflect` and `--pooling`, or `compare` cannot pair them.
 
 ```bash
 git fetch origin && git checkout semgraph && git pull
 conda activate mandohgt
 python -m mandohgt build --labels category          # skipped where already built
-python -m semgraph build --labels category          # about 8 min on 2 cores in the cloud
+python -m semgraph build --labels category          # about 10 min on 2 cores in the cloud
 python -m semgraph audit --labels category          # must print "all audit gates passed"
-# 1-minute CUDA smoke on the new device
-python -m semgraph train --labels category --variants V3 --categories denial_of_service \
-    --levels node --epochs 2 --repeat 1 --batch-files 16 --device cuda:0
-# stage 1: the core comparison, 5 repeats
-python -m semgraph train --labels category --variants V0 V2 V3 P --repeat 5 --batch-files 16 --device cuda:0
-# stage 2: the ablations
-python -m semgraph train --labels category --variants V1 V3noDFG --repeat 5 --batch-files 16 --device cuda:0
-python -m semgraph report  --labels category --batch-files 16 --json semgraph_report.json
-python -m semgraph compare --labels category --batch-files 16 --baseline V2 --variants V3 P --json compare_V2.json
-python -m semgraph compare --labels category --batch-files 16 --baseline P  --variants V3    --json compare_P.json
-python -m semgraph compare --labels category --batch-files 16 --baseline V0 --variants V1 V2 V3 V3noDFG P --json compare_V0.json
+python -m semgraph train --labels category --variants V3 P V0 --repeat 5 --batch-files 16 --device cuda:0
+python -m semgraph report  --labels category --batch-files 16 --variants V0 V3 P --json semgraph_report.json
+python -m semgraph compare --labels category --batch-files 16 --baseline P  --variants V3 --json compare_P.json
+python -m semgraph compare --labels category --batch-files 16 --baseline V0 --variants V3 --json compare_V0.json
 ```
 
-Stage 1 is about 140 line-level and 140 contract-level runs. On the cloud CPU, one 100-epoch line-level run takes about 6 min for V0 and about 20 min for V3. The 3050 ran the faithful line-level protocol about 4× faster than this CPU, so stage 1 is several hours. Push `semgraph_report.json`, the `compare_*.json` files, `<work>/splits/A/` and the `test_report.json` of every run directory under `<work>/runs/*-fixed-*`.
+V3 runs first, so an out-of-memory error shows up before any other run is spent. Push `semgraph_report.json`, both `compare_*.json` files, `<work>/splits/A/` and the `test_report.json` of every run directory under `<work>/runs/*-fixed-*`.
+
+**Expected time on the 3050** (5 repeats, 7 categories, both levels; 20 repeats take 4×). Measured here: one epoch on this CPU per variant and category, batches of 16 files. Converted with the 3050's own faithful V0 runs (82 s per line-level run, 24 s per contract-level run):
+
+| variant | relation types | line level, per run | contract level, per run |
+|---|---|---|---|
+| V0 | 104–126 | ~1.4 min | ~0.4 min |
+| V3 | 328–400 | ~4.6 min | ~1.4 min |
+| P | same as V3 | ~4.6 min | ~1.4 min |
+| **5 repeats × 7 categories** | | **~6.2 h** | **~1.9 h** |
+
+That is about 8 hours for the development runs and about 33 hours for the final 20 repeats. The conversion assumes the 3050 is as much faster than this CPU on V3 as it was on V0. With 3× the relation types, more GPU kernels per layer could make V3 up to about 1.5× slower than shown. The first V3 runs print their training time; compare them with this table.
 
 ## Layout
 
@@ -241,6 +273,11 @@ Work area (`$MANDOHGT_WORK`):
 
 ## Change log
 
+* 2026-12-03: complete interprocedural dependence.
+  * Entry control dependences (Ferrante's augmentation), linking callers to callee statements through `call`.
+  * State variables flow through internal, library and `this.f()` calls (reaching definitions with callee summaries). This replaces Slither's SSA def-use for state variables, which linked a write to a read across a call that overwrites it.
+  * Facts format `semgraph-facts-v3` (`sreads`, `swrites`, `self` calls). Dataset A rebuilt and audited; gates re-run.
+  * Development runs reduced to V0, V3 and P, with two paired tests.
 * 2026-12-02: first version.
   * Layers, variants and placebo.
   * Recorded splits (fixed, grouped).
