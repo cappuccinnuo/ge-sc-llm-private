@@ -22,3 +22,12 @@ contract Derived is Base {
     if (t > 10) { token.pay(msg.sender, t); }
   }
 }
+contract Loops {
+  function fill(uint n) public pure returns (bytes memory) {
+    bytes memory out = new bytes(n);
+    for (uint i = 0; i < n; i++) { out[i] = 0x01; }
+    return out;
+  }
+  function named(uint a) internal pure returns (uint c) { c = a + 1; }
+  function useNamed() public pure returns (uint) { uint r = named(2); return r; }
+}

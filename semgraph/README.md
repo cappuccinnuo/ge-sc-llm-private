@@ -76,9 +76,9 @@ Facts are cached per (file content, compiler) under `<work>/semgraph/facts/`.
 | `mod_exit` | ICFG | exits of what ran at `_` → statements after `_` |
 | `cdep` | CDG | classic control dependence (post-dominance, one EXIT; Ferrante et al. 1987), including entry → every statement that runs whenever the function runs |
 | `cdep_abort` | failure | control dependences that exist only when failure is modelled |
-| `ddep` | DFG | definition → use within a function (local values over SSA; state variables over reaching definitions, see below) |
+| `ddep` | DFG | definition → use within a function (reaching definitions over local and state variables, see below) |
 | `param` | DFG | argument definition (or the call itself) → callee's uses of the parameter; caller's state-variable definition → callee's reads of the value it was entered with |
-| `retval` | DFG | callee return statements → caller's uses of the result; callee's state-variable writes left at its exits → caller's later reads |
+| `retval` | DFG | callee return statements, and definitions of named return variables that reach a normal exit → the caller's statement using the result (or the readers of the variable it is assigned to); callee's state-variable writes left at its exits → caller's later reads |
 | `abort` | failure | failure point → the file's REVERT node |
 | `catch` | failure | try statement → its catch clauses (not the success clause) |
 
@@ -88,6 +88,16 @@ How the control dependences are computed:
 * The failure-aware CDG adds a branch to REVERT at every failure point. Unconditional failure points (`revert`, `throw`) lose their normal successors. EXIT and REVERT both lead to END, and post-dominance is computed from END. This is the exception-aware construction of Sinha & Harrold (TSE 2000) applied to Solidity's failure model.
 * `cdep` together with `cdep_abort` is the failure-aware CDG; `cdep` alone is the classic CDG.
 * The entry branches to END (Ferrante et al.'s augmentation), so statements that always run depend on their entry. Together with the `call` edge to that entry, this is the interprocedural control dependence of a system dependence graph (Horwitz, Reps & Binkley 1990).
+
+How local variables flow (`dependence.local_flow`):
+
+* Data dependence does not use Slither's SSA. Its Phi placement is order-dependent: `is_used_later` (slithir/utils/ssa.py, the same in 0.8.0 and 0.11.6) explores the CFG from a Python set and stops at the first statement that touches the variable. So a Phi at a loop header is dropped whenever an element write inside the loop happens to be visited before a later read. Which one comes first depends on object addresses, so it changes between Python versions and builds. Example: `Post._combineMultiHash` (arithmetic/buggy_43.sol) keeps the Phi for `out` on Python 3.8 and loses it on 3.12.
+* Instead, reaching definitions are computed over each function's CFG from the plain reads and writes Slither reports per statement.
+* A whole write (`x = …`, a declaration, which also covers `uint x;` taking the default) kills earlier definitions. An element or member write (`a[i] = …`, `s.f = …`) adds a definition, also counts as a read, and kills nothing.
+* Nothing flows past `revert`/`throw`.
+* Arguments: the definitions of an argument variable that reach the call → the callee's reads of that parameter's entry value. An argument that is any other expression comes from the call statement itself.
+* Results: return statements, and named return variables' definitions that reach a normal exit, → the call statement (or the readers of the variable the result is assigned to).
+* On 60 Dataset A contracts across all 7 categories, the edges are identical on Python 3.8 and 3.12 and across hash seeds. The SSA-based build had 35,371 edges on that sample and this one has 36,614.
 
 How state variables flow (`dependence.storage_edges`):
 
@@ -122,7 +132,7 @@ V3 against P separates "failure semantics help" from "more relation types help".
 ## Gates (Dataset A, category labels; cloud, 2026-12-02)
 
 * **Matching: 100% in every set.** All 7 categories × 2 levels; 0 files without facts. For example, reentrancy line level matched 15,523/15,523 statements and contract level 26,084/26,084. The gate is ≥ 99%.
-* **Placebo.** P has V3's relation triples in all 14 sets, for example 221 at reentrancy line level and 232 at contract level.
+* **Placebo.** P has V3's relation triples in all 14 sets, for example 206 at reentrancy line level and 223 at contract level.
 * **File batching equals the whole graph** (dropout off; reentrancy, batches of 8–16 files). The tolerance is 1e-4.
 
   | case | logits, max abs diff | gradients, max diff / largest gradient |
@@ -240,11 +250,11 @@ V3 runs first, so an out-of-memory error shows up before any other run is spent.
 | variant | relation types | line level, per run | contract level, per run |
 |---|---|---|---|
 | V0 | 104–126 | ~1.4 min | ~0.4 min |
-| V3 | 328–400 | ~4.6 min | ~1.4 min |
+| V3 | 302–384 | ~4.6 min | ~1.4 min |
 | P | same as V3 | ~4.6 min | ~1.4 min |
 | **5 repeats × 7 categories** | | **~6.2 h** | **~1.9 h** |
 
-That is about 8 hours for the development runs and about 33 hours for the final 20 repeats. The conversion assumes the 3050 is as much faster than this CPU on V3 as it was on V0. With 3× the relation types, more GPU kernels per layer could make V3 up to about 1.5× slower than shown. The first V3 runs print their training time; compare them with this table.
+That is about 8 hours for the development runs and about 33 hours for the final 20 repeats. The conversion assumes the 3050 is as much faster than this CPU on V3 as it was on V0. The per-epoch times were measured on the 2026-12-02 graphs (328–400 relation types for V3); the current graphs have slightly fewer, so the table is an upper bound on that count. With about 3× V0's relation types, more GPU kernels per layer could still make V3 up to about 1.5× slower than shown. The first V3 runs print their training time; compare them with this table.
 
 ## Layout
 
@@ -273,6 +283,11 @@ Work area (`$MANDOHGT_WORK`):
 
 ## Change log
 
+* 2026-12-03: local data dependence no longer uses Slither's SSA.
+  * Def-use now links each write directly to its readers, instead of routing through SSA merge nodes (`END_IF`, `IF_LOOP`, `BEGIN_LOOP`). Reentrancy line level: `ddep` 2,743 → 3,279, `param` 2,098 → 2,355, `retval` 596 → 737; relation triples 221 → 206.
+  * Reaching definitions over plain reads and writes; named returns flow back to callers.
+  * Removes an order-dependent loss of loop-header Phis in Slither (0.8.0 and 0.11.6), which made the graphs depend on the Python version.
+  * Facts format `semgraph-facts-v4`. Dataset A rebuilt; gates re-run.
 * 2026-12-02 (evening, 89d71bc4): complete interprocedural dependence.
   * Entry control dependences (Ferrante's augmentation), linking callers to callee statements through `call`.
   * State variables flow through internal, library and `this.f()` calls (reaching definitions with callee summaries). This replaces Slither's SSA def-use for state variables, which linked a write to a read across a call that overwrites it.

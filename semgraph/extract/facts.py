@@ -9,15 +9,25 @@ in Slither's order, the facts record:
   expression); ``matching`` maps them to graph nodes by this signature.
 * ``sons``: the CFG successors, by position in ``sig``.
 * ``calls``: resolved calls (internal, library, high-level with a known body, modifier
-  invocations), with their argument and result SSA variables.
+  invocations), with the local variable passed as each argument and the result's target.
 * ``fail``: the failure points of the Solidity specification found in the node (see
   FAILURE_KINDS), ``try``: the catch clauses of a try statement.
-* ``defs`` / ``aliases`` / ``uses`` / ``params`` / ``returns``: SSA definitions and uses
-  of local values within the function (see ``_dataflow`` for entry Phis and callback
-  Phis). State variables are left out: Slither's SSA does not version them across
-  internal calls, so their flow is computed by ``dependence`` from ``sreads`` /
-  ``swrites``: the state variables each statement reads and writes (by canonical name;
-  ``strong`` = a value-type variable, whose write replaces the whole value).
+* ``lreads`` / ``lwrites``: the local variables (parameters, named returns, locals) each
+  statement reads and writes, by a key unique within the function; a write is ``whole``
+  when it assigns the variable itself, not one of its elements or members. ``params`` /
+  ``named_returns``: the keys of the parameters (in order) and of named return variables;
+  ``returns``: the return statements.
+* ``sreads`` / ``swrites``: the state variables each statement reads and writes (by
+  canonical name; ``strong`` = a value-type variable, whose write replaces the whole value).
+
+Data dependence is computed by ``dependence`` from these plain reads and writes, not
+from Slither's SSA. Slither does not version state variables across internal calls, and
+its Phi placement for locals is order-dependent: ``is_used_later``
+(slithir/utils/ssa.py, unchanged in 0.11.6) explores the CFG from a set and stops at
+the first statement that touches the variable, so a Phi at a loop header is dropped
+whenever an element write inside the loop happens to be visited before a later read.
+Which one is visited first depends on object addresses, so the result can change
+between Python versions and builds.
 
 Facts are plain JSON so they can be cached per file and recomputed nowhere else.
 """
@@ -104,10 +114,12 @@ def _function_facts(contract, function, index):
         "entry": pos.get(function.entry_point.node_id) if function.entry_point is not None else None,
         "placeholders": [pos[n.node_id] for n in order if str(n.type) == "_"],
         "calls": [], "mod_calls": [], "fail": {}, "swallowed": [], "try": {},
-        "defs": {}, "aliases": {}, "uses": {}, "params": {}, "returns": {},
+        "lreads": {}, "lwrites": {}, "params": [], "named_returns": [], "returns": [],
         "sreads": {}, "swrites": {},
     }
-    parameters = list(function.parameters)
+    keys = _local_keys(function)
+    facts["params"] = [keys[id(v)] for v in function.parameters]
+    facts["named_returns"] = [keys[id(v)] for v in function.returns if v.name]
     for node in order:
         p = pos[node.node_id]
         kinds = _failure_kinds(node)
@@ -118,10 +130,11 @@ def _function_facts(contract, function, index):
         catches = _catch_clauses(node, pos)
         if catches:
             facts["try"][p] = catches
-        for call in _calls(contract, node, index):
+        for call in _calls(contract, node, index, keys):
             (facts["mod_calls"] if call["kind"] == "modifier" else facts["calls"]).append(dict(call, pos=p))
-        _dataflow(node, p, facts, parameters)
+        _locals(node, p, facts, keys)
         _storage(node, p, facts)
+    facts["returns"] = sorted(set(facts["returns"]))
     return facts
 
 
@@ -202,24 +215,18 @@ def _catch_clauses(node, pos):
     return [pos[c.node_id] for c in catches[1:] if c.node_id in pos]
 
 
-def _ssa_name(variable):
-    return str(variable)
+def _calls(contract, node, index, keys):
+    """Resolved calls of a node, in IR order; targets are indexes into the file's functions.
 
-
-def _is_variable(value):
-    from slither.slithir.variables import Constant
-    from slither.core.declarations import SolidityVariable
-    return value is not None and not isinstance(value, (Constant, SolidityVariable)) \
-        and hasattr(value, "name")
-
-
-def _calls(contract, node, index):
-    """Resolved calls of a node, in IR order; targets are indexes into the file's functions."""
+    ``args``: per argument, the key of the local variable passed, or None for any other
+    expression (its value is computed in this statement). ``lvalue``: the key of the local
+    variable the result is assigned to, "tmp" when the result is used within the
+    statement, or None."""
     from slither.core.declarations import Function, Modifier
     from slither.slithir.operations import HighLevelCall, InternalCall, LibraryCall
     calls = []
-    ssa_ops = [ir for ir in node.irs_ssa if isinstance(ir, (InternalCall, LibraryCall, HighLevelCall))]
-    for ir in ssa_ops:
+    ops = [ir for ir in node.irs if isinstance(ir, (InternalCall, LibraryCall, HighLevelCall))]
+    for ir in ops:
         target = getattr(ir, "function", None)
         if not isinstance(target, Function):
             continue
@@ -233,8 +240,9 @@ def _calls(contract, node, index):
             resolved = _copy_in(contract, target, index)
         if resolved is None:
             continue
-        args = [_ssa_name(a) if _is_variable(a) else None for a in (ir.arguments or [])]
-        lvalue = _ssa_name(ir.lvalue) if getattr(ir, "lvalue", None) is not None else None
+        args = [keys.get(id(a)) for a in (ir.arguments or [])]
+        result = getattr(ir, "lvalue", None)
+        lvalue = None if result is None else keys.get(id(result), "tmp")
         calls.append({"kind": kind, "target": resolved, "args": args, "lvalue": lvalue})
     return calls
 
@@ -247,39 +255,47 @@ def _copy_in(contract, target, index):
     return index.get(id(target))
 
 
-def _dataflow(node, p, facts, parameters):
-    """SSA definitions and uses of one node's local values (state variables: ``_storage``).
+def _local_keys(function):
+    """{id(variable): key} for the function's parameters, return variables and locals; the
+    key is the name plus the position in that list, so shadowed names stay apart."""
+    keys = {}
+    for v in list(function.parameters) + list(function.returns) + list(function.local_variables):
+        if id(v) not in keys:
+            keys[id(v)] = f"{v.name}#{len(keys)}"
+    return keys
 
-    Phi functions at the entry point model incoming values (parameters, storage) and
-    define nothing. ``PhiCallback`` (Slither's model of a reentrant callback at an
-    external call: the state variable's version merged with its later versions) is
-    recorded as an alias of its pre-call operand, so data flow stays within the
-    transaction's own statements and no callback edge is created."""
+
+def _locals(node, p, facts, keys):
+    """Plain (non-SSA) reads and writes of the function's local variables in one node.
+
+    An element or member write (``a[i] = x``, ``s.f = x``) keeps the rest of the value:
+    it is recorded as a partial write that also reads the variable. A declaration
+    without initialiser (``uint x;``) assigns the default value: a whole write."""
     from slither.core.cfg.node import NodeType
-    from slither.slithir.operations import Phi, PhiCallback, Return
-    from slither.slithir.variables import StateIRVariable
-    uses, params = set(), {}
-    for ir in node.irs_ssa:
-        if isinstance(ir, PhiCallback):
-            if _is_variable(ir.rvalue_no_callback):
-                facts["aliases"][_ssa_name(ir.lvalue)] = _ssa_name(ir.rvalue_no_callback)
-            continue
-        if isinstance(ir, Phi) and node.type == NodeType.ENTRYPOINT:
-            continue
+    from slither.slithir.operations import Index, Member, Return
+    from slither.slithir.variables import ReferenceVariable
+    reads, writes = set(), {}
+    for ir in node.irs:
         for value in ir.read:
-            if not _is_variable(value) or isinstance(value, StateIRVariable):
-                continue
-            name = _ssa_name(value)
-            base = getattr(value, "non_ssa_version", None)
-            if base is not None and base in parameters:
-                params[name] = parameters.index(base)
-            uses.add(name)
+            if id(value) in keys:
+                reads.add(keys[id(value)])
         lvalue = getattr(ir, "lvalue", None)
-        if lvalue is not None and _is_variable(lvalue) and not isinstance(lvalue, StateIRVariable):
-            facts["defs"].setdefault(_ssa_name(lvalue), p)
+        if lvalue is None or isinstance(ir, (Index, Member)):     # these only name a location
+            pass
+        elif id(lvalue) in keys:
+            writes[keys[id(lvalue)]] = True
+        elif isinstance(lvalue, ReferenceVariable):
+            origin = lvalue.points_to_origin
+            if id(origin) in keys:
+                key = keys[id(origin)]
+                writes.setdefault(key, False)
+                reads.add(key)
         if isinstance(ir, Return):
-            facts["returns"][p] = [_ssa_name(v) for v in ir.values if _is_variable(v)]
-    if uses:
-        facts["uses"][p] = sorted(uses)
-    if params:
-        facts["params"][p] = params
+            facts["returns"].append(p)
+    declared = getattr(node, "variable_declaration", None)
+    if node.type == NodeType.VARIABLE and declared is not None and id(declared) in keys:
+        writes.setdefault(keys[id(declared)], True)
+    if reads:
+        facts["lreads"][p] = sorted(reads)
+    if writes:
+        facts["lwrites"][p] = [[k, whole] for k, whole in sorted(writes.items())]

@@ -247,3 +247,22 @@ def test_every_statement_that_always_runs_depends_on_its_entry(ip):
     assert (entry, pay_call) not in classic
     mod = _copy(ip, "Derived", "Base.onlyOwner(address)")
     assert (entry, (mod, node(ip, mod, "require(bool)"))) in classic     # stitched modifier
+
+
+def test_element_writes_in_a_loop_reach_the_read_after_it(ip):
+    # Slither's SSA drops this loop-header Phi depending on its CFG exploration order
+    fill = _copy(ip, "Loops", "Loops.fill(uint256)")
+    ddep = dependence.data_edges(ip)["ddep"]
+    alloc = (fill, node(ip, fill, "out = new bytes(n)"))
+    write = (fill, node(ip, fill, "out[i] = 0x01"))
+    ret = (fill, node(ip, fill, "out"))
+    assert (write, ret) in ddep and (alloc, ret) in ddep and (alloc, write) in ddep
+
+
+def test_named_returns_flow_back_to_the_caller(ip):
+    named = _copy(ip, "Loops", "Loops.named(uint256)")
+    use = _copy(ip, "Loops", "Loops.useNamed()")
+    data = dependence.data_edges(ip)
+    assign = (named, node(ip, named, "c = a + 1"))
+    call = (use, node(ip, use, "r = named(2)"))
+    assert (assign, call) in data["retval"] and (call, assign) in data["param"]

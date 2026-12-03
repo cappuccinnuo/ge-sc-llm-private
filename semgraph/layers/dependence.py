@@ -109,39 +109,100 @@ def control_edges(functions, failures):
     return {"cdep": classic, "cdep_abort": aware - classic}, classic, aware
 
 
+ENTRY_POS = -1               # the value a local variable has on entry (parameters, defaults)
+
+
+def _aborts(function, p):
+    """revert / throw: nothing after it runs, and its effects are rolled back."""
+    return any(k in UNCONDITIONAL for k in function["fail"].get(p, ()))
+
+
+def local_flow(function):
+    """Reaching definitions of one function's local variables over its own CFG.
+
+    A definition is a statement's write or ENTRY_POS (the value a parameter, a named
+    return or an undeclared local has on entry). Only a whole write kills earlier
+    definitions; an element or member write adds one. Returns
+    (ddep pairs of positions, {param index: positions reading its entry value},
+    {(position, key): positions its definition reaches}, the state entering each
+    position, {named return key: positions whose definition reaches a normal exit}).
+    ENTRY_POS stands for the entry value in the state."""
+    sons = function["sons"]
+
+    def successors(p):
+        return () if _aborts(function, p) else sons[p]
+
+    def transfer(p, state):
+        writes = function["lwrites"].get(p)
+        if not writes:
+            return state
+        state = dict(state)
+        for key, whole in writes:
+            state[key] = frozenset({p}) if whole else state.get(key, frozenset()) | {p}
+        return state
+
+    entry = function["entry"]
+    keys = set(function["params"]) | set(function["named_returns"])
+    for mapping in (function["lreads"], function["lwrites"]):
+        for items in mapping.values():
+            keys |= {item if isinstance(item, str) else item[0] for item in items}
+    into = {entry: {key: frozenset({ENTRY_POS}) for key in keys}}
+    work = [entry]
+    while work:
+        p = work.pop()
+        out = transfer(p, into[p])
+        for q in successors(p):
+            old = into.get(q)
+            merged = dict(old) if old is not None else {}
+            changed = old is None
+            for key, defs in out.items():
+                union = merged.get(key, frozenset()) | defs
+                if union != merged.get(key):
+                    merged[key], changed = union, True
+            if changed:
+                into[q] = merged
+                work.append(q)
+    params = {k: i for i, k in enumerate(function["params"])}
+    ddep, param_uses, reached, exits = set(), {}, {}, {}
+    for p, state in into.items():
+        for key in function["lreads"].get(p, ()):
+            for d in state.get(key, ()):
+                if d == ENTRY_POS:
+                    if key in params:
+                        param_uses.setdefault(params[key], set()).add(p)
+                elif d != p:
+                    ddep.add((d, p))
+                    reached.setdefault((d, key), set()).add(p)
+        if not successors(p) and not _aborts(function, p):      # a normal exit
+            out = transfer(p, state)
+            for key in function["named_returns"]:
+                exits.setdefault(key, set()).update(d for d in out.get(key, ()) if d != ENTRY_POS)
+    return ddep, param_uses, reached, into, exits
+
+
 def data_edges(functions):
-    """{"ddep", "param", "retval"}: local SSA def-use and argument/result flow, plus the
-    flow of state variables within a transaction (``storage_edges``)."""
+    """{"ddep", "param", "retval"}: def-use of local variables within a function,
+    argument -> parameter and result -> caller flow, plus the flow of state variables
+    within a transaction (``storage_edges``)."""
     out = {"ddep": set(), "param": set(), "retval": set()}
+    flows = [local_flow(f) if f["entry"] is not None else (set(), {}, {}, {}, {}) for f in functions]
     for fi, function in enumerate(functions):
-        uses = function["uses"]
-
-        def definition(name, function=function):
-            seen = set()
-            while name not in function["defs"] and name in function["aliases"] and name not in seen:
-                seen.add(name)
-                name = function["aliases"][name]
-            return function["defs"].get(name)
-
-        for p, names in uses.items():
-            for name in names:
-                d = definition(name)
-                if d is not None and d != p:
-                    out["ddep"].add(((fi, d), (fi, p)))
+        ddep, _, reached, into, _ = flows[fi]
+        out["ddep"] |= {((fi, d), (fi, u)) for d, u in ddep}
         for call in function["calls"] + function["mod_calls"]:
-            ti, target = call["target"], functions[call["target"]]
-            p = call["pos"]
+            ti, p = call["target"], call["pos"]
+            _, target_params, _, _, target_exits = flows[ti]
             for i, arg in enumerate(call["args"]):
-                d = definition(arg) if arg else None
-                src = (fi, d if d is not None else p)
-                for q, params in target["params"].items():
-                    if i in params.values():
-                        out["param"].add((src, (ti, q)))
-            if call["lvalue"]:
-                users = [m for m, names in uses.items() if call["lvalue"] in names]
-                for r in target["returns"]:
-                    for m in users:
-                        out["retval"].add(((ti, r), (fi, m)))
+                defs = {d for d in into.get(p, {}).get(arg, ()) if d != ENTRY_POS} if arg else set()
+                sources = {(fi, d) for d in defs} if defs else {(fi, p)}
+                for q in target_params.get(i, ()):
+                    out["param"] |= {(src, (ti, q)) for src in sources}
+            if call["lvalue"] is None:
+                continue
+            users = {p} if call["lvalue"] == "tmp" else reached.get((p, call["lvalue"]), set())
+            results = set(functions[ti]["returns"]) | set().union(*target_exits.values()) \
+                if target_exits else set(functions[ti]["returns"])
+            out["retval"] |= {((ti, r), (fi, u)) for r in results for u in users}
     for kind, pairs in storage_edges(functions).items():
         out[kind] |= pairs
     return out
