@@ -156,3 +156,18 @@ main 的 README 冲突保留当前仓库内的集成入口；auto_version_solc.p
 - Dataset A 重建：匹配 100%，P 与 V3 三元组一致，分批等价门槛重新通过。
 - 实验精简为 V0、V3、P 三个变体，两个配对检验：V3 vs P（主）、V3 vs V0（次）。
 - 3050 估时：5 次重复约 8 小时（行级约 6.2 小时，合约级约 1.9 小时），20 次重复约 33 小时。
+
+## 2026-12-03：Slither 0.8.0 不能放在 Python 3.12 环境里构图
+
+- **能装但需绕过。** `pip install slither-analyzer==0.8.0` 在 Python 3.12 上失败：依赖 `pysha3`（C 扩展）在 3.11 及以上无法编译。用 `safe-pysha3` 替代，再 `--no-deps` 安装 slither-analyzer 0.8.0 与 crytic-compile 0.2.0，可以导入运行。上游生成器另需 `tqdm`、`py-solc`（不是 PyPI 上的 `solc`）。
+- **结果不同。** 同一批 Dataset A 合约（7 类各抽取，共 60 个），分别在 Python 3.8.20 与 3.12.3 下抽取事实并建 semgraph 边：
+  - 55 个文件完全相同；
+  - 5 个不同，只差 `ddep`（函数内局部 def-use），每个文件少几条到十几条，共 35,371 条边中差 31 条；
+  - 每个版本自身多次运行结果稳定（3.8 换内存布局、3.12 换 PYTHONHASHSEED），所以是版本差异，不是随机波动。
+- **3.12 是错的。** 实例：arithmetic/buggy_43.sol 的 `Post._combineMultiHash`。3.8 在循环头为 `out` 放置 φ，`return out` 能看到循环内 `out[i + 2] = …` 的写入；3.12 漏了这个 φ，返回值只依赖循环前的值。根因在 Slither 0.8.0 与 Python 3.12 的某处行为变化，未进一步定位。
+- **另一现象（与版本无关）。** Slither 的 SSA 编号本身会随运行变化（如 `y_2`/`y_3` 互换）。semgraph 的边按定义所在语句建立，与编号无关：多次运行、不同种子的边完全相同。
+- **结论。** 构图（Slither 0.8.0 + 上游生成器）必须留在 Python 3.7/3.8 环境（`mando` 克隆）。5080 上分两个环境：
+  - 构图环境：Python 3.8，CPU 即可；
+  - 训练环境：新的 PyTorch/DGL 栈。
+
+  图以 pickle 交接。训练环境能否正确读取这些图，属于 5080 验收（复现 Dataset A 忠实结果、`check-batching` 通过）的一部分。升级到新版 Slither 会改变 MANDO-HGT 的图，不再是忠实复现。
