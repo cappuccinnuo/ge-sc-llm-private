@@ -257,9 +257,15 @@ def _copy_in(contract, target, index):
 
 def _local_keys(function):
     """{id(variable): key} for the function's parameters, return variables and locals; the
-    key is the name plus the position in that list, so shadowed names stay apart."""
+    key is the name plus the position in that list, so shadowed names stay apart. Slither
+    returns the locals as a set; they are taken in source order, so the keys (and the
+    cached facts) are the same on every extraction."""
+    def position(v):
+        mapping = v.source_mapping
+        start = mapping.get("start") if isinstance(mapping, dict) else getattr(mapping, "start", None)
+        return (start if start is not None else -1, v.name or "")
     keys = {}
-    for v in list(function.parameters) + list(function.returns) + list(function.local_variables):
+    for v in list(function.parameters) + list(function.returns) + sorted(function.local_variables, key=position):
         if id(v) not in keys:
             keys[id(v)] = f"{v.name}#{len(keys)}"
     return keys
@@ -268,11 +274,17 @@ def _local_keys(function):
 def _locals(node, p, facts, keys):
     """Plain (non-SSA) reads and writes of the function's local variables in one node.
 
-    An element or member write (``a[i] = x``, ``s.f = x``) keeps the rest of the value:
-    it is recorded as a partial write that also reads the variable. A declaration
-    without initialiser (``uint x;``) assigns the default value: a whole write."""
+    An element or member write (``a[i] = x``, ``s.f = x``, ``a.length = n`` before 0.6)
+    keeps the rest of the value: it is recorded as a partial write that also reads the
+    variable; so is ``a.push(x)``, which Slither expands into those. A declaration
+    without initialiser (``uint x;``) assigns the default value: a whole write.
+
+    Index, Member, Length and Balance only name a location (their lvalue is a reference
+    to ``a[i]``, ``s.f``, ``a.length``, ``a.balance``): reading ``a.length`` does not
+    write ``a``. Slither's own ``Node.state_variables_written`` skips the same four
+    operations; only a later assignment into the reference writes the variable."""
     from slither.core.cfg.node import NodeType
-    from slither.slithir.operations import Index, Member, Return
+    from slither.slithir.operations import Balance, Index, Length, Member, Return
     from slither.slithir.variables import ReferenceVariable
     reads, writes = set(), {}
     for ir in node.irs:
@@ -280,7 +292,7 @@ def _locals(node, p, facts, keys):
             if id(value) in keys:
                 reads.add(keys[id(value)])
         lvalue = getattr(ir, "lvalue", None)
-        if lvalue is None or isinstance(ir, (Index, Member)):     # these only name a location
+        if lvalue is None or isinstance(ir, (Index, Member, Length, Balance)):
             pass
         elif id(lvalue) in keys:
             writes[keys[id(lvalue)]] = True

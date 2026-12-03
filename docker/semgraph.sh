@@ -3,7 +3,7 @@
 # training in the image (docker/run.sh). Run on the host, from the semgraph worktree:
 #
 #   bash docker/semgraph.sh accept     # G1-G4: image check, graph build, G2 graphs, G3 model, G4 batching
-#   bash docker/semgraph.sh g5         # V0 on the 5080 against the 3050's results (needs its results branch)
+#   G5_MARGIN=<points> bash docker/semgraph.sh g5   # V0 on the 5080 equal to the 3050's results (its results branch)
 #   bash docker/semgraph.sh final      # timing, then V0 V3 P x 20 repeats, reports and paired tests
 #   bash docker/semgraph.sh publish <name>   # push runs/semgraph-5080 and the run results to a results branch
 #
@@ -18,6 +18,8 @@
 #   BUILD_PYTHON  interpreter of the build environment (default: .venv-mandohgt, else the conda
 #                 env mandohgt, else one is created with mandohgt/env/setup.sh)
 #   RESULTS_3050  the 3050's results branch for g5 (default: the newest results/semgraph-dev-3050-*)
+#   G5_MARGIN     required for g5: the largest 5080-3050 difference in buggy F1 points that counts
+#                 as the same result (90% intervals of the mean difference must lie within it)
 #   BATCH         --batch-files for final (default: 0, one batch per graph, if a 2-epoch run on the
 #                 largest set of each level fits in GPU memory; else 16)
 #   DEVICE        training device (default cuda:0); CONTAINER: how to run a command in the image
@@ -109,6 +111,8 @@ accept() {
 
 g5() {
     need accept accept
+    [ -n "${G5_MARGIN:-}" ] || { echo "set G5_MARGIN: the largest 5080-3050 difference in buggy F1 points that counts as the same result (docker/README.md, section 7)" >&2; exit 2; }
+    echo "G5 margin: +-$G5_MARGIN buggy F1"
     local branch="${RESULTS_3050:-}"
     if [ -z "$branch" ]; then
         branch=$(git ls-remote --heads origin 'results/semgraph-dev-3050-*' | awk '{print $2}' | sed 's|refs/heads/||' | sort | tail -1)
@@ -127,19 +131,8 @@ g5() {
     # shellcheck disable=SC2086
     step "paired comparison with the 3050" "${IMAGE[@]}" python -m semgraph compare $L --batch-files 16 \
         --baseline V0 --variants V0 --baseline-work data/results-3050/data/mandohgt --json "$OUT/g5_compare.json"
-    step "G5 verdict" python3 - "$OUT/g5_compare.json" <<'PY'
-import json, sys
-rows = json.load(open(sys.argv[1]))
-pooled = {r["level"]: r for r in rows if r["category"] == "pooled"}
-for level in ("node", "contract"):
-    r = pooled.get(level)
-    if r is None:
-        sys.exit(f"G5: no paired results at {level} level")
-    print(f"{level}: mean difference {r['mean_difference']:+.2f} buggy F1 over {r['repeats']} pairs, "
-          f"sign-flip p = {r['p_sign_flip']:.3f}")
-    if r["p_sign_flip"] < 0.05:
-        sys.exit(f"G5 failed at {level} level: the 5080 differs systematically from the 3050")
-PY
+    step "G5 verdict: equal to the 3050 within +-$G5_MARGIN buggy F1" "${IMAGE[@]}" python -m semgraph equivalence \
+        --json "$OUT/g5_compare.json" --margin "$G5_MARGIN" --repeats 5 --require-gpu
     passed g5
     echo; echo "g5: passed"
 }

@@ -28,7 +28,7 @@ from semgraph.extract import facts as factlib
 from semgraph.extract import matching
 from semgraph.layers import dependence, icfg, variants
 
-FACTS_VERSION = "semgraph-facts-v4"
+FACTS_VERSION = "semgraph-facts-v5"
 
 
 def semgraph_root(work=None):

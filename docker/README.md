@@ -188,8 +188,12 @@ on the host and in the container (the checkout is mounted at `/work/repo`; links
 work folder are relative). Training never imports Slither, and `mandohgt/compat.py` fills
 in what upstream needs from newer libraries (networkx 3 has no `read_gpickle`).
 
-Each run records its software stack (`run.json`: Python, PyTorch, DGL, device, CUDA) and
-refuses to continue under another, so 3050 and 5080 results never mix within a run.
+Every result records the software stack it was trained on (Python, PyTorch, DGL, device,
+CUDA, TF32 state), and a run continues only on the stack of its earlier results, so 3050
+and 5080 results never mix within a run. Results that record no stack (the 3050's
+development runs, trained before results recorded one) are refused: never copy them into
+the 5080's work folder; G5 reads them from their own folder (`--baseline-work`). On the
+3050 itself, continuing such a run takes `train --adopt-stack`.
 
 **`docker/semgraph.sh` runs all of this from the host**, one stage at a time. Each stage
 stops at its first failure, logs to `runs/semgraph-5080/<stage>.log`, and resumes when run
@@ -246,19 +250,32 @@ settings, on the same recorded splits, and compared with the 3050's results. Tho
 their results branch (see semgraph/README.md, "Development runs on the RTX 3050"):
 
 ```bash
+G5_MARGIN=<points> bash docker/semgraph.sh g5     # or by hand:
 git worktree add ../results-3050 origin/<the 3050 results branch>
 docker/run.sh python -m semgraph train --labels category --variants V0 --repeat 5 \
     --batch-files 16 --device cuda:0
 docker/run.sh python -m semgraph compare --labels category --batch-files 16 --baseline V0 \
     --variants V0 --baseline-work ../results-3050/data/mandohgt --json g5_compare.json
+docker/run.sh python -m semgraph equivalence --json g5_compare.json --margin <points> \
+    --repeats 5 --require-gpu
 ```
 
-`compare` refuses results whose splits differ, and results that are incomplete: every
-category needs the same number of repeats on both sides (`--allow-partial` only for
-looking at runs in progress). G5 passes when the pooled sign-flip test
-of each level has p >= 0.05 (no systematic difference). With 5 repeats per category the
-per-category tests have little power, and G3 is the precise check; G5 is there to catch a
-training loop that behaves differently. Report `g5_compare.json` either way.
+`compare` refuses results that are incomplete (every category needs the same number of
+repeats on both sides; `--allow-partial` only for looking at runs in progress), results
+that are not repeats 0, 1, ... in order on either side, and results without a recorded
+split or with different splits.
+
+G5 asks whether the 5080 gives the same results, which a test for a difference cannot
+show: p >= 0.05 only means no difference was found (one pair always gives p = 1, and a
+noisier run passes more easily). `semgraph equivalence` tests equality within a margin
+instead (two one-sided tests at the 5% level): at each level, the 90% interval of the
+mean buggy-F1 difference over the 35 pairs, and over the 7 per-category means, must lie
+within +-`G5_MARGIN`. The second interval catches category shifts of opposite sign that
+cancel in the mean. It also requires 5 pairs in every category and 5080 results that
+record one GPU stack. `G5_MARGIN` (buggy-F1 points) has no default: it is the largest
+platform difference the study accepts, to be set by the researcher before G5 runs and
+reported with it. G3 remains the precise check of the model itself. Report
+`g5_compare.json` either way.
 
 After G1-G5 pass, the final Dataset A runs (20 repeats; V3 first). They train each graph
 in one batch (`--batch-files 0`). A training epoch adds at most 3.7 GB on the largest

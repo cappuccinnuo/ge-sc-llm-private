@@ -1,4 +1,4 @@
-"""Command line: python -m semgraph {build,audit,check-batching,train,report,compare,crosscheck}
+"""Command line: python -m semgraph {build,audit,check-batching,train,report,compare,equivalence,crosscheck}
 
     python -m semgraph build --labels category                # all variants, A, both levels
     python -m semgraph audit --labels category                # gates on the recorded audit
@@ -6,6 +6,7 @@
     python -m semgraph train --labels category --variants V0 V3 P --repeat 5
     python -m semgraph report --labels category --variants V0 V1 V2 V3 V3noDFG P
     python -m semgraph compare --labels category --baseline V2 --variants V3 P   # paired tests
+    python -m semgraph equivalence --json compare.json --margin 2 --repeats 5    # equal within a margin
     python -m semgraph crosscheck graphs|compare                 # a new stack against the reference
 
 Graphs come from ``mandohgt build`` (same --work, --dataset, --labels). Training and
@@ -148,6 +149,7 @@ def build_parser():
     gate.add_argument("--tolerance", type=float, default=1e-4)
     t = commands.add_parser("train", parents=[common, run], help="train variants through mandohgt")
     t.add_argument("--repeat", type=int, default=5, help="5 while developing, 20 for final runs")
+    t.add_argument("--adopt-stack", action="store_true", help=training.ADOPT_STACK_HELP)
     rep = commands.add_parser("report", parents=[common, run], help="per-variant results")
     rep.add_argument("--json", type=Path)
     cmp_ = commands.add_parser("compare", parents=[common, run],
@@ -160,6 +162,17 @@ def build_parser():
                       help="pair whatever both sides have (runs in progress); by default every "
                            "category must be complete on both sides")
     cmp_.add_argument("--json", type=Path)
+    eq = commands.add_parser("equivalence", help="do `compare --json` rows show both sides equal "
+                                                 "within a margin (two one-sided tests)?")
+    eq.add_argument("--json", type=Path, required=True, help="the rows `compare --json` wrote")
+    eq.add_argument("--margin", type=float, required=True,
+                    help="largest difference in buggy-class F1 points that counts as equal")
+    eq.add_argument("--repeats", type=int, required=True, help="pairs required in every category")
+    eq.add_argument("--levels", nargs="+", default=list(LEVELS), choices=LEVELS)
+    eq.add_argument("--categories", nargs="+", default=list(mconfig.CATEGORIES),
+                    choices=list(mconfig.CATEGORIES))
+    eq.add_argument("--require-gpu", action="store_true",
+                    help="the variant side must be trained on one recorded GPU stack")
     cc = commands.add_parser("crosscheck", help="a new software stack against the faithful reference")
     cc.add_argument("action", choices=("graphs", "export", "compare"),
                     help="graphs: digests of every trained graph (G2); export (faithful stack) / "
@@ -183,6 +196,21 @@ def main(argv=None):
             sys.exit(1)
         if args.action in ("graphs", "compare") and not getattr(args, "write", False):
             print("the new stack matches the reference")
+        return
+    if args.command == "equivalence":
+        from semgraph import analysis
+        if args.margin <= 0:
+            sys.exit("--margin must be positive")
+        lines, failures = analysis.equivalence(json.loads(args.json.read_text()), args.margin,
+                                               args.levels, args.categories, args.repeats,
+                                               args.require_gpu)
+        for line in lines:
+            print(line)
+        for f in failures:
+            print("FAIL", f)
+        if failures:
+            sys.exit(1)
+        print(f"equal within +-{args.margin:g} buggy F1")
         return
     if args.command == "build":
         names = [v for v in args.variants if v != "V0"]
@@ -221,7 +249,7 @@ def main(argv=None):
         for variant in args.variants:
             for level in args.levels:
                 training.train(level, args.categories, repeat=args.repeat, device=args.device,
-                               **common, **_run_options(variant, args))
+                               adopt_stack=args.adopt_stack, **common, **_run_options(variant, args))
         return
     if args.command == "compare":
         from semgraph import analysis

@@ -183,21 +183,57 @@ def software_stack(device):
     return stack
 
 
-def bind_stack(root, cfg, category, device):
-    """Record the software stack a category trains under; refuse to continue its repeats
-    under another one (a new stack's numbers are not the old stack's: see crosscheck)."""
+ADOPT_STACK_HELP = ("record this machine's software stack for earlier results of the run that "
+                    "record none; only on the machine and environment that trained them")
+
+
+def bind_stack(root, cfg, category, device, adopt=False):
+    """The software stack this run's results for a category are trained on.
+
+    Every result records the stack it was trained with (a new stack's numbers are not the
+    old stack's: see crosscheck), and a run continues only on the stack of its earlier
+    results. Results without a record were trained before results recorded one, or were
+    copied from another machine: nothing here says where they came from, so they are
+    refused. On the machine and environment that trained them, ``adopt`` (``train
+    --adopt-stack``) records this stack for them, marked ``"stack_adopted": true``; to set
+    another machine's results against this one, train here in a fresh work directory and
+    pass theirs as ``compare --baseline-work``."""
     stack = software_stack(device)
-    record = _read_record(root)
-    stacks = record.setdefault("stacks", {})
-    known = stacks.get(category)
-    if known is None or (known != stack and completed(root, cfg, category) == 0):
-        stacks[category] = stack
-        _write_record(root, record)
-    elif known != stack:
+    path = root / str(REPORTS[cfg["level"]]).format(category=category)
+    results = json.loads(path.read_text()) if path.exists() else []
+    other = next((r["stack"] for r in results if r.get("stack") not in (None, stack)), None)
+    if other is not None:
         raise RuntimeError(
-            f"{category}: this run's earlier repeats were trained with {known}, not {stack}; "
+            f"{category}: this run's earlier repeats were trained with {other}, not {stack}; "
             "train it in a separate work directory (--work) on this stack")
+    unrecorded = [r for r in results if r.get("stack") is None]
+    if unrecorded and not adopt:
+        raise RuntimeError(
+            f"{category}: {len(unrecorded)} of this run's {len(results)} results record no software "
+            "stack (trained before results recorded one, or copied from another machine). Only on "
+            "the machine and environment that trained them: --adopt-stack. To compare another "
+            "machine's results with this one: train in a fresh --work directory and pass theirs "
+            "as compare --baseline-work")
+    if unrecorded:
+        for r in unrecorded:
+            r.update(stack=stack, stack_adopted=True)
+        _write_results(path, results)
     return stack
+
+
+def _write_results(path, results):
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(results, indent=2))
+    tmp.replace(path)
+
+
+def _stamp_stack(root, cfg, category, start, stack):
+    """Record the stack in the results upstream's training scripts appended after ``start``."""
+    path = root / str(REPORTS[cfg["level"]]).format(category=category)
+    results = json.loads(path.read_text())
+    for r in results[start:]:
+        r.setdefault("stack", stack)
+    _write_results(path, results)
 
 
 def completed(root, cfg, category):
@@ -228,8 +264,9 @@ def _device(name):
 def train(level, categories, labels=config.DEFAULT_LABELS, epochs=None, repeat=config.REPEAT,
           seed=1, device="auto", work=None, log=print, pooling=config.DEFAULT_POOLING,
           dataset=config.DEFAULT_DATASET, variant=None, graph_root=None, split="upstream",
-          batch_files=0, reflect="upstream"):
-    """Train `repeat` runs per category for one configuration; resumes an interrupted run."""
+          batch_files=0, reflect="upstream", adopt_stack=False):
+    """Train `repeat` runs per category for one configuration; resumes an interrupted run
+    (on the software stack of its earlier results: bind_stack, ``adopt_stack``)."""
     cfg = run_config(level, labels, epochs, seed, pooling, dataset, variant, split, batch_files, reflect)
     legacy = Path(work or config.WORK) / "run"
     if legacy.exists():
@@ -248,17 +285,18 @@ def train(level, categories, labels=config.DEFAULT_LABELS, epochs=None, repeat=c
         device = _device(device)
         for category in categories:
             bind_graph(root, cfg, category)
-            bind_stack(root, cfg, category, device)
-            remaining = repeat - completed(root, cfg, category)
+            stack = bind_stack(root, cfg, category, device, adopt_stack)
+            done = completed(root, cfg, category)
+            remaining = repeat - done
             if remaining <= 0:
                 log(f"{category}: {repeat} runs present, skipped")
                 continue
             log(f"{category}: {remaining} runs on {device}")
             if paired(cfg):
-                _train_paired(root, cfg, category, completed(root, cfg, category), remaining, device,
-                              work, log)
+                _train_paired(root, cfg, category, done, remaining, device, work, log, stack)
             else:
                 (_train_node if level == "node" else _train_contract)(cfg, category, remaining, device)
+                _stamp_stack(root, cfg, category, done, stack)
     return root
 
 
@@ -342,7 +380,7 @@ def _paired_model(cfg, graph_path, device):
     return model, index, [f for f in files if f in labels], {f: labels[f] for f in files if f in labels}
 
 
-def _train_paired(root, cfg, category, start, runs, device, work, log):
+def _train_paired(root, cfg, category, start, runs, device, work, log, stack):
     """Repeats start..start+runs-1 on the recorded split, with upstream's models and steps."""
     import random
     import time
@@ -382,11 +420,11 @@ def _train_paired(root, cfg, category, start, runs, device, work, log):
         result = get_classification_report(y, logits, output_dict=True)
         result.update({"train_time": str(t1 - t0), "test_time": str(time.time() - t1), "repeat": r,
                        "split_protocol": cfg["split"], "split_sha256": digest,
-                       "test_files": len(split["test"])})
+                       "test_files": len(split["test"]), "stack": stack})
         existing = json.loads(report_path.read_text()) if report_path.exists() else []
         if len(existing) != r:
             raise RuntimeError(f"{report_path}: {len(existing)} results, expected {r} before repeat {r}")
-        report_path.write_text(json.dumps(existing + [result], indent=2))
+        _write_results(report_path, existing + [result])
         buggy = result.get("1", {}).get("f1-score", 0.0)     # absent: no buggy test item nor prediction
         log(f"{category} repeat {r}: buggy F1 {100 * buggy:.2f} ({t1 - t0:.0f}s train)")
 
@@ -428,7 +466,7 @@ def report(level, categories, labels=config.DEFAULT_LABELS, epochs=None, seed=1,
         if not path.exists():
             continue
         results = json.loads(path.read_text())
-        buggy = [r["1"]["f1-score"] * 100 for r in results]
+        buggy = [r.get("1", {}).get("f1-score", 0.0) * 100 for r in results]   # absent: see _train_paired
         macro = [r["macro avg"]["f1-score"] * 100 for r in results]
         top = max(1, len(results) // 2)
         rows.append({

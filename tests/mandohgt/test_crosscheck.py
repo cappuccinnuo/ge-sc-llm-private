@@ -80,33 +80,41 @@ def test_deterministic_parameters_depend_only_on_names():
     assert torch.equal(first.weight, second.weight) and torch.equal(first.bias, second.bias)
 
 
-def test_a_run_refuses_to_continue_under_another_stack(tmp_path, monkeypatch):
+def _run_with_results(tmp_path, results):
     cfg = training.run_config("node", split="fixed")
     root = tmp_path / "run"
-    root.mkdir()
+    path = root / str(training.REPORTS["node"]).format(category="reentrancy")
+    path.parent.mkdir(parents=True)
     (root / "run.json").write_text(json.dumps({"id": "x", "config": cfg, "graphs": {}}))
-    stack = {"python": "3.8", "torch": "1.8.1", "dgl": "0.6.1", "device": "cpu"}
+    if results is not None:
+        path.write_text(json.dumps(results))
+    return cfg, root, path
+
+
+def test_a_run_continues_only_on_the_stack_its_results_record(tmp_path, monkeypatch):
+    stack = {"python": "3.12", "torch": "2.7.0", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080"}
     monkeypatch.setattr(training, "software_stack", lambda device: dict(stack))
-    monkeypatch.setattr(training, "completed", lambda root, cfg, category: 0)
-    assert training.bind_stack(root, cfg, "reentrancy", "cpu") == stack
-    stack["torch"] = "2.2.1"
-    training.bind_stack(root, cfg, "reentrancy", "cpu")          # no repeats yet: re-recorded
-    assert json.loads((root / "run.json").read_text())["stacks"]["reentrancy"]["torch"] == "2.2.1"
-    monkeypatch.setattr(training, "completed", lambda root, cfg, category: 3)
-    stack["dgl"] = "2.5"
+    cfg, root, _ = _run_with_results(tmp_path, None)
+    assert training.bind_stack(root, cfg, "reentrancy", "cuda:0") == stack     # no results yet
+    cfg, root, _ = _run_with_results(tmp_path / "b", [{"repeat": 0, "stack": dict(stack)}])
+    training.bind_stack(root, cfg, "reentrancy", "cuda:0")
+    stack["dgl"] = "2.4"
     with pytest.raises(RuntimeError, match="separate work directory"):
-        training.bind_stack(root, cfg, "reentrancy", "cpu")
+        training.bind_stack(root, cfg, "reentrancy", "cuda:0")
 
 
-def test_runs_recorded_before_stacks_existed_get_the_current_one(tmp_path, monkeypatch):
-    cfg = training.run_config("node", split="fixed")
-    root = tmp_path / "run"
-    root.mkdir()
-    (root / "run.json").write_text(json.dumps({"id": "x", "config": cfg, "graphs": {"a": "d"}}))
-    monkeypatch.setattr(training, "software_stack", lambda device: {"torch": "1.8.1"})
-    monkeypatch.setattr(training, "completed", lambda root, cfg, category: 5)
-    training.bind_stack(root, cfg, "a", "cpu")
-    assert json.loads((root / "run.json").read_text())["stacks"] == {"a": {"torch": "1.8.1"}}
+def test_results_without_a_stack_are_refused_unless_adopted(tmp_path, monkeypatch):
+    # a 3050 run from before results recorded their stack, copied to the 5080
+    stack = {"python": "3.12", "torch": "2.7.0", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080"}
+    monkeypatch.setattr(training, "software_stack", lambda device: dict(stack))
+    legacy = [{"repeat": r, "split_sha256": "d"} for r in range(2)]
+    cfg, root, path = _run_with_results(tmp_path, legacy)
+    with pytest.raises(RuntimeError, match="record no software stack"):
+        training.bind_stack(root, cfg, "reentrancy", "cuda:0")
+    assert json.loads(path.read_text()) == legacy                               # left as it was
+    training.bind_stack(root, cfg, "reentrancy", "cuda:0", adopt=True)          # on the machine that trained them
+    assert all(r["stack"] == stack and r["stack_adopted"] for r in json.loads(path.read_text()))
+    training.bind_stack(root, cfg, "reentrancy", "cuda:0")                      # now recorded
 
 
 def test_pickled_graphs_keep_their_content(tmp_path):

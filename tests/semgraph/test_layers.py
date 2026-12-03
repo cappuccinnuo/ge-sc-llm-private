@@ -266,3 +266,26 @@ def test_named_returns_flow_back_to_the_caller(ip):
     assign = (named, node(ip, named, "c = a + 1"))
     call = (use, node(ip, use, "r = named(2)"))
     assert (assign, call) in data["retval"] and (call, assign) in data["param"]
+
+
+# --------------------------------------------------------------------------- locations (probe04.sol, contract L)
+
+def test_reading_a_length_does_not_write_the_array(p4):
+    cond, check = _copy(p4, "L", "L.cond(bytes)"), _copy(p4, "L", "L.check(bytes)")
+    test = node(p4, cond, "m.length != 0")
+    call = node(p4, cond, "check(m)")
+    assert test not in p4[cond]["lwrites"]
+    data = dependence.data_edges(p4)
+    assert not any(u == (cond, test) for u, _ in data["ddep"] | data["param"])
+    assert ((cond, call), (check, node(p4, check, "m.length"))) in data["param"]
+
+
+def test_length_assignment_and_push_are_partial_writes(p4):
+    ddep = dependence.data_edges(p4)["ddep"]
+    for canonical, write, read in (("L.resize(uint256)", "a.length = n", "a.length"),
+                                   ("L.append(uint256)", "a.push(x)", "a[0]")):
+        fi = _copy(p4, "L", canonical)
+        decl, w, r = (fi, node(p4, fi, "a = arr")), (fi, node(p4, fi, write)), (fi, node(p4, fi, read))
+        assert [k for k, whole in p4[fi]["lwrites"][w[1]]] and not any(
+            whole for _, whole in p4[fi]["lwrites"][w[1]])
+        assert (decl, w) in ddep and (w, r) in ddep and (decl, r) in ddep     # the write does not kill

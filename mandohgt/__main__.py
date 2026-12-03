@@ -73,6 +73,7 @@ def build_parser():
     train = commands.add_parser("train", parents=[common, run], help="paper training protocol")
     train.add_argument("--repeat", type=int, default=config.REPEAT)
     train.add_argument("--device", default="auto", help="auto, cpu or cuda:N")
+    train.add_argument("--adopt-stack", action="store_true", help=training.ADOPT_STACK_HELP)
     gate = commands.add_parser("check-batching", parents=[common],
                                help="whole-graph vs file-batched outputs and gradients (dropout off)")
     gate.add_argument("--batch-files", type=int, required=True)
@@ -132,7 +133,8 @@ def main(argv=None):
             training.train(level, args.categories, labels=args.labels, epochs=args.epochs,
                            repeat=args.repeat, seed=args.seed, device=args.device, work=args.work,
                            pooling=args.pooling, dataset=args.dataset, split=args.split,
-                           batch_files=args.batch_files, reflect=args.reflect)
+                           batch_files=args.batch_files, reflect=args.reflect,
+                           adopt_stack=args.adopt_stack)
     elif args.command == "check-batching":
         rows = [row for level in args.levels for row in training.check_batching(
             level, args.categories, args.batch_files, args.labels, args.work, args.pooling,

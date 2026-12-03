@@ -93,7 +93,9 @@ How local variables flow (`dependence.local_flow`):
 
 * Data dependence does not use Slither's SSA. Its Phi placement is order-dependent: `is_used_later` (slithir/utils/ssa.py, the same in 0.8.0 and 0.11.6) explores the CFG from a Python set and stops at the first statement that touches the variable. So a Phi at a loop header is dropped whenever an element write inside the loop happens to be visited before a later read. Which one comes first depends on object addresses, so it changes between Python versions and builds. Example: `Post._combineMultiHash` (arithmetic/buggy_43.sol) keeps the Phi for `out` on Python 3.8 and loses it on 3.12.
 * Instead, reaching definitions are computed over each function's CFG from the plain reads and writes Slither reports per statement.
-* A whole write (`x = …`, a declaration, which also covers `uint x;` taking the default) kills earlier definitions. An element or member write (`a[i] = …`, `s.f = …`) adds a definition, also counts as a read, and kills nothing.
+* A whole write (`x = …`, a declaration, which also covers `uint x;` taking the default) kills earlier definitions. An element or member write (`a[i] = …`, `s.f = …`, `a.length = n` before Solidity 0.6, `a.push(x)`) adds a definition, also counts as a read, and kills nothing.
+* Reading `a.length`, `a[i]`, `s.f` or `a.balance` writes nothing: SlithIR's `Length`, `Index`, `Member` and `Balance` only name a location (a reference variable), and only a later assignment into that reference is a write. Slither's own `state_variables_written` skips the same four operations. Facts v4 skipped only `Index` and `Member`, so a condition such as `if (multihash.length != 0)` counted as a partial write of `multihash`: it became a definition for later reads and the `param` source of later calls.
+* The locals are numbered in source order (Slither returns them as a set), so the facts cache is the same on every extraction.
 * Nothing flows past `revert`/`throw`.
 * Arguments: the definitions of an argument variable that reach the call → the callee's reads of that parameter's entry value. An argument that is any other expression comes from the call statement itself.
 * Results: return statements, and named return variables' definitions that reach a normal exit, → the call statement (or the readers of the variable the result is assigned to).
@@ -268,12 +270,12 @@ That is about 8 hours for the development runs and about 33 hours for the final 
 The 5080 trains in NVIDIA's DGL image (Python 3.12, PyTorch 2.x, DGL 2.x, networkx 3); the graphs are still built with Slither 0.8.0 on Python 3.8. Steps and gates: `docker/README.md`, section 7. The pieces:
 
 * `mandohgt/compat.py` fills in what upstream's training code needs from newer libraries, only where missing (networkx 3 removed `read_gpickle`). Upstream code is unchanged.
-* `run.json` records each category's software stack (Python, PyTorch, DGL, device, CUDA, compat patches). Continuing a category's repeats under another stack is refused.
+* Every result records its software stack (Python, PyTorch, DGL, device, CUDA, TF32 state, compat patches). Continuing a category's repeats under another stack is refused, and so are earlier results that record no stack (trained before results recorded one, or copied from another machine): `train --adopt-stack` records the current stack for them, only on the machine and environment that trained them, and marks them `stack_adopted`. `compare` lists each side's stacks.
 * `python -m semgraph crosscheck graphs` (G2) compares every trained graph (V0, V3, P; 7 categories × 2 levels) with `semgraph/reference/graphs-A-category.json`. Each file is hashed again and must match its own manifest.
 * `python -m semgraph crosscheck export` (faithful stack) / `compare` (new stack) (G3). Four cases (V0 and V3, line level and contract level with differentiable pooling, reentrancy) are set to parameters drawn from generators seeded by parameter name, so no weights are stored. The check compares the logits of every scored node or contract and three fingerprints of every gradient (`semgraph/reference/fingerprint-*.json.gz`, 150 KB). A parameter without a gradient counts as a zero gradient: newer PyTorch/DGL return exact zeros where older ones return none (a node type without training nodes), and Adam leaves such a parameter unchanged either way.
-* `semgraph compare --baseline-work` reads the baseline from another work folder, such as the 3050's results branch (G5).
+* `semgraph compare --baseline-work` reads the baseline from another work folder, such as the 3050's results branch (G5). `semgraph equivalence` decides G5: equal within a margin (two one-sided tests; `docker/README.md`, section 7), not "no difference found".
 * Node logits are stored in the order of the nodes' content, not their numbers, because upstream's generators number nodes differently on every build. The first version kept node order, and a rebuilt graph (as on the 5080) failed G3 at line level even though the content was identical. A graph renumbered at random now gives the same fingerprint (V0: 6e-7, V3: 1.2e-6).
-* `semgraph compare` refuses incomplete comparisons: every category must have the same number of repeats on both sides. Pairing only what both sides happen to have would let an interrupted run, or an incomplete copy of the 3050's results, pass. `--allow-partial` is for looking at runs in progress.
+* `semgraph compare` refuses incomplete comparisons: every category must have the same number of repeats on both sides. Pairing only what both sides happen to have would let an interrupted run, or an incomplete copy of the 3050's results, pass. `--allow-partial` is for looking at runs in progress. Result r of each side must be repeat r, with a recorded split digest equal to the other side's.
 * `docker/semgraph.sh accept|g5|final|publish` runs the 5080 stages from the host. In the cloud it ran end to end with a stand-in for the image (new stack on CPU; G1 needs the GPU and was skipped).
 
 Checked in the cloud on 2026-12-03, Python 3.12.3 / PyTorch 2.2.1 / DGL 2.1.0 / networkx 3.7, CPU. This is the newest DGL with a Linux Python 3.12 wheel on PyPI, and the stack CI uses:
@@ -282,13 +284,13 @@ Checked in the cloud on 2026-12-03, Python 3.12.3 / PyTorch 2.2.1 / DGL 2.1.0 / 
 |---|---|
 | G2 | 42/42 graphs equal the reference |
 | G3, V0 line level | logits max difference 1.4e-6; gradients max relative difference 2.5e-7 |
-| G3, V0 contract level | 5e-7; 1.1e-6 |
-| G3, V3 line level | 1.7e-6; 1.3e-6 |
-| G3, V3 contract level | 4e-7; 4.3e-7 |
-| Batching check | line level V0 6e-7 / 7e-7; contract level V0 3e-8 / 1.5e-6 |
+| G3, V0 contract level | 5e-7; 1.2e-6 |
+| G3, V3 line level | 1.7e-6; 8.4e-7 (facts v5 graphs) |
+| G3, V3 contract level | 4e-7; 2.6e-7 (facts v5 graphs) |
+| Batching check | line level V0 6e-7 / 7e-7, V3 (facts v5) 6.6e-7 / 1.5e-6; contract level V0 3e-8 / 1.5e-6 |
 | Training | V3, both levels, 2 epochs |
-| Stack guard | continuing that run on the old stack is refused |
-| Tests | 53 of 53 on the new stack |
+| Stack guard | continuing that run on the old stack is refused; a copied run whose results record no stack is refused |
+| Tests | 62 of 62 on the new stack |
 
 The image's DGL 2.5 / CUDA build is checked on the 5080 itself (G1, G3-G5).
 
@@ -318,6 +320,11 @@ Work area (`$MANDOHGT_WORK`):
 * `runs/`.
 
 ## Change log
+
+* 2026-12-03 (later): three issues from an external review of 061f4e24, all reproduced and fixed.
+  * DFG: reading `a.length` was recorded as a partial write of `a` (see "How local variables flow"). In Dataset A, 491 statements in 210 of the 1,269 files, in all 7 categories; 881 of 48,011 `ddep` edges were spurious and 117 `param` edges had the condition as their source. No correct edge was missing (a partial write kills nothing). Facts format `semgraph-facts-v5`; every V3 and P graph changed (V0 does not use these layers), G2 and the V3 G3 references were rewritten; regression tests in `tests/semgraph/test_layers.py` (probe04.sol, contract `L`).
+  * G5 passed on one pair per level with mismatched repeat ids and no split digests (p = 1 by construction); it now uses `semgraph equivalence` with a required margin.
+  * Results copied from the 3050 into a 5080 work folder were attributed to the 5080's stack without training. Stacks are now recorded per result.
 
 * 2026-12-03: local data dependence no longer uses Slither's SSA.
   * Def-use now links each write directly to its readers, instead of routing through SSA merge nodes (`END_IF`, `IF_LOOP`, `BEGIN_LOOP`). Reentrancy line level: `ddep` 2,743 → 3,279, `param` 2,098 → 2,355, `retval` 596 → 737; relation triples 221 → 206.

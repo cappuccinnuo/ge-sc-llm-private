@@ -14,3 +14,13 @@ contract D {
     }
     function h(uint a) internal returns (uint) { assert(a > 0); return a * 2; }
 }
+contract L {
+    uint[] arr;
+    function check(bytes m) internal pure returns (uint) { return m.length; }
+    function cond(bytes m) public pure returns (uint) {
+        if (m.length != 0) { return check(m); }
+        return 0;
+    }
+    function resize(uint n) public returns (uint) { uint[] storage a = arr; a.length = n; return a.length; }
+    function append(uint x) public returns (uint) { uint[] storage a = arr; a.push(x); return a[0]; }
+}
