@@ -132,3 +132,37 @@
 | --- | --- | --- |
 | mandohgt/crosscheck.py `fingerprint` | 行级 logits 按节点内容排序（`_node_key`），并记录排序摘要 `node_order`；格式 v2 | 上游每次构建编号不同；按编号排序时，重建后的图会让 G3 误报 |
 | docker/semgraph.sh | 宿主机分阶段运行 accept / g5 / final / publish | 替代 5080 上的 Codex；训练计算不变 |
+
+
+**10. 2026-12-03 代码审查（迁移相关的全部实验代码）**
+
+逐个模块复查了 batching、training 的配对路径、splits、analysis、crosscheck、compat、semgraph CLI 与 docker/semgraph.sh。
+
+已确认无误：
+- 分批等价的论证与损失加权（与上游整图均值一致）；
+- 每次重复先设种子再建模型；
+- 结果按重复序号追加，不会错位；
+- 上游 `get_classification_report` 自行转到 CPU，可在 GPU 上用；
+- 记录划分在 Python 3.8、3.12、3.13 下逐字节相同，所以 3050 与 5080 的划分可配对；
+- Holm、符号翻转与 Wilcoxon 的实现正确；
+- 5080 镜像已关闭 TF32（Dockerfile 设 `NVIDIA_TF32_OVERRIDE=0`、`TORCH_ALLOW_TF32_CUBLAS_OVERRIDE=0`，G1 拒绝 TF32），与 3050 同为 FP32。
+
+发现的问题与修正：
+
+| 问题 | 后果 | 修正 |
+| --- | --- | --- |
+| `analysis.compare` 只配对双方都有的重复（`min`），缺少结果的类别直接跳过 | 3050 结果分支不完整、或运行中断时，G5 与最终比较仍会用部分数据给出结论 | 默认要求每个类别双方重复数相同，否则 `IncompleteComparison`；`--allow-partial` 仅用于查看进行中的运行 |
+| `splits._curated_names` 找不到 curated 目录时返回空集 | Dataset A 行级划分会静默变成不分层 | 改为报错并提示先 `mandohgt fetch` |
+| `docker/semgraph.sh` 的验收标记不随代码失效 | `git pull` 后 g5 / final 会在未验收的代码上运行 | 标记记录通过时的提交；训练相关代码（不含 `*.md`）有改动或未提交修改时，要求重跑对应阶段 |
+| final 的测时 / 显存检查用 reentrancy | 最大的集合是 front_running（行级）和 unchecked_low_level_calls（合约级），整图可能在运行数小时后才 OOM | 改为在每层最大的集合上做 2 轮试跑 |
+| publish 分支名只到日期 | 同一天第二次发布会推送失败 | 分支名加时分 |
+| 次要：sklearn 报告缺少 buggy 类时，日志行与比较会 KeyError；没有计分节点的批次会调用 `int.backward()` | 罕见情况下中断 | 视为 F1 = 0；跳过空批次 |
+| 次要：run.json 未记录 TF32 状态 | 记录不完整 | GPU 上记录 `tf32`（matmul 标志与两个环境变量） |
+
+批次方案：5080 上最终运行改为每个图一批（`--batch-files 0`）。CPU 实测一个训练轮次在最大集合上增加的内存：
+- V3 行级 front_running：3.7 GB；分 16 个文件一批时为 2.0 GB；
+- V3 合约级 unchecked_low_level_calls（作者池化）：1.3 GB。
+
+远低于 16 GB。final 会先在两个最大集合上试跑确认，放不下时退回 16。G5 仍用 16，以便与 3050 同配置配对；两者等价由 G4 保证。
+
+修改后：测试在旧 Python 上 52 通过（4 个需 torch 的跳过），新栈上 56/56 通过；新栈 G3 与分批等价重新通过。

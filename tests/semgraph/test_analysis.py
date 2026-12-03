@@ -48,3 +48,20 @@ def test_compare_reads_the_baseline_from_another_work_directory(tmp_path):
     per, _ = analysis.compare(None, None, ["node"], ["reentrancy"], here, OPTIONS, baseline_work=there)
     assert per["mean_difference"] == pytest.approx(20 / 3)
     assert per["baseline_buggy_f1"] == pytest.approx(60.0)
+
+
+def test_compare_refuses_incomplete_results_unless_asked(tmp_path):
+    _write(tmp_path, None, "reentrancy", [0.5, 0.6, 0.7], ["a", "b", "c"])
+    _write(tmp_path, "V3", "reentrancy", [0.6, 0.7], ["a", "b"])                 # interrupted
+    with pytest.raises(analysis.IncompleteComparison):
+        analysis.compare(None, "V3", ["node"], ["reentrancy"], tmp_path, OPTIONS)
+    with pytest.raises(analysis.IncompleteComparison):                            # a category missing
+        analysis.compare(None, "V3", ["node"], ["reentrancy", "arithmetic"], tmp_path, OPTIONS)
+    per, _ = analysis.compare(None, "V3", ["node"], ["reentrancy", "arithmetic"], tmp_path, OPTIONS,
+                              allow_partial=True)
+    assert per["repeats"] == 2
+
+
+def test_buggy_f1_is_zero_when_the_report_has_no_buggy_class():
+    assert analysis.buggy_f1({"0": {"f1-score": 1.0}}) == 0.0
+    assert analysis.buggy_f1({"1": {"f1-score": 0.25}}) == 0.25

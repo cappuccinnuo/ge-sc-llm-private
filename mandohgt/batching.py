@@ -115,13 +115,15 @@ def node_backward(model, index, train_files, targets, batch_size):
     train_nodes = {n for f in train_files for n in index.scored[f]}
     total = len(train_nodes)
     for chunk in batches(train_files, batch_size):
-        loss = 0
+        loss = None
         for ids, feature in index.hidden(index.subgraph(chunk)).values():
             keep = [i for i, n in enumerate(ids) if n in train_nodes]
             if keep:
                 y = targets[[ids[i] for i in keep]]
-                loss = loss + F.cross_entropy(model.classify(feature[keep]), y, reduction="sum")
-        (loss / total).backward()
+                part = F.cross_entropy(model.classify(feature[keep]), y, reduction="sum")
+                loss = part if loss is None else loss + part
+        if loss is not None:                   # a batch without scored nodes adds nothing
+            (loss / total).backward()
 
 
 def train_node(model, index, train_files, targets, epochs, lr, max_lr, batch_size):

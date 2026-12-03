@@ -133,3 +133,11 @@ def test_work_directory_links_survive_being_mounted_elsewhere(tmp_path):
     mounted = tmp_path / "container" / "work" / "repo"
     shutil.copytree(host, mounted, symlinks=True)
     assert (mounted / "data" / "runs" / "r" / "ge-sc-data" / "g.gpickle").read_text() == "graph"
+
+
+def test_a_missing_curated_set_stops_the_split_instead_of_flattening_it(tmp_path, monkeypatch):
+    from mandohgt import sources, splits
+    monkeypatch.setattr(sources, "checkout_dir", lambda *a, **k: tmp_path)
+    monkeypatch.setattr(splits, "_CURATED", {})
+    with pytest.raises(RuntimeError, match="mandohgt fetch"):
+        splits.draw(["a.sol", "b.sol"], "A", "fixed", "node", "reentrancy")

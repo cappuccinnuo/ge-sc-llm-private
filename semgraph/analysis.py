@@ -10,6 +10,11 @@ in buggy-class F1 are paired observations.
 * pooled, per level: two-sided sign-flip permutation test of the mean difference over
   all category-repeat pairs (signs flipped independently per pair; 100,000 seeded draws),
   and the Wilcoxon test over the seven per-category mean differences as a coarser check.
+
+A comparison is complete or refused: every requested category must have results on both
+sides, in the same number of repeats. Pairing only what both sides happen to have would
+let an interrupted run or an incomplete copy pass as a full comparison; ``allow_partial``
+(``semgraph compare --allow-partial``) is for looking at runs still in progress.
 """
 import json
 import random
@@ -53,7 +58,18 @@ def _wilcoxon(differences):
     return float(wilcoxon(differences, zero_method="wilcox", alternative="two-sided").pvalue)
 
 
-def compare(baseline, variant, levels, categories, work, options, baseline_work=None):
+class IncompleteComparison(RuntimeError):
+    pass
+
+
+def buggy_f1(result):
+    """Buggy-class F1 of one result (0 when the buggy class is absent from the test set and
+    the predictions, where sklearn's report has no entry for it)."""
+    return result.get("1", {}).get("f1-score", 0.0)
+
+
+def compare(baseline, variant, levels, categories, work, options, baseline_work=None,
+            allow_partial=False):
     """Rows per (level, category) and one pooled row per level. ``options``: the run
     settings shared by both variants (labels, epochs, seed, pooling, dataset, split,
     batch_files, reflect); ``baseline`` / ``variant``: mandohgt variant tags (None = V0).
@@ -65,6 +81,10 @@ def compare(baseline, variant, levels, categories, work, options, baseline_work=
         for category in categories:
             a = _results(level, category, baseline_work or work, {**options, "variant": baseline})
             b = _results(level, category, work, {**options, "variant": variant})
+            if not allow_partial and (not a or len(a) != len(b)):
+                raise IncompleteComparison(
+                    f"{level} {category}: {len(a)} baseline and {len(b)} variant results; a "
+                    "comparison needs both complete (--allow-partial to look at runs in progress)")
             n = min(len(a), len(b))
             if n == 0:
                 continue
@@ -72,11 +92,11 @@ def compare(baseline, variant, levels, categories, work, options, baseline_work=
                 if a[r].get("split_sha256") != b[r].get("split_sha256") or a[r].get("repeat") != r:
                     raise RuntimeError(f"{level} {category} repeat {r}: the two runs did not use "
                                        "the same recorded split")
-            diffs = [100 * (b[r]["1"]["f1-score"] - a[r]["1"]["f1-score"]) for r in range(n)]
+            diffs = [100 * (buggy_f1(b[r]) - buggy_f1(a[r])) for r in range(n)]
             pairs += diffs
             per_level.append({"level": level, "category": category, "repeats": n,
-                              "baseline_buggy_f1": statistics.mean(100 * x["1"]["f1-score"] for x in a[:n]),
-                              "variant_buggy_f1": statistics.mean(100 * x["1"]["f1-score"] for x in b[:n]),
+                              "baseline_buggy_f1": statistics.mean(100 * buggy_f1(x) for x in a[:n]),
+                              "variant_buggy_f1": statistics.mean(100 * buggy_f1(x) for x in b[:n]),
                               "mean_difference": statistics.mean(diffs),
                               "wins": sum(d > 0 for d in diffs), "losses": sum(d < 0 for d in diffs),
                               "p_wilcoxon": _wilcoxon(diffs)})

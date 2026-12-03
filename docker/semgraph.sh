@@ -18,7 +18,8 @@
 #   BUILD_PYTHON  interpreter of the build environment (default: .venv-mandohgt, else the conda
 #                 env mandohgt, else one is created with mandohgt/env/setup.sh)
 #   RESULTS_3050  the 3050's results branch for g5 (default: the newest results/semgraph-dev-3050-*)
-#   BATCH         --batch-files for final (default: measured, whole graph if it fits and is faster)
+#   BATCH         --batch-files for final (default: 0, one batch per graph, if a 2-epoch run on the
+#                 largest set of each level fits in GPU memory; else 16)
 #   DEVICE        training device (default cuda:0); CONTAINER: how to run a command in the image
 #                 (default docker/run.sh)
 set -euo pipefail
@@ -41,8 +42,21 @@ step() {          # step <name> <command...>
     echo "--- $name: $((SECONDS - start)) s"
 }
 
-need() {          # need <marker> <stage>: a later stage runs only after the earlier one passed
+# What an acceptance covers: the code that builds, trains and compares (not the docs).
+CODE=(mandohgt semgraph docker tests/mandohgt tests/semgraph requirements.txt ':(exclude)*.md')
+
+passed() {        # passed <marker>: record the commit the stage passed at
+    git rev-parse HEAD > "$OUT/.done/$1"
+}
+
+need() {          # need <marker> <stage>: a later stage runs only after the earlier one passed, on this code
     [ -f "$OUT/.done/$1" ] || { echo "run 'bash docker/semgraph.sh $2' first (it has not passed yet)" >&2; exit 1; }
+    local at
+    at=$(cat "$OUT/.done/$1")
+    if [ -z "$at" ] || ! git diff --quiet "$at" -- "${CODE[@]}"; then
+        echo "the code changed since '$2' passed (at ${at:-an unknown commit}): run 'bash docker/semgraph.sh $2' again" >&2
+        exit 1
+    fi
 }
 
 build_python() {
@@ -89,7 +103,7 @@ accept() {
     # shellcheck disable=SC2086
     step "G4: batched equals whole-graph training on the GPU" "${IMAGE[@]}" python -m semgraph check-batching $L \
         --categories reentrancy --variants V0 V3 --levels node --batch-files 16 --device "$DEVICE"
-    touch "$OUT/.done/accept"
+    passed accept
     echo; echo "accept: G1-G4 passed"
 }
 
@@ -126,12 +140,23 @@ for level in ("node", "contract"):
     if r["p_sign_flip"] < 0.05:
         sys.exit(f"G5 failed at {level} level: the 5080 differs systematically from the 3050")
 PY
-    touch "$OUT/.done/g5"
+    passed g5
     echo; echo "g5: passed"
 }
 
-train_seconds() {  # total "(Ns train)" over a training log
-    grep -o '([0-9]*s train)' "$1" | tr -dc '0-9\n' | awk '{s += $1} END {print s + 0}'
+largest_sets() {   # "<line-level category> <contract-level category>" with the most V3 nodes
+    "$1" - <<'PY'
+import json, sys
+sys.path.insert(0, ".")
+from mandohgt import config
+root = config.WORK / "semgraph" / "A" / "category" / "V3" / "experiments" / "ge-sc-data" / "source_code"
+best = []
+for level, subset in (("node", config.node_level_set), ("contract", config.contract_level_set)):
+    nodes = {c: json.loads((root / c / subset(c, "A") / "manifest.json").read_text())["graphs"]["cfg_cg"]["nodes"]
+             for c in config.CATEGORIES}
+    best.append(max(nodes, key=nodes.get))
+print(*best)
+PY
 }
 
 final() {
@@ -139,22 +164,20 @@ final() {
     local batch="${BATCH:-}"
     if [ -z "$batch" ] && [ -f "$OUT/batch_files" ]; then batch=$(cat "$OUT/batch_files"); fi
     if [ -z "$batch" ]; then
-        echo; echo "=== timing: V3 on reentrancy, 2 epochs, whole graph vs batches of 16 files"
-        local fits=1
+        local py node_set contract_set fits=1
+        py=$(build_python)
+        read -r node_set contract_set <<< "$(largest_sets "$py")"
+        echo; echo "=== one batch per graph: V3, 2 epochs, on the largest sets ($node_set, $contract_set)"
         # shellcheck disable=SC2086
-        "${IMAGE[@]}" python -m semgraph train $L --variants V3 --categories reentrancy --epochs 2 --repeat 1 \
-            --batch-files 0 --device "$DEVICE" > "$OUT/timing_0.log" 2>&1 || fits=0
+        "${IMAGE[@]}" python -m semgraph train $L --variants V3 --levels node --categories "$node_set" \
+            --epochs 2 --repeat 1 --batch-files 0 --device "$DEVICE" > "$OUT/fit_node.log" 2>&1 || fits=0
         # shellcheck disable=SC2086
-        "${IMAGE[@]}" python -m semgraph train $L --variants V3 --categories reentrancy --epochs 2 --repeat 1 \
-            --batch-files 16 --device "$DEVICE" > "$OUT/timing_16.log" 2>&1
-        local t0 t16
-        t16=$(train_seconds "$OUT/timing_16.log")
-        if [ "$fits" = 1 ]; then t0=$(train_seconds "$OUT/timing_0.log"); else t0=none; fi
-        echo "whole graph: ${t0} s (fits: $fits); batches of 16 files: ${t16} s"
-        batch=16
-        if [ "$fits" = 1 ] && [ "$t0" -gt 0 ] && [ "$t0" -lt "$t16" ]; then batch=0; fi
+        "${IMAGE[@]}" python -m semgraph train $L --variants V3 --levels contract --categories "$contract_set" \
+            --epochs 2 --repeat 1 --batch-files 0 --device "$DEVICE" > "$OUT/fit_contract.log" 2>&1 || fits=0
+        grep -h "repeat 0" "$OUT/fit_node.log" "$OUT/fit_contract.log" || true
+        if [ "$fits" = 1 ]; then batch=0; else batch=16; echo "one batch did not fit (see $OUT/fit_*.log)"; fi
         echo "$batch" > "$OUT/batch_files"
-        echo "chosen: --batch-files $batch (same for every variant; results are equal either way)"
+        echo "chosen: --batch-files $batch for every variant (batched and whole-graph training are equal: G4)"
     fi
     # shellcheck disable=SC2086
     step "V3 P V0, 20 repeats, both levels" "${IMAGE[@]}" python -m semgraph train $L --variants V3 P V0 \
@@ -168,7 +191,7 @@ final() {
     # shellcheck disable=SC2086
     step "V3 vs V0" "${IMAGE[@]}" python -m semgraph compare $L --batch-files "$batch" \
         --baseline V0 --variants V3 --json "$OUT/final_compare_V0.json"
-    touch "$OUT/.done/final"
+    passed final
     echo; echo "final: done; results in $OUT"
 }
 
@@ -176,7 +199,7 @@ publish() {
     local name="${2:-}"
     [ -n "$name" ] || { echo "usage: bash docker/semgraph.sh publish <name> (e.g. accept, g5, final)" >&2; exit 2; }
     local branch tmp
-    branch="results/semgraph-$name-5080-$(date +%Y%m%d)"
+    branch="results/semgraph-$name-5080-$(date +%Y%m%d-%H%M)"
     tmp="data/publish-$name"
     git fetch -q origin semgraph
     git worktree add -B "$branch" "$tmp" origin/semgraph

@@ -156,6 +156,9 @@ def build_parser():
     cmp_.add_argument("--baseline-work", type=Path, default=None,
                       help="take the baseline's results from another work directory (e.g. another "
                            "machine's runs): then --variants may name the baseline itself")
+    cmp_.add_argument("--allow-partial", action="store_true",
+                      help="pair whatever both sides have (runs in progress); by default every "
+                           "category must be complete on both sides")
     cmp_.add_argument("--json", type=Path)
     cc = commands.add_parser("crosscheck", help="a new software stack against the faithful reference")
     cc.add_argument("action", choices=("graphs", "export", "compare"),
@@ -229,7 +232,8 @@ def main(argv=None):
             if variant == args.baseline and args.baseline_work is None:
                 continue
             for row in analysis.compare(tag(args.baseline), tag(variant), args.levels,
-                                        args.categories, args.work, options, args.baseline_work):
+                                        args.categories, args.work, options, args.baseline_work,
+                                        args.allow_partial):
                 rows.append({"baseline": args.baseline, "variant": variant, **row})
                 print(json.dumps(rows[-1]))
         if args.json:

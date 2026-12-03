@@ -208,7 +208,10 @@ bash docker/semgraph.sh publish final   # push the results
 
 The script finds or creates the build environment: `.venv-mandohgt`, else the conda env
 `mandohgt`, else a clone of `mando`, else a new uv venv. The host needs
-`libgraphviz-dev`; the script says so if it is missing. The manual commands below are
+`libgraphviz-dev`; the script says so if it is missing. An acceptance holds for the code
+it ran on: `g5` and `final` refuse to start when `mandohgt/`, `semgraph/`, `docker/`, the
+tests or `requirements.txt` changed since (`git pull` included; edits to `*.md` files
+don't count), so the changed code is accepted again first. The manual commands below are
 what the stages run.
 
 ```bash
@@ -250,16 +253,22 @@ docker/run.sh python -m semgraph compare --labels category --batch-files 16 --ba
     --variants V0 --baseline-work ../results-3050/data/mandohgt --json g5_compare.json
 ```
 
-`compare` refuses results whose splits differ. G5 passes when the pooled sign-flip test
+`compare` refuses results whose splits differ, and results that are incomplete: every
+category needs the same number of repeats on both sides (`--allow-partial` only for
+looking at runs in progress). G5 passes when the pooled sign-flip test
 of each level has p >= 0.05 (no systematic difference). With 5 repeats per category the
 per-category tests have little power, and G3 is the precise check; G5 is there to catch a
 training loop that behaves differently. Report `g5_compare.json` either way.
 
-After G1-G5 pass, the final Dataset A runs (20 repeats; V3 first, so a memory problem
-shows up early). First measure one run of V3 with `--batch-files 0` (whole graph) and
-with `16`, using `--epochs 2 --repeat 1 --categories reentrancy` (the epoch count is part of
-the run id, so these runs stay apart from the real ones); use the faster one that fits
-for every variant, since `compare` needs the same value throughout:
+After G1-G5 pass, the final Dataset A runs (20 repeats; V3 first). They train each graph
+in one batch (`--batch-files 0`). A training epoch adds at most 3.7 GB on the largest
+set (V3, front_running, line level; 1.3 GB at contract level with the authors' pooling;
+measured on CPU), well within 16 GB. The `final` stage first runs V3 for 2 epochs on the
+largest set of each level (front_running, unchecked_low_level_calls) to confirm it fits,
+and falls back to batches of 16 files if not. The epoch count is part of the run id, so
+these runs stay apart from the real ones. `compare` needs the same value for every
+variant; G5 keeps 16, the 3050's setting, so it pairs with the 3050's runs (batched and
+whole-graph training are equal: G4):
 
 ```bash
 docker/run.sh python -m semgraph train --labels category --variants V3 P V0 --repeat 20 \

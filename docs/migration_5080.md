@@ -213,3 +213,13 @@ main 的 README 冲突保留当前仓库内的集成入口；auto_version_solc.p
   - 新增 `docker/semgraph.sh accept|g5|final|publish`，在宿主机上分阶段运行，替代 Codex：每阶段遇错即停，日志写在 `runs/semgraph-5080/`，可续跑；g5 要求 accept 已通过，final 要求 g5 已通过。
   - 云端用“镜像替身”（新栈 CPU）完整跑了 accept：重建图后 G2 42/42 一致，但 G3 行级 logits 相差达 2.7，梯度却一致。原因是上游生成器每次构建的节点编号不同，而指纹按编号顺序保存 logits。已改为按节点内容排序（`_node_key`，与 `graphs.content_digest` 一致，去掉编号相关的 `node_hetero_id`），并检查排序摘要。随机重编号的图得到相同指纹（V0 6e-7、V3 1.2e-6），参考文件已重新导出（格式 v2）。
   - `mandohgt build` 每次都会全部重建（云端 2 核约 25 分钟，内容相同），并非“已建则跳过”，3050 步骤中的这条注释已更正。
+
+- **2026-12-03 代码审查。** 修正：
+  - 比较不完整时默认报错；
+  - curated 集缺失时报错；
+  - 验收标记随代码失效；
+  - 显存试跑改在最大集合上；
+  - publish 分支名加时分；
+  - 两处罕见的中断。
+
+  确认无误：划分跨 Python 版本一致；镜像已关闭 TF32。最终运行改为每个图一批（最大集合一轮增加 3.7 GB，远低于 16 GB）。详见 docs/history/training_changes_2026-12-02.md 第 10 节。

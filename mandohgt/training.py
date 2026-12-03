@@ -171,7 +171,13 @@ def software_stack(device):
     stack = {"python": ".".join(platform.python_version_tuple()[:2]), "torch": torch.__version__,
              "dgl": dgl.__version__, "device": "cpu"}
     if str(device).startswith("cuda"):
-        stack.update(device=torch.cuda.get_device_name(torch.device(device)), cuda=torch.version.cuda)
+        import os
+        # FP32 like the 3050 and the CPU: NVIDIA's images force TF32 matmuls unless these are 0
+        # (docker/Dockerfile sets them; docker/check_env.py refuses TF32)
+        stack.update(device=torch.cuda.get_device_name(torch.device(device)), cuda=torch.version.cuda,
+                     tf32={"matmul": torch.backends.cuda.matmul.allow_tf32,
+                           "NVIDIA_TF32_OVERRIDE": os.environ.get("NVIDIA_TF32_OVERRIDE"),
+                           "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": os.environ.get("TORCH_ALLOW_TF32_CUBLAS_OVERRIDE")})
     if compat.applied():
         stack["compat"] = compat.applied()
     return stack
@@ -381,8 +387,8 @@ def _train_paired(root, cfg, category, start, runs, device, work, log):
         if len(existing) != r:
             raise RuntimeError(f"{report_path}: {len(existing)} results, expected {r} before repeat {r}")
         report_path.write_text(json.dumps(existing + [result], indent=2))
-        log(f"{category} repeat {r}: buggy F1 {100 * result['1']['f1-score']:.2f} "
-            f"({t1 - t0:.0f}s train)")
+        buggy = result.get("1", {}).get("f1-score", 0.0)     # absent: no buggy test item nor prediction
+        log(f"{category} repeat {r}: buggy F1 {100 * buggy:.2f} ({t1 - t0:.0f}s train)")
 
 
 def check_batching(level, categories, batch_files, labels=config.DEFAULT_LABELS, work=None,

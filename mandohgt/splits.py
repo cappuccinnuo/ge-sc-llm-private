@@ -89,7 +89,11 @@ def _curated_names(category):
     if category not in _CURATED:
         from mandohgt import graphs, sources
         root = sources.checkout_dir() / graphs.SOURCE_CODE / category / "curated"
-        _CURATED[category] = {p.name for p in root.glob("*.sol")}
+        names = {p.name for p in root.glob("*.sol")}
+        if not names:          # an empty set would put every file in one stratum, silently
+            raise RuntimeError(f"no SmartBugs-curated files at {root}: run `python -m mandohgt fetch` "
+                               "in this work directory first")
+        _CURATED[category] = names
     return _CURATED[category]
 
 
