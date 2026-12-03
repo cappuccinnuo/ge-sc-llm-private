@@ -1,4 +1,4 @@
-"""Command line: python -m semgraph {build,audit,check-batching,train,report,compare}
+"""Command line: python -m semgraph {build,audit,check-batching,train,report,compare,crosscheck}
 
     python -m semgraph build --labels category                # all variants, A, both levels
     python -m semgraph audit --labels category                # gates on the recorded audit
@@ -6,6 +6,7 @@
     python -m semgraph train --labels category --variants V0 V3 P --repeat 5
     python -m semgraph report --labels category --variants V0 V1 V2 V3 V3noDFG P
     python -m semgraph compare --labels category --baseline V2 --variants V3 P   # paired tests
+    python -m semgraph crosscheck graphs|compare                 # a new stack against the reference
 
 Graphs come from ``mandohgt build`` (same --work, --dataset, --labels). Training and
 reports go through mandohgt: every variant trains with upstream's models and steps on
@@ -26,6 +27,63 @@ from semgraph.layers import variants
 LEVELS = ("node", "contract")
 ALL_VARIANTS = ("V0",) + tuple(variants.VARIANTS)
 MIN_MATCHED_SHARE = 0.99
+
+# Cross-stack reference (exported on the faithful stack, Dataset A, category labels):
+# graph digests of the trained variants, and model fingerprints of four cases.
+REFERENCE = Path(__file__).parent / "reference"
+CROSSCHECK_VARIANTS = ("V0", "V3", "P")
+CROSSCHECK_CATEGORY = "reentrancy"
+CROSSCHECK_CASES = (("V0", "node", "authors"), ("V0", "contract", "differentiable"),
+                    ("V3", "node", "authors"), ("V3", "contract", "differentiable"))
+
+
+def _graph_root(variant, args):
+    if variant == "V0":
+        from mandohgt import graphs
+        return graphs.graph_root(args.labels, args.work, args.dataset)
+    return builder.variant_root(args.dataset, args.labels, variant, args.work)
+
+
+def _reference_path(kind, args, case=None):
+    name = f"graphs-{args.dataset}-{args.labels}.json" if kind == "graphs" else \
+        "fingerprint-{}-{}-{}-{}-{}.json.gz".format(args.dataset, args.labels, *case)
+    return REFERENCE / name
+
+
+def crosscheck(args, log=print):
+    """Gate failures (empty = pass) of `crosscheck graphs|compare`, or the files written
+    by `crosscheck graphs --write|export` (on the faithful stack)."""
+    from mandohgt import crosscheck as cc
+    failures = []
+    if args.action == "graphs":
+        roots = {v: _graph_root(v, args) for v in CROSSCHECK_VARIANTS}
+        digests = cc.graph_digests(roots, args.dataset, mconfig.CATEGORIES, LEVELS)
+        path = _reference_path("graphs", args)
+        if args.write:
+            bad = [k for k, d in digests.items() if "missing" in d or d["file"] != d["manifest"]]
+            if bad:
+                raise SystemExit(f"cannot write the reference, incomplete graphs: {bad[:3]}")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps({k: d["file"] for k, d in sorted(digests.items())}, indent=1))
+            log(f"wrote {path} ({len(digests)} graphs)")
+            return []
+        failures = cc.check_graphs(json.loads(path.read_text()), digests)
+        log(f"graphs: {len(digests) - len(failures)}/{len(digests)} equal to the reference")
+        return failures
+    for variant, level, pooling in CROSSCHECK_CASES:
+        current = cc.model_fingerprint(level, CROSSCHECK_CATEGORY, _graph_root(variant, args), args.labels,
+                                       args.dataset, pooling, "upstream", 16, args.device, args.work)
+        path = _reference_path("fingerprint", args, (variant, level, pooling))
+        if args.action == "export":
+            cc.write(path, current)
+            log(f"wrote {path}")
+            continue
+        row = cc.compare(cc.read(path), current, args.tolerance)
+        row.update(variant=variant, pooling=pooling, device=current["stack"]["device"])
+        log(json.dumps(row))
+        if not row["passed"]:
+            failures.append(f"{variant} {level} {pooling}: {row}")
+    return failures
 
 
 def _run_options(variant, args):
@@ -95,12 +153,34 @@ def build_parser():
     cmp_ = commands.add_parser("compare", parents=[common, run],
                                help="paired tests of each --variants entry against --baseline")
     cmp_.add_argument("--baseline", required=True, choices=ALL_VARIANTS)
+    cmp_.add_argument("--baseline-work", type=Path, default=None,
+                      help="take the baseline's results from another work directory (e.g. another "
+                           "machine's runs): then --variants may name the baseline itself")
     cmp_.add_argument("--json", type=Path)
+    cc = commands.add_parser("crosscheck", help="a new software stack against the faithful reference")
+    cc.add_argument("action", choices=("graphs", "export", "compare"),
+                    help="graphs: digests of every trained graph (G2); export (faithful stack) / "
+                         "compare (new stack): model outputs and gradients (G3)")
+    cc.add_argument("--work", type=Path, default=mconfig.WORK)
+    cc.add_argument("--dataset", default=mconfig.DEFAULT_DATASET, choices=mconfig.DATASETS)
+    cc.add_argument("--labels", default="category", choices=mconfig.LABEL_POLICIES)
+    cc.add_argument("--device", default="cpu")
+    cc.add_argument("--tolerance", type=float, default=1e-4)
+    cc.add_argument("--write", action="store_true", help="graphs: write the reference (faithful build)")
     return parser
 
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
+    if args.command == "crosscheck":
+        failures = crosscheck(args)
+        for f in failures:
+            print("FAIL", f)
+        if failures:
+            sys.exit(1)
+        if args.action in ("graphs", "compare") and not getattr(args, "write", False):
+            print("the new stack matches the reference")
+        return
     if args.command == "build":
         names = [v for v in args.variants if v != "V0"]
         builder.build(args.dataset, args.categories, args.levels, args.labels, names, args.work,
@@ -146,10 +226,10 @@ def main(argv=None):
         tag = (lambda v: None if v == "V0" else v)
         rows = []
         for variant in args.variants:
-            if variant == args.baseline:
+            if variant == args.baseline and args.baseline_work is None:
                 continue
             for row in analysis.compare(tag(args.baseline), tag(variant), args.levels,
-                                        args.categories, args.work, options):
+                                        args.categories, args.work, options, args.baseline_work):
                 rows.append({"baseline": args.baseline, "variant": variant, **row})
                 print(json.dumps(rows[-1]))
         if args.json:

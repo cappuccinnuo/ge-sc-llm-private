@@ -182,3 +182,29 @@ main 的 README 冲突保留当前仓库内的集成入口；auto_version_solc.p
   - 节点类型名全部改写（如 `EXPRESSION` → `NodeType.EXPRESSION`）。模型特征是节点类型的 one-hot，不映射回旧名就是另一套特征。
   - 按旧名映射后，13,953 个节点相同。新版本多出 145 个 RETURN（具名返回值的隐式返回）和 14 个新类型 ENDASSEMBLY。另有 15 个节点表达式写法改变（如结构体字面量带字段名）或常量初始化节点不同。已标注节点 7,339 → 7,338（少 1 个）。CFG 边 11,337 → 11,392。
   - 信息基本没有丢失，反而略有增加，但图与作者的不再一致（`verify` 的节点数检查会失败），基线不可与论文比较，所有变体都要用同一版本重建，semgraph 的事实抽取也要移植。
+
+## 2026-12-03：MANDO-HGT / semgraph 训练迁移到 5080（构图与训练分环境）
+
+- **方案。**
+  - 构图仍用 Slither 0.8.0 + Python 3.8：宿主机上的 CPU 环境，`mandohgt/env/setup.sh`，有 `mando` 时克隆，否则 `cpu`。
+  - 训练用现有镜像 `mando-llm:5080`（Python 3.12、PyTorch 2.x、DGL 2.5、networkx 3）。镜像无需改动：`requirements.txt` 已含上游训练代码导入的全部包（torch_geometric、matplotlib 等），`semgraph` 分支的 docker/ 与 requirements 和 `rtx5080-rebuild` 相同。
+  - 两者通过工作目录 `data/mandohgt/` 交接：容器把检出挂在 `/work/repo`，工作目录中的链接改为相对路径，所以宿主机和容器看到同一目录。训练路径不导入 Slither。
+- **代码。**
+  - `mandohgt/compat.py`：只在缺失时补上上游训练需要的接口，目前只有 networkx 3 去掉的 `read_gpickle`。上游代码不改。
+  - `run.json` 按类别记录软件栈（Python、PyTorch、DGL、设备、CUDA、compat 补丁），已有重复的类别换栈续跑会被拒绝。
+  - `python -m semgraph crosscheck graphs|export|compare` 和 `semgraph compare --baseline-work`，详见下文。
+- **验收门槛。** 步骤见 docker/README.md 第 7 节。
+  - G1：`check_env`。
+  - G2：42 个训练用图（V0、V3、P × 7 类 × 2 层）与参考构建的内容摘要一致，且与各自 manifest 一致。
+  - G3：4 个参考用例（V0/V3 × 行级/合约级可微池化，reentrancy）在 GPU 上的 logits 与梯度指纹，与旧栈导出的参考相差 ≤ 1e-4。参数按名字播种生成，不需保存权重；参考文件共约 150 KB，在 `semgraph/reference/`。
+  - G4：GPU 上分批等价。
+  - G5：V0 按 3050 开发设置在相同记录划分上跑 5 次，与 3050 结果配对比较，每层汇总符号翻转检验 p ≥ 0.05。
+- **云端已在新栈上验证（CPU；Python 3.12.3、PyTorch 2.2.1、DGL 2.1.0、networkx 3.7，即 PyPI 上有 Linux 3.12 wheel 的最新 DGL，也是 CI 用的栈）：**
+  - G2：42/42 一致。
+  - G3：logits 最大差 4e-7 至 1.7e-6，梯度相对差 2.5e-7 至 1.3e-6。
+  - 分批等价通过。
+  - V3 两层级可训练；在旧栈上续跑同一运行被拒绝。
+  - 新栈测试 53/53 通过。
+- **发现并处理：零梯度与无梯度。** 新版 PyTorch/DGL 对没有训练节点的节点类型给出全零梯度，旧版给出 None。在训练文件固定的运行中，这类参数每轮都是零梯度，Adam 两种情况下都不更新它。比较时把没有梯度视为零梯度，按数值容差判断。
+- **3050 结果的交接。** 3050 按以往惯例推送到 `results/semgraph-dev-3050-<日期>` 分支（工作目录路径、`git add -f`）。5080 用 `git worktree` 取出后作为 `--baseline-work`。
+- **镜像中的 DGL 2.5 / CUDA 12.9 需在 5080 上由 G1、G3–G5 验证；** 云端无法下载该版本（PyTorch 与 DGL 的 wheel 站点不在白名单内）。

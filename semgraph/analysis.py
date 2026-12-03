@@ -53,15 +53,17 @@ def _wilcoxon(differences):
     return float(wilcoxon(differences, zero_method="wilcox", alternative="two-sided").pvalue)
 
 
-def compare(baseline, variant, levels, categories, work, options):
+def compare(baseline, variant, levels, categories, work, options, baseline_work=None):
     """Rows per (level, category) and one pooled row per level. ``options``: the run
     settings shared by both variants (labels, epochs, seed, pooling, dataset, split,
-    batch_files, reflect); ``baseline`` / ``variant``: mandohgt variant tags (None = V0)."""
+    batch_files, reflect); ``baseline`` / ``variant``: mandohgt variant tags (None = V0).
+    ``baseline_work``: read the baseline from another work directory, e.g. the same
+    configuration trained on another machine (acceptance of a new software stack)."""
     rows = []
     for level in levels:
         per_level, pairs = [], []
         for category in categories:
-            a = _results(level, category, work, {**options, "variant": baseline})
+            a = _results(level, category, baseline_work or work, {**options, "variant": baseline})
             b = _results(level, category, work, {**options, "variant": variant})
             n = min(len(a), len(b))
             if n == 0:

@@ -160,6 +160,40 @@ def bind_graph(root, cfg, category):
     return path
 
 
+def software_stack(device):
+    """What a run's numbers depend on besides its configuration and graph."""
+    import platform
+
+    import dgl
+    import torch
+
+    from mandohgt import compat
+    stack = {"python": ".".join(platform.python_version_tuple()[:2]), "torch": torch.__version__,
+             "dgl": dgl.__version__, "device": "cpu"}
+    if str(device).startswith("cuda"):
+        stack.update(device=torch.cuda.get_device_name(torch.device(device)), cuda=torch.version.cuda)
+    if compat.applied():
+        stack["compat"] = compat.applied()
+    return stack
+
+
+def bind_stack(root, cfg, category, device):
+    """Record the software stack a category trains under; refuse to continue its repeats
+    under another one (a new stack's numbers are not the old stack's: see crosscheck)."""
+    stack = software_stack(device)
+    record = _read_record(root)
+    stacks = record.setdefault("stacks", {})
+    known = stacks.get(category)
+    if known is None or (known != stack and completed(root, cfg, category) == 0):
+        stacks[category] = stack
+        _write_record(root, record)
+    elif known != stack:
+        raise RuntimeError(
+            f"{category}: this run's earlier repeats were trained with {known}, not {stack}; "
+            "train it in a separate work directory (--work) on this stack")
+    return stack
+
+
 def completed(root, cfg, category):
     path = root / str(REPORTS[cfg["level"]]).format(category=category)
     return len(json.loads(path.read_text())) if path.exists() else 0
@@ -208,6 +242,7 @@ def train(level, categories, labels=config.DEFAULT_LABELS, epochs=None, repeat=c
         device = _device(device)
         for category in categories:
             bind_graph(root, cfg, category)
+            bind_stack(root, cfg, category, device)
             remaining = repeat - completed(root, cfg, category)
             if remaining <= 0:
                 log(f"{category}: {repeat} runs present, skipped")

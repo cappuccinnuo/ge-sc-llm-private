@@ -112,3 +112,18 @@
 **8. 2026-12-03 补记：图变化对训练的影响**
 
 局部数据依赖改为不依赖 Slither SSA 后，V3、P（以及 V1、V2、V3noDFG）的 `ddep`、`param`、`retval` 边有变化，V0 不变。`run.json` 记录图内容摘要，所以用旧图跑出的 V3/P 运行在新图上会被 `train` 拒绝续跑；旧结果作废，需在新图上重跑。V0 的运行仍然有效。
+
+
+**9. 2026-12-03 补记：5080 迁移的训练侧改动**
+
+| 位置 | 当前行为 | 说明 |
+| --- | --- | --- |
+| mandohgt/compat.py | `install()` 只在缺失时补接口：networkx 3 的 `read_gpickle` / `write_gpickle`。`applied()` 列出已打的补丁 | 在 `graphs._upstream_cwd` 中调用，旧栈上不做任何事；上游代码不改 |
+| mandohgt/training.py `software_stack` / `bind_stack` | `run.json` 的 `stacks` 按类别记录 Python、PyTorch、DGL、设备、CUDA、compat 补丁；已有重复的类别换栈续跑报错 | 在此之前建立、没有记录的类别，写入当前栈，不中断正在进行的 3050 运行 |
+| mandohgt/batching.py `_gradients` | 没有梯度的参数视为零梯度 | 新栈给全零、旧栈给 None，Adam 下等价 |
+| mandohgt/crosscheck.py | 图摘要（G2）与模型指纹（G3）：按参数名播种的确定性参数；logits 与每个梯度的和、绝对值和、随机方向投影 | 参考在旧栈导出，新栈比较，容差 1e-4 |
+| mandohgt/graphs.py `_relink` | 工作目录链接改为相对路径 | 宿主机与容器（`/work/repo`）解析一致 |
+| semgraph/__main__.py | `crosscheck graphs\|export\|compare`；`compare --baseline-work` | G5 跨工作目录配对比较，划分摘要不同则拒绝 |
+| semgraph/reference/ | graphs-A-category.json（42 个摘要），fingerprint-*.json.gz（4 个用例，共约 150 KB） | 导出不含时间戳与文件名，重复导出逐字节相同 |
+
+训练计算本身（模型、优化器、学习率曲线、损失、划分、分批）没有改变。旧栈上全部检查重新通过：分批等价，参考导出逐字节相同。

@@ -199,7 +199,13 @@ def evaluate_contract(model, index, test_files, labels, batch_size, differentiab
 # --------------------------------------------------------------------------- equivalence gate
 
 def _gradients(model):
-    return {n: p.grad.detach().clone() for n, p in model.named_parameters() if p.grad is not None}
+    """{name: gradient}; a parameter without one has a zero gradient. Newer PyTorch/DGL
+    give an exactly zero gradient where older ones give none (a node type without
+    training nodes): with the training files fixed for a run, such a parameter is zero
+    in every epoch and Adam leaves it unchanged either way."""
+    import torch
+    return {n: (p.grad.detach().clone() if p.grad is not None else torch.zeros_like(p))
+            for n, p in model.named_parameters()}
 
 
 def check(model, level, labels, batch_size, differentiable=False):
@@ -233,13 +239,11 @@ def check(model, level, labels, batch_size, differentiable=False):
         full = full.detach()
         contract_backward(model, index, train_files, labels, batch_size, differentiable)
     gradients = _gradients(model)
-    if set(gradients) != set(reference):
-        raise AssertionError(f"different parameters receive gradients: "
-                             f"{sorted(set(gradients) ^ set(reference))[:5]}")
     # relative to the largest whole-graph gradient: parameters whose gradient is ~0 (e.g.
     # relation_att at 1e-16) would otherwise turn rounding noise into large ratios
     scale = max(g.abs().max().item() for g in reference.values())
     gradient_gap = max((gradients[n] - reference[n]).abs().max().item() for n in reference) / scale
     return {"outputs": len(full), "batches": len(batches(files, batch_size)),
             "logit_max_abs_diff": (full - batched).abs().max().item(),
-            "gradient_max_rel_diff": gradient_gap, "parameters_with_gradient": len(reference)}
+            "gradient_max_rel_diff": gradient_gap,
+            "parameters_with_gradient": sum(bool(g.any()) for g in reference.values())}

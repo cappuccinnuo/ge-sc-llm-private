@@ -176,3 +176,80 @@ every finished fit is kept, and a response cut off mid-generation is generated a
 from `runs/method/b/`: `compare.md`, `compare.json`, `method.log`, and from every
 `seed_<n>/` `report.md`, `evaluation.json`, `run.json` and `findings/` (not `hcg/`, `dfg/`,
 `nodesem/`, `edgesem/` or the per-fold folders, which are large).
+
+## 7. MANDO-HGT and semgraph (graphs on the host, training in the image)
+
+MANDO-HGT's graphs must be built with Slither 0.8.0, which needs Python 3.7/3.8 (on
+Python 3.12 its SSA, and with it data dependence, can differ). They are therefore built
+on the host in a Python 3.8 CPU environment, and trained in this image. This image is
+unchanged: `requirements.txt` already has everything upstream's training code imports.
+The graphs are plain files in the work folder `data/mandohgt/`, which is the same folder
+on the host and in the container (the checkout is mounted at `/work/repo`; links in the
+work folder are relative). Training never imports Slither, and `mandohgt/compat.py` fills
+in what upstream needs from newer libraries (networkx 3 has no `read_gpickle`).
+
+Each run records its software stack (`run.json`: Python, PyTorch, DGL, device, CUDA) and
+refuses to continue under another, so 3050 and 5080 results never mix within a run.
+
+```bash
+# once: a worktree of the semgraph branch next to the existing checkout
+cd ~/work/ge-sc-llm-private && git fetch origin
+git worktree add ../semgraph origin/semgraph && cd ../semgraph
+
+# host, build environment (Python 3.8, Slither 0.8.0; CPU). If this machine has MANDO-LLM's
+# `mando` conda env, `bash mandohgt/env/setup.sh` clones it (then `conda activate mandohgt`);
+# otherwise the uv venv below (needs uv; torch-scatter/-sparse build from source, ~7 min).
+bash mandohgt/env/setup.sh cpu && source .venv-mandohgt/bin/activate
+python -m mandohgt fetch && python -m mandohgt build --labels category
+python -m semgraph build --labels category                    # ~10 min on 2 cores in the cloud
+python -m semgraph audit --labels category                    # "all audit gates passed"
+python -m semgraph crosscheck graphs                          # G2
+deactivate
+```
+
+Acceptance of the image for these runs (stop at the first failure and report it):
+
+| Gate | Command | Passes when |
+|---|---|---|
+| G1 | `docker/run.sh python docker/check_env.py` | the RTX 5080 and DGL's CUDA kernels work |
+| G2 | `python -m semgraph crosscheck graphs` (host, above) | all 42 trained graphs equal the reference build's |
+| G3 | `docker/run.sh python -m semgraph crosscheck compare --device cuda:0` | outputs and gradients of 4 reference cases within 1e-4 |
+| G4 | `docker/run.sh python -m semgraph check-batching --labels category --categories reentrancy --variants V0 V3 --levels node --batch-files 16 --device cuda:0` | batched equals whole-graph training on the GPU |
+| G5 | see below | V0 on the 5080 agrees with V0 on the 3050 |
+
+G1-G4 take minutes. G5 checks the whole training loop on the GPU (optimiser, schedule,
+GPU arithmetic, which is not bit-identical): V0 is trained with the 3050's development
+settings, on the same recorded splits, and compared with the 3050's results. Those are on
+their results branch (see semgraph/README.md, "Development runs on the RTX 3050"):
+
+```bash
+git worktree add ../results-3050 origin/<the 3050 results branch>
+docker/run.sh python -m semgraph train --labels category --variants V0 --repeat 5 \
+    --batch-files 16 --device cuda:0
+docker/run.sh python -m semgraph compare --labels category --batch-files 16 --baseline V0 \
+    --variants V0 --baseline-work ../results-3050/data/mandohgt --json g5_compare.json
+```
+
+`compare` refuses results whose splits differ. G5 passes when the pooled sign-flip test
+of each level has p >= 0.05 (no systematic difference). With 5 repeats per category the
+per-category tests have little power, and G3 is the precise check; G5 is there to catch a
+training loop that behaves differently. Report `g5_compare.json` either way.
+
+After G1-G5 pass, the final Dataset A runs (20 repeats; V3 first, so a memory problem
+shows up early). First measure one run of V3 with `--batch-files 0` (whole graph) and
+with `16`, using `--epochs 2 --repeat 1 --categories reentrancy` (the epoch count is part of
+the run id, so these runs stay apart from the real ones); use the faster one that fits
+for every variant, since `compare` needs the same value throughout:
+
+```bash
+docker/run.sh python -m semgraph train --labels category --variants V3 P V0 --repeat 20 \
+    --batch-files <chosen> --device cuda:0
+docker/run.sh python -m semgraph report  --labels category --batch-files <chosen> --variants V0 V3 P --json final_report.json
+docker/run.sh python -m semgraph compare --labels category --batch-files <chosen> --baseline P  --variants V3 --json final_compare_P.json
+docker/run.sh python -m semgraph compare --labels category --batch-files <chosen> --baseline V0 --variants V3 --json final_compare_V0.json
+```
+
+Push the results as before: a branch `results/semgraph-final-<date>` with the JSON files
+above, `g5_compare.json`, and, at their work-folder paths (`git add -f`),
+`data/mandohgt/runs/*-fixed-*/run.json`, every `test_report.json` under them and
+`data/mandohgt/splits/A/`.

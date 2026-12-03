@@ -3167,3 +3167,44 @@ EP9 监控修复已完成真实任务闭环验证：原名重入节点 fold1/G4R
 - 跨交易存储依赖是否加入，待定。
 - A-HCG 按约定在这一层之上后续整合。
 - 仓库目前仍为公开，工作完成后应改为私有。
+
+
+## 2026-12-03：MANDO-HGT / semgraph 训练迁移到 5080（Claude）
+
+**做了什么。** 5080 训练与构图分两个环境：
+
+- **构图环境。** 宿主机上的 Python 3.8 CPU 环境，跑 Slither 0.8.0 和上游生成器；
+- **训练环境。** 现有镜像 `mando-llm:5080`，无需重建。
+
+两者共用工作目录 `data/mandohgt/`，其中的链接改为相对路径（`graphs._relink`），所以宿主机和容器（检出挂在 `/work/repo`）解析到同一目录。新增：
+
+- `mandohgt/compat.py`：只补缺失的接口，目前是 networkx 3 的 `read_gpickle`；
+- `mandohgt/crosscheck.py`：图摘要与模型指纹；
+- `run.json` 的软件栈记录与续跑保护；
+- `semgraph crosscheck graphs|export|compare`；
+- `semgraph compare --baseline-work`；
+- `semgraph/reference/` 参考数据。
+
+**坑 7：零梯度与无梯度。** 新栈对未参与损失的节点类型返回全零梯度，旧栈返回 None。按集合比较会误报，所以比较时把没有梯度视为零梯度，按数值容差判断。数学上等价：训练文件固定，Adam 不会移动这些参数。
+
+**坑 8：json 与 results 被忽略。** `.gitignore` 忽略 `*.json` 和 `results/`。参考文件已加例外 `!semgraph/reference/*.json`；3050/5080 的结果仍按惯例推送到 `results/...` 分支并 `git add -f`。
+
+**验证（云端新栈 CPU：Python 3.12.3、PyTorch 2.2.1、DGL 2.1.0）。**
+
+- G2：42/42 一致。
+- G3：4 个用例 logits 差 ≤ 1.7e-6，梯度相对差 ≤ 1.3e-6。
+- 分批等价通过。
+- V3 两层级训练通过；换回旧栈续跑被拒绝。
+- 测试 53/53 通过。
+
+参考文件重复导出逐字节相同。
+
+**下一步（Codex，5080）。** 按 docker/README.md 第 7 节：
+
+1. 建 `semgraph` worktree；
+2. 宿主机建图并跑 G2；
+3. 容器内跑 G1、G3、G4；
+4. 取 3050 结果分支跑 G5；
+5. 通过后测时，并跑 20 次最终运行。
+
+镜像的 DGL 2.5 / CUDA 由 G1、G3–G5 在 5080 上验证。Dataset B 等 Dataset A 最终结果出来后再定。

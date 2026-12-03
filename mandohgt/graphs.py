@@ -79,21 +79,30 @@ def prepare_graph_root(labels, work=None, dataset=config.DEFAULT_DATASET):
 
 
 def _relink(link, target):
-    """Point link at target; safe when several builds prepare the run directory at once."""
-    if link.is_symlink() and os.readlink(link) == str(target):
+    """Point link at target; safe when several builds prepare the run directory at once.
+
+    The link is relative, so a work directory stays valid wherever it is mounted: the
+    RTX 5080 builds graphs on the host and trains in a container that mounts the
+    checkout at another path (docker/run.sh)."""
+    link = Path(link)
+    relative = os.path.relpath(os.path.abspath(target), os.path.abspath(link.parent))
+    if link.is_symlink() and os.readlink(link) == relative:
         return
     if link.is_symlink() or link.exists():
         link.unlink()
     try:
-        link.symlink_to(target)
+        link.symlink_to(relative)
     except FileExistsError:                   # created meanwhile by a concurrent build
-        if os.readlink(link) != str(target):
+        if os.readlink(link) != relative:
             raise
 
 
 @contextlib.contextmanager
 def _upstream_cwd(run):
-    """Import upstream modules from mandohgt/upstream with the run directory as cwd."""
+    """Import upstream modules from mandohgt/upstream with the run directory as cwd
+    (on a newer stack, after ``compat`` has filled in what upstream needs)."""
+    from mandohgt import compat
+    compat.install()
     previous = os.getcwd()
     sys.path.insert(0, str(config.UPSTREAM_CODE))
     os.chdir(run)

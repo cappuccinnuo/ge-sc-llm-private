@@ -64,3 +64,6 @@ runs/
 # test reference data is tracked despite the *.json rule above
 !tests/**/reference/*.json
 !tests/semgraph/fixtures/*.json
+
+# cross-stack reference data of semgraph (python -m semgraph crosscheck)
+!semgraph/reference/*.json

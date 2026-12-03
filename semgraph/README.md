@@ -243,7 +243,14 @@ python -m semgraph compare --labels category --batch-files 16 --baseline P  --va
 python -m semgraph compare --labels category --batch-files 16 --baseline V0 --variants V3 --json compare_V0.json
 ```
 
-V3 runs first, so an out-of-memory error shows up before any other run is spent. Push `semgraph_report.json`, both `compare_*.json` files, `<work>/splits/A/` and the `test_report.json` of every run directory under `<work>/runs/*-fixed-*`.
+V3 runs first, so an out-of-memory error shows up before any other run is spent.
+
+Push the results as earlier results were pushed: a branch `results/semgraph-dev-3050-<date>` holding `semgraph_report.json`, both `compare_*.json` files and `semgraph_train.log`. Add these at their work-folder paths (`git add -f`, since `data/` and `*.json` are ignored):
+* `data/mandohgt/runs/*-fixed-*/run.json`;
+* every `test_report.json` under those run directories;
+* `data/mandohgt/splits/A/`.
+
+The 5080's acceptance check G5 reads them from there (`docker/README.md`, section 7).
 
 **Expected time on the 3050** (5 repeats, 7 categories, both levels; 20 repeats take 4×). Measured here: one epoch on this CPU per variant and category, batches of 16 files. Converted with the 3050's own faithful V0 runs (82 s per line-level run, 24 s per contract-level run):
 
@@ -255,6 +262,32 @@ V3 runs first, so an out-of-memory error shows up before any other run is spent.
 | **5 repeats × 7 categories** | | **~6.2 h** | **~1.9 h** |
 
 That is about 8 hours for the development runs and about 33 hours for the final 20 repeats. The conversion assumes the 3050 is as much faster than this CPU on V3 as it was on V0. The per-epoch times were measured on the 2026-12-02 graphs (328–400 relation types for V3); the current graphs have slightly fewer, so the table is an upper bound on that count. With about 3× V0's relation types, more GPU kernels per layer could still make V3 up to about 1.5× slower than shown. The first V3 runs print their training time; compare them with this table.
+
+## Moving to another software stack (RTX 5080)
+
+The 5080 trains in NVIDIA's DGL image (Python 3.12, PyTorch 2.x, DGL 2.x, networkx 3); the graphs are still built with Slither 0.8.0 on Python 3.8. Steps and gates: `docker/README.md`, section 7. The pieces:
+
+* `mandohgt/compat.py` fills in what upstream's training code needs from newer libraries, only where missing (networkx 3 removed `read_gpickle`). Upstream code is unchanged.
+* `run.json` records each category's software stack (Python, PyTorch, DGL, device, CUDA, compat patches). Continuing a category's repeats under another stack is refused.
+* `python -m semgraph crosscheck graphs` (G2) compares every trained graph (V0, V3, P; 7 categories × 2 levels) with `semgraph/reference/graphs-A-category.json`. Each file is hashed again and must match its own manifest.
+* `python -m semgraph crosscheck export` (faithful stack) / `compare` (new stack) (G3). Four cases (V0 and V3, line level and contract level with differentiable pooling, reentrancy) are set to parameters drawn from generators seeded by parameter name, so no weights are stored. The check compares the logits of every scored node or contract and three fingerprints of every gradient (`semgraph/reference/fingerprint-*.json.gz`, 150 KB). A parameter without a gradient counts as a zero gradient: newer PyTorch/DGL return exact zeros where older ones return none (a node type without training nodes), and Adam leaves such a parameter unchanged either way.
+* `semgraph compare --baseline-work` reads the baseline from another work folder, such as the 3050's results branch (G5).
+
+Checked in the cloud on 2026-12-03, Python 3.12.3 / PyTorch 2.2.1 / DGL 2.1.0 / networkx 3.7, CPU. This is the newest DGL with a Linux Python 3.12 wheel on PyPI, and the stack CI uses:
+
+| Check | Result |
+|---|---|
+| G2 | 42/42 graphs equal the reference |
+| G3, V0 line level | logits max difference 1.4e-6; gradients max relative difference 2.5e-7 |
+| G3, V0 contract level | 5e-7; 1.1e-6 |
+| G3, V3 line level | 1.7e-6; 1.3e-6 |
+| G3, V3 contract level | 4e-7; 4.3e-7 |
+| Batching check | line level V0 6e-7 / 7e-7; contract level V0 3e-8 / 1.5e-6 |
+| Training | V3, both levels, 2 epochs |
+| Stack guard | continuing that run on the old stack is refused |
+| Tests | 53 of 53 on the new stack |
+
+The image's DGL 2.5 / CUDA build is checked on the 5080 itself (G1, G3-G5).
 
 ## Layout
 

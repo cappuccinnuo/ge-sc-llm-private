@@ -39,3 +39,12 @@ def test_compare_pairs_repeats_and_refuses_different_splits(tmp_path):
     _write(tmp_path, "P", "reentrancy", [0.6, 0.7, 0.7], ["a", "x", "c"])
     with pytest.raises(RuntimeError):
         analysis.compare(None, "P", ["node"], ["reentrancy"], tmp_path, OPTIONS)
+
+
+def test_compare_reads_the_baseline_from_another_work_directory(tmp_path):
+    here, there = tmp_path / "here", tmp_path / "there"
+    _write(here, None, "reentrancy", [0.6, 0.7, 0.7], ["a", "b", "c"])
+    _write(there, None, "reentrancy", [0.5, 0.7, 0.6], ["a", "b", "c"])
+    per, _ = analysis.compare(None, None, ["node"], ["reentrancy"], here, OPTIONS, baseline_work=there)
+    assert per["mean_difference"] == pytest.approx(20 / 3)
+    assert per["baseline_buggy_f1"] == pytest.approx(60.0)
