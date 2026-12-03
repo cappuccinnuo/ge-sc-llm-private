@@ -132,7 +132,7 @@ V3 against P separates "failure semantics help" from "more relation types help".
   | V3 and P, line level (both reflections for V3) | ≤ 5e-7 | ≤ 1e-6 |
   | V3 and P, contract level, differentiable pooling, both reflections | ≤ 6e-8 | ≤ 4e-7 |
 
-  The V3 and P contract-level checks ran on 50 of the 142 files (148 relation triples). The whole-graph reference pass, which is what batching avoids, needs more than this machine's 8 GB. The V3 rows were re-run after the 2026-12-03 rebuild.
+  The V3 and P contract-level checks ran on 50 of the 142 files (148 relation triples). The whole-graph reference pass, which is what batching avoids, needs more than this machine's 8 GB. The V3 rows were re-run after the 2026-12-02 evening rebuild.
 * **Unit tests:** `tests/semgraph` (layers, matching, placebo, statistics).
 
 Audit summary (`<work>/semgraph/A/category/audit/*.json`):
@@ -273,7 +273,7 @@ Work area (`$MANDOHGT_WORK`):
 
 ## Change log
 
-* 2026-12-03: complete interprocedural dependence.
+* 2026-12-02 (evening, 89d71bc4): complete interprocedural dependence.
   * Entry control dependences (Ferrante's augmentation), linking callers to callee statements through `call`.
   * State variables flow through internal, library and `this.f()` calls (reaching definitions with callee summaries). This replaces Slither's SSA def-use for state variables, which linked a write to a read across a call that overwrites it.
   * Facts format `semgraph-facts-v3` (`sreads`, `swrites`, `self` calls). Dataset A rebuilt and audited; gates re-run.

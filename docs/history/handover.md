@@ -3098,3 +3098,68 @@ EP9 监控修复已完成真实任务闭环验证：原名重入节点 fold1/G4R
 新增根目录包 `hcg/`（入口 `python -m hcg build`，说明见 hcg/README.md），从原始 .sol 为 Dataset A 七类构建合约级/行级图、合约标签和 512 维 tokenizer 特征。七类重建结果在按合约名对齐后与 data/upstream_mando_llm 的作者图逐节点、逐边、逐属性完全一致，合约标签也一致；节点标签采用 Test_code/label_pipeline（2026-10-10）的公开标注政策，七类 annotations_preprocessed 与 label_differences 均逐项复现。作者边名依据 CFG_solidity.py 的边创建位置映射（表在 hcg/cfg/author_schema.py，绑定该文件 SHA-256）。process_graphs、DFG v2、NodeSem、EdgeSem、compile_repair、sco_models 未修改。
 
 删除 scripts/ 下被 hcg 取代的构图脚本和一次性诊断脚本（共 46 个文件）以及 access_control_test、author_label_audit_20261009、reentrancy_ablation 三个实验目录；删除前后全部测试套件的失败集合逐项相同。被引用的 encode_tokenizer_features.py、line_mapping.py、labeling_v2、verify_*_archive.py 保留。下游模块接入新图与其余五类登记为第二阶段，未进行。
+
+
+## 2026-11-29 至 11-30：MANDO-HGT 忠实复现（mandohgt/，分支 mandohgt）（Claude）
+
+目的：MANDO-HGT 迁移的基线。上游 `MANDO-Project/ge-sc-transformer` 固定在 f791a855，代码原样放在 `mandohgt/upstream/`（逐文件核对 git blob id）。上游文件一行未改，所有改动都在其外。入口 `python -m mandohgt {fetch,build,verify,train,report,check-batching}`，说明见 mandohgt/README.md。
+
+- **图。** 上游没有发布源码轨道的图，用上游自带的 Slither 0.8.0 生成器重建。`verify` 以作者发布的节点嵌入矩阵和误提交的拒绝服务行级图为准，135 项检查全部通过；423/423、846/846 个合约可编译。
+- **复现条件（坑 1：编译器）。** 作者的编译器目录中没有 0.4.10、0.4.11、0.4.13、0.4.16、0.4.18、0.4.20。装上任何一个，就会有作者已编译的合约失败；0.4.10 还会使上游 CFG 生成器崩溃。
+- **坑 2：标签。** 上游取同名的最后一条，且不按类别过滤；实测只影响 `0x627fa62c…`。`--labels category` 按类别过滤，比较方法时统一使用；`authors` 仍是默认值，即论文基线。
+- **训练协议。** 按论文：行级 100 轮；合约级 Adam 0.0005、OneCycle 至 0.01。OneCycle 实际生效的曲线是 0.0004 → 0.01 → 4e-8，作者自己的训练器也是如此。每个配置一个 `runs/<id>/` 目录，图内容变化后拒绝续跑。
+- **坑 3：合约级梯度。** 上游合约级模型的池化切断了梯度，只训练最后的线性层。`--pooling differentiable` 是修正版。基线决定是新方法用作者的模型（`authors`）评估。
+- **环境。** `mandohgt/env/setup.sh` 默认把 `mando` 克隆为 `mandohgt`，原环境不动。
+- **结果。** 3050 上 Codex 完成了 5 次重复的忠实运行（行级 35 次 48 分钟，合约级 35 次 14 分钟）。
+
+详细记录：docs/migration_5080.md 的 2026-11-29 节；训练改动见 docs/history/training_changes_2026-12-02.md 第 1–3 节。
+
+`mandohgt` 分支后来快进到 `dataset-b-compile`（ed124a65），加入另一会话的 Dataset B 提交。快进不改写历史；若要只含 Dataset A 的分支状态，旧提交是 7ce8034c。
+
+
+## 2026-12-02：失败感知语义层与配对训练（semgraph/，分支 semgraph）（Claude）
+
+**做了什么。** 在 mandohgt 重建的 MANDO-HGT 图上加一层语义边。节点、节点类型、标签和上游边都不变；V1 起每个文件加一个无标签的 REVERT 节点。各层（`semgraph/layers/`）：
+
+- ICFG：`call`、`ret`、`mod_enter`、`placeholder`、`mod_exit`。
+- 经典 CDG：`cdep`。
+- 失败感知 CDG：`cdep_abort`，即仅在建模失败语义后才出现的控制依赖。
+- DFG：`ddep`、`param`、`retval`。
+- 失败边：`abort`（失败点 → REVERT）、`catch`。
+
+失败点按 Solidity 规范定义：require/assert、revert、throw、external、transfer、create、checked_arith、div_mod、index、enum_conv、callee。
+
+变体：V1（ICFG）、V2（V1 + 经典 CDG + DFG）、V3（方法）、V3noDFG、P（安慰剂：V3 的失败边在文件内按源、目标节点类型随机重连，关系三元组与边数与 V3 相同）。入口 `python -m semgraph {build,audit,check-batching,train,report,compare}`，设计、门槛与数字见 semgraph/README.md，训练改动见 docs/history/training_changes_2026-12-02.md 第 4–6 节。
+
+**当晚的修订（89d71bc4）。** 用一个专门的探针合约复查时，发现两处缺陷：
+
+1. **CDG 漏了 Ferrante 的 ENTRY→END 扩充。** 函数中总会执行的语句不依赖入口，系统依赖图中“调用点 → 被调函数入口 → 被调函数语句”的过程间控制依赖链因此断开。已补上。
+2. **坑 4：Slither 的 SSA 不跨内部调用为状态变量编版本。** 在 `total = a; bump(3); t = total;` 中，`bump` 覆盖了 `total`，旧图却有 `total = a → t = total`；同时缺少流入、流出 `bump` 的边。
+   - 状态变量现改为在拼接后的函数单元上做到达定义分析，按调用图不动点计算被调函数摘要。
+   - 内部调用、库调用和 `this.f()` 共享存储；写入值类型变量的整体才杀死先前定义，mapping、数组、结构体的写入不杀死；revert/throw 路径上的写入不向后传播。
+   - 跨交易的存储流不建边，这是计划中唯一排除的依赖。
+
+修订后 Dataset A 重建，所有门槛重新通过。
+
+**验证（云端 CPU）。**
+
+- 匹配：Dataset A 7 类 × 2 层级，语句匹配 100%，没有缺少事实的文件。
+- 安慰剂：P 的关系三元组在全部 14 个集合中与 V3 相同。
+- 分批等价：整图与分批的 logits 差 ≤ 5e-7，梯度差 ≤ 最大梯度的 2e-6。
+- 端到端：V0、V3 合约级 50 轮可训练。
+- 单元测试 38 项通过。tests/semgraph/fixtures/probe_ip.sol 覆盖虚函数分派、super、库、外部调用、基类构造函数、经调用的存储流、mapping 写入不杀死和入口依赖。
+
+**坑 5：显存与时间。** HGT 每层的开销随“关系三元组数 × 节点数”增长，V3 有 328–400 个关系类型（V0 为 104–126）。V3 合约级整图前向加反向在 CPU 上超过 8 GB，所以用 `--batch-files 16`，结果与整图完全一致。比较的各变体必须用相同的 `--split`、`--batch-files`、`--reflect`、`--pooling`。
+
+**当前状态与下一步。**
+
+1. 实验已精简为 V0、V3、P，两个配对检验：V3 vs P（主）、V3 vs V0（次）。
+2. 3050 开发运行（5 次重复，约 8 小时）的步骤见 semgraph/README.md“Development runs on the RTX 3050 (Codex)”，交给 Codex 后台运行；最终 20 次约 33 小时。
+3. 5080 需要新的 DGL 栈（CUDA 12.8 及以上、PyTorch 2.7 及以上，DGL 无官方 50 系列构建），只有复现 Dataset A 忠实结果并通过 `check-batching` 后才采用，用于最终运行与 Dataset B。
+
+**未完成。**
+
+- Dataset B 的 semgraph 图尚未构建。
+- 跨交易存储依赖是否加入，待定。
+- A-HCG 按约定在这一层之上后续整合。
+- 仓库目前仍为公开，工作完成后应改为私有。
