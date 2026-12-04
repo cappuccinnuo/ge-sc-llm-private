@@ -1,0 +1,838 @@
+[
+  {
+    "baseline": "V0",
+    "variant": "V0",
+    "level": "node",
+    "category": "access_control",
+    "repeats": 5,
+    "baseline_buggy_f1": 89.88569608110626,
+    "variant_buggy_f1": 89.88569608110626,
+    "mean_difference": 0.0,
+    "ci90": [
+      0.0,
+      0.0
+    ],
+    "wins": 0,
+    "losses": 0,
+    "p_wilcoxon": 1.0,
+    "baseline_stacks": [
+      {
+        "stack": {
+          "python": "3.7",
+          "torch": "1.8.1+cu111",
+          "dgl": "0.6.1",
+          "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+          "cuda": "11.1",
+          "tf32": {
+            "matmul": true,
+            "NVIDIA_TF32_OVERRIDE": null,
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+          }
+        },
+        "results": 5,
+        "adopted": 5
+      }
+    ],
+    "variant_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "p_holm": 1.0
+  },
+  {
+    "baseline": "V0",
+    "variant": "V0",
+    "level": "node",
+    "category": "arithmetic",
+    "repeats": 5,
+    "baseline_buggy_f1": 90.56851527003529,
+    "variant_buggy_f1": 90.6733489464797,
+    "mean_difference": 0.10483367644441355,
+    "ci90": [
+      -0.1185576755334723,
+      0.3282250284222994
+    ],
+    "wins": 3,
+    "losses": 1,
+    "p_wilcoxon": 0.375,
+    "baseline_stacks": [
+      {
+        "stack": {
+          "python": "3.7",
+          "torch": "1.8.1+cu111",
+          "dgl": "0.6.1",
+          "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+          "cuda": "11.1",
+          "tf32": {
+            "matmul": true,
+            "NVIDIA_TF32_OVERRIDE": null,
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+          }
+        },
+        "results": 5,
+        "adopted": 5
+      }
+    ],
+    "variant_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "p_holm": 1.0
+  },
+  {
+    "baseline": "V0",
+    "variant": "V0",
+    "level": "node",
+    "category": "denial_of_service",
+    "repeats": 5,
+    "baseline_buggy_f1": 86.88004614465115,
+    "variant_buggy_f1": 86.85014840980159,
+    "mean_difference": -0.02989773484955993,
+    "ci90": [
+      -0.1607582835743125,
+      0.10096281387519263
+    ],
+    "wins": 3,
+    "losses": 2,
+    "p_wilcoxon": 0.8125,
+    "baseline_stacks": [
+      {
+        "stack": {
+          "python": "3.7",
+          "torch": "1.8.1+cu111",
+          "dgl": "0.6.1",
+          "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+          "cuda": "11.1",
+          "tf32": {
+            "matmul": true,
+            "NVIDIA_TF32_OVERRIDE": null,
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+          }
+        },
+        "results": 5,
+        "adopted": 5
+      }
+    ],
+    "variant_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "p_holm": 1.0
+  },
+  {
+    "baseline": "V0",
+    "variant": "V0",
+    "level": "node",
+    "category": "front_running",
+    "repeats": 5,
+    "baseline_buggy_f1": 94.08332394271117,
+    "variant_buggy_f1": 94.10411916698587,
+    "mean_difference": 0.02079522427469671,
+    "ci90": [
+      -0.22071923768254936,
+      0.2623096862319428
+    ],
+    "wins": 2,
+    "losses": 1,
+    "p_wilcoxon": 0.75,
+    "baseline_stacks": [
+      {
+        "stack": {
+          "python": "3.7",
+          "torch": "1.8.1+cu111",
+          "dgl": "0.6.1",
+          "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+          "cuda": "11.1",
+          "tf32": {
+            "matmul": true,
+            "NVIDIA_TF32_OVERRIDE": null,
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+          }
+        },
+        "results": 5,
+        "adopted": 4
+      }
+    ],
+    "variant_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "p_holm": 1.0
+  },
+  {
+    "baseline": "V0",
+    "variant": "V0",
+    "level": "node",
+    "category": "reentrancy",
+    "repeats": 5,
+    "baseline_buggy_f1": 92.56849198461484,
+    "variant_buggy_f1": 92.65500570628441,
+    "mean_difference": 0.08651372166956772,
+    "ci90": [
+      -0.04675291438112081,
+      0.21978035772025625
+    ],
+    "wins": 3,
+    "losses": 2,
+    "p_wilcoxon": 0.3125,
+    "baseline_stacks": [
+      {
+        "stack": {
+          "python": "3.7",
+          "torch": "1.8.1+cu111",
+          "dgl": "0.6.1",
+          "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+          "cuda": "11.1",
+          "tf32": {
+            "matmul": true,
+            "NVIDIA_TF32_OVERRIDE": null,
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+          }
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "variant_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "p_holm": 1.0
+  },
+  {
+    "baseline": "V0",
+    "variant": "V0",
+    "level": "node",
+    "category": "time_manipulation",
+    "repeats": 5,
+    "baseline_buggy_f1": 95.49591638579668,
+    "variant_buggy_f1": 95.45154601184406,
+    "mean_difference": -0.04437037395260912,
+    "ci90": [
+      -0.12244866454452442,
+      0.03370791663930618
+    ],
+    "wins": 1,
+    "losses": 3,
+    "p_wilcoxon": 0.25,
+    "baseline_stacks": [
+      {
+        "stack": {
+          "python": "3.7",
+          "torch": "1.8.1+cu111",
+          "dgl": "0.6.1",
+          "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+          "cuda": "11.1",
+          "tf32": {
+            "matmul": true,
+            "NVIDIA_TF32_OVERRIDE": null,
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+          }
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "variant_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "p_holm": 1.0
+  },
+  {
+    "baseline": "V0",
+    "variant": "V0",
+    "level": "node",
+    "category": "unchecked_low_level_calls",
+    "repeats": 5,
+    "baseline_buggy_f1": 89.88665112090405,
+    "variant_buggy_f1": 89.95721686237216,
+    "mean_difference": 0.07056574146811156,
+    "ci90": [
+      0.015031054138706472,
+      0.12610042879751665
+    ],
+    "wins": 4,
+    "losses": 1,
+    "p_wilcoxon": 0.125,
+    "baseline_stacks": [
+      {
+        "stack": {
+          "python": "3.7",
+          "torch": "1.8.1+cu111",
+          "dgl": "0.6.1",
+          "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+          "cuda": "11.1",
+          "tf32": {
+            "matmul": true,
+            "NVIDIA_TF32_OVERRIDE": null,
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+          }
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "variant_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "p_holm": 0.875
+  },
+  {
+    "baseline": "V0",
+    "variant": "V0",
+    "level": "node",
+    "category": "pooled",
+    "repeats": 35,
+    "mean_difference": 0.029777179293517215,
+    "ci90": [
+      -0.013317031292502172,
+      0.0728713898795366
+    ],
+    "ci90_category_means": [
+      -0.013197774893338721,
+      0.07275213348037315
+    ],
+    "categories_improved": 4,
+    "p_sign_flip": 0.25427745722542777,
+    "p_wilcoxon_category_means": 0.3125
+  },
+  {
+    "baseline": "V0",
+    "variant": "V0",
+    "level": "contract",
+    "category": "access_control",
+    "repeats": 5,
+    "baseline_buggy_f1": 72.39758179231863,
+    "variant_buggy_f1": 72.39758179231863,
+    "mean_difference": 8.881784197001252e-15,
+    "ci90": [
+      4.148133422695269e-15,
+      1.3615434971307237e-14
+    ],
+    "wins": 4,
+    "losses": 0,
+    "p_wilcoxon": 0.125,
+    "baseline_stacks": [
+      {
+        "stack": {
+          "python": "3.7",
+          "torch": "1.8.1+cu111",
+          "dgl": "0.6.1",
+          "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+          "cuda": "11.1",
+          "tf32": {
+            "matmul": true,
+            "NVIDIA_TF32_OVERRIDE": null,
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+          }
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "variant_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "p_holm": 0.875
+  },
+  {
+    "baseline": "V0",
+    "variant": "V0",
+    "level": "contract",
+    "category": "arithmetic",
+    "repeats": 5,
+    "baseline_buggy_f1": 91.8117875333495,
+    "variant_buggy_f1": 91.8117875333495,
+    "mean_difference": 0.0,
+    "ci90": [
+      -7.484559047313283e-15,
+      7.484559047313283e-15
+    ],
+    "wins": 1,
+    "losses": 1,
+    "p_wilcoxon": 1.0,
+    "baseline_stacks": [
+      {
+        "stack": {
+          "python": "3.7",
+          "torch": "1.8.1+cu111",
+          "dgl": "0.6.1",
+          "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+          "cuda": "11.1",
+          "tf32": {
+            "matmul": true,
+            "NVIDIA_TF32_OVERRIDE": null,
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+          }
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "variant_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "p_holm": 1.0
+  },
+  {
+    "baseline": "V0",
+    "variant": "V0",
+    "level": "contract",
+    "category": "denial_of_service",
+    "repeats": 5,
+    "baseline_buggy_f1": 85.66446269952581,
+    "variant_buggy_f1": 85.66446269952581,
+    "mean_difference": 6.661338147750939e-15,
+    "ci90": [
+      8.638236389608604e-16,
+      1.2458852656541018e-14
+    ],
+    "wins": 3,
+    "losses": 0,
+    "p_wilcoxon": 0.25,
+    "baseline_stacks": [
+      {
+        "stack": {
+          "python": "3.7",
+          "torch": "1.8.1+cu111",
+          "dgl": "0.6.1",
+          "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+          "cuda": "11.1",
+          "tf32": {
+            "matmul": true,
+            "NVIDIA_TF32_OVERRIDE": null,
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+          }
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "variant_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "p_holm": 1.0
+  },
+  {
+    "baseline": "V0",
+    "variant": "V0",
+    "level": "contract",
+    "category": "front_running",
+    "repeats": 5,
+    "baseline_buggy_f1": 93.76306911479325,
+    "variant_buggy_f1": 93.16536796536796,
+    "mean_difference": -0.5977011494252893,
+    "ci90": [
+      -1.8719084240113306,
+      0.676506125160752
+    ],
+    "wins": 0,
+    "losses": 2,
+    "p_wilcoxon": 0.5,
+    "baseline_stacks": [
+      {
+        "stack": {
+          "python": "3.7",
+          "torch": "1.8.1+cu111",
+          "dgl": "0.6.1",
+          "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+          "cuda": "11.1",
+          "tf32": {
+            "matmul": true,
+            "NVIDIA_TF32_OVERRIDE": null,
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+          }
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "variant_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "p_holm": 1.0
+  },
+  {
+    "baseline": "V0",
+    "variant": "V0",
+    "level": "contract",
+    "category": "reentrancy",
+    "repeats": 5,
+    "baseline_buggy_f1": 92.9653579999917,
+    "variant_buggy_f1": 92.9653579999917,
+    "mean_difference": 2.220446049250313e-15,
+    "ci90": [
+      -2.5132047250556705e-15,
+      6.954096823556297e-15
+    ],
+    "wins": 1,
+    "losses": 0,
+    "p_wilcoxon": 1.0,
+    "baseline_stacks": [
+      {
+        "stack": {
+          "python": "3.7",
+          "torch": "1.8.1+cu111",
+          "dgl": "0.6.1",
+          "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+          "cuda": "11.1",
+          "tf32": {
+            "matmul": true,
+            "NVIDIA_TF32_OVERRIDE": null,
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+          }
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "variant_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "p_holm": 1.0
+  },
+  {
+    "baseline": "V0",
+    "variant": "V0",
+    "level": "contract",
+    "category": "time_manipulation",
+    "repeats": 5,
+    "baseline_buggy_f1": 94.56522832006704,
+    "variant_buggy_f1": 94.75887911371782,
+    "mean_difference": 0.19365079365079252,
+    "ci90": [
+      -1.9666986394726473,
+      2.3540002267742324
+    ],
+    "wins": 1,
+    "losses": 1,
+    "p_wilcoxon": 1.0,
+    "baseline_stacks": [
+      {
+        "stack": {
+          "python": "3.7",
+          "torch": "1.8.1+cu111",
+          "dgl": "0.6.1",
+          "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+          "cuda": "11.1",
+          "tf32": {
+            "matmul": true,
+            "NVIDIA_TF32_OVERRIDE": null,
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+          }
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "variant_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "p_holm": 1.0
+  },
+  {
+    "baseline": "V0",
+    "variant": "V0",
+    "level": "contract",
+    "category": "unchecked_low_level_calls",
+    "repeats": 5,
+    "baseline_buggy_f1": 79.94151655013464,
+    "variant_buggy_f1": 79.60903573172031,
+    "mean_difference": -0.3324808184143224,
+    "ci90": [
+      -1.04127898266615,
+      0.376317345837505
+    ],
+    "wins": 1,
+    "losses": 2,
+    "p_wilcoxon": 0.75,
+    "baseline_stacks": [
+      {
+        "stack": {
+          "python": "3.7",
+          "torch": "1.8.1+cu111",
+          "dgl": "0.6.1",
+          "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+          "cuda": "11.1",
+          "tf32": {
+            "matmul": true,
+            "NVIDIA_TF32_OVERRIDE": null,
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+          }
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "variant_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 5,
+        "adopted": 0
+      }
+    ],
+    "p_holm": 1.0
+  },
+  {
+    "baseline": "V0",
+    "variant": "V0",
+    "level": "contract",
+    "category": "pooled",
+    "repeats": 35,
+    "mean_difference": -0.10521873916982878,
+    "ci90": [
+      -0.38264684940115357,
+      0.17220937106149603
+    ],
+    "ci90_category_means": [
+      -0.3013314517303406,
+      0.09089397339068304
+    ],
+    "categories_improved": 4,
+    "p_sign_flip": 0.6241037589624103,
+    "p_wilcoxon_category_means": 1.0
+  }
+]

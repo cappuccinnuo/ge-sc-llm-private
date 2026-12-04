@@ -1,0 +1,986 @@
+
+##### accept 2026-12-03T18:58:27+08:00 at 061f4e24
+
+=== G1: image, GPU and DGL kernels
+
+=========
+== DGL ==
+=========
+
+NVIDIA Release 25.05 (build 170647972)
+DGL Version 2.5+5008f79
+Container image Copyright (c) 2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Copyright 2018-2024 DGL Contributors.  All rights reserved.
+Copyright (c) 2014-2024 Facebook Inc.
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+Copyright (c) 2015      Google Inc.
+Copyright (c) 2015      Yangqing Jia
+Copyright (c) 2013-2016 The Caffe contributors
+All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+GOVERNING TERMS: The software and materials are governed by the NVIDIA Software License Agreement
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+and the Product-Specific Terms for NVIDIA AI Products
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+
+      python                       3.12.3
+      torch                        2.8.0a0+5228986c39.nv25.05
+      dgl                          2.5
+      numpy                        1.26.4
+      networkx                     3.4.2
+      scipy                        1.15.2
+      transformers                 4.46.3
+      tokenizers                   0.20.3
+      sentence_transformers        3.3.1
+      torch_geometric              2.8.1
+      tree_sitter                  ?
+      pydot                        1.4.2
+      llama_cpp                    0.3.19
+      torch CUDA / cuDNN           12.9 / 91001
+      NVIDIA_TF32_OVERRIDE         0
+      TORCH_ALLOW_TF32_CUBLAS_OVERRIDE 0
+ok    GPU                          NVIDIA GeForce RTX 5080, sm_120, FP32 matmul, 14.6/15.9 GB free
+ok    DGL GPU kernels              edge_softmax + u_mul_e/sum on GPU equal CPU
+ok    tree-sitter grammar          /work/repo/build/linux-x86_64, root=source_file
+ok    no apex                      transformers keeps its own T5LayerNorm
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 16302 MiB):
+  Device 0: NVIDIA GeForce RTX 5080, compute capability 12.0, VMM: yes, VRAM: 16302 MiB
+ok    llama.cpp                    GPU offload supported
+environment ok
+--- G1: image, GPU and DGL kernels: 10 s
+
+=== build environment
+Downloading cpython-3.8.20-linux-x86_64-gnu (download) (19.9MiB)
+ Downloaded cpython-3.8.20-linux-x86_64-gnu (download)
+Using CPython 3.8.20
+Creating virtual environment at: .venv-mandohgt
+Activate with: source .venv-mandohgt/bin/activate
+Using Python 3.8.20 environment at: .venv-mandohgt
+Resolved 3 packages in 1.25s
+Downloading pip (1.8MiB)
+ Downloaded pip
+Prepared 3 packages in 4.01s
+Installed 3 packages in 11ms
+ + pip==25.0.1
+ + setuptools==69.5.1
+ + wheel==0.45.1
+Using Python 3.8.20 environment at: .venv-mandohgt
+Resolved 11 packages in 8.46s
+Downloading dgl (4.3MiB)
+Downloading torch (766.8MiB)
+Downloading scipy (32.9MiB)
+Downloading numpy (16.5MiB)
+Downloading networkx (2.0MiB)
+ Downloaded networkx
+ Downloaded dgl
+ Downloaded numpy
+ Downloaded scipy
+
+##### accept 2026-12-03T19:26:07+08:00 at 061f4e24
+
+=== G1: image, GPU and DGL kernels
+
+=========
+== DGL ==
+=========
+
+NVIDIA Release 25.05 (build 170647972)
+DGL Version 2.5+5008f79
+Container image Copyright (c) 2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Copyright 2018-2024 DGL Contributors.  All rights reserved.
+Copyright (c) 2014-2024 Facebook Inc.
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+Copyright (c) 2015      Google Inc.
+Copyright (c) 2015      Yangqing Jia
+Copyright (c) 2013-2016 The Caffe contributors
+All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+GOVERNING TERMS: The software and materials are governed by the NVIDIA Software License Agreement
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+and the Product-Specific Terms for NVIDIA AI Products
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+
+      python                       3.12.3
+      torch                        2.8.0a0+5228986c39.nv25.05
+      dgl                          2.5
+      numpy                        1.26.4
+      networkx                     3.4.2
+      scipy                        1.15.2
+      transformers                 4.46.3
+      tokenizers                   0.20.3
+      sentence_transformers        3.3.1
+      torch_geometric              2.8.1
+      tree_sitter                  ?
+      pydot                        1.4.2
+      llama_cpp                    0.3.19
+      torch CUDA / cuDNN           12.9 / 91001
+      NVIDIA_TF32_OVERRIDE         0
+      TORCH_ALLOW_TF32_CUBLAS_OVERRIDE 0
+ok    GPU                          NVIDIA GeForce RTX 5080, sm_120, FP32 matmul, 14.6/15.9 GB free
+ok    DGL GPU kernels              edge_softmax + u_mul_e/sum on GPU equal CPU
+ok    tree-sitter grammar          /work/repo/build/linux-x86_64, root=source_file
+ok    no apex                      transformers keeps its own T5LayerNorm
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 16302 MiB):
+  Device 0: NVIDIA GeForce RTX 5080, compute capability 12.0, VMM: yes, VRAM: 16302 MiB
+ok    llama.cpp                    GPU offload supported
+environment ok
+--- G1: image, GPU and DGL kernels: 12 s
+
+=== build environment: /home/zhao/SmartContract/semgraph/.venv-mandohgt/bin/python
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'slither'
+
+##### accept 2026-12-03T19:26:47+08:00 at 061f4e24
+
+=== G1: image, GPU and DGL kernels
+
+=========
+== DGL ==
+=========
+
+NVIDIA Release 25.05 (build 170647972)
+DGL Version 2.5+5008f79
+Container image Copyright (c) 2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Copyright 2018-2024 DGL Contributors.  All rights reserved.
+Copyright (c) 2014-2024 Facebook Inc.
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+Copyright (c) 2015      Google Inc.
+Copyright (c) 2015      Yangqing Jia
+Copyright (c) 2013-2016 The Caffe contributors
+All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+GOVERNING TERMS: The software and materials are governed by the NVIDIA Software License Agreement
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+and the Product-Specific Terms for NVIDIA AI Products
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+
+      python                       3.12.3
+      torch                        2.8.0a0+5228986c39.nv25.05
+      dgl                          2.5
+      numpy                        1.26.4
+      networkx                     3.4.2
+      scipy                        1.15.2
+      transformers                 4.46.3
+      tokenizers                   0.20.3
+      sentence_transformers        3.3.1
+      torch_geometric              2.8.1
+      tree_sitter                  ?
+      pydot                        1.4.2
+      llama_cpp                    0.3.19
+      torch CUDA / cuDNN           12.9 / 91001
+      NVIDIA_TF32_OVERRIDE         0
+      TORCH_ALLOW_TF32_CUBLAS_OVERRIDE 0
+ok    GPU                          NVIDIA GeForce RTX 5080, sm_120, FP32 matmul, 14.6/15.9 GB free
+ok    DGL GPU kernels              edge_softmax + u_mul_e/sum on GPU equal CPU
+ok    tree-sitter grammar          /work/repo/build/linux-x86_64, root=source_file
+ok    no apex                      transformers keeps its own T5LayerNorm
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 16302 MiB):
+  Device 0: NVIDIA GeForce RTX 5080, compute capability 12.0, VMM: yes, VRAM: 16302 MiB
+ok    llama.cpp                    GPU offload supported
+environment ok
+--- G1: image, GPU and DGL kernels: 8 s
+
+=== build environment: /home/zhao/SmartContract/semgraph/.venv-mandohgt/bin/python
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'slither'
+ Downloaded torch
+Prepared 11 packages in 44m 36s
+Installed 11 packages in 41ms
+ + certifi==2026.11.20
+ + charset-normalizer==3.5.3
+ + dgl==0.6.1
+ + idna==3.15
+ + networkx==3.1
+ + numpy==1.24.4
+ + requests==2.32.4
+ + scipy==1.10.1
+ + torch==1.8.1
+ + typing-extensions==4.13.2
+ + urllib3==2.2.3
+Using Python 3.8.20 environment at: .venv-mandohgt
+Resolved 4 packages in 4.85s
+   Building torch-sparse==0.6.11
+   Building torch-scatter==2.0.8
+      Built torch-scatter==2.0.8
+      Built torch-sparse==0.6.11
+Prepared 2 packages in 2m 37s
+Installed 2 packages in 1ms
+ + torch-scatter==2.0.8
+ + torch-sparse==0.6.11
+Using Python 3.8.20 environment at: .venv-mandohgt
+Resolved 44 packages in 3.86s
+   Building slither-analyzer==0.8.0
+   Building torch-geometric==2.0.1
+   Building pygraphviz==1.7
+      Built torch-geometric==2.0.1
+      Built slither-analyzer==0.8.0
+Downloading networkx (1.5MiB)
+Downloading scikit-learn (23.7MiB)
+Downloading kiwisolver (1.1MiB)
+Downloading scipy (26.0MiB)
+Downloading pandas (11.0MiB)
+Downloading numpy (14.6MiB)
+Downloading pillow (2.9MiB)
+Downloading fonttools (4.5MiB)
+Downloading matplotlib (10.7MiB)
+      Built pygraphviz==1.7
+   Building pysha3==1.0.2
+      Built pysha3==1.0.2
+ Downloaded kiwisolver
+ Downloaded networkx
+ Downloaded pillow
+ Downloaded fonttools
+ Downloaded matplotlib
+ Downloaded pandas
+ Downloaded numpy
+ Downloaded scikit-learn
+ Downloaded scipy
+Prepared 39 packages in 3m 03s
+Uninstalled 3 packages in 49ms
+Installed 39 packages in 38ms
+ + crytic-compile==0.2.0
+ + cycler==0.12.1
+ + decorator==4.4.2
+ + fonttools==4.57.0
+ + googledrivedownloader==1.1.0
+ + isodate==0.7.2
+ + jinja2==3.1.6
+ + joblib==1.4.2
+ + kiwisolver==1.4.7
+ + markupsafe==2.1.5
+ + matplotlib==3.5.3
+ - networkx==3.1
+ + networkx==2.5.1
+ - numpy==1.24.4
+ + numpy==1.20.2
+ + packaging==26.2
+ + pandas==1.3.5
+ + pillow==8.3.1
+ + prettytable==3.11.0
+ + py-solc==3.2.0
+ + pygraphviz==1.7
+ + pyparsing==3.1.4
+ + pysha3==1.0.2
+ + python-dateutil==3.0.0
+ + pytz==2026.6
+ + pyyaml==6.0.3
+ + rdflib==7.6.0
+ + scikit-learn==0.24.2
+ - scipy==1.10.1
+ + scipy==1.6.3
+ + semantic-version==2.10.0
+ + six==1.17.0
+ + slither-analyzer==0.8.0
+ + solc-select==0.2.0
+ + tabulate==0.8.9
+ + threadpoolctl==3.5.0
+ + timebudget==0.7.1
+ + torch-geometric==2.0.1
+ + tqdm==4.70.1
+ + tzdata==2026.6
+ + wcwidth==0.8.5
+ + yacs==0.1.8
+DGL backend not selected or invalid.  Assuming PyTorch for now.
+Using backend: pytorch
+Setting the default backend to "pytorch". You can change it in the ~/.dgl/config.json file or export the DGLBACKEND environment variable.  Valid options are: pytorch, mxnet, tensorflow (all lowercase)
+Traceback (most recent call last):
+  File "<stdin>", line 2, in <module>
+  File "/home/zhao/SmartContract/semgraph/.venv-mandohgt/lib/python3.8/site-packages/torch_geometric/__init__.py", line 7, in <module>
+    import torch_geometric.data
+  File "/home/zhao/SmartContract/semgraph/.venv-mandohgt/lib/python3.8/site-packages/torch_geometric/data/__init__.py", line 1, in <module>
+    from .data import Data
+  File "/home/zhao/SmartContract/semgraph/.venv-mandohgt/lib/python3.8/site-packages/torch_geometric/data/data.py", line 3, in <module>
+    from torch_geometric.typing import OptTensor
+  File "/home/zhao/SmartContract/semgraph/.venv-mandohgt/lib/python3.8/site-packages/torch_geometric/typing.py", line 4, in <module>
+    from torch_sparse import SparseTensor
+  File "/home/zhao/SmartContract/semgraph/.venv-mandohgt/lib/python3.8/site-packages/torch_sparse/__init__.py", line 14, in <module>
+    torch.ops.load_library(importlib.machinery.PathFinder().find_spec(
+AttributeError: 'NoneType' object has no attribute 'origin'
+
+##### accept 2026-12-03T19:51:22+08:00 at 061f4e24
+
+=== G1: image, GPU and DGL kernels
+
+=========
+== DGL ==
+=========
+
+NVIDIA Release 25.05 (build 170647972)
+DGL Version 2.5+5008f79
+Container image Copyright (c) 2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Copyright 2018-2024 DGL Contributors.  All rights reserved.
+Copyright (c) 2014-2024 Facebook Inc.
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+Copyright (c) 2015      Google Inc.
+Copyright (c) 2015      Yangqing Jia
+Copyright (c) 2013-2016 The Caffe contributors
+All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+GOVERNING TERMS: The software and materials are governed by the NVIDIA Software License Agreement
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+and the Product-Specific Terms for NVIDIA AI Products
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+
+      python                       3.12.3
+      torch                        2.8.0a0+5228986c39.nv25.05
+      dgl                          2.5
+      numpy                        1.26.4
+      networkx                     3.4.2
+      scipy                        1.15.2
+      transformers                 4.46.3
+      tokenizers                   0.20.3
+      sentence_transformers        3.3.1
+      torch_geometric              2.8.1
+      tree_sitter                  ?
+      pydot                        1.4.2
+      llama_cpp                    0.3.19
+      torch CUDA / cuDNN           12.9 / 91001
+      NVIDIA_TF32_OVERRIDE         0
+      TORCH_ALLOW_TF32_CUBLAS_OVERRIDE 0
+ok    GPU                          NVIDIA GeForce RTX 5080, sm_120, FP32 matmul, 14.6/15.9 GB free
+ok    DGL GPU kernels              edge_softmax + u_mul_e/sum on GPU equal CPU
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 16302 MiB):
+  Device 0: NVIDIA GeForce RTX 5080, compute capability 12.0, VMM: yes, VRAM: 16302 MiB
+ok    tree-sitter grammar          /work/repo/build/linux-x86_64, root=source_file
+ok    no apex                      transformers keeps its own T5LayerNorm
+ok    llama.cpp                    GPU offload supported
+environment ok
+--- G1: image, GPU and DGL kernels: 13 s
+
+=== build environment: /home/zhao/SmartContract/semgraph/.venv-mandohgt/bin/python
+3.8.20
+--- build environment: /home/zhao/SmartContract/semgraph/.venv-mandohgt/bin/python: 0 s
+
+=== fetch sources and compilers
+upstream f791a855cd58 and 20 compilers in /home/zhao/SmartContract/semgraph/data/mandohgt
+--- fetch sources and compilers: 10911 s
+
+=== MANDO-HGT graphs (V0)
+access_control node (category labels): 57 contracts
+  compiled 57/57, cfg 13014 nodes, cg 2255 nodes, cfg_cg 13014 nodes
+access_control contract (category labels): 114 contracts
+0x1b5d56bfe749e492ae226cf9aa23c1426f828b7b.sol_UpgradeAgent_originalSupply()  is not existing.
+  compiled 114/114, cfg 26698 nodes, cg 3937 nodes, cfg_cg 26698 nodes
+arithmetic node (category labels): 60 contracts
+  compiled 60/60, cfg 17372 nodes, cg 2731 nodes, cfg_cg 17372 nodes
+arithmetic contract (category labels): 120 contracts
+0x688dde13bd594a9030feefe6fa39cb353b7351c7.sol_UpgradeAgent_oldAddress()  is not existing.
+0x807b9487aaf00629b674bd6d02e4917453bc5939.sol_UpgradeAgent_originalSupply()  is not existing.
+  compiled 120/120, cfg 31027 nodes, cg 4440 nodes, cfg_cg 31027 nodes
+denial_of_service node (category labels): 46 contracts
+  compiled 46/46, cfg 13968 nodes, cg 2198 nodes, cfg_cg 13968 nodes
+denial_of_service contract (category labels): 92 contracts
+  compiled 92/92, cfg 24175 nodes, cg 3501 nodes, cfg_cg 24175 nodes
+front_running node (category labels): 44 contracts
+  compiled 44/44, cfg 22824 nodes, cg 3274 nodes, cfg_cg 22824 nodes
+front_running contract (category labels): 88 contracts
+0x22f004a328fdb5091376d8eaf83adc5bc2a33846.sol_RealtyReturnsToken_paused()  is not existing.
+0x36f0d644877b77e1311f851c78637e774c67ae20.sol_KittyCore_kittyIndexToApproved(uint256)  is not existing.
+  compiled 88/88, cfg 31856 nodes, cg 4528 nodes, cfg_cg 31856 nodes
+reentrancy node (category labels): 71 contracts
+  compiled 71/71, cfg 18898 nodes, cg 2337 nodes, cfg_cg 18898 nodes
+reentrancy contract (category labels): 142 contracts
+  compiled 142/142, cfg 33073 nodes, cg 4214 nodes, cfg_cg 33073 nodes
+time_manipulation node (category labels): 50 contracts
+  compiled 50/50, cfg 16765 nodes, cg 2218 nodes, cfg_cg 16765 nodes
+time_manipulation contract (category labels): 100 contracts
+  compiled 100/100, cfg 28806 nodes, cg 3715 nodes, cfg_cg 28806 nodes
+unchecked_low_level_calls node (category labels): 95 contracts
+0x663e4229142a27f00bafb5d087e1e730648314c3.sol_SaleClockAuction_isSaleClockAuction()  is not existing.
+0x663e4229142a27f00bafb5d087e1e730648314c3.sol_SiringClockAuction_isSiringClockAuction()  is not existing.
+0x663e4229142a27f00bafb5d087e1e730648314c3.sol_SaleClockAuctionERC20_isSaleClockAuctionERC20()  is not existing.
+  compiled 95/95, cfg 17756 nodes, cg 2859 nodes, cfg_cg 17756 nodes
+unchecked_low_level_calls contract (category labels): 190 contracts
+0x0371a82e4a9d0a4312f3ee2ac9c6958512891372.sol_UpgradeAgent_originalSupply()  is not existing.
+0x663e4229142a27f00bafb5d087e1e730648314c3.sol_SaleClockAuction_isSaleClockAuction()  is not existing.
+0x663e4229142a27f00bafb5d087e1e730648314c3.sol_SiringClockAuction_isSiringClockAuction()  is not existing.
+0x663e4229142a27f00bafb5d087e1e730648314c3.sol_SaleClockAuctionERC20_isSaleClockAuctionERC20()  is not existing.
+0x688dde13bd594a9030feefe6fa39cb353b7351c7.sol_UpgradeAgent_oldAddress()  is not existing.
+  compiled 190/190, cfg 35063 nodes, cg 5180 nodes, cfg_cg 35063 nodes
+--- MANDO-HGT graphs (V0): 598 s
+
+=== semgraph variants
+A access_control: facts for 171 files
+  facts 100/171
+  access_control node V1: 13071 nodes, 12893 edges
+  access_control node V2: 13071 nodes, 25584 edges
+  access_control node V3: 13071 nodes, 32897 edges
+  access_control node V3noDFG: 13071 nodes, 27978 edges
+  access_control node P: 13071 nodes, 32897 edges
+  access_control contract V1: 26812 nodes, 29242 edges
+  access_control contract V2: 26812 nodes, 58078 edges
+  access_control contract V3: 26812 nodes, 72403 edges
+  access_control contract V3noDFG: 26812 nodes, 60853 edges
+  access_control contract P: 26812 nodes, 72403 edges
+A arithmetic: facts for 180 files
+  facts 100/180
+  arithmetic node V1: 17432 nodes, 16550 edges
+  arithmetic node V2: 17432 nodes, 34090 edges
+  arithmetic node V3: 17432 nodes, 41649 edges
+  arithmetic node V3noDFG: 17432 nodes, 34726 edges
+  arithmetic node P: 17432 nodes, 41649 edges
+  arithmetic contract V1: 31147 nodes, 32310 edges
+  arithmetic contract V2: 31147 nodes, 65861 edges
+  arithmetic contract V3: 31147 nodes, 80460 edges
+  arithmetic contract V3noDFG: 31147 nodes, 67018 edges
+  arithmetic contract P: 31147 nodes, 80460 edges
+A denial_of_service: facts for 138 files
+  facts 100/138
+  denial_of_service node V1: 14014 nodes, 14032 edges
+  denial_of_service node V2: 14014 nodes, 27976 edges
+  denial_of_service node V3: 14014 nodes, 33192 edges
+  denial_of_service node V3noDFG: 14014 nodes, 27858 edges
+  denial_of_service node P: 14014 nodes, 33192 edges
+  denial_of_service contract V1: 24267 nodes, 25967 edges
+  denial_of_service contract V2: 24267 nodes, 53362 edges
+  denial_of_service contract V3: 24267 nodes, 64131 edges
+  denial_of_service contract V3noDFG: 24267 nodes, 52385 edges
+  denial_of_service contract P: 24267 nodes, 64131 edges
+A front_running: facts for 132 files
+  facts 100/132
+  front_running node V1: 22868 nodes, 21804 edges
+  front_running node V2: 22868 nodes, 40931 edges
+  front_running node V3: 22868 nodes, 54247 edges
+  front_running node V3noDFG: 22868 nodes, 49552 edges
+  front_running node P: 22868 nodes, 54247 edges
+  front_running contract V1: 31944 nodes, 32154 edges
+  front_running contract V2: 31944 nodes, 61532 edges
+  front_running contract V3: 31944 nodes, 79713 edges
+  front_running contract V3noDFG: 31944 nodes, 70963 edges
+  front_running contract P: 31944 nodes, 79713 edges
+A reentrancy: facts for 213 files
+  facts 100/213
+  facts 200/213
+  reentrancy node V1: 18969 nodes, 19849 edges
+  reentrancy node V2: 18969 nodes, 39453 edges
+  reentrancy node V3: 18969 nodes, 50054 edges
+  reentrancy node V3noDFG: 18969 nodes, 43683 edges
+  reentrancy node P: 18969 nodes, 50054 edges
+  reentrancy contract V1: 33215 nodes, 37005 edges
+  reentrancy contract V2: 33215 nodes, 73747 edges
+  reentrancy contract V3: 33215 nodes, 91621 edges
+  reentrancy contract V3noDFG: 33215 nodes, 78068 edges
+  reentrancy contract P: 33215 nodes, 91621 edges
+A time_manipulation: facts for 150 files
+  facts 100/150
+  time_manipulation node V1: 16815 nodes, 17734 edges
+  time_manipulation node V2: 16815 nodes, 34946 edges
+  time_manipulation node V3: 16815 nodes, 42117 edges
+  time_manipulation node V3noDFG: 16815 nodes, 36247 edges
+  time_manipulation node P: 16815 nodes, 42117 edges
+  time_manipulation contract V1: 28906 nodes, 32219 edges
+  time_manipulation contract V2: 28906 nodes, 63822 edges
+  time_manipulation contract V3: 28906 nodes, 77330 edges
+  time_manipulation contract V3noDFG: 28906 nodes, 65422 edges
+  time_manipulation contract P: 28906 nodes, 77330 edges
+A unchecked_low_level_calls: facts for 285 files
+  facts 100/285
+  facts 200/285
+  unchecked_low_level_calls node V1: 17851 nodes, 18474 edges
+  unchecked_low_level_calls node V2: 17851 nodes, 37228 edges
+  unchecked_low_level_calls node V3: 17851 nodes, 45778 edges
+  unchecked_low_level_calls node V3noDFG: 17851 nodes, 38198 edges
+  unchecked_low_level_calls node P: 17851 nodes, 45778 edges
+  unchecked_low_level_calls contract V1: 35253 nodes, 38324 edges
+  unchecked_low_level_calls contract V2: 35253 nodes, 77537 edges
+  unchecked_low_level_calls contract V3: 35253 nodes, 95019 edges
+  unchecked_low_level_calls contract V3noDFG: 35253 nodes, 78749 edges
+  unchecked_low_level_calls contract P: 35253 nodes, 95019 edges
+--- semgraph variants: 83 s
+
+=== build audit
+access_control       node     matched 9824/9824 (100.00%), files without facts 0, edges 22176
+access_control       contract matched 20063/20063 (100.00%), files without facts 0, edges 50305
+arithmetic           node     matched 13375/13375 (100.00%), files without facts 0, edges 27378
+arithmetic           contract matched 23493/23493 (100.00%), files without facts 0, edges 54953
+denial_of_service    node     matched 10769/10769 (100.00%), files without facts 0, edges 21195
+denial_of_service    contract matched 18458/18458 (100.00%), files without facts 0, edges 43512
+front_running        node     matched 18108/18108 (100.00%), files without facts 0, edges 34486
+front_running        contract matched 24830/24830 (100.00%), files without facts 0, edges 52412
+reentrancy           node     matched 15523/15523 (100.00%), files without facts 0, edges 32440
+reentrancy           contract matched 26084/26084 (100.00%), files without facts 0, edges 62100
+time_manipulation    node     matched 13482/13482 (100.00%), files without facts 0, edges 26567
+time_manipulation    contract matched 22450/22450 (100.00%), files without facts 0, edges 51786
+unchecked_low_level_calls node     matched 13442/13442 (100.00%), files without facts 0, edges 30920
+unchecked_low_level_calls contract matched 26350/26350 (100.00%), files without facts 0, edges 65716
+all audit gates passed
+--- build audit: 0 s
+
+=== G2: trained graphs equal the reference build
+graphs: 42/42 equal to the reference
+the new stack matches the reference
+--- G2: trained graphs equal the reference build: 25 s
+
+=== unit tests in the image
+
+=========
+== DGL ==
+=========
+
+NVIDIA Release 25.05 (build 170647972)
+DGL Version 2.5+5008f79
+Container image Copyright (c) 2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Copyright 2018-2024 DGL Contributors.  All rights reserved.
+Copyright (c) 2014-2024 Facebook Inc.
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+Copyright (c) 2015      Google Inc.
+Copyright (c) 2015      Yangqing Jia
+Copyright (c) 2013-2016 The Caffe contributors
+All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+GOVERNING TERMS: The software and materials are governed by the NVIDIA Software License Agreement
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+and the Product-Specific Terms for NVIDIA AI Products
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+
+Running 53 items in this shard
+.....................................................                    [100%]
+53 passed in 3.73s
+--- unit tests in the image: 11 s
+
+=== G3: outputs and gradients on the GPU
+
+=========
+== DGL ==
+=========
+
+NVIDIA Release 25.05 (build 170647972)
+DGL Version 2.5+5008f79
+Container image Copyright (c) 2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Copyright 2018-2024 DGL Contributors.  All rights reserved.
+Copyright (c) 2014-2024 Facebook Inc.
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+Copyright (c) 2015      Google Inc.
+Copyright (c) 2015      Yangqing Jia
+Copyright (c) 2013-2016 The Caffe contributors
+All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+GOVERNING TERMS: The software and materials are governed by the NVIDIA Software License Agreement
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+and the Product-Specific Terms for NVIDIA AI Products
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+
+{"level": "node", "logit_max_abs_diff": 1.8999999999991246e-06, "gradient_max_rel_diff": 1.1895018658999618e-06, "passed": true, "variant": "V0", "pooling": "authors", "device": "NVIDIA GeForce RTX 5080"}
+{"level": "contract", "logit_max_abs_diff": 9.000000000813912e-07, "gradient_max_rel_diff": 1.2546575623809292e-06, "passed": true, "variant": "V0", "pooling": "differentiable", "device": "NVIDIA GeForce RTX 5080"}
+{"level": "node", "logit_max_abs_diff": 2.4000000000690136e-06, "gradient_max_rel_diff": 8.417574342321792e-07, "passed": true, "variant": "V3", "pooling": "authors", "device": "NVIDIA GeForce RTX 5080"}
+{"level": "contract", "logit_max_abs_diff": 5.999999999617422e-07, "gradient_max_rel_diff": 3.9307346070305907e-07, "passed": true, "variant": "V3", "pooling": "differentiable", "device": "NVIDIA GeForce RTX 5080"}
+the new stack matches the reference
+--- G3: outputs and gradients on the GPU: 49 s
+
+=== G4: batched equals whole-graph training on the GPU
+
+=========
+== DGL ==
+=========
+
+NVIDIA Release 25.05 (build 170647972)
+DGL Version 2.5+5008f79
+Container image Copyright (c) 2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Copyright 2018-2024 DGL Contributors.  All rights reserved.
+Copyright (c) 2014-2024 Facebook Inc.
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+Copyright (c) 2015      Google Inc.
+Copyright (c) 2015      Yangqing Jia
+Copyright (c) 2013-2016 The Caffe contributors
+All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+GOVERNING TERMS: The software and materials are governed by the NVIDIA Software License Agreement
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+and the Product-Specific Terms for NVIDIA AI Products
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+
+V0 {"category": "reentrancy", "level": "node", "outputs": 18898, "batches": 5, "logit_max_abs_diff": 8.344650268554688e-07, "gradient_max_rel_diff": 6.493301805008035e-07, "parameters_with_gradient": 284}
+V3 {"category": "reentrancy", "level": "node", "outputs": 18898, "batches": 5, "logit_max_abs_diff": 7.748603820800781e-07, "gradient_max_rel_diff": 3.6734492962365023e-07, "parameters_with_gradient": 354}
+batched training matches whole-graph training
+--- G4: batched equals whole-graph training on the GPU: 24 s
+
+accept: G1-G4 passed
+
+##### accept 2026-12-04T09:46:17+08:00 at 3beaa0ed
+
+=== G1: image, GPU and DGL kernels
+
+=========
+== DGL ==
+=========
+
+NVIDIA Release 25.05 (build 170647972)
+DGL Version 2.5+5008f79
+Container image Copyright (c) 2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Copyright 2018-2024 DGL Contributors.  All rights reserved.
+Copyright (c) 2014-2024 Facebook Inc.
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+Copyright (c) 2015      Google Inc.
+Copyright (c) 2015      Yangqing Jia
+Copyright (c) 2013-2016 The Caffe contributors
+All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+GOVERNING TERMS: The software and materials are governed by the NVIDIA Software License Agreement
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+and the Product-Specific Terms for NVIDIA AI Products
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+
+      python                       3.12.3
+      torch                        2.8.0a0+5228986c39.nv25.05
+      dgl                          2.5
+      numpy                        1.26.4
+      networkx                     3.4.2
+      scipy                        1.15.2
+      transformers                 4.46.3
+      tokenizers                   0.20.3
+      sentence_transformers        3.3.1
+      torch_geometric              2.8.1
+      tree_sitter                  ?
+      pydot                        1.4.2
+      llama_cpp                    0.3.19
+      torch CUDA / cuDNN           12.9 / 91001
+      NVIDIA_TF32_OVERRIDE         0
+      TORCH_ALLOW_TF32_CUBLAS_OVERRIDE 0
+ok    GPU                          NVIDIA GeForce RTX 5080, sm_120, FP32 matmul, 14.6/15.9 GB free
+ok    DGL GPU kernels              edge_softmax + u_mul_e/sum on GPU equal CPU
+ok    tree-sitter grammar          /work/repo/build/linux-x86_64, root=source_file
+ok    no apex                      transformers keeps its own T5LayerNorm
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 16302 MiB):
+  Device 0: NVIDIA GeForce RTX 5080, compute capability 12.0, VMM: yes, VRAM: 16302 MiB
+ok    llama.cpp                    GPU offload supported
+environment ok
+--- G1: image, GPU and DGL kernels: 14 s
+
+=== build environment: /home/zhao/SmartContract/semgraph/.venv-mandohgt/bin/python
+3.8.20
+--- build environment: /home/zhao/SmartContract/semgraph/.venv-mandohgt/bin/python: 0 s
+
+=== fetch sources and compilers
+upstream f791a855cd58 and 20 compilers in /home/zhao/SmartContract/semgraph/data/mandohgt
+--- fetch sources and compilers: 5 s
+
+=== MANDO-HGT graphs (V0)
+access_control node (category labels): 57 contracts
+  compiled 57/57, cfg 13014 nodes, cg 2255 nodes, cfg_cg 13014 nodes
+access_control contract (category labels): 114 contracts
+0x1b5d56bfe749e492ae226cf9aa23c1426f828b7b.sol_UpgradeAgent_originalSupply()  is not existing.
+  compiled 114/114, cfg 26698 nodes, cg 3937 nodes, cfg_cg 26698 nodes
+arithmetic node (category labels): 60 contracts
+  compiled 60/60, cfg 17372 nodes, cg 2731 nodes, cfg_cg 17372 nodes
+arithmetic contract (category labels): 120 contracts
+0x688dde13bd594a9030feefe6fa39cb353b7351c7.sol_UpgradeAgent_oldAddress()  is not existing.
+0x807b9487aaf00629b674bd6d02e4917453bc5939.sol_UpgradeAgent_originalSupply()  is not existing.
+  compiled 120/120, cfg 31027 nodes, cg 4440 nodes, cfg_cg 31027 nodes
+denial_of_service node (category labels): 46 contracts
+  compiled 46/46, cfg 13968 nodes, cg 2198 nodes, cfg_cg 13968 nodes
+denial_of_service contract (category labels): 92 contracts
+  compiled 92/92, cfg 24175 nodes, cg 3501 nodes, cfg_cg 24175 nodes
+front_running node (category labels): 44 contracts
+  compiled 44/44, cfg 22824 nodes, cg 3274 nodes, cfg_cg 22824 nodes
+front_running contract (category labels): 88 contracts
+0x22f004a328fdb5091376d8eaf83adc5bc2a33846.sol_RealtyReturnsToken_paused()  is not existing.
+0x36f0d644877b77e1311f851c78637e774c67ae20.sol_KittyCore_kittyIndexToApproved(uint256)  is not existing.
+  compiled 88/88, cfg 31856 nodes, cg 4528 nodes, cfg_cg 31856 nodes
+reentrancy node (category labels): 71 contracts
+  compiled 71/71, cfg 18898 nodes, cg 2337 nodes, cfg_cg 18898 nodes
+reentrancy contract (category labels): 142 contracts
+  compiled 142/142, cfg 33073 nodes, cg 4214 nodes, cfg_cg 33073 nodes
+time_manipulation node (category labels): 50 contracts
+  compiled 50/50, cfg 16765 nodes, cg 2218 nodes, cfg_cg 16765 nodes
+time_manipulation contract (category labels): 100 contracts
+  compiled 100/100, cfg 28806 nodes, cg 3715 nodes, cfg_cg 28806 nodes
+unchecked_low_level_calls node (category labels): 95 contracts
+0x663e4229142a27f00bafb5d087e1e730648314c3.sol_SaleClockAuction_isSaleClockAuction()  is not existing.
+0x663e4229142a27f00bafb5d087e1e730648314c3.sol_SiringClockAuction_isSiringClockAuction()  is not existing.
+0x663e4229142a27f00bafb5d087e1e730648314c3.sol_SaleClockAuctionERC20_isSaleClockAuctionERC20()  is not existing.
+  compiled 95/95, cfg 17756 nodes, cg 2859 nodes, cfg_cg 17756 nodes
+unchecked_low_level_calls contract (category labels): 190 contracts
+0x0371a82e4a9d0a4312f3ee2ac9c6958512891372.sol_UpgradeAgent_originalSupply()  is not existing.
+0x663e4229142a27f00bafb5d087e1e730648314c3.sol_SaleClockAuction_isSaleClockAuction()  is not existing.
+0x663e4229142a27f00bafb5d087e1e730648314c3.sol_SiringClockAuction_isSiringClockAuction()  is not existing.
+0x663e4229142a27f00bafb5d087e1e730648314c3.sol_SaleClockAuctionERC20_isSaleClockAuctionERC20()  is not existing.
+0x688dde13bd594a9030feefe6fa39cb353b7351c7.sol_UpgradeAgent_oldAddress()  is not existing.
+  compiled 190/190, cfg 35063 nodes, cg 5180 nodes, cfg_cg 35063 nodes
+--- MANDO-HGT graphs (V0): 602 s
+
+=== semgraph variants
+A access_control: facts for 171 files
+  facts 100/171
+  access_control node V1: 13071 nodes, 12893 edges
+  access_control node V2: 13071 nodes, 25527 edges
+  access_control node V3: 13071 nodes, 32840 edges
+  access_control node V3noDFG: 13071 nodes, 27978 edges
+  access_control node P: 13071 nodes, 32840 edges
+  access_control contract V1: 26812 nodes, 29242 edges
+  access_control contract V2: 26812 nodes, 58021 edges
+  access_control contract V3: 26812 nodes, 72346 edges
+  access_control contract V3noDFG: 26812 nodes, 60853 edges
+  access_control contract P: 26812 nodes, 72346 edges
+A arithmetic: facts for 180 files
+  facts 100/180
+  arithmetic node V1: 17432 nodes, 16550 edges
+  arithmetic node V2: 17432 nodes, 34033 edges
+  arithmetic node V3: 17432 nodes, 41592 edges
+  arithmetic node V3noDFG: 17432 nodes, 34726 edges
+  arithmetic node P: 17432 nodes, 41592 edges
+  arithmetic contract V1: 31147 nodes, 32310 edges
+  arithmetic contract V2: 31147 nodes, 65802 edges
+  arithmetic contract V3: 31147 nodes, 80401 edges
+  arithmetic contract V3noDFG: 31147 nodes, 67018 edges
+  arithmetic contract P: 31147 nodes, 80401 edges
+A denial_of_service: facts for 138 files
+  facts 100/138
+  denial_of_service node V1: 14014 nodes, 14032 edges
+  denial_of_service node V2: 14014 nodes, 27929 edges
+  denial_of_service node V3: 14014 nodes, 33145 edges
+  denial_of_service node V3noDFG: 14014 nodes, 27858 edges
+  denial_of_service node P: 14014 nodes, 33145 edges
+  denial_of_service contract V1: 24267 nodes, 25967 edges
+  denial_of_service contract V2: 24267 nodes, 53230 edges
+  denial_of_service contract V3: 24267 nodes, 63999 edges
+  denial_of_service contract V3noDFG: 24267 nodes, 52385 edges
+  denial_of_service contract P: 24267 nodes, 63999 edges
+A front_running: facts for 132 files
+  facts 100/132
+  front_running node V1: 22868 nodes, 21804 edges
+  front_running node V2: 22868 nodes, 40884 edges
+  front_running node V3: 22868 nodes, 54200 edges
+  front_running node V3noDFG: 22868 nodes, 49552 edges
+  front_running node P: 22868 nodes, 54200 edges
+  front_running contract V1: 31944 nodes, 32154 edges
+  front_running contract V2: 31944 nodes, 61482 edges
+  front_running contract V3: 31944 nodes, 79663 edges
+  front_running contract V3noDFG: 31944 nodes, 70963 edges
+  front_running contract P: 31944 nodes, 79663 edges
+A reentrancy: facts for 213 files
+  facts 100/213
+  facts 200/213
+  reentrancy node V1: 18969 nodes, 19849 edges
+  reentrancy node V2: 18969 nodes, 39405 edges
+  reentrancy node V3: 18969 nodes, 50006 edges
+  reentrancy node V3noDFG: 18969 nodes, 43683 edges
+  reentrancy node P: 18969 nodes, 50006 edges
+  reentrancy contract V1: 33215 nodes, 37005 edges
+  reentrancy contract V2: 33215 nodes, 73697 edges
+  reentrancy contract V3: 33215 nodes, 91571 edges
+  reentrancy contract V3noDFG: 33215 nodes, 78068 edges
+  reentrancy contract P: 33215 nodes, 91571 edges
+A time_manipulation: facts for 150 files
+  facts 100/150
+  time_manipulation node V1: 16815 nodes, 17734 edges
+  time_manipulation node V2: 16815 nodes, 34893 edges
+  time_manipulation node V3: 16815 nodes, 42064 edges
+  time_manipulation node V3noDFG: 16815 nodes, 36247 edges
+  time_manipulation node P: 16815 nodes, 42064 edges
+  time_manipulation contract V1: 28906 nodes, 32219 edges
+  time_manipulation contract V2: 28906 nodes, 63769 edges
+  time_manipulation contract V3: 28906 nodes, 77277 edges
+  time_manipulation contract V3noDFG: 28906 nodes, 65422 edges
+  time_manipulation contract P: 28906 nodes, 77277 edges
+A unchecked_low_level_calls: facts for 285 files
+  facts 100/285
+  facts 200/285
+  unchecked_low_level_calls node V1: 17851 nodes, 18474 edges
+  unchecked_low_level_calls node V2: 17851 nodes, 37140 edges
+  unchecked_low_level_calls node V3: 17851 nodes, 45690 edges
+  unchecked_low_level_calls node V3noDFG: 17851 nodes, 38198 edges
+  unchecked_low_level_calls node P: 17851 nodes, 45690 edges
+  unchecked_low_level_calls contract V1: 35253 nodes, 38324 edges
+  unchecked_low_level_calls contract V2: 35253 nodes, 77443 edges
+  unchecked_low_level_calls contract V3: 35253 nodes, 94925 edges
+  unchecked_low_level_calls contract V3noDFG: 35253 nodes, 78749 edges
+  unchecked_low_level_calls contract P: 35253 nodes, 94925 edges
+--- semgraph variants: 84 s
+
+=== build audit
+access_control       node     matched 9824/9824 (100.00%), files without facts 0, edges 22119
+access_control       contract matched 20063/20063 (100.00%), files without facts 0, edges 50248
+arithmetic           node     matched 13375/13375 (100.00%), files without facts 0, edges 27321
+arithmetic           contract matched 23493/23493 (100.00%), files without facts 0, edges 54894
+denial_of_service    node     matched 10769/10769 (100.00%), files without facts 0, edges 21148
+denial_of_service    contract matched 18458/18458 (100.00%), files without facts 0, edges 43380
+front_running        node     matched 18108/18108 (100.00%), files without facts 0, edges 34439
+front_running        contract matched 24830/24830 (100.00%), files without facts 0, edges 52362
+reentrancy           node     matched 15523/15523 (100.00%), files without facts 0, edges 32392
+reentrancy           contract matched 26084/26084 (100.00%), files without facts 0, edges 62050
+time_manipulation    node     matched 13482/13482 (100.00%), files without facts 0, edges 26514
+time_manipulation    contract matched 22450/22450 (100.00%), files without facts 0, edges 51733
+unchecked_low_level_calls node     matched 13442/13442 (100.00%), files without facts 0, edges 30832
+unchecked_low_level_calls contract matched 26350/26350 (100.00%), files without facts 0, edges 65622
+all audit gates passed
+--- build audit: 0 s
+
+=== G2: trained graphs equal the reference build
+graphs: 42/42 equal to the reference
+the new stack matches the reference
+--- G2: trained graphs equal the reference build: 26 s
+
+=== unit tests in the image
+
+=========
+== DGL ==
+=========
+
+NVIDIA Release 25.05 (build 170647972)
+DGL Version 2.5+5008f79
+Container image Copyright (c) 2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Copyright 2018-2024 DGL Contributors.  All rights reserved.
+Copyright (c) 2014-2024 Facebook Inc.
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+Copyright (c) 2015      Google Inc.
+Copyright (c) 2015      Yangqing Jia
+Copyright (c) 2013-2016 The Caffe contributors
+All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+GOVERNING TERMS: The software and materials are governed by the NVIDIA Software License Agreement
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+and the Product-Specific Terms for NVIDIA AI Products
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+
+Running 62 items in this shard
+..............................................................           [100%]
+62 passed in 2.92s
+--- unit tests in the image: 7 s
+
+=== G3: outputs and gradients on the GPU
+
+=========
+== DGL ==
+=========
+
+NVIDIA Release 25.05 (build 170647972)
+DGL Version 2.5+5008f79
+Container image Copyright (c) 2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Copyright 2018-2024 DGL Contributors.  All rights reserved.
+Copyright (c) 2014-2024 Facebook Inc.
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+Copyright (c) 2015      Google Inc.
+Copyright (c) 2015      Yangqing Jia
+Copyright (c) 2013-2016 The Caffe contributors
+All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+GOVERNING TERMS: The software and materials are governed by the NVIDIA Software License Agreement
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+and the Product-Specific Terms for NVIDIA AI Products
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+
+{"level": "node", "logit_max_abs_diff": 1.8999999999991246e-06, "gradient_max_rel_diff": 1.1895018658999618e-06, "passed": true, "variant": "V0", "pooling": "authors", "device": "NVIDIA GeForce RTX 5080"}
+{"level": "contract", "logit_max_abs_diff": 9.000000000813912e-07, "gradient_max_rel_diff": 1.2953660856195784e-06, "passed": true, "variant": "V0", "pooling": "differentiable", "device": "NVIDIA GeForce RTX 5080"}
+{"level": "node", "logit_max_abs_diff": 2.4000000000690136e-06, "gradient_max_rel_diff": 5.624646449938525e-07, "passed": true, "variant": "V3", "pooling": "authors", "device": "NVIDIA GeForce RTX 5080"}
+{"level": "contract", "logit_max_abs_diff": 4.999999999866223e-07, "gradient_max_rel_diff": 1.9295191573560929e-07, "passed": true, "variant": "V3", "pooling": "differentiable", "device": "NVIDIA GeForce RTX 5080"}
+the new stack matches the reference
+--- G3: outputs and gradients on the GPU: 49 s
+
+=== G4: batched equals whole-graph training on the GPU
+
+=========
+== DGL ==
+=========
+
+NVIDIA Release 25.05 (build 170647972)
+DGL Version 2.5+5008f79
+Container image Copyright (c) 2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Copyright 2018-2024 DGL Contributors.  All rights reserved.
+Copyright (c) 2014-2024 Facebook Inc.
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+Copyright (c) 2015      Google Inc.
+Copyright (c) 2015      Yangqing Jia
+Copyright (c) 2013-2016 The Caffe contributors
+All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+GOVERNING TERMS: The software and materials are governed by the NVIDIA Software License Agreement
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+and the Product-Specific Terms for NVIDIA AI Products
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+
+V0 {"category": "reentrancy", "level": "node", "outputs": 18898, "batches": 5, "logit_max_abs_diff": 8.344650268554688e-07, "gradient_max_rel_diff": 6.493301805008035e-07, "parameters_with_gradient": 284}
+V3 {"category": "reentrancy", "level": "node", "outputs": 18898, "batches": 5, "logit_max_abs_diff": 7.748603820800781e-07, "gradient_max_rel_diff": 4.4897761267011557e-07, "parameters_with_gradient": 354}
+batched training matches whole-graph training
+--- G4: batched equals whole-graph training on the GPU: 22 s
+
+accept: G1-G4 passed

@@ -1,0 +1,23 @@
+{
+  "id": "node-category-V3-fixed-e100-lr0.0002-0.005-s1-76cb0547",
+  "config": {
+    "level": "node",
+    "labels": "category",
+    "epochs": 100,
+    "lr": 0.0002,
+    "max_lr": 0.005,
+    "seed": 1,
+    "upstream_commit": "f791a855cd58b52420c7690200a90a415a449e1c",
+    "graph": "cfg_cg",
+    "node_feature": "nodetype",
+    "train_rate": 0.7,
+    "node_set": "buggy_curated",
+    "contract_set": "clean_<n>_buggy_curated_0",
+    "variant": "V3",
+    "split": "fixed",
+    "batch_files": 16
+  },
+  "graphs": {
+    "reentrancy": "6584b6e3313fcc61b7b2083eba2ab29cc6cee8c2cb70be8760fc31425c6e51b5"
+  }
+}
