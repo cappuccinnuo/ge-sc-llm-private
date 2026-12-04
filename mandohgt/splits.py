@@ -22,6 +22,7 @@ Draws use ``random.Random`` seeded with sha256("<dataset>:<protocol>:<level>:<ca
 """
 import hashlib
 import json
+import os
 import random
 from pathlib import Path
 
@@ -141,6 +142,8 @@ def load_or_draw(files, dataset, protocol, level, category, work=None):
     else:
         document = draw(files, dataset, protocol, level, category)
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(document, indent=1))
+        tmp = target.with_name(f"{target.name}.{os.getpid()}.tmp")   # parallel workers draw the
+        tmp.write_text(json.dumps(document, indent=1))                # same document: whole files only
+        tmp.replace(target)
     digest = hashlib.sha256(json.dumps(document, sort_keys=True).encode()).hexdigest()
     return document, digest

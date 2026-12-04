@@ -27,6 +27,7 @@ graph ``variant`` from another builder such as ``semgraph``) run the same models
 trains and is scored on exactly the same files in every repeat. Those settings enter the
 run id only when they differ from upstream's, so earlier run ids stay valid.
 """
+import contextlib
 import hashlib
 import importlib
 import json
@@ -241,6 +242,44 @@ def completed(root, cfg, category):
     return len(json.loads(path.read_text())) if path.exists() else 0
 
 
+@contextlib.contextmanager
+def exclusive(works):
+    """Hold the training lock of each work folder: one training (sequential or scheduled)
+    per work folder at a time, so two never train or record the same repeat."""
+    import fcntl
+    with contextlib.ExitStack() as stack:
+        for work in sorted({str(Path(w or config.WORK)) for w in works}):
+            (Path(work) / "runs").mkdir(parents=True, exist_ok=True)
+            handle = stack.enter_context(open(Path(work) / "runs" / ".training.lock", "w"))
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise RuntimeError(f"another training is running on {work} (runs/.training.lock)") from None
+        yield
+
+
+def done_repeats(root, cfg, category):
+    """The repeat numbers a paired run has results for (parallel training can leave gaps)."""
+    path = root / str(REPORTS[cfg["level"]]).format(category=category)
+    return {r["repeat"] for r in json.loads(path.read_text())} if path.exists() else set()
+
+
+def record_result(root, cfg, category, result):
+    """Add one paired repeat's result to the category's results, kept in repeat order.
+
+    Holds an exclusive lock on ``<results>.lock`` while reading and replacing the file, so
+    workers finishing at the same time (mandohgt.schedule) each add their own repeat."""
+    import fcntl
+    path = root / str(REPORTS[cfg["level"]]).format(category=category)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path.with_name(path.name + ".lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        results = json.loads(path.read_text()) if path.exists() else []
+        if any(r.get("repeat") == result["repeat"] for r in results):
+            raise RuntimeError(f"{path}: repeat {result['repeat']} is already recorded")
+        _write_results(path, sorted(results + [result], key=lambda r: r["repeat"]))
+
+
 # --------------------------------------------------------------------------- training
 
 def _import_upstream(module, argv):
@@ -272,6 +311,12 @@ def train(level, categories, labels=config.DEFAULT_LABELS, epochs=None, repeat=c
     if legacy.exists():
         log(f"note: {legacy} is from an earlier mandohgt layout; its graphs and results are "
             "not used (rebuild with `build`; the directory can be deleted)")
+    with exclusive([work]):
+        return _train(cfg, level, categories, repeat, device, work, log, dataset, graph_root,
+                      adopt_stack)
+
+
+def _train(cfg, level, categories, repeat, device, work, log, dataset, graph_root, adopt_stack):
     root = prepare_run(cfg, work, graph_root)
     log(f"run {run_id(cfg)}")
     # imported now: inside the run directory the repository is not on sys.path
@@ -286,17 +331,25 @@ def train(level, categories, labels=config.DEFAULT_LABELS, epochs=None, repeat=c
         for category in categories:
             bind_graph(root, cfg, category)
             stack = bind_stack(root, cfg, category, device, adopt_stack)
+            if paired(cfg):
+                missing = missing_repeats(root, cfg, category, repeat)
+                if not missing:
+                    log(f"{category}: {repeat} runs present, skipped")
+                    continue
+                log(f"{category}: {len(missing)} runs on {device}")
+                for r in missing:
+                    result = train_repeat(root, cfg, category, r, device, work, stack)
+                    record_result(root, cfg, category, result)
+                    log(repeat_line(category, result))
+                continue
             done = completed(root, cfg, category)
             remaining = repeat - done
             if remaining <= 0:
                 log(f"{category}: {repeat} runs present, skipped")
                 continue
             log(f"{category}: {remaining} runs on {device}")
-            if paired(cfg):
-                _train_paired(root, cfg, category, done, remaining, device, work, log, stack)
-            else:
-                (_train_node if level == "node" else _train_contract)(cfg, category, remaining, device)
-                _stamp_stack(root, cfg, category, done, stack)
+            (_train_node if level == "node" else _train_contract)(cfg, category, remaining, device)
+            _stamp_stack(root, cfg, category, done, stack)
     return root
 
 
@@ -380,8 +433,19 @@ def _paired_model(cfg, graph_path, device):
     return model, index, [f for f in files if f in labels], {f: labels[f] for f in files if f in labels}
 
 
-def _train_paired(root, cfg, category, start, runs, device, work, log, stack):
-    """Repeats start..start+runs-1 on the recorded split, with upstream's models and steps."""
+def missing_repeats(root, cfg, category, repeat):
+    """Repeats 0..repeat-1 of a paired run without a result, in order."""
+    done = done_repeats(root, cfg, category)
+    return [r for r in range(repeat) if r not in done]
+
+
+def train_repeat(root, cfg, category, r, device, work, stack):
+    """Train and test repeat ``r`` of a paired run on its recorded split; its result.
+
+    Run inside ``graphs._upstream_cwd(root)``. The repeat depends only on the configuration,
+    the graph, the split and ``r``: torch's and random's seeds are set from (seed, r) before
+    the model is built, batches follow file order, and nothing else draws random numbers.
+    So the order repeats run in, and what runs beside them, does not change a result."""
     import random
     import time
 
@@ -390,43 +454,41 @@ def _train_paired(root, cfg, category, start, runs, device, work, log, stack):
     from mandohgt import batching, splits
     from sco_models.utils import get_classification_report
 
+    if r >= splits.REPEATS:
+        raise ValueError(f"recorded splits cover {splits.REPEATS} repeats")
     dataset = cfg.get("dataset", config.DEFAULT_DATASET)
     level, batch = cfg["level"], cfg.get("batch_files", 0)
     graph_path = str(_graph_path(root, cfg, category).relative_to(root))
-    report_path = root / str(REPORTS[level]).format(category=category)
-    report_path.parent.mkdir(parents=True, exist_ok=True)
     differentiable = cfg.get("pooling") == "differentiable"
-    for r in range(start, start + runs):
-        if r >= splits.REPEATS:
-            raise ValueError(f"recorded splits cover {splits.REPEATS} repeats")
-        torch_seed = int(hashlib.sha256(f"{cfg['seed']}:{r}".encode()).hexdigest()[:8], 16)
-        torch.manual_seed(torch_seed)
-        random.seed(torch_seed)
-        model, index, files, targets = _paired_model(cfg, graph_path, device)
-        document, digest = splits.load_or_draw(files, dataset, cfg["split"], level, category, work)
-        split = document["repeats"][r]
-        t0 = time.time()
-        if level == "node":
-            batching.train_node(model, index, split["train"], targets, cfg["epochs"], cfg["lr"],
-                                cfg["max_lr"], batch)
-            t1 = time.time()
-            y, logits = batching.evaluate_node(model, index, split["test"], targets, batch)
-        else:
-            batching.train_contract(model, index, split["train"], targets, cfg["epochs"], cfg["lr"],
-                                    cfg["max_lr"], batch, differentiable)
-            t1 = time.time()
-            y, logits = batching.evaluate_contract(model, index, split["test"], targets, batch,
-                                                   differentiable)
-        result = get_classification_report(y, logits, output_dict=True)
-        result.update({"train_time": str(t1 - t0), "test_time": str(time.time() - t1), "repeat": r,
-                       "split_protocol": cfg["split"], "split_sha256": digest,
-                       "test_files": len(split["test"]), "stack": stack})
-        existing = json.loads(report_path.read_text()) if report_path.exists() else []
-        if len(existing) != r:
-            raise RuntimeError(f"{report_path}: {len(existing)} results, expected {r} before repeat {r}")
-        _write_results(report_path, existing + [result])
-        buggy = result.get("1", {}).get("f1-score", 0.0)     # absent: no buggy test item nor prediction
-        log(f"{category} repeat {r}: buggy F1 {100 * buggy:.2f} ({t1 - t0:.0f}s train)")
+    torch_seed = int(hashlib.sha256(f"{cfg['seed']}:{r}".encode()).hexdigest()[:8], 16)
+    torch.manual_seed(torch_seed)
+    random.seed(torch_seed)
+    model, index, files, targets = _paired_model(cfg, graph_path, device)
+    document, digest = splits.load_or_draw(files, dataset, cfg["split"], level, category, work)
+    split = document["repeats"][r]
+    t0 = time.time()
+    if level == "node":
+        batching.train_node(model, index, split["train"], targets, cfg["epochs"], cfg["lr"],
+                            cfg["max_lr"], batch)
+        t1 = time.time()
+        y, logits = batching.evaluate_node(model, index, split["test"], targets, batch)
+    else:
+        batching.train_contract(model, index, split["train"], targets, cfg["epochs"], cfg["lr"],
+                                cfg["max_lr"], batch, differentiable)
+        t1 = time.time()
+        y, logits = batching.evaluate_contract(model, index, split["test"], targets, batch,
+                                               differentiable)
+    result = get_classification_report(y, logits, output_dict=True)
+    result.update({"train_time": str(t1 - t0), "test_time": str(time.time() - t1), "repeat": r,
+                   "split_protocol": cfg["split"], "split_sha256": digest,
+                   "test_files": len(split["test"]), "stack": stack})
+    return result
+
+
+def repeat_line(category, result):
+    buggy = result.get("1", {}).get("f1-score", 0.0)     # absent: no buggy test item nor prediction
+    return (f"{category} repeat {result['repeat']}: buggy F1 {100 * buggy:.2f} "
+            f"({float(result['train_time']):.0f}s train)")
 
 
 def check_batching(level, categories, batch_files, labels=config.DEFAULT_LABELS, work=None,
@@ -466,7 +528,7 @@ def report(level, categories, labels=config.DEFAULT_LABELS, epochs=None, seed=1,
         if not path.exists():
             continue
         results = json.loads(path.read_text())
-        buggy = [r.get("1", {}).get("f1-score", 0.0) * 100 for r in results]   # absent: see _train_paired
+        buggy = [r.get("1", {}).get("f1-score", 0.0) * 100 for r in results]   # absent: see repeat_line
         macro = [r["macro avg"]["f1-score"] * 100 for r in results]
         top = max(1, len(results) // 2)
         rows.append({

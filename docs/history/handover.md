@@ -3239,3 +3239,10 @@ EP9 监控修复已完成真实任务闭环验证：原名重入节点 fold1/G4R
 - **坑 16：阶段标记与驱动脚本。** 标记若包含 `docker/semgraph.sh` 本身，改一个后续阶段的参数就会让已通过的 accept、g5 失效，需重跑数小时。现在标记只覆盖建图与训练代码。
 - 下一步：5080 上 `bash docker/semgraph.sh final`，完成后 `bash docker/semgraph.sh publish final`。
 
+**2026-12-04 任务级并行训练（Claude）。** 详见 training_changes_2026-12-02.md 第 13 节。
+- `semgraph train --workers N`（`mandohgt/schedule.py`）：N 个进程共用一块 GPU，每个重复训练完单独写入、按重复编号排序，中断后只补缺失的重复。结果与顺序训练相同（云端 CPU 上逐值相同，含中途停止后续跑）。
+- `final` 默认 4 个进程（`WORKERS`），先过 G6（`check-parallel`：并行与顺序在 5080 上一致）。
+- **坑 17：后台进程与信号。** 非交互 shell 中用 `&` 启动的进程会忽略 SIGINT；Python 收到 SIGTERM 默认直接退出，进程池的工作进程会成为孤儿继续训练并写结果，与续跑冲突。现在调度进程处理 SIGTERM，工作进程设置 `PR_SET_PDEATHSIG`，工作目录加训练锁。
+- **坑 18：多进程时的显存。** 每个进程显存上限 = 80% / N；每图一批是否放得下要按一个进程的份额判断，工作进程数改变时重新判断。
+- 5080 上的顺序：`git pull` → `accept`（约 14 分钟）→ `g5`（结果已在，约 1 分钟）→ `final`。
+

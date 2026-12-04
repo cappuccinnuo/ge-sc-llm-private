@@ -4,7 +4,7 @@
 #
 #   bash docker/semgraph.sh accept     # G1-G4: image check, graph build, G2 graphs, G3 model, G4 batching
 #   G5_MARGIN=<points> bash docker/semgraph.sh g5   # V0 on the 5080 equal to the 3050's results (its results branch)
-#   bash docker/semgraph.sh final      # timing, then V0 V3 P x REPEATS (10), reports and paired tests
+#   bash docker/semgraph.sh final      # G6, then V0 V3 P x REPEATS (10) on WORKERS (4), reports, tests
 #   bash docker/semgraph.sh publish <name>   # push runs/semgraph-5080 and the run results to a results branch
 #
 # Steps and gates: docker/README.md, section 7. Every stage stops at its first failure and
@@ -20,6 +20,8 @@
 #   RESULTS_3050  the 3050's results branch for g5 (default: the newest results/semgraph-dev-3050-*)
 #   G5_MARGIN     required for g5: the largest 5080-3050 difference in buggy F1 points that counts
 #                 as the same result (90% intervals of the mean difference must lie within it)
+#   WORKERS       training processes sharing the GPU in final (default 4; mandohgt/schedule.py).
+#                 Before training, G6 checks that they give sequential training's results
 #   REPEATS       repeats per category in final (default 10). Raising it later and rerunning
 #                 final keeps the repeats already trained and adds the rest
 #   BATCH         --batch-files for final (default: 0, one batch per graph, if a 2-epoch run on the
@@ -54,6 +56,10 @@ CODE=(mandohgt semgraph docker tests/mandohgt tests/semgraph requirements.txt ':
 
 passed() {        # passed <marker>: record the commit the stage passed at
     git rev-parse HEAD > "$OUT/.done/$1"
+}
+
+done_with() {     # done_with <marker>: it passed on this code
+    [ -f "$OUT/.done/$1" ] && [ -n "$(cat "$OUT/.done/$1")" ] && git diff --quiet "$(cat "$OUT/.done/$1")" -- "${CODE[@]}"
 }
 
 need() {          # need <marker> <stage>: a later stage runs only after the earlier one passed, on this code
@@ -159,30 +165,49 @@ PY
 
 final() {
     need g5 g5
+    local workers="${WORKERS:-4}" repeats="${REPEATS:-10}"
+    case "$workers" in ''|*[!0-9]*|0) echo "WORKERS must be a positive integer" >&2; exit 2 ;; esac
+    case "$repeats" in ''|*[!0-9]*|0) echo "REPEATS must be a positive integer" >&2; exit 2 ;; esac
+    if [ "$workers" -gt 1 ] && ! done_with "parallel-$workers"; then
+        # G6: the parallel schedule gives sequential training's results on this machine. V0, line
+        # level, reentrancy, 4 repeats at 16 files per batch, against G5's own sequential runs.
+        rm -rf "data/parallel-check-$workers"
+        # shellcheck disable=SC2086
+        step "G6: $workers parallel workers give sequential training's results" "${IMAGE[@]}" \
+            python -m semgraph check-parallel $L --variants V0 --levels node --categories reentrancy \
+            --repeat 4 --batch-files 16 --workers "$workers" --scratch "data/parallel-check-$workers" --device "$DEVICE"
+        passed "parallel-$workers"
+    fi
     local batch="${BATCH:-}"
-    if [ -z "$batch" ] && [ -f "$OUT/batch_files" ]; then batch=$(cat "$OUT/batch_files"); fi
+    if [ -z "$batch" ] && [ -f "$OUT/batch_files" ] && [ "$(cat "$OUT/fit_workers" 2>/dev/null)" = "$workers" ]; then
+        batch=$(cat "$OUT/batch_files")
+    fi
     if [ -z "$batch" ]; then
-        local py node_set contract_set fits=1
+        # one batch per graph if V3 on the largest set of each level fits in one worker's share
+        # of the GPU memory (mandohgt/schedule.py); else batches of 16 files
+        local py node_set contract_set fits=1 before
+        before=$(cat "$OUT/batch_files" 2>/dev/null || true)
         py=$(build_python)
         read -r node_set contract_set <<< "$(largest_sets "$py")"
-        echo; echo "=== one batch per graph: V3, 2 epochs, on the largest sets ($node_set, $contract_set)"
+        echo; echo "=== one batch per graph: V3, 2 epochs, on the largest sets ($node_set, $contract_set), in one of $workers workers' memory"
         # shellcheck disable=SC2086
         "${IMAGE[@]}" python -m semgraph train $L --variants V3 --levels node --categories "$node_set" \
-            --epochs 2 --repeat 1 --batch-files 0 --device "$DEVICE" > "$OUT/fit_node.log" 2>&1 || fits=0
+            --epochs 2 --repeat 1 --batch-files 0 --workers "$workers" --device "$DEVICE" > "$OUT/fit_node.log" 2>&1 || fits=0
         # shellcheck disable=SC2086
         "${IMAGE[@]}" python -m semgraph train $L --variants V3 --levels contract --categories "$contract_set" \
-            --epochs 2 --repeat 1 --batch-files 0 --device "$DEVICE" > "$OUT/fit_contract.log" 2>&1 || fits=0
+            --epochs 2 --repeat 1 --batch-files 0 --workers "$workers" --device "$DEVICE" > "$OUT/fit_contract.log" 2>&1 || fits=0
         grep -h "repeat 0" "$OUT/fit_node.log" "$OUT/fit_contract.log" || true
         if [ "$fits" = 1 ]; then batch=0; else batch=16; echo "one batch did not fit (see $OUT/fit_*.log)"; fi
         echo "$batch" > "$OUT/batch_files"
+        echo "$workers" > "$OUT/fit_workers"
         echo "chosen: --batch-files $batch for every variant (batched and whole-graph training are equal: G4)"
+        if [ -n "$before" ] && [ "$before" != "$batch" ]; then
+            echo "note: earlier final runs used --batch-files $before; they are kept but not part of these results"
+        fi
     fi
     # shellcheck disable=SC2086
-    local repeats="${REPEATS:-10}"
-    case "$repeats" in ''|*[!0-9]*|0) echo "REPEATS must be a positive integer" >&2; exit 2 ;; esac
-    # shellcheck disable=SC2086
-    step "V3 P V0, $repeats repeats, both levels" "${IMAGE[@]}" python -m semgraph train $L --variants V3 P V0 \
-        --repeat "$repeats" --batch-files "$batch" --device "$DEVICE"
+    step "V3 P V0, $repeats repeats, both levels, $workers workers" "${IMAGE[@]}" python -m semgraph train $L \
+        --variants V3 P V0 --repeat "$repeats" --batch-files "$batch" --workers "$workers" --device "$DEVICE"
     # shellcheck disable=SC2086
     step "report" "${IMAGE[@]}" python -m semgraph report $L --batch-files "$batch" --variants V0 V3 P \
         --json "$OUT/final_report.json"

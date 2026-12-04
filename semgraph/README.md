@@ -276,6 +276,7 @@ The 5080 trains in NVIDIA's DGL image (Python 3.12, PyTorch 2.x, DGL 2.x, networ
 * `semgraph compare --baseline-work` reads the baseline from another work folder, such as the 3050's results branch (G5). `semgraph equivalence` decides G5: equal within a margin (two one-sided tests; `docker/README.md`, section 7), not "no difference found".
 * Node logits are stored in the order of the nodes' content, not their numbers, because upstream's generators number nodes differently on every build. The first version kept node order, and a rebuilt graph (as on the 5080) failed G3 at line level even though the content was identical. A graph renumbered at random now gives the same fingerprint (V0: 6e-7, V3: 1.2e-6).
 * `semgraph compare` refuses incomplete comparisons: every category must have the same number of repeats on both sides. Pairing only what both sides happen to have would let an interrupted run, or an incomplete copy of the 3050's results, pass. `--allow-partial` is for looking at runs in progress. Result r of each side must be repeat r, with a recorded split digest equal to the other side's.
+* `semgraph train --workers N` (`mandohgt/schedule.py`) trains paired runs on N processes sharing the GPU: every missing (run, category, repeat) is a task, each finished repeat is recorded under a file lock and kept in repeat order, and an interrupted run resumes with the repeats still missing. Results equal sequential training's because a repeat depends only on its configuration, graph, split and repeat number. `semgraph check-parallel` (G6) checks this on the machine.
 * `docker/semgraph.sh accept|g5|final|publish` runs the 5080 stages from the host. In the cloud it ran end to end with a stand-in for the image (new stack on CPU; G1 needs the GPU and was skipped).
 
 Checked in the cloud on 2026-12-03, Python 3.12.3 / PyTorch 2.2.1 / DGL 2.1.0 / networkx 3.7, CPU. This is the newest DGL with a Linux Python 3.12 wheel on PyPI, and the stack CI uses:
@@ -290,7 +291,8 @@ Checked in the cloud on 2026-12-03, Python 3.12.3 / PyTorch 2.2.1 / DGL 2.1.0 / 
 | Batching check | line level V0 6e-7 / 7e-7, V3 (facts v5) 6.6e-7 / 1.5e-6; contract level V0 3e-8 / 1.5e-6 |
 | Training | V3, both levels, 2 epochs |
 | Stack guard | continuing that run on the old stack is refused; a copied run whose results record no stack is refused |
-| Tests | 62 of 62 on the new stack |
+| Parallel training (2026-12-04) | V0 line level and V3 contract level, reentrancy, 3 epochs, 4 repeats on 2-3 workers: identical to sequential training; stopped by SIGTERM and resumed: identical; scheduler killed: its workers end and record nothing |
+| Tests | 66 of 66 on the new stack |
 
 The image's DGL 2.5 / CUDA build is checked on the 5080 itself (G1, G3-G5).
 

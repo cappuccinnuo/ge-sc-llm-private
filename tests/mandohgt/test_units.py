@@ -314,3 +314,58 @@ def test_grouped_splits_keep_projects_and_duplicates_together(monkeypatch):
             assert members <= test or not members & test
     with pytest.raises(ValueError):
         splits.draw(["a.sol"], "A", "grouped", "node", "reentrancy")
+
+
+# --------------------------------------------------------------------------- parallel schedule
+
+def _record_many(root, cfg, repeats):
+    from mandohgt import training
+    for r in repeats:
+        training.record_result(root, cfg, "reentrancy", {"repeat": r, "split_sha256": "d"})
+
+
+def test_results_recorded_out_of_order_are_kept_in_repeat_order(tmp_path):
+    from mandohgt import training
+    cfg = training.run_config("node", split="fixed")
+    root = training.run_root(cfg, tmp_path)
+    _record_many(root, cfg, [3, 0, 2])
+    assert training.done_repeats(root, cfg, "reentrancy") == {0, 2, 3}
+    assert training.missing_repeats(root, cfg, "reentrancy", 5) == [1, 4]   # gaps are trained again
+    path = root / str(training.REPORTS["node"]).format(category="reentrancy")
+    assert [r["repeat"] for r in json.loads(path.read_text())] == [0, 2, 3]
+    with pytest.raises(RuntimeError, match="repeat 2 is already recorded"):
+        _record_many(root, cfg, [2])
+
+
+def test_concurrent_workers_each_add_their_repeat(tmp_path):
+    import multiprocessing
+    from mandohgt import training
+    cfg = training.run_config("node", split="fixed")
+    root = training.run_root(cfg, tmp_path)
+    context = multiprocessing.get_context("spawn")
+    workers = [context.Process(target=_record_many, args=(root, cfg, range(w, 40, 4))) for w in range(4)]
+    for p in workers:
+        p.start()
+    for p in workers:
+        p.join()
+    assert all(p.exitcode == 0 for p in workers)
+    path = root / str(training.REPORTS["node"]).format(category="reentrancy")
+    assert [r["repeat"] for r in json.loads(path.read_text())] == list(range(40))
+
+
+def test_one_training_per_work_folder(tmp_path):
+    from mandohgt import training
+    with training.exclusive([tmp_path]):
+        with pytest.raises(RuntimeError, match="another training is running"):
+            with training.exclusive([tmp_path]):
+                pass
+    with training.exclusive([tmp_path]):                    # released again
+        pass
+
+
+def test_result_difference_ignores_times_and_stack():
+    from mandohgt import schedule
+    a = {"1": {"f1-score": 0.5, "support": 10}, "repeat": 0, "split_sha256": "d", "train_time": "3"}
+    assert schedule._difference(a, {**a, "train_time": "9", "stack": {"device": "x"}}) == 0.0
+    assert schedule._difference(a, {**a, "1": {"f1-score": 0.75, "support": 10}}) == 0.25
+    assert schedule._difference(a, {**a, "split_sha256": "e"}) == float("inf")

@@ -206,7 +206,7 @@ git worktree add ../semgraph origin/semgraph && cd ../semgraph      # once
 bash docker/semgraph.sh accept          # G1-G4, graph build included (~40 min)
 bash docker/semgraph.sh publish accept  # optional: push the logs to a results branch
 bash docker/semgraph.sh g5              # after the 3050's results branch exists
-bash docker/semgraph.sh final           # timing, then V0 V3 P x 10 repeats (REPEATS; about a day)
+bash docker/semgraph.sh final           # G6, then V0 V3 P x 10 repeats (REPEATS) on 4 workers (WORKERS)
 bash docker/semgraph.sh publish final   # push the results
 ```
 
@@ -284,19 +284,38 @@ categories) against 0.031 at 6 (0.22). Raising `REPEATS` later (e.g. to 20) and 
 `final` keeps the repeats already trained. Expected time at 16 files per batch: V0 took 29
 minutes per repeat of all categories and both levels in G5; V3 and P cost 3.1-3.3x V0 on
 CPU (2-3x assumed on the GPU), so about 25-34 hours for 10 repeats; one batch per graph
-should be faster (at 16 files per batch the 5080 was only 1.3x the 3050). They train each graph
-in one batch (`--batch-files 0`). A training epoch adds at most 3.7 GB on the largest
+should be faster (at 16 files per batch the 5080 was only 1.3x the 3050).
+
+One training process keeps the 5080 about a quarter busy (measured: one CPU core at 96%,
+GPU 23%, 2.4 of 16 GB, 38 of 360 W): a run is bound by Python and many small kernel
+launches. `final` therefore trains on `WORKERS` processes (default 4; `semgraph train
+--workers`, `mandohgt/schedule.py`). Every missing (variant, level, category, repeat) is a
+task; the workers take them in order and record each repeat as it finishes. A repeat
+depends only on its configuration, graph, split and repeat number, so the results are
+those of sequential training. Before the first parallel run, G6 (`semgraph
+check-parallel`) trains V0, line level, reentrancy, repeats 0-3 at 16 files per batch
+twice, sequentially and on the workers, and compares both with G5's own runs: if the
+sequential rerun reproduces G5 exactly, the parallel runs must too; otherwise they may
+differ from the rerun by no more than the rerun differs from G5. G6 passes once per code
+version and worker count. Each worker gets 80% / `WORKERS` of the GPU memory (the rest is
+for the CUDA contexts), so a run that does not fit fails at once; with 4 workers that is
+3.2 GB each. Stopping `final` (Ctrl-C, `kill`) stops the workers with it; rerunning resumes,
+keeping every finished repeat. One training per work folder runs at a time
+(`runs/.training.lock`).
+
+They train each graph in one batch (`--batch-files 0`) if it fits in one worker's share. A training epoch adds at most 3.7 GB on the largest
 set (V3, front_running, line level; 1.3 GB at contract level with the authors' pooling;
-measured on CPU), well within 16 GB. The `final` stage first runs V3 for 2 epochs on the
-largest set of each level (front_running, unchecked_low_level_calls) to confirm it fits,
-and falls back to batches of 16 files if not. The epoch count is part of the run id, so
+measured on CPU). The `final` stage first runs V3 for 2 epochs on the largest set of each
+level (front_running, unchecked_low_level_calls) in one worker's share to confirm it fits,
+and falls back to batches of 16 files if not (the choice is made again when `WORKERS`
+changes). The epoch count is part of the run id, so
 these runs stay apart from the real ones. `compare` needs the same value for every
 variant; G5 keeps 16, the 3050's setting, so it pairs with the 3050's runs (batched and
 whole-graph training are equal: G4):
 
 ```bash
 docker/run.sh python -m semgraph train --labels category --variants V3 P V0 --repeat 10 \
-    --batch-files <chosen> --device cuda:0
+    --batch-files <chosen> --workers 4 --device cuda:0
 docker/run.sh python -m semgraph report  --labels category --batch-files <chosen> --variants V0 V3 P --json final_report.json
 docker/run.sh python -m semgraph compare --labels category --batch-files <chosen> --baseline P  --variants V3 --json final_compare_P.json
 docker/run.sh python -m semgraph compare --labels category --batch-files <chosen> --baseline V0 --variants V3 --json final_compare_V0.json

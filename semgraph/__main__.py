@@ -1,4 +1,4 @@
-"""Command line: python -m semgraph {build,audit,check-batching,train,report,compare,equivalence,crosscheck}
+"""Command line: python -m semgraph {build,audit,check-batching,train,check-parallel,report,compare,equivalence,crosscheck}
 
     python -m semgraph build --labels category                # all variants, A, both levels
     python -m semgraph audit --labels category                # gates on the recorded audit
@@ -150,6 +150,15 @@ def build_parser():
     t = commands.add_parser("train", parents=[common, run], help="train variants through mandohgt")
     t.add_argument("--repeat", type=int, default=5, help="5 while developing, 20 for final runs")
     t.add_argument("--adopt-stack", action="store_true", help=training.ADOPT_STACK_HELP)
+    t.add_argument("--workers", type=int, default=1,
+                   help="training processes sharing the GPU (mandohgt/schedule.py); results equal "
+                        "sequential training's (check-parallel)")
+    par = commands.add_parser("check-parallel", parents=[common, run],
+                              help="parallel training gives sequential training's results here")
+    par.add_argument("--workers", type=int, required=True)
+    par.add_argument("--repeat", type=int, default=4, help="repeats 0..n-1, all trained at once")
+    par.add_argument("--scratch", type=Path, required=True,
+                     help="folder for the two trainings (linked to --work's graphs and splits)")
     rep = commands.add_parser("report", parents=[common, run], help="per-variant results")
     rep.add_argument("--json", type=Path)
     cmp_ = commands.add_parser("compare", parents=[common, run],
@@ -245,6 +254,30 @@ def main(argv=None):
     common = dict(labels=args.labels, epochs=args.epochs, seed=args.seed, work=args.work,
                   pooling=args.pooling, dataset=args.dataset, split=args.split,
                   batch_files=args.batch_files, reflect=args.reflect)
+    if getattr(args, "workers", 1) < 1:
+        sys.exit("--workers must be at least 1")
+    if args.command == "check-parallel":
+        from mandohgt import schedule
+        if len(args.variants) != 1 or len(args.levels) != 1 or len(args.categories) != 1:
+            sys.exit("check-parallel trains one variant, level and category")
+        (variant,), (level,) = args.variants, args.levels
+        job = {"level": level, "categories": args.categories, **common, **_run_options(variant, args)}
+        lines, failures = schedule.check(job, args.repeat, args.workers, args.scratch, args.work,
+                                         args.device)
+        for line in lines:
+            print(line)
+        for f in failures:
+            print("FAIL", f)
+        if failures:
+            sys.exit(1)
+        print("parallel training gives sequential training's results")
+        return
+    if args.command == "train" and args.workers > 1:
+        from mandohgt import schedule
+        jobs = [{"level": level, "categories": args.categories, "repeat": args.repeat, **common,
+                 **_run_options(variant, args)} for variant in args.variants for level in args.levels]
+        schedule.train(jobs, args.workers, args.device, args.adopt_stack)
+        return
     if args.command == "train":
         for variant in args.variants:
             for level in args.levels:

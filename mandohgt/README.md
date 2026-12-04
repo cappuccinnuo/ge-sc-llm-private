@@ -18,6 +18,7 @@ upstream sources (pinned) ──► fetch ──► build (upstream generators, 
 | `sources.py` | sparse checkout of the pinned commit (data + Solidity sources, 1.9 GB); compiler store; vendored-code check |
 | `graphs.py` | run directory in upstream's layout; graph build with upstream's generators; verification |
 | `training.py` | upstream's line-level script as released; its contract-level loop for source code; run identity; reports |
+| `schedule.py` | task-level parallel training of paired runs: N processes share one GPU, each repeat recorded on its own; results equal sequential training's (`semgraph check-parallel`) |
 | `models.py` | contract-level model variants: upstream's released classifier, or the same with gradient-preserving pooling |
 | `dataset_b.py` | Dataset B: its compiled view in upstream's set layout, labels, exclusions |
 | `solc_releases.py` | every native solc release from 0.4.10 with its SHA-256 (Dataset B's compilers) |
