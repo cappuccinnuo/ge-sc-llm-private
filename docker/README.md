@@ -206,7 +206,7 @@ git worktree add ../semgraph origin/semgraph && cd ../semgraph      # once
 bash docker/semgraph.sh accept          # G1-G4, graph build included (~40 min)
 bash docker/semgraph.sh publish accept  # optional: push the logs to a results branch
 bash docker/semgraph.sh g5              # after the 3050's results branch exists
-bash docker/semgraph.sh final           # timing, then V0 V3 P x 20 repeats (hours)
+bash docker/semgraph.sh final           # timing, then V0 V3 P x 10 repeats (REPEATS; about a day)
 bash docker/semgraph.sh publish final   # push the results
 ```
 
@@ -277,7 +277,14 @@ platform difference the study accepts, to be set by the researcher before G5 run
 reported with it. G3 remains the precise check of the model itself. Report
 `g5_compare.json` either way.
 
-After G1-G5 pass, the final Dataset A runs (20 repeats; V3 first). They train each graph
+After G1-G5 pass, the final Dataset A runs (`REPEATS`, default 10; V3 first). Ten repeats
+are the fewest at which a single category can reach Holm-corrected significance: the
+smallest two-sided Wilcoxon p is 2/2^n, 0.002 at 10 repeats (0.014 after Holm over 7
+categories) against 0.031 at 6 (0.22). Raising `REPEATS` later (e.g. to 20) and rerunning
+`final` keeps the repeats already trained. Expected time at 16 files per batch: V0 took 29
+minutes per repeat of all categories and both levels in G5; V3 and P cost 3.1-3.3x V0 on
+CPU (2-3x assumed on the GPU), so about 25-34 hours for 10 repeats; one batch per graph
+should be faster (at 16 files per batch the 5080 was only 1.3x the 3050). They train each graph
 in one batch (`--batch-files 0`). A training epoch adds at most 3.7 GB on the largest
 set (V3, front_running, line level; 1.3 GB at contract level with the authors' pooling;
 measured on CPU), well within 16 GB. The `final` stage first runs V3 for 2 epochs on the
@@ -288,7 +295,7 @@ variant; G5 keeps 16, the 3050's setting, so it pairs with the 3050's runs (batc
 whole-graph training are equal: G4):
 
 ```bash
-docker/run.sh python -m semgraph train --labels category --variants V3 P V0 --repeat 20 \
+docker/run.sh python -m semgraph train --labels category --variants V3 P V0 --repeat 10 \
     --batch-files <chosen> --device cuda:0
 docker/run.sh python -m semgraph report  --labels category --batch-files <chosen> --variants V0 V3 P --json final_report.json
 docker/run.sh python -m semgraph compare --labels category --batch-files <chosen> --baseline P  --variants V3 --json final_compare_P.json

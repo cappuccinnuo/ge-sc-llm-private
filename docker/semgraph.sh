@@ -4,7 +4,7 @@
 #
 #   bash docker/semgraph.sh accept     # G1-G4: image check, graph build, G2 graphs, G3 model, G4 batching
 #   G5_MARGIN=<points> bash docker/semgraph.sh g5   # V0 on the 5080 equal to the 3050's results (its results branch)
-#   bash docker/semgraph.sh final      # timing, then V0 V3 P x 20 repeats, reports and paired tests
+#   bash docker/semgraph.sh final      # timing, then V0 V3 P x REPEATS (10), reports and paired tests
 #   bash docker/semgraph.sh publish <name>   # push runs/semgraph-5080 and the run results to a results branch
 #
 # Steps and gates: docker/README.md, section 7. Every stage stops at its first failure and
@@ -20,6 +20,8 @@
 #   RESULTS_3050  the 3050's results branch for g5 (default: the newest results/semgraph-dev-3050-*)
 #   G5_MARGIN     required for g5: the largest 5080-3050 difference in buggy F1 points that counts
 #                 as the same result (90% intervals of the mean difference must lie within it)
+#   REPEATS       repeats per category in final (default 10). Raising it later and rerunning
+#                 final keeps the repeats already trained and adds the rest
 #   BATCH         --batch-files for final (default: 0, one batch per graph, if a 2-epoch run on the
 #                 largest set of each level fits in GPU memory; else 16)
 #   DEVICE        training device (default cuda:0); CONTAINER: how to run a command in the image
@@ -45,7 +47,10 @@ step() {          # step <name> <command...>
 }
 
 # What an acceptance covers: the code that builds, trains and compares (not the docs).
-CODE=(mandohgt semgraph docker tests/mandohgt tests/semgraph requirements.txt ':(exclude)*.md')
+# The code the gates validate: what builds the graphs and trains. Not this driver: editing a
+# later stage (e.g. REPEATS) does not change what accept and g5 checked.
+CODE=(mandohgt semgraph docker tests/mandohgt tests/semgraph requirements.txt ':(exclude)*.md'
+      ':(exclude)docker/semgraph.sh')
 
 passed() {        # passed <marker>: record the commit the stage passed at
     git rev-parse HEAD > "$OUT/.done/$1"
@@ -173,8 +178,11 @@ final() {
         echo "chosen: --batch-files $batch for every variant (batched and whole-graph training are equal: G4)"
     fi
     # shellcheck disable=SC2086
-    step "V3 P V0, 20 repeats, both levels" "${IMAGE[@]}" python -m semgraph train $L --variants V3 P V0 \
-        --repeat 20 --batch-files "$batch" --device "$DEVICE"
+    local repeats="${REPEATS:-10}"
+    case "$repeats" in ''|*[!0-9]*|0) echo "REPEATS must be a positive integer" >&2; exit 2 ;; esac
+    # shellcheck disable=SC2086
+    step "V3 P V0, $repeats repeats, both levels" "${IMAGE[@]}" python -m semgraph train $L --variants V3 P V0 \
+        --repeat "$repeats" --batch-files "$batch" --device "$DEVICE"
     # shellcheck disable=SC2086
     step "report" "${IMAGE[@]}" python -m semgraph report $L --batch-files "$batch" --variants V0 V3 P \
         --json "$OUT/final_report.json"

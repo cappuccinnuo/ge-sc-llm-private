@@ -214,7 +214,7 @@ The memory cost of an HGT layer grows with (relation triples × nodes), because 
 * a pooled sign-flip permutation test over all category × repeat pairs;
 * a Wilcoxon test over the seven per-category means.
 
-With 5 repeats the smallest two-sided Wilcoxon p is 0.0625, so development runs show direction only. Claims rest on 20 repeats. A "5 of 7 categories improved" count alone has a one-sided sign-test p of 0.23.
+With 5 repeats the smallest two-sided Wilcoxon p is 0.0625, so development runs show direction only. The final runs use 10 repeats (smallest p 0.002, 0.014 after Holm over 7 categories; 6 repeats could never reach significance in one category), and can be extended to 20 without losing the first 10. A "5 of 7 categories improved" count alone has a one-sided sign-test p of 0.23.
 
 ## Edge direction
 
