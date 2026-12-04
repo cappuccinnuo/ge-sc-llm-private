@@ -1,0 +1,232 @@
+[
+  {
+    "0": {
+      "precision": 0.996265172735761,
+      "recall": 0.8458184700753072,
+      "f1-score": 0.9148981779206861,
+      "support": 2523
+    },
+    "1": {
+      "precision": 0.8242205151378219,
+      "recall": 0.9956331877729258,
+      "f1-score": 0.9018541409147095,
+      "support": 1832
+    },
+    "accuracy": 0.9088404133180252,
+    "macro avg": {
+      "precision": 0.9102428439367914,
+      "recall": 0.9207258289241165,
+      "f1-score": 0.9083761594176978,
+      "support": 4355
+    },
+    "weighted avg": {
+      "precision": 0.9238918517898541,
+      "recall": 0.9088404133180252,
+      "f1-score": 0.9094109963374601,
+      "support": 4355
+    },
+    "train_time": "211.1987555027008",
+    "test_time": "0.6687591075897217",
+    "repeat": 0,
+    "split_protocol": "fixed",
+    "split_sha256": "83a22a01d9352a2bed8c6bd91bf471a23608cfa26af59689bbe76ab6d6daec97",
+    "test_files": 18,
+    "stack": {
+      "python": "3.7",
+      "torch": "1.8.1+cu111",
+      "dgl": "0.6.1",
+      "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "cuda": "11.1",
+      "tf32": {
+        "matmul": true,
+        "NVIDIA_TF32_OVERRIDE": null,
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+      }
+    },
+    "stack_adopted": true
+  },
+  {
+    "0": {
+      "precision": 1.0,
+      "recall": 0.7880133185349611,
+      "f1-score": 0.8814400993171942,
+      "support": 1802
+    },
+    "1": {
+      "precision": 0.8082329317269076,
+      "recall": 1.0,
+      "f1-score": 0.8939478067740144,
+      "support": 1610
+    },
+    "accuracy": 0.888042203985932,
+    "macro avg": {
+      "precision": 0.9041164658634537,
+      "recall": 0.8940066592674806,
+      "f1-score": 0.8876939530456043,
+      "support": 3412
+    },
+    "weighted avg": {
+      "precision": 0.9095120222978667,
+      "recall": 0.888042203985932,
+      "f1-score": 0.8873420363059047,
+      "support": 3412
+    },
+    "train_time": "256.00439834594727",
+    "test_time": "0.6465499401092529",
+    "repeat": 1,
+    "split_protocol": "fixed",
+    "split_sha256": "83a22a01d9352a2bed8c6bd91bf471a23608cfa26af59689bbe76ab6d6daec97",
+    "test_files": 18,
+    "stack": {
+      "python": "3.7",
+      "torch": "1.8.1+cu111",
+      "dgl": "0.6.1",
+      "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "cuda": "11.1",
+      "tf32": {
+        "matmul": true,
+        "NVIDIA_TF32_OVERRIDE": null,
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+      }
+    },
+    "stack_adopted": true
+  },
+  {
+    "0": {
+      "precision": 0.994488671157379,
+      "recall": 0.8047571853320119,
+      "f1-score": 0.8896192823883867,
+      "support": 2018
+    },
+    "1": {
+      "precision": 0.8091085271317829,
+      "recall": 0.9946396664681358,
+      "f1-score": 0.892332353726957,
+      "support": 1679
+    },
+    "accuracy": 0.8909926967811739,
+    "macro avg": {
+      "precision": 0.9017985991445809,
+      "recall": 0.8996984259000739,
+      "f1-score": 0.8909758180576719,
+      "support": 3697
+    },
+    "weighted avg": {
+      "precision": 0.9102979051798362,
+      "recall": 0.8909926967811739,
+      "f1-score": 0.890851429204037,
+      "support": 3697
+    },
+    "train_time": "218.5464437007904",
+    "test_time": "0.6187641620635986",
+    "repeat": 2,
+    "split_protocol": "fixed",
+    "split_sha256": "83a22a01d9352a2bed8c6bd91bf471a23608cfa26af59689bbe76ab6d6daec97",
+    "test_files": 18,
+    "stack": {
+      "python": "3.7",
+      "torch": "1.8.1+cu111",
+      "dgl": "0.6.1",
+      "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "cuda": "11.1",
+      "tf32": {
+        "matmul": true,
+        "NVIDIA_TF32_OVERRIDE": null,
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+      }
+    },
+    "stack_adopted": true
+  },
+  {
+    "0": {
+      "precision": 0.9980059820538385,
+      "recall": 0.8313953488372093,
+      "f1-score": 0.9071137290439512,
+      "support": 2408
+    },
+    "1": {
+      "precision": 0.8233246301131418,
+      "recall": 0.9978902953586498,
+      "f1-score": 0.9022412970910825,
+      "support": 1896
+    },
+    "accuracy": 0.9047397769516728,
+    "macro avg": {
+      "precision": 0.9106653060834902,
+      "recall": 0.9146428220979296,
+      "f1-score": 0.9046775130675169,
+      "support": 4304
+    },
+    "weighted avg": {
+      "precision": 0.9210552749721561,
+      "recall": 0.9047397769516728,
+      "f1-score": 0.9049673231464979,
+      "support": 4304
+    },
+    "train_time": "245.50968313217163",
+    "test_time": "0.6727759838104248",
+    "repeat": 3,
+    "split_protocol": "fixed",
+    "split_sha256": "83a22a01d9352a2bed8c6bd91bf471a23608cfa26af59689bbe76ab6d6daec97",
+    "test_files": 18,
+    "stack": {
+      "python": "3.7",
+      "torch": "1.8.1+cu111",
+      "dgl": "0.6.1",
+      "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "cuda": "11.1",
+      "tf32": {
+        "matmul": true,
+        "NVIDIA_TF32_OVERRIDE": null,
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+      }
+    },
+    "stack_adopted": true
+  },
+  {
+    "0": {
+      "precision": 0.9948453608247423,
+      "recall": 0.8236130867709816,
+      "f1-score": 0.9011673151750973,
+      "support": 2109
+    },
+    "1": {
+      "precision": 0.8280961182994455,
+      "recall": 0.9950027762354248,
+      "f1-score": 0.9039092055485498,
+      "support": 1801
+    },
+    "accuracy": 0.9025575447570332,
+    "macro avg": {
+      "precision": 0.9114707395620939,
+      "recall": 0.9093079315032031,
+      "f1-score": 0.9025382603618235,
+      "support": 3910
+    },
+    "weighted avg": {
+      "precision": 0.9180383567868755,
+      "recall": 0.9025575447570332,
+      "f1-score": 0.9024302677486492,
+      "support": 3910
+    },
+    "train_time": "251.22708344459534",
+    "test_time": "0.7820651531219482",
+    "repeat": 4,
+    "split_protocol": "fixed",
+    "split_sha256": "83a22a01d9352a2bed8c6bd91bf471a23608cfa26af59689bbe76ab6d6daec97",
+    "test_files": 18,
+    "stack": {
+      "python": "3.7",
+      "torch": "1.8.1+cu111",
+      "dgl": "0.6.1",
+      "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "cuda": "11.1",
+      "tf32": {
+        "matmul": true,
+        "NVIDIA_TF32_OVERRIDE": null,
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+      }
+    },
+    "stack_adopted": true
+  }
+]

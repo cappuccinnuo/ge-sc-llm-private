@@ -1,0 +1,227 @@
+[
+  {
+    "0": {
+      "precision": 0.7777777777777778,
+      "recall": 0.8235294117647058,
+      "f1-score": 0.7999999999999999,
+      "support": 17
+    },
+    "1": {
+      "precision": 0.8235294117647058,
+      "recall": 0.7777777777777778,
+      "f1-score": 0.7999999999999999,
+      "support": 18
+    },
+    "accuracy": 0.8,
+    "macro avg": {
+      "precision": 0.8006535947712419,
+      "recall": 0.8006535947712419,
+      "f1-score": 0.7999999999999999,
+      "support": 35
+    },
+    "weighted avg": {
+      "precision": 0.8013071895424837,
+      "recall": 0.8,
+      "f1-score": 0.8,
+      "support": 35
+    },
+    "train_time": "104.85559058189392",
+    "test_time": "0.9524588584899902",
+    "repeat": 0,
+    "split_protocol": "fixed",
+    "split_sha256": "9ab9233709d1965435abf4195141e4abb053ca5d4959179ff72b23ed00282a5f",
+    "test_files": 35,
+    "stack": {
+      "python": "3.7",
+      "torch": "1.8.1+cu111",
+      "dgl": "0.6.1",
+      "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "cuda": "11.1",
+      "tf32": {
+        "matmul": true,
+        "NVIDIA_TF32_OVERRIDE": null,
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+      }
+    }
+  },
+  {
+    "0": {
+      "precision": 0.7222222222222222,
+      "recall": 0.65,
+      "f1-score": 0.6842105263157895,
+      "support": 20
+    },
+    "1": {
+      "precision": 0.5882352941176471,
+      "recall": 0.6666666666666666,
+      "f1-score": 0.625,
+      "support": 15
+    },
+    "accuracy": 0.6571428571428571,
+    "macro avg": {
+      "precision": 0.6552287581699346,
+      "recall": 0.6583333333333333,
+      "f1-score": 0.6546052631578947,
+      "support": 35
+    },
+    "weighted avg": {
+      "precision": 0.6647992530345472,
+      "recall": 0.6571428571428571,
+      "f1-score": 0.6588345864661653,
+      "support": 35
+    },
+    "train_time": "94.38772058486938",
+    "test_time": "1.1633152961730957",
+    "repeat": 1,
+    "split_protocol": "fixed",
+    "split_sha256": "9ab9233709d1965435abf4195141e4abb053ca5d4959179ff72b23ed00282a5f",
+    "test_files": 35,
+    "stack": {
+      "python": "3.7",
+      "torch": "1.8.1+cu111",
+      "dgl": "0.6.1",
+      "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "cuda": "11.1",
+      "tf32": {
+        "matmul": true,
+        "NVIDIA_TF32_OVERRIDE": null,
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+      }
+    }
+  },
+  {
+    "0": {
+      "precision": 0.6666666666666666,
+      "recall": 0.5555555555555556,
+      "f1-score": 0.606060606060606,
+      "support": 18
+    },
+    "1": {
+      "precision": 0.6,
+      "recall": 0.7058823529411765,
+      "f1-score": 0.6486486486486486,
+      "support": 17
+    },
+    "accuracy": 0.6285714285714286,
+    "macro avg": {
+      "precision": 0.6333333333333333,
+      "recall": 0.630718954248366,
+      "f1-score": 0.6273546273546273,
+      "support": 35
+    },
+    "weighted avg": {
+      "precision": 0.6342857142857142,
+      "recall": 0.6285714285714286,
+      "f1-score": 0.6267462267462266,
+      "support": 35
+    },
+    "train_time": "101.17586183547974",
+    "test_time": "1.005213737487793",
+    "repeat": 2,
+    "split_protocol": "fixed",
+    "split_sha256": "9ab9233709d1965435abf4195141e4abb053ca5d4959179ff72b23ed00282a5f",
+    "test_files": 35,
+    "stack": {
+      "python": "3.7",
+      "torch": "1.8.1+cu111",
+      "dgl": "0.6.1",
+      "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "cuda": "11.1",
+      "tf32": {
+        "matmul": true,
+        "NVIDIA_TF32_OVERRIDE": null,
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+      }
+    }
+  },
+  {
+    "0": {
+      "precision": 0.8571428571428571,
+      "recall": 0.6666666666666666,
+      "f1-score": 0.75,
+      "support": 18
+    },
+    "1": {
+      "precision": 0.7142857142857143,
+      "recall": 0.8823529411764706,
+      "f1-score": 0.7894736842105262,
+      "support": 17
+    },
+    "accuracy": 0.7714285714285715,
+    "macro avg": {
+      "precision": 0.7857142857142857,
+      "recall": 0.7745098039215685,
+      "f1-score": 0.769736842105263,
+      "support": 35
+    },
+    "weighted avg": {
+      "precision": 0.7877551020408162,
+      "recall": 0.7714285714285715,
+      "f1-score": 0.769172932330827,
+      "support": 35
+    },
+    "train_time": "100.36109471321106",
+    "test_time": "1.017035961151123",
+    "repeat": 3,
+    "split_protocol": "fixed",
+    "split_sha256": "9ab9233709d1965435abf4195141e4abb053ca5d4959179ff72b23ed00282a5f",
+    "test_files": 35,
+    "stack": {
+      "python": "3.7",
+      "torch": "1.8.1+cu111",
+      "dgl": "0.6.1",
+      "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "cuda": "11.1",
+      "tf32": {
+        "matmul": true,
+        "NVIDIA_TF32_OVERRIDE": null,
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+      }
+    }
+  },
+  {
+    "0": {
+      "precision": 0.75,
+      "recall": 0.7058823529411765,
+      "f1-score": 0.7272727272727272,
+      "support": 17
+    },
+    "1": {
+      "precision": 0.7368421052631579,
+      "recall": 0.7777777777777778,
+      "f1-score": 0.7567567567567567,
+      "support": 18
+    },
+    "accuracy": 0.7428571428571429,
+    "macro avg": {
+      "precision": 0.743421052631579,
+      "recall": 0.7418300653594772,
+      "f1-score": 0.7420147420147419,
+      "support": 35
+    },
+    "weighted avg": {
+      "precision": 0.7432330827067669,
+      "recall": 0.7428571428571429,
+      "f1-score": 0.7424359424359424,
+      "support": 35
+    },
+    "train_time": "100.39410591125488",
+    "test_time": "1.1630873680114746",
+    "repeat": 4,
+    "split_protocol": "fixed",
+    "split_sha256": "9ab9233709d1965435abf4195141e4abb053ca5d4959179ff72b23ed00282a5f",
+    "test_files": 35,
+    "stack": {
+      "python": "3.7",
+      "torch": "1.8.1+cu111",
+      "dgl": "0.6.1",
+      "device": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "cuda": "11.1",
+      "tf32": {
+        "matmul": true,
+        "NVIDIA_TF32_OVERRIDE": null,
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null
+      }
+    }
+  }
+]

@@ -1,0 +1,85 @@
+run node-category-fixed-e100-lr0.0002-0.005-s1-66534eba
+Using backend: pytorch
+Traceback (most recent call last):
+  File "/home/zhao/miniconda3/envs/mando/lib/python3.7/runpy.py", line 193, in _run_module_as_main
+    "__main__", mod_spec)
+  File "/home/zhao/miniconda3/envs/mando/lib/python3.7/runpy.py", line 85, in _run_code
+    exec(code, run_globals)
+  File "/home/zhao/SmartContract/ge-sc-llm-semgraph/semgraph/__main__.py", line 283, in <module>
+    main()
+  File "/home/zhao/SmartContract/ge-sc-llm-semgraph/semgraph/__main__.py", line 252, in main
+    adopt_stack=args.adopt_stack, **common, **_run_options(variant, args))
+  File "/home/zhao/SmartContract/ge-sc-llm-semgraph/mandohgt/training.py", line 288, in train
+    stack = bind_stack(root, cfg, category, device, adopt_stack)
+  File "/home/zhao/SmartContract/ge-sc-llm-semgraph/mandohgt/training.py", line 212, in bind_stack
+    f"{category}: {len(unrecorded)} of this run's {len(results)} results record no software "
+RuntimeError: access_control: 5 of this run's 5 results record no software stack (trained before results recorded one, or copied from another machine). Only on the machine and environment that trained them: --adopt-stack. To compare another machine's results with this one: train in a fresh --work directory and pass theirs as compare --baseline-work
+Retrying on the original RTX 3050 in the original mando environment with --adopt-stack.
+run node-category-fixed-e100-lr0.0002-0.005-s1-66534eba
+Using backend: pytorch
+access_control: 5 runs present, skipped
+arithmetic: 5 runs present, skipped
+denial_of_service: 5 runs present, skipped
+front_running: 1 runs on cuda:0
+front_running repeat 4: buggy F1 94.42 (156s train)
+reentrancy: 5 runs on cuda:0
+reentrancy repeat 0: buggy F1 91.65 (286s train)
+reentrancy repeat 1: buggy F1 92.67 (292s train)
+reentrancy repeat 2: buggy F1 92.63 (286s train)
+reentrancy repeat 3: buggy F1 93.18 (272s train)
+reentrancy repeat 4: buggy F1 92.71 (290s train)
+time_manipulation: 5 runs on cuda:0
+time_manipulation repeat 0: buggy F1 95.31 (208s train)
+time_manipulation repeat 1: buggy F1 95.20 (201s train)
+time_manipulation repeat 2: buggy F1 95.84 (199s train)
+time_manipulation repeat 3: buggy F1 96.12 (196s train)
+time_manipulation repeat 4: buggy F1 95.01 (201s train)
+unchecked_low_level_calls: 5 runs on cuda:0
+unchecked_low_level_calls repeat 0: buggy F1 93.04 (377s train)
+unchecked_low_level_calls repeat 1: buggy F1 87.92 (365s train)
+unchecked_low_level_calls repeat 2: buggy F1 93.59 (400s train)
+unchecked_low_level_calls repeat 3: buggy F1 86.63 (366s train)
+unchecked_low_level_calls repeat 4: buggy F1 88.25 (378s train)
+run contract-category-fixed-e50-lr0.0005-0.01-s1-d94cda7b
+access_control: 5 runs on cuda:0
+access_control repeat 0: buggy F1 80.00 (105s train)
+access_control repeat 1: buggy F1 62.50 (94s train)
+access_control repeat 2: buggy F1 64.86 (101s train)
+access_control repeat 3: buggy F1 78.95 (100s train)
+access_control repeat 4: buggy F1 75.68 (100s train)
+arithmetic: 5 runs on cuda:0
+arithmetic repeat 0: buggy F1 94.74 (106s train)
+arithmetic repeat 1: buggy F1 95.24 (107s train)
+arithmetic repeat 2: buggy F1 83.87 (103s train)
+arithmetic repeat 3: buggy F1 90.48 (105s train)
+arithmetic repeat 4: buggy F1 94.74 (103s train)
+denial_of_service: 5 runs on cuda:0
+denial_of_service repeat 0: buggy F1 86.67 (85s train)
+denial_of_service repeat 1: buggy F1 86.67 (88s train)
+denial_of_service repeat 2: buggy F1 78.26 (88s train)
+denial_of_service repeat 3: buggy F1 83.87 (82s train)
+denial_of_service repeat 4: buggy F1 92.86 (89s train)
+front_running: 5 runs on cuda:0
+front_running repeat 0: buggy F1 92.86 (79s train)
+front_running repeat 1: buggy F1 96.00 (77s train)
+front_running repeat 2: buggy F1 93.33 (77s train)
+front_running repeat 3: buggy F1 96.97 (77s train)
+front_running repeat 4: buggy F1 89.66 (75s train)
+reentrancy: 5 runs on cuda:0
+reentrancy repeat 0: buggy F1 89.36 (124s train)
+reentrancy repeat 1: buggy F1 95.65 (128s train)
+reentrancy repeat 2: buggy F1 91.89 (130s train)
+reentrancy repeat 3: buggy F1 95.24 (130s train)
+reentrancy repeat 4: buggy F1 92.68 (130s train)
+time_manipulation: 5 runs on cuda:0
+time_manipulation repeat 0: buggy F1 100.00 (90s train)
+time_manipulation repeat 1: buggy F1 96.77 (90s train)
+time_manipulation repeat 2: buggy F1 97.14 (91s train)
+time_manipulation repeat 3: buggy F1 88.00 (91s train)
+time_manipulation repeat 4: buggy F1 90.91 (93s train)
+unchecked_low_level_calls: 5 runs on cuda:0
+unchecked_low_level_calls repeat 0: buggy F1 84.75 (185s train)
+unchecked_low_level_calls repeat 1: buggy F1 86.96 (188s train)
+unchecked_low_level_calls repeat 2: buggy F1 72.73 (193s train)
+unchecked_low_level_calls repeat 3: buggy F1 74.58 (189s train)
+unchecked_low_level_calls repeat 4: buggy F1 80.70 (191s train)
