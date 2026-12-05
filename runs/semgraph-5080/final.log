@@ -1,0 +1,902 @@
+
+##### final 2026-12-04T17:00:28+08:00 at d3e78964
+
+=== one batch per graph: V3, 2 epochs, on the largest sets (front_running, unchecked_low_level_calls)
+front_running repeat 0: buggy F1 82.37 (6s train)
+unchecked_low_level_calls repeat 0: buggy F1 67.57 (3s train)
+chosen: --batch-files 0 for every variant (batched and whole-graph training are equal: G4)
+
+=== V3 P V0, 10 repeats, both levels
+
+=========
+== DGL ==
+=========
+
+NVIDIA Release 25.05 (build 170647972)
+DGL Version 2.5+5008f79
+Container image Copyright (c) 2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Copyright 2018-2024 DGL Contributors.  All rights reserved.
+Copyright (c) 2014-2024 Facebook Inc.
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+Copyright (c) 2015      Google Inc.
+Copyright (c) 2015      Yangqing Jia
+Copyright (c) 2013-2016 The Caffe contributors
+All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+GOVERNING TERMS: The software and materials are governed by the NVIDIA Software License Agreement
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+and the Product-Specific Terms for NVIDIA AI Products
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+
+run node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060
+access_control: 10 runs on cuda:0
+access_control repeat 0: buggy F1 97.22 (191s train)
+access_control repeat 1: buggy F1 96.86 (195s train)
+access_control repeat 2: buggy F1 96.55 (196s train)
+access_control repeat 3: buggy F1 97.04 (187s train)
+access_control repeat 4: buggy F1 97.65 (202s train)
+access_control repeat 5: buggy F1 96.51 (199s train)
+access_control repeat 6: buggy F1 97.39 (199s train)
+
+##### final 2026-12-04T18:57:30+08:00 at bdf6e8d2
+
+=== G6: 4 parallel workers give sequential training's results
+
+=========
+== DGL ==
+=========
+
+NVIDIA Release 25.05 (build 170647972)
+DGL Version 2.5+5008f79
+Container image Copyright (c) 2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Copyright 2018-2024 DGL Contributors.  All rights reserved.
+Copyright (c) 2014-2024 Facebook Inc.
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+Copyright (c) 2015      Google Inc.
+Copyright (c) 2015      Yangqing Jia
+Copyright (c) 2013-2016 The Caffe contributors
+All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+GOVERNING TERMS: The software and materials are governed by the NVIDIA Software License Agreement
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+and the Product-Specific Terms for NVIDIA AI Products
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+
+=== sequential: 4 repeats on 1 worker(s)
+run node-category-fixed-e100-lr0.0002-0.005-s1-66534eba
+reentrancy: 4 runs on cuda:0
+reentrancy repeat 0: buggy F1 91.97 (230s train)
+reentrancy repeat 1: buggy F1 92.74 (238s train)
+reentrancy repeat 2: buggy F1 92.71 (228s train)
+reentrancy repeat 3: buggy F1 93.14 (220s train)
+--- sequential: 923 s
+=== parallel: 4 repeats on 4 worker(s)
+node-category-fixed-e100-lr0.0002-0.005-s1-66534eba reentrancy: 4 runs to train
+4 runs on 4 workers (cuda:0, 6 CPU threads and 20% of the GPU memory each)
+[1/4, 7 min] node-category-fixed-e100-lr0.0002-0.005-s1-66534eba reentrancy repeat 3: buggy F1 93.14 (391s train) (worker 228)
+[2/4, 7 min] node-category-fixed-e100-lr0.0002-0.005-s1-66534eba reentrancy repeat 2: buggy F1 92.71 (423s train) (worker 229)
+[3/4, 7 min] node-category-fixed-e100-lr0.0002-0.005-s1-66534eba reentrancy repeat 0: buggy F1 91.97 (422s train) (worker 230)
+[4/4, 7 min] node-category-fixed-e100-lr0.0002-0.005-s1-66534eba reentrancy repeat 1: buggy F1 92.74 (423s train) (worker 227)
+--- parallel: 427 s
+sequential rerun vs reference: largest difference 0
+parallel vs sequential rerun: largest difference 0
+parallel training gives sequential training's results
+--- G6: 4 parallel workers give sequential training's results: 1355 s
+
+=== one batch per graph: V3, 2 epochs, on the largest sets (front_running, unchecked_low_level_calls), in one of 4 workers' memory
+[1/1, 0 min] contract-category-V3-fixed-e2-lr0.0005-0.01-s1-3104a76a unchecked_low_level_calls repeat 0: buggy F1 67.57 (4s train) (worker 202)
+one batch did not fit (see runs/semgraph-5080/fit_*.log)
+chosen: --batch-files 16 for every variant (batched and whole-graph training are equal: G4)
+note: earlier final runs used --batch-files 0; they are kept but not part of these results
+
+=== V3 P V0, 10 repeats, both levels, 4 workers
+
+=========
+== DGL ==
+=========
+
+NVIDIA Release 25.05 (build 170647972)
+DGL Version 2.5+5008f79
+Container image Copyright (c) 2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Copyright 2018-2024 DGL Contributors.  All rights reserved.
+Copyright (c) 2014-2024 Facebook Inc.
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+Copyright (c) 2015      Google Inc.
+Copyright (c) 2015      Yangqing Jia
+Copyright (c) 2013-2016 The Caffe contributors
+All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+GOVERNING TERMS: The software and materials are governed by the NVIDIA Software License Agreement
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+and the Product-Specific Terms for NVIDIA AI Products
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+
+node-category-V3-fixed-e100-lr0.0002-0.005-s1-76cb0547 access_control: 10 runs to train
+node-category-V3-fixed-e100-lr0.0002-0.005-s1-76cb0547 arithmetic: 10 runs to train
+node-category-V3-fixed-e100-lr0.0002-0.005-s1-76cb0547 denial_of_service: 10 runs to train
+node-category-V3-fixed-e100-lr0.0002-0.005-s1-76cb0547 front_running: 10 runs to train
+node-category-V3-fixed-e100-lr0.0002-0.005-s1-76cb0547 reentrancy: 10 runs to train
+node-category-V3-fixed-e100-lr0.0002-0.005-s1-76cb0547 time_manipulation: 10 runs to train
+node-category-V3-fixed-e100-lr0.0002-0.005-s1-76cb0547 unchecked_low_level_calls: 10 runs to train
+contract-category-V3-fixed-e50-lr0.0005-0.01-s1-82c50ba4 access_control: 10 runs to train
+contract-category-V3-fixed-e50-lr0.0005-0.01-s1-82c50ba4 arithmetic: 10 runs to train
+contract-category-V3-fixed-e50-lr0.0005-0.01-s1-82c50ba4 denial_of_service: 10 runs to train
+contract-category-V3-fixed-e50-lr0.0005-0.01-s1-82c50ba4 front_running: 10 runs to train
+contract-category-V3-fixed-e50-lr0.0005-0.01-s1-82c50ba4 reentrancy: 10 runs to train
+contract-category-V3-fixed-e50-lr0.0005-0.01-s1-82c50ba4 time_manipulation: 10 runs to train
+contract-category-V3-fixed-e50-lr0.0005-0.01-s1-82c50ba4 unchecked_low_level_calls: 10 runs to train
+node-category-P-fixed-e100-lr0.0002-0.005-s1-12060cb9 access_control: 10 runs to train
+node-category-P-fixed-e100-lr0.0002-0.005-s1-12060cb9 arithmetic: 10 runs to train
+node-category-P-fixed-e100-lr0.0002-0.005-s1-12060cb9 denial_of_service: 10 runs to train
+node-category-P-fixed-e100-lr0.0002-0.005-s1-12060cb9 front_running: 10 runs to train
+node-category-P-fixed-e100-lr0.0002-0.005-s1-12060cb9 reentrancy: 10 runs to train
+node-category-P-fixed-e100-lr0.0002-0.005-s1-12060cb9 time_manipulation: 10 runs to train
+node-category-P-fixed-e100-lr0.0002-0.005-s1-12060cb9 unchecked_low_level_calls: 10 runs to train
+contract-category-P-fixed-e50-lr0.0005-0.01-s1-bc87277e access_control: 10 runs to train
+contract-category-P-fixed-e50-lr0.0005-0.01-s1-bc87277e arithmetic: 10 runs to train
+contract-category-P-fixed-e50-lr0.0005-0.01-s1-bc87277e denial_of_service: 10 runs to train
+contract-category-P-fixed-e50-lr0.0005-0.01-s1-bc87277e front_running: 10 runs to train
+contract-category-P-fixed-e50-lr0.0005-0.01-s1-bc87277e reentrancy: 10 runs to train
+contract-category-P-fixed-e50-lr0.0005-0.01-s1-bc87277e time_manipulation: 10 runs to train
+contract-category-P-fixed-e50-lr0.0005-0.01-s1-bc87277e unchecked_low_level_calls: 10 runs to train
+node-category-fixed-e100-lr0.0002-0.005-s1-66534eba access_control: 5 runs to train
+node-category-fixed-e100-lr0.0002-0.005-s1-66534eba arithmetic: 5 runs to train
+node-category-fixed-e100-lr0.0002-0.005-s1-66534eba denial_of_service: 5 runs to train
+node-category-fixed-e100-lr0.0002-0.005-s1-66534eba front_running: 5 runs to train
+node-category-fixed-e100-lr0.0002-0.005-s1-66534eba reentrancy: 5 runs to train
+node-category-fixed-e100-lr0.0002-0.005-s1-66534eba time_manipulation: 5 runs to train
+node-category-fixed-e100-lr0.0002-0.005-s1-66534eba unchecked_low_level_calls: 5 runs to train
+contract-category-fixed-e50-lr0.0005-0.01-s1-d94cda7b access_control: 5 runs to train
+contract-category-fixed-e50-lr0.0005-0.01-s1-d94cda7b arithmetic: 5 runs to train
+contract-category-fixed-e50-lr0.0005-0.01-s1-d94cda7b denial_of_service: 5 runs to train
+contract-category-fixed-e50-lr0.0005-0.01-s1-d94cda7b front_running: 5 runs to train
+contract-category-fixed-e50-lr0.0005-0.01-s1-d94cda7b reentrancy: 5 runs to train
+contract-category-fixed-e50-lr0.0005-0.01-s1-d94cda7b time_manipulation: 5 runs to train
+contract-category-fixed-e50-lr0.0005-0.01-s1-d94cda7b unchecked_low_level_calls: 5 runs to train
+350 runs on 4 workers (cuda:0, 6 CPU threads and 20% of the GPU memory each)
+[1/350, 13 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-76cb0547 access_control repeat 0: buggy F1 97.22 (786s train) (worker 198)
+[2/350, 14 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-76cb0547 access_control repeat 2: buggy F1 96.55 (822s train) (worker 199)
+[3/350, 16 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-76cb0547 access_control repeat 3: buggy F1 96.97 (963s train) (worker 200)
+[4/350, 17 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-76cb0547 access_control repeat 1: buggy F1 97.01 (998s train) (worker 201)
+
+##### final 2026-12-04T19:46:15+08:00 at bdf6e8d2
+
+=== G6: 3 parallel workers give sequential training's results
+
+=========
+== DGL ==
+=========
+
+NVIDIA Release 25.05 (build 170647972)
+DGL Version 2.5+5008f79
+Container image Copyright (c) 2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Copyright 2018-2024 DGL Contributors.  All rights reserved.
+Copyright (c) 2014-2024 Facebook Inc.
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+Copyright (c) 2015      Google Inc.
+Copyright (c) 2015      Yangqing Jia
+Copyright (c) 2013-2016 The Caffe contributors
+All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+GOVERNING TERMS: The software and materials are governed by the NVIDIA Software License Agreement
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+and the Product-Specific Terms for NVIDIA AI Products
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+
+=== sequential: 4 repeats on 1 worker(s)
+run node-category-fixed-e100-lr0.0002-0.005-s1-66534eba
+reentrancy: 4 runs on cuda:0
+reentrancy repeat 0: buggy F1 91.97 (238s train)
+reentrancy repeat 1: buggy F1 92.74 (237s train)
+reentrancy repeat 2: buggy F1 92.71 (233s train)
+reentrancy repeat 3: buggy F1 93.14 (221s train)
+--- sequential: 936 s
+=== parallel: 4 repeats on 3 worker(s)
+node-category-fixed-e100-lr0.0002-0.005-s1-66534eba reentrancy: 4 runs to train
+4 runs on 3 workers (cuda:0, 8 CPU threads and 27% of the GPU memory each)
+[1/4, 6 min] node-category-fixed-e100-lr0.0002-0.005-s1-66534eba reentrancy repeat 2: buggy F1 92.71 (349s train) (worker 228)
+[2/4, 6 min] node-category-fixed-e100-lr0.0002-0.005-s1-66534eba reentrancy repeat 0: buggy F1 91.97 (348s train) (worker 230)
+[3/4, 6 min] node-category-fixed-e100-lr0.0002-0.005-s1-66534eba reentrancy repeat 1: buggy F1 92.74 (352s train) (worker 229)
+[4/4, 10 min] node-category-fixed-e100-lr0.0002-0.005-s1-66534eba reentrancy repeat 3: buggy F1 93.14 (219s train) (worker 228)
+--- parallel: 573 s
+sequential rerun vs reference: largest difference 0
+parallel vs sequential rerun: largest difference 0
+parallel training gives sequential training's results
+--- G6: 3 parallel workers give sequential training's results: 1514 s
+
+=== one batch per graph: V3, 2 epochs, on the largest sets (front_running, unchecked_low_level_calls), in one of 3 workers' memory
+[1/1, 0 min] node-category-V3-fixed-e2-lr0.0002-0.005-s1-5d2a0da8 front_running repeat 0: buggy F1 82.37 (6s train) (worker 201)
+chosen: --batch-files 0 for every variant (batched and whole-graph training are equal: G4)
+note: earlier final runs used --batch-files 16; they are kept but not part of these results
+
+=== V3 P V0, 10 repeats, both levels, 3 workers
+
+=========
+== DGL ==
+=========
+
+NVIDIA Release 25.05 (build 170647972)
+DGL Version 2.5+5008f79
+Container image Copyright (c) 2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Copyright 2018-2024 DGL Contributors.  All rights reserved.
+Copyright (c) 2014-2024 Facebook Inc.
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+Copyright (c) 2015      Google Inc.
+Copyright (c) 2015      Yangqing Jia
+Copyright (c) 2013-2016 The Caffe contributors
+All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+GOVERNING TERMS: The software and materials are governed by the NVIDIA Software License Agreement
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+and the Product-Specific Terms for NVIDIA AI Products
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+
+node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 access_control: 3 runs to train
+node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 arithmetic: 10 runs to train
+node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 denial_of_service: 10 runs to train
+node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 front_running: 10 runs to train
+node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 reentrancy: 10 runs to train
+node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 time_manipulation: 10 runs to train
+node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 unchecked_low_level_calls: 10 runs to train
+contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d access_control: 10 runs to train
+contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d arithmetic: 10 runs to train
+contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d denial_of_service: 10 runs to train
+contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d front_running: 10 runs to train
+contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d reentrancy: 10 runs to train
+contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d time_manipulation: 10 runs to train
+contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d unchecked_low_level_calls: 10 runs to train
+node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 access_control: 10 runs to train
+node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 arithmetic: 10 runs to train
+node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 denial_of_service: 10 runs to train
+node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 front_running: 10 runs to train
+node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 reentrancy: 10 runs to train
+node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 time_manipulation: 10 runs to train
+node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 unchecked_low_level_calls: 10 runs to train
+contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac access_control: 10 runs to train
+contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac arithmetic: 10 runs to train
+contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac denial_of_service: 10 runs to train
+contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac front_running: 10 runs to train
+contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac reentrancy: 10 runs to train
+contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac time_manipulation: 10 runs to train
+contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac unchecked_low_level_calls: 10 runs to train
+node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 access_control: 10 runs to train
+node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 arithmetic: 10 runs to train
+node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 denial_of_service: 10 runs to train
+node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 front_running: 10 runs to train
+node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 reentrancy: 10 runs to train
+node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 time_manipulation: 10 runs to train
+node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 unchecked_low_level_calls: 10 runs to train
+contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a access_control: 10 runs to train
+contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a arithmetic: 10 runs to train
+contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a denial_of_service: 10 runs to train
+contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a front_running: 10 runs to train
+contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a reentrancy: 10 runs to train
+contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a time_manipulation: 10 runs to train
+contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a unchecked_low_level_calls: 10 runs to train
+413 runs on 3 workers (cuda:0, 8 CPU threads and 27% of the GPU memory each)
+[1/413, 5 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 access_control repeat 8: buggy F1 97.07 (317s train) (worker 200)
+[2/413, 6 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 access_control repeat 9: buggy F1 97.73 (327s train) (worker 201)
+[3/413, 6 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 access_control repeat 7: buggy F1 97.12 (330s train) (worker 199)
+[4/413, 10 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 arithmetic repeat 0: buggy F1 97.90 (286s train) (worker 200)
+[5/413, 10 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 arithmetic repeat 1: buggy F1 97.68 (292s train) (worker 201)
+[6/413, 11 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 arithmetic repeat 2: buggy F1 97.24 (300s train) (worker 199)
+[7/413, 15 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 arithmetic repeat 3: buggy F1 97.51 (276s train) (worker 200)
+[8/413, 15 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 arithmetic repeat 4: buggy F1 97.33 (298s train) (worker 201)
+[9/413, 16 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 arithmetic repeat 5: buggy F1 97.63 (301s train) (worker 199)
+[10/413, 20 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 arithmetic repeat 6: buggy F1 97.02 (287s train) (worker 200)
+[11/413, 20 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 arithmetic repeat 7: buggy F1 97.65 (278s train) (worker 201)
+[12/413, 21 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 arithmetic repeat 8: buggy F1 97.94 (297s train) (worker 199)
+[13/413, 25 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 arithmetic repeat 9: buggy F1 98.01 (303s train) (worker 200)
+[14/413, 25 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 denial_of_service repeat 0: buggy F1 97.23 (300s train) (worker 201)
+[15/413, 26 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 denial_of_service repeat 1: buggy F1 96.31 (303s train) (worker 199)
+[16/413, 30 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 denial_of_service repeat 2: buggy F1 95.11 (294s train) (worker 200)
+[17/413, 30 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 denial_of_service repeat 3: buggy F1 97.00 (295s train) (worker 201)
+[18/413, 31 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 denial_of_service repeat 4: buggy F1 96.43 (290s train) (worker 199)
+[19/413, 35 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 denial_of_service repeat 5: buggy F1 96.66 (306s train) (worker 200)
+[20/413, 35 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 denial_of_service repeat 6: buggy F1 96.96 (305s train) (worker 201)
+[21/413, 35 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 denial_of_service repeat 7: buggy F1 96.91 (291s train) (worker 199)
+[22/413, 39 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 denial_of_service repeat 8: buggy F1 96.32 (277s train) (worker 200)
+[23/413, 40 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 denial_of_service repeat 9: buggy F1 96.25 (311s train) (worker 201)
+[24/413, 40 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 front_running repeat 0: buggy F1 99.14 (298s train) (worker 199)
+[25/413, 45 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 front_running repeat 1: buggy F1 98.87 (314s train) (worker 200)
+[26/413, 46 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 front_running repeat 2: buggy F1 99.08 (314s train) (worker 201)
+[27/413, 46 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 front_running repeat 3: buggy F1 98.91 (314s train) (worker 199)
+[28/413, 50 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 front_running repeat 4: buggy F1 99.10 (312s train) (worker 200)
+[29/413, 51 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 front_running repeat 5: buggy F1 99.17 (299s train) (worker 201)
+[30/413, 51 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 front_running repeat 6: buggy F1 99.16 (314s train) (worker 199)
+[31/413, 55 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 front_running repeat 7: buggy F1 98.90 (304s train) (worker 200)
+[32/413, 56 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 front_running repeat 8: buggy F1 98.98 (304s train) (worker 201)
+[33/413, 56 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 front_running repeat 9: buggy F1 98.38 (296s train) (worker 199)
+[34/413, 60 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 reentrancy repeat 0: buggy F1 97.19 (305s train) (worker 200)
+[35/413, 61 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 reentrancy repeat 1: buggy F1 97.84 (309s train) (worker 201)
+[36/413, 61 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 reentrancy repeat 2: buggy F1 97.11 (307s train) (worker 199)
+[37/413, 66 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 reentrancy repeat 3: buggy F1 97.62 (323s train) (worker 200)
+[38/413, 66 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 reentrancy repeat 4: buggy F1 98.29 (324s train) (worker 201)
+[39/413, 67 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 reentrancy repeat 5: buggy F1 97.74 (327s train) (worker 199)
+[40/413, 71 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 reentrancy repeat 6: buggy F1 97.35 (322s train) (worker 200)
+[41/413, 72 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 reentrancy repeat 8: buggy F1 97.99 (325s train) (worker 199)
+[42/413, 72 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 reentrancy repeat 7: buggy F1 98.03 (339s train) (worker 201)
+[43/413, 76 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 reentrancy repeat 9: buggy F1 97.95 (325s train) (worker 200)
+[44/413, 77 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 time_manipulation repeat 0: buggy F1 97.00 (294s train) (worker 199)
+[45/413, 77 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 time_manipulation repeat 1: buggy F1 96.33 (306s train) (worker 201)
+[46/413, 82 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 time_manipulation repeat 2: buggy F1 96.84 (310s train) (worker 200)
+[47/413, 82 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 time_manipulation repeat 3: buggy F1 97.33 (302s train) (worker 199)
+[48/413, 82 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 time_manipulation repeat 4: buggy F1 96.87 (291s train) (worker 201)
+[49/413, 86 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 time_manipulation repeat 5: buggy F1 97.11 (276s train) (worker 200)
+[50/413, 87 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 time_manipulation repeat 6: buggy F1 95.86 (302s train) (worker 199)
+[51/413, 87 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 time_manipulation repeat 7: buggy F1 96.56 (310s train) (worker 201)
+[52/413, 91 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 time_manipulation repeat 8: buggy F1 96.71 (288s train) (worker 200)
+[53/413, 92 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 time_manipulation repeat 9: buggy F1 97.57 (285s train) (worker 199)
+[54/413, 93 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 unchecked_low_level_calls repeat 0: buggy F1 96.67 (354s train) (worker 201)
+[55/413, 97 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 unchecked_low_level_calls repeat 1: buggy F1 95.38 (336s train) (worker 200)
+[56/413, 98 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 unchecked_low_level_calls repeat 2: buggy F1 95.97 (344s train) (worker 199)
+[57/413, 99 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 unchecked_low_level_calls repeat 3: buggy F1 95.36 (334s train) (worker 201)
+[58/413, 102 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 unchecked_low_level_calls repeat 4: buggy F1 96.09 (343s train) (worker 200)
+[59/413, 103 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 unchecked_low_level_calls repeat 5: buggy F1 94.93 (328s train) (worker 199)
+[60/413, 105 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 unchecked_low_level_calls repeat 6: buggy F1 94.48 (351s train) (worker 201)
+[61/413, 108 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 unchecked_low_level_calls repeat 7: buggy F1 96.08 (347s train) (worker 200)
+[62/413, 109 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 unchecked_low_level_calls repeat 8: buggy F1 93.35 (347s train) (worker 199)
+[63/413, 109 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d access_control repeat 0: buggy F1 82.35 (70s train) (worker 200)
+[64/413, 110 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d access_control repeat 1: buggy F1 60.61 (65s train) (worker 199)
+[65/413, 111 min] node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060 unchecked_low_level_calls repeat 9: buggy F1 96.24 (346s train) (worker 201)
+[66/413, 111 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d access_control repeat 2: buggy F1 64.86 (68s train) (worker 200)
+[67/413, 111 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d access_control repeat 3: buggy F1 82.05 (69s train) (worker 199)
+[68/413, 112 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d access_control repeat 4: buggy F1 76.92 (69s train) (worker 201)
+[69/413, 112 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d access_control repeat 5: buggy F1 78.79 (65s train) (worker 200)
+[70/413, 112 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d access_control repeat 6: buggy F1 72.73 (68s train) (worker 199)
+[71/413, 113 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d access_control repeat 7: buggy F1 75.68 (70s train) (worker 201)
+[72/413, 113 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d access_control repeat 8: buggy F1 77.78 (68s train) (worker 200)
+[73/413, 114 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d access_control repeat 9: buggy F1 80.00 (67s train) (worker 199)
+[74/413, 114 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d arithmetic repeat 0: buggy F1 100.00 (66s train) (worker 201)
+[75/413, 114 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d arithmetic repeat 1: buggy F1 93.02 (67s train) (worker 200)
+[76/413, 115 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d arithmetic repeat 2: buggy F1 87.50 (67s train) (worker 199)
+[77/413, 115 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d arithmetic repeat 3: buggy F1 90.48 (68s train) (worker 201)
+[78/413, 115 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d arithmetic repeat 4: buggy F1 90.00 (65s train) (worker 200)
+[79/413, 116 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d arithmetic repeat 5: buggy F1 85.71 (64s train) (worker 199)
+[80/413, 116 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d arithmetic repeat 6: buggy F1 89.47 (65s train) (worker 201)
+[81/413, 116 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d arithmetic repeat 7: buggy F1 85.00 (64s train) (worker 200)
+[82/413, 117 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d arithmetic repeat 8: buggy F1 87.18 (65s train) (worker 199)
+[83/413, 117 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d denial_of_service repeat 0: buggy F1 86.67 (63s train) (worker 200)
+[84/413, 118 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d arithmetic repeat 9: buggy F1 90.91 (66s train) (worker 201)
+[85/413, 118 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d denial_of_service repeat 1: buggy F1 86.67 (66s train) (worker 199)
+[86/413, 119 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d denial_of_service repeat 3: buggy F1 80.00 (61s train) (worker 201)
+[87/413, 119 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d denial_of_service repeat 2: buggy F1 83.33 (69s train) (worker 200)
+[88/413, 119 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d denial_of_service repeat 4: buggy F1 92.86 (68s train) (worker 199)
+[89/413, 120 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d denial_of_service repeat 5: buggy F1 88.00 (66s train) (worker 201)
+[90/413, 120 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d denial_of_service repeat 6: buggy F1 86.67 (66s train) (worker 200)
+[91/413, 120 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d denial_of_service repeat 7: buggy F1 96.55 (65s train) (worker 199)
+[92/413, 121 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d denial_of_service repeat 8: buggy F1 89.66 (66s train) (worker 201)
+[93/413, 121 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d denial_of_service repeat 9: buggy F1 86.67 (64s train) (worker 200)
+[94/413, 122 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d front_running repeat 0: buggy F1 89.66 (64s train) (worker 199)
+[95/413, 122 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d front_running repeat 1: buggy F1 96.00 (64s train) (worker 201)
+[96/413, 122 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d front_running repeat 2: buggy F1 82.76 (66s train) (worker 200)
+[97/413, 123 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d front_running repeat 3: buggy F1 90.91 (61s train) (worker 199)
+[98/413, 123 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d front_running repeat 4: buggy F1 83.87 (62s train) (worker 201)
+[99/413, 123 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d front_running repeat 5: buggy F1 96.30 (66s train) (worker 200)
+[100/413, 124 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d front_running repeat 6: buggy F1 93.75 (62s train) (worker 199)
+[101/413, 124 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d front_running repeat 7: buggy F1 92.86 (66s train) (worker 201)
+[102/413, 124 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d front_running repeat 8: buggy F1 90.00 (62s train) (worker 200)
+[103/413, 125 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d front_running repeat 9: buggy F1 88.24 (62s train) (worker 199)
+[104/413, 125 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d reentrancy repeat 0: buggy F1 89.36 (69s train) (worker 201)
+[105/413, 125 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d reentrancy repeat 1: buggy F1 95.65 (68s train) (worker 200)
+[106/413, 126 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d reentrancy repeat 2: buggy F1 91.89 (65s train) (worker 199)
+[107/413, 127 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d reentrancy repeat 3: buggy F1 95.24 (69s train) (worker 201)
+[108/413, 127 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d reentrancy repeat 4: buggy F1 95.24 (66s train) (worker 200)
+[109/413, 127 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d reentrancy repeat 5: buggy F1 93.88 (71s train) (worker 199)
+[110/413, 128 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d reentrancy repeat 6: buggy F1 91.89 (64s train) (worker 201)
+[111/413, 128 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d reentrancy repeat 7: buggy F1 92.86 (64s train) (worker 200)
+[112/413, 128 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d reentrancy repeat 8: buggy F1 94.12 (73s train) (worker 199)
+[113/413, 129 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d time_manipulation repeat 0: buggy F1 100.00 (58s train) (worker 200)
+[114/413, 129 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d reentrancy repeat 9: buggy F1 92.00 (67s train) (worker 201)
+[115/413, 129 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d time_manipulation repeat 1: buggy F1 96.77 (62s train) (worker 199)
+[116/413, 130 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d time_manipulation repeat 2: buggy F1 97.14 (61s train) (worker 200)
+[117/413, 130 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d time_manipulation repeat 3: buggy F1 88.00 (61s train) (worker 201)
+[118/413, 131 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d time_manipulation repeat 4: buggy F1 90.91 (64s train) (worker 199)
+[119/413, 131 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d time_manipulation repeat 5: buggy F1 93.75 (61s train) (worker 200)
+[120/413, 131 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d time_manipulation repeat 6: buggy F1 93.75 (61s train) (worker 201)
+[121/413, 132 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d time_manipulation repeat 7: buggy F1 93.75 (58s train) (worker 199)
+[122/413, 132 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d time_manipulation repeat 8: buggy F1 97.30 (60s train) (worker 200)
+[123/413, 132 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d time_manipulation repeat 9: buggy F1 96.30 (61s train) (worker 201)
+[124/413, 133 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d unchecked_low_level_calls repeat 0: buggy F1 84.75 (71s train) (worker 199)
+[125/413, 133 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d unchecked_low_level_calls repeat 1: buggy F1 88.89 (72s train) (worker 200)
+[126/413, 133 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d unchecked_low_level_calls repeat 2: buggy F1 65.31 (74s train) (worker 201)
+[127/413, 134 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d unchecked_low_level_calls repeat 3: buggy F1 75.41 (74s train) (worker 199)
+[128/413, 134 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d unchecked_low_level_calls repeat 4: buggy F1 79.31 (68s train) (worker 200)
+[129/413, 134 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d unchecked_low_level_calls repeat 5: buggy F1 77.97 (71s train) (worker 201)
+[130/413, 135 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d unchecked_low_level_calls repeat 6: buggy F1 81.97 (74s train) (worker 199)
+[131/413, 136 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d unchecked_low_level_calls repeat 7: buggy F1 90.00 (73s train) (worker 200)
+[132/413, 136 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d unchecked_low_level_calls repeat 8: buggy F1 81.25 (73s train) (worker 201)
+[133/413, 137 min] contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d unchecked_low_level_calls repeat 9: buggy F1 85.25 (74s train) (worker 199)
+[134/413, 141 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 access_control repeat 0: buggy F1 95.39 (305s train) (worker 200)
+[135/413, 141 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 access_control repeat 1: buggy F1 95.04 (325s train) (worker 201)
+[136/413, 142 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 access_control repeat 2: buggy F1 94.96 (320s train) (worker 199)
+[137/413, 146 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 access_control repeat 3: buggy F1 95.40 (317s train) (worker 200)
+[138/413, 147 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 access_control repeat 4: buggy F1 96.05 (333s train) (worker 201)
+[139/413, 147 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 access_control repeat 5: buggy F1 94.55 (323s train) (worker 199)
+[140/413, 151 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 access_control repeat 6: buggy F1 95.69 (327s train) (worker 200)
+[141/413, 152 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 access_control repeat 7: buggy F1 95.68 (333s train) (worker 201)
+[142/413, 153 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 access_control repeat 8: buggy F1 95.18 (328s train) (worker 199)
+[143/413, 157 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 access_control repeat 9: buggy F1 96.53 (327s train) (worker 200)
+[144/413, 157 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 arithmetic repeat 0: buggy F1 97.64 (292s train) (worker 201)
+[145/413, 158 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 arithmetic repeat 1: buggy F1 96.88 (299s train) (worker 199)
+[146/413, 162 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 arithmetic repeat 2: buggy F1 96.62 (299s train) (worker 200)
+[147/413, 162 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 arithmetic repeat 3: buggy F1 97.12 (284s train) (worker 201)
+[148/413, 163 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 arithmetic repeat 4: buggy F1 96.93 (301s train) (worker 199)
+[149/413, 167 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 arithmetic repeat 6: buggy F1 96.83 (296s train) (worker 201)
+[150/413, 167 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 arithmetic repeat 5: buggy F1 97.36 (302s train) (worker 200)
+[151/413, 168 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 arithmetic repeat 7: buggy F1 97.43 (281s train) (worker 199)
+[152/413, 172 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 arithmetic repeat 8: buggy F1 97.57 (304s train) (worker 201)
+[153/413, 172 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 arithmetic repeat 9: buggy F1 97.68 (304s train) (worker 200)
+[154/413, 173 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 denial_of_service repeat 0: buggy F1 96.59 (308s train) (worker 199)
+[155/413, 177 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 denial_of_service repeat 2: buggy F1 94.36 (292s train) (worker 200)
+[156/413, 177 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 denial_of_service repeat 1: buggy F1 95.38 (311s train) (worker 201)
+[157/413, 178 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 denial_of_service repeat 3: buggy F1 96.41 (301s train) (worker 199)
+[158/413, 182 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 denial_of_service repeat 4: buggy F1 95.38 (292s train) (worker 200)
+[159/413, 183 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 denial_of_service repeat 5: buggy F1 95.53 (312s train) (worker 201)
+[160/413, 183 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 denial_of_service repeat 6: buggy F1 96.03 (305s train) (worker 199)
+[161/413, 187 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 denial_of_service repeat 7: buggy F1 96.14 (292s train) (worker 200)
+[162/413, 187 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 denial_of_service repeat 8: buggy F1 95.73 (284s train) (worker 201)
+[163/413, 188 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 denial_of_service repeat 9: buggy F1 95.79 (308s train) (worker 199)
+[164/413, 192 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 front_running repeat 0: buggy F1 98.39 (307s train) (worker 200)
+[165/413, 193 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 front_running repeat 1: buggy F1 97.95 (322s train) (worker 201)
+[166/413, 193 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 front_running repeat 2: buggy F1 98.23 (312s train) (worker 199)
+[167/413, 197 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 front_running repeat 3: buggy F1 98.22 (311s train) (worker 200)
+[168/413, 198 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 front_running repeat 4: buggy F1 98.19 (319s train) (worker 201)
+[169/413, 199 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 front_running repeat 5: buggy F1 98.26 (301s train) (worker 199)
+[170/413, 203 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 front_running repeat 6: buggy F1 98.48 (313s train) (worker 200)
+[171/413, 203 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 front_running repeat 7: buggy F1 98.20 (312s train) (worker 201)
+[172/413, 204 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 front_running repeat 8: buggy F1 98.32 (303s train) (worker 199)
+[173/413, 208 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 front_running repeat 9: buggy F1 98.18 (299s train) (worker 200)
+[174/413, 208 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 reentrancy repeat 0: buggy F1 96.45 (307s train) (worker 201)
+[175/413, 209 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 reentrancy repeat 1: buggy F1 96.66 (313s train) (worker 199)
+[176/413, 213 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 reentrancy repeat 2: buggy F1 96.20 (313s train) (worker 200)
+[177/413, 214 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 reentrancy repeat 3: buggy F1 96.68 (329s train) (worker 201)
+[178/413, 214 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 reentrancy repeat 4: buggy F1 97.68 (321s train) (worker 199)
+[179/413, 218 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 reentrancy repeat 5: buggy F1 97.03 (331s train) (worker 200)
+[180/413, 220 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 reentrancy repeat 6: buggy F1 96.60 (330s train) (worker 201)
+[181/413, 220 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 reentrancy repeat 7: buggy F1 97.23 (338s train) (worker 199)
+[182/413, 224 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 reentrancy repeat 8: buggy F1 97.27 (324s train) (worker 200)
+[183/413, 225 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 time_manipulation repeat 0: buggy F1 96.55 (295s train) (worker 199)
+[184/413, 225 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 reentrancy repeat 9: buggy F1 97.06 (327s train) (worker 201)
+[185/413, 229 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 time_manipulation repeat 1: buggy F1 96.20 (312s train) (worker 200)
+[186/413, 230 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 time_manipulation repeat 2: buggy F1 96.69 (308s train) (worker 199)
+[187/413, 230 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 time_manipulation repeat 3: buggy F1 97.15 (307s train) (worker 201)
+[188/413, 234 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 time_manipulation repeat 4: buggy F1 96.67 (291s train) (worker 200)
+[189/413, 235 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 time_manipulation repeat 5: buggy F1 96.28 (280s train) (worker 199)
+[190/413, 235 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 time_manipulation repeat 6: buggy F1 95.88 (307s train) (worker 201)
+[191/413, 239 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 time_manipulation repeat 7: buggy F1 96.41 (307s train) (worker 200)
+[192/413, 240 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 time_manipulation repeat 8: buggy F1 96.60 (289s train) (worker 199)
+[193/413, 240 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 time_manipulation repeat 9: buggy F1 97.48 (295s train) (worker 201)
+[194/413, 245 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 unchecked_low_level_calls repeat 0: buggy F1 95.72 (355s train) (worker 200)
+[195/413, 245 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 unchecked_low_level_calls repeat 1: buggy F1 94.45 (335s train) (worker 199)
+[196/413, 246 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 unchecked_low_level_calls repeat 2: buggy F1 95.54 (349s train) (worker 201)
+[197/413, 251 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 unchecked_low_level_calls repeat 3: buggy F1 93.58 (332s train) (worker 200)
+[198/413, 251 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 unchecked_low_level_calls repeat 4: buggy F1 94.77 (341s train) (worker 199)
+[199/413, 252 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 unchecked_low_level_calls repeat 5: buggy F1 92.86 (330s train) (worker 201)
+[200/413, 256 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 unchecked_low_level_calls repeat 6: buggy F1 92.74 (346s train) (worker 200)
+[201/413, 257 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 unchecked_low_level_calls repeat 7: buggy F1 95.16 (345s train) (worker 199)
+[202/413, 257 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 unchecked_low_level_calls repeat 8: buggy F1 90.93 (346s train) (worker 201)
+[203/413, 258 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac access_control repeat 0: buggy F1 82.35 (71s train) (worker 199)
+[204/413, 259 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac access_control repeat 1: buggy F1 60.61 (67s train) (worker 201)
+[205/413, 259 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac access_control repeat 2: buggy F1 64.86 (68s train) (worker 199)
+[206/413, 260 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac access_control repeat 3: buggy F1 82.05 (70s train) (worker 201)
+[207/413, 260 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac access_control repeat 4: buggy F1 76.92 (70s train) (worker 199)
+[208/413, 261 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac access_control repeat 5: buggy F1 78.79 (69s train) (worker 201)
+[209/413, 262 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac access_control repeat 6: buggy F1 72.73 (71s train) (worker 199)
+[210/413, 262 min] node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00 unchecked_low_level_calls repeat 9: buggy F1 95.20 (333s train) (worker 200)
+[211/413, 262 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac access_control repeat 7: buggy F1 75.68 (70s train) (worker 201)
+[212/413, 263 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac access_control repeat 8: buggy F1 77.78 (66s train) (worker 199)
+[213/413, 263 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac access_control repeat 9: buggy F1 80.00 (68s train) (worker 200)
+[214/413, 263 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac arithmetic repeat 0: buggy F1 100.00 (63s train) (worker 201)
+[215/413, 264 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac arithmetic repeat 1: buggy F1 93.02 (66s train) (worker 199)
+[216/413, 264 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac arithmetic repeat 2: buggy F1 87.50 (64s train) (worker 200)
+[217/413, 264 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac arithmetic repeat 3: buggy F1 90.48 (66s train) (worker 201)
+[218/413, 265 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac arithmetic repeat 4: buggy F1 90.00 (67s train) (worker 199)
+[219/413, 265 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac arithmetic repeat 5: buggy F1 85.71 (62s train) (worker 200)
+[220/413, 266 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac arithmetic repeat 6: buggy F1 89.47 (63s train) (worker 201)
+[221/413, 266 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac arithmetic repeat 7: buggy F1 85.00 (65s train) (worker 199)
+[222/413, 266 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac arithmetic repeat 8: buggy F1 87.18 (64s train) (worker 200)
+[223/413, 267 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac arithmetic repeat 9: buggy F1 90.91 (65s train) (worker 201)
+[224/413, 267 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac denial_of_service repeat 0: buggy F1 86.67 (66s train) (worker 199)
+[225/413, 268 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac denial_of_service repeat 1: buggy F1 86.67 (66s train) (worker 200)
+[226/413, 268 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac denial_of_service repeat 2: buggy F1 83.33 (67s train) (worker 201)
+[227/413, 268 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac denial_of_service repeat 3: buggy F1 80.00 (63s train) (worker 199)
+[228/413, 269 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac denial_of_service repeat 4: buggy F1 92.86 (68s train) (worker 200)
+[229/413, 269 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac denial_of_service repeat 5: buggy F1 88.00 (66s train) (worker 201)
+[230/413, 269 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac denial_of_service repeat 6: buggy F1 86.67 (65s train) (worker 199)
+[231/413, 270 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac denial_of_service repeat 7: buggy F1 96.55 (64s train) (worker 200)
+[232/413, 270 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac denial_of_service repeat 8: buggy F1 89.66 (68s train) (worker 201)
+[233/413, 271 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac denial_of_service repeat 9: buggy F1 86.67 (65s train) (worker 199)
+[234/413, 271 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac front_running repeat 0: buggy F1 89.66 (63s train) (worker 200)
+[235/413, 271 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac front_running repeat 1: buggy F1 96.00 (66s train) (worker 201)
+[236/413, 272 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac front_running repeat 2: buggy F1 82.76 (65s train) (worker 199)
+[237/413, 272 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac front_running repeat 3: buggy F1 90.91 (63s train) (worker 200)
+[238/413, 272 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac front_running repeat 4: buggy F1 83.87 (60s train) (worker 201)
+[239/413, 273 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac front_running repeat 5: buggy F1 96.30 (67s train) (worker 199)
+[240/413, 273 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac front_running repeat 6: buggy F1 93.75 (61s train) (worker 200)
+[241/413, 273 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac front_running repeat 7: buggy F1 92.86 (63s train) (worker 201)
+[242/413, 274 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac front_running repeat 8: buggy F1 90.00 (63s train) (worker 199)
+[243/413, 274 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac front_running repeat 9: buggy F1 88.24 (62s train) (worker 200)
+[244/413, 275 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac reentrancy repeat 0: buggy F1 89.36 (66s train) (worker 201)
+[245/413, 275 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac reentrancy repeat 1: buggy F1 95.65 (70s train) (worker 199)
+[246/413, 275 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac reentrancy repeat 2: buggy F1 91.89 (68s train) (worker 200)
+[247/413, 276 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac reentrancy repeat 3: buggy F1 95.24 (69s train) (worker 201)
+[248/413, 276 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac reentrancy repeat 4: buggy F1 95.24 (65s train) (worker 199)
+[249/413, 277 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac reentrancy repeat 5: buggy F1 93.88 (69s train) (worker 200)
+[250/413, 277 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac reentrancy repeat 6: buggy F1 91.89 (65s train) (worker 201)
+[251/413, 277 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac reentrancy repeat 7: buggy F1 92.86 (65s train) (worker 199)
+[252/413, 278 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac reentrancy repeat 8: buggy F1 94.12 (68s train) (worker 200)
+[253/413, 278 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac reentrancy repeat 9: buggy F1 92.00 (69s train) (worker 201)
+[254/413, 278 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac time_manipulation repeat 0: buggy F1 100.00 (60s train) (worker 199)
+[255/413, 279 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac time_manipulation repeat 1: buggy F1 96.77 (62s train) (worker 200)
+[256/413, 279 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac time_manipulation repeat 2: buggy F1 97.14 (61s train) (worker 201)
+[257/413, 279 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac time_manipulation repeat 3: buggy F1 88.00 (62s train) (worker 199)
+[258/413, 280 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac time_manipulation repeat 4: buggy F1 90.91 (60s train) (worker 200)
+[259/413, 280 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac time_manipulation repeat 5: buggy F1 93.75 (65s train) (worker 201)
+[260/413, 281 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac time_manipulation repeat 6: buggy F1 93.75 (60s train) (worker 199)
+[261/413, 281 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac time_manipulation repeat 7: buggy F1 93.75 (57s train) (worker 200)
+[262/413, 281 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac time_manipulation repeat 8: buggy F1 97.30 (62s train) (worker 201)
+[263/413, 282 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac time_manipulation repeat 9: buggy F1 96.30 (58s train) (worker 199)
+[264/413, 282 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac unchecked_low_level_calls repeat 0: buggy F1 84.75 (74s train) (worker 200)
+[265/413, 283 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac unchecked_low_level_calls repeat 1: buggy F1 88.89 (73s train) (worker 201)
+[266/413, 283 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac unchecked_low_level_calls repeat 2: buggy F1 65.31 (71s train) (worker 199)
+[267/413, 283 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac unchecked_low_level_calls repeat 3: buggy F1 75.41 (72s train) (worker 200)
+[268/413, 284 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac unchecked_low_level_calls repeat 4: buggy F1 79.31 (72s train) (worker 201)
+[269/413, 284 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac unchecked_low_level_calls repeat 5: buggy F1 77.97 (70s train) (worker 199)
+[270/413, 285 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac unchecked_low_level_calls repeat 6: buggy F1 81.97 (73s train) (worker 200)
+[271/413, 285 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac unchecked_low_level_calls repeat 7: buggy F1 90.00 (70s train) (worker 201)
+[272/413, 285 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac unchecked_low_level_calls repeat 8: buggy F1 81.25 (75s train) (worker 199)
+[273/413, 286 min] contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac unchecked_low_level_calls repeat 9: buggy F1 85.25 (72s train) (worker 200)
+[274/413, 287 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 access_control repeat 0: buggy F1 90.19 (109s train) (worker 201)
+[275/413, 287 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 access_control repeat 1: buggy F1 89.39 (114s train) (worker 199)
+[276/413, 288 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 access_control repeat 2: buggy F1 89.23 (114s train) (worker 200)
+[277/413, 289 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 access_control repeat 3: buggy F1 90.22 (109s train) (worker 201)
+[278/413, 289 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 access_control repeat 4: buggy F1 90.39 (116s train) (worker 199)
+[279/413, 290 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 access_control repeat 5: buggy F1 89.78 (110s train) (worker 200)
+[280/413, 291 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 access_control repeat 6: buggy F1 90.27 (113s train) (worker 201)
+[281/413, 291 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 access_control repeat 7: buggy F1 91.17 (117s train) (worker 199)
+[282/413, 292 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 access_control repeat 8: buggy F1 91.23 (116s train) (worker 200)
+[283/413, 293 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 access_control repeat 9: buggy F1 88.58 (114s train) (worker 201)
+[284/413, 293 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 arithmetic repeat 0: buggy F1 91.72 (101s train) (worker 199)
+[285/413, 293 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 arithmetic repeat 1: buggy F1 91.57 (108s train) (worker 200)
+[286/413, 294 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 arithmetic repeat 2: buggy F1 90.05 (105s train) (worker 201)
+[287/413, 295 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 arithmetic repeat 3: buggy F1 89.79 (103s train) (worker 199)
+[288/413, 295 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 arithmetic repeat 4: buggy F1 90.15 (113s train) (worker 200)
+[289/413, 296 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 arithmetic repeat 5: buggy F1 90.63 (121s train) (worker 201)
+[290/413, 297 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 arithmetic repeat 6: buggy F1 91.87 (115s train) (worker 199)
+[291/413, 297 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 arithmetic repeat 7: buggy F1 90.25 (106s train) (worker 200)
+[292/413, 298 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 arithmetic repeat 8: buggy F1 92.14 (122s train) (worker 201)
+[293/413, 298 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 arithmetic repeat 9: buggy F1 91.50 (117s train) (worker 199)
+[294/413, 299 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 denial_of_service repeat 0: buggy F1 87.24 (122s train) (worker 200)
+[295/413, 300 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 denial_of_service repeat 2: buggy F1 86.95 (118s train) (worker 199)
+[296/413, 301 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 denial_of_service repeat 1: buggy F1 87.01 (123s train) (worker 201)
+[297/413, 301 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 denial_of_service repeat 3: buggy F1 86.27 (116s train) (worker 200)
+[298/413, 302 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 denial_of_service repeat 4: buggy F1 86.58 (115s train) (worker 199)
+[299/413, 303 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 denial_of_service repeat 5: buggy F1 87.89 (122s train) (worker 201)
+[300/413, 303 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 denial_of_service repeat 6: buggy F1 87.20 (120s train) (worker 200)
+[301/413, 304 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 denial_of_service repeat 7: buggy F1 86.24 (119s train) (worker 199)
+[302/413, 305 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 denial_of_service repeat 8: buggy F1 86.86 (114s train) (worker 201)
+[303/413, 305 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 denial_of_service repeat 9: buggy F1 87.62 (121s train) (worker 200)
+[304/413, 306 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 front_running repeat 0: buggy F1 93.89 (121s train) (worker 199)
+[305/413, 307 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 front_running repeat 1: buggy F1 94.34 (122s train) (worker 201)
+[306/413, 307 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 front_running repeat 2: buggy F1 94.39 (124s train) (worker 200)
+[307/413, 309 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 front_running repeat 3: buggy F1 93.75 (123s train) (worker 199)
+[308/413, 309 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 front_running repeat 4: buggy F1 94.11 (125s train) (worker 201)
+[309/413, 309 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 front_running repeat 5: buggy F1 94.11 (118s train) (worker 200)
+[310/413, 311 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 front_running repeat 6: buggy F1 94.38 (120s train) (worker 199)
+[311/413, 311 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 front_running repeat 7: buggy F1 93.81 (120s train) (worker 201)
+[312/413, 311 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 front_running repeat 8: buggy F1 94.15 (116s train) (worker 200)
+[313/413, 312 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 front_running repeat 9: buggy F1 93.87 (115s train) (worker 199)
+[314/413, 313 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 reentrancy repeat 0: buggy F1 91.99 (117s train) (worker 201)
+[315/413, 313 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 reentrancy repeat 1: buggy F1 92.69 (120s train) (worker 200)
+[316/413, 315 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 reentrancy repeat 2: buggy F1 92.35 (122s train) (worker 199)
+[317/413, 315 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 reentrancy repeat 3: buggy F1 93.11 (129s train) (worker 201)
+[318/413, 315 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 reentrancy repeat 4: buggy F1 92.70 (119s train) (worker 200)
+[319/413, 317 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 reentrancy repeat 5: buggy F1 92.76 (128s train) (worker 199)
+[320/413, 317 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 reentrancy repeat 6: buggy F1 92.49 (127s train) (worker 201)
+[321/413, 317 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 reentrancy repeat 7: buggy F1 93.93 (129s train) (worker 200)
+[322/413, 319 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 reentrancy repeat 8: buggy F1 93.48 (125s train) (worker 199)
+[323/413, 319 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 reentrancy repeat 9: buggy F1 92.93 (131s train) (worker 201)
+[324/413, 319 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 time_manipulation repeat 0: buggy F1 95.31 (115s train) (worker 200)
+[325/413, 321 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 time_manipulation repeat 1: buggy F1 95.20 (122s train) (worker 199)
+[326/413, 321 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 time_manipulation repeat 2: buggy F1 95.81 (117s train) (worker 201)
+[327/413, 321 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 time_manipulation repeat 3: buggy F1 96.09 (120s train) (worker 200)
+[328/413, 323 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 time_manipulation repeat 4: buggy F1 95.13 (113s train) (worker 199)
+[329/413, 323 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 time_manipulation repeat 5: buggy F1 95.55 (111s train) (worker 201)
+[330/413, 323 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 time_manipulation repeat 6: buggy F1 94.47 (115s train) (worker 200)
+[331/413, 325 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 time_manipulation repeat 7: buggy F1 95.18 (122s train) (worker 199)
+[332/413, 325 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 time_manipulation repeat 8: buggy F1 95.63 (109s train) (worker 201)
+[333/413, 325 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 time_manipulation repeat 9: buggy F1 96.49 (111s train) (worker 200)
+[334/413, 327 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 unchecked_low_level_calls repeat 0: buggy F1 93.04 (138s train) (worker 199)
+[335/413, 327 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 unchecked_low_level_calls repeat 1: buggy F1 87.94 (137s train) (worker 201)
+[336/413, 327 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 unchecked_low_level_calls repeat 2: buggy F1 93.59 (131s train) (worker 200)
+[337/413, 329 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 unchecked_low_level_calls repeat 3: buggy F1 86.63 (127s train) (worker 199)
+[338/413, 329 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 unchecked_low_level_calls repeat 4: buggy F1 88.25 (138s train) (worker 201)
+[339/413, 330 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 unchecked_low_level_calls repeat 5: buggy F1 86.08 (128s train) (worker 200)
+[340/413, 331 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 unchecked_low_level_calls repeat 6: buggy F1 86.24 (134s train) (worker 199)
+[341/413, 332 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 unchecked_low_level_calls repeat 7: buggy F1 91.66 (138s train) (worker 201)
+[342/413, 332 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 unchecked_low_level_calls repeat 8: buggy F1 85.02 (135s train) (worker 200)
+[343/413, 332 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a access_control repeat 1: buggy F1 64.52 (25s train) (worker 200)
+[344/413, 332 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a access_control repeat 0: buggy F1 80.00 (28s train) (worker 201)
+[345/413, 333 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a access_control repeat 3: buggy F1 78.95 (26s train) (worker 201)
+[346/413, 333 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a access_control repeat 2: buggy F1 64.86 (27s train) (worker 200)
+[347/413, 333 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a access_control repeat 4: buggy F1 75.68 (28s train) (worker 201)
+[348/413, 333 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a access_control repeat 5: buggy F1 78.79 (28s train) (worker 200)
+[349/413, 334 min] node-category-fixed-e100-lr0.0002-0.005-s1-66a94006 unchecked_low_level_calls repeat 9: buggy F1 93.24 (126s train) (worker 199)
+[350/413, 334 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a access_control repeat 6: buggy F1 72.73 (27s train) (worker 201)
+[351/413, 334 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a access_control repeat 7: buggy F1 78.95 (27s train) (worker 200)
+[352/413, 334 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a access_control repeat 8: buggy F1 77.78 (25s train) (worker 199)
+[353/413, 334 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a access_control repeat 9: buggy F1 76.47 (25s train) (worker 201)
+[354/413, 334 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a arithmetic repeat 0: buggy F1 97.30 (25s train) (worker 200)
+[355/413, 334 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a arithmetic repeat 1: buggy F1 95.24 (26s train) (worker 199)
+[356/413, 334 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a arithmetic repeat 2: buggy F1 83.87 (25s train) (worker 201)
+[357/413, 335 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a arithmetic repeat 3: buggy F1 90.48 (24s train) (worker 200)
+[358/413, 335 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a arithmetic repeat 4: buggy F1 94.74 (24s train) (worker 199)
+[359/413, 335 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a arithmetic repeat 5: buggy F1 85.71 (24s train) (worker 201)
+[360/413, 335 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a arithmetic repeat 6: buggy F1 91.89 (26s train) (worker 200)
+[361/413, 335 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a arithmetic repeat 7: buggy F1 85.00 (22s train) (worker 199)
+[362/413, 335 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a arithmetic repeat 8: buggy F1 89.47 (25s train) (worker 201)
+[363/413, 335 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a arithmetic repeat 9: buggy F1 90.91 (26s train) (worker 200)
+[364/413, 336 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a denial_of_service repeat 0: buggy F1 86.67 (26s train) (worker 199)
+[365/413, 336 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a denial_of_service repeat 1: buggy F1 86.67 (27s train) (worker 201)
+[366/413, 336 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a denial_of_service repeat 2: buggy F1 78.26 (28s train) (worker 200)
+[367/413, 336 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a denial_of_service repeat 3: buggy F1 83.87 (25s train) (worker 199)
+[368/413, 336 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a denial_of_service repeat 4: buggy F1 92.86 (27s train) (worker 201)
+[369/413, 336 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a denial_of_service repeat 5: buggy F1 88.89 (26s train) (worker 200)
+[370/413, 337 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a denial_of_service repeat 6: buggy F1 82.76 (29s train) (worker 199)
+[371/413, 337 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a denial_of_service repeat 7: buggy F1 93.33 (25s train) (worker 201)
+[372/413, 337 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a denial_of_service repeat 8: buggy F1 88.89 (27s train) (worker 200)
+[373/413, 337 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a denial_of_service repeat 9: buggy F1 89.66 (26s train) (worker 199)
+[374/413, 337 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a front_running repeat 0: buggy F1 92.86 (25s train) (worker 201)
+[375/413, 337 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a front_running repeat 1: buggy F1 96.00 (26s train) (worker 200)
+[376/413, 338 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a front_running repeat 2: buggy F1 93.33 (26s train) (worker 199)
+[377/413, 338 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a front_running repeat 3: buggy F1 96.97 (24s train) (worker 201)
+[378/413, 338 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a front_running repeat 4: buggy F1 89.66 (25s train) (worker 200)
+[379/413, 338 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a front_running repeat 5: buggy F1 92.86 (26s train) (worker 199)
+[380/413, 338 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a front_running repeat 6: buggy F1 96.77 (24s train) (worker 201)
+[381/413, 338 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a front_running repeat 7: buggy F1 86.67 (24s train) (worker 200)
+[382/413, 338 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a front_running repeat 8: buggy F1 90.00 (26s train) (worker 199)
+[383/413, 339 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a front_running repeat 9: buggy F1 96.77 (26s train) (worker 201)
+[384/413, 339 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a reentrancy repeat 0: buggy F1 89.36 (26s train) (worker 200)
+[385/413, 339 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a reentrancy repeat 1: buggy F1 95.65 (27s train) (worker 199)
+[386/413, 339 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a reentrancy repeat 2: buggy F1 91.89 (27s train) (worker 201)
+[387/413, 339 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a reentrancy repeat 3: buggy F1 95.24 (27s train) (worker 200)
+[388/413, 339 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a reentrancy repeat 4: buggy F1 92.68 (25s train) (worker 199)
+[389/413, 339 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a reentrancy repeat 5: buggy F1 93.88 (27s train) (worker 201)
+[390/413, 340 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a reentrancy repeat 6: buggy F1 91.89 (26s train) (worker 200)
+[391/413, 340 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a reentrancy repeat 7: buggy F1 92.86 (24s train) (worker 199)
+[392/413, 340 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a reentrancy repeat 8: buggy F1 94.12 (27s train) (worker 201)
+[393/413, 340 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a reentrancy repeat 9: buggy F1 89.80 (24s train) (worker 200)
+[394/413, 340 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a time_manipulation repeat 0: buggy F1 100.00 (26s train) (worker 199)
+[395/413, 340 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a time_manipulation repeat 2: buggy F1 97.14 (22s train) (worker 200)
+[396/413, 340 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a time_manipulation repeat 1: buggy F1 96.77 (24s train) (worker 201)
+[397/413, 341 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a time_manipulation repeat 3: buggy F1 91.67 (24s train) (worker 199)
+[398/413, 341 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a time_manipulation repeat 4: buggy F1 90.91 (23s train) (worker 200)
+[399/413, 341 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a time_manipulation repeat 5: buggy F1 96.77 (24s train) (worker 201)
+[400/413, 341 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a time_manipulation repeat 7: buggy F1 93.75 (24s train) (worker 200)
+[401/413, 341 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a time_manipulation repeat 6: buggy F1 93.75 (26s train) (worker 199)
+[402/413, 341 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a time_manipulation repeat 8: buggy F1 97.30 (24s train) (worker 201)
+[403/413, 342 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a time_manipulation repeat 9: buggy F1 96.30 (23s train) (worker 200)
+[404/413, 342 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a unchecked_low_level_calls repeat 0: buggy F1 84.75 (29s train) (worker 199)
+[405/413, 342 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a unchecked_low_level_calls repeat 1: buggy F1 85.29 (28s train) (worker 201)
+[406/413, 342 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a unchecked_low_level_calls repeat 2: buggy F1 72.73 (29s train) (worker 200)
+[407/413, 342 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a unchecked_low_level_calls repeat 3: buggy F1 74.58 (27s train) (worker 199)
+[408/413, 342 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a unchecked_low_level_calls repeat 4: buggy F1 80.70 (28s train) (worker 201)
+[409/413, 343 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a unchecked_low_level_calls repeat 5: buggy F1 81.36 (28s train) (worker 200)
+[410/413, 343 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a unchecked_low_level_calls repeat 6: buggy F1 83.33 (28s train) (worker 199)
+[411/413, 343 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a unchecked_low_level_calls repeat 7: buggy F1 90.32 (29s train) (worker 201)
+[412/413, 343 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a unchecked_low_level_calls repeat 8: buggy F1 79.37 (25s train) (worker 200)
+[413/413, 343 min] contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a unchecked_low_level_calls repeat 9: buggy F1 82.76 (23s train) (worker 199)
+--- V3 P V0, 10 repeats, both levels, 3 workers: 20584 s
+
+=== report
+
+=========
+== DGL ==
+=========
+
+NVIDIA Release 25.05 (build 170647972)
+DGL Version 2.5+5008f79
+Container image Copyright (c) 2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Copyright 2018-2024 DGL Contributors.  All rights reserved.
+Copyright (c) 2014-2024 Facebook Inc.
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+Copyright (c) 2015      Google Inc.
+Copyright (c) 2015      Yangqing Jia
+Copyright (c) 2013-2016 The Caffe contributors
+All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+GOVERNING TERMS: The software and materials are governed by the NVIDIA Software License Agreement
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+and the Product-Specific Terms for NVIDIA AI Products
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+
+{"variant": "V0", "run": "node-category-fixed-e100-lr0.0002-0.005-s1-66a94006", "level": "node", "category": "access_control", "runs": 10, "buggy_f1_mean": 90.04498043851356, "buggy_f1_sd": 0.8284920297113496, "macro_f1_mean": 89.79521239188844, "buggy_f1_upstream": 90.65539267088252, "paper_buggy_f1": 89.46}
+{"variant": "V0", "run": "node-category-fixed-e100-lr0.0002-0.005-s1-66a94006", "level": "node", "category": "arithmetic", "runs": 10, "buggy_f1_mean": 90.9683955705212, "buggy_f1_sd": 0.8773918615025824, "macro_f1_mean": 89.14618414976127, "buggy_f1_upstream": 91.76082293956395, "paper_buggy_f1": 91.18}
+{"variant": "V0", "run": "node-category-fixed-e100-lr0.0002-0.005-s1-66a94006", "level": "node", "category": "denial_of_service", "runs": 10, "buggy_f1_mean": 86.98744994089613, "buggy_f1_sd": 0.5368882638584289, "macro_f1_mean": 85.80252908523306, "buggy_f1_upstream": 87.39497327406384, "paper_buggy_f1": 86.81}
+{"variant": "V0", "run": "node-category-fixed-e100-lr0.0002-0.005-s1-66a94006", "level": "node", "category": "front_running", "runs": 10, "buggy_f1_mean": 94.0811830535365, "buggy_f1_sd": 0.24247282750501406, "macro_f1_mean": 87.67018132043793, "buggy_f1_upstream": 94.27720419078516, "paper_buggy_f1": 94.02}
+{"variant": "V0", "run": "node-category-fixed-e100-lr0.0002-0.005-s1-66a94006", "level": "node", "category": "reentrancy", "runs": 10, "buggy_f1_mean": 92.84344698744405, "buggy_f1_sd": 0.5581147875126901, "macro_f1_mean": 90.90546472613562, "buggy_f1_upstream": 93.24240065104492, "paper_buggy_f1": 92.59}
+{"variant": "V0", "run": "node-category-fixed-e100-lr0.0002-0.005-s1-66a94006", "level": "node", "category": "time_manipulation", "runs": 10, "buggy_f1_mean": 95.48763438777218, "buggy_f1_sd": 0.5636555402737665, "macro_f1_mean": 94.46984249104474, "buggy_f1_upstream": 95.91506773653772, "paper_buggy_f1": 95.04}
+{"variant": "V0", "run": "node-category-fixed-e100-lr0.0002-0.005-s1-66a94006", "level": "node", "category": "unchecked_low_level_calls", "runs": 10, "buggy_f1_mean": 89.16965472533286, "buggy_f1_sd": 3.357277430034088, "macro_f1_mean": 92.16275621481716, "buggy_f1_upstream": 91.95698863843177, "paper_buggy_f1": 90.09}
+{"variant": "V0", "run": "contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a", "level": "contract", "category": "access_control", "runs": 10, "buggy_f1_mean": 74.87149239431272, "buggy_f1_sd": 5.758851537306402, "macro_f1_mean": 74.74241259205805, "buggy_f1_upstream": 78.89207868155236, "paper_buggy_f1": 82.86}
+{"variant": "V0", "run": "contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a", "level": "contract", "category": "arithmetic", "runs": 10, "buggy_f1_mean": 90.46083455845765, "buggy_f1_sd": 4.556363414032884, "macro_f1_mean": 90.06054850023163, "buggy_f1_upstream": 94.01464348832769, "paper_buggy_f1": 88.13}
+{"variant": "V0", "run": "contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a", "level": "contract", "category": "denial_of_service", "runs": 10, "buggy_f1_mean": 87.18472177121885, "buggy_f1_sd": 4.626451958912977, "macro_f1_mean": 87.03860110771171, "buggy_f1_upstream": 90.72468527640942, "paper_buggy_f1": 89.33}
+{"variant": "V0", "run": "contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a", "level": "contract", "category": "front_running", "runs": 10, "buggy_f1_mean": 93.188754219455, "buggy_f1_sd": 3.548743071523551, "macro_f1_mean": 92.83573705354357, "buggy_f1_upstream": 95.9702834799609, "paper_buggy_f1": 92.69}
+{"variant": "V0", "run": "contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a", "level": "contract", "category": "reentrancy", "runs": 10, "buggy_f1_mean": 92.73669411955719, "buggy_f1_sd": 2.0936180503968114, "macro_f1_mean": 92.36441502013227, "buggy_f1_upstream": 94.34852201750265, "paper_buggy_f1": 93.84}
+{"variant": "V0", "run": "contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a", "level": "contract", "category": "time_manipulation", "runs": 10, "buggy_f1_mean": 95.43605954089826, "buggy_f1_sd": 2.8267667092760393, "macro_f1_mean": 95.25667668076021, "buggy_f1_upstream": 97.59770830738573, "paper_buggy_f1": 95.68}
+{"variant": "V0", "run": "contract-category-fixed-e50-lr0.0005-0.01-s1-3530489a", "level": "contract", "category": "unchecked_low_level_calls", "runs": 10, "buggy_f1_mean": 81.51807248952205, "buggy_f1_sd": 5.1405231763325805, "macro_f1_mean": 80.99799045373139, "buggy_f1_upstream": 85.2908830054146, "paper_buggy_f1": 80.11}
+{"variant": "V3", "run": "node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060", "level": "node", "category": "access_control", "runs": 10, "buggy_f1_mean": 97.11451239520099, "buggy_f1_sd": 0.4080230887366676, "macro_f1_mean": 97.25514604734673, "buggy_f1_upstream": 97.42043490605747, "paper_buggy_f1": 89.46}
+{"variant": "V3", "run": "node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060", "level": "node", "category": "arithmetic", "runs": 10, "buggy_f1_mean": 97.59131772870043, "buggy_f1_sd": 0.32251403968309333, "macro_f1_mean": 97.19002264063575, "buggy_f1_upstream": 97.83638952045516, "paper_buggy_f1": 91.18}
+{"variant": "V3", "run": "node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060", "level": "node", "category": "denial_of_service", "runs": 10, "buggy_f1_mean": 96.51753629614943, "buggy_f1_sd": 0.6009631068832759, "macro_f1_mean": 96.13256170273453, "buggy_f1_upstream": 96.95175776789104, "paper_buggy_f1": 86.81}
+{"variant": "V3", "run": "node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060", "level": "node", "category": "front_running", "runs": 10, "buggy_f1_mean": 98.9691144978878, "buggy_f1_sd": 0.23512917513051182, "macro_f1_mean": 98.13610100535318, "buggy_f1_upstream": 99.12818872843614, "paper_buggy_f1": 94.02}
+{"variant": "V3", "run": "node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060", "level": "node", "category": "reentrancy", "runs": 10, "buggy_f1_mean": 97.71091838858604, "buggy_f1_sd": 0.3877778559567142, "macro_f1_mean": 97.09622391300996, "buggy_f1_upstream": 98.01971858262675, "paper_buggy_f1": 92.59}
+{"variant": "V3", "run": "node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060", "level": "node", "category": "time_manipulation", "runs": 10, "buggy_f1_mean": 96.81785776484588, "buggy_f1_sd": 0.49113673256424506, "macro_f1_mean": 96.17338578660559, "buggy_f1_upstream": 97.17506019305162, "paper_buggy_f1": 95.04}
+{"variant": "V3", "run": "node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060", "level": "node", "category": "unchecked_low_level_calls", "runs": 10, "buggy_f1_mean": 95.45536105264797, "buggy_f1_sd": 0.9902571734963187, "macro_f1_mean": 96.7315768183656, "buggy_f1_upstream": 96.21175218146699, "paper_buggy_f1": 90.09}
+{"variant": "V3", "run": "contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d", "level": "contract", "category": "access_control", "runs": 10, "buggy_f1_mean": 75.17668305903601, "buggy_f1_sd": 7.224685581648087, "macro_f1_mean": 74.7456401944068, "buggy_f1_upstream": 80.19397595868183, "paper_buggy_f1": 82.86}
+{"variant": "V3", "run": "contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d", "level": "contract", "category": "arithmetic", "runs": 10, "buggy_f1_mean": 89.92759943035341, "buggy_f1_sd": 4.320371753064008, "macro_f1_mean": 89.20274944867512, "buggy_f1_upstream": 92.88170743984698, "paper_buggy_f1": 88.13}
+{"variant": "V3", "run": "contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d", "level": "contract", "category": "denial_of_service", "runs": 10, "buggy_f1_mean": 87.7064039408867, "buggy_f1_sd": 4.612667589427186, "macro_f1_mean": 87.4156781740486, "buggy_f1_upstream": 90.74614121510673, "paper_buggy_f1": 89.33}
+{"variant": "V3", "run": "contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d", "level": "contract", "category": "front_running", "runs": 10, "buggy_f1_mean": 90.43325850255609, "buggy_f1_sd": 4.595337407387369, "macro_f1_mean": 89.3245095507449, "buggy_f1_upstream": 93.96250601250601, "paper_buggy_f1": 92.69}
+{"variant": "V3", "run": "contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d", "level": "contract", "category": "reentrancy", "runs": 10, "buggy_f1_mean": 93.21261912370518, "buggy_f1_sd": 1.981378745781559, "macro_f1_mean": 92.828558248387, "buggy_f1_upstream": 94.82471249369313, "paper_buggy_f1": 93.84}
+{"variant": "V3", "run": "contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d", "level": "contract", "category": "time_manipulation", "runs": 10, "buggy_f1_mean": 94.76697351939288, "buggy_f1_sd": 3.4893103779851606, "macro_f1_mean": 94.58661095517445, "buggy_f1_upstream": 97.50212885696757, "paper_buggy_f1": 95.68}
+{"variant": "V3", "run": "contract-category-V3-fixed-e50-lr0.0005-0.01-s1-7c13bd5d", "level": "contract", "category": "unchecked_low_level_calls", "runs": 10, "buggy_f1_mean": 81.00901713919065, "buggy_f1_sd": 7.19488532820841, "macro_f1_mean": 80.11556439008511, "buggy_f1_upstream": 86.16955327097033, "paper_buggy_f1": 80.11}
+{"variant": "P", "run": "node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00", "level": "node", "category": "access_control", "runs": 10, "buggy_f1_mean": 95.44601897910704, "buggy_f1_sd": 0.5711181255057963, "macro_f1_mean": 95.59459421483828, "buggy_f1_upstream": 95.86922034838572, "paper_buggy_f1": 89.46}
+{"variant": "P", "run": "node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00", "level": "node", "category": "arithmetic", "runs": 10, "buggy_f1_mean": 97.20659942422147, "buggy_f1_sd": 0.3792872915766644, "macro_f1_mean": 96.71962385337882, "buggy_f1_upstream": 97.53650415932825, "paper_buggy_f1": 91.18}
+{"variant": "P", "run": "node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00", "level": "node", "category": "denial_of_service", "runs": 10, "buggy_f1_mean": 95.73390337143195, "buggy_f1_sd": 0.6357058125323084, "macro_f1_mean": 95.22755188022903, "buggy_f1_upstream": 96.19204000072563, "paper_buggy_f1": 86.81}
+{"variant": "P", "run": "node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00", "level": "node", "category": "front_running", "runs": 10, "buggy_f1_mean": 98.24164546157692, "buggy_f1_sd": 0.14020339550673153, "macro_f1_mean": 96.77448032423658, "buggy_f1_upstream": 98.33498647374438, "paper_buggy_f1": 94.02}
+{"variant": "P", "run": "node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00", "level": "node", "category": "reentrancy", "runs": 10, "buggy_f1_mean": 96.88618180599846, "buggy_f1_sd": 0.4460284789284439, "macro_f1_mean": 96.04739078142013, "buggy_f1_upstream": 97.25552069938838, "paper_buggy_f1": 92.59}
+{"variant": "P", "run": "node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00", "level": "node", "category": "time_manipulation", "runs": 10, "buggy_f1_mean": 96.59122894402859, "buggy_f1_sd": 0.46026150810095895, "macro_f1_mean": 95.91830894583498, "buggy_f1_upstream": 96.91828666599874, "paper_buggy_f1": 95.04}
+{"variant": "P", "run": "node-category-P-fixed-e100-lr0.0002-0.005-s1-b490ed00", "level": "node", "category": "unchecked_low_level_calls", "runs": 10, "buggy_f1_mean": 94.0971881883536, "buggy_f1_sd": 1.5393276850771536, "macro_f1_mean": 95.74746160489411, "buggy_f1_upstream": 95.28164457763111, "paper_buggy_f1": 90.09}
+{"variant": "P", "run": "contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac", "level": "contract", "category": "access_control", "runs": 10, "buggy_f1_mean": 75.17668305903601, "buggy_f1_sd": 7.224685581648087, "macro_f1_mean": 74.7456401944068, "buggy_f1_upstream": 80.19397595868183, "paper_buggy_f1": 82.86}
+{"variant": "P", "run": "contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac", "level": "contract", "category": "arithmetic", "runs": 10, "buggy_f1_mean": 89.92759943035341, "buggy_f1_sd": 4.320371753064008, "macro_f1_mean": 89.20274944867512, "buggy_f1_upstream": 92.88170743984698, "paper_buggy_f1": 88.13}
+{"variant": "P", "run": "contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac", "level": "contract", "category": "denial_of_service", "runs": 10, "buggy_f1_mean": 87.7064039408867, "buggy_f1_sd": 4.612667589427186, "macro_f1_mean": 87.4156781740486, "buggy_f1_upstream": 90.74614121510673, "paper_buggy_f1": 89.33}
+{"variant": "P", "run": "contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac", "level": "contract", "category": "front_running", "runs": 10, "buggy_f1_mean": 90.43325850255609, "buggy_f1_sd": 4.595337407387369, "macro_f1_mean": 89.3245095507449, "buggy_f1_upstream": 93.96250601250601, "paper_buggy_f1": 92.69}
+{"variant": "P", "run": "contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac", "level": "contract", "category": "reentrancy", "runs": 10, "buggy_f1_mean": 93.21261912370518, "buggy_f1_sd": 1.981378745781559, "macro_f1_mean": 92.828558248387, "buggy_f1_upstream": 94.82471249369313, "paper_buggy_f1": 93.84}
+{"variant": "P", "run": "contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac", "level": "contract", "category": "time_manipulation", "runs": 10, "buggy_f1_mean": 94.76697351939288, "buggy_f1_sd": 3.4893103779851606, "macro_f1_mean": 94.58661095517445, "buggy_f1_upstream": 97.50212885696757, "paper_buggy_f1": 95.68}
+{"variant": "P", "run": "contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac", "level": "contract", "category": "unchecked_low_level_calls", "runs": 10, "buggy_f1_mean": 81.00901713919065, "buggy_f1_sd": 7.19488532820841, "macro_f1_mean": 80.11556439008511, "buggy_f1_upstream": 86.16955327097033, "paper_buggy_f1": 80.11}
+--- report: 1 s
+
+=== V3 vs P (primary)
+
+=========
+== DGL ==
+=========
+
+NVIDIA Release 25.05 (build 170647972)
+DGL Version 2.5+5008f79
+Container image Copyright (c) 2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Copyright 2018-2024 DGL Contributors.  All rights reserved.
+Copyright (c) 2014-2024 Facebook Inc.
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+Copyright (c) 2015      Google Inc.
+Copyright (c) 2015      Yangqing Jia
+Copyright (c) 2013-2016 The Caffe contributors
+All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+GOVERNING TERMS: The software and materials are governed by the NVIDIA Software License Agreement
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+and the Product-Specific Terms for NVIDIA AI Products
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+
+{"baseline": "P", "variant": "V3", "level": "node", "category": "access_control", "repeats": 10, "baseline_buggy_f1": 95.44601897910704, "variant_buggy_f1": 97.11451239520099, "mean_difference": 1.6684934160939624, "ci90": [1.5353564668647126, 1.8016303653232122], "wins": 10, "losses": 0, "p_wilcoxon": 0.001953125, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 0.013671875}
+{"baseline": "P", "variant": "V3", "level": "node", "category": "arithmetic", "repeats": 10, "baseline_buggy_f1": 97.20659942422147, "variant_buggy_f1": 97.59131772870043, "mean_difference": 0.38471830447896815, "ci90": [0.27474157258617127, 0.49469503637176504], "wins": 10, "losses": 0, "p_wilcoxon": 0.001953125, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 0.013671875}
+{"baseline": "P", "variant": "V3", "level": "node", "category": "denial_of_service", "repeats": 10, "baseline_buggy_f1": 95.73390337143195, "variant_buggy_f1": 96.51753629614943, "mean_difference": 0.7836329247174845, "ci90": [0.6580379845787423, 0.9092278648562266], "wins": 10, "losses": 0, "p_wilcoxon": 0.001953125, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 0.013671875}
+{"baseline": "P", "variant": "V3", "level": "node", "category": "front_running", "repeats": 10, "baseline_buggy_f1": 98.24164546157692, "variant_buggy_f1": 98.9691144978878, "mean_difference": 0.7274690363108827, "ci90": [0.6035904277432836, 0.8513476448784817], "wins": 10, "losses": 0, "p_wilcoxon": 0.001953125, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 0.013671875}
+{"baseline": "P", "variant": "V3", "level": "node", "category": "reentrancy", "repeats": 10, "baseline_buggy_f1": 96.88618180599846, "variant_buggy_f1": 97.71091838858604, "mean_difference": 0.8247365825875708, "ci90": [0.7304910276217476, 0.918982137553394], "wins": 10, "losses": 0, "p_wilcoxon": 0.001953125, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 0.013671875}
+{"baseline": "P", "variant": "V3", "level": "node", "category": "time_manipulation", "repeats": 10, "baseline_buggy_f1": 96.59122894402859, "variant_buggy_f1": 96.81785776484588, "mean_difference": 0.22662882081730062, "ci90": [0.08620092305105242, 0.3670567185835488], "wins": 9, "losses": 1, "p_wilcoxon": 0.00390625, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 0.013671875}
+{"baseline": "P", "variant": "V3", "level": "node", "category": "unchecked_low_level_calls", "repeats": 10, "baseline_buggy_f1": 94.0971881883536, "variant_buggy_f1": 95.45536105264797, "mean_difference": 1.3581728642943702, "ci90": [0.9983146786582353, 1.7180310499305051], "wins": 10, "losses": 0, "p_wilcoxon": 0.001953125, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 0.013671875}
+{"baseline": "P", "variant": "V3", "level": "node", "category": "pooled", "repeats": 70, "mean_difference": 0.8534074213286484, "ci90": [0.742433819758116, 0.9643810228991809], "ci90_category_means": [0.47972242201078563, 1.2270924206465113], "categories_improved": 7, "p_sign_flip": 9.99990000099999e-06, "p_wilcoxon_category_means": 0.015625}
+{"baseline": "P", "variant": "V3", "level": "contract", "category": "access_control", "repeats": 10, "baseline_buggy_f1": 75.17668305903601, "variant_buggy_f1": 75.17668305903601, "mean_difference": 0.0, "ci90": [0.0, 0.0], "wins": 0, "losses": 0, "p_wilcoxon": 1.0, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 1.0}
+{"baseline": "P", "variant": "V3", "level": "contract", "category": "arithmetic", "repeats": 10, "baseline_buggy_f1": 89.92759943035341, "variant_buggy_f1": 89.92759943035341, "mean_difference": 0.0, "ci90": [0.0, 0.0], "wins": 0, "losses": 0, "p_wilcoxon": 1.0, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 1.0}
+{"baseline": "P", "variant": "V3", "level": "contract", "category": "denial_of_service", "repeats": 10, "baseline_buggy_f1": 87.7064039408867, "variant_buggy_f1": 87.7064039408867, "mean_difference": 0.0, "ci90": [0.0, 0.0], "wins": 0, "losses": 0, "p_wilcoxon": 1.0, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 1.0}
+{"baseline": "P", "variant": "V3", "level": "contract", "category": "front_running", "repeats": 10, "baseline_buggy_f1": 90.43325850255609, "variant_buggy_f1": 90.43325850255609, "mean_difference": 0.0, "ci90": [0.0, 0.0], "wins": 0, "losses": 0, "p_wilcoxon": 1.0, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 1.0}
+{"baseline": "P", "variant": "V3", "level": "contract", "category": "reentrancy", "repeats": 10, "baseline_buggy_f1": 93.21261912370518, "variant_buggy_f1": 93.21261912370518, "mean_difference": 0.0, "ci90": [0.0, 0.0], "wins": 0, "losses": 0, "p_wilcoxon": 1.0, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 1.0}
+{"baseline": "P", "variant": "V3", "level": "contract", "category": "time_manipulation", "repeats": 10, "baseline_buggy_f1": 94.76697351939288, "variant_buggy_f1": 94.76697351939288, "mean_difference": 0.0, "ci90": [0.0, 0.0], "wins": 0, "losses": 0, "p_wilcoxon": 1.0, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 1.0}
+{"baseline": "P", "variant": "V3", "level": "contract", "category": "unchecked_low_level_calls", "repeats": 10, "baseline_buggy_f1": 81.00901713919065, "variant_buggy_f1": 81.00901713919065, "mean_difference": 0.0, "ci90": [0.0, 0.0], "wins": 0, "losses": 0, "p_wilcoxon": 1.0, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 1.0}
+{"baseline": "P", "variant": "V3", "level": "contract", "category": "pooled", "repeats": 70, "mean_difference": 0.0, "ci90": [0.0, 0.0], "ci90_category_means": [0.0, 0.0], "categories_improved": 0, "p_sign_flip": 1.0, "p_wilcoxon_category_means": 1.0}
+--- V3 vs P (primary): 2 s
+
+=== V3 vs V0
+
+=========
+== DGL ==
+=========
+
+NVIDIA Release 25.05 (build 170647972)
+DGL Version 2.5+5008f79
+Container image Copyright (c) 2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Copyright 2018-2024 DGL Contributors.  All rights reserved.
+Copyright (c) 2014-2024 Facebook Inc.
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+Copyright (c) 2015      Google Inc.
+Copyright (c) 2015      Yangqing Jia
+Copyright (c) 2013-2016 The Caffe contributors
+All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+GOVERNING TERMS: The software and materials are governed by the NVIDIA Software License Agreement
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+and the Product-Specific Terms for NVIDIA AI Products
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+
+{"baseline": "V0", "variant": "V3", "level": "node", "category": "access_control", "repeats": 10, "baseline_buggy_f1": 90.04498043851356, "variant_buggy_f1": 97.11451239520099, "mean_difference": 7.069531956687431, "ci90": [6.540476095270351, 7.5985878181045114], "wins": 10, "losses": 0, "p_wilcoxon": 0.001953125, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 0.013671875}
+{"baseline": "V0", "variant": "V3", "level": "node", "category": "arithmetic", "repeats": 10, "baseline_buggy_f1": 90.9683955705212, "variant_buggy_f1": 97.59131772870043, "mean_difference": 6.622922158179248, "ci90": [6.1535503511975325, 7.092293965160964], "wins": 10, "losses": 0, "p_wilcoxon": 0.001953125, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 0.013671875}
+{"baseline": "V0", "variant": "V3", "level": "node", "category": "denial_of_service", "repeats": 10, "baseline_buggy_f1": 86.98744994089613, "variant_buggy_f1": 96.51753629614943, "mean_difference": 9.530086355253305, "ci90": [9.039760377509186, 10.020412332997424], "wins": 10, "losses": 0, "p_wilcoxon": 0.001953125, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 0.013671875}
+{"baseline": "V0", "variant": "V3", "level": "node", "category": "front_running", "repeats": 10, "baseline_buggy_f1": 94.0811830535365, "variant_buggy_f1": 98.9691144978878, "mean_difference": 4.8879314443512865, "ci90": [4.736485246234173, 5.0393776424684], "wins": 10, "losses": 0, "p_wilcoxon": 0.001953125, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 0.013671875}
+{"baseline": "V0", "variant": "V3", "level": "node", "category": "reentrancy", "repeats": 10, "baseline_buggy_f1": 92.84344698744405, "variant_buggy_f1": 97.71091838858604, "mean_difference": 4.867471401141987, "ci90": [4.622554066040005, 5.11238873624397], "wins": 10, "losses": 0, "p_wilcoxon": 0.001953125, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 0.013671875}
+{"baseline": "V0", "variant": "V3", "level": "node", "category": "time_manipulation", "repeats": 10, "baseline_buggy_f1": 95.48763438777218, "variant_buggy_f1": 96.81785776484588, "mean_difference": 1.3302233770737049, "ci90": [1.1778623916604967, 1.482584362486913], "wins": 10, "losses": 0, "p_wilcoxon": 0.001953125, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 0.013671875}
+{"baseline": "V0", "variant": "V3", "level": "node", "category": "unchecked_low_level_calls", "repeats": 10, "baseline_buggy_f1": 89.16965472533286, "variant_buggy_f1": 95.45536105264797, "mean_difference": 6.2857063273151015, "ci90": [4.778814455441858, 7.792598199188345], "wins": 10, "losses": 0, "p_wilcoxon": 0.001953125, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 0.013671875}
+{"baseline": "V0", "variant": "V3", "level": "node", "category": "pooled", "repeats": 70, "mean_difference": 5.799124717143152, "ci90": [5.281990771196016, 6.316258663090288], "ci90_category_means": [3.9479059795756193, 7.6503434547106846], "categories_improved": 7, "p_sign_flip": 9.99990000099999e-06, "p_wilcoxon_category_means": 0.015625}
+{"baseline": "V0", "variant": "V3", "level": "contract", "category": "access_control", "repeats": 10, "baseline_buggy_f1": 74.87149239431272, "variant_buggy_f1": 75.17668305903601, "mean_difference": 0.3051906647232727, "ci90": [-1.117944269593052, 1.7283255990395974], "wins": 4, "losses": 2, "p_wilcoxon": 1.0, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 1.0}
+{"baseline": "V0", "variant": "V3", "level": "contract", "category": "arithmetic", "repeats": 10, "baseline_buggy_f1": 90.46083455845765, "variant_buggy_f1": 89.92759943035341, "mean_difference": -0.5332351281042402, "ci90": [-1.9803154128493594, 0.913845156640879], "wins": 2, "losses": 4, "p_wilcoxon": 0.84375, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 1.0}
+{"baseline": "V0", "variant": "V3", "level": "contract", "category": "denial_of_service", "repeats": 10, "baseline_buggy_f1": 87.18472177121885, "variant_buggy_f1": 87.7064039408867, "mean_difference": 0.5216821696678564, "ci90": [-1.1397571668775561, 2.183121506213269], "wins": 4, "losses": 3, "p_wilcoxon": 0.578125, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 1.0}
+{"baseline": "V0", "variant": "V3", "level": "contract", "category": "front_running", "repeats": 10, "baseline_buggy_f1": 93.188754219455, "variant_buggy_f1": 90.43325850255609, "mean_difference": -2.7554957168989125, "ci90": [-5.80178580372259, 0.29079436992476504], "wins": 2, "losses": 6, "p_wilcoxon": 0.25, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 1.0}
+{"baseline": "V0", "variant": "V3", "level": "contract", "category": "reentrancy", "repeats": 10, "baseline_buggy_f1": 92.73669411955719, "variant_buggy_f1": 93.21261912370518, "mean_difference": 0.4759250041480001, "ci90": [-0.1076660216698464, 1.0595160299658466], "wins": 2, "losses": 0, "p_wilcoxon": 0.5, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 1.0}
+{"baseline": "V0", "variant": "V3", "level": "contract", "category": "time_manipulation", "repeats": 10, "baseline_buggy_f1": 95.43605954089826, "variant_buggy_f1": 94.76697351939288, "mean_difference": -0.6690860215053762, "ci90": [-1.4914580221598932, 0.15328597914914088], "wins": 0, "losses": 2, "p_wilcoxon": 0.5, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 1.0}
+{"baseline": "V0", "variant": "V3", "level": "contract", "category": "unchecked_low_level_calls", "repeats": 10, "baseline_buggy_f1": 81.51807248952205, "variant_buggy_f1": 81.00901713919065, "mean_difference": -0.5090553503314066, "ci90": [-2.354713900511512, 1.3366031998486987], "wins": 4, "losses": 5, "p_wilcoxon": 0.91015625, "baseline_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "variant_stacks": [{"stack": {"python": "3.12", "torch": "2.8.0a0+5228986c39.nv25.05", "dgl": "2.5", "device": "NVIDIA GeForce RTX 5080", "cuda": "12.9", "tf32": {"matmul": false, "NVIDIA_TF32_OVERRIDE": "0", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"}, "compat": ["networkx.read_gpickle"]}, "results": 10, "adopted": 0}], "p_holm": 1.0}
+{"baseline": "V0", "variant": "V3", "level": "contract", "category": "pooled", "repeats": 70, "mean_difference": -0.45201062547154375, "ci90": [-1.053541302725644, 0.1495200517825564], "ci90_category_means": [-1.2864860235551856, 0.38246477261209805], "categories_improved": 3, "p_sign_flip": 0.21601783982160178, "p_wilcoxon_category_means": 0.296875}
+--- V3 vs V0: 2 s
+
+final: done; results in runs/semgraph-5080

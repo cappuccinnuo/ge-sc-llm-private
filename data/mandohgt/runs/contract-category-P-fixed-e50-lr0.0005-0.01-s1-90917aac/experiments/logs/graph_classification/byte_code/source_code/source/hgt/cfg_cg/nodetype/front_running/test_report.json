@@ -1,0 +1,482 @@
+[
+  {
+    "0": {
+      "precision": 0.9166666666666666,
+      "recall": 0.8461538461538461,
+      "f1-score": 0.88,
+      "support": 13.0
+    },
+    "1": {
+      "precision": 0.8666666666666667,
+      "recall": 0.9285714285714286,
+      "f1-score": 0.896551724137931,
+      "support": 14.0
+    },
+    "accuracy": 0.8888888888888888,
+    "macro avg": {
+      "precision": 0.8916666666666666,
+      "recall": 0.8873626373626373,
+      "f1-score": 0.8882758620689655,
+      "support": 27.0
+    },
+    "weighted avg": {
+      "precision": 0.8907407407407406,
+      "recall": 0.8888888888888888,
+      "f1-score": 0.8885823754789273,
+      "support": 27.0
+    },
+    "train_time": "63.213462352752686",
+    "test_time": "-0.1834700107574463",
+    "repeat": 0,
+    "split_protocol": "fixed",
+    "split_sha256": "1fae9c8706a708271151060753a39e17853f3d3708aa81e463a6dfaed88e0873",
+    "test_files": 27,
+    "stack": {
+      "python": "3.12",
+      "torch": "2.8.0a0+5228986c39.nv25.05",
+      "dgl": "2.5",
+      "device": "NVIDIA GeForce RTX 5080",
+      "cuda": "12.9",
+      "tf32": {
+        "matmul": false,
+        "NVIDIA_TF32_OVERRIDE": "0",
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+      },
+      "compat": [
+        "networkx.read_gpickle"
+      ]
+    }
+  },
+  {
+    "0": {
+      "precision": 1.0,
+      "recall": 0.9333333333333333,
+      "f1-score": 0.9655172413793104,
+      "support": 15.0
+    },
+    "1": {
+      "precision": 0.9230769230769231,
+      "recall": 1.0,
+      "f1-score": 0.96,
+      "support": 12.0
+    },
+    "accuracy": 0.9629629629629629,
+    "macro avg": {
+      "precision": 0.9615384615384616,
+      "recall": 0.9666666666666667,
+      "f1-score": 0.9627586206896552,
+      "support": 27.0
+    },
+    "weighted avg": {
+      "precision": 0.9658119658119658,
+      "recall": 0.9629629629629629,
+      "f1-score": 0.9630651340996168,
+      "support": 27.0
+    },
+    "train_time": "66.46915006637573",
+    "test_time": "1.1706793308258057",
+    "repeat": 1,
+    "split_protocol": "fixed",
+    "split_sha256": "1fae9c8706a708271151060753a39e17853f3d3708aa81e463a6dfaed88e0873",
+    "test_files": 27,
+    "stack": {
+      "python": "3.12",
+      "torch": "2.8.0a0+5228986c39.nv25.05",
+      "dgl": "2.5",
+      "device": "NVIDIA GeForce RTX 5080",
+      "cuda": "12.9",
+      "tf32": {
+        "matmul": false,
+        "NVIDIA_TF32_OVERRIDE": "0",
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+      },
+      "compat": [
+        "networkx.read_gpickle"
+      ]
+    }
+  },
+  {
+    "0": {
+      "precision": 0.7692307692307693,
+      "recall": 0.8333333333333334,
+      "f1-score": 0.8,
+      "support": 12.0
+    },
+    "1": {
+      "precision": 0.8571428571428571,
+      "recall": 0.8,
+      "f1-score": 0.8275862068965517,
+      "support": 15.0
+    },
+    "accuracy": 0.8148148148148148,
+    "macro avg": {
+      "precision": 0.8131868131868132,
+      "recall": 0.8166666666666667,
+      "f1-score": 0.8137931034482759,
+      "support": 27.0
+    },
+    "weighted avg": {
+      "precision": 0.818070818070818,
+      "recall": 0.8148148148148148,
+      "f1-score": 0.8153256704980844,
+      "support": 27.0
+    },
+    "train_time": "64.71312379837036",
+    "test_time": "0.8802871704101562",
+    "repeat": 2,
+    "split_protocol": "fixed",
+    "split_sha256": "1fae9c8706a708271151060753a39e17853f3d3708aa81e463a6dfaed88e0873",
+    "test_files": 27,
+    "stack": {
+      "python": "3.12",
+      "torch": "2.8.0a0+5228986c39.nv25.05",
+      "dgl": "2.5",
+      "device": "NVIDIA GeForce RTX 5080",
+      "cuda": "12.9",
+      "tf32": {
+        "matmul": false,
+        "NVIDIA_TF32_OVERRIDE": "0",
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+      },
+      "compat": [
+        "networkx.read_gpickle"
+      ]
+    }
+  },
+  {
+    "0": {
+      "precision": 0.8181818181818182,
+      "recall": 0.9,
+      "f1-score": 0.8571428571428571,
+      "support": 10.0
+    },
+    "1": {
+      "precision": 0.9375,
+      "recall": 0.8823529411764706,
+      "f1-score": 0.9090909090909091,
+      "support": 17.0
+    },
+    "accuracy": 0.8888888888888888,
+    "macro avg": {
+      "precision": 0.8778409090909092,
+      "recall": 0.8911764705882352,
+      "f1-score": 0.8831168831168831,
+      "support": 27.0
+    },
+    "weighted avg": {
+      "precision": 0.8933080808080808,
+      "recall": 0.8888888888888888,
+      "f1-score": 0.8898508898508898,
+      "support": 27.0
+    },
+    "train_time": "63.13799166679382",
+    "test_time": "1.381011962890625",
+    "repeat": 3,
+    "split_protocol": "fixed",
+    "split_sha256": "1fae9c8706a708271151060753a39e17853f3d3708aa81e463a6dfaed88e0873",
+    "test_files": 27,
+    "stack": {
+      "python": "3.12",
+      "torch": "2.8.0a0+5228986c39.nv25.05",
+      "dgl": "2.5",
+      "device": "NVIDIA GeForce RTX 5080",
+      "cuda": "12.9",
+      "tf32": {
+        "matmul": false,
+        "NVIDIA_TF32_OVERRIDE": "0",
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+      },
+      "compat": [
+        "networkx.read_gpickle"
+      ]
+    }
+  },
+  {
+    "0": {
+      "precision": 1.0,
+      "recall": 0.6428571428571429,
+      "f1-score": 0.782608695652174,
+      "support": 14.0
+    },
+    "1": {
+      "precision": 0.7222222222222222,
+      "recall": 1.0,
+      "f1-score": 0.8387096774193549,
+      "support": 13.0
+    },
+    "accuracy": 0.8148148148148148,
+    "macro avg": {
+      "precision": 0.8611111111111112,
+      "recall": 0.8214285714285714,
+      "f1-score": 0.8106591865357644,
+      "support": 27.0
+    },
+    "weighted avg": {
+      "precision": 0.8662551440329218,
+      "recall": 0.8148148148148148,
+      "f1-score": 0.8096202794660018,
+      "support": 27.0
+    },
+    "train_time": "59.586771726608276",
+    "test_time": "1.0410614013671875",
+    "repeat": 4,
+    "split_protocol": "fixed",
+    "split_sha256": "1fae9c8706a708271151060753a39e17853f3d3708aa81e463a6dfaed88e0873",
+    "test_files": 27,
+    "stack": {
+      "python": "3.12",
+      "torch": "2.8.0a0+5228986c39.nv25.05",
+      "dgl": "2.5",
+      "device": "NVIDIA GeForce RTX 5080",
+      "cuda": "12.9",
+      "tf32": {
+        "matmul": false,
+        "NVIDIA_TF32_OVERRIDE": "0",
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+      },
+      "compat": [
+        "networkx.read_gpickle"
+      ]
+    }
+  },
+  {
+    "0": {
+      "precision": 1.0,
+      "recall": 0.9285714285714286,
+      "f1-score": 0.9629629629629629,
+      "support": 14.0
+    },
+    "1": {
+      "precision": 0.9285714285714286,
+      "recall": 1.0,
+      "f1-score": 0.9629629629629629,
+      "support": 13.0
+    },
+    "accuracy": 0.9629629629629629,
+    "macro avg": {
+      "precision": 0.9642857142857143,
+      "recall": 0.9642857142857143,
+      "f1-score": 0.9629629629629629,
+      "support": 27.0
+    },
+    "weighted avg": {
+      "precision": 0.9656084656084656,
+      "recall": 0.9629629629629629,
+      "f1-score": 0.9629629629629629,
+      "support": 27.0
+    },
+    "train_time": "66.64556670188904",
+    "test_time": "1.2989275455474854",
+    "repeat": 5,
+    "split_protocol": "fixed",
+    "split_sha256": "1fae9c8706a708271151060753a39e17853f3d3708aa81e463a6dfaed88e0873",
+    "test_files": 27,
+    "stack": {
+      "python": "3.12",
+      "torch": "2.8.0a0+5228986c39.nv25.05",
+      "dgl": "2.5",
+      "device": "NVIDIA GeForce RTX 5080",
+      "cuda": "12.9",
+      "tf32": {
+        "matmul": false,
+        "NVIDIA_TF32_OVERRIDE": "0",
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+      },
+      "compat": [
+        "networkx.read_gpickle"
+      ]
+    }
+  },
+  {
+    "0": {
+      "precision": 1.0,
+      "recall": 0.8333333333333334,
+      "f1-score": 0.9090909090909091,
+      "support": 12.0
+    },
+    "1": {
+      "precision": 0.8823529411764706,
+      "recall": 1.0,
+      "f1-score": 0.9375,
+      "support": 15.0
+    },
+    "accuracy": 0.9259259259259259,
+    "macro avg": {
+      "precision": 0.9411764705882353,
+      "recall": 0.9166666666666667,
+      "f1-score": 0.9232954545454546,
+      "support": 27.0
+    },
+    "weighted avg": {
+      "precision": 0.934640522875817,
+      "recall": 0.9259259259259259,
+      "f1-score": 0.9248737373737372,
+      "support": 27.0
+    },
+    "train_time": "61.09295654296875",
+    "test_time": "0.9966042041778564",
+    "repeat": 6,
+    "split_protocol": "fixed",
+    "split_sha256": "1fae9c8706a708271151060753a39e17853f3d3708aa81e463a6dfaed88e0873",
+    "test_files": 27,
+    "stack": {
+      "python": "3.12",
+      "torch": "2.8.0a0+5228986c39.nv25.05",
+      "dgl": "2.5",
+      "device": "NVIDIA GeForce RTX 5080",
+      "cuda": "12.9",
+      "tf32": {
+        "matmul": false,
+        "NVIDIA_TF32_OVERRIDE": "0",
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+      },
+      "compat": [
+        "networkx.read_gpickle"
+      ]
+    }
+  },
+  {
+    "0": {
+      "precision": 0.9230769230769231,
+      "recall": 0.9230769230769231,
+      "f1-score": 0.9230769230769231,
+      "support": 13.0
+    },
+    "1": {
+      "precision": 0.9285714285714286,
+      "recall": 0.9285714285714286,
+      "f1-score": 0.9285714285714286,
+      "support": 14.0
+    },
+    "accuracy": 0.9259259259259259,
+    "macro avg": {
+      "precision": 0.9258241758241759,
+      "recall": 0.9258241758241759,
+      "f1-score": 0.9258241758241759,
+      "support": 27.0
+    },
+    "weighted avg": {
+      "precision": 0.9259259259259259,
+      "recall": 0.9259259259259259,
+      "f1-score": 0.9259259259259259,
+      "support": 27.0
+    },
+    "train_time": "63.46424317359924",
+    "test_time": "1.095581293106079",
+    "repeat": 7,
+    "split_protocol": "fixed",
+    "split_sha256": "1fae9c8706a708271151060753a39e17853f3d3708aa81e463a6dfaed88e0873",
+    "test_files": 27,
+    "stack": {
+      "python": "3.12",
+      "torch": "2.8.0a0+5228986c39.nv25.05",
+      "dgl": "2.5",
+      "device": "NVIDIA GeForce RTX 5080",
+      "cuda": "12.9",
+      "tf32": {
+        "matmul": false,
+        "NVIDIA_TF32_OVERRIDE": "0",
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+      },
+      "compat": [
+        "networkx.read_gpickle"
+      ]
+    }
+  },
+  {
+    "0": {
+      "precision": 0.8888888888888888,
+      "recall": 1.0,
+      "f1-score": 0.9411764705882353,
+      "support": 16.0
+    },
+    "1": {
+      "precision": 1.0,
+      "recall": 0.8181818181818182,
+      "f1-score": 0.9,
+      "support": 11.0
+    },
+    "accuracy": 0.9259259259259259,
+    "macro avg": {
+      "precision": 0.9444444444444444,
+      "recall": 0.9090909090909092,
+      "f1-score": 0.9205882352941177,
+      "support": 27.0
+    },
+    "weighted avg": {
+      "precision": 0.934156378600823,
+      "recall": 0.9259259259259259,
+      "f1-score": 0.9244008714596951,
+      "support": 27.0
+    },
+    "train_time": "62.63804316520691",
+    "test_time": "0.9579453468322754",
+    "repeat": 8,
+    "split_protocol": "fixed",
+    "split_sha256": "1fae9c8706a708271151060753a39e17853f3d3708aa81e463a6dfaed88e0873",
+    "test_files": 27,
+    "stack": {
+      "python": "3.12",
+      "torch": "2.8.0a0+5228986c39.nv25.05",
+      "dgl": "2.5",
+      "device": "NVIDIA GeForce RTX 5080",
+      "cuda": "12.9",
+      "tf32": {
+        "matmul": false,
+        "NVIDIA_TF32_OVERRIDE": "0",
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+      },
+      "compat": [
+        "networkx.read_gpickle"
+      ]
+    }
+  },
+  {
+    "0": {
+      "precision": 1.0,
+      "recall": 0.6666666666666666,
+      "f1-score": 0.8,
+      "support": 12.0
+    },
+    "1": {
+      "precision": 0.7894736842105263,
+      "recall": 1.0,
+      "f1-score": 0.8823529411764706,
+      "support": 15.0
+    },
+    "accuracy": 0.8518518518518519,
+    "macro avg": {
+      "precision": 0.8947368421052632,
+      "recall": 0.8333333333333333,
+      "f1-score": 0.8411764705882353,
+      "support": 27.0
+    },
+    "weighted avg": {
+      "precision": 0.8830409356725147,
+      "recall": 0.8518518518518519,
+      "f1-score": 0.8457516339869281,
+      "support": 27.0
+    },
+    "train_time": "61.98713564872742",
+    "test_time": "0.9987938404083252",
+    "repeat": 9,
+    "split_protocol": "fixed",
+    "split_sha256": "1fae9c8706a708271151060753a39e17853f3d3708aa81e463a6dfaed88e0873",
+    "test_files": 27,
+    "stack": {
+      "python": "3.12",
+      "torch": "2.8.0a0+5228986c39.nv25.05",
+      "dgl": "2.5",
+      "device": "NVIDIA GeForce RTX 5080",
+      "cuda": "12.9",
+      "tf32": {
+        "matmul": false,
+        "NVIDIA_TF32_OVERRIDE": "0",
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+      },
+      "compat": [
+        "networkx.read_gpickle"
+      ]
+    }
+  }
+]

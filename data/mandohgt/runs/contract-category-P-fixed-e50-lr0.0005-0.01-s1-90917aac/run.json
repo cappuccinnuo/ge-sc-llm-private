@@ -1,0 +1,28 @@
+{
+  "id": "contract-category-P-fixed-e50-lr0.0005-0.01-s1-90917aac",
+  "config": {
+    "level": "contract",
+    "labels": "category",
+    "epochs": 50,
+    "lr": 0.0005,
+    "max_lr": 0.01,
+    "seed": 1,
+    "upstream_commit": "f791a855cd58b52420c7690200a90a415a449e1c",
+    "graph": "cfg_cg",
+    "node_feature": "nodetype",
+    "train_rate": 0.7,
+    "node_set": "buggy_curated",
+    "contract_set": "clean_<n>_buggy_curated_0",
+    "variant": "P",
+    "split": "fixed"
+  },
+  "graphs": {
+    "access_control": "50642988316e555520b5105f5beb3b6af3c2fb6510a32b031870a30f79067839",
+    "arithmetic": "5a3684689b38a71409573bb62334c1bc6e12de745f56b0b3726e3b72a0c6893e",
+    "denial_of_service": "036acb8dfb587328133e6408ec3f8cf39d3089e5429f1f669a3e25e8fd8bffae",
+    "front_running": "bc217eed7e0a15122cf79436e04842b3002c3b564392a7efa03a5ba8d3a132b7",
+    "reentrancy": "9fd604c3c6121e321e1e66c560e76e7977f9a506b07d1564b37cbff508586d4c",
+    "time_manipulation": "387b8fc242603cb3f90312b753c8568d194cc64bd09b205ad8fa8a4b2ac73bee",
+    "unchecked_low_level_calls": "7d79fe11984974bba7a5248a792753a9ecc1f6b592fe04f8bcb402cf51116133"
+  }
+}

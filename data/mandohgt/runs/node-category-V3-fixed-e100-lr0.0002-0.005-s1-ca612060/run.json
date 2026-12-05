@@ -1,0 +1,28 @@
+{
+  "id": "node-category-V3-fixed-e100-lr0.0002-0.005-s1-ca612060",
+  "config": {
+    "level": "node",
+    "labels": "category",
+    "epochs": 100,
+    "lr": 0.0002,
+    "max_lr": 0.005,
+    "seed": 1,
+    "upstream_commit": "f791a855cd58b52420c7690200a90a415a449e1c",
+    "graph": "cfg_cg",
+    "node_feature": "nodetype",
+    "train_rate": 0.7,
+    "node_set": "buggy_curated",
+    "contract_set": "clean_<n>_buggy_curated_0",
+    "variant": "V3",
+    "split": "fixed"
+  },
+  "graphs": {
+    "access_control": "1040bf31f3e08fe785fce8c358ebd9f88987ca81970ae3da1018c68cb3e8b90b",
+    "arithmetic": "fafa4ea069f9770f1345fd38d5be81bb8cc5ee95e23979f1691d174192bd2dfe",
+    "denial_of_service": "77b75c46eaf8d97bc2585bb7928f55d9793d71044e3bc35d05eb0f1167337405",
+    "front_running": "5b8830353e23ff80553f3d9a0fb69ae0bfed3727a58cb3d3a7e6d90e555aa8b7",
+    "reentrancy": "6584b6e3313fcc61b7b2083eba2ab29cc6cee8c2cb70be8760fc31425c6e51b5",
+    "time_manipulation": "c645c2061af30a7f368acc841e92c806c2deded44bb3a75282a9320b24492134",
+    "unchecked_low_level_calls": "e9c87ac2ddacf34449b4735967796d6226c5fae0abe496f9a133b6dbebeff428"
+  }
+}
