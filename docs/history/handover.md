@@ -3254,3 +3254,9 @@ EP9 监控修复已完成真实任务闭环验证：原名重入节点 fold1/G4R
 - **坑 20：进程数与批大小的绑定。** 每图一批是按进程数判断的；进程数改变会重新选择批大小，批大小改变运行编号，已训练的结果就不再计入。`WORKERS` 现在默认沿用 final 选择时的进程数。
 - 5080 上：`git pull` → `accept` → `G5_MARGIN=1.0 bash docker/semgraph.sh g5` → `final`（只重做 G6 与报告）→ `supplement` → `publish supplement`。
 
+**2026-12-05 合约级可训练池化的调度（Claude）。** 详见 training_changes_2026-12-02.md 第 15 节。
+- 合约级整图在 3 个进程下显存不足，是因为上游 HGT 对每个关系类型都在整类节点上算 K、V、Q 并保留给反向；V3 有 354–384 个关系类型，最大集合前向约 3.9 GiB。不把比例提到 90%（不安全，也大概率不够）。
+- `supplement contract` 先实测候选配置（默认“2 进程整图”与“3 进程 16 文件一批”：同时训练与进程数同样多份最大集合，记录显存、用时、每小时运行数），选放得下且最快的；记录按层级、池化、集合、进程数、批设置、显存比例、代码版本命名，只完全匹配时复用。重复次数 `CONTRACT_REPEATS`（默认 6）。
+- **坑 21：显存需求与关系类型数成正比，而非边数。** V3 的边是 V0 的约 3 倍，但显存增长来自关系类型数（384 对 126）与每类节点规模。
+- 5080 上：`git pull` → `nohup bash docker/semgraph.sh supplement contract >/dev/null 2>&1 &`（行级 V2 已完成，可 `supplement line` 重算报告）→ `publish supplement`。不需要重跑 accept、g5、final。
+

@@ -208,7 +208,7 @@ bash docker/semgraph.sh publish accept  # optional: push the logs to a results b
 bash docker/semgraph.sh g5              # after the 3050's results branch exists
 bash docker/semgraph.sh final           # G6, then V0 V3 P x 10 repeats (REPEATS) on 4 workers (WORKERS)
 bash docker/semgraph.sh publish final   # push the results
-bash docker/semgraph.sh supplement      # V2 (line level); contract level with differentiable pooling
+bash docker/semgraph.sh supplement      # [line|contract]: V2 (line level); contract level, differentiable pooling
 bash docker/semgraph.sh publish supplement
 ```
 
@@ -323,24 +323,39 @@ docker/run.sh python -m semgraph compare --labels category --batch-files <chosen
 docker/run.sh python -m semgraph compare --labels category --batch-files <chosen> --baseline V0 --variants V3 --json final_compare_V0.json
 ```
 
-**Supplement** (`supplement`, after `final`; `SUPPLEMENT_REPEATS`, default 6, the user's
-choice). Two analyses added after the final results (docs/history/training_changes_2026-12-02.md,
-section 14):
+**Supplement** (`supplement [line|contract]`, after `final`; both parts by default). Two
+analyses added after the final results (docs/history/training_changes_2026-12-02.md, sections
+14-15). Training skips every repeat already present, so rerunning a part recomputes only its
+reports.
 
-* V2, the standard dependence layer, at line level. The plan's central test is V3 vs V2.
-  V3 vs P shows the gain is not an edge-count effect, but P is V2 plus randomly wired failure
-  edges, so if random edges hurt, V3 > P can hold with V3 = V2. V2 uses final's batch setting
-  and worker count and is paired with final's V3 and P runs by repeat (`compare --repeats 6`).
-* Contract level with differentiable pooling (V0, V3, P). The released classifier trains only
-  its last layer, and its contract-level V3 and P runs gave identical predictions in all 70
-  pairs (embeddings within 2e-4). With trainable pooling the graph layers learn (V3 and P
-  embeddings differ by 0.12 after 10 epochs on CPU). A secondary analysis: the released
-  classifier stays the baseline. Backpropagating through the HGT layers needs more memory, so
-  one batch per graph is checked in one worker's share first, else batches of 16 files.
+* `line`: V2, the standard dependence layer, at line level (`LINE_REPEATS`, default 10). The
+  plan's central test is V3 vs V2. V3 vs P shows the gain is not an edge-count effect, but P
+  is V2 plus randomly wired failure edges, so if random edges hurt, V3 > P can hold with V3 =
+  V2. V2 uses final's batch setting and worker count and is paired with final's V3 and P runs
+  by repeat (`compare --repeats`).
+* `contract`: V0, V3 and P at contract level with differentiable pooling (`CONTRACT_REPEATS`,
+  default 6). The released classifier trains only its last layer, and its contract-level V3
+  and P runs gave identical predictions in all 70 pairs (embeddings within 2e-4); with
+  trainable pooling the graph layers learn. A secondary analysis: the released classifier
+  stays the baseline.
 
-With 6 repeats no single category can reach Holm-corrected significance (smallest two-sided
-Wilcoxon p 0.031, 0.22 after Holm over 7 categories); the pooled tests (42 pairs per level)
-carry the result.
+Contract-level training with differentiable pooling backpropagates through the HGT layers,
+which keep K, V and Q of every node of a relation's node types for each of V3's 354-384
+relation types: about 3.9 GiB for the largest set's forward pass alone, more at the backward
+peak. One batch per graph therefore did not fit in 3 workers' shares (4.25 GiB each), and
+raising the share to 90% would neither be safe (3 x 4.78 GiB plus the CUDA contexts exceeds
+the ~14.6 GiB WSL2 leaves free) nor enough. The workers and batch setting are measured
+instead (`contract_configuration`): each candidate, by default 2 workers with one batch per
+graph (`CONTRACT_WORKERS`) and 3 workers with batches of 16 files, trains as many copies of V3
+on the largest contract-level set as it has workers, at the same time, for 2 epochs, in a
+scratch work folder (`data/stress`), with the GPU's memory and use sampled every second. Of
+the candidates that fit, the one with the most runs per hour is used. Each result is kept in
+`runs/semgraph-5080/fit/` under a name holding everything it depends on (level, pooling, set,
+workers, batch setting, memory share, code version) and is reused only on an exact match.
+`CONTRACT_BATCH` fixes the batch setting and measures only that candidate. If the chosen batch
+setting differs from that of 50-epoch results already present, those are kept and named, but
+are not part of these results (the batch setting is part of a run's name; results are equal
+either way, G4). G6 runs once for a new worker count.
 
 Push the results as before: a branch `results/semgraph-final-<date>` with the JSON files
 above, `g5_compare.json`, and, at their work-folder paths (`git add -f`),
