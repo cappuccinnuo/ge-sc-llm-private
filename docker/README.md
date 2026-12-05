@@ -208,6 +208,8 @@ bash docker/semgraph.sh publish accept  # optional: push the logs to a results b
 bash docker/semgraph.sh g5              # after the 3050's results branch exists
 bash docker/semgraph.sh final           # G6, then V0 V3 P x 10 repeats (REPEATS) on 4 workers (WORKERS)
 bash docker/semgraph.sh publish final   # push the results
+bash docker/semgraph.sh supplement      # V2 (line level); contract level with differentiable pooling
+bash docker/semgraph.sh publish supplement
 ```
 
 The script finds or creates the build environment: `.venv-mandohgt`, else the conda env
@@ -320,6 +322,25 @@ docker/run.sh python -m semgraph report  --labels category --batch-files <chosen
 docker/run.sh python -m semgraph compare --labels category --batch-files <chosen> --baseline P  --variants V3 --json final_compare_P.json
 docker/run.sh python -m semgraph compare --labels category --batch-files <chosen> --baseline V0 --variants V3 --json final_compare_V0.json
 ```
+
+**Supplement** (`supplement`, after `final`; `SUPPLEMENT_REPEATS`, default 6, the user's
+choice). Two analyses added after the final results (docs/history/training_changes_2026-12-02.md,
+section 14):
+
+* V2, the standard dependence layer, at line level. The plan's central test is V3 vs V2.
+  V3 vs P shows the gain is not an edge-count effect, but P is V2 plus randomly wired failure
+  edges, so if random edges hurt, V3 > P can hold with V3 = V2. V2 uses final's batch setting
+  and worker count and is paired with final's V3 and P runs by repeat (`compare --repeats 6`).
+* Contract level with differentiable pooling (V0, V3, P). The released classifier trains only
+  its last layer, and its contract-level V3 and P runs gave identical predictions in all 70
+  pairs (embeddings within 2e-4). With trainable pooling the graph layers learn (V3 and P
+  embeddings differ by 0.12 after 10 epochs on CPU). A secondary analysis: the released
+  classifier stays the baseline. Backpropagating through the HGT layers needs more memory, so
+  one batch per graph is checked in one worker's share first, else batches of 16 files.
+
+With 6 repeats no single category can reach Holm-corrected significance (smallest two-sided
+Wilcoxon p 0.031, 0.22 after Holm over 7 categories); the pooled tests (42 pairs per level)
+carry the result.
 
 Push the results as before: a branch `results/semgraph-final-<date>` with the JSON files
 above, `g5_compare.json`, and, at their work-folder paths (`git add -f`),

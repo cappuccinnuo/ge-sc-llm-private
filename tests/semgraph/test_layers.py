@@ -179,6 +179,9 @@ def test_variant_definitions():
     assert set(variants.VARIANTS["V3"]) == set(variants.VARIANTS["V2"]) | set(variants.FAILURE)
     assert set(variants.VARIANTS["V3noDFG"]) == set(variants.VARIANTS["V3"]) - set(variants.DFG)
     assert variants.VARIANTS["P"] == variants.VARIANTS["V2"] and variants.PLACEBO_OF["P"] == variants.FAILURE
+    # REVERT nodes only where abort edges can reach them (upstream's HGT needs every node
+    # type to receive messages)
+    assert [v for v in variants.VARIANTS if variants.has_revert(v)] == ["V3", "V3noDFG", "P"]
 
 
 # --------------------------------------------------------------------------- interprocedural (probe_ip.sol)

@@ -1,8 +1,11 @@
 """Graph variants: which edge types each one adds to MANDO-HGT's graph.
 
-All variants keep upstream's nodes, labels and edges, and (except V0, upstream's graph
-as built by ``mandohgt``) add one unlabelled REVERT node per file, so every variant
-from V1 on has the same node set.
+All variants keep upstream's nodes, labels and edges. The variants with failure edges
+(V3, V3noDFG, P) add one unlabelled REVERT node per file, the target of abort edges.
+V1 and V2 have none: their REVERT nodes would have no edges at all, and upstream's HGT
+layer fails on a node type that receives no messages (KeyError 't'). REVERT nodes are
+never scored, and an unconnected node changes no other node's embedding, so every
+variant scores the same nodes and V2 vs V3 still differs only in V3's failure edges.
 
     V1       ICFG without failure: call, ret, mod_enter, placeholder, mod_exit
     V2       V1 + cdep + ddep, param, retval      (the standard dependence layer)
@@ -58,11 +61,18 @@ def placebo(file_name, real_edges, node_types, revert_node):
     return out
 
 
+def has_revert(name):
+    """Whether the variant has REVERT nodes: it has failure edges (real or placebo)."""
+    return bool(set(VARIANTS[name]) & set(FAILURE)) or name in PLACEBO_OF
+
+
 def add_to_graph(graph, file_name, revert_node, typed_edges):
-    """Add one file's REVERT node and typed edges to a networkx graph in upstream's format."""
-    graph.add_node(revert_node, label=REVERT_TYPE, node_type=REVERT_TYPE, node_expression=None,
-                   node_irs=None, node_info_vulnerabilities=None, node_source_code_lines=[],
-                   function_fullname=None, contract_name=None, source_file=file_name)
+    """Add one file's typed edges, and its REVERT node unless ``revert_node`` is None, to a
+    networkx graph in upstream's format."""
+    if revert_node is not None:
+        graph.add_node(revert_node, label=REVERT_TYPE, node_type=REVERT_TYPE, node_expression=None,
+                       node_irs=None, node_info_vulnerabilities=None, node_source_code_lines=[],
+                       function_fullname=None, contract_name=None, source_file=file_name)
     for edge_type, edges in typed_edges.items():
         for src, dst in sorted(edges):
             graph.add_edge(src, dst, edge_type=edge_type, label=edge_type)

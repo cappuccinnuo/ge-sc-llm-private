@@ -175,7 +175,7 @@ def build_set(dataset, category, level, labels, variant_names, facts_by_file, wo
                 node_types = {n: base_graph.nodes[n]["node_type"] for n in blocks_nodes(blocks[f])}
                 node_types[revert_of[f]] = variants.REVERT_TYPE
                 chosen.update(variants.placebo(f, real, node_types, revert_of[f]))
-            variants.add_to_graph(graph, f, revert_of[f], chosen)
+            variants.add_to_graph(graph, f, revert_of[f] if variants.has_revert(name) else None, chosen)
         out_dir = _set_dir(variant_root(dataset, labels, name, work), category, level, dataset)
         out_dir.mkdir(parents=True, exist_ok=True)
         with open(out_dir / "cfg_cg_compressed_graphs.gpickle", "wb") as fh:

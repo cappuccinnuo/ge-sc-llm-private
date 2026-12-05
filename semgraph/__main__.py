@@ -170,6 +170,8 @@ def build_parser():
     cmp_.add_argument("--allow-partial", action="store_true",
                       help="pair whatever both sides have (runs in progress); by default every "
                            "category must be complete on both sides")
+    cmp_.add_argument("--repeats", type=int, default=None,
+                      help="compare repeats 0..N-1 only (variants trained with different counts)")
     cmp_.add_argument("--json", type=Path)
     eq = commands.add_parser("equivalence", help="do `compare --json` rows show both sides equal "
                                                  "within a margin (two one-sided tests)?")
@@ -294,7 +296,7 @@ def main(argv=None):
                 continue
             for row in analysis.compare(tag(args.baseline), tag(variant), args.levels,
                                         args.categories, args.work, options, args.baseline_work,
-                                        args.allow_partial):
+                                        args.allow_partial, args.repeats):
                 rows.append({"baseline": args.baseline, "variant": variant, **row})
                 print(json.dumps(rows[-1]))
         if args.json:

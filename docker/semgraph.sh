@@ -5,6 +5,7 @@
 #   bash docker/semgraph.sh accept     # G1-G4: image check, graph build, G2 graphs, G3 model, G4 batching
 #   G5_MARGIN=<points> bash docker/semgraph.sh g5   # V0 on the 5080 equal to the 3050's results (its results branch)
 #   bash docker/semgraph.sh final      # G6, then V0 V3 P x REPEATS (10) on WORKERS (4), reports, tests
+#   bash docker/semgraph.sh supplement # V2 (line level) and contract level with trained HGT layers
 #   bash docker/semgraph.sh publish <name>   # push runs/semgraph-5080 and the run results to a results branch
 #
 # Steps and gates: docker/README.md, section 7. Every stage stops at its first failure and
@@ -20,8 +21,10 @@
 #   RESULTS_3050  the 3050's results branch for g5 (default: the newest results/semgraph-dev-3050-*)
 #   G5_MARGIN     required for g5: the largest 5080-3050 difference in buggy F1 points that counts
 #                 as the same result (90% intervals of the mean difference must lie within it)
-#   WORKERS       training processes sharing the GPU in final (default 4; mandohgt/schedule.py).
-#                 Before training, G6 checks that they give sequential training's results
+#   WORKERS       training processes sharing the GPU (default: the number final chose its batch
+#                 size with, else 4; mandohgt/schedule.py). G6 first checks that they give
+#                 sequential training's results
+#   SUPPLEMENT_REPEATS  repeats per category in supplement (default 6)
 #   REPEATS       repeats per category in final (default 10). Raising it later and rerunning
 #                 final keeps the repeats already trained and adds the rest
 #   BATCH         --batch-files for final (default: 0, one batch per graph, if a 2-epoch run on the
@@ -31,7 +34,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 STAGE="${1:-}"
-case "$STAGE" in accept|g5|final|publish) ;; *) sed -n '2,8p' "$0"; exit 2 ;; esac
+case "$STAGE" in accept|g5|final|supplement|publish) ;; *) sed -n '2,9p' "$0"; exit 2 ;; esac
 OUT=runs/semgraph-5080
 mkdir -p "$OUT/.done"
 exec > >(tee -a "$OUT/$STAGE.log") 2>&1
@@ -163,11 +166,8 @@ print(*best)
 PY
 }
 
-final() {
-    need g5 g5
-    local workers="${WORKERS:-4}" repeats="${REPEATS:-10}"
-    case "$workers" in ''|*[!0-9]*|0) echo "WORKERS must be a positive integer" >&2; exit 2 ;; esac
-    case "$repeats" in ''|*[!0-9]*|0) echo "REPEATS must be a positive integer" >&2; exit 2 ;; esac
+parallel_check() {   # parallel_check <workers>: G6, once per code version and worker count
+    local workers="$1"
     if [ "$workers" -gt 1 ] && ! done_with "parallel-$workers"; then
         # G6: the parallel schedule gives sequential training's results on this machine. V0, line
         # level, reentrancy, 4 repeats at 16 files per batch, against G5's own sequential runs.
@@ -178,6 +178,18 @@ final() {
             --repeat 4 --batch-files 16 --workers "$workers" --scratch "data/parallel-check-$workers" --device "$DEVICE"
         passed "parallel-$workers"
     fi
+}
+
+default_workers() {   # the worker count final chose its batch size with, else 4
+    cat "$OUT/fit_workers" 2>/dev/null || echo 4
+}
+
+final() {
+    need g5 g5
+    local workers="${WORKERS:-$(default_workers)}" repeats="${REPEATS:-10}"
+    case "$workers" in ''|*[!0-9]*|0) echo "WORKERS must be a positive integer" >&2; exit 2 ;; esac
+    case "$repeats" in ''|*[!0-9]*|0) echo "REPEATS must be a positive integer" >&2; exit 2 ;; esac
+    parallel_check "$workers"
     local batch="${BATCH:-}"
     if [ -z "$batch" ] && [ -f "$OUT/batch_files" ] && [ "$(cat "$OUT/fit_workers" 2>/dev/null)" = "$workers" ]; then
         batch=$(cat "$OUT/batch_files")
@@ -219,6 +231,81 @@ final() {
         --baseline V0 --variants V3 --json "$OUT/final_compare_V0.json"
     passed final
     echo; echo "final: done; results in $OUT"
+}
+
+supplement() {
+    # Two analyses added after the final runs (docs/history/training_changes_2026-12-02.md, 14):
+    # V2, the standard dependence layer, at line level: the plan's central test is V3 vs V2, and
+    #   P (V2 plus randomly wired failure edges) cannot stand in for it if random edges hurt.
+    #   Paired with final's V3 and P runs by repeat (same splits and seeds), repeats 0..n-1.
+    # Contract level with differentiable pooling (V0, V3, P): the released classifier trains
+    #   only its last layer, so its contract-level runs cannot show what a trained graph model
+    #   gains. This is a secondary analysis; the released classifier stays the baseline.
+    need final final
+    local workers="${WORKERS:-$(default_workers)}" repeats="${SUPPLEMENT_REPEATS:-6}"
+    case "$workers" in ''|*[!0-9]*|0) echo "WORKERS must be a positive integer" >&2; exit 2 ;; esac
+    case "$repeats" in ''|*[!0-9]*|0) echo "SUPPLEMENT_REPEATS must be a positive integer" >&2; exit 2 ;; esac
+    local batch dbatch=""
+    batch=$(cat "$OUT/batch_files")         # final's: V2 must use V3's setting to pair with it
+    if [ "$batch" = 0 ] && [ "$workers" != "$(default_workers)" ]; then
+        echo "final trains one batch per graph within one of $(default_workers) workers' memory; run supplement with that many (WORKERS=$(default_workers))" >&2
+        exit 2
+    fi
+    parallel_check "$workers"
+    if [ -f "$OUT/batch_files_differentiable" ] && [ "$(cat "$OUT/fit_workers_differentiable" 2>/dev/null)" = "$workers" ]; then
+        dbatch=$(cat "$OUT/batch_files_differentiable")
+    fi
+    if [ -z "$dbatch" ]; then
+        # backpropagating through the HGT layers needs more memory: one batch per graph if V3 on
+        # the largest contract-level set fits in one worker's share, else batches of 16 files
+        local py node_set contract_set b
+        py=$(build_python)
+        read -r node_set contract_set <<< "$(largest_sets "$py")"
+        for b in 0 16; do
+            echo; echo "=== differentiable pooling, --batch-files $b: V3, 2 epochs, $contract_set, in one of $workers workers' memory"
+            # shellcheck disable=SC2086
+            if "${IMAGE[@]}" python -m semgraph train $L --variants V3 --levels contract --categories "$contract_set" \
+                --pooling differentiable --epochs 2 --repeat 1 --batch-files "$b" --workers "$workers" \
+                --device "$DEVICE" > "$OUT/fit_differentiable_$b.log" 2>&1; then
+                grep -h "repeat 0" "$OUT/fit_differentiable_$b.log" || true
+                dbatch=$b
+                break
+            fi
+            echo "does not fit (see $OUT/fit_differentiable_$b.log)"
+        done
+        [ -n "$dbatch" ] || { echo "differentiable pooling does not fit in one of $workers workers' memory even in batches of 16 files: run with fewer WORKERS" >&2; exit 1; }
+        echo "$dbatch" > "$OUT/batch_files_differentiable"
+        echo "$workers" > "$OUT/fit_workers_differentiable"
+        echo "chosen for differentiable pooling: --batch-files $dbatch (batched and whole-graph training are equal: G4)"
+    fi
+    # shellcheck disable=SC2086
+    step "V2, line level, $repeats repeats, $workers workers" "${IMAGE[@]}" python -m semgraph train $L \
+        --variants V2 --levels node --repeat "$repeats" --batch-files "$batch" --workers "$workers" --device "$DEVICE"
+    # shellcheck disable=SC2086
+    step "V3 P V0, contract level, differentiable pooling, $repeats repeats, $workers workers" "${IMAGE[@]}" \
+        python -m semgraph train $L --variants V3 P V0 --levels contract --pooling differentiable \
+        --repeat "$repeats" --batch-files "$dbatch" --workers "$workers" --device "$DEVICE"
+    # shellcheck disable=SC2086
+    step "report: line level with V2" "${IMAGE[@]}" python -m semgraph report $L --levels node \
+        --batch-files "$batch" --variants V2 V3 P V0 --json "$OUT/supplement_report_node.json"
+    # shellcheck disable=SC2086
+    step "V3 and P vs V2 (line level, repeats 0-$((repeats - 1)))" "${IMAGE[@]}" python -m semgraph compare $L \
+        --levels node --batch-files "$batch" --baseline V2 --variants V3 P --repeats "$repeats" \
+        --json "$OUT/supplement_compare_V2.json"
+    # shellcheck disable=SC2086
+    step "report: contract level, differentiable pooling" "${IMAGE[@]}" python -m semgraph report $L \
+        --levels contract --pooling differentiable --batch-files "$dbatch" --variants V0 V3 P \
+        --json "$OUT/supplement_report_differentiable.json"
+    # shellcheck disable=SC2086
+    step "V3 vs P (contract level, differentiable pooling)" "${IMAGE[@]}" python -m semgraph compare $L \
+        --levels contract --pooling differentiable --batch-files "$dbatch" --baseline P --variants V3 \
+        --json "$OUT/supplement_compare_differentiable_P.json"
+    # shellcheck disable=SC2086
+    step "V3 vs V0 (contract level, differentiable pooling)" "${IMAGE[@]}" python -m semgraph compare $L \
+        --levels contract --pooling differentiable --batch-files "$dbatch" --baseline V0 --variants V3 \
+        --json "$OUT/supplement_compare_differentiable_V0.json"
+    passed supplement
+    echo; echo "supplement: done; results in $OUT"
 }
 
 publish() {

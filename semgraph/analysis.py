@@ -119,18 +119,26 @@ def buggy_f1(result):
 
 
 def compare(baseline, variant, levels, categories, work, options, baseline_work=None,
-            allow_partial=False):
+            allow_partial=False, repeats=None):
     """Rows per (level, category) and one pooled row per level. ``options``: the run
     settings shared by both variants (labels, epochs, seed, pooling, dataset, split,
     batch_files, reflect); ``baseline`` / ``variant``: mandohgt variant tags (None = V0).
     ``baseline_work``: read the baseline from another work directory, e.g. the same
-    configuration trained on another machine (acceptance of a new software stack)."""
+    configuration trained on another machine (acceptance of a new software stack).
+    ``repeats``: compare repeats 0..repeats-1 only, which both sides must have (variants
+    trained with different repeat counts are still paired by repeat: same split and seed)."""
     rows = []
     for level in levels:
         per_level, pairs = [], []
         for category in categories:
             a = _results(level, category, baseline_work or work, {**options, "variant": baseline})
             b = _results(level, category, work, {**options, "variant": variant})
+            if repeats is not None:
+                if not allow_partial and min(len(a), len(b)) < repeats:
+                    raise IncompleteComparison(
+                        f"{level} {category}: {len(a)} baseline and {len(b)} variant results; "
+                        f"--repeats {repeats} needs that many on both sides")
+                a, b = a[:repeats], b[:repeats]
             if not allow_partial and (not a or len(a) != len(b)):
                 raise IncompleteComparison(
                     f"{level} {category}: {len(a)} baseline and {len(b)} variant results; a "

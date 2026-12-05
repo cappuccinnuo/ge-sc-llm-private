@@ -233,3 +233,5 @@ main 的 README 冲突保留当前仓库内的集成入口；auto_version_solc.p
 - **2026-12-04 G5 通过。** 5080（3beaa0ed）与 3050 的 V0 逐对比较，边界 ±1.0 buggy F1：行级平均差 +0.03（90% 区间 [−0.01, +0.07]），合约级 −0.11（[−0.38, +0.17]）。最终运行改为每类 10 次（`REPEATS`），10 次约 25–34 小时（16 个文件一批的估计）。详见 docs/history/training_changes_2026-12-02.md 第 12 节。
 
 - **2026-12-04 并行训练。** 单进程时 5080 仅用约 1 个 CPU 核、23% GPU。`final` 改为 4 个进程共用 GPU（`WORKERS`，`mandohgt/schedule.py`），先通过 G6（并行与顺序结果一致），每个进程显存上限 3.2 GB。训练代码改动后需重新运行 `accept` 与 `g5`（g5 不重训）。详见 docs/history/training_changes_2026-12-02.md 第 13 节。
+
+- **2026-12-05 补充实验。** 新增 `supplement` 阶段（每类 6 次）：行级 V2，与 final 的 V3、P 按重复配对；合约级可训练池化的 V0、V3、P。修正 V1、V2 因孤立 REVERT 节点无法训练的问题（V0、V3、P 的图不变）。`WORKERS` 默认沿用 final 的进程数。详见 docs/history/training_changes_2026-12-02.md 第 14 节。

@@ -126,3 +126,15 @@ def test_equivalence_refuses_few_pairs_and_unrecorded_or_cpu_stacks(tmp_path):
         rows = _equivalence_rows(tmp_path / reason.replace(" ", "_"), flat, cats, stack=stack)
         _, failures = analysis.equivalence(rows, 2.0, ["node"], cats, 5, require_gpu=True)
         assert any(reason in f for f in failures)
+
+
+def test_compare_restricted_to_the_first_repeats(tmp_path):
+    here = tmp_path / "w"
+    _write(here, "V2", "reentrancy", [0.5] * 6, [f"d{r}" for r in range(6)])
+    _write(here, "V3", "reentrancy", [0.6] * 10, [f"d{r}" for r in range(10)])
+    with pytest.raises(analysis.IncompleteComparison):
+        analysis.compare("V2", "V3", ["node"], ["reentrancy"], here, OPTIONS)
+    rows = analysis.compare("V2", "V3", ["node"], ["reentrancy"], here, OPTIONS, repeats=6)
+    assert rows[0]["repeats"] == 6 and rows[0]["mean_difference"] == pytest.approx(10.0)
+    with pytest.raises(analysis.IncompleteComparison, match="--repeats 8"):
+        analysis.compare("V2", "V3", ["node"], ["reentrancy"], here, OPTIONS, repeats=8)

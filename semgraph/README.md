@@ -118,7 +118,7 @@ Known limits:
 * Writes through storage pointers passed to library functions (`self.x = …`) are not tracked; Slither does not report them as state-variable writes.
 * Base constructors called implicitly (no arguments, no call in the source) have no call site to link.
 
-**Variants** (`layers/variants.py`). Every variant keeps upstream's graph. V1 and later variants add one unlabelled REVERT node per file.
+**Variants** (`layers/variants.py`). Every variant keeps upstream's graph. The variants with failure edges (V3, V3noDFG, P) add one unlabelled REVERT node per file, the target of `abort`. V1 and V2 have none (since 2026-12-05): their REVERT nodes had no edges, and upstream's HGT layer fails on a node type that receives no messages (`KeyError: 't'`), so V1 and V2 could not train. REVERT nodes are never scored and an unconnected node changes no other node's embedding, so all variants score the same nodes.
 
 | variant | adds | role |
 |---|---|---|
@@ -275,6 +275,7 @@ The 5080 trains in NVIDIA's DGL image (Python 3.12, PyTorch 2.x, DGL 2.x, networ
 * `python -m semgraph crosscheck export` (faithful stack) / `compare` (new stack) (G3). Four cases (V0 and V3, line level and contract level with differentiable pooling, reentrancy) are set to parameters drawn from generators seeded by parameter name, so no weights are stored. The check compares the logits of every scored node or contract and three fingerprints of every gradient (`semgraph/reference/fingerprint-*.json.gz`, 150 KB). A parameter without a gradient counts as a zero gradient: newer PyTorch/DGL return exact zeros where older ones return none (a node type without training nodes), and Adam leaves such a parameter unchanged either way.
 * `semgraph compare --baseline-work` reads the baseline from another work folder, such as the 3050's results branch (G5). `semgraph equivalence` decides G5: equal within a margin (two one-sided tests; `docker/README.md`, section 7), not "no difference found".
 * Node logits are stored in the order of the nodes' content, not their numbers, because upstream's generators number nodes differently on every build. The first version kept node order, and a rebuilt graph (as on the 5080) failed G3 at line level even though the content was identical. A graph renumbered at random now gives the same fingerprint (V0: 6e-7, V3: 1.2e-6).
+* `semgraph compare --repeats N` pairs repeats 0..N-1 only, for variants trained with different repeat counts (V2 with 6 against V3 with 10): same splits and seeds, repeat by repeat.
 * `semgraph compare` refuses incomplete comparisons: every category must have the same number of repeats on both sides. Pairing only what both sides happen to have would let an interrupted run, or an incomplete copy of the 3050's results, pass. `--allow-partial` is for looking at runs in progress. Result r of each side must be repeat r, with a recorded split digest equal to the other side's.
 * `semgraph train --workers N` (`mandohgt/schedule.py`) trains paired runs on N processes sharing the GPU: every missing (run, category, repeat) is a task, each finished repeat is recorded under a file lock and kept in repeat order, and an interrupted run resumes with the repeats still missing. Results equal sequential training's because a repeat depends only on its configuration, graph, split and repeat number. `semgraph check-parallel` (G6) checks this on the machine.
 * `docker/semgraph.sh accept|g5|final|publish` runs the 5080 stages from the host. In the cloud it ran end to end with a stand-in for the image (new stack on CPU; G1 needs the GPU and was skipped).
@@ -292,7 +293,7 @@ Checked in the cloud on 2026-12-03, Python 3.12.3 / PyTorch 2.2.1 / DGL 2.1.0 / 
 | Training | V3, both levels, 2 epochs |
 | Stack guard | continuing that run on the old stack is refused; a copied run whose results record no stack is refused |
 | Parallel training (2026-12-04) | V0 line level and V3 contract level, reentrancy, 3 epochs, 4 repeats on 2-3 workers: identical to sequential training; stopped by SIGTERM and resumed: identical; scheduler killed: its workers end and record nothing |
-| Tests | 66 of 66 on the new stack |
+| Tests | 67 of 67 on the new stack |
 
 The image's DGL 2.5 / CUDA build is checked on the 5080 itself (G1, G3-G5).
 
