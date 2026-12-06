@@ -1,0 +1,23 @@
+{
+  "id": "contract-category-differentiable-V3-fixed-e2-lr0.0005-0.01-s1-3cf3fc67",
+  "config": {
+    "level": "contract",
+    "labels": "category",
+    "epochs": 2,
+    "lr": 0.0005,
+    "max_lr": 0.01,
+    "seed": 1,
+    "upstream_commit": "f791a855cd58b52420c7690200a90a415a449e1c",
+    "graph": "cfg_cg",
+    "node_feature": "nodetype",
+    "train_rate": 0.7,
+    "node_set": "buggy_curated",
+    "contract_set": "clean_<n>_buggy_curated_0",
+    "pooling": "differentiable",
+    "variant": "V3",
+    "split": "fixed"
+  },
+  "graphs": {
+    "unchecked_low_level_calls": "bd8de8e18d7d777f459330932f4cb2c65523d996ed8d65cb17c0b657ce96d8be"
+  }
+}

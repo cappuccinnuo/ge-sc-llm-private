@@ -1,0 +1,32 @@
+
+=========
+== DGL ==
+=========
+
+NVIDIA Release 25.05 (build 170647972)
+DGL Version 2.5+5008f79
+Container image Copyright (c) 2025, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+Copyright 2018-2024 DGL Contributors.  All rights reserved.
+Copyright (c) 2014-2024 Facebook Inc.
+Copyright (c) 2011-2014 Idiap Research Institute (Ronan Collobert)
+Copyright (c) 2012-2014 Deepmind Technologies    (Koray Kavukcuoglu)
+Copyright (c) 2011-2012 NEC Laboratories America (Koray Kavukcuoglu)
+Copyright (c) 2011-2013 NYU                      (Clement Farabet)
+Copyright (c) 2006-2010 NEC Laboratories America (Ronan Collobert, Leon Bottou, Iain Melvin, Jason Weston)
+Copyright (c) 2006      Idiap Research Institute (Samy Bengio)
+Copyright (c) 2001-2004 Idiap Research Institute (Ronan Collobert, Samy Bengio, Johnny Mariethoz)
+Copyright (c) 2015      Google Inc.
+Copyright (c) 2015      Yangqing Jia
+Copyright (c) 2013-2016 The Caffe contributors
+All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+GOVERNING TERMS: The software and materials are governed by the NVIDIA Software License Agreement
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+and the Product-Specific Terms for NVIDIA AI Products
+(found at https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/).
+
+contract-category-differentiable-V3-fixed-e2-lr0.0005-0.01-s1-f004af24 unchecked_low_level_calls: 1 runs to train
+1 runs on 3 workers (cuda:0, 8 CPU threads and 27% of the GPU memory each)
+[1/1, 1 min] contract-category-differentiable-V3-fixed-e2-lr0.0005-0.01-s1-f004af24 unchecked_low_level_calls repeat 0: buggy F1 68.35 (40s train) (worker 201)

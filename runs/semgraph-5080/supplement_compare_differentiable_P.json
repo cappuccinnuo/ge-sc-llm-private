@@ -1,0 +1,441 @@
+[
+  {
+    "baseline": "P",
+    "variant": "V3",
+    "level": "contract",
+    "category": "access_control",
+    "repeats": 10,
+    "baseline_buggy_f1": 90.14861500623458,
+    "variant_buggy_f1": 90.3107312381506,
+    "mean_difference": 0.1621162319160118,
+    "ci90": [
+      -2.2253608928133133,
+      2.549593356645337
+    ],
+    "wins": 2,
+    "losses": 4,
+    "p_wilcoxon": 1.0,
+    "baseline_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 10,
+        "adopted": 0
+      }
+    ],
+    "variant_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 10,
+        "adopted": 0
+      }
+    ],
+    "p_holm": 1.0
+  },
+  {
+    "baseline": "P",
+    "variant": "V3",
+    "level": "contract",
+    "category": "arithmetic",
+    "repeats": 10,
+    "baseline_buggy_f1": 92.74523436011177,
+    "variant_buggy_f1": 92.784537363949,
+    "mean_difference": 0.03930300383724106,
+    "ci90": [
+      -0.7085078485501202,
+      0.7871138562246023
+    ],
+    "wins": 1,
+    "losses": 2,
+    "p_wilcoxon": 1.0,
+    "baseline_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 10,
+        "adopted": 0
+      }
+    ],
+    "variant_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 10,
+        "adopted": 0
+      }
+    ],
+    "p_holm": 1.0
+  },
+  {
+    "baseline": "P",
+    "variant": "V3",
+    "level": "contract",
+    "category": "denial_of_service",
+    "repeats": 10,
+    "baseline_buggy_f1": 93.73766080662632,
+    "variant_buggy_f1": 91.60624815797229,
+    "mean_difference": -2.1314126486540284,
+    "ci90": [
+      -4.158383797814166,
+      -0.10444149949389159
+    ],
+    "wins": 0,
+    "losses": 4,
+    "p_wilcoxon": 0.125,
+    "baseline_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 10,
+        "adopted": 0
+      }
+    ],
+    "variant_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 10,
+        "adopted": 0
+      }
+    ],
+    "p_holm": 0.875
+  },
+  {
+    "baseline": "P",
+    "variant": "V3",
+    "level": "contract",
+    "category": "front_running",
+    "repeats": 10,
+    "baseline_buggy_f1": 96.76534981808815,
+    "variant_buggy_f1": 97.43824119686188,
+    "mean_difference": 0.6728913787737323,
+    "ci90": [
+      -0.1546415093844965,
+      1.5004242669319612
+    ],
+    "wins": 2,
+    "losses": 0,
+    "p_wilcoxon": 0.5,
+    "baseline_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 10,
+        "adopted": 0
+      }
+    ],
+    "variant_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 10,
+        "adopted": 0
+      }
+    ],
+    "p_holm": 1.0
+  },
+  {
+    "baseline": "P",
+    "variant": "V3",
+    "level": "contract",
+    "category": "reentrancy",
+    "repeats": 10,
+    "baseline_buggy_f1": 92.73478143703056,
+    "variant_buggy_f1": 93.23290188123924,
+    "mean_difference": 0.4981204442086862,
+    "ci90": [
+      -0.419058487763622,
+      1.4152993761809944
+    ],
+    "wins": 4,
+    "losses": 2,
+    "p_wilcoxon": 0.5625,
+    "baseline_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 10,
+        "adopted": 0
+      }
+    ],
+    "variant_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 10,
+        "adopted": 0
+      }
+    ],
+    "p_holm": 1.0
+  },
+  {
+    "baseline": "P",
+    "variant": "V3",
+    "level": "contract",
+    "category": "time_manipulation",
+    "repeats": 10,
+    "baseline_buggy_f1": 96.63166655105161,
+    "variant_buggy_f1": 96.2316411238825,
+    "mean_difference": -0.40002542716911393,
+    "ci90": [
+      -1.5665666938013798,
+      0.7665158394631519
+    ],
+    "wins": 1,
+    "losses": 3,
+    "p_wilcoxon": 0.625,
+    "baseline_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 10,
+        "adopted": 0
+      }
+    ],
+    "variant_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 10,
+        "adopted": 0
+      }
+    ],
+    "p_holm": 1.0
+  },
+  {
+    "baseline": "P",
+    "variant": "V3",
+    "level": "contract",
+    "category": "unchecked_low_level_calls",
+    "repeats": 10,
+    "baseline_buggy_f1": 89.7907427298516,
+    "variant_buggy_f1": 90.99988445873488,
+    "mean_difference": 1.2091417288832806,
+    "ci90": [
+      -0.6318082833525394,
+      3.0500917411191004
+    ],
+    "wins": 5,
+    "losses": 4,
+    "p_wilcoxon": 0.359375,
+    "baseline_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 10,
+        "adopted": 0
+      }
+    ],
+    "variant_stacks": [
+      {
+        "stack": {
+          "python": "3.12",
+          "torch": "2.8.0a0+5228986c39.nv25.05",
+          "dgl": "2.5",
+          "device": "NVIDIA GeForce RTX 5080",
+          "cuda": "12.9",
+          "tf32": {
+            "matmul": false,
+            "NVIDIA_TF32_OVERRIDE": "0",
+            "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+          },
+          "compat": [
+            "networkx.read_gpickle"
+          ]
+        },
+        "results": 10,
+        "adopted": 0
+      }
+    ],
+    "p_holm": 1.0
+  },
+  {
+    "baseline": "P",
+    "variant": "V3",
+    "level": "contract",
+    "category": "pooled",
+    "repeats": 70,
+    "mean_difference": 0.007162101685115628,
+    "ci90": [
+      -0.537096660280114,
+      0.5514208636503454
+    ],
+    "ci90_category_means": [
+      -0.7800708022244704,
+      0.7943950055947018
+    ],
+    "categories_improved": 5,
+    "p_sign_flip": 0.983020169798302,
+    "p_wilcoxon_category_means": 0.578125
+  }
+]

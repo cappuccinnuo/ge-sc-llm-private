@@ -1,0 +1,29 @@
+{
+  "id": "contract-category-differentiable-V3-fixed-e50-lr0.0005-0.01-s1-508ce80e",
+  "config": {
+    "level": "contract",
+    "labels": "category",
+    "epochs": 50,
+    "lr": 0.0005,
+    "max_lr": 0.01,
+    "seed": 1,
+    "upstream_commit": "f791a855cd58b52420c7690200a90a415a449e1c",
+    "graph": "cfg_cg",
+    "node_feature": "nodetype",
+    "train_rate": 0.7,
+    "node_set": "buggy_curated",
+    "contract_set": "clean_<n>_buggy_curated_0",
+    "pooling": "differentiable",
+    "variant": "V3",
+    "split": "fixed"
+  },
+  "graphs": {
+    "access_control": "98abcb896ac9fb7f16f86d4d3d5ebe791aab63220174c2fb108a437b32ca71df",
+    "arithmetic": "0b89436193180b4b4ab153dca932c9eff15f5a3fd536d55e5c62834d9129a56b",
+    "denial_of_service": "b29e1b9cfa22c867070739eadb75f37c6506ab6d23762629a60204ad1ee32ecc",
+    "front_running": "f5ee67ee6636766574f68f6d8930277b9d90f370646be3106694602a54ec662e",
+    "reentrancy": "ef66ed2b3ba20df833d58252a260ad32a15bec6b69d867e1a2422ef64ea9ef9c",
+    "time_manipulation": "d12ee6733b056faa93c7b9a9608ddc536e80b4897ff8b379a4ce3b6d1e8adce3",
+    "unchecked_low_level_calls": "bd8de8e18d7d777f459330932f4cb2c65523d996ed8d65cb17c0b657ce96d8be"
+  }
+}

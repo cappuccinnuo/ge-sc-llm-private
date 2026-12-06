@@ -1,0 +1,13 @@
+diff --git a/docker/semgraph.sh b/docker/semgraph.sh
+index 41a8b991..7bd4b51d 100755
+--- a/docker/semgraph.sh
++++ b/docker/semgraph.sh
+@@ -329,7 +329,7 @@ stress_test() {   # stress_test <workers> <batch-files> <set> <log prefix>: prin
+     # shellcheck disable=SC2086
+     "${IMAGE[@]}" python -m semgraph train $L --variants V3 --levels contract --categories "$set" \
+         --pooling differentiable --epochs 2 --repeat "$w" --batch-files "$b" --workers "$w" \
+-        --device "$DEVICE" --work data/stress > "$prefix.log" 2>&1 || status=no-fit
++        --device "$DEVICE" --work /work/repo/data/stress > "$prefix.log" 2>&1 || status=no-fit
+     kill "$sampler" 2>/dev/null || true
+     wait "$sampler" 2>/dev/null || true
+     rm -rf data/stress
