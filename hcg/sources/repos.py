@@ -11,6 +11,15 @@ checkout) and only their file contents are downloaded (``--filter=blob:none``).
                             cleaned sources, line labels and SWC -> category mapping
     ge-sc                   the authors' earlier repository: the 2,742 SmartBugs Wild
                             contracts no SmartBugs tool flags (paper Sec. 5.1, item 4)
+    LLMAV                   Salzano et al.'s replication package (EMSE 2026): 2,182
+                            contracts with manual line labels (Dataset B extension)
+    smartbugs-wild          Durieux et al.'s 47,398 Etherscan contracts: provenance of
+                            LLMAV's SmartBugs Results contracts (files read on demand)
+    cgt                     Di Angelo and Salzer's Consolidated Ground Truth: ZEUS labels
+                            and sources, an independent check of LLMAV (read on demand)
+
+An empty path tuple checks out only the repository's top-level files; ``read`` then
+fetches single files on demand, so a large repository is never checked out whole.
 """
 import subprocess
 from pathlib import Path
@@ -26,6 +35,11 @@ REPOSITORIES = {
                                 "DAppSCAN-source/dasp_categories")),
     "ge-sc": ("https://github.com/MANDO-Project/ge-sc.git",
               "c7b530358ddfef83aca43b7026833341541d788e", ("data/smartbugs-wild-clean-contracts",)),
+    "LLMAV": ("https://github.com/fsalzano/Empirical-Analysis-of-Vulnerability-Detection-Tools-for-"
+              "Solidity-Smart-Contracts.git", "da079440bf2cf4fd803c864ef29aeea8a3da50c3", ("contracts", "csvs")),
+    "smartbugs-wild": ("https://github.com/smartbugs/smartbugs-wild.git",
+                       "91ec17573d3e0f42cc7d4a6d2883b941901c26e5", ()),
+    "cgt": ("https://github.com/gsalzer/cgt.git", "f8cd72cf7fbbfebc809c454667eee271706a4b2b", ()),
 }
 DEFAULT = ("smartbug-dataset", "SolidiFI-benchmark")
 
@@ -77,6 +91,27 @@ def ensure(label_root, names=DEFAULT):
         _fetch(directory, url, commit, partial=paths is not None)
         _git(directory, "checkout", "-q", "--detach", "FETCH_HEAD")
     return verify(label_root, names)
+
+
+def read(label_root, name, paths):
+    """{path: bytes} of files at the pinned commit (None for a path the commit lacks),
+    fetched on demand from a partially checked-out repository."""
+    directory = Path(label_root) / name
+    verify(label_root, (name,))
+    request = "".join("%s:%s\n" % (REPOSITORIES[name][1], p) for p in paths).encode("utf8")
+    output = subprocess.run(["git", "-C", str(directory), "cat-file", "--batch"], input=request,
+                            capture_output=True, check=True).stdout
+    found, cursor = {}, 0
+    for path in paths:
+        end = output.index(b"\n", cursor)
+        header = output[cursor:end].split()
+        if header[-1] == b"missing":
+            found[path], cursor = None, end + 1
+            continue
+        size = int(header[2])
+        found[path] = output[end + 1:end + 1 + size]
+        cursor = end + 1 + size + 1
+    return found
 
 
 def verify(label_root, names=DEFAULT):

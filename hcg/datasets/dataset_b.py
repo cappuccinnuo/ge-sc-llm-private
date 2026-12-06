@@ -98,7 +98,12 @@ def _text_key(path):
 
 
 def _unusable(path, name):
-    """None if every stage can read the corpus copy, else why not.
+    """None if every stage can read the corpus copy, else why not (``readable``)."""
+    return readable(path, name)[0]
+
+
+def readable(path, name):
+    """(None, graph) if every stage can read the corpus copy, else (why not, None).
 
     The HCG builder must produce the authors' graph format; the DFG front end
     (dfg.graph.projection, which NodeSem and EdgeSem read through) must parse the file
@@ -118,22 +123,22 @@ def _unusable(path, name):
         try:
             graph = build_contract(copy)
         except Exception as error:  # noqa: BLE001 - every reason is recorded
-            return "graph builder: %s" % repr(error)[:160]
+            return "graph builder: %s" % repr(error)[:160], None
         if graph.number_of_nodes() == 0:
-            return "graph builder: no nodes"
+            return "graph builder: no nodes", None
         text = data.decode("utf8")
         try:
             Projector(graph, ProjectionView(text, name))
         except Exception as error:  # noqa: BLE001
-            return "DFG front end: %s" % repr(error)[:160]
+            return "DFG front end: %s" % repr(error)[:160], None
         try:
             _, audit = inspect_file(name, text, graph)
         except Exception as error:  # noqa: BLE001
-            return "EdgeSem F4: %s" % repr(error)[:160]
+            return "EdgeSem F4: %s" % repr(error)[:160], None
         unmapped = audit["guards"]["counts"].get("nonmodifier_unmapped", 0)
         if unmapped:
-            return "EdgeSem F4: %d guard record(s) start at no graph node" % unmapped
-    return None
+            return "EdgeSem F4: %d guard record(s) start at no graph node" % unmapped, None
+    return None, graph
 
 
 def _order(names, category, source, seed):

@@ -267,3 +267,36 @@ def load_composed(corpus_dir, category, entries, label_root):
 def load_smartbugs(label_root):
     return json.loads((Path(label_root) / "smartbug-dataset/vulnerabilities.json")
                       .read_text(encoding="utf8"))
+
+
+# ------------------------------------------------------------------------ LLMAV --
+# Salzano et al.'s DASP names -> this project's category names (repos.py "LLMAV").
+# bad_randomness and short_addresses are DASP classes outside the seven.
+LLMAV_CATEGORIES = {"access_control": "access_control", "arithmetic": "arithmetic",
+                    "denial_service": "denial_of_service", "front_running": "front_running",
+                    "reentrancy": "reentrancy", "time_manipulation": "time_manipulation",
+                    "unchecked_low_calls": "unchecked_low_level_calls"}
+LLMAV_OTHER = ("bad_randomness", "short_addresses")
+_LLMAV_ITEM = re.compile(r"(\d+)\s*:\s*([a-z_]+)")
+
+
+def llmav_tags(tag):
+    """(records of the seven categories, {other DASP class: lines}) of one LLMAV ``tag``
+    cell ("12: arithmetic; 30: reentrancy;" or "no"). Lines are 1-based lines of
+    the contract file as LLMAV ships it; an unknown class or a malformed item raises."""
+    by_category, other = {}, {}
+    for item in (part.strip() for part in tag.split(";")):
+        if not item or item == "no":
+            continue
+        match = _LLMAV_ITEM.fullmatch(item)
+        if match is None:
+            raise ValueError("malformed LLMAV label item %r" % item)
+        line, name = int(match.group(1)), match.group(2)
+        if name in LLMAV_CATEGORIES:
+            by_category.setdefault(LLMAV_CATEGORIES[name], set()).add(line)
+        elif name in LLMAV_OTHER:
+            other.setdefault(name, set()).add(line)
+        else:
+            raise ValueError("unknown LLMAV class %r" % name)
+    records = [{"category": c, "lines": sorted(lines)} for c, lines in sorted(by_category.items())]
+    return records, {k: sorted(v) for k, v in sorted(other.items())}

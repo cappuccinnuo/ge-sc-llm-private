@@ -136,7 +136,7 @@ def compose(document, label_root, corpus_root, dappscan_root, store, cache, fait
         failed = _generator_failures(overlay, texts, todo, corpus_root, faithful,
                                      [o for o, _ in pending], workers)
         for origin, reason in failed.items():
-            for release in _refusals(overlay[origin]["compiler"], reason, store):
+            for release in refusals(overlay[origin]["compiler"], reason, store):
                 refused[origin][release] = reason
         pending = [(o, todo[o]) for o in sorted(failed)]
         if not pending:
@@ -155,7 +155,7 @@ def compose(document, label_root, corpus_root, dappscan_root, store, cache, fait
     return doc, dict(texts.values())
 
 
-def _refusals(release, reason, store):
+def refusals(release, reason, store):
     """Releases to stop trying after the generators failed under ``release``.
 
     Two failures belong to a range of releases, not to one: crytic-compile 0.2.0 (the

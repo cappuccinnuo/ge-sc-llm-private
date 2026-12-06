@@ -10,6 +10,9 @@
     python -m hcg compile --dataset B --solc DIR [--faithful PYTHON]
                                                  # rewrites Dataset B's compiled view (hcg/compiled)
     python -m hcg compose --dataset B            # maintainers: rewrite dataset_b.json from the sources
+    python -m hcg vet --source LLMAV --solc DIR --faithful PYTHON
+                                                 # which LLMAV contracts can extend Dataset B
+                                                 # (hcg/datasets/llmav_vetting.json, LLMAV_REPORT.md)
 
 Outputs: <out>/<dataset>/<category>/{contract_level,line_level}.gpickle,
 graph_labels.json, annotations.json, line_node_ids.json, manifest.json.
@@ -65,6 +68,14 @@ def build_parser():
                                "also built with upstream's generators (Slither 0.8.0)")
     compiled.add_argument("--cache", type=Path, default=REPO / "data/compiled-cache",
                           help="npm releases and repository checkouts")
+    vet = commands.add_parser("vet", parents=[common],
+                              help="vet an extension source of Dataset B, contract by contract")
+    vet.add_argument("--source", default="LLMAV", choices=["LLMAV"])
+    vet.add_argument("--solc", type=Path, required=True,
+                     help="directory of solc-<release> binaries, every native release from 0.4.10")
+    vet.add_argument("--faithful", type=Path, required=True,
+                     help="python of the faithful MANDO-HGT environment (Slither 0.8.0)")
+    vet.add_argument("--workers", type=int, default=2)
     return parser
 
 
@@ -87,6 +98,17 @@ def main(argv=None):
                                  "`python -m hcg fetch --diagnose-hub` shows what the network returns)" % error)
         return 0
 
+    if args.command == "vet":
+        from hcg.datasets import llmav
+        repos.ensure(args.label_root, ("LLMAV", "smartbugs-wild", "cgt", "smartbug-dataset")
+                     + get_dataset("B").sources)
+        store = {p.name[len("solc-"):]: p.resolve() for p in args.solc.glob("solc-*")}
+        document = llmav.vet(args.label_root, store, (args.faithful, args.solc.resolve()), args.workers)
+        llmav.write(document)
+        llmav.REPORT.write_text(llmav.render(document), encoding="utf8")
+        print("wrote %s and %s: %s" % (llmav.MANIFEST.relative_to(REPO), llmav.REPORT.relative_to(REPO),
+                                       document["summary"]["status"]))
+        return 0
     dataset = get_dataset(args.dataset)
     if args.command == "compose":
         if not dataset.composition:

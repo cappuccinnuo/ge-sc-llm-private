@@ -36,12 +36,15 @@ hcg/
   datasets/registry.py       Dataset / Category; Datasets A and B, contract-label rule, paper counts
   datasets/dataset_b.py      the rules that compose Dataset B (writes dataset_b.json)
   datasets/dataset_b.json    the committed composition of Dataset B
+  datasets/llmav.py          LLMAV as Dataset B's extension: vetting rules, reliability audit,
+                             hand decisions; writes llmav_vetting.json and LLMAV_REPORT.md
+  datasets/dedup.py          exact (code key) and near (MinHash + Jaccard) duplicates across datasets
   datasets/dataset_b_compiled.json, dataset_b_compiled/
                              Dataset B's compiled view: overlay + changed files (hcg/compiled)
   compiled/                  repairs each file to compile without moving a line (README.md there)
   sources/repos.py           pinned source repositories (partial checkout for the large ones)
   sources/composition.py     composed corpora: read, assemble and hash-check a composition
-  sources/annotations.py     SmartBugs / SolidiFI / DAppSCAN loading, preprocessing, projection
+  sources/annotations.py     SmartBugs / SolidiFI / DAppSCAN / LLMAV loading, preprocessing, projection
   cfg/builder.py             runs process_graphs, records edge creation sites
   cfg/author_schema.py       creation site -> authors' edge names; attribute encoding
   labels/projection.py       node labels, contract labels, line-level subset
@@ -149,6 +152,31 @@ number and no change on a labelled line, so the labels apply unchanged. It is an
 overlay (`datasets/dataset_b_compiled.json`): this corpus and everything above are
 unchanged. Rules, provenance of the imported files and the 57 files left out:
 `hcg/compiled/README.md`.
+
+### Extension: LLMAV (vetting)
+
+Dataset B is extended with LLMAV, the 2,182 Etherscan contracts that Salzano et al.
+annotated line by line in the DASP classes (EMSE 2026, arXiv 2505.15756; ORACAL's
+name for it). `python -m hcg vet --source LLMAV` decides, contract by contract, which
+are usable, and writes `datasets/llmav_vetting.json` (every contract: status, reasons,
+labels, compile step, graph sizes, whether each class's labels reach graph nodes, its
+near-duplicate group) and `datasets/LLMAV_REPORT.md`. It does not change Dataset B:
+merging the viable contracts into the composition is the next step.
+
+```bash
+python -m mandohgt fetch --dataset B            # every native solc release into $MANDOHGT_WORK/solc
+python -m hcg vet --source LLMAV --label-root data \
+    --solc $MANDOHGT_WORK/solc --faithful <faithful env>/bin/python
+```
+
+`vet` fetches its pinned sources itself: the authors' replication package (`LLMAV`),
+and for the audit SmartBugs Wild and CGT, from which it reads single files on demand.
+The rules (R1-R8: source and provenance, label positions and hand-read labels,
+Dataset A and B overlap, copies inside LLMAV, the MANDO-LLM stages, compilation,
+Slither 0.8.0) and the reliability audit (A1-A6: provenance, SmartBugs Curated,
+agreement with CGT's ZEUS verdicts, a hand adjudication of disagreements, the paper's
+Table 8, repeat annotations) are in `datasets/llmav.py`; hand decisions are data in
+that module (`LABEL_VERDICTS`, `ADJUDICATED`), never edits of the authors' labels.
 
 ## Equivalence with the authors' graphs (Dataset A)
 
