@@ -39,7 +39,7 @@ jobs:
           python -m pip install 'setuptools<70' wheel
           python -m pip install numpy==1.20.2 scipy==1.6.3 networkx==2.5.1 tqdm slither-analyzer==0.8.0 crytic-compile==0.2.0 solc-select==0.2.0 py-solc==3.2.0 pygraphviz==1.7 pysha3==1.0.2
           python -m py_compile hcg/datasets/llmav_mandohgt_repair.py
-          python -m unittest discover -s tests -p test_llmav_mandohgt_repair.py
+          python -c "import runpy; runpy.run_path('tests/test_llmav_mandohgt_repair.py', run_name='__main__')"
       - uses: actions/download-artifact@v4
         with:
           name: llmav-mandohgt-recheck
