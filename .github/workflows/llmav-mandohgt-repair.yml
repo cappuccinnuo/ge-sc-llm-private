@@ -1,0 +1,65 @@
+name: LLMAV conservative legacy syntax repair
+on:
+  push:
+    branches: [audit/llmav-mandohgt-recheck]
+    paths:
+      - '.github/workflows/llmav-mandohgt-repair.yml'
+      - 'hcg/datasets/llmav_mandohgt_repair.py'
+      - 'tests/test_llmav_mandohgt_repair.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: llmav-mandohgt-repair
+  cancel-in-progress: false
+jobs:
+  repair:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    env:
+      PYTHONHASHSEED: '0'
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            hcg
+            mandohgt
+            tests
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.8'
+      - name: Install faithful build environment
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libgraphviz-dev graphviz
+          python -m pip install 'setuptools<70' wheel
+          python -m pip install numpy==1.20.2 scipy==1.6.3 networkx==2.5.1 tqdm slither-analyzer==0.8.0 crytic-compile==0.2.0 solc-select==0.2.0 py-solc==3.2.0 pygraphviz==1.7 pysha3==1.0.2
+          python -m py_compile hcg/datasets/llmav_mandohgt_repair.py
+          python -m unittest discover -s tests -p test_llmav_mandohgt_repair.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: llmav-mandohgt-recheck
+          run-id: '47979797534'
+          github-token: ${{ github.token }}
+          path: first-results
+      - name: Fetch pinned source and checked compiler store
+        run: |
+          python -c "from hcg.sources import repos; print(repos.ensure('data', ('LLMAV',)))"
+          python -c "from mandohgt.sources import fetch_compilers; print(len(fetch_compilers('work', 'B')))"
+      - name: Attempt minimal syntax repairs and rebuild CFG and CG
+        run: python -u -m hcg.datasets.llmav_mandohgt_repair --prior first-results/recheck.json --label-root data --solc work/solc --out repair-results --workers 4
+      - name: Upload repair evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: llmav-mandohgt-repair
+          path: repair-results/
+          if-no-files-found: warn
+      - name: Publish report
+        if: always()
+        run: |
+          if test -f repair-results/REPORT.md; then cat repair-results/REPORT.md >> "$GITHUB_STEP_SUMMARY"; fi
