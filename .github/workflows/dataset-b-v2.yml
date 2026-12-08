@@ -49,6 +49,8 @@ jobs:
           python -c "from mandohgt import dataset_b; print(dataset_b.fetch(dataset='B2'))"
           python -c "from mandohgt.sources import fetch_compilers; print(len(fetch_compilers('work','B2')))"
       - name: Compose and check all source-family pairs
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: python -u -m hcg.datasets.dataset_b2 compose --label-root data --work work --out b2-release --workers 4
       - uses: actions/upload-artifact@v4
         with:
