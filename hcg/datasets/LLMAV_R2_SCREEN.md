@@ -1,0 +1,7 @@
+# R2 evidence-based selection
+
+Scope: all 134 original R2 contracts and all 621 original label entries, not just the 157 previously disputed entries. The immutable two-pass graph artifacts, source hashes and original CSV are verified. Every graph-pass file is rebuilt using the same Slither 0.8.0 and original MANDO-HGT CFG/CG merge. A broad function-range intersection is distinguished from an executable statement hit. Independent Slither detectors are run with per-detector error reporting; no missing hit is treated as safety or proof of annotation error. Full original function context and SlithIR are exported.
+
+Original R2 files bypassed part of the old overlap gate. All are checked against A, B, the 1,653 viable LLMAV originals, 12 strict candidates, and each other using the repository's fingerprint and exhaustive token 5-gram Jaccard comparison (no MinHash prefilter). Both original and actual R2 overlay variants are considered. Existing-cohort matches and internal groups are conservatively held. Unproved historical compiler migrations are also held.
+
+Direct detector corroboration at an executable original labelled node is a review candidate, not final ground truth. Contract-level positive candidates can survive unresolved lines in their own category; line-level candidates require all original lines of that category to be corroborated. Unannotated categories are UNKNOWN, never negative. The original manifest, labels and training data are unchanged.
