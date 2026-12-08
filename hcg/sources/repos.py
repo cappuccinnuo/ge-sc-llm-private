@@ -16,6 +16,8 @@ import subprocess
 from pathlib import Path
 
 REPOSITORIES = {
+    "LLMAV": ("https://github.com/fsalzano/Empirical-Analysis-of-Vulnerability-Detection-Tools-for-"
+              "Solidity-Smart-Contracts.git", "da079440bf2cf4fd803c864ef29aeea8a3da50c3", ("contracts", "csvs")),
     "smartbug-dataset": ("https://github.com/smartbugs/smartbugs-curated.git",
                          "230e649123477eff332742a59a1c7cc6dc286cab", None),
     "SolidiFI-benchmark": ("https://github.com/DependableSystemsLab/SolidiFI-benchmark.git",

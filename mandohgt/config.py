@@ -31,7 +31,7 @@ GRAPH_KINDS = ("cfg", "cg", "cfg_cg")
 
 # Datasets: A is the authors' (the paper's); B is MANDO-LLM's DAppSCAN-based set, read
 # through its compiled view (mandohgt/dataset_b.py). Both use upstream's set names.
-DATASETS = ("A", "B")
+DATASETS = ("A", "B", "B2")
 DEFAULT_DATASET = "A"
 
 
@@ -39,7 +39,7 @@ def clean_count(category, dataset=DEFAULT_DATASET):
     if dataset == "A":
         return CATEGORIES[category]
     from mandohgt import dataset_b
-    return dataset_b.clean_count(category)
+    return dataset_b.clean_count(category, dataset=dataset)
 
 
 def node_level_set(category, dataset=DEFAULT_DATASET):

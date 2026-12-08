@@ -30,45 +30,58 @@ CATEGORIES = tuple(c.name for c in DATASET_B.categories)
 COMPILED = ("as-is", "pragma", "imports", "pragma-outside", "imports-relaxed")
 
 
-def document():
-    return composition.load(compiled.REPO / DATASET_B.composition)
+def document(dataset="B"):
+    path = compiled.REPO / DATASET_B.composition
+    if dataset == "B2":
+        path = path.with_name("dataset_b2.json")
+    if dataset not in ("B", "B2"):
+        raise ValueError(dataset)
+    return composition.load(path)
 
 
-def overlay():
+def overlay(dataset="B"):
+    if dataset == "B2":
+        return compiled.load(compiled.DOCUMENT.with_name("dataset_b2_compiled.json"))
     return compiled.load()
 
 
-def rows(category, overlay_doc=None, document_doc=None):
+def files_dir(dataset="B"):
+    return compiled.FILES.with_name("dataset_b2_compiled") if dataset == "B2" else compiled.FILES
+
+
+def rows(category, overlay_doc=None, document_doc=None, dataset="B"):
     """(kept rows, excluded rows) of a category: kept rows compiled."""
-    overlay_doc = overlay_doc or overlay()
+    overlay_doc = overlay_doc or overlay(dataset)
     kept, excluded = [], []
-    for row in composition.entries(document_doc or document(), category):
+    for row in composition.entries(document_doc or document(dataset), category):
         (kept if overlay_doc["files"][row["origin"]]["step"] in COMPILED else excluded).append(row)
     return kept, excluded
 
 
-def clean_count(category):
-    return sum(1 for r in rows(category)[0] if r["target"] == 0)
+def clean_count(category, dataset="B"):
+    return sum(1 for r in rows(category, dataset=dataset)[0] if r["target"] == 0)
 
 
-def fetch(label_root=LABEL_ROOT):
+def fetch(label_root=LABEL_ROOT, dataset="B"):
     """The pinned sources the compiled view is assembled from."""
-    return repos.ensure(label_root, REPOSITORIES)
+    return repos.ensure(label_root, REPOSITORIES + (("LLMAV",) if dataset == "B2" else ()))
 
 
-def write_sources(category, src_root, node_set, contract_set, label_root=LABEL_ROOT):
+def write_sources(category, src_root, node_set, contract_set, label_root=LABEL_ROOT, dataset="B"):
     """Assemble the category's compiled view into ``src_root/<category>/<set>``; safe
     while another build reads it (files are replaced only when they differ)."""
     from mandohgt import graphs
-    overlay_doc, document_doc = overlay(), document()
+    overlay_doc, document_doc = overlay(dataset), document(dataset)
     base = Path(src_root) / category
-    names = compiled.assemble(overlay_doc, document_doc, category, label_root, base / contract_set)
+    names = compiled.assemble(overlay_doc, document_doc, category, label_root, base / contract_set,
+                              files_dir=files_dir(dataset))
     kept, _ = rows(category, overlay_doc, document_doc)
     by_name = {r["name"]: r for r in kept}
     if set(names) != set(by_name):
         raise RuntimeError("%s: assembled files differ from the kept rows" % category)
-    for subset, chosen in ((node_set, [r for r in kept if r["target"] == 1]),
-                           ("curated", [r for r in kept if r["target"] == 1 and r["source"] == "DAppSCAN"])):
+    line_rows = [r for r in kept if r["target"] == 1 and r.get("line_eligible", True)]
+    for subset, chosen in ((node_set, line_rows),
+                           ("curated", [r for r in line_rows if r["source"] in ("DAppSCAN", "LLMAV")])):
         target = base / subset
         target.mkdir(parents=True, exist_ok=True)
         wanted = {r["name"] for r in chosen}
@@ -80,12 +93,12 @@ def write_sources(category, src_root, node_set, contract_set, label_root=LABEL_R
     return names
 
 
-def vulnerability_entries(category):
+def vulnerability_entries(category, dataset="B"):
     """The ``vulnerabilities`` list for upstream's generators: per buggy row, its
     labelled lines for the category (lines of the original file = lines of the view)."""
-    overlay_doc = overlay()
+    overlay_doc = overlay(dataset)
     entries = []
-    for row in rows(category, overlay_doc)[0]:
+    for row in rows(category, overlay_doc, dataset=dataset)[0]:
         if row["target"] != 1:
             continue
         lines = overlay_doc["files"][row["origin"]]["labels"][category]
@@ -93,12 +106,12 @@ def vulnerability_entries(category):
     return entries
 
 
-def edited_lines(category):
+def edited_lines(category, dataset="B"):
     """{file name: lines holding imported code} (no label may reach a node there)."""
-    overlay_doc = overlay()
+    overlay_doc = overlay(dataset)
     return {row["name"]: sorted({e["line"] for e in overlay_doc["files"][row["origin"]]["edits"]
                                  if e["kind"] == "imports"})
-            for row in rows(category, overlay_doc)[0]}
+            for row in rows(category, overlay_doc, dataset=dataset)[0]}
 
 
 def summary():

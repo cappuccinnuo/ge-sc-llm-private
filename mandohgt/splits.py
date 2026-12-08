@@ -50,9 +50,9 @@ def _units(files, dataset, level, category, protocol):
         return [("curated" if f in curated else "other", [f]) for f in files] if level == "node" \
             else [("all", [f]) for f in files]
     from mandohgt import dataset_b
-    rows = {r["name"]: r for r in dataset_b.rows(category)[0]}
+    rows = {r["name"]: r for r in dataset_b.rows(category, dataset=dataset)[0]}
     family = {"DAppSCAN": "dappscan", "DAppSCAN-clean": "dappscan", "SolidiFI": "solidifi",
-              "SmartBugs-Wild-clean": "solidifi"}
+              "SmartBugs-Wild-clean": "solidifi", "LLMAV": "llmav", "LLMAV-clean": "llmav"}
 
     def stratum(f):
         return family[rows[f]["source"]] if level == "node" or protocol == "grouped" else "all"
@@ -69,7 +69,8 @@ def _units(files, dataset, level, category, protocol):
 
     by_key = {}
     for f in files:
-        for key in (("project", rows[f].get("project")), ("text", rows[f]["sha256"])):
+        for key in (("project", rows[f].get("project")), ("text", rows[f]["sha256"]),
+                    ("split_group", rows[f].get("split_group"))):
             if key[1] is None:
                 continue
             if key in by_key:
@@ -101,7 +102,9 @@ def _curated_names(category):
 def draw(files, dataset, protocol, level, category, repeats=REPEATS):
     if protocol not in PROTOCOLS:
         raise ValueError(f"unknown split protocol {protocol!r}")
-    if protocol == "grouped" and dataset != "B":
+    if dataset == "B2" and protocol != "grouped":
+        raise ValueError("Dataset B2 requires grouped splits")
+    if protocol == "grouped" and dataset not in ("B", "B2"):
         raise ValueError("the grouped protocol is defined for Dataset B")
     files = sorted(files)
     units = _units(files, dataset, level, category, protocol)

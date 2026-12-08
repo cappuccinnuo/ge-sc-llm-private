@@ -39,9 +39,9 @@ def graph_root(labels, work=None, dataset=config.DEFAULT_DATASET):
         raise ValueError(f"unknown label policy {labels!r} (one of {config.LABEL_POLICIES})")
     if dataset not in config.DATASETS:
         raise ValueError(f"unknown dataset {dataset!r} (one of {config.DATASETS})")
-    if dataset == "B" and labels != "category":
+    if dataset != "A" and labels != "category":
         raise ValueError("Dataset B has category labels only (--labels category)")
-    return Path(work or config.WORK) / ("graphs" if dataset == "A" else "graphs-B") / labels
+    return Path(work or config.WORK) / ("graphs" if dataset == "A" else "graphs-" + dataset) / labels
 
 
 def prepare_graph_root(labels, work=None, dataset=config.DEFAULT_DATASET):
@@ -58,11 +58,11 @@ def prepare_graph_root(labels, work=None, dataset=config.DEFAULT_DATASET):
     missing = sorted(n for n in wanted if not (store / n).exists())
     if missing:
         raise RuntimeError(f"compilers missing from {store}: {missing} (run fetch)")
-    if dataset == "B":
+    if dataset != "A":
         from mandohgt import dataset_b
         for category in config.CATEGORIES:
-            dataset_b.write_sources(category, run / SOURCE_CODE, config.node_level_set(category, "B"),
-                                    config.contract_level_set(category, "B"))
+            dataset_b.write_sources(category, run / SOURCE_CODE, config.node_level_set(category, dataset),
+                                    config.contract_level_set(category, dataset), dataset=dataset)
         return run
     _relink(run / "data", checkout / "data")
     src_root = run / SOURCE_CODE
@@ -152,7 +152,7 @@ def build(categories, levels=("node", "contract"), labels=config.DEFAULT_LABELS,
                     vulnerabilities = vulnerability_entries(category, labels, checkout)
                 else:
                     from mandohgt import dataset_b
-                    vulnerabilities = dataset_b.vulnerability_entries(category)
+                    vulnerabilities = dataset_b.vulnerability_entries(category, dataset=dataset)
                 log(f"{category} {level} ({labels} labels): {len(contracts)} contracts")
                 record = io.StringIO()
                 with contextlib.redirect_stdout(record), contextlib.redirect_stderr(record):
@@ -196,7 +196,8 @@ def _manifest(category, level, labels, out, contracts, nx, dataset=config.DEFAUL
     return {"dataset": dataset, "category": category, "level": level, "set": out.name, "labels": labels,
             "upstream_commit": config.UPSTREAM_COMMIT, "compilers": list(config.compilers(dataset)),
             "label_files": (list(config.label_files(category)) if dataset == "A"
-                            else ["hcg/datasets/dataset_b_compiled.json"]),
+                            else ["hcg/datasets/dataset_b2_compiled.json" if dataset == "B2" else
+                                  "hcg/datasets/dataset_b_compiled.json"]),
             "contracts": len(names), "compiled": len(compiled),
             "not_compiled": sorted(set(names) - compiled), "graphs": graphs}
 
@@ -204,7 +205,11 @@ def _manifest(category, level, labels, out, contracts, nx, dataset=config.DEFAUL
 def contract_labels(category, root, dataset=config.DEFAULT_DATASET):
     """Contract-level targets: 1 for the category's buggy_curated contracts, else 0."""
     root = Path(root) / SOURCE_CODE / category
-    buggy = {p.name for p in (root / config.node_level_set(category, dataset)).glob("*.sol")}
+    if dataset == "B2":
+        from mandohgt import dataset_b
+        buggy = {r["name"] for r in dataset_b.rows(category, dataset=dataset)[0] if r["target"]}
+    else:
+        buggy = {p.name for p in (root / config.node_level_set(category, dataset)).glob("*.sol")}
     files = sorted(p.name for p in (root / config.contract_level_set(category, dataset)).glob("*.sol"))
     missing = buggy - set(files)
     if missing:
@@ -263,8 +268,8 @@ def verify(categories, levels=("node", "contract"), labels=config.DEFAULT_LABELS
     the exact content check against the authors' released graphs applies to `authors`
     labels, and `category` labels are checked to carry no other category. Dataset B
     has no released graphs: ``verify_b`` checks its labels against the compiled view."""
-    if dataset == "B":
-        return verify_b(categories, levels, labels, work, log)
+    if dataset != "A":
+        return verify_b(categories, levels, labels, work, log, dataset=dataset)
     run = graph_root(labels, work)
     failures = []
     mismatched = sources.vendored_code_matches()
@@ -308,18 +313,18 @@ def verify(categories, levels=("node", "contract"), labels=config.DEFAULT_LABELS
     return failures
 
 
-def verify_b(categories, levels=("node", "contract"), labels="category", work=None, log=print):
+def verify_b(categories, levels=("node", "contract"), labels="category", work=None, log=print, dataset="B"):
     """Dataset B: every file of a set has nodes; every buggy file has labelled nodes,
     of its category only, and no clean file has any; no node that lies only on a line
     holding imported code is labelled; contract targets match the composition."""
     from mandohgt import dataset_b
-    run = graph_root(labels, work, "B")
+    run = graph_root(labels, work, dataset)
     failures = []
     for category in categories:
-        edited = dataset_b.edited_lines(category)
-        buggy = {e["name"] for e in dataset_b.vulnerability_entries(category)}
+        edited = dataset_b.edited_lines(category, dataset=dataset)
+        buggy = {e["name"] for e in dataset_b.vulnerability_entries(category, dataset=dataset)}
         for level in levels:
-            subset = (config.node_level_set if level == "node" else config.contract_level_set)(category, "B")
+            subset = (config.node_level_set if level == "node" else config.contract_level_set)(category, dataset)
             out = run / SOURCE_CODE / category / subset
             names = {p.name for p in out.glob("*.sol")}
             manifest = json.loads((out / "manifest.json").read_text())
