@@ -1,0 +1,43 @@
+name: LLMAV consolidated audit
+on:
+  push:
+    branches: [audit/llmav-mandohgt-recheck]
+    paths:
+      - '.github/workflows/llmav-mandohgt-audit.yml'
+      - 'hcg/datasets/llmav_mandohgt_audit.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: hcg/datasets
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.8'
+      - uses: actions/download-artifact@v4
+        with:
+          name: llmav-mandohgt-recheck
+          run-id: '47979797534'
+          github-token: ${{ github.token }}
+          path: first-results
+      - uses: actions/download-artifact@v4
+        with:
+          name: llmav-mandohgt-repair
+          run-id: '47981342928'
+          github-token: ${{ github.token }}
+          path: repair-results
+      - name: Verify evidence, consolidate and record independent R2 triage
+        run: python hcg/datasets/llmav_mandohgt_audit.py --first first-results --repair repair-results --out audit-results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: llmav-mandohgt-consolidated-audit
+          path: audit-results/
+      - name: Publish report
+        run: cat audit-results/REPORT.md >> "$GITHUB_STEP_SUMMARY"
