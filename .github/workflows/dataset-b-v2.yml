@@ -1,0 +1,154 @@
+name: Dataset B2 composition and full graph verification
+on:
+  push:
+    branches: [dataset-b-v2]
+    paths:
+      - 'hcg/datasets/dataset_b2.py'
+      - 'hcg/datasets/b2_graph_check.py'
+      - 'tests/hcg/test_dataset_b2.py'
+      - '.github/workflows/dataset-b-v2.yml'
+      - 'mandohgt/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dataset-b-v2-build
+  cancel-in-progress: false
+env:
+  PYTHONHASHSEED: '0'
+  PIP_DISABLE_PIP_VERSION_CHECK: '1'
+jobs:
+  compose:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /hcg/
+            /mandohgt/
+            /semgraph/
+            /tests/hcg/
+            /experiments/ge-sc-data/source_code/*/source_files/
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.8'
+      - name: Faithful build environment
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libgraphviz-dev graphviz
+          python -m pip install 'setuptools<70' wheel
+          python -m pip install numpy==1.20.2 scipy==1.6.3 networkx==2.5.1 tqdm slither-analyzer==0.8.0 crytic-compile==0.2.0 solc-select==0.2.0 py-solc==3.2.0 pygraphviz==1.7 pysha3==1.0.2
+          python -c "import runpy; runpy.run_path('tests/hcg/test_dataset_b2.py',run_name='__main__')"
+          python -m py_compile hcg/datasets/dataset_b2.py hcg/datasets/b2_graph_check.py mandohgt/dataset_b.py mandohgt/graphs.py mandohgt/splits.py mandohgt/config.py mandohgt/training.py
+      - name: Fetch pinned corpus and compiler store
+        run: |
+          python -c "from mandohgt import dataset_b; print(dataset_b.fetch(dataset='B2'))"
+          python -c "from mandohgt.sources import fetch_compilers; print(len(fetch_compilers('work','B2')))"
+      - name: Compose and check all source-family pairs
+        run: python -u -m hcg.datasets.dataset_b2 compose --label-root data --work work --out b2-release --workers 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dataset-b2-composition
+          path: b2-release/
+          if-no-files-found: error
+      - name: Composition report
+        run: cat b2-release/DATASET_B2_REPORT.md >> "$GITHUB_STEP_SUMMARY"
+  validate:
+    needs: compose
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        category: [access_control, arithmetic, denial_of_service, front_running, reentrancy, time_manipulation, unchecked_low_level_calls]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            hcg
+            mandohgt
+            semgraph
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.8'
+      - name: Faithful build environment
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libgraphviz-dev graphviz
+          python -m pip install 'setuptools<70' wheel
+          python -m pip install numpy==1.20.2 scipy==1.6.3 networkx==2.5.1 tqdm slither-analyzer==0.8.0 crytic-compile==0.2.0 solc-select==0.2.0 py-solc==3.2.0 pygraphviz==1.7 pysha3==1.0.2
+      - uses: actions/download-artifact@v4
+        with:
+          name: dataset-b2-composition
+          path: hcg/datasets
+      - name: Fetch pinned inputs
+        run: |
+          python -c "from mandohgt import dataset_b; print(dataset_b.fetch(dataset='B2'))"
+          python -c "from mandohgt.sources import fetch_compilers; print(len(fetch_compilers('work','B2')))"
+      - name: Build and verify both levels and all principal graph variants
+        run: python -u -m hcg.datasets.dataset_b2 verify-category --category ${{ matrix.category }} --work work --out b2-verify --processes 4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dataset-b2-verify-${{ matrix.category }}
+          path: b2-verify/
+          if-no-files-found: warn
+  publish:
+    needs: [compose, validate]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dataset-b-v2
+          filter: blob:none
+          sparse-checkout: hcg/datasets
+      - uses: actions/download-artifact@v4
+        with:
+          name: dataset-b2-composition
+          path: hcg/datasets
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dataset-b2-verify-*
+          path: verified
+      - name: Verify all category manifests before publishing
+        run: |
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          p=Path('hcg/datasets')
+          sha=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
+          report=json.loads((p/'dataset_b2_report.json').read_text())
+          categories=set(report['counts'])
+          checks={}
+          for f in Path('verified').glob('*/verification.json'):
+              v=json.loads(f.read_text())
+              assert v['complete'] and set(v['levels'])=={'node','contract'}
+              assert v['composition_sha256']==sha(p/'dataset_b2.json')
+              assert v['overlay_sha256']==sha(p/'dataset_b2_compiled.json')
+              assert all(x['split_repeats']==20 and not x['split_group_leakage'] for x in v['levels'].values())
+              checks[v['category']]=v
+          assert set(checks)==categories
+          report['full_set_graph_validation']='passed'
+          report['verification_run']='${{ github.run_id }}'
+          (p/'dataset_b2_report.json').write_text(json.dumps(report,indent=1,sort_keys=True)+'\n')
+          (p/'dataset_b2_verification.json').write_text(json.dumps(checks,indent=1,sort_keys=True)+'\n')
+          with (p/'DATASET_B2_REPORT.md').open('a') as h:
+              h.write('\nFull assembled CFG/CG and V0–V3/P at both levels, 20 grouped splits per task: **passed**. Run ${{ github.run_id }}. No training run was executed.\n')
+          PY
+      - name: Commit only validated B2 data and evidence
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f hcg/datasets/dataset_b2.json hcg/datasets/dataset_b2_compiled.json hcg/datasets/dataset_b2_compiled hcg/datasets/dataset_b2_report.json hcg/datasets/dataset_b2_verification.json hcg/datasets/DATASET_B2_REPORT.md
+          git commit -m "Freeze verified Dataset B2 composition and graph evidence"
+          git push origin HEAD:dataset-b-v2
