@@ -259,8 +259,8 @@ def initial_dappscan(base, root, store, work, workers):
 
 def verify_manifests(doc, ov):
     """All sets balanced by the same-family rule, immutable targets and line subsets."""
-    assert doc["version"] == composition.VERSION and doc["dataset"] == "B2"
-    assert ov["dataset"] == "B2" and set(doc["categories"]) == set(CATEGORIES)
+    assert doc["version"] == composition.VERSION and doc["dataset"] in ("B2", "B2R")
+    assert ov["dataset"] == doc["dataset"] and set(doc["categories"]) == set(CATEGORIES)
     used = set()
     for cat, group in doc["categories"].items():
         rows = group["contracts"]
@@ -567,20 +567,20 @@ def build(root, work, out, workers):
     print(json.dumps({k:v for k,v in summary.items() if k!="initial_dappscan"},indent=2),flush=True)
 
 
-def verify_category(category, work, out, processes):
+def verify_category(category, work, out, processes, dataset="B2"):
     """Build actual category sets and V0-V3; check the recorded split protocol."""
     from mandohgt import dataset_b, graphs, splits
     from semgraph import build as sem
     import networkx as nx
     work,out=Path(work).resolve(),Path(out).resolve()
     out.mkdir(parents=True,exist_ok=True)
-    doc,ov=dataset_b.document("B2"),dataset_b.overlay("B2")
+    doc,ov=dataset_b.document(dataset),dataset_b.overlay(dataset)
     verify_manifests(doc,ov)
     rows=doc["categories"][category]["contracts"]
-    graphs.build([category],("node","contract"),"category",work,dataset="B2")
-    failures=graphs.verify([category],("node","contract"),"category",work,dataset="B2")
+    graphs.build([category],("node","contract"),"category",work,dataset=dataset)
+    failures=graphs.verify([category],("node","contract"),"category",work,dataset=dataset)
     if failures:raise ValueError(failures)
-    results=sem.build("B2",[category],("node","contract"),"category",["V1","V2","V3","P"],work,processes)
+    results=sem.build(dataset,[category],("node","contract"),"category",["V1","V2","V3","P"],work,processes)
     for a in results:
         assert not a["files_without_facts"],a["files_without_facts"]
         assert (a["matched_share"] or 0)>=.99,(category,a["level"],a["matched_share"])
@@ -588,8 +588,8 @@ def verify_category(category, work, out, processes):
     for level in ("node","contract"):
         chosen=[r for r in rows if level=="contract" or (r["target"] and r.get("line_eligible",True))]
         names={r["name"] for r in chosen}
-        actual=graphs.graph_root("category",work,"B2")/graphs.SOURCE_CODE/category
-        actual=actual/(config.node_level_set(category,"B2") if level=="node" else config.contract_level_set(category,"B2"))
+        actual=graphs.graph_root("category",work,dataset)/graphs.SOURCE_CODE/category
+        actual=actual/(config.node_level_set(category,dataset) if level=="node" else config.contract_level_set(category,dataset))
         graph=nx.read_gpickle(actual/"cfg_cg_compressed_graphs.gpickle")
         assert {d["source_file"] for _,d in graph.nodes(data=True)}==names
         # Exact original line coverage for every newly added line-eligible category.
@@ -608,7 +608,7 @@ def verify_category(category, work, out, processes):
                 assert ls<=broad[r["name"]],(category,level,r["name"],"missing broad")
                 if level=="node":
                     assert ls<=direct[r["name"]],(category,level,r["name"],"missing statement")
-        split=splits.draw(sorted(names),"B2","grouped",level,category)
+        split=splits.draw(sorted(names),dataset,"grouped",level,category)
         byname={r["name"]:r for r in chosen}
         for rep in split["repeats"]:
             train,test=set(rep["train"]),set(rep["test"])
@@ -621,8 +621,8 @@ def verify_category(category, work, out, processes):
         evidence[level]={"baseline":read(actual/"manifest.json"),"audit":next(a for a in results if a["level"]==level),
                          "split_repeats":len(split["repeats"]),"split_group_leakage":False}
     write(out/"verification.json",dict(category=category,complete=True,levels=evidence,
-                                       composition_sha256=sha((DIR/"dataset_b2.json").read_bytes()),
-                                       overlay_sha256=sha((DIR/"dataset_b2_compiled.json").read_bytes())))
+                                       composition_sha256=sha((DIR/("dataset_"+dataset.lower()+".json")).read_bytes()),
+                                       overlay_sha256=sha((DIR/("dataset_"+dataset.lower()+"_compiled.json")).read_bytes())))
     print("Verified",category,"both levels and V0-V3/P, 20 grouped splits each",flush=True)
 
 

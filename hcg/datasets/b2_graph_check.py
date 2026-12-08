@@ -1,5 +1,6 @@
 """Reuse the verified single-file native/CFG/CG/SemGraph gate for restored DAppSCAN."""
 import collections
+import hashlib
 import contextlib
 import copy
 import io
@@ -11,6 +12,32 @@ from hcg.compiled import check
 
 def load(path):
     return json.loads(Path(path).read_text(encoding="utf8"))
+
+def model_signature(graph):
+    """Exact source-aligned typed multigraph signature, ignoring literal node text
+    and numeric node ids. Equal signatures prove the same aligned typed topology,
+    not equivalent runtime behavior or correct ground truth."""
+    counts = collections.Counter()
+    keys = {}
+    nodes = []
+    label_nodes = []
+    for n, d in graph.nodes(data=True):
+        identity = (str(d.get("contract_name", "")),
+                    str(d.get("function_fullname", "")),
+                    str(d.get("node_type", "")),
+                    tuple(d.get("node_source_code_lines") or []),
+                    str(d.get("label", "")).startswith("Node Type:"))
+        serial = counts[identity]
+        counts[identity] += 1
+        key = json.dumps((identity, serial), separators=(",",":"))
+        keys[n] = key
+        nodes.append(key)
+        if d.get("node_info_vulnerabilities"):
+            label_nodes.append(key)
+    edges = sorted((keys[a],keys[b],str(d["edge_type"])) for a,b,k,d in graph.edges(data=True,keys=True))
+    digest = lambda data: hashlib.sha256(json.dumps(data,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    return {"topology":digest([sorted(nodes),edges]),"label_nodes":digest(sorted(label_nodes)),
+            "nodes":len(nodes),"edges":len(edges)}
 
 def graph_worker(job_path,out_path):
     job=load(job_path)
@@ -65,6 +92,7 @@ def graph_worker(job_path,out_path):
             broad[c].update(lines&ns)
             if str(d.get("label","")).startswith("Node Type:") and (d.get("node_expression") or d.get("node_irs")):
                 direct[c].update(lines&ns)
+    result["model_signatures"]={"V0":model_signature(base)}
     result["line_coverage"]={c:{"original":ls,"broad_hit":sorted(broad[c]),"statement_hit":sorted(direct[c]),
                                 "broad_missing":sorted(set(ls)-broad[c]),"statement_missing":sorted(set(ls)-direct[c])}
                              for c,ls in job["labels"].items()}
@@ -95,6 +123,7 @@ def graph_worker(job_path,out_path):
                 raise ValueError("invalid semantic edge endpoint")
             if g.number_of_edges()!=len(base_edges)+sum(len(es) for es in chosen.values()):
                 raise ValueError("semantic edge count mismatch")
+            result["model_signatures"][variant]=model_signature(g)
             builds[variant]={"nodes":g.number_of_nodes(),"edges":g.number_of_edges(),
                              "new_edges":{t:len(es) for t,es in chosen.items()}}
         total=audit["statement_nodes"]; matched=audit["matched_nodes"]

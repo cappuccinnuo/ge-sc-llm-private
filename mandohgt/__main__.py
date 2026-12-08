@@ -113,7 +113,7 @@ def main(argv=None):
         if mismatched:
             sys.exit(f"vendored code differs from the pinned commit: {mismatched}")
         sources.fetch_compilers(args.work, args.dataset)
-        if args.dataset in ("B", "B2"):
+        if args.dataset in ("B", "B2", "B2R"):
             from mandohgt import dataset_b
             dataset_b.fetch(dataset=args.dataset)
         print(f"upstream {config.UPSTREAM_COMMIT[:12]} and {len(config.compilers(args.dataset))} "

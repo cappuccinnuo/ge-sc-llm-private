@@ -32,21 +32,21 @@ COMPILED = ("as-is", "pragma", "imports", "pragma-outside", "imports-relaxed")
 
 def document(dataset="B"):
     path = compiled.REPO / DATASET_B.composition
-    if dataset == "B2":
-        path = path.with_name("dataset_b2.json")
-    if dataset not in ("B", "B2"):
+    if dataset in ("B2", "B2R"):
+        path = path.with_name("dataset_" + dataset.lower() + ".json")
+    if dataset not in ("B", "B2", "B2R"):
         raise ValueError(dataset)
     return composition.load(path)
 
 
 def overlay(dataset="B"):
-    if dataset == "B2":
-        return compiled.load(compiled.DOCUMENT.with_name("dataset_b2_compiled.json"))
+    if dataset in ("B2", "B2R"):
+        return compiled.load(compiled.DOCUMENT.with_name("dataset_" + dataset.lower() + "_compiled.json"))
     return compiled.load()
 
 
 def files_dir(dataset="B"):
-    return compiled.FILES.with_name("dataset_b2_compiled") if dataset == "B2" else compiled.FILES
+    return compiled.FILES.with_name("dataset_" + dataset.lower() + "_compiled") if dataset in ("B2", "B2R") else compiled.FILES
 
 
 def rows(category, overlay_doc=None, document_doc=None, dataset="B"):
@@ -64,7 +64,7 @@ def clean_count(category, dataset="B"):
 
 def fetch(label_root=LABEL_ROOT, dataset="B"):
     """The pinned sources the compiled view is assembled from."""
-    return repos.ensure(label_root, REPOSITORIES + (("LLMAV",) if dataset == "B2" else ()))
+    return repos.ensure(label_root, REPOSITORIES + (("LLMAV",) if dataset in ("B2", "B2R") else ()))
 
 
 def write_sources(category, src_root, node_set, contract_set, label_root=LABEL_ROOT, dataset="B"):

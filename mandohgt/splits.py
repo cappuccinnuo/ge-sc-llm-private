@@ -102,15 +102,18 @@ def _curated_names(category):
 def draw(files, dataset, protocol, level, category, repeats=REPEATS):
     if protocol not in PROTOCOLS:
         raise ValueError(f"unknown split protocol {protocol!r}")
-    if dataset == "B2" and protocol != "grouped":
+    if dataset in ("B2", "B2R") and protocol != "grouped":
         raise ValueError("Dataset B2 requires grouped splits")
-    if protocol == "grouped" and dataset not in ("B", "B2"):
+    if protocol == "grouped" and dataset not in ("B", "B2", "B2R"):
         raise ValueError("the grouped protocol is defined for Dataset B")
     files = sorted(files)
     units = _units(files, dataset, level, category, protocol)
+    if dataset == "B2R" and category == "time_manipulation":
+        from mandohgt.b2r_splits import balanced_time
+        return balanced_time(files, units, level, repeats)
     out = []
     for r in range(repeats):
-        rng = _rng(dataset, protocol, level, category, r)
+        rng = _rng("B2" if dataset == "B2R" else dataset, protocol, level, category, r)
         train, test = [], []
         for stratum in sorted({s for s, _ in units}):
             members = sorted((m for s, m in units if s == stratum), key=lambda g: g[0])

@@ -72,7 +72,7 @@ def run_config(level, labels=config.DEFAULT_LABELS, epochs=None, seed=1,
         cfg["pooling"] = pooling
     if dataset != config.DEFAULT_DATASET:     # recorded only for B: A's run ids stay valid
         cfg["dataset"] = dataset
-    if dataset == "B2" and split != "grouped":
+    if dataset in ("B2", "B2R") and split != "grouped":
         raise ValueError("Dataset B2 requires --split grouped to prevent clone leakage")
     if split not in SPLITS:
         raise ValueError(f"unknown split {split!r} (one of {SPLITS})")
@@ -96,7 +96,7 @@ def paired(cfg):
 def run_id(cfg):
     digest = hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:8]
     pooling = f"-{cfg['pooling']}" if "pooling" in cfg else ""
-    dataset = cfg["dataset"] + "-" if cfg.get("dataset") in ("B", "B2") else ""
+    dataset = cfg["dataset"] + "-" if cfg.get("dataset") in ("B", "B2", "B2R") else ""
     variant = f"-{cfg['variant'].replace(':', '_')}" if cfg.get("variant") else ""
     split = f"-{cfg['split']}" if "split" in cfg else ""
     return (f"{dataset}{cfg['level']}-{cfg['labels']}{pooling}{variant}{split}-e{cfg['epochs']}"
@@ -322,7 +322,7 @@ def _train(cfg, level, categories, repeat, device, work, log, dataset, graph_roo
     root = prepare_run(cfg, work, graph_root)
     log(f"run {run_id(cfg)}")
     # imported now: inside the run directory the repository is not on sys.path
-    if dataset in ("B", "B2"):
+    if dataset in ("B", "B2", "B2R"):
         import mandohgt.dataset_b  # noqa: F401
     if paired(cfg):
         import mandohgt.batching  # noqa: F401

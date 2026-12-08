@@ -196,8 +196,7 @@ def _manifest(category, level, labels, out, contracts, nx, dataset=config.DEFAUL
     return {"dataset": dataset, "category": category, "level": level, "set": out.name, "labels": labels,
             "upstream_commit": config.UPSTREAM_COMMIT, "compilers": list(config.compilers(dataset)),
             "label_files": (list(config.label_files(category)) if dataset == "A"
-                            else ["hcg/datasets/dataset_b2_compiled.json" if dataset == "B2" else
-                                  "hcg/datasets/dataset_b_compiled.json"]),
+                            else ["hcg/datasets/dataset_" + dataset.lower() + "_compiled.json"]),
             "contracts": len(names), "compiled": len(compiled),
             "not_compiled": sorted(set(names) - compiled), "graphs": graphs}
 
@@ -205,7 +204,7 @@ def _manifest(category, level, labels, out, contracts, nx, dataset=config.DEFAUL
 def contract_labels(category, root, dataset=config.DEFAULT_DATASET):
     """Contract-level targets: 1 for the category's buggy_curated contracts, else 0."""
     root = Path(root) / SOURCE_CODE / category
-    if dataset == "B2":
+    if dataset in ("B2", "B2R"):
         from mandohgt import dataset_b
         buggy = {r["name"] for r in dataset_b.rows(category, dataset=dataset)[0] if r["target"]}
     else:

@@ -31,7 +31,7 @@ GRAPH_KINDS = ("cfg", "cg", "cfg_cg")
 
 # Datasets: A is the authors' (the paper's); B is MANDO-LLM's DAppSCAN-based set, read
 # through its compiled view (mandohgt/dataset_b.py). Both use upstream's set names.
-DATASETS = ("A", "B", "B2")
+DATASETS = ("A", "B", "B2", "B2R")
 DEFAULT_DATASET = "A"
 
 
