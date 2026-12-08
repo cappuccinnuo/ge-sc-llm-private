@@ -1,0 +1,38 @@
+name: LLMAV R2 selection reconciliation
+on:
+  push:
+    branches: [audit/llmav-mandohgt-recheck]
+    paths:
+      - '.github/workflows/llmav-r2-selection.yml'
+      - 'hcg/datasets/llmav_r2_selection.py'
+      - 'hcg/datasets/llmav_r2_manual_review.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: hcg/datasets
+      - uses: actions/download-artifact@v4
+        with:
+          name: llmav-r2-screen
+          run-id: '48008305979'
+          github-token: ${{ github.token }}
+          path: r2-screen
+      - name: Reconcile all original label and contract records
+        run: python3 hcg/datasets/llmav_r2_selection.py --screen r2-screen --out r2-selection
+      - uses: actions/upload-artifact@v4
+        with:
+          name: llmav-r2-selection
+          path: r2-selection/
+          if-no-files-found: error
+      - name: Publish summary
+        run: |
+          cat r2-selection/summary.json
+          cat r2-selection/summary.json >> "$GITHUB_STEP_SUMMARY"

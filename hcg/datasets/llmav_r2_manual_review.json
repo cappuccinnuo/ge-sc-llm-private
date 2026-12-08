@@ -1,0 +1,196 @@
+{
+  "source_run": 48008305979,
+  "source_artifact": 16145036024,
+  "manual_reviews": [
+    {
+      "name": "llmav_sbr_0x5906db495c9f27f73a9c46790cc79d860a6e9b5d.sol",
+      "category": "unchecked_low_level_calls",
+      "decision": "contract_positive_candidate",
+      "supported_or_context_lines": [
+        598,
+        605,
+        665,
+        670,
+        671
+      ],
+      "additional_review_lines": [
+        163,
+        667
+      ],
+      "note": "Unchecked send return values in payment/refund and ruling paths; payable fee-entry paths and later state changes support the category. Additional detector-reported unchecked sends require annotation review.",
+      "line_admission": false,
+      "final_admission": false
+    },
+    {
+      "name": "llmav_sbr_0x8d87c5b8cd2b0ddcf1814d2a6e24659775b5215f.sol",
+      "category": "unchecked_low_level_calls",
+      "decision": "contract_positive_candidate",
+      "supported_or_context_lines": [
+        583
+      ],
+      "additional_review_lines": [
+        584
+      ],
+      "note": "Payable investment path ignores send result and proceeds. Original line 594 is referral arithmetic, not a low-level call. Adjacent unlabelled send at 584 also ignores the result.",
+      "line_admission": false,
+      "final_admission": false
+    },
+    {
+      "name": "llmav_zv_0x1f36f2249ec89266ad4ee4351538148aaebc72e8.sol",
+      "category": "unchecked_low_level_calls",
+      "decision": "historical_semantics_hold",
+      "supported_or_context_lines": [
+        109,
+        118,
+        184,
+        199,
+        203,
+        217,
+        221,
+        232
+      ],
+      "additional_review_lines": [
+        139,
+        170,
+        234
+      ],
+      "note": "Original label 243 is out of range. Broad inserted pragma and nonpayable entry points using msg.value leave legacy payment semantics unresolved.",
+      "line_admission": false,
+      "final_admission": false
+    },
+    {
+      "name": "llmav_zv_0x3e84512f277a5081b9209831c51bce665035d9db.sol",
+      "category": "unchecked_low_level_calls",
+      "decision": "historical_semantics_hold",
+      "supported_or_context_lines": [
+        43,
+        48,
+        58,
+        61,
+        62,
+        65,
+        66,
+        67,
+        85,
+        103,
+        139
+      ],
+      "additional_review_lines": [
+        109,
+        124
+      ],
+      "note": "Original 123 is an owner guard preceding send at 124. Nonpayable contribution/fallback paths using msg.value make historical behavior unresolved.",
+      "line_admission": false,
+      "final_admission": false
+    },
+    {
+      "name": "llmav_zv_0x5b2ff75d7eaa47db475707dae12a688102ef4290.sol",
+      "category": "unchecked_low_level_calls",
+      "decision": "historical_semantics_hold",
+      "supported_or_context_lines": [
+        30,
+        75,
+        83,
+        106,
+        117
+      ],
+      "additional_review_lines": [
+        32
+      ],
+      "note": "All existing target labels match, but another unchecked send is detected; payable-dependent paths in Message and Registrar lack payable under the chosen compiler.",
+      "line_admission": false,
+      "final_admission": false
+    },
+    {
+      "name": "llmav_zv_0x748defc02aa6221ae4db129bbe7e6a97537a6f45.sol",
+      "category": "unchecked_low_level_calls",
+      "decision": "historical_semantics_hold",
+      "supported_or_context_lines": [
+        27,
+        56
+      ],
+      "additional_review_lines": [
+        54,
+        59
+      ],
+      "note": "All existing target labels match but two more sends are detected. buyTicket requires value for the ticket branch yet is nonpayable in the chosen compiler. Front-running is separately disputed.",
+      "line_admission": false,
+      "final_admission": false
+    },
+    {
+      "name": "llmav_zv_0xc5b2508e878af367ba4957bdbeb2bbc6da5bb349.sol",
+      "category": "unchecked_low_level_calls",
+      "decision": "historical_semantics_hold",
+      "supported_or_context_lines": [
+        11
+      ],
+      "additional_review_lines": [
+        16,
+        17
+      ],
+      "note": "Original 22/23 are fallback declaration/throw rather than unchecked calls. split uses msg.value but is nonpayable; historical semantics and additional calls require review.",
+      "line_admission": false,
+      "final_admission": false
+    },
+    {
+      "name": "llmav_sbr_0x8803fb0582b4b4f7028690f9a5b81f14adb473d3.sol",
+      "category": "arithmetic",
+      "decision": "contract_positive_candidate",
+      "supported_or_context_lines": [
+        21,
+        35,
+        37
+      ],
+      "additional_review_lines": [
+        36
+      ],
+      "note": "Solc 0.4.12. transfer adds arbitrary caller input without debit; transferFrom subtracts arbitrary input from source balance and allowance without guards. Original 26 is approve declaration, missing 36 is another unchecked addition. Full source 41 lines reviewed.",
+      "line_admission": false,
+      "final_admission": false
+    },
+    {
+      "name": "llmav_sbr_0x82c46169b9f390ddfef57832a1d65f60e2878e22.sol",
+      "category": "arithmetic",
+      "decision": "contract_positive_candidate",
+      "supported_or_context_lines": [
+        148,
+        149
+      ],
+      "additional_review_lines": [
+        163
+      ],
+      "note": "Solc 0.4.24. owner-only mint accepts arbitrary uint256 amount and directly adds to totalSupply and balances without overflow guards. mintSub checks owner's balance but subtracts from arbitrary target. Privileged arithmetic risk; threat-model relevance and remaining original lines must be adjudicated before dataset admission.",
+      "line_admission": false,
+      "final_admission": false
+    },
+    {
+      "name": "llmav_sbr_0xbaca9c2faf03898fc5197ee90efb6e13df7f1d55.sol",
+      "category": "denial_of_service",
+      "decision": "contract_positive_candidate",
+      "supported_or_context_lines": [
+        896
+      ],
+      "additional_review_lines": [
+        898
+      ],
+      "note": "forceRefund iterates persistent ticketHolders and unconditionally transfers to each purchaser before reset. ProgressiveRaffle public purchaseTicket appends msg.sender without EOA restriction; reverting receiver can block atomic refund, even for zero-value transfer. Original 116 and 718 unresolved. Contract positive evidence, not an exact sink label.",
+      "line_admission": false,
+      "final_admission": false
+    },
+    {
+      "name": "llmav_sbr_0xc446b5b0a696b6735bf95888a896253a1a5d25f5.sol",
+      "category": "denial_of_service",
+      "decision": "contract_positive_candidate",
+      "supported_or_context_lines": [
+        128
+      ],
+      "additional_review_lines": [
+        132,
+        138
+      ],
+      "note": "Public payable purchase appends caller to buyIns; subsequent purchase loops over prior entries and transfer can revert, preventing progress. No EOA restriction; owner seed enables nonzero purchases. Loop original 128 is relevant context, transfer sinks at 132/138 are not the original DoS labels. No runtime exploit asserted.",
+      "line_admission": false,
+      "final_admission": false
+    }
+  ]
+}
