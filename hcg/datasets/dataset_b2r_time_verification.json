@@ -1,0 +1,637 @@
+{
+ "category": "time_manipulation",
+ "complete": true,
+ "composition_sha256": "5b0ba921bb1b68aa77641af90b2d3aa1d4433d1089e373c08b75eb850a9e9abd",
+ "levels": {
+  "contract": {
+   "audit": {
+    "category": "time_manipulation",
+    "classic_control_dependences": 138257,
+    "dataset": "B2R",
+    "edges_by_type": {
+     "abort": 36156,
+     "call": 22919,
+     "catch": 12,
+     "cdep": 138257,
+     "cdep_abort": 62017,
+     "ddep": 46783,
+     "mod_enter": 7124,
+     "mod_exit": 515,
+     "param": 63295,
+     "placeholder": 7028,
+     "ret": 26986,
+     "retval": 22183
+    },
+    "failure_points_by_kind": {
+     "callee": 14674,
+     "checked_arith": 781,
+     "create": 66,
+     "div_mod": 1316,
+     "enum_conv": 2,
+     "external": 10896,
+     "index": 3622,
+     "require": 13107,
+     "revert": 377,
+     "throw": 565,
+     "transfer": 806
+    },
+    "files": 504,
+    "files_without_facts": {},
+    "labelled_statements": 11706,
+    "labelled_statements_whose_controllers_change": 1953,
+    "labels": "category",
+    "level": "contract",
+    "matched_nodes": 144350,
+    "matched_share": 1.0,
+    "statement_nodes": 144350,
+    "statements_whose_controllers_change": 54667,
+    "statements_with_controllers": 116676,
+    "swallowed_calls": 309,
+    "unmatched_functions": 0,
+    "variants": {
+     "P": {
+      "edge_counts": {
+       "abort": 36155,
+       "call": 22919,
+       "catch": 12,
+       "cdep": 138257,
+       "cdep_abort": 62017,
+       "ddep": 46783,
+       "external_call": 6112,
+       "if_false": 9317,
+       "if_true": 9317,
+       "internal_call": 12693,
+       "mod_enter": 7124,
+       "mod_exit": 515,
+       "next": 132164,
+       "param": 63295,
+       "placeholder": 7028,
+       "ret": 26986,
+       "retval": 22183
+      },
+      "graphs": {
+       "cfg_cg": {
+        "content_sha256": "da27a62905679a4cc49a0d117a72ec45cea4cab86471e8e9b3fb3ec65c43277c",
+        "edges": 602877,
+        "labeled_nodes": 11706,
+        "nodes": 182972
+       }
+      },
+      "relation_triples": {
+       "new_edges": 433274,
+       "new_edges_same_node_type": 110113,
+       "rare_triples_lt10": 81,
+       "triples": 357
+      }
+     },
+     "V1": {
+      "edge_counts": {
+       "call": 22919,
+       "external_call": 6112,
+       "if_false": 9317,
+       "if_true": 9317,
+       "internal_call": 12693,
+       "mod_enter": 7124,
+       "mod_exit": 515,
+       "next": 132164,
+       "placeholder": 7028,
+       "ret": 26986
+      },
+      "graphs": {
+       "cfg_cg": {
+        "content_sha256": "ef644b25341f2a6e5df88658327d1a8bf9038534ba999716aaf62f2131ed13b6",
+        "edges": 234175,
+        "labeled_nodes": 11706,
+        "nodes": 182468
+       }
+      },
+      "relation_triples": {
+       "new_edges": 64572,
+       "new_edges_same_node_type": 9484,
+       "rare_triples_lt10": 51,
+       "triples": 182
+      }
+     },
+     "V2": {
+      "edge_counts": {
+       "call": 22919,
+       "cdep": 138257,
+       "ddep": 46783,
+       "external_call": 6112,
+       "if_false": 9317,
+       "if_true": 9317,
+       "internal_call": 12693,
+       "mod_enter": 7124,
+       "mod_exit": 515,
+       "next": 132164,
+       "param": 63295,
+       "placeholder": 7028,
+       "ret": 26986,
+       "retval": 22183
+      },
+      "graphs": {
+       "cfg_cg": {
+        "content_sha256": "c825f4f1fa71c06009dc72e890aa178c59d1e1d82261e687cee83ac3ca30658d",
+        "edges": 504693,
+        "labeled_nodes": 11706,
+        "nodes": 182468
+       }
+      },
+      "relation_triples": {
+       "new_edges": 335090,
+       "new_edges_same_node_type": 78432,
+       "rare_triples_lt10": 67,
+       "triples": 294
+      }
+     },
+     "V3": {
+      "edge_counts": {
+       "abort": 36156,
+       "call": 22919,
+       "catch": 12,
+       "cdep": 138257,
+       "cdep_abort": 62017,
+       "ddep": 46783,
+       "external_call": 6112,
+       "if_false": 9317,
+       "if_true": 9317,
+       "internal_call": 12693,
+       "mod_enter": 7124,
+       "mod_exit": 515,
+       "next": 132164,
+       "param": 63295,
+       "placeholder": 7028,
+       "ret": 26986,
+       "retval": 22183
+      },
+      "graphs": {
+       "cfg_cg": {
+        "content_sha256": "70a811a2edc3c6dc07d0d5eebc7d05e5589ca807fa0c408c2ceafe805f7fccb2",
+        "edges": 602878,
+        "labeled_nodes": 11706,
+        "nodes": 182972
+       }
+      },
+      "relation_triples": {
+       "new_edges": 433275,
+       "new_edges_same_node_type": 110113,
+       "rare_triples_lt10": 81,
+       "triples": 357
+      }
+     }
+    }
+   },
+   "baseline": {
+    "category": "time_manipulation",
+    "compiled": 504,
+    "compilers": [
+     "0.4.10",
+     "0.4.11",
+     "0.4.12",
+     "0.4.13",
+     "0.4.14",
+     "0.4.15",
+     "0.4.16",
+     "0.4.17",
+     "0.4.18",
+     "0.4.19",
+     "0.4.20",
+     "0.4.21",
+     "0.4.22",
+     "0.4.23",
+     "0.4.24",
+     "0.4.25",
+     "0.4.26",
+     "0.5.0",
+     "0.5.1",
+     "0.5.2",
+     "0.5.3",
+     "0.5.4",
+     "0.5.5",
+     "0.5.6",
+     "0.5.7",
+     "0.5.8",
+     "0.5.9",
+     "0.5.10",
+     "0.5.11",
+     "0.5.12",
+     "0.5.13",
+     "0.5.14",
+     "0.5.15",
+     "0.5.16",
+     "0.5.17",
+     "0.6.0",
+     "0.6.1",
+     "0.6.2",
+     "0.6.3",
+     "0.6.4",
+     "0.6.5",
+     "0.6.6",
+     "0.6.7",
+     "0.6.8",
+     "0.6.9",
+     "0.6.10",
+     "0.6.11",
+     "0.6.12",
+     "0.7.0",
+     "0.7.1",
+     "0.7.2",
+     "0.7.3",
+     "0.7.4",
+     "0.7.5",
+     "0.7.6",
+     "0.8.0",
+     "0.8.1",
+     "0.8.2",
+     "0.8.3",
+     "0.8.4",
+     "0.8.5",
+     "0.8.6",
+     "0.8.7",
+     "0.8.8",
+     "0.8.9",
+     "0.8.10",
+     "0.8.11",
+     "0.8.12",
+     "0.8.13",
+     "0.8.14",
+     "0.8.15",
+     "0.8.16",
+     "0.8.17",
+     "0.8.18",
+     "0.8.19",
+     "0.8.20",
+     "0.8.21",
+     "0.8.22",
+     "0.8.23",
+     "0.8.24",
+     "0.8.25",
+     "0.8.26",
+     "0.8.27",
+     "0.8.28",
+     "0.8.29",
+     "0.8.30",
+     "0.8.31",
+     "0.8.32",
+     "0.8.33",
+     "0.8.34",
+     "0.8.35",
+     "0.8.36",
+     "0.8.37",
+     "0.8.38",
+     "0.8.39"
+    ],
+    "contracts": 504,
+    "dataset": "B2R",
+    "graphs": {
+     "cfg": {
+      "content_sha256": "d42e47f840920a5269a5cf6d2dfd9fabe20522ab595d8658d5f1003fb2bd7965",
+      "edges": 150798,
+      "file_sha256": "f884a3cc850aba00515f956acb507a648b6b9c143f0099e3a472ff210fe24d2d",
+      "labeled_nodes": 11706,
+      "nodes": 182468
+     },
+     "cfg_cg": {
+      "content_sha256": "85bbfe6fca2d3370fc3f83b5d2957f350acead9931f877f46adcf521aea98599",
+      "edges": 169603,
+      "file_sha256": "80f28ac36dc21c316bab76f0449c82501ca378543c16390489323f665fde357e",
+      "labeled_nodes": 11706,
+      "nodes": 182468
+     },
+     "cg": {
+      "content_sha256": "ba9f84df42def3a580b1075856c709836b5658b4a83539c7e5af8b562f9e76ac",
+      "edges": 19074,
+      "file_sha256": "f4c8f920eb229dceeef40c9524b037ee5a69b10b1ee62c731f2f5bcd69f74f76",
+      "labeled_nodes": 1482,
+      "nodes": 23321
+     }
+    },
+    "label_files": [
+     "hcg/datasets/dataset_b2r_compiled.json"
+    ],
+    "labels": "category",
+    "level": "contract",
+    "not_compiled": [],
+    "set": "clean_252_buggy_curated_0",
+    "upstream_commit": "f791a855cd58b52420c7690200a90a415a449e1c"
+   },
+   "split_group_leakage": false,
+   "split_repeats": 20
+  },
+  "node": {
+   "audit": {
+    "category": "time_manipulation",
+    "classic_control_dependences": 72260,
+    "dataset": "B2R",
+    "edges_by_type": {
+     "abort": 18496,
+     "call": 10261,
+     "catch": 7,
+     "cdep": 72260,
+     "cdep_abort": 32842,
+     "ddep": 25472,
+     "mod_enter": 3600,
+     "mod_exit": 301,
+     "param": 30306,
+     "placeholder": 3563,
+     "ret": 12401,
+     "retval": 11278
+    },
+    "failure_points_by_kind": {
+     "callee": 6840,
+     "checked_arith": 491,
+     "create": 42,
+     "div_mod": 675,
+     "external": 5049,
+     "index": 1831,
+     "require": 7305,
+     "revert": 148,
+     "throw": 279,
+     "transfer": 682
+    },
+    "files": 250,
+    "files_without_facts": {},
+    "labelled_statements": 11686,
+    "labelled_statements_whose_controllers_change": 1949,
+    "labels": "category",
+    "level": "node",
+    "matched_nodes": 75791,
+    "matched_share": 1.0,
+    "statement_nodes": 75791,
+    "statements_whose_controllers_change": 28680,
+    "statements_with_controllers": 61941,
+    "swallowed_calls": 174,
+    "unmatched_functions": 0,
+    "variants": {
+     "P": {
+      "edge_counts": {
+       "abort": 18496,
+       "call": 10261,
+       "catch": 7,
+       "cdep": 72260,
+       "cdep_abort": 32842,
+       "ddep": 25472,
+       "external_call": 2880,
+       "if_false": 5500,
+       "if_true": 5500,
+       "internal_call": 5837,
+       "mod_enter": 3600,
+       "mod_exit": 301,
+       "next": 68822,
+       "param": 30306,
+       "placeholder": 3563,
+       "ret": 12401,
+       "retval": 11278
+      },
+      "graphs": {
+       "cfg_cg": {
+        "content_sha256": "990c10b15d66f83ed5a74cd1761e99e06b5c85c3cc65215bebfd43d8881ef9ea",
+        "edges": 309326,
+        "labeled_nodes": 11686,
+        "nodes": 94670
+       }
+      },
+      "relation_triples": {
+       "new_edges": 220787,
+       "new_edges_same_node_type": 56294,
+       "rare_triples_lt10": 96,
+       "triples": 342
+      }
+     },
+     "V1": {
+      "edge_counts": {
+       "call": 10261,
+       "external_call": 2880,
+       "if_false": 5500,
+       "if_true": 5500,
+       "internal_call": 5837,
+       "mod_enter": 3600,
+       "mod_exit": 301,
+       "next": 68822,
+       "placeholder": 3563,
+       "ret": 12401
+      },
+      "graphs": {
+       "cfg_cg": {
+        "content_sha256": "1672308f03ae783cf7826bf2672c59699abfc0363d13c9872f35cb7eb1c72556",
+        "edges": 118665,
+        "labeled_nodes": 11686,
+        "nodes": 94420
+       }
+      },
+      "relation_triples": {
+       "new_edges": 30126,
+       "new_edges_same_node_type": 3848,
+       "rare_triples_lt10": 57,
+       "triples": 172
+      }
+     },
+     "V2": {
+      "edge_counts": {
+       "call": 10261,
+       "cdep": 72260,
+       "ddep": 25472,
+       "external_call": 2880,
+       "if_false": 5500,
+       "if_true": 5500,
+       "internal_call": 5837,
+       "mod_enter": 3600,
+       "mod_exit": 301,
+       "next": 68822,
+       "param": 30306,
+       "placeholder": 3563,
+       "ret": 12401,
+       "retval": 11278
+      },
+      "graphs": {
+       "cfg_cg": {
+        "content_sha256": "5a73d3b279b4cc8c67fd515fe3e2f9908d5c7e3864107587a0ff841978315d1c",
+        "edges": 257981,
+        "labeled_nodes": 11686,
+        "nodes": 94420
+       }
+      },
+      "relation_triples": {
+       "new_edges": 169442,
+       "new_edges_same_node_type": 39822,
+       "rare_triples_lt10": 83,
+       "triples": 281
+      }
+     },
+     "V3": {
+      "edge_counts": {
+       "abort": 18496,
+       "call": 10261,
+       "catch": 7,
+       "cdep": 72260,
+       "cdep_abort": 32842,
+       "ddep": 25472,
+       "external_call": 2880,
+       "if_false": 5500,
+       "if_true": 5500,
+       "internal_call": 5837,
+       "mod_enter": 3600,
+       "mod_exit": 301,
+       "next": 68822,
+       "param": 30306,
+       "placeholder": 3563,
+       "ret": 12401,
+       "retval": 11278
+      },
+      "graphs": {
+       "cfg_cg": {
+        "content_sha256": "f008dce3f7e53d125606b5c0b8112310f8e56d60ac50c0eaf60f333a64af0fe5",
+        "edges": 309326,
+        "labeled_nodes": 11686,
+        "nodes": 94670
+       }
+      },
+      "relation_triples": {
+       "new_edges": 220787,
+       "new_edges_same_node_type": 56294,
+       "rare_triples_lt10": 96,
+       "triples": 342
+      }
+     }
+    }
+   },
+   "baseline": {
+    "category": "time_manipulation",
+    "compiled": 250,
+    "compilers": [
+     "0.4.10",
+     "0.4.11",
+     "0.4.12",
+     "0.4.13",
+     "0.4.14",
+     "0.4.15",
+     "0.4.16",
+     "0.4.17",
+     "0.4.18",
+     "0.4.19",
+     "0.4.20",
+     "0.4.21",
+     "0.4.22",
+     "0.4.23",
+     "0.4.24",
+     "0.4.25",
+     "0.4.26",
+     "0.5.0",
+     "0.5.1",
+     "0.5.2",
+     "0.5.3",
+     "0.5.4",
+     "0.5.5",
+     "0.5.6",
+     "0.5.7",
+     "0.5.8",
+     "0.5.9",
+     "0.5.10",
+     "0.5.11",
+     "0.5.12",
+     "0.5.13",
+     "0.5.14",
+     "0.5.15",
+     "0.5.16",
+     "0.5.17",
+     "0.6.0",
+     "0.6.1",
+     "0.6.2",
+     "0.6.3",
+     "0.6.4",
+     "0.6.5",
+     "0.6.6",
+     "0.6.7",
+     "0.6.8",
+     "0.6.9",
+     "0.6.10",
+     "0.6.11",
+     "0.6.12",
+     "0.7.0",
+     "0.7.1",
+     "0.7.2",
+     "0.7.3",
+     "0.7.4",
+     "0.7.5",
+     "0.7.6",
+     "0.8.0",
+     "0.8.1",
+     "0.8.2",
+     "0.8.3",
+     "0.8.4",
+     "0.8.5",
+     "0.8.6",
+     "0.8.7",
+     "0.8.8",
+     "0.8.9",
+     "0.8.10",
+     "0.8.11",
+     "0.8.12",
+     "0.8.13",
+     "0.8.14",
+     "0.8.15",
+     "0.8.16",
+     "0.8.17",
+     "0.8.18",
+     "0.8.19",
+     "0.8.20",
+     "0.8.21",
+     "0.8.22",
+     "0.8.23",
+     "0.8.24",
+     "0.8.25",
+     "0.8.26",
+     "0.8.27",
+     "0.8.28",
+     "0.8.29",
+     "0.8.30",
+     "0.8.31",
+     "0.8.32",
+     "0.8.33",
+     "0.8.34",
+     "0.8.35",
+     "0.8.36",
+     "0.8.37",
+     "0.8.38",
+     "0.8.39"
+    ],
+    "contracts": 250,
+    "dataset": "B2R",
+    "graphs": {
+     "cfg": {
+      "content_sha256": "590a2a9e1ee9c17315b30edb0d173e3dcfa2d6de91bd4372e026e4d7c650c8d8",
+      "edges": 79822,
+      "file_sha256": "061bd4a73f730bd6eac5baa63b7d76ce06bc42bb4b8cf7e9fbc1889e23d3152f",
+      "labeled_nodes": 11686,
+      "nodes": 94420
+     },
+     "cfg_cg": {
+      "content_sha256": "7cfd59e1ad5de2866e7015be47a95989b3c35a3d822a135f9333fd84962e9a59",
+      "edges": 88539,
+      "file_sha256": "53bf4b6a6cdb3b755a0dd167d4ceb2c5d4737bcccb2ebc64b708bd6d671be258",
+      "labeled_nodes": 11686,
+      "nodes": 94420
+     },
+     "cg": {
+      "content_sha256": "5244069c344fad9b985b537e230bc6aa1c1ba0cd74f66a0707e9b8e5fcfc3158",
+      "edges": 8832,
+      "file_sha256": "c03349794b0bddb0efd5550c304c1f42efda262d61fc9d8ac852271989c2033e",
+      "labeled_nodes": 1476,
+      "nodes": 11616
+     }
+    },
+    "label_files": [
+     "hcg/datasets/dataset_b2r_compiled.json"
+    ],
+    "labels": "category",
+    "level": "node",
+    "not_compiled": [],
+    "set": "buggy_curated",
+    "upstream_commit": "f791a855cd58b52420c7690200a90a415a449e1c"
+   },
+   "split_group_leakage": false,
+   "split_repeats": 20
+  }
+ },
+ "overlay_sha256": "84769b9ecb84aafe900961fc78305b84452a150370a805b4d4be47251d1a3e61"
+}
