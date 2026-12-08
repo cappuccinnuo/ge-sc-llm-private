@@ -1,0 +1,67 @@
+name: Publish verified LLMAV candidate pool
+on:
+  push:
+    branches: [audit/llmav-mandohgt-recheck]
+    paths:
+      - '.github/workflows/llmav-pool.yml'
+      - 'hcg/datasets/llmav_publish_pool.py'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            hcg
+            mandohgt
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.8'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: llmav-full-check-*
+          run-id: '48013668838'
+          github-token: ${{ github.token }}
+          path: graph-artifacts
+      - uses: actions/download-artifact@v4
+        with:
+          name: llmav-all-dedup
+          run-id: '48013890497'
+          github-token: ${{ github.token }}
+          path: all-dedup
+      - uses: actions/download-artifact@v4
+        with:
+          name: llmav-mandohgt-recheck
+          run-id: '47979797534'
+          github-token: ${{ github.token }}
+          path: first-results
+      - uses: actions/download-artifact@v4
+        with:
+          name: llmav-mandohgt-repair
+          run-id: '47981342928'
+          github-token: ${{ github.token }}
+          path: repair-results
+      - name: Fetch original source
+        run: python -c "from hcg.sources import repos; print(repos.ensure('data', ('LLMAV',)))"
+      - name: Reconcile every source, graph, label and duplicate record
+        run: python -m hcg.datasets.llmav_publish_pool --graphs graph-artifacts --dedup all-dedup --first first-results --repair repair-results --label-root data --out pool-results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: llmav-semgraph-candidate-pool
+          path: pool-results/
+      - name: Persist candidate pool on isolated audit branch only
+        if: github.ref_name == 'audit/llmav-mandohgt-recheck'
+        run: |
+          cp pool-results/llmav_semgraph_candidate_pool.json hcg/datasets/
+          cp pool-results/LLMAV_SEMGRAPH_CANDIDATE_POOL.md hcg/datasets/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add hcg/datasets/llmav_semgraph_candidate_pool.json hcg/datasets/LLMAV_SEMGRAPH_CANDIDATE_POOL.md
+          git diff --cached --quiet || git commit -m "Persist verified LLMAV graph candidate pool and admission holds"
+          git push origin HEAD:refs/heads/audit/llmav-mandohgt-recheck
