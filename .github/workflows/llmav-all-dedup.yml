@@ -1,0 +1,53 @@
+name: LLMAV all-candidate source and overlay deduplication
+on:
+  push:
+    branches: [audit/llmav-mandohgt-recheck]
+    paths:
+      - '.github/workflows/llmav-all-dedup.yml'
+      - 'hcg/datasets/llmav_all_dedup.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  dedup:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    env:
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /hcg/
+            /mandohgt/
+            /experiments/ge-sc-data/source_code/*/source_files/
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.8'
+      - run: python -m pip install numpy==1.20.2
+      - uses: actions/download-artifact@v4
+        with:
+          name: llmav-mandohgt-recheck
+          run-id: '47979797534'
+          github-token: ${{ github.token }}
+          path: first-results
+      - uses: actions/download-artifact@v4
+        with:
+          name: llmav-mandohgt-repair
+          run-id: '47981342928'
+          github-token: ${{ github.token }}
+          path: repair-results
+      - name: Fetch and verify pinned references
+        run: python -c "from hcg.sources import repos; print(repos.ensure('data', ('LLMAV','SolidiFI-benchmark','DASP-DAppSCAN-datasets','ge-sc')))"
+      - name: Exhaustive source and compiler-overlay overlap audit
+        run: python -u -m hcg.datasets.llmav_all_dedup --first first-results --repair repair-results --label-root data --out all-dedup
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: llmav-all-dedup
+          path: all-dedup/
+          if-no-files-found: error
