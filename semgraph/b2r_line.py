@@ -16,6 +16,7 @@ from semgraph import build as builder
 SEEDS = (1, 2)
 VARIANTS = ("V0", "V3", "P")
 EPOCHS = 50
+STRICT_REFERENCE = Path(__file__).parent / "reference" / "b2r-line-strict.json"
 WORK = config.REPO / "data" / "mandohgt-b2r-line-kfold5"
 OUT = config.REPO / "runs" / "b2r-line-5080"
 
@@ -102,6 +103,18 @@ def verify_category(work, out, category):
     doc = folds.category_split(category)
     overlay = read(folds.DATA / "dataset_b2r_compiled.json")["files"]
     evidence, base, incomplete = {}, {}, {}
+    direct_by_origin, zero_direct = {}, []
+    parser_audit = read(graph_dir(work, category, "V0") / "parser_audit.json")
+    unexpected_calls = {n: a["other_unmapped_calls"] for n, a in parser_audit.items() if a["other_unmapped_calls"]}
+    if unexpected_calls:
+        raise ValueError(f"{category}: CG endpoints without a CFG entry or declared public getter: {unexpected_calls}")
+    if set(parser_audit) != set(doc["files"]):
+        raise ValueError(f"{category}: strict parser evidence does not cover the split")
+    reference = read(STRICT_REFERENCE)
+    if reference["global_sha256"] != doc["global_sha256"]:
+        raise ValueError(f"{category}: strict parser reference uses another corpus")
+    projection = {}
+
     support, target_hash = None, None
     for v in VARIANTS:
         directory = graph_dir(work, category, v)
@@ -116,13 +129,26 @@ def verify_category(work, out, category):
         del graph
         if v == "V0":
             base, support, target_hash = meta, counts, scored_hash
+            if (manifest.get("parser_revision") != reference["parser_revision"]
+                    or manifest.get("strict_files") != len(parser_audit)):
+                raise ValueError(f"{category}: graph lacks strict parser evidence")
             for row in folds.eligible(category):
                 expected = overlay[row["origin"]]["labels"][category]
-                missing = sorted(set(expected) - direct[row["name"]])
+                mapped = direct[row["name"]]
+                direct_by_origin[row["origin"]] = sorted(mapped)
+                if not mapped:
+                    zero_direct.append(row["name"])
+                missing = sorted(set(expected) - mapped)
                 if missing:
                     if row.get("cohort"):
                         raise ValueError(f"{category}/{row['name']}: unmapped cohort lines {missing}")
                     incomplete[row["name"]] = missing
+            projection = {"files": len(direct_by_origin), "line_sha256": folds.digest(direct_by_origin),
+                          "annotated_file_lines": sum(len(set(overlay[o]["labels"][category])) for o in direct_by_origin),
+                          "direct_file_lines": sum(map(len, direct_by_origin.values())),
+                          "files_without_direct_statement": sorted(zero_direct)}
+            if projection != reference["categories"][category]:
+                raise ValueError(f"{category}: per-file annotated statement projection differs from strict source audit")
         elif (counts != support or scored_hash != target_hash
               or manifest["base"]["content_sha256"] != base["content_sha256"]):
             raise ValueError(f"{category}/{v}: scored targets or graph parent differ from V0")
@@ -136,17 +162,28 @@ def verify_category(work, out, category):
         if min(totals[0], totals[1]) <= 0:
             raise ValueError(f"{category} fold {row['repeat']}: missing scored class")
         by_fold.append([totals[0], totals[1]])
+    getter_count = sum(len(a["implicit_getters"]) for a in parser_audit.values())
+    print(f"{category} passed strict parsing for {len(parser_audit)} files. "
+          f"{getter_count} implicit getter endpoints, {projection['direct_file_lines']} annotated lines "
+          f"on statements, {len(zero_direct)} files with no direct statement label.")
     write(out / "graphs" / f"{category}.json",
           {"variants": evidence, "global_sha256": doc["global_sha256"], "test_support": by_fold,
            "scored_target_sha256": target_hash, "matched_share": audited["matched_share"], "eligible_files": len(doc["files"]),
+           "projection": projection, "parser_revision": reference["parser_revision"],
+           "implicit_getter_endpoints": getter_count,
+           "other_unmapped_call_endpoints": unexpected_calls,
+           "normalized_arrays": {n: a["normalized_arrays"] for n, a in parser_audit.items() if a["normalized_arrays"]},
            "inherited_lines_without_statement_projection": incomplete,
            "files_without_positive_nodes": sorted(f for f, n in support.items() if not n[1])})
 
 
 def frozen_graphs(work, out, category):
     evidence = read(out / "graphs" / f"{category}.json")
-    if evidence["global_sha256"] != folds.category_split(category)["global_sha256"]:
-        raise ValueError(f"{category}: graph evidence belongs to another corpus")
+    reference = read(STRICT_REFERENCE)
+    if (evidence["global_sha256"] != folds.category_split(category)["global_sha256"]
+            or evidence.get("parser_revision") != reference["parser_revision"]
+            or evidence.get("projection") != reference["categories"][category]):
+        raise ValueError(f"{category}: graph evidence differs from the frozen corpus or parser reference")
     for v in VARIANTS:
         path = graph_dir(work, category, v)
         recorded = evidence["variants"][v]
@@ -162,10 +199,73 @@ def formal_config(variant, seed, batch):
                                split=folds.PROTOCOL, batch_files=batch)
 
 
-def summarize(work, out, batch):
+def verify_probes(probe_work, out, batch, workers):
+    """Require a complete no-score real-graph run for every graph and fold."""
+    cells, checks, stack = {}, {}, None
+    for category in config.CATEGORIES:
+        doc = folds.category_split(category)
+        evidence = read(out / "graphs" / f"{category}.json")
+        cells[category], checks[category] = {}, {}
+        for variant in VARIANTS:
+            cfg = training.run_config("node", "category", 2, 1, dataset="B2R",
+                                      variant=None if variant == "V0" else variant,
+                                      split=folds.PROTOCOL, batch_files=batch, capacity_only=True)
+            root = training.run_root(cfg, probe_work)
+            meta = read(root / "run.json")
+            digest = evidence["variants"][variant]["content_sha256"]
+            if meta["config"] != cfg or meta["graphs"].get(category) != digest:
+                raise ValueError(f"{category}/{variant}: probe graph or configuration differs")
+            rows = read(root / str(training.REPORTS["node"]).format(category=category))
+            if sorted(r.get("repeat", -1) for r in rows) != list(range(folds.N_FOLDS)):
+                raise ValueError(f"{category}/{variant}: incomplete preflight folds")
+            for r in rows:
+                f = r["repeat"]
+                if (r.get("capacity_only") is not True or r.get("training_seed") != 1
+                        or r.get("inference_files") != len(doc["repeats"][f]["test"])
+                        or r.get("inference_nodes") != sum(evidence["test_support"][f])
+                        or r.get("split_sha256") != folds.digest(doc)
+                        or not r.get("stack", {}).get("device") or "1" in r):
+                    raise ValueError(f"{category}/{variant}/{f}: invalid preflight record")
+                if stack is None:
+                    stack = r["stack"]
+                if r["stack"] != stack:
+                    raise ValueError(f"{category}/{variant}/{f}: preflight stack differs")
+            cells[category][variant] = digest
+            checks[category][variant] = [{"fold": r["repeat"], "inference_files": r["inference_files"],
+                                          "inference_nodes": r["inference_nodes"], "train_seconds": r["train_time"]}
+                                         for r in sorted(rows, key=lambda item: item["repeat"])]
+    return {"graphs": cells, "checks": checks, "batch_files": batch, "workers": workers, "folds_per_graph": folds.N_FOLDS,
+            "completed": sum(len(v) for v in cells.values()) * folds.N_FOLDS, "stack": stack}
+
+
+def verify_selection(out):
+    selection = read(out / "selection.json")
+    evidence = read(out / "preflight.json")
+    if evidence["stack"].get("device") == "cpu" or evidence.get("stack", {}).get("cuda") is None:
+        raise ValueError("select the runtime on the target GPU")
+    expected = {c: {v: record["content_sha256"] for v, record in
+                    read(out / "graphs" / f"{c}.json")["variants"].items()} for c in config.CATEGORIES}
+    if (evidence.get("graphs") != expected or evidence.get("completed") != 105
+            or selection.get("workers") not in (1, 2, 3) or selection.get("batch_files") not in (0, 1, 4, 16)
+            or evidence["workers"] != selection["workers"] or evidence["batch_files"] != selection["batch_files"]
+            or evidence.get("folds_per_graph") != folds.N_FOLDS
+            or selection.get("preflight_sha256") != folds.digest(evidence)):
+        raise ValueError("GPU preflight differs from the accepted graphs or selection")
+    return selection
+
+
+def check_runtime(out):
+    from mandohgt import compat
+    verify_selection(out)
+    compat.install()
+    if training.software_stack("cuda:0") != read(out / "preflight.json")["stack"]:
+        raise ValueError("CUDA runtime differs from the accepted preflight stack")
+
+
+def summarize(work, out, batch, expected_stack=None):
     """A formal result must match the frozen split, graph, seed and test-node denominators."""
     raw, seeds, summary, paths = [], [], [], set()
-    reference_stack = None
+    reference_stack = expected_stack
     for category in config.CATEGORIES:
         doc = folds.category_split(category)
         splits.load_or_draw(doc["files"], "B2R", folds.PROTOCOL, "node", category, work)
@@ -223,36 +323,62 @@ def summarize(work, out, batch):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("folds", "verify", "check", "largest", "report", "bundle"))
+    parser.add_argument("action", choices=("folds", "source-audit", "build", "verify", "check", "probes", "runtime", "ready", "largest", "report", "bundle"))
     parser.add_argument("--work", type=Path, default=WORK)
     parser.add_argument("--out", type=Path, default=OUT)
     parser.add_argument("--category", choices=config.CATEGORIES)
+    parser.add_argument("--processes", type=int, default=4)
+    parser.add_argument("--workers", type=int)
     parser.add_argument("--batch-files", type=int)
     parser.add_argument("--dest", type=Path)
     args = parser.parse_args()
     work, out = args.work.resolve(), args.out.resolve()
     if args.action == "folds":
         freeze(work, out)
+    elif args.action == "source-audit":
+        from semgraph.b2r_build import source_projection
+        if source_projection(work, args.processes) != read(STRICT_REFERENCE):
+            raise ValueError("source-level statement coverage differs from the corpus reference")
+        print("All strict source projections match the B2R reference.")
+    elif args.action == "build":
+        if not args.category or args.processes < 1:
+            parser.error("build requires --category and a positive --processes")
+        from semgraph.b2r_build import build_category
+        build_category(args.category, work, args.processes)
     elif args.action in ("verify", "check"):
         for c in ([args.category] if args.category else config.CATEGORIES):
             if args.action == "verify":
                 verify_category(work, out, c)
             else:
                 frozen_graphs(work, out, c)
+    elif args.action == "probes":
+        if args.batch_files is None or not args.workers:
+            parser.error("probes requires --batch-files and --workers")
+        write(out / "preflight.json", verify_probes(work, out, args.batch_files, args.workers))
+    elif args.action in ("runtime", "ready"):
+        check_runtime(out)
+        if args.action == "ready":
+            for c in config.CATEGORIES:
+                frozen_graphs(work, out, c)
     elif args.action == "largest":
         print(max(config.CATEGORIES, key=lambda c: read(out / "graphs" / f"{c}.json")["variants"]["V3"]["nodes"]))
     else:
         if args.batch_files is None:
             parser.error("--batch-files is required for report or bundle")
-        files = summarize(work, out, args.batch_files)
+        selection = verify_selection(out)
+        if args.batch_files != selection["batch_files"]:
+            raise ValueError("report batch size differs from the hardware preflight")
+        files = summarize(work, out, args.batch_files, read(out / "preflight.json")["stack"])
         if args.action == "bundle":
             if not args.dest:
                 parser.error("bundle requires --dest")
             import shutil
+            for category in config.CATEGORIES:
+                frozen_graphs(work, out, category)
             split_dir = work / "splits/B2R" / folds.PROTOCOL
             files.update([split_dir / "global.json"] + [split_dir / "node" / f"{c}.json" for c in config.CATEGORIES])
             files.update(out / "graphs" / f"{c}.json" for c in config.CATEGORIES)
-            files.update(out / f for f in ("fold_counts.json", "selection.json", "accepted_commit",
+            files.update(out / f for f in ("fold_counts.json", "selection.json", "preflight.json", "accepted_commit",
                                            "fold_metrics.csv", "seed_means.csv", "summary.csv"))
             for path in sorted(files):
                 dest = args.dest / path.relative_to(config.REPO)

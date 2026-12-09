@@ -139,12 +139,17 @@ def train_node(model, index, train_files, targets, epochs, lr, max_lr, batch_siz
     return model
 
 
-def evaluate_node(model, index, test_files, targets, batch_size):
+def scored_logits(model, index, test_files, batch_size):
     model.eval()
     with torch.no_grad():
         rows = node_logits(index, test_files, batch_size)
     nodes = [n for f in sorted(test_files) for n in index.scored[f]]
-    return targets[nodes], torch.stack([rows[n] for n in nodes])
+    return nodes, torch.stack([rows[n] for n in nodes])
+
+
+def evaluate_node(model, index, test_files, targets, batch_size):
+    nodes, logits = scored_logits(model, index, test_files, batch_size)
+    return targets[nodes], logits
 
 
 # --------------------------------------------------------------------------- contract level

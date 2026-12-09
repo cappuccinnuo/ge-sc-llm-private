@@ -499,13 +499,13 @@ def train_repeat(root, cfg, category, r, device, work, stack):
                             cfg["max_lr"], batch)
         t1 = time.time()
         if cfg.get("capacity_only"):
-            # Exercise the inference path on training files, without examining held-out labels or scores.
-            sample = split["train"][:len(split["test"])]
-            model.eval()
-            with torch.no_grad():
-                batching.node_logits(index, sample, batch)
+            # Exercise the exact formal inference shape without reading test labels or scoring.
+            nodes, logits = batching.scored_logits(model, index, split["test"], batch)
+            if logits.shape != (len(nodes), 2) or not torch.isfinite(logits).all().item():
+                raise ValueError(f"{category} fold {r}: invalid inference output")
             return {"repeat": r, "training_seed": torch_seed, "capacity_only": True,
-                    "train_time": str(t1 - t0), "inference_files": len(sample), "stack": stack}
+                    "train_time": str(t1 - t0), "inference_files": len(split["test"]),
+                    "inference_nodes": len(nodes), "split_sha256": digest, "stack": stack}
         y, logits = batching.evaluate_node(model, index, split["test"], targets, batch)
     else:
         batching.train_contract(model, index, split["train"], targets, cfg["epochs"], cfg["lr"],

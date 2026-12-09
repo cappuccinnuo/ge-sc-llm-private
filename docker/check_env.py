@@ -25,10 +25,12 @@ def check(name, fn):
     print("ok    %-28s %s" % (name, detail or ""))
 
 
-def versions():
+def versions(hgt_only=False):
     rows = [("python", sys.version.split()[0])]
-    for name in ("torch", "dgl", "numpy", "networkx", "scipy", "transformers", "tokenizers",
-                 "sentence_transformers", "torch_geometric", "tree_sitter", "pydot", "llama_cpp"):
+    packages = ("torch", "dgl", "numpy", "networkx", "scipy", "torch_geometric")
+    if not hgt_only:
+        packages += ("transformers", "tokenizers", "sentence_transformers", "tree_sitter", "pydot", "llama_cpp")
+    for name in packages:
         try:
             module = importlib.import_module(name)
             rows.append((name, getattr(module, "__version__", "?")))
@@ -111,10 +113,15 @@ def llama():
 
 
 if __name__ == "__main__":
-    versions()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--hgt-only", action="store_true", help="check the GPU and DGL kernels for HGT")
+    args = parser.parse_args()
+    versions(args.hgt_only)
     check("GPU", gpu)
     check("DGL GPU kernels", dgl_kernels)
-    check("tree-sitter grammar", grammar)
-    check("no apex", no_apex)
-    check("llama.cpp", llama)
+    if not args.hgt_only:
+        check("tree-sitter grammar", grammar)
+        check("no apex", no_apex)
+        check("llama.cpp", llama)
     print("environment ok")

@@ -192,6 +192,7 @@ def _manifest(category, level, labels, out, contracts, nx, dataset=config.DEFAUL
                                              if d.get("node_info_vulnerabilities")),
                         "content_sha256": content_digest(g),
                         "file_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+        del g
     names = [Path(c).name for c in contracts]
     return {"dataset": dataset, "category": category, "level": level, "set": out.name, "labels": labels,
             "upstream_commit": config.UPSTREAM_COMMIT, "compilers": list(config.compilers(dataset)),
@@ -255,8 +256,19 @@ def content_digest(graph):
     of node numbering. Upstream's generators number nodes differently from build to build
     (iteration over objects hashed by address), so file hashes differ while content does not."""
     nodes, edges = _canonical(graph)
-    blob = json.dumps([sorted(nodes.items()), sorted(edges.items())])
-    return hashlib.sha256(blob.encode()).hexdigest()
+    # Emit the same JSON framing as json.dumps, without allocating its entire
+    # serialization (hundreds of MB for the larger B2R graphs) or a second byte copy.
+    digest = hashlib.sha256()
+    digest.update(b"[[")
+    for i, counter in enumerate((nodes, edges)):
+        if i:
+            digest.update(b"], [")
+        for j, item in enumerate(sorted(counter.items())):
+            if j:
+                digest.update(b", ")
+            digest.update(json.dumps(item).encode())
+    digest.update(b"]]")
+    return digest.hexdigest()
 
 
 def verify(categories, levels=("node", "contract"), labels=config.DEFAULT_LABELS, work=None,

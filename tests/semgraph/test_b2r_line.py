@@ -96,7 +96,9 @@ def test_complete_results_and_partial_resume(tmp_path):
 def test_graph_evidence_detects_changed_bytes(tmp_path):
     category = "front_running"
     out = tmp_path / "out"
-    evidence = {"global_sha256": folds.category_split(category)["global_sha256"], "variants": {}}
+    reference = line.read(line.STRICT_REFERENCE)
+    evidence = {"global_sha256": folds.category_split(category)["global_sha256"], "variants": {},
+                "projection": reference["categories"][category], "parser_revision": reference["parser_revision"]}
     for v in line.VARIANTS:
         directory = line.graph_dir(tmp_path, category, v)
         directory.mkdir(parents=True)
@@ -137,3 +139,58 @@ def test_capacity_runs_cannot_be_formal_runs():
     assert training.run_id(cfg) != training.run_id(line.formal_config("V0", 1, 0))
     with pytest.raises(ValueError, match="two epochs"):
         training.run_config("node", "category", epochs=50, **options)
+
+
+def test_only_new_user_array_bases_get_a_compact_ast_name():
+    from mandohgt.b2r_parser import normalize_new_arrays
+
+    def named():
+        return {"nodeType": "UserDefinedTypeName", "pathNode": {"nodeType": "IdentifierPath", "name": "X.Y"}}
+
+    base, ordinary, non_array = named(), named(), named()
+    written = dict(named(), name="Original")
+    ast = [ordinary, {"nodeType": "NewExpression", "typeName": non_array}]
+    for item in (base, written):
+        array = {"nodeType": "ArrayTypeName", "baseType": item}
+        ast.append({"nodeType": "NewExpression", "typeName": {"nodeType": "ArrayTypeName", "baseType": array}})
+    assert normalize_new_arrays(ast) == 1
+    assert base["name"] == "X.Y" and written["name"] == "Original"
+    assert "name" not in ordinary and "name" not in non_array
+    assert normalize_new_arrays(ast) == 0
+
+
+def test_preflight_requires_each_fold_of_each_real_graph(tmp_path):
+    from copy import deepcopy
+
+    out = tmp_path / "out"
+    for c in config.CATEGORIES:
+        doc = folds.category_split(c)
+        line.write(out / "graphs" / (c + ".json"),
+                   {"test_support": [[5, 2]] * 5, "variants": {v: {"content_sha256": c + v} for v in line.VARIANTS}})
+        for v in line.VARIANTS:
+            cfg = training.run_config("node", "category", 2, 1, dataset="B2R", split=folds.PROTOCOL,
+                                      variant=None if v == "V0" else v, capacity_only=True)
+            root = training.run_root(cfg, tmp_path)
+            line.write(root / "run.json", {"config": cfg, "graphs": {n: n + v for n in config.CATEGORIES}})
+            rows = [{"repeat": i, "capacity_only": True, "training_seed": 1, "split_sha256": folds.digest(doc),
+                     "inference_files": len(f["test"]), "inference_nodes": 7, "train_time": "1.0", "stack": {"device": "test", "cuda": "test"}}
+                    for i, f in enumerate(doc["repeats"])]
+            path = root / str(training.REPORTS["node"]).format(category=c)
+            line.write(path, rows)
+    proof = line.verify_probes(tmp_path, out, 0, 2)
+    assert proof["completed"] == 105
+    line.write(out / "preflight.json", proof)
+    selection = {"workers": 2, "batch_files": 0, "preflight_sha256": folds.digest(proof)}
+    line.write(out / "selection.json", selection)
+    assert line.verify_selection(out) == selection
+    line.write(out / "selection.json", dict(selection, workers=3))
+    with pytest.raises(ValueError, match="differs"):
+        line.verify_selection(out)
+    damaged = deepcopy(rows)
+    damaged[0]["inference_nodes"] -= 1
+    line.write(path, damaged)
+    with pytest.raises(ValueError, match="invalid preflight"):
+        line.verify_probes(tmp_path, out, 0, 2)
+    line.write(path, rows[:-1])
+    with pytest.raises(ValueError, match="incomplete preflight"):
+        line.verify_probes(tmp_path, out, 0, 2)

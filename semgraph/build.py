@@ -198,6 +198,7 @@ def build_set(dataset, category, level, labels, variant_names, facts_by_file, wo
         (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2))
         summary["variants"][name] = {k: manifest[k] for k in ("graphs", "edge_counts", "relation_triples")}
         log(f"  {category} {level} {name}: {graph.number_of_nodes()} nodes, {graph.number_of_edges()} edges")
+        del graph  # release this variant before copying the base for the next one
     audit_dir = semgraph_root(work) / dataset / labels / "audit"
     audit_dir.mkdir(parents=True, exist_ok=True)
     (audit_dir / f"{category}-{level}.json").write_text(json.dumps(summary, indent=2))

@@ -74,6 +74,11 @@ def file_facts(source, solc):
             slither = Slither(source, solc=solc)
     except Exception as exc:                        # upstream skips such files as well
         return {"error": f"{type(exc).__name__}: {exc}"[:500]}
+    return parsed_facts(slither)
+
+
+def parsed_facts(slither):
+    """Extract the same facts from an already analyzed compilation."""
     functions, index = [], {}
     for contract in slither.contracts:
         for function in contract.functions + contract.modifiers:

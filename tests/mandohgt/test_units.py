@@ -3,6 +3,7 @@
 The end-to-end checks (graphs equal to the authors' evidence) run with
 `python -m mandohgt verify` in the faithful environment; see mandohgt/README.md.
 """
+import hashlib
 import io
 import json
 import pickle
@@ -167,6 +168,10 @@ def test_content_digest_ignores_numbering_but_not_labels():
     a.add_node(1, node_type="EXPRESSION", node_info_vulnerabilities=[{"lines": [3], "category": "reentrancy"}])
     a.add_edge(0, 1, edge_type="next")
     b = nx.relabel_nodes(a, {0: 1, 1: 0})
+    for graph in (a, nx.MultiDiGraph()):
+        nodes, edges = graphs._canonical(graph)
+        archived_json = json.dumps([sorted(nodes.items()), sorted(edges.items())]).encode()
+        assert graphs.content_digest(graph) == hashlib.sha256(archived_json).hexdigest()
     assert graphs.content_digest(a) == graphs.content_digest(b)
     b.nodes[0]["node_info_vulnerabilities"] = None
     assert graphs.content_digest(a) != graphs.content_digest(b)

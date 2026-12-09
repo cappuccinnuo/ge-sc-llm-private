@@ -38,9 +38,8 @@ host_python() {
 }
 
 probe() {
-    local category=$1 candidate workers batch dir label log start elapsed
-    local max_workers=${B2R_MAX_WORKERS:-3}
-    case "$max_workers" in 1|2|3) ;; *) echo "B2R_MAX_WORKERS must be 1, 2 or 3." >&2; return 2 ;; esac
+    local category=$1 max_workers=$2 candidate workers batch dir label log start elapsed
+    local probe_args=()
     local candidates=("3 0" "2 0" "3 16" "2 16" "1 0" "1 16" "1 4" "1 1")
     for candidate in "${candidates[@]}"; do
         read -r workers batch <<< "$candidate"
@@ -50,25 +49,30 @@ probe() {
         ln -s ../graphs-B2R "$dir/graphs-B2R"
         ln -s ../semgraph "$dir/semgraph"
         log="$out/logs/$(basename "$dir").log"
-        echo "Testing $category, $workers worker(s), batch-files $batch (five folds, two epochs)."
+        echo "Testing $workers worker(s), batch-files $batch. Starting with $category V3, then all 105 two-epoch graph/fold checks. Log: $log"
         start=$SECONDS
-        if gpu python -u -m semgraph train "${common[@]}" "${protocol[@]}" --work "$dir" \
-                --variants V3 --categories "$category" --epochs 2 --repeat 5 --seed 1 --capacity-only \
-                --workers "$workers" --batch-files "$batch" > "$log" 2>&1; then
+        probe_args=("${common[@]}" "${protocol[@]}" --work "$dir" --epochs 2 --repeat 5
+                    --seed 1 --capacity-only --workers "$workers" --batch-files "$batch")
+        # Test the largest graph first; the second call reuses those five completed folds.
+        if { gpu python -u -m semgraph train "${probe_args[@]}" --variants V3 --categories "$category" &&
+             gpu python -u -m semgraph train "${probe_args[@]}" --variants V3 P V0 --categories "${categories[@]}"; } 2>&1 | tee "$log"; then
+            "$py" -m semgraph.b2r_line probes --work "$dir" --batch-files "$batch" --workers "$workers"
             elapsed=$((SECONDS-start))
             "$py" - "$category" "$workers" "$batch" "$elapsed" "$out" "$commit" <<'PY'
 import sys
 from pathlib import Path
-from semgraph.b2r_line import write
+from mandohgt.b2r_folds import digest
+from semgraph.b2r_line import read, write
 cat, workers, batch, seconds, out, commit = sys.argv[1:]
 write(Path(out)/"selection.json", dict(category=cat, workers=int(workers), batch_files=int(batch),
-      probe_epochs=2, probe_folds=5, elapsed_seconds=int(seconds), commit=commit))
+      probe_epochs=2, probe_folds=5, elapsed_seconds=int(seconds), commit=commit,
+      preflight_sha256=digest(read(Path(out)/"preflight.json"))))
 PY
             echo "Selected $workers worker(s), batch-files $batch, completed in ${elapsed}s."
             return
         fi
         tail -n 16 "$log"
-        if ! grep -Eiq 'CUDA out of memory|CUDA error: out of memory|OutOfMemoryError|CUBLAS_STATUS_ALLOC_FAILED|Cannot allocate memory|std::bad_alloc' "$log"; then
+        if ! grep -Eiq 'out of memory|OutOfMemoryError|cudaErrorMemoryAllocation|CUDA_ERROR_OUT_OF_MEMORY|CUBLAS_STATUS_ALLOC_FAILED|Cannot allocate memory|std::bad_alloc' "$log"; then
             echo "Probe failed. Full diagnostic: $log" >&2
             return 1
         fi
@@ -78,7 +82,8 @@ PY
 }
 
 accept() {
-    local category marker largest py
+    local category marker largest py max_workers=${B2R_MAX_WORKERS:-3}
+    case "$max_workers" in 1|2|3) ;; *) echo "B2R_MAX_WORKERS must be 1, 2 or 3." >&2; return 2 ;; esac
     if ! py=$(host_python); then
         if [[ -n ${BUILD_PYTHON:-} ]]; then echo "BUILD_PYTHON must provide Python 3.8 and slither-analyzer 0.8.0." >&2; return 1; fi
         bash mandohgt/env/setup.sh cpu "$work/build-env"
@@ -95,7 +100,7 @@ from mandohgt.sources import vendored_code_matches
 if vendored_code_matches():
     raise SystemExit("Vendored graph/training code differs from its pinned source")
 PY
-    gpu python docker/check_env.py
+    gpu python docker/check_env.py --hgt-only
     "$py" -m semgraph.b2r_line folds
     "$py" - "$work" <<'PY'
 import sys
@@ -112,18 +117,18 @@ PY
             continue
         fi
         echo "Building and verifying $category line graphs."
-        "$py" -m mandohgt build --work "$work" "${common[@]}" --categories "$category"
-        "$py" -m semgraph build --work "$work" "${common[@]}" --categories "$category" \
-            --variants V3 P --processes "${BUILD_PROCESSES:-4}"
+        "$py" -m semgraph.b2r_line build --work "$work" --category "$category" --processes "${BUILD_PROCESSES:-4}"
         "$py" -m semgraph.b2r_line verify --category "$category"
         echo "$commit" > "$marker.tmp" && mv "$marker.tmp" "$marker"
     done
-    if [[ -s $out/selection.json && $(selection commit) == "$commit" ]]; then
+    if [[ -s $out/selection.json && -s $out/preflight.json && $(selection commit) == "$commit" ]] &&
+            gpu python -m semgraph.b2r_line runtime && (( $(selection workers) <= max_workers )); then
         echo "Using the recorded GPU setting."
     else
         largest=$("$py" -m semgraph.b2r_line largest)
-        probe "$largest"
+        probe "$largest" "$max_workers"
     fi
+    "$py" -c 'from semgraph.b2r_line import OUT, verify_selection; verify_selection(OUT)'
     echo "$commit" > "$out/accepted_commit.tmp" && mv "$out/accepted_commit.tmp" "$out/accepted_commit"
     echo "Seven line categories accepted. Ready for final."
 }
@@ -145,7 +150,7 @@ final() {
     local batch workers seed
     workers=$(selection workers)
     batch=$(selection batch_files)
-    gpu python -m semgraph.b2r_line check
+    gpu python -m semgraph.b2r_line ready
     for seed in 1 2; do
         echo "Training seed $seed: V0/V3/P, seven categories, five folds."
         gpu python -u -m semgraph train --work "$work" "${common[@]}" "${protocol[@]}" \
