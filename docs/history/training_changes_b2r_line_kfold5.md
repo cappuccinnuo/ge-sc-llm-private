@@ -14,13 +14,13 @@ Claude's Dataset A launcher ran under tmux in WSL2. It built graphs on the faith
 | Data and task | Seven independent binary node classifiers for line-level detection, using the published B2R compiled views and original category labels |
 | File eligibility | Positive for the task and line-eligible in the B2R manifest. Background nodes of those files supply the negative class |
 | Cross-validation | Sort the 2,563 unique source-file `origin` identifiers, then apply `KFold(n_splits=5, shuffle=True, random_state=42)` once. For each category, project its eligible files onto that common map. Train with four folds and test on the fifth |
-| Repetition | Two independent training initializations, seeds 1 and 2, on the same folds. Each fold starts a fresh model. Each source stays in one fold across categories and variants |
+| Repetition | Choose one training initialization (seed 1) or two (seeds 1 and 2) on the same folds. Each fold starts a fresh model. Each source stays in one fold across categories and variants |
 | Comparison | V0 is the MANDO-HGT graph. V3 is the semantic graph. P is the placebo control. Every category, variant and seed uses the same file assignment |
 | Model | Released HGT node classifier, node-type one-hot features, hidden size 128, two layers, eight heads, dropout 0.2, upstream reflection |
 | Optimization | 50 fixed epochs, Adam, cross-entropy, initial LR 0.0002, OneCycleLR peak 0.005, zero weight decay. One optimizer/scheduler step per epoch. Evaluate the held-out fold after epoch 50 |
 | Scores | Buggy-class F1 and binary macro F1 over scored graph nodes using the existing source-line labels. Added REVERT nodes are excluded. Report percentages. Several scored nodes can map to a source line |
-| Reporting unit | Five equally weighted test-fold scores per seed. For each category and variant, report both seed means, their mean and their sample standard deviation (denominator 1). Fold and seed CSVs retain all observations |
-| Run count | 7 categories × 3 variants × 5 folds × 2 seeds = 210 formal fits. Each new hardware configuration gets one representative two-epoch capacity check in a separate work area |
+| Reporting unit | Five equally weighted test-fold scores per seed. For each category and variant, report the mean across the selected seeds. With two seeds, report their sample standard deviation. With one seed, leave the cross-seed standard deviation empty. Fold and seed CSVs retain all observations |
+| Run count | 7 categories × 3 variants × 5 folds gives 105 formal fits per seed, or 210 with two seeds. Each new hardware configuration gets one representative two-epoch capacity check in a separate work area |
 
 All categories use the same splitting rule. Source, project, clone family, labels and vulnerability type play no role in the global draw. The five representatives previously retained for the time-family audit are handled like every other eligible file. This experiment measures performance on held-out source files. Related but distinct files can occur on opposite sides of a fold. The protocol borrows five-fold evaluation and the 50-epoch budget from Qu et al. Two fixed-fold initializations are the project setting. [RHDA, §4, pp. 7–8](https://doi.org/10.1016/j.engappai.2026.116074)
 
@@ -64,7 +64,15 @@ Updated by Codex on 2026-12-09. In the B2R worktree, run graph acceptance once f
 bash docker/semgraph-b2r-line.sh accept
 ```
 
-Then choose one of the following commands inside tmux.
+To run one complete five-fold repetition, use the following command inside tmux.
+
+```bash
+REPEATS=1 WORKERS=2 BATCH=16 bash docker/semgraph-b2r-line.sh final
+```
+
+Updated by Codex on 2026-12-09. Set `REPEATS` on `final`. The launcher records the choice before scheduling folds. A bare restart or `publish` reads that choice. A checkout without a recorded choice defaults to two seeds, matching earlier releases. Use `REPEATS=2` on a subsequent `final` to add seed 2. The trainer's `--repeat 5` enumerates all five file folds for each selected seed. Existing seed-1 folds with matching batch size, training configuration, graph and software stack are reused, including those produced before this option was added.
+
+Other worker and batch choices are also available.
 
 | Intended execution | Command |
 | --- | --- |
@@ -90,7 +98,7 @@ After checking the results, publish them from the same checkout.
 bash docker/semgraph-b2r-line.sh publish
 ```
 
-The publish stage rechecks all 210 fits and pushes a separate `results/b2r-line-5080-...` branch anchored at the training commit. The result tree includes six run configurations, 42 per-category raw reports, the fold manifests, graph evidence, the GPU preflight evidence, and `fold_metrics.csv`, `seed_means.csv` and `summary.csv`. The branch name includes a digest so an identical second publication reuses it. Graph pickles, source mirrors and probe trees stay on the 5080. Contract-level training is deferred until review of these line-level results.
+The publish stage validates all five folds for the selected seeds and pushes a separate `results/b2r-line-5080-...` branch anchored at the training commit. With one seed, the bundle contains 105 fits, three run configurations and 21 per-category raw reports. With two seeds, those counts are 210, six and 42. The result tree includes the fold manifests, graph evidence, the GPU preflight evidence, and `fold_metrics.csv`, `seed_means.csv` and `summary.csv`. The branch name includes a digest so an identical second publication reuses it. Graph pickles, source mirrors and probe trees stay on the 5080. Contract-level training is deferred until review of these line-level results.
 
 ## Strict graph and training-path audit
 

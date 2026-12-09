@@ -28,6 +28,8 @@ if "sample" in args:
     (out / "selection.json").write_text(json.dumps({
         "workers": int(args[args.index("--workers") + 1]), "batch_files": batch,
         "commit": args[args.index("--commit") + 1]}))
+if "train" in args and os.environ.get("STOP_TRAINING"):
+    sys.exit(1)
 """
 
 
@@ -57,7 +59,7 @@ def launcher(tmp_path):
 
     def run(stage, **settings):
         calls.write_text("")
-        env = {k: v for k, v in os.environ.items() if k not in ("WORKERS", "BATCH", "B2R_MAX_WORKERS")}
+        env = {k: v for k, v in os.environ.items() if k not in ("WORKERS", "BATCH", "B2R_MAX_WORKERS", "REPEATS")}
         result = subprocess.run(["bash", str(script), stage], cwd=tmp_path, capture_output=True,
                                 text=True, env=dict(env, BUILD_PYTHON=str(host), **settings))
         return result, [json.loads(row) for row in calls.read_text().splitlines()]
@@ -109,6 +111,22 @@ def test_accept_and_final_reuse_the_requested_pair(launcher, tmp_path):
     assert all(a[a.index("--epochs") + 1] == "50" and a[a.index("--repeat") + 1] == "5" for a in formal)
 
 
+def test_one_seed_choice_survives_an_interrupted_final(launcher, tmp_path):
+    run, _ = launcher("final", WORKERS="2", BATCH="16", REPEATS="1", STOP_TRAINING="1")
+    assert run.returncode != 0
+    assert (tmp_path / "runs/b2r-line-5080/training_repeats").read_text() == "1\n"
+    run, calls = launcher("final")
+    assert run.returncode == 0, run.stdout
+    formal = [a for a in calls if "train" in a]
+    assert settings_for("train", formal) == [("2", "16")]
+    task, = formal
+    assert [task[task.index(arg) + 1] for arg in ("--seed", "--repeat", "--epochs")] == ["1", "5", "50"]
+    assert any("report" in a for a in calls)
+    run, calls = launcher("final", REPEATS="2")
+    assert run.returncode == 0, run.stdout
+    assert [a[a.index("--seed") + 1] for a in calls if "train" in a] == ["1", "2"]
+
+
 @pytest.mark.parametrize("settings,attempts,succeeds", [
     ({"WORKERS": "1", "BATCH": "0", "PROBE_FAILURE": "CUDA out of memory"}, [("1", "0")], False),
     ({"WORKERS": "2", "PROBE_FAILURE": "CUDA out of memory"}, [("2", "0"), ("2", "16")], True),
@@ -116,6 +134,7 @@ def test_accept_and_final_reuse_the_requested_pair(launcher, tmp_path):
     ({}, [("4", "0")], True),
     ({"WORKERS": "0"}, [], False),
     ({"BATCH": "-1"}, [], False),
+    ({"REPEATS": "0"}, [], False),
 ])
 def test_automatic_fallback_and_fixed_choices(launcher, settings, attempts, succeeds):
     run, calls = launcher("final", **settings)

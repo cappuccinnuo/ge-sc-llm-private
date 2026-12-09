@@ -162,18 +162,28 @@ need_accept() {
 
 final() {
     need_accept
-    local batch workers seed
+    local batch workers seed repeats=${REPEATS:-2}
+    if [[ -z ${REPEATS:-} && -f $out/training_repeats ]]; then
+        repeats=$(<"$out/training_repeats")
+    fi
+    case $repeats in
+        1|2) ;;
+        *) echo "REPEATS must be 1 or 2 training seeds. Each seed uses all five folds." >&2; return 2 ;;
+    esac
     select_gpu_setting
     workers=$(selection workers)
     batch=$(selection batch_files)
     gpu python -m semgraph.b2r_line ready
-    for seed in 1 2; do
+    # Record the seed count for bare restarts, the report and a later publish.
+    printf '%s\n' "$repeats" > "$out/training_repeats.tmp"
+    mv "$out/training_repeats.tmp" "$out/training_repeats"
+    for ((seed=1; seed<=repeats; seed++)); do
         echo "Training seed $seed on V0/V3/P, seven categories, five folds with WORKERS=$workers BATCH=$batch."
         gpu python -u -m semgraph train --work "$work" "${common[@]}" "${protocol[@]}" \
             --variants V3 P V0 --epochs 50 --seed "$seed" --repeat 5 --batch-files "$batch" --workers "$workers"
     done
     gpu python -m semgraph.b2r_line report --batch-files "$batch"
-    echo "All 210 fits are complete. See $out/summary.csv."
+    echo "Completed all five folds for the requested training seeds. See $out/summary.csv."
 }
 
 publish() (
@@ -205,7 +215,7 @@ publish() (
         git -C "$tmp" fetch --quiet origin "refs/heads/$branch"
         [[ $(git -C "$tmp" rev-parse 'FETCH_HEAD^{tree}') == "$digest" ]] || { echo "Conflicting results branch $branch" >&2; return 1; }
     else
-        git -C "$tmp" commit -q -m "results: 210 paired B2R line fits on RTX 5080"
+        git -C "$tmp" commit -q -m "results: five-fold B2R line evaluation on RTX 5080"
         git -C "$tmp" push origin "HEAD:refs/heads/$branch"
     fi
     echo "Results available on $branch"

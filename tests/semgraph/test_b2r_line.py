@@ -1,4 +1,4 @@
-"""B2R file folds, the seven projections, restart checks and the two-seed report."""
+"""B2R file folds, the seven projections, restart checks and seed-level reports."""
 import csv
 
 import pytest
@@ -59,28 +59,37 @@ def make_result(doc, seed, fold):
             "stack": {"device": "test"}, "0": {"support": 50}, "1": {"support": 5, "f1-score": score}, "macro avg": {"f1-score": score}}
 
 
-def test_complete_results_and_partial_resume(tmp_path):
+@pytest.mark.parametrize("count", [1, 2])
+def test_complete_results_and_partial_resume(tmp_path, count):
     work, out = tmp_path / "work", tmp_path / "out"
+    if count == 1:
+        line.write(out / "training_repeats", count)
     for category in config.CATEGORIES:
         doc = folds.category_split(category)
         evidence = {"variants": {v: {"content_sha256": v} for v in line.VARIANTS},
                     "test_support": [[50, 5]] * 5, "global_sha256": doc["global_sha256"]}
         line.write(out / "graphs" / f"{category}.json", evidence)
         for v in line.VARIANTS:
-            for seed in line.SEEDS:
+            for seed in line.SEEDS[:count]:
                 cfg = line.formal_config(v, seed, 0)
                 root = training.run_root(cfg, work)
                 line.write(root / "run.json", {"config": cfg, "graphs": dict.fromkeys(config.CATEGORIES, v)})
                 report = root / str(training.REPORTS["node"]).format(category=category)
                 records = [make_result(doc, seed, f) for f in range(5)]
                 line.write(report, list(reversed(records)))
-    assert len(line.summarize(work, out, 0)) == 6 + 42
+    assert len(line.summarize(work, out, 0)) == (3 + 21) * count
     def rows(name):
         with (out / name).open() as fd:
             return list(csv.DictReader(fd))
-    assert [len(rows(n)) for n in ("fold_metrics.csv", "seed_means.csv", "summary.csv")] == [210, 42, 21]
-    assert float(rows("summary.csv")[0]["buggy_f1_mean"]) == pytest.approx(17.0)
-    assert float(rows("summary.csv")[0]["buggy_f1_seed_sd"]) == pytest.approx(2 ** -.5 * 10)
+    assert [len(rows(n)) for n in ("fold_metrics.csv", "seed_means.csv", "summary.csv")] == [105 * count, 21 * count, 21]
+    assert {int(row["seed_count"]) for row in rows("summary.csv")} == {count}
+    summary = rows("summary.csv")[0]
+    if count == 1:
+        assert float(summary["buggy_f1_mean"]) == pytest.approx(12.0)
+        assert summary["buggy_f1_seed_sd"] == summary["macro_f1_seed_sd"] == ""
+    else:
+        assert float(summary["buggy_f1_mean"]) == pytest.approx(17.0)
+        assert float(summary["buggy_f1_seed_sd"]) == pytest.approx(2 ** -.5 * 10)
     line.write(report, records[:1] + records[2:])
     assert training.missing_repeats(root, cfg, category, 5) == [1]
     with pytest.raises(ValueError, match="incomplete"):
@@ -91,6 +100,12 @@ def test_complete_results_and_partial_resume(tmp_path):
         training.missing_repeats(root, cfg, category, 5)
     with pytest.raises(ValueError, match="fold indices"):
         training.missing_repeats(root, cfg, category, 6)
+    if count == 2:
+        # Switching a partial two-seed run to one excludes every seed-2 record.
+        line.write(out / "training_repeats", 1)
+        selected = line.summarize(work, out, 0)
+        assert len(selected) == 3 + 21 and report not in selected
+        assert {r["seed"] for r in rows("fold_metrics.csv")} == {"1"}
 
 
 def test_graph_evidence_detects_changed_bytes(tmp_path):

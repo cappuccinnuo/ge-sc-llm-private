@@ -287,6 +287,12 @@ def summarize(work, out, batch, expected_stack=None):
     """A formal result must match the frozen split, graph, seed and test-node denominators."""
     raw, seeds, summary, paths = [], [], [], set()
     reference_stack = expected_stack
+    count_path = out / "training_repeats"
+    # Earlier launchers always used both seeds and did not record the count.
+    count = read(count_path) if count_path.exists() else len(SEEDS)
+    if type(count) is not int or not 1 <= count <= len(SEEDS):
+        raise ValueError("training_repeats must specify one or two training seeds")
+    selected_seeds = SEEDS[:count]
     for category in config.CATEGORIES:
         doc = folds.category_split(category)
         splits.load_or_draw(doc["files"], "B2R", folds.PROTOCOL, "node", category, work)
@@ -295,7 +301,7 @@ def summarize(work, out, batch, expected_stack=None):
             raise ValueError(f"{category}: graph evidence and folds differ")
         for v in VARIANTS:
             seed_metrics = []
-            for seed in SEEDS:
+            for seed in selected_seeds:
                 cfg = formal_config(v, seed, batch)
                 root = training.run_root(cfg, work)
                 run_file = root / "run.json"
@@ -329,11 +335,11 @@ def summarize(work, out, batch, expected_stack=None):
                 avg = {k: statistics.mean(a[k] for a in values) for k in values[0]}
                 seeds.append(dict(category=category, variant=v, seed=seed, **avg))
                 seed_metrics.append(avg)
-            row = dict(category=category, variant=v)
+            row = dict(category=category, variant=v, seed_count=count)
             for k in seed_metrics[0]:
                 scores = [a[k] for a in seed_metrics]
                 row[k + "_mean"] = statistics.mean(scores)
-                row[k + "_seed_sd"] = statistics.stdev(scores)
+                row[k + "_seed_sd"] = statistics.stdev(scores) if len(scores) > 1 else None
             summary.append(row)
     csv_rows(out / "fold_metrics.csv", raw)
     csv_rows(out / "seed_means.csv", seeds)
@@ -407,6 +413,8 @@ def main():
             files.update(out / "graphs" / f"{c}.json" for c in config.CATEGORIES)
             files.update(out / f for f in ("fold_counts.json", "selection.json", "preflight.json", "accepted_commit",
                                            "fold_metrics.csv", "seed_means.csv", "summary.csv"))
+            if (out / "training_repeats").exists():
+                files.add(out / "training_repeats")
             for path in sorted(files):
                 dest = args.dest / path.relative_to(config.REPO)
                 dest.parent.mkdir(parents=True, exist_ok=True)
