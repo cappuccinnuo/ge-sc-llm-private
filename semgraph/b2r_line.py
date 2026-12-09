@@ -199,59 +199,80 @@ def formal_config(variant, seed, batch):
                                split=folds.PROTOCOL, batch_files=batch)
 
 
+def probe_target(out):
+    """Select the largest V3 graph by node count, as the Dataset A launcher does."""
+    evidence = {c: read(out / "graphs" / f"{c}.json") for c in config.CATEGORIES}
+    category = max(evidence, key=lambda c: evidence[c]["variants"]["V3"]["nodes"])
+    doc = folds.category_split(category)
+    target = {"category": category, "variant": "V3", "fold": 0, "epochs": 2,
+              "split_sha256": folds.digest(doc), "inference_files": len(doc["repeats"][0]["test"]),
+              "inference_nodes": sum(evidence[category]["test_support"][0])}
+    hashes = {c: {v: e["variants"][v]["content_sha256"] for v in VARIANTS} for c, e in evidence.items()}
+    return hashes, target
+
+
 def verify_probes(probe_work, out, batch, workers):
-    """Require a complete no-score real-graph run for every graph and fold."""
-    cells, checks, stack = {}, {}, None
-    for category in config.CATEGORIES:
-        doc = folds.category_split(category)
-        evidence = read(out / "graphs" / f"{category}.json")
-        cells[category], checks[category] = {}, {}
-        for variant in VARIANTS:
-            cfg = training.run_config("node", "category", 2, 1, dataset="B2R",
-                                      variant=None if variant == "V0" else variant,
-                                      split=folds.PROTOCOL, batch_files=batch, capacity_only=True)
-            root = training.run_root(cfg, probe_work)
-            meta = read(root / "run.json")
-            digest = evidence["variants"][variant]["content_sha256"]
-            if meta["config"] != cfg or meta["graphs"].get(category) != digest:
-                raise ValueError(f"{category}/{variant}: probe graph or configuration differs")
-            rows = read(root / str(training.REPORTS["node"]).format(category=category))
-            if sorted(r.get("repeat", -1) for r in rows) != list(range(folds.N_FOLDS)):
-                raise ValueError(f"{category}/{variant}: incomplete preflight folds")
-            for r in rows:
-                f = r["repeat"]
-                if (r.get("capacity_only") is not True or r.get("training_seed") != 1
-                        or r.get("inference_files") != len(doc["repeats"][f]["test"])
-                        or r.get("inference_nodes") != sum(evidence["test_support"][f])
-                        or r.get("split_sha256") != folds.digest(doc)
-                        or not r.get("stack", {}).get("device") or "1" in r):
-                    raise ValueError(f"{category}/{variant}/{f}: invalid preflight record")
-                if stack is None:
-                    stack = r["stack"]
-                if r["stack"] != stack:
-                    raise ValueError(f"{category}/{variant}/{f}: preflight stack differs")
-            cells[category][variant] = digest
-            checks[category][variant] = [{"fold": r["repeat"], "inference_files": r["inference_files"],
-                                          "inference_nodes": r["inference_nodes"], "train_seconds": r["train_time"]}
-                                         for r in sorted(rows, key=lambda item: item["repeat"])]
-    return {"graphs": cells, "checks": checks, "batch_files": batch, "workers": workers, "folds_per_graph": folds.N_FOLDS,
-            "completed": sum(len(v) for v in cells.values()) * folds.N_FOLDS, "stack": stack}
+    """Check the one real two-epoch fit against its frozen graph, partition and node count."""
+    hashes, target = probe_target(out)
+    category = target["category"]
+    cfg = training.run_config("node", "category", 2, 1, dataset="B2R", variant="V3",
+                              split=folds.PROTOCOL, batch_files=batch, capacity_only=True)
+    root = training.run_root(cfg, probe_work)
+    meta = read(root / "run.json")
+    if meta["config"] != cfg or meta["graphs"].get(category) != hashes[category]["V3"]:
+        raise ValueError(f"{category}/V3: capacity probe graph or configuration differs")
+    rows = read(root / str(training.REPORTS["node"]).format(category=category))
+    if len(rows) != 1:
+        raise ValueError("the capacity probe requires exactly one fold")
+    row = rows[0]
+    if (row.get("repeat") != target["fold"] or row.get("capacity_only") is not True
+            or row.get("training_seed") != 1 or "1" in row or not row.get("stack", {}).get("device")
+            or any(row.get(k) != target[k] for k in ("split_sha256", "inference_files", "inference_nodes"))):
+        raise ValueError(f"{category}/V3: invalid capacity probe record")
+    return {"graphs": hashes, "sample": target, "workers": workers, "batch_files": batch,
+            "completed": 1, "train_seconds": row["train_time"], "stack": row["stack"]}
 
 
 def verify_selection(out):
     selection = read(out / "selection.json")
     evidence = read(out / "preflight.json")
-    if evidence["stack"].get("device") == "cpu" or evidence.get("stack", {}).get("cuda") is None:
+    if evidence["stack"].get("device") in (None, "cpu") or not evidence["stack"].get("cuda"):
         raise ValueError("select the runtime on the target GPU")
-    expected = {c: {v: record["content_sha256"] for v, record in
-                    read(out / "graphs" / f"{c}.json")["variants"].items()} for c in config.CATEGORIES}
-    if (evidence.get("graphs") != expected or evidence.get("completed") != 105
-            or selection.get("workers") not in (1, 2, 3) or selection.get("batch_files") not in (0, 1, 4, 16)
-            or evidence["workers"] != selection["workers"] or evidence["batch_files"] != selection["batch_files"]
-            or evidence.get("folds_per_graph") != folds.N_FOLDS
-            or selection.get("preflight_sha256") != folds.digest(evidence)):
-        raise ValueError("GPU preflight differs from the accepted graphs or selection")
+    hashes, target = probe_target(out)
+    workers, batch = selection.get("workers"), selection.get("batch_files")
+    if (type(workers) is not int or workers < 1 or type(batch) is not int or batch < 0
+            or evidence.get("graphs") != hashes or evidence.get("sample") != target
+            or selection.get("category") != target["category"] or selection.get("probe_folds") != 1
+            or selection.get("probe_epochs") != target["epochs"]
+            or evidence.get("completed") != 1 or evidence["workers"] != workers
+            or evidence["batch_files"] != batch or selection.get("preflight_sha256") != folds.digest(evidence)):
+        raise ValueError("GPU capacity probe differs from the accepted graphs or selection")
     return selection
+
+
+def run_probe(work, out, batch, workers, commit):
+    import subprocess
+    import sys
+    import time
+
+    _, target = probe_target(out)
+    category = target["category"]
+    print(f"Testing {category} V3 fold 0 for two epochs with WORKERS={workers} BATCH={batch}.", flush=True)
+    start = time.monotonic()
+    subprocess.run([sys.executable, "-u", "-m", "semgraph", "train", "--dataset", "B2R",
+                    "--labels", "category", "--levels", "node", "--categories", category,
+                    "--variants", "V3", "--split", folds.PROTOCOL, "--device", "cuda:0", "--work", str(work),
+                    "--epochs", "2", "--repeat", "1", "--seed", "1", "--capacity-only",
+                    "--workers", str(workers), "--batch-files", str(batch)], check=True)
+    proof = verify_probes(work, out, batch, workers)
+    if not proof["stack"].get("cuda") or proof["stack"]["device"] == "cpu":
+        raise ValueError("the capacity probe must run on the target GPU")
+    selection = {"category": category, "workers": workers, "batch_files": batch, "commit": commit,
+                 "probe_epochs": 2, "probe_folds": 1, "elapsed_seconds": round(time.monotonic() - start),
+                 "preflight_sha256": folds.digest(proof)}
+    write(out / "preflight.json", proof)
+    write(out / "selection.json", selection)
+    print(f"Capacity probe passed. Selected WORKERS={workers} BATCH={batch}.")
 
 
 def check_runtime(out):
@@ -323,13 +344,14 @@ def summarize(work, out, batch, expected_stack=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("folds", "source-audit", "build", "verify", "check", "probes", "runtime", "ready", "largest", "report", "bundle"))
+    parser.add_argument("action", choices=("folds", "source-audit", "build", "verify", "check", "sample", "probes", "runtime", "ready", "largest", "report", "bundle"))
     parser.add_argument("--work", type=Path, default=WORK)
     parser.add_argument("--out", type=Path, default=OUT)
     parser.add_argument("--category", choices=config.CATEGORIES)
     parser.add_argument("--processes", type=int, default=4)
     parser.add_argument("--workers", type=int)
     parser.add_argument("--batch-files", type=int)
+    parser.add_argument("--commit")
     parser.add_argument("--dest", type=Path)
     args = parser.parse_args()
     work, out = args.work.resolve(), args.out.resolve()
@@ -351,17 +373,22 @@ def main():
                 verify_category(work, out, c)
             else:
                 frozen_graphs(work, out, c)
-    elif args.action == "probes":
-        if args.batch_files is None or not args.workers:
-            parser.error("probes requires --batch-files and --workers")
-        write(out / "preflight.json", verify_probes(work, out, args.batch_files, args.workers))
+    elif args.action in ("sample", "probes"):
+        if args.batch_files is None or args.batch_files < 0 or not args.workers or args.workers < 1:
+            parser.error("specify a nonnegative --batch-files and a positive --workers")
+        if args.action == "sample":
+            if not args.commit:
+                parser.error("sample requires --commit")
+            run_probe(work, out, args.batch_files, args.workers, args.commit)
+        else:
+            write(out / "preflight.json", verify_probes(work, out, args.batch_files, args.workers))
     elif args.action in ("runtime", "ready"):
         check_runtime(out)
         if args.action == "ready":
             for c in config.CATEGORIES:
                 frozen_graphs(work, out, c)
     elif args.action == "largest":
-        print(max(config.CATEGORIES, key=lambda c: read(out / "graphs" / f"{c}.json")["variants"]["V3"]["nodes"]))
+        print(probe_target(out)[1]["category"])
     else:
         if args.batch_files is None:
             parser.error("--batch-files is required for report or bundle")

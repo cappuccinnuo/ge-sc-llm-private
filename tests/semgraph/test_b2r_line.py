@@ -159,38 +159,66 @@ def test_only_new_user_array_bases_get_a_compact_ast_name():
     assert normalize_new_arrays(ast) == 0
 
 
-def test_preflight_requires_each_fold_of_each_real_graph(tmp_path):
-    from copy import deepcopy
+@pytest.mark.parametrize("workers,batch", [(1, 0), (2, 16), (4, 8)])
+def test_one_capacity_fit_is_bound_to_the_setting_and_all_graphs(tmp_path, monkeypatch, workers, batch):
+    import subprocess
 
     out = tmp_path / "out"
     for c in config.CATEGORIES:
-        doc = folds.category_split(c)
+        n = len(folds.category_split(c)["files"])
         line.write(out / "graphs" / (c + ".json"),
-                   {"test_support": [[5, 2]] * 5, "variants": {v: {"content_sha256": c + v} for v in line.VARIANTS}})
-        for v in line.VARIANTS:
-            cfg = training.run_config("node", "category", 2, 1, dataset="B2R", split=folds.PROTOCOL,
-                                      variant=None if v == "V0" else v, capacity_only=True)
-            root = training.run_root(cfg, tmp_path)
-            line.write(root / "run.json", {"config": cfg, "graphs": {n: n + v for n in config.CATEGORIES}})
-            rows = [{"repeat": i, "capacity_only": True, "training_seed": 1, "split_sha256": folds.digest(doc),
-                     "inference_files": len(f["test"]), "inference_nodes": 7, "train_time": "1.0", "stack": {"device": "test", "cuda": "test"}}
-                    for i, f in enumerate(doc["repeats"])]
-            path = root / str(training.REPORTS["node"]).format(category=c)
-            line.write(path, rows)
-    proof = line.verify_probes(tmp_path, out, 0, 2)
-    assert proof["completed"] == 105
-    line.write(out / "preflight.json", proof)
-    selection = {"workers": 2, "batch_files": 0, "preflight_sha256": folds.digest(proof)}
-    line.write(out / "selection.json", selection)
+                   {"test_support": [[5, 2]] * 5,
+                    "variants": {v: {"nodes": n, "content_sha256": c + v} for v in line.VARIANTS}})
+    category = "arithmetic"
+    doc = folds.category_split(category)
+    cfg = training.run_config("node", "category", 2, 1, dataset="B2R", split=folds.PROTOCOL,
+                              variant="V3", batch_files=batch, capacity_only=True)
+    root = training.run_root(cfg, tmp_path)
+    line.write(root / "run.json", {"config": cfg, "graphs": {category: category + "V3"}})
+    row = {"repeat": 0, "capacity_only": True, "training_seed": 1, "split_sha256": folds.digest(doc),
+           "inference_files": len(doc["repeats"][0]["test"]), "inference_nodes": 7,
+           "train_time": "1.0", "stack": {"device": "test GPU", "cuda": "test"}}
+    path = root / str(training.REPORTS["node"]).format(category=category)
+    line.write(path, [row])
+    proof = line.verify_probes(tmp_path, out, batch, workers)
+    assert proof["completed"] == 1 and len(proof["graphs"]) == 7
+    assert proof["sample"] == {"category": category, "variant": "V3", "fold": 0, "epochs": 2,
+                               "split_sha256": folds.digest(doc), "inference_files": 145, "inference_nodes": 7}
+    calls = []
+    monkeypatch.setattr(subprocess, "run", lambda args, check: calls.append((args, check)))
+    line.run_probe(tmp_path, out, batch, workers, "test-commit")
+    assert len(calls) == 1 and calls[0][1]
+    argv = calls[0][0]
+    for option, value in (("--categories", category), ("--variants", "V3"), ("--repeat", "1"),
+                          ("--epochs", "2"), ("--workers", str(workers)), ("--batch-files", str(batch)),
+                          ("--device", "cuda:0")):
+        assert argv[argv.index(option) + 1] == value
+    assert "--capacity-only" in argv
+    selection = line.verify_selection(out)
+    assert selection["preflight_sha256"] == folds.digest(proof) and selection["commit"] == "test-commit"
+
+    line.write(path, [dict(row, stack={"device": "cpu"})])
+    with pytest.raises(ValueError, match="target GPU"):
+        line.run_probe(tmp_path, out, batch, workers, "other-commit")
     assert line.verify_selection(out) == selection
-    line.write(out / "selection.json", dict(selection, workers=3))
+
+    for change in ({"workers": workers + 1}, {"batch_files": batch + 1}):
+        line.write(out / "selection.json", dict(selection, **change))
+        with pytest.raises(ValueError, match="differs"):
+            line.verify_selection(out)
+    line.write(out / "selection.json", selection)
+    for change in ({"inference_nodes": 6}, {"repeat": 1}, {"1": {}}, {"capacity_only": False}):
+        line.write(path, [dict(row, **change)])
+        with pytest.raises(ValueError, match="invalid capacity"):
+            line.verify_probes(tmp_path, out, batch, workers)
+    for rows in ([], [row, row]):
+        line.write(path, rows)
+        with pytest.raises(ValueError, match="exactly one fold"):
+            line.verify_probes(tmp_path, out, batch, workers)
+
+    other = out / "graphs/front_running.json"
+    evidence = line.read(other)
+    evidence["variants"]["P"]["content_sha256"] = "changed"
+    line.write(other, evidence)
     with pytest.raises(ValueError, match="differs"):
         line.verify_selection(out)
-    damaged = deepcopy(rows)
-    damaged[0]["inference_nodes"] -= 1
-    line.write(path, damaged)
-    with pytest.raises(ValueError, match="invalid preflight"):
-        line.verify_probes(tmp_path, out, 0, 2)
-    line.write(path, rows[:-1])
-    with pytest.raises(ValueError, match="incomplete preflight"):
-        line.verify_probes(tmp_path, out, 0, 2)
