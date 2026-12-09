@@ -105,6 +105,7 @@ def _print_rows(rows):
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
+    args.work = args.work.resolve()
     if args.dataset != "A" and args.labels != "category" and args.command != "fetch":
         sys.exit("Dataset B has category labels only: add --labels category")
     if args.command == "fetch":

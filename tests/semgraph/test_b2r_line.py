@@ -1,0 +1,139 @@
+"""B2R file folds, the seven projections, restart checks and the two-seed report."""
+import csv
+
+import pytest
+
+from mandohgt import b2r_folds as folds
+from mandohgt import config, splits, training
+from semgraph import b2r_line as line
+
+
+def test_real_corpus_one_fold_per_origin(tmp_path):
+    directory = tmp_path / "splits"
+    line.freeze(directory, tmp_path)
+    _, global_map = folds.inputs()
+    origin_to_fold = {origin: i for i, entries in enumerate(global_map["folds"]) for origin in entries}
+    assert len(origin_to_fold) == sum(map(len, global_map["folds"])) == 2563
+    assert folds.digest(global_map) == "3098e886bacd02a25c8741e729327b4a19df26d75a4d309a254162cabe60685a"
+    eligible = 0
+    for category in config.CATEGORIES:
+        doc = folds.category_split(category)
+        origins = {r["name"]: r["origin"] for r in folds.eligible(category)}
+        eligible += len(origins)
+        for i, row in enumerate(doc["repeats"]):
+            expected = {n for n, o in origins.items() if origin_to_fold[o] == i}
+            assert set(row["test"]) == expected and set(row["train"]) == set(origins) - expected
+    assert eligible == 1891
+    counts = [len(r["test"]) for r in folds.category_split("time_manipulation")["repeats"]]
+    assert counts == [54, 42, 52, 44, 58]
+    # All records of a category were supplied. Neither source order nor baseline choice draws again.
+    category = "arithmetic"
+    doc = folds.category_split(category)
+    _, digest = splits.load_or_draw(reversed(doc["files"]), "B2R", folds.PROTOCOL, "node", category, directory)
+    assert digest == folds.digest(doc)
+    # Different graph membership and tampering with an already frozen fold are both rejected.
+    with pytest.raises(ValueError):
+        splits.load_or_draw(doc["files"][1:], "B2R", folds.PROTOCOL, "node", category, directory)
+    path = splits.path("B2R", folds.PROTOCOL, "node", category, directory)
+    path.write_text("{}")
+    with pytest.raises(ValueError, match="frozen"):
+        splits.load_or_draw(doc["files"], "B2R", folds.PROTOCOL, "node", category, directory)
+
+
+def test_file_folds_are_opt_in_and_have_distinct_run_ids():
+    for dataset, level, split in (("A", "node", folds.PROTOCOL), ("B2", "node", folds.PROTOCOL),
+                                  ("B2R", "contract", folds.PROTOCOL), ("B2R", "node", "fixed")):
+        with pytest.raises(ValueError):
+            training.run_config(level, "category", dataset=dataset, split=split)
+    ids = {training.run_id(line.formal_config(v, s, 16)) for v in line.VARIANTS for s in line.SEEDS}
+    assert len(ids) == 6
+    assert line.formal_config("V0", 1, 16)["train_rate"] == 0.8
+    assert training.run_config("node", "category", dataset="B2R", split="grouped")["train_rate"] == 0.7
+
+
+def make_result(doc, seed, fold):
+    score = .1 * seed + .01 * fold
+    return {"repeat": fold, "fold": fold, "training_seed": seed, "split_protocol": folds.PROTOCOL,
+            "split_sha256": folds.digest(doc), "global_sha256": doc["global_sha256"],
+            "test_files": len(doc["repeats"][fold]["test"]),
+            "stack": {"device": "test"}, "0": {"support": 50}, "1": {"support": 5, "f1-score": score}, "macro avg": {"f1-score": score}}
+
+
+def test_complete_results_and_partial_resume(tmp_path):
+    work, out = tmp_path / "work", tmp_path / "out"
+    for category in config.CATEGORIES:
+        doc = folds.category_split(category)
+        evidence = {"variants": {v: {"content_sha256": v} for v in line.VARIANTS},
+                    "test_support": [[50, 5]] * 5, "global_sha256": doc["global_sha256"]}
+        line.write(out / "graphs" / f"{category}.json", evidence)
+        for v in line.VARIANTS:
+            for seed in line.SEEDS:
+                cfg = line.formal_config(v, seed, 0)
+                root = training.run_root(cfg, work)
+                line.write(root / "run.json", {"config": cfg, "graphs": dict.fromkeys(config.CATEGORIES, v)})
+                report = root / str(training.REPORTS["node"]).format(category=category)
+                records = [make_result(doc, seed, f) for f in range(5)]
+                line.write(report, list(reversed(records)))
+    assert len(line.summarize(work, out, 0)) == 6 + 42
+    def rows(name):
+        with (out / name).open() as fd:
+            return list(csv.DictReader(fd))
+    assert [len(rows(n)) for n in ("fold_metrics.csv", "seed_means.csv", "summary.csv")] == [210, 42, 21]
+    assert float(rows("summary.csv")[0]["buggy_f1_mean"]) == pytest.approx(17.0)
+    assert float(rows("summary.csv")[0]["buggy_f1_seed_sd"]) == pytest.approx(2 ** -.5 * 10)
+    line.write(report, records[:1] + records[2:])
+    assert training.missing_repeats(root, cfg, category, 5) == [1]
+    with pytest.raises(ValueError, match="incomplete"):
+        line.summarize(work, out, 0)
+    records[0]["training_seed"] = 999
+    line.write(report, records)
+    with pytest.raises(ValueError, match="incompatible"):
+        training.missing_repeats(root, cfg, category, 5)
+    with pytest.raises(ValueError, match="fold indices"):
+        training.missing_repeats(root, cfg, category, 6)
+
+
+def test_graph_evidence_detects_changed_bytes(tmp_path):
+    category = "front_running"
+    out = tmp_path / "out"
+    evidence = {"global_sha256": folds.category_split(category)["global_sha256"], "variants": {}}
+    for v in line.VARIANTS:
+        directory = line.graph_dir(tmp_path, category, v)
+        directory.mkdir(parents=True)
+        graph = directory / "cfg_cg_compressed_graphs.gpickle"
+        graph.write_bytes(v.encode())
+        line.write(directory / "manifest.json", {"graphs": {"cfg_cg": {"content_sha256": v}}})
+        evidence["variants"][v] = {"content_sha256": v, "file_sha256": line.file_hash(graph)}
+    line.write(out / "graphs" / f"{category}.json", evidence)
+    line.frozen_graphs(tmp_path, out, category)
+    graph.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="changed"):
+        line.frozen_graphs(tmp_path, out, category)
+
+
+def test_score_identity_tracks_lines_and_excludes_revert():
+    import networkx as nx
+
+    category = "front_running"
+    graph = nx.MultiDiGraph()
+    for node in (0, 1):
+        graph.add_node(node, source_file="a.sol", node_type="EXPRESSION", node_source_code_lines=[node+1],
+                       node_info_vulnerabilities=None, label="Node Type: Expression", node_expression="x")
+    graph.nodes[0]["node_info_vulnerabilities"] = [{"category": category, "lines": [1]}]
+    base_counts, direct, base_hash = line.scored_support(graph, category, projection=True)
+    assert direct["a.sol"] == {1}
+    graph.add_node(2, source_file="a.sol", node_type="REVERT", node_info_vulnerabilities=None)
+    assert line.scored_support(graph, category)[2] == base_hash
+    graph.nodes[0]["node_info_vulnerabilities"] = None
+    graph.nodes[1]["node_info_vulnerabilities"] = [{"category": category, "lines": [2]}]
+    counts, _, new_hash = line.scored_support(graph, category)
+    assert counts == base_counts and new_hash != base_hash
+
+
+def test_capacity_runs_cannot_be_formal_runs():
+    options = dict(dataset="B2R", split=folds.PROTOCOL, capacity_only=True)
+    cfg = training.run_config("node", "category", epochs=2, **options)
+    assert cfg["capacity_only"]
+    assert training.run_id(cfg) != training.run_id(line.formal_config("V0", 1, 0))
+    with pytest.raises(ValueError, match="two epochs"):
+        training.run_config("node", "category", epochs=50, **options)

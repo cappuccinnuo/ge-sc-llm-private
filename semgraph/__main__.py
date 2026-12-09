@@ -131,7 +131,7 @@ def build_parser():
     common.add_argument("--levels", nargs="+", default=list(LEVELS), choices=LEVELS)
     common.add_argument("--variants", nargs="+", default=list(ALL_VARIANTS), choices=ALL_VARIANTS)
     run = argparse.ArgumentParser(add_help=False)
-    run.add_argument("--split", default="fixed", choices=("fixed", "grouped"))
+    run.add_argument("--split", default="fixed", choices=training.splits.PROTOCOLS)
     run.add_argument("--batch-files", type=int, default=0)
     run.add_argument("--reflect", default="upstream", choices=training.REFLECTIONS)
     run.add_argument("--pooling", default=mconfig.DEFAULT_POOLING, choices=mconfig.CONTRACT_POOLINGS)
@@ -149,6 +149,7 @@ def build_parser():
     gate.add_argument("--tolerance", type=float, default=1e-4)
     t = commands.add_parser("train", parents=[common, run], help="train variants through mandohgt")
     t.add_argument("--repeat", type=int, default=5, help="5 while developing, 20 for final runs")
+    t.add_argument("--capacity-only", action="store_true", help="B2R: profile training without scoring held-out files")
     t.add_argument("--adopt-stack", action="store_true", help=training.ADOPT_STACK_HELP)
     t.add_argument("--workers", type=int, default=1,
                    help="training processes sharing the GPU (mandohgt/schedule.py); results equal "
@@ -199,6 +200,8 @@ def build_parser():
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
+    if hasattr(args, "work"):
+        args.work = args.work.resolve()
     if args.command == "crosscheck":
         failures = crosscheck(args)
         for f in failures:
@@ -256,6 +259,8 @@ def main(argv=None):
     common = dict(labels=args.labels, epochs=args.epochs, seed=args.seed, work=args.work,
                   pooling=args.pooling, dataset=args.dataset, split=args.split,
                   batch_files=args.batch_files, reflect=args.reflect)
+    if getattr(args, "capacity_only", False):
+        common["capacity_only"] = True
     if getattr(args, "workers", 1) < 1:
         sys.exit("--workers must be at least 1")
     if args.command == "check-parallel":

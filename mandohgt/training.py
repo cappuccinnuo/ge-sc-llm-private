@@ -35,7 +35,7 @@ import statistics
 import sys
 from pathlib import Path
 
-from mandohgt import config, graphs, models
+from mandohgt import b2r_folds, config, graphs, models, splits
 
 REPORTS = {
     "node": Path("experiments/logs/node_classification/han/cfg_cg/nodetype/{category}/buggy_curated/test_report.json"),
@@ -50,13 +50,13 @@ PROTOCOL_CONSTANTS = {"upstream_commit": config.UPSTREAM_COMMIT, "graph": "cfg_c
 # --------------------------------------------------------------------------- run identity
 
 PAIRED_DEFAULTS = {"variant": None, "split": "upstream", "batch_files": 0, "reflect": "upstream"}
-SPLITS = ("upstream",) + ("fixed", "grouped")
+SPLITS = ("upstream",) + splits.PROTOCOLS
 REFLECTIONS = ("upstream", "directional")
 
 
 def run_config(level, labels=config.DEFAULT_LABELS, epochs=None, seed=1,
                pooling=config.DEFAULT_POOLING, dataset=config.DEFAULT_DATASET, variant=None,
-               split="upstream", batch_files=0, reflect="upstream"):
+               split="upstream", batch_files=0, reflect="upstream", capacity_only=False):
     """Everything that changes a result. `pooling` applies to the contract level only;
     it is recorded only when it is not upstream's, so the ids of runs made before the
     option existed (upstream's pooling) stay valid."""
@@ -68,11 +68,21 @@ def run_config(level, labels=config.DEFAULT_LABELS, epochs=None, seed=1,
     cfg = {"level": level, "labels": labels, "epochs": epochs or protocol["epochs"],
            "lr": protocol["lr"], "max_lr": protocol["max_lr"], "seed": seed,
            **PROTOCOL_CONSTANTS}
+    if capacity_only:
+        if split != b2r_folds.PROTOCOL or epochs != 2:
+            raise ValueError("capacity probes require B2R file folds and two epochs")
+        cfg["capacity_only"] = True
     if level == "contract" and pooling != config.DEFAULT_POOLING:
         cfg["pooling"] = pooling
     if dataset != config.DEFAULT_DATASET:     # recorded only for B: A's run ids stay valid
         cfg["dataset"] = dataset
-    if dataset in ("B2", "B2R") and split != "grouped":
+    if split == b2r_folds.PROTOCOL:
+        b2r_folds.check_scope(dataset, level)
+        if labels != "category":
+            raise ValueError("B2R uses category labels")
+        cfg.update(train_rate=0.8, n_splits=b2r_folds.N_FOLDS, split_seed=b2r_folds.SPLIT_SEED,
+                   trainer_sha256=b2r_folds.trainer_hash())
+    elif dataset in ("B2", "B2R") and split != "grouped":
         raise ValueError("Dataset B2 requires --split grouped to prevent clone leakage")
     if split not in SPLITS:
         raise ValueError(f"unknown split {split!r} (one of {SPLITS})")
@@ -305,10 +315,11 @@ def _device(name):
 def train(level, categories, labels=config.DEFAULT_LABELS, epochs=None, repeat=config.REPEAT,
           seed=1, device="auto", work=None, log=print, pooling=config.DEFAULT_POOLING,
           dataset=config.DEFAULT_DATASET, variant=None, graph_root=None, split="upstream",
-          batch_files=0, reflect="upstream", adopt_stack=False):
+          batch_files=0, reflect="upstream", adopt_stack=False, capacity_only=False):
     """Train `repeat` runs per category for one configuration; resumes an interrupted run
     (on the software stack of its earlier results: bind_stack, ``adopt_stack``)."""
-    cfg = run_config(level, labels, epochs, seed, pooling, dataset, variant, split, batch_files, reflect)
+    cfg = run_config(level, labels, epochs, seed, pooling, dataset, variant, split, batch_files,
+                     reflect, capacity_only)
     legacy = Path(work or config.WORK) / "run"
     if legacy.exists():
         log(f"note: {legacy} is from an earlier mandohgt layout; its graphs and results are "
@@ -437,6 +448,16 @@ def _paired_model(cfg, graph_path, device):
 
 def missing_repeats(root, cfg, category, repeat):
     """Repeats 0..repeat-1 of a paired run without a result, in order."""
+    if cfg.get("split") == b2r_folds.PROTOCOL:
+        if not 1 <= repeat <= b2r_folds.N_FOLDS:
+            raise ValueError("file_kfold5 covers fold indices 0 through 4")
+        doc = b2r_folds.category_split(category)
+        splits.load_or_draw(doc["files"], "B2R", cfg["split"], "node", category, root.parent.parent)
+        if not cfg.get("capacity_only"):
+            path = root / str(REPORTS["node"]).format(category=category)
+            present = b2r_folds.checked_results(json.loads(path.read_text()) if path.exists() else [],
+                                                doc, cfg["seed"])
+            return [r for r in range(repeat) if r not in present]
     done = done_repeats(root, cfg, category)
     return [r for r in range(repeat) if r not in done]
 
@@ -463,7 +484,11 @@ def train_repeat(root, cfg, category, r, device, work, stack):
     graph_path = str(_graph_path(root, cfg, category).relative_to(root))
     differentiable = cfg.get("pooling") == "differentiable"
     torch_seed = int(hashlib.sha256(f"{cfg['seed']}:{r}".encode()).hexdigest()[:8], 16)
-    torch.manual_seed(torch_seed)
+    if cfg["split"] == b2r_folds.PROTOCOL:
+        import numpy as np
+        torch_seed = cfg["seed"]
+        np.random.seed(torch_seed)
+    torch.manual_seed(torch_seed)  # seeds CPU and CUDA
     random.seed(torch_seed)
     model, index, files, targets = _paired_model(cfg, graph_path, device)
     document, digest = splits.load_or_draw(files, dataset, cfg["split"], level, category, work)
@@ -473,6 +498,14 @@ def train_repeat(root, cfg, category, r, device, work, stack):
         batching.train_node(model, index, split["train"], targets, cfg["epochs"], cfg["lr"],
                             cfg["max_lr"], batch)
         t1 = time.time()
+        if cfg.get("capacity_only"):
+            # Exercise the inference path on training files, without examining held-out labels or scores.
+            sample = split["train"][:len(split["test"])]
+            model.eval()
+            with torch.no_grad():
+                batching.node_logits(index, sample, batch)
+            return {"repeat": r, "training_seed": torch_seed, "capacity_only": True,
+                    "train_time": str(t1 - t0), "inference_files": len(sample), "stack": stack}
         y, logits = batching.evaluate_node(model, index, split["test"], targets, batch)
     else:
         batching.train_contract(model, index, split["train"], targets, cfg["epochs"], cfg["lr"],
@@ -484,10 +517,14 @@ def train_repeat(root, cfg, category, r, device, work, stack):
     result.update({"train_time": str(t1 - t0), "test_time": str(time.time() - t1), "repeat": r,
                    "split_protocol": cfg["split"], "split_sha256": digest,
                    "test_files": len(split["test"]), "stack": stack})
+    if cfg["split"] == b2r_folds.PROTOCOL:
+        result.update(fold=r, training_seed=torch_seed, global_sha256=document["global_sha256"])
     return result
 
 
 def repeat_line(category, result):
+    if result.get("capacity_only"):
+        return f"{category} fold {result['repeat']}: capacity probe passed"
     buggy = result.get("1", {}).get("f1-score", 0.0)     # absent: no buggy test item nor prediction
     return (f"{category} repeat {result['repeat']}: buggy F1 {100 * buggy:.2f} "
             f"({float(result['train_time']):.0f}s train)")

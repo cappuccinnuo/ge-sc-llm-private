@@ -3260,3 +3260,7 @@ EP9 监控修复已完成真实任务闭环验证：原名重入节点 fold1/G4R
 - **坑 21：显存需求与关系类型数成正比，而非边数。** V3 的边是 V0 的约 3 倍，但显存增长来自关系类型数（384 对 126）与每类节点规模。
 - 5080 上：`git pull` → `nohup bash docker/semgraph.sh supplement contract >/dev/null 2>&1 &`（行级 V2 已完成，可 `supplement line` 重算报告）→ `publish supplement`。不需要重跑 accept、g5、final。
 
+
+## B2R line experiment on the 5080
+
+Author: Codex. The experiment branch `train/b2r-line-kfold5-seeds2` starts at the published B2R time-audit commit `e2dc5d54`. It adds ordinary, file-level five-fold evaluation of V0, V3 and P. Two training seeds reuse the same folds for all seven categories. The experiment covers 210 line-level fits at 50 epochs each. The release's grouped-split evidence is retained. See the [prior signed B2R handover](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/7a5adf405645ae399040869fc45519ef16510234/docs/history/training_changes_2026-12-08.md). The new launcher uses its own work directory, checks the seven actual graph sets, supports fold-level resumption, and publishes on a separate results branch. The arithmetic graph requires this local check because the parent verification job was cancelled. The RTX 5080 measurements will be available after the operator runs the launcher. [Training configuration, fold counts and 5080 commands](training_changes_b2r_line_kfold5.md)

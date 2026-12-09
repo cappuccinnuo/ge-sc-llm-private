@@ -133,7 +133,18 @@ def run(tasks, workers, device, log=print):
     previous = signal.signal(signal.SIGTERM, _stop)       # leave through the pool's cleanup
     try:
         with context.Pool(workers, _start_worker, (os.getpid(), device, workers, threads, stack)) as pool:
-            for run_id, category, result, pid in pool.imap_unordered(_run, tasks, chunksize=1):
+            # Pool silently replaces a worker killed by the OS, losing its in-flight result.
+            # Keep the original process handles so a lost fold cannot leave this stage waiting forever.
+            started_workers = tuple(pool._pool)
+            results = pool.imap_unordered(_run, tasks, chunksize=1)
+            while done < len(tasks):
+                try:
+                    run_id, category, result, pid = results.next(timeout=15)
+                except multiprocessing.TimeoutError:
+                    exited = [(p.pid, p.exitcode) for p in started_workers if p.exitcode is not None]
+                    if exited:
+                        raise RuntimeError(f"training worker exited before returning a fold (pid, status): {exited}") from None
+                    continue
                 done += 1
                 log(f"[{done}/{len(tasks)}, {(time.time() - started) / 60:.0f} min] {run_id} "
                     f"{training.repeat_line(category, result)} (worker {pid})")

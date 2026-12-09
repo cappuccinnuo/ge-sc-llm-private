@@ -18,7 +18,10 @@ Protocols:
   source; contract level: DAppSCAN rows vs SolidiFI and SmartBugs rows) until 70% of the
   stratum's files train.
 
-Draws use ``random.Random`` seeded with sha256("<dataset>:<protocol>:<level>:<category>:<repeat>").
+* ``file_kfold5`` (B2R line only) projects one global shuffled five-fold assignment of
+  source origins onto each category. The model seeds reuse this fixed map.
+
+The fixed and grouped draws use ``random.Random`` seeded with sha256("<dataset>:<protocol>:<level>:<category>:<repeat>").
 """
 import hashlib
 import json
@@ -26,9 +29,9 @@ import os
 import random
 from pathlib import Path
 
-from mandohgt import config
+from mandohgt import b2r_folds, config
 
-PROTOCOLS = ("fixed", "grouped")
+PROTOCOLS = ("fixed", "grouped", b2r_folds.PROTOCOL)
 REPEATS = 20
 TRAIN_RATE = 0.7
 VERSION = "mandohgt-splits-v1"
@@ -99,9 +102,17 @@ def _curated_names(category):
     return _CURATED[category]
 
 
-def draw(files, dataset, protocol, level, category, repeats=REPEATS):
+def draw(files, dataset, protocol, level, category, repeats=None):
     if protocol not in PROTOCOLS:
         raise ValueError(f"unknown split protocol {protocol!r}")
+    if protocol == b2r_folds.PROTOCOL:
+        b2r_folds.check_scope(dataset, level)
+        document = b2r_folds.category_split(category)
+        if sorted(files) != document["files"] or repeats not in (None, b2r_folds.N_FOLDS):
+            raise ValueError(f"{category}: expected all eligible files and exactly five folds")
+        return document
+    if repeats is None:
+        repeats = REPEATS
     if dataset in ("B2", "B2R") and protocol != "grouped":
         raise ValueError("Dataset B2 requires grouped splits")
     if protocol == "grouped" and dataset not in ("B", "B2", "B2R"):
@@ -137,9 +148,25 @@ def draw(files, dataset, protocol, level, category, repeats=REPEATS):
             "category": category, "train_rate": TRAIN_RATE, "files": files, "repeats": out}
 
 
+def _freeze(target, document):
+    if target.exists():
+        if json.loads(target.read_text()) != document:
+            raise ValueError(f"{target}: frozen split differs from the current manifest or protocol")
+    else:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_name(f"{target.name}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(document, indent=1))
+        tmp.replace(target)
+
+
 def load_or_draw(files, dataset, protocol, level, category, work=None):
     """The recorded split document (drawn and written on first use) and its digest."""
     target = path(dataset, protocol, level, category, work)
+    if protocol == b2r_folds.PROTOCOL:
+        document = draw(files, dataset, protocol, level, category)
+        _freeze(target.parent.parent / "global.json", b2r_folds.inputs()[1])
+        _freeze(target, document)
+        return document, b2r_folds.digest(document)
     if target.exists():
         document = json.loads(target.read_text())
         if document["files"] != sorted(files):

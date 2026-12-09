@@ -302,7 +302,7 @@ def test_grouped_splits_keep_projects_and_duplicates_together(monkeypatch):
              for i in range(12)]
             + [{"name": f"s{i}.sol", "source": "SolidiFI", "project": None, "sha256": f"x{i % 5}"}
                for i in range(10)])
-    monkeypatch.setattr(dataset_b, "rows", lambda category: (rows, None))
+    monkeypatch.setattr(dataset_b, "rows", lambda category, dataset="B": (rows, None))
     doc = splits.draw([r["name"] for r in rows], "B", "grouped", "node", "reentrancy")
     for rep in doc["repeats"]:
         test = set(rep["test"])
