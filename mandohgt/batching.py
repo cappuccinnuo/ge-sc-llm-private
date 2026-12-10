@@ -193,11 +193,15 @@ def train_contract(model, index, train_files, labels, epochs, lr, max_lr, batch_
     return model
 
 
-def evaluate_contract(model, index, test_files, labels, batch_size, differentiable):
+def contract_logits(model, index, test_files, batch_size, differentiable):
     model.eval()
-    test_files = sorted(test_files)
     with torch.no_grad():
-        logits = model.classify(contract_embeddings(model, index, test_files, batch_size, differentiable))
+        return model.classify(contract_embeddings(model, index, sorted(test_files), batch_size, differentiable))
+
+
+def evaluate_contract(model, index, test_files, labels, batch_size, differentiable):
+    test_files = sorted(test_files)
+    logits = contract_logits(model, index, test_files, batch_size, differentiable)
     y = torch.tensor([labels[f] for f in test_files], device=logits.device)
     return y, logits
 

@@ -49,14 +49,14 @@ def file_hash(path):
     return h.hexdigest()
 
 
-def freeze(work, out):
+def freeze(work, out, level="node"):
     from hcg.datasets.dataset_b2 import verify_manifests
     comp, mapping = folds.inputs()
     verify_manifests(comp, read(folds.DATA / "dataset_b2r_compiled.json"))
     counts = {}
     for category in config.CATEGORIES:
-        files = [r["name"] for r in folds.eligible(category)]
-        doc, _ = splits.load_or_draw(files, "B2R", folds.PROTOCOL, "node", category, work)
+        files = [r["name"] for r in folds.eligible(category, level)]
+        doc, _ = splits.load_or_draw(files, "B2R", folds.PROTOCOL, level, category, work)
         counts[category] = [len(row["test"]) for row in doc["repeats"]]
         print(f"{category}: {len(files)} eligible files; held out {counts[category]}")
     write(out / "fold_counts.json", {"global_sha256": folds.digest(mapping),
@@ -64,9 +64,8 @@ def freeze(work, out):
                                      "eligible_rows": sum(map(sum, counts.values())), "test_files": counts})
 
 
-def graph_dir(work, category, variant):
-    return (builder.variant_root("B2R", "category", variant, work) / graphs.SOURCE_CODE /
-            category / config.node_level_set(category, "B2R"))
+def graph_dir(work, category, variant, level="node"):
+    return builder._set_dir(builder.variant_root("B2R", "category", variant, work), category, level, "B2R")
 
 
 def scored_support(graph, category, projection=False):
@@ -193,8 +192,9 @@ def frozen_graphs(work, out, category):
     return evidence
 
 
-def formal_config(variant, seed, batch):
-    return training.run_config("node", "category", EPOCHS, seed, dataset="B2R",
+def formal_config(variant, seed, batch, level="node"):
+    return training.run_config(level, "category", EPOCHS, seed, dataset="B2R",
+                               pooling="differentiable" if level == "contract" else config.DEFAULT_POOLING,
                                variant=None if variant == "V0" else variant,
                                split=folds.PROTOCOL, batch_files=batch)
 
@@ -283,29 +283,33 @@ def check_runtime(out):
         raise ValueError("CUDA runtime differs from the accepted preflight stack")
 
 
-def summarize(work, out, batch, expected_stack=None):
-    """A formal result must match the frozen split, graph, seed and test-node denominators."""
+def summarize(work, out, batch, expected_stack=None, level="node"):
+    """A formal result must match the frozen split, graph, seed and held-out class supports."""
     raw, seeds, summary, paths = [], [], [], set()
     reference_stack = expected_stack
     count_path = out / "training_repeats"
     # Earlier launchers always used both seeds and did not record the count.
-    count = read(count_path) if count_path.exists() else len(SEEDS)
-    if type(count) is not int or not 1 <= count <= len(SEEDS):
-        raise ValueError("training_repeats must specify one or two training seeds")
+    if level == "contract":
+        count, variants = 1, ("V0", "V3")
+    else:
+        variants = VARIANTS
+        count = read(count_path) if count_path.exists() else len(SEEDS)
+        if type(count) is not int or not 1 <= count <= len(SEEDS):
+            raise ValueError("training_repeats must specify one or two training seeds")
     selected_seeds = SEEDS[:count]
     for category in config.CATEGORIES:
-        doc = folds.category_split(category)
-        splits.load_or_draw(doc["files"], "B2R", folds.PROTOCOL, "node", category, work)
+        doc = folds.category_split(category, level)
+        splits.load_or_draw(doc["files"], "B2R", folds.PROTOCOL, level, category, work)
         evidence = read(out / "graphs" / f"{category}.json")
         if evidence["global_sha256"] != doc["global_sha256"]:
             raise ValueError(f"{category}: graph evidence and folds differ")
-        for v in VARIANTS:
+        for v in variants:
             seed_metrics = []
             for seed in selected_seeds:
-                cfg = formal_config(v, seed, batch)
+                cfg = formal_config(v, seed, batch, level)
                 root = training.run_root(cfg, work)
                 run_file = root / "run.json"
-                path = root / str(training.REPORTS["node"]).format(category=category)
+                path = root / str(training.REPORTS[level]).format(category=category)
                 meta = read(run_file)
                 if meta["config"] != cfg or meta["graphs"][category] != evidence["variants"][v]["content_sha256"]:
                     raise ValueError(f"{category}/{v}/{seed}: unexpected run configuration or graph")
@@ -324,7 +328,7 @@ def summarize(work, out, batch, expected_stack=None):
                     elif reference_stack != stack:
                         raise ValueError(f"{category}/{v}/{seed}/{f}: execution stack differs")
                     if [record[k]["support"] for k in ("0", "1")] != evidence["test_support"][f]:
-                        raise ValueError(f"{category}/{v}/{seed}/{f}: test node support differs")
+                        raise ValueError(f"{category}/{v}/{seed}/{f}: test class support differs")
                     scores = {k: 100 * record[key]["f1-score"]
                               for k, key in (("buggy_f1", "1"), ("macro_f1", "macro avg"))}
                     if any(not math.isfinite(n) or not 0 <= n <= 100 for n in scores.values()):

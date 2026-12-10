@@ -1,4 +1,4 @@
-"""One ordinary shuffled five-fold assignment of B2R source files, shared by all line tasks."""
+"""One ordinary shuffled five-fold assignment of B2R source files, shared by both detection levels."""
 import hashlib
 import json
 from functools import lru_cache
@@ -23,8 +23,8 @@ def trainer_hash():
 
 
 def check_scope(dataset, level):
-    if (dataset, level) != ("B2R", "node"):
-        raise ValueError(f"{PROTOCOL} is defined only for B2R line-level detection")
+    if dataset != "B2R" or level not in ("node", "contract"):
+        raise ValueError(f"{PROTOCOL} is defined only for B2R file-level folds")
 
 
 def assign(composition, input_hashes):
@@ -48,17 +48,22 @@ def inputs():
     return doc, assign(doc, hashes)
 
 
-def eligible(category):
-    return [r for r in inputs()[0]["categories"][category]["contracts"]
+def eligible(category, level="node"):
+    check_scope("B2R", level)
+    rows = inputs()[0]["categories"][category]["contracts"]
+    if level == "contract":
+        return rows
+    return [r for r in rows
             if r["target"] and r.get("line_eligible", True)]
 
 
-@lru_cache(maxsize=len(config.CATEGORIES))
-def category_split(category):
+@lru_cache(maxsize=None)
+def category_split(category, level="node"):
     global_map = inputs()[1]
-    by_origin = {r["origin"]: r["name"] for r in eligible(category)}
+    rows = eligible(category, level)
+    by_origin = {r["origin"]: r["name"] for r in rows}
     names = set(by_origin.values())
-    if len(by_origin) != len(names) or len(names) != len(eligible(category)):
+    if len(by_origin) != len(names) or len(names) != len(rows):
         raise ValueError(f"{category}: duplicate source origin or graph filename")
     folds = []
     for i, held_out in enumerate(global_map["folds"]):
@@ -68,7 +73,7 @@ def category_split(category):
         folds.append({"repeat": i, "train": sorted(names - test), "test": sorted(test)})
     if sorted(f for fold in folds for f in fold["test"]) != sorted(names):
         raise ValueError(f"{category}: each eligible file must be held out exactly once")
-    return {"version": 1, "dataset": "B2R", "protocol": PROTOCOL, "level": "node",
+    return {"version": 1, "dataset": "B2R", "protocol": PROTOCOL, "level": level,
             "category": category, "global_sha256": digest(global_map),
             "files": sorted(names), "repeats": folds}
 

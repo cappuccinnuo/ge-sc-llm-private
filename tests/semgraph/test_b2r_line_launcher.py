@@ -39,6 +39,7 @@ def launcher(tmp_path):
     docker.mkdir()
     script = docker / LAUNCHER.name
     shutil.copy(LAUNCHER, script)
+    shutil.copy(LAUNCHER.with_name("semgraph-b2r-common.sh"), docker)
     (docker / "run.sh").write_text('exec python3 docker/record_gpu.py "$@"\n')
     (docker / "record_gpu.py").write_text(DOCKER_STUB)
     # All seven graph markers in this checkout already passed. The stand-in host only records

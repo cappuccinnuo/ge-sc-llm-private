@@ -3278,3 +3278,7 @@ The 105 GPU preflight fits described in the 2026-12-08 entry have been replaced 
 ### One training seed for the B2R five-fold line experiment
 
 Updated by Codex on 2026-12-09. Run `REPEATS=1 WORKERS=2 BATCH=16 bash docker/semgraph-b2r-line.sh final` for seed 1 across all seven categories, three graph variants and five file folds (105 formal fits). The launcher records the requested count so restarts, reports and publication use the same seeds. Seed-1 fits at the same configuration retain their existing run IDs. The single-seed summary reports the five-fold mean and leaves the cross-seed standard deviation blank. Set `REPEATS=2` on a later `final` to complete both seeds. [Training and publication commands](training_changes_b2r_line_kfold5.md)
+
+## 2026-12-10 — B2R contract-level RTX 5080 launcher (modified by Codex)
+
+The independent `train/b2r-contract-kfold5` branch runs V0 and V3 with differentiable pooling, seed 1 and five paired file folds across seven categories (70 fits). Contract classification uses all 3,818 category/file rows on the published B2R global origin map. Acceptance measures two concurrent 16-file workers against a single worker at 16 and 32 files on the same two heavy V3 folds. The fastest passing pair is saved for formal training. Explicit settings also support one worker and a full-fold batch. Verified results are published from a separate worktree. The [contract training notes](training_changes_b2r_contract_kfold5.md) give the commands, model parameters, selection policy, restart behavior and result layout.

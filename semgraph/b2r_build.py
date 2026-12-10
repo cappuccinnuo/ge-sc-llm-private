@@ -1,4 +1,4 @@
-"""Build the three B2R line graphs from one strict parse per source file."""
+"""Build the requested B2R graphs from one strict parse per source file."""
 import contextlib
 import json
 import os
@@ -57,16 +57,16 @@ def _append(graph, part):
     graph.add_edges_from((ids[a], ids[b], k, d) for a, b, k, d in part.edges(keys=True, data=True))
 
 
-def build_category(category, work, processes, log=print):
+def build_category(category, work, processes, log=print, level="node"):
     import networkx as nx
     from mandohgt import b2r_parser
 
     root = graphs.prepare_graph_root("category", work, "B2R")
-    subset = config.node_level_set(category, "B2R")
+    subset = (config.node_level_set if level == "node" else config.contract_level_set)(category, "B2R")
     out = graphs.SOURCE_CODE / category / subset
     entries = {e["name"]: e for e in dataset_b.vulnerability_entries(category, dataset="B2R")}
     overlay = dataset_b.overlay("B2R")["files"]
-    expected = {r["name"]: overlay[r["origin"]] for r in b2r_folds.eligible(category)}
+    expected = {r["name"]: r for r in b2r_folds.eligible(category, level)}
     work = Path(work).resolve()
     with graphs._upstream_cwd(root), tempfile.TemporaryDirectory(dir=work) as temp:
         from process_graphs import combination_call_graph_and_control_flow_graph_helper as combine
@@ -77,9 +77,11 @@ def build_category(category, work, processes, log=print):
         for source in sources:
             name = Path(source).name
             solc = facts.solc_for(source)
-            if os.path.basename(solc) != "solc-" + expected[name]["compiler"]:
+            row = expected[name]
+            if os.path.basename(solc) != "solc-" + overlay[row["origin"]]["compiler"]:
                 raise ValueError(f"{category}/{name}: compiler differs from frozen overlay")
-            jobs.append((source, solc, entries[name], temp))
+            entry = entries[name] if row["target"] else {"name": name, "vulnerabilities": []}
+            jobs.append((source, solc, entry, temp))
         log(f"{category}: strict Slither parse, CFG, CG and semantic facts for {len(jobs)} files")
         with ProcessPoolExecutor(processes) as pool:
             for i, result in enumerate(as_completed([pool.submit(_part, job) for job in jobs]), 1):
@@ -103,11 +105,15 @@ def build_category(category, work, processes, log=print):
         combine.update_cfg_node_types_by_call_graph_node_types(cfg, mapping)
         nx.write_gpickle(cfg, out / "cfg_cg_compressed_graphs.gpickle")
         del cfg, cg, part, calls
-        manifest = graphs._manifest(category, "node", "category", out, sources, nx, "B2R")
+        manifest = graphs._manifest(category, level, "category", out, sources, nx, "B2R")
+        if level == "contract":
+            labels = graphs.contract_labels(category, root, "B2R")
+            (out / "graph_labels.json").write_text(json.dumps(labels, indent=2))
         manifest.update(parser_revision=b2r_parser.REVISION, strict_files=len(observations))
         (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
         (out / "parser_audit.json").write_text(json.dumps(observations, sort_keys=True))
-    semantic.build_set("B2R", category, "node", "category", ("V3", "P"), file_facts, work, log)
+    variants = ("V3",) if level == "contract" else ("V3", "P")
+    semantic.build_set("B2R", category, level, "category", variants, file_facts, work, log)
 
 
 def _source_lines(job):

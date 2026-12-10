@@ -451,10 +451,11 @@ def missing_repeats(root, cfg, category, repeat):
     if cfg.get("split") == b2r_folds.PROTOCOL:
         if not 1 <= repeat <= b2r_folds.N_FOLDS:
             raise ValueError("file_kfold5 covers fold indices 0 through 4")
-        doc = b2r_folds.category_split(category)
-        splits.load_or_draw(doc["files"], "B2R", cfg["split"], "node", category, root.parent.parent)
+        level = cfg["level"]
+        doc = b2r_folds.category_split(category, level)
+        splits.load_or_draw(doc["files"], "B2R", cfg["split"], level, category, root.parent.parent)
         if not cfg.get("capacity_only"):
-            path = root / str(REPORTS["node"]).format(category=category)
+            path = root / str(REPORTS[level]).format(category=category)
             present = b2r_folds.checked_results(json.loads(path.read_text()) if path.exists() else [],
                                                 doc, cfg["seed"])
             return [r for r in range(repeat) if r not in present]
@@ -490,6 +491,9 @@ def train_repeat(root, cfg, category, r, device, work, stack):
         np.random.seed(torch_seed)
     torch.manual_seed(torch_seed)  # seeds CPU and CUDA
     random.seed(torch_seed)
+    measure_cuda = level == "contract" and cfg.get("capacity_only") and str(device).startswith("cuda")
+    if measure_cuda:
+        torch.cuda.reset_peak_memory_stats(device)
     model, index, files, targets = _paired_model(cfg, graph_path, device)
     document, digest = splits.load_or_draw(files, dataset, cfg["split"], level, category, work)
     split = document["repeats"][r]
@@ -511,8 +515,21 @@ def train_repeat(root, cfg, category, r, device, work, stack):
         batching.train_contract(model, index, split["train"], targets, cfg["epochs"], cfg["lr"],
                                 cfg["max_lr"], batch, differentiable)
         t1 = time.time()
+        if cfg.get("capacity_only"):
+            import os
+            logits = batching.contract_logits(model, index, split["test"], batch, differentiable)
+            if logits.shape != (len(split["test"]), 2) or not torch.isfinite(logits).all().item():
+                raise ValueError(f"{category} fold {r}: invalid contract inference output")
+            return {"repeat": r, "training_seed": torch_seed, "capacity_only": True,
+                    "train_time": str(t1 - t0), "inference_files": len(split["test"]),
+                    "split_sha256": digest, "stack": stack, "worker_pid": os.getpid(),
+                    "started": t0, "finished": time.time(),
+                    "peak_allocated_bytes": torch.cuda.max_memory_allocated(device) if measure_cuda else None,
+                    "peak_reserved_bytes": torch.cuda.max_memory_reserved(device) if measure_cuda else None}
         y, logits = batching.evaluate_contract(model, index, split["test"], targets, batch,
                                                differentiable)
+        if cfg["split"] == b2r_folds.PROTOCOL and not torch.isfinite(logits).all().item():
+            raise ValueError(f"{category} fold {r}: non-finite contract predictions")
     result = get_classification_report(y, logits, output_dict=True)
     result.update({"train_time": str(t1 - t0), "test_time": str(time.time() - t1), "repeat": r,
                    "split_protocol": cfg["split"], "split_sha256": digest,

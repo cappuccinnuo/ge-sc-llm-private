@@ -42,7 +42,7 @@ def test_real_corpus_one_fold_per_origin(tmp_path):
 
 def test_file_folds_are_opt_in_and_have_distinct_run_ids():
     for dataset, level, split in (("A", "node", folds.PROTOCOL), ("B2", "node", folds.PROTOCOL),
-                                  ("B2R", "contract", folds.PROTOCOL), ("B2R", "node", "fixed")):
+                                  ("B2", "contract", folds.PROTOCOL), ("B2R", "node", "fixed")):
         with pytest.raises(ValueError):
             training.run_config(level, "category", dataset=dataset, split=split)
     ids = {training.run_id(line.formal_config(v, s, 16)) for v in line.VARIANTS for s in line.SEEDS}

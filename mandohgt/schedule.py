@@ -100,15 +100,18 @@ def _start_worker(parent, device, workers, threads, stack):
 
 
 def _run(task):
-    import gc
-
-    import torch
     if "error" in _WORKER:
         raise _WORKER["error"]
+    return run_task(task, _WORKER["device"])
+
+
+def run_task(task, device):
+    import gc
+    import torch
     root, cfg, category, r, work, stack = task
     root = Path(root)
     with graphs._upstream_cwd(root):
-        result = training.train_repeat(root, cfg, category, r, _WORKER["device"], work, stack)
+        result = training.train_repeat(root, cfg, category, r, device, work, stack)
         training.record_result(root, cfg, category, result)
     gc.collect()
     if torch.cuda.is_available():
@@ -116,13 +119,15 @@ def _run(task):
     return training.run_id(cfg), category, result, os.getpid()
 
 
-def run(tasks, workers, device, log=print):
+def run(tasks, workers, device, log=print, total=None):
     """Train ``tasks`` (from ``plan``) on ``workers`` processes; stops at the first failure
     (finished repeats stay recorded)."""
     import multiprocessing
     if not tasks:
         log("nothing to train")
         return
+    overall_progress = total is not None
+    total = len(tasks) if total is None else total
     stacks = {json.dumps(t[5], sort_keys=True) for t in tasks}
     stack = tasks[0][5] if len(stacks) == 1 else None
     threads = max(1, (os.cpu_count() or 1) // workers)
@@ -146,8 +151,10 @@ def run(tasks, workers, device, log=print):
                         raise RuntimeError(f"training worker exited before returning a fold (pid, status): {exited}") from None
                     continue
                 done += 1
-                log(f"[{done}/{len(tasks)}, {(time.time() - started) / 60:.0f} min] {run_id} "
-                    f"{training.repeat_line(category, result)} (worker {pid})")
+                minutes = (time.time() - started) / 60
+                progress = (f"[{total - len(tasks) + done}/{total}] {minutes:.0f} min" if overall_progress
+                            else f"[{done}/{total}, {minutes:.0f} min]")
+                log(f"{progress} {run_id} {training.repeat_line(category, result)} (worker {pid})")
     finally:
         signal.signal(signal.SIGTERM, previous)
 

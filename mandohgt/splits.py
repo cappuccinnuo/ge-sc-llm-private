@@ -18,7 +18,7 @@ Protocols:
   source; contract level: DAppSCAN rows vs SolidiFI and SmartBugs rows) until 70% of the
   stratum's files train.
 
-* ``file_kfold5`` (B2R line only) projects one global shuffled five-fold assignment of
+* ``file_kfold5`` (B2R) projects one global shuffled five-fold assignment of
   source origins onto each category. The model seeds reuse this fixed map.
 
 The fixed and grouped draws use ``random.Random`` seeded with sha256("<dataset>:<protocol>:<level>:<category>:<repeat>").
@@ -107,7 +107,7 @@ def draw(files, dataset, protocol, level, category, repeats=None):
         raise ValueError(f"unknown split protocol {protocol!r}")
     if protocol == b2r_folds.PROTOCOL:
         b2r_folds.check_scope(dataset, level)
-        document = b2r_folds.category_split(category)
+        document = b2r_folds.category_split(category, level)
         if sorted(files) != document["files"] or repeats not in (None, b2r_folds.N_FOLDS):
             raise ValueError(f"{category}: expected all eligible files and exactly five folds")
         return document
