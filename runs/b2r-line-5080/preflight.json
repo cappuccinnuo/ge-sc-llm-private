@@ -1,0 +1,67 @@
+{
+  "batch_files": 16,
+  "completed": 1,
+  "graphs": {
+    "access_control": {
+      "P": "830e49a203b6435611646b53e02b00f00d3ad018c080bd24066f8ccfc2ee78c3",
+      "V0": "63479e2a1656f268b8c6a8b696c5932a10a7a5b3a0c8e343ea251f7fe4cf7af9",
+      "V3": "ca9a432d1abae6487fc8a70661bbe0729c6683cb2a87799d56e2b895a077c195"
+    },
+    "arithmetic": {
+      "P": "9713c35555a6fcad14382e8b4064a9ea42bdc9ca9388ce5a1e75db3dfa6a950f",
+      "V0": "57fe5b7883c12438774dce49ab436aff265f00afb11a23ffdb967402244532c7",
+      "V3": "654d50829a9454886cf34d8deffe71af31f5a52da5e1833b4c6d4a3c1edcacf5"
+    },
+    "denial_of_service": {
+      "P": "be337b580b22806626cd232fdb752cb11a0e012989ecf9fd54d4a2373a29bedd",
+      "V0": "8b4b5b5fed80bea689a4dedd1a3dda8b3b411de75b86ea62df8e591a1a5a9a11",
+      "V3": "e3ac70bd6447271dbf943fbec651ac7836e1da9009b2014cc901c3d78b6da92b"
+    },
+    "front_running": {
+      "P": "71cb51ca239991c827c3c96683cb5a7cde11505dddf5cce01cf7a4e1c2cd2ada",
+      "V0": "3d2bfc0f3f5fcfb8f455730b58c06f58285cee15dbc3e3623889ee8969f16b83",
+      "V3": "8588be5478ce59287bc8772fe7f1c24fdf362822e79e2ed3becd267c00c84713"
+    },
+    "reentrancy": {
+      "P": "39a97a72d690094da07f2e5e53384a65caab942d8aa21e3c52b995fb10eb8b22",
+      "V0": "676962154eb1793351de686456dff2d551b4b6e820f3c406a5592f99d57c1c05",
+      "V3": "c5fb1e1b44958050f63e409cf1b6f8eae04fd2cc6a48574a105f7cded1e73e17"
+    },
+    "time_manipulation": {
+      "P": "1aa933423f4d39a0d52e64ecc4f4c94c52cea34148f6f00f24b676a01509de6a",
+      "V0": "7486da3f05d9f82307f3814c4ad47dd03bcdb02f9643e4c37c44e2d08870ceab",
+      "V3": "aa8432762c9b485c44d7da8d9454db8b61906b031489ef23a2f3a6c3014b56a2"
+    },
+    "unchecked_low_level_calls": {
+      "P": "2a942dae2e0ea470023fc2774af2297de125f1b89c1e1b5aeba7a4d47e1696fb",
+      "V0": "384f23778966d0bb37e2b0fc7b7e498f43dc72a04fba4d362d09e2ed1195f5e6",
+      "V3": "15cd38ecddd9b0f543cdd3975860ae687180f7f89aef58f5f30e6d31031579a8"
+    }
+  },
+  "sample": {
+    "category": "arithmetic",
+    "epochs": 2,
+    "fold": 0,
+    "inference_files": 145,
+    "inference_nodes": 38958,
+    "split_sha256": "8f8955c1b0abc63eee217544f1eeef2971e3c3ed81655a268f3bcda900ab2e75",
+    "variant": "V3"
+  },
+  "stack": {
+    "compat": [
+      "networkx.read_gpickle"
+    ],
+    "cuda": "12.9",
+    "device": "NVIDIA GeForce RTX 5080",
+    "dgl": "2.5",
+    "python": "3.12",
+    "tf32": {
+      "NVIDIA_TF32_OVERRIDE": "0",
+      "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0",
+      "matmul": false
+    },
+    "torch": "2.8.0a0+5228986c39.nv25.05"
+  },
+  "train_seconds": "168.6411304473877",
+  "workers": 2
+}

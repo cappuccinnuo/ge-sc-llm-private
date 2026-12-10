@@ -1,0 +1,33 @@
+{
+  "id": "B2R-node-category-V3-file_kfold5-e50-lr0.0002-0.005-s1-28868a3e",
+  "config": {
+    "level": "node",
+    "labels": "category",
+    "epochs": 50,
+    "lr": 0.0002,
+    "max_lr": 0.005,
+    "seed": 1,
+    "upstream_commit": "f791a855cd58b52420c7690200a90a415a449e1c",
+    "graph": "cfg_cg",
+    "node_feature": "nodetype",
+    "train_rate": 0.8,
+    "node_set": "buggy_curated",
+    "contract_set": "clean_<n>_buggy_curated_0",
+    "dataset": "B2R",
+    "n_splits": 5,
+    "split_seed": 42,
+    "trainer_sha256": "f5571a3f82719a0194bd6738f3a1069413d077e733c74fb25af123ac83fac935",
+    "variant": "V3",
+    "split": "file_kfold5",
+    "batch_files": 16
+  },
+  "graphs": {
+    "access_control": "ca9a432d1abae6487fc8a70661bbe0729c6683cb2a87799d56e2b895a077c195",
+    "arithmetic": "654d50829a9454886cf34d8deffe71af31f5a52da5e1833b4c6d4a3c1edcacf5",
+    "denial_of_service": "e3ac70bd6447271dbf943fbec651ac7836e1da9009b2014cc901c3d78b6da92b",
+    "front_running": "8588be5478ce59287bc8772fe7f1c24fdf362822e79e2ed3becd267c00c84713",
+    "reentrancy": "c5fb1e1b44958050f63e409cf1b6f8eae04fd2cc6a48574a105f7cded1e73e17",
+    "time_manipulation": "aa8432762c9b485c44d7da8d9454db8b61906b031489ef23a2f3a6c3014b56a2",
+    "unchecked_low_level_calls": "15cd38ecddd9b0f543cdd3975860ae687180f7f89aef58f5f30e6d31031579a8"
+  }
+}
