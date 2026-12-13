@@ -1,55 +1,57 @@
-# CP2：MANDO 回归运行、图存储与检查（修改 AI：Codex）
+# CP2 — MANDO regression runs, graph storage and verification
 
-## 实现与范围
+Modified by Codex.
 
-起始提交 d56c6e0874bd30a004d7a5c7b4ce9e361d28ed18，执行 git pull --ff-only origin compile-repair 后快进到该提交。已完整读取 PROMPTS r2.8、共享上下文 §4.1、HANDOVER §0–5、DECISIONS、CHANGE_LOG §17/18、cp1_review_v1 与 cp1_1_review_v1 的 README。本步沿用已审查的版本策略和 D3，增加 §3.8/§4.4 的图存储；任意检测输入仍是模块目标，MANDO 只是回归语料。
+## Implementation and scope
 
-生产文件改动为 toolchain/slither.py（图序列化）、pipeline.py（标记并写图、逐输入验收回调）、cli.py（将可选验收回调传给流水线）。测试改动为 tests/test_pipeline.py 的替身增加图字段；新增 tests/test_graph.py、tests/fixtures/graph_calls.sol。生产 .py 仍 14 个，符合 §3.10 的目录表和分层；没有新增表外生产模块，没有复制或修改冻结 DFG 函数。
+The command `git pull --ff-only origin compile-repair` advanced the working branch to the starting commit `d56c6e0874bd30a004d7a5c7b4ce9e361d28ed18`. The review covered PROMPTS r2.8, the shared context in §4.1, HANDOVER §§0–5, DECISIONS, CHANGE_LOG §§17/18 and the README files in `cp1_review_v1` and `cp1_1_review_v1` in full. This step retained the reviewed version policy and D3 while adding graph storage under §§3.8 and 4.4. The module still targets arbitrary detection inputs. MANDO serves only as the regression corpus.
 
-slither.py 的 node_facts、contract_coverage、CP0 投影及原有函数保持；production 在 D3 通过后增加 graph_facts，regression_6c 不启用新图序列化。调用按操作确切类映射，LibraryCall 独立于其 HighLevelCall 父类；任何其他 Call 子类按类名保留。函数目标可解析时记录所属声明合约与 full_name，自由函数所属合约为 <top-level>；不能解析为声明函数时保留规范化操作文本。图序列化自身异常会停止批次，不改变候选或放宽 D3。
+Production changes affected `toolchain/slither.py` (graph serialization), `pipeline.py` (marking and writing graphs and invoking the per-input acceptance callback) and `cli.py` (passing the optional acceptance callback to the pipeline). The test double in `tests/test_pipeline.py` gained graph fields. New files were `tests/test_graph.py` and `tests/fixtures/graph_calls.sol`. The production code still comprised 14 Python files, consistent with the directory layout and layering in §3.10. No additional production module outside that list was introduced, and no frozen DFG function was copied or modified.
 
-### 存储 schema
+The existing functions in `slither.py`, including `node_facts`, `contract_coverage` and the CP0 projection, were retained. Production adds `graph_facts` after D3 passes. The `regression_6c` profile leaves the new graph serialization disabled. Calls are mapped by exact operation class. `LibraryCall` is distinguished from its parent `HighLevelCall`. Other `Call` subclasses retain their class names. Resolved function targets record the declaring contract and `full_name`. Free functions use `<top-level>` as the contract. When a declared function cannot be resolved, the normalized operation text is retained. A graph serialization exception stops the batch without changing candidates or relaxing D3.
 
-每个成功输入保存 units/input_NNNN/graph.json，schema 为 compile-repair-graph-v1：
+### Storage schema
 
-| 字段 | 内容与顺序 |
+Each successful input produces `units/input_NNNN/graph.json` under schema `compile-repair-graph-v1`.
+
+| Field | Contents and order |
 |---|---|
-| declarations | 声明合约/库/接口的函数与修饰器，以及编译单元顶层函数；保留 Slither 遍历顺序，含空 CFG 声明 |
-| nodes | key5、node_type、length、declaration_kind、规范化有序 ir、provenance；按 function.nodes 顺序，key5 序号不去重 |
-| cfg_edges | source/target 均为 key5；按声明、节点、sons 顺序；kind 为 true、false、next |
-| calls | node=调用点 key5，ir_index=节点内操作序号，operation=确切类名，kind=四类标准名称或其他 Call 类名，callee=声明目标或规范化文本 |
+| `declarations` | Functions and modifiers declared in contracts, libraries or interfaces, plus top-level functions in the compilation unit. Slither traversal order is preserved, including declarations with empty CFGs. |
+| `nodes` | `key5`, `node_type`, `length`, `declaration_kind`, normalized ordered `ir` and `provenance`, in `function.nodes` order. Ordinals in `key5` are retained without deduplication. |
+| `cfg_edges` | Both `source` and `target` use `key5`. Edges follow declaration, node and `sons` order. The `kind` is `true`, `false` or `next`. |
+| `calls` | `node` is the call site’s `key5`, `ir_index` is the operation index within the node, `operation` is the exact class name, `kind` is one of four standard names or another `Call` class name, and `callee` identifies the declared target or gives normalized text. |
 
-JSON 对象键排序，列表保持 Slither 顺序。graph.json 不包含时间或文件绝对路径；这些身份和调用信息保留在清单/调用日志。nodes.json 保留原节点投影形式，新增图不改变原 D3 指纹。失败输入只保留输入与诊断清单，不生成 nodes.json/graph.json。seal 绑定输出文件、编译器身份、工具版本、起始提交和实际 14 个实现 SHA256；费用和 LLM 调用均为 0。
+JSON object keys are sorted, and lists retain Slither order. Timestamps and absolute paths are excluded from `graph.json`. Identity and invocation details remain in manifests and invocation logs. The original node projection in `nodes.json` is preserved, so the new graph leaves the original D3 fingerprint intact. Failed inputs retain only input and diagnostic manifests without `nodes.json` or `graph.json`. The seal binds output files, compiler identities, tool versions, the starting commit and SHA256 digests for the 14 actual implementation files. Cost and LLM calls were both 0.
 
-pipeline 的 result_check(record, output_path) 在当前记录已写入并 flush 后执行，只用于验收，不参与选版。检查异常由批次既有停止/封存逻辑处理；测试确认第二个输入不会开始。正式运行仍经 cli.main 的 repair --regression mando 入口；完整 argv 保存在各阶段 plan.json，未建立第二套选版实现。
+The pipeline invokes `result_check(record, output_path)` after writing and flushing the current record. This callback serves only acceptance checks and does not participate in version selection. Existing batch stopping and sealing logic handles exceptions. Tests confirmed that a second input never starts after such a failure. Formal runs still use `repair --regression mando` through `cli.main`. The complete argument vector is stored in each stage’s `plan.json`. No second version-selection implementation was introduced.
 
-## 用户批准与原文差异
+## User authorization and deviation from the original specification
 
-前置核验发现 §4.4 第 2 节的三类归因不能描述一个既有差异：reentrancy/source_files/0xa2e4fb662ba999a1e1bac839340c4d34e36e5d19.sol，SHA256 为 5ec2ee307684c021492194d5e63593834e164bcf878d1cddb48a0b1e1ad13237，在 6c 为 0.4.11，cp0_v2 已选 0.4.12；原生产归档同样为 0.4.12、11 个节点。0.4.12 原已安装，既不是新装更低版本，也不是 Slither 升级或设置重试造成。
+Preflight checks identified an existing discrepancy outside the three attribution categories in §4.4, item 2. The file `reentrancy/source_files/0xa2e4fb662ba999a1e1bac839340c4d34e36e5d19.sol`, SHA256 `5ec2ee307684c021492194d5e63593834e164bcf878d1cddb48a0b1e1ad13237`, used 0.4.11 in 6c. The `cp0_v2` run already selected 0.4.12, and the original production archive also used 0.4.12 with 11 nodes. Version 0.4.12 was already installed. The difference could not be attributed to a newly installed lower version, a Slither upgrade or a retry with different settings.
 
-按用户与 §4.1 要求，先暂停正式运行并给出具体建议。2026-11-14 用户回复“允许单列既有下限差异，记录后继续”。仅在 CP2 与 6c 的版本归因中单列该项；CP2 与 cp0_v2 仍严格按 (a)/(b)/(c)，D3、0.4.12 下限和 239/239 精确重放标准保持。授权在 artifacts/cp2_development_v1/attribution_authorization.json，DECISIONS 已追加；PROMPTS 原文未修改。
+As required by the user and §4.1, formal execution was paused and a specific recommendation was presented. On 2026-11-14, the user replied, in translation, “Report the existing lower-bound difference separately, record it and continue.” Only the CP2 versus 6c attribution reports this item separately. CP2 versus `cp0_v2` still uses (a)/(b)/(c) strictly. D3, the 0.4.12 floor and the 239/239 exact replay criterion remained unchanged. Authorization is in `artifacts/cp2_development_v1/attribution_authorization.json`. An entry was appended to DECISIONS. The original PROMPTS text was preserved.
 
-请求文件曾把所有可信编译器 96 个写在 current_supported_compilers 字段下，已保留原记录并用 compiler_count_clarification.json 澄清：92 个支持版本、4 个历史对照；生产候选按原规则排除历史对照。没有变更实际支持范围、安装或下载。
+The request file had listed all 96 trusted compilers under `current_supported_compilers`. The original record was retained. The clarification in `compiler_count_clarification.json` identifies 92 supported versions and 4 historical controls. Production candidates exclude historical controls under the existing policy. The actual support scope was unchanged, and there were no installations or downloads.
 
-## 测试与开发记录
+## Test and development record
 
-| 检查 | 实测 | 来源（cp2_development_v1 下） |
+| Check | Observed result | Evidence under `cp2_development_v1` |
 |---|---|---|
-| production 模块 | 567 passed / 6 skipped；54.56 秒 | pytest_production.json、压缩日志 |
-| mando 模块 | 130 passed / 443 skipped；12.85 秒 | pytest_mando.json、压缩日志 |
-| mando 冻结 DFG v2 | 2653 passed / 9 个既有警告；159.05 秒 | pytest_dfg.json、压缩日志 |
-| 真实调用探针 | 7 个声明、41 节点、36 边、15 调用，覆盖全部 10 类 | test_evidence_production.json.gz 中 graph_probe.json |
-| 图确定性单测 | 同一合约在两个输出目录中图字节相同，节点全 original | test_real_graph_storage 的归档 |
-| 停止单测 | 当前输入记录先 flush，验收异常后停止、封存，第二个输入未启动 | test_acceptance_callback 的归档 |
-| 序号与分支 | 重复节点 key4 的 key5 序号保留；sons 顺序与 true/false/next 均验证 | test_graph.py |
+| Production module | 567 passed / 6 skipped in 54.56 seconds | `pytest_production.json` and compressed log |
+| Mando module | 130 passed / 443 skipped in 12.85 seconds | `pytest_mando.json` and compressed log |
+| Frozen DFG v2 in mando | 2653 passed with 9 existing warnings in 159.05 seconds | `pytest_dfg.json` and compressed log |
+| Actual call probe | 7 declarations, 41 nodes, 36 edges and 15 calls covering all 10 types | `graph_probe.json` in `test_evidence_production.json.gz` |
+| Graph determinism unit test | Byte-identical graphs for the same contract in two output directories. All nodes were `original`. | `test_real_graph_storage` archive |
+| Stopping unit test | The current record was flushed before an acceptance exception stopped and sealed the run. No second input started. | `test_acceptance_callback` archive |
+| Ordinals and branches | Retained `key5` ordinals for duplicate node `key4` values. Verified `sons` order and true/false/next types. | `test_graph.py` |
 
-15 次调用分别为 internal 3、high-level 2、low-level 1、library 1、InternalDynamicCall 1、Send 1、Transfer 1、SolidityCall 3、EventCall 1、NewContract 1。LibraryCall 未归为 high-level，modifier 与顶层函数均覆盖。这里只验证图抽取与存储，不据此宣称证明所有 EVM 语义。
+The 15 calls comprised internal 3, high-level 2, low-level 1, library 1, InternalDynamicCall 1, Send 1, Transfer 1, SolidityCall 3, EventCall 1 and NewContract 1. No LibraryCall was classified as high-level. Both modifiers and top-level functions were covered. This test verifies graph extraction and storage only. It does not establish complete EVM semantics.
 
-三轮 pytest 均首次通过，没有失败重试。前置工具问题已记录于 baseline.json：PowerShell 直接读 UNC 被拒后改用已有的 scoped WSL；两次只读 Python 命令转义错误在写文件前修正；WSL 没有 rg，使用现成 grep/sed/Python。冻结 code_refs 导入首次误放 production，该环境无 torch；在创建基线文件前失败，随后改用已安装的 mando，未新增依赖。测试临时目录位于 /tmp，旧产物和旧测试临时树未删改。
+All three pytest runs passed on the first attempt, with no retries after failure. Preliminary tool issues are documented in `baseline.json`. After direct UNC access from PowerShell was denied, the existing scoped WSL environment was used. Escaping errors in two read-only Python commands were corrected before any files were written. With `rg` unavailable under WSL, existing grep, sed and Python utilities were used. An initial attempt to import frozen `code_refs` in production failed because torch was unavailable there. The failure preceded creation of the baseline file. The existing mando environment was then used without adding dependencies. Test directories resided under `/tmp`. Earlier artifacts and temporary test trees remained intact.
 
-测试证据的阶段封存为 cp2_development_v1/evidence_seal.json，SHA256 f698f41bf19ce39cee51b363199c32b6293ca6446ddedf850be4ee8c5eb608b9。它记录的是归因授权前已完成的开发证据，status=awaiting_attribution_review 是该时点状态；后续授权与正式结果另行追加，不回写此快照。
+The interim seal for test evidence is `cp2_development_v1/evidence_seal.json`, SHA256 `f698f41bf19ce39cee51b363199c32b6293ca6446ddedf850be4ee8c5eb608b9`. It records development evidence completed before attribution was authorized. The value `status=awaiting_attribution_review` reflects that point in time. Later authorization and formal results were appended separately, leaving this snapshot intact.
 
-实际测试命令由 run_checks.py 保存到 pytest_*.json，核心命令如下（环境变量 PYTHONDONTWRITEBYTECODE=1、PYTHONNOUSERSITE=1、OMP_NUM_THREADS=2、MKL_NUM_THREADS=2、TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64）：
+The script `run_checks.py` recorded the actual test commands in `pytest_*.json`. The principal commands below used `PYTHONDONTWRITEBYTECODE=1`, `PYTHONNOUSERSITE=1`, `OMP_NUM_THREADS=2`, `MKL_NUM_THREADS=2` and `TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64`.
 
 ```bash
 /home/zhao/miniconda3/envs/compile-repair-production/bin/python -B -m pytest -q -ra -x -p no:cacheprovider compile_repair/tests --basetemp=/tmp/cp2_production_pzbrwr0d/pytest
@@ -57,163 +59,163 @@ pipeline 的 result_check(record, output_path) 在当前记录已写入并 flush
 /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -ra -x -p no:cacheprovider scripts/DFG/dfg_v2/tests --basetemp=/tmp/cp2_dfg_2y6ev6tl/pytest
 ```
 
-以上是本轮已执行命令。复测必须改用新的临时目录和新批次，不能覆盖本次证据。
+These commands document the completed runs. Any retest must use new temporary directories and a new batch to preserve this evidence.
 
 
-### 6c 精确重放的路径绑定
+### Path binding for exact 6c replay
 
-运行前只读核验报告中的原始绝对路径：239/239 均位于 /home/zhao/SmartContract/ge-sc-llm/experiments/ge-sc-data/source_code，文件存在且 SHA256 与 6c 及本工作树输入相同，见 historical_source_path_audit.json。精确重放保留这些 6c 原调用目标，从用户指定的 compile-repair 仓库根运行；不将原始目标重定位为新工作副本，不修改原文件。路径与工作目录会影响旧 0.4.11 的映射行为（既有 §1.9 结论），因此把原目标路径纳入 plan/invocations，并在编译前后核对 SHA；比较仍严格使用已批准 occurrence 多重集合键。此为未运行前的路径选择，不是失败后的重试或放宽标准。
+A read-only preflight check verified all 239/239 original absolute paths in the report under `/home/zhao/SmartContract/ge-sc-llm/experiments/ge-sc-data/source_code`. All files existed and their SHA256 digests matched 6c and the inputs in this working tree. See `historical_source_path_audit.json`. Exact replay retained the original 6c invocation targets and ran from the user-specified root of the compile-repair repository. The original targets were neither relocated to a new working copy nor edited. Paths and the working directory affect mapping in the older 0.4.11 compiler, as documented in §1.9. The plan and invocation records therefore include the original target paths, with SHA checks before and after compilation. Comparison still uses the approved occurrence multiset keys strictly. Paths were chosen before execution. No retry or relaxation followed a failure.
 
 
-## 真实验收：生产运行通过，6c 第 87 个输入停止
+## Acceptance results — production passed and 6c stopped at input 87
 
-来源为 cp2_development_v1/cp2_summary.json、ascending1/2_acceptance.jsonl、各阶段 receipt/invocation 和 cp2_6c_v1 的 summary/comparison。CP2 整体未通过；以下逐项区分通过、失败与未运行。
+The evidence comes from `cp2_development_v1/cp2_summary.json`, `ascending1/2_acceptance.jsonl`, receipts and invocation records for each stage, and the summary and comparison in `cp2_6c_v1`. CP2 did not pass overall. The following table distinguishes passing, failing and unexecuted checks.
 
-| §4.4 项目 | 预期 | 实测与状态 |
+| Item in §4.4 | Expected | Observation and status |
 |---|---|---|
-| 第一次生产全量 | 846 个输入，仅三份已知 Slither 侧失败 | 843 success / 3 unrepaired，通过 |
-| 第二次生产全量 | 同上，成功图逐单元确定 | 843 success / 3 unrepaired；843/843 graph.json 字节相同，846/846 状态与版本相同，通过 |
-| 图存储 | 节点、CFG 边、所有 Call 子类、改动标记 | 每轮 110,996 节点、87,645 边、45,565 调用；节点全 original，通过 |
-| CP0 版本归因 | 不同项限 (a)/(b)/(c) | 成功文件 842 同版本、1 项 (a)，通过 |
-| 同版本生产归档 | key5 + 规范化 IR 逐组相同 | 842/842 相同，通过；1 个不同版本不纳入同版本比较 |
-| CP2 与 6c 选版 | 列出全部差异及原因 | 238 同版本、1 个已批准的既有下限差异，通过；不是重放通过数 |
-| 6c 精确重放 | 239/239 occurrence 多重集合相同 | 87 已运行：86 相同、1 不同；首差即停，不通过；152 未运行 |
-| 降序跨版本 | 成功文件升降序 key5、有序 IR 比较 | 未运行；6c 停止后没有继续该阶段 |
-| 分布审计 | 按目录统计，不读标签 | 已从第一次生产清单离线汇总，见下表 |
+| First full production run | 846 inputs with only three known Slither-side failures | 843 success / 3 unrepaired. Passed. |
+| Second full production run | Same criteria and deterministic graphs per successful unit | 843 success / 3 unrepaired. All 843/843 `graph.json` files were byte-identical, and statuses and versions agreed for 846/846 inputs. Passed. |
+| Graph storage | Nodes, CFG edges, all Call subclasses and change markers | 110,996 nodes, 87,645 edges and 45,565 calls per run. All nodes were original. Passed. |
+| CP0 version attribution | Only (a)/(b)/(c) differences permitted | 842 successful files with the same version and 1 case in (a). Passed. |
+| Same-version production archive | Identical `key5` and normalized IR within each group | 842/842 matched. Passed. The 1 different-version case was excluded from this comparison. |
+| CP2 versus 6c version selection | List all differences and causes | 238 same versions and 1 approved historical lower-bound difference. Passed. These figures concern selection only, separately from replay. |
+| Exact 6c replay | Identical occurrence multisets in 239/239 cases | 87 executed, 86 matched, 1 differed. Stopped at first discrepancy. Failed. The remaining 152 were not run. |
+| Descending cross-version comparison | Compare `key5` and ordered IR for successful files across ascending and descending runs | Not executed after 6c stopped. |
+| Distribution audit | Group by directory without reading labels | Aggregated offline from the first production manifest, as shown below. |
 
-两轮未修复均仅 reentrancy/source_files 下的 reentrancy_bonus.sol、reentrancy_cross_function.sol、reentrancy_insecure.sol。失败单元保存输入/诊断清单，没有节点与图产物，未实施 CP6 第 10 行改写。生产 CLI 因存在这三个 unrepaired 返回 2；验收包装器验证它们确为预期集合后返回 0，此处不是把失败当成功。6c 包装器则以 2 退出并记录 stopped，没有替换为通过。
+In both runs, only `reentrancy_bonus.sol`, `reentrancy_cross_function.sol` and `reentrancy_insecure.sol` in `reentrancy/source_files` remained unrepaired. Failed units retained input and diagnostic manifests without node or graph outputs. The rewrite in row 10 of CP6 was not applied. The production CLI returned 2 for these three unrepaired inputs. The acceptance wrapper returned 0 after verifying the exact expected failure set. The inputs remained classified as failures. The 6c wrapper exited with 2 and recorded `stopped`, preserving the failure.
 
-第一次主阶段耗时 275.856 秒、完整命令 276.722 秒；第二次 276.572 / 277.496 秒。它们是本机实测，不能直接沿用 PROMPTS 的每轮 50–60 分钟估计；未测定时间差的原因或外推其他机器性能。第一次调用日志包含 948 次前置 solc、852 次 Slither API 调用，累计记录耗时 70.651 / 170.138 秒，均能追到版本、可执行文件 SHA、设置与结果。没有读取旧图替代本次编译。
+The first main stage took 275.856 seconds and the complete command 276.722 seconds. The second took 276.572 / 277.496 seconds. These local measurements supersede the PROMPTS estimate of 50–60 minutes per run for this machine only. The cause of the time difference was not measured, and no extrapolation to other machines was attempted. The first invocation log records 948 preliminary solc calls and 852 Slither API calls with cumulative times of 70.651 / 170.138 seconds, respectively. Each entry identifies the version, executable SHA, settings and outcome. Fresh compilation was used throughout.
 
-CP0 唯一版本差异是 unchecked_low_level_calls/source_files/0x366cf49c6bc3986b20ecf4fd7c05f0c617332e8c.sol，SHA256 f0028ebd798334727aa07d9857bc3996563b8dc250b899882cb1346fc5d24014，CP0 的 0.5.6 → 本轮 0.5.5；0.5.5 不在 CP0 的 37 版清单中，已由 CP0.1 安装并纳入可信清单。本轮该版本 solc rc0、production D3=true，属于 (a)“新装更低版本”，不是本轮下载安装。对应 input_0683 的图有 151 节点、116 边、61 调用。其余 842 个成功输入与 cp0_1_env_v2/production_run1_node_facts_v2.jsonl.gz 同文件同版本比较，不按 length 判差。
+The only version difference from CP0 concerned `unchecked_low_level_calls/source_files/0x366cf49c6bc3986b20ecf4fd7c05f0c617332e8c.sol`, SHA256 `f0028ebd798334727aa07d9857bc3996563b8dc250b899882cb1346fc5d24014`. CP0 selected 0.5.6 and this run selected 0.5.5. Version 0.5.5 was absent from CP0’s list of 37 versions. CP0.1 installed it and added it to the trusted list. In this run solc returned 0 and production reported `D3=true` for that version, meeting category (a), a newly installed lower version. Installation and download predated this run. The corresponding graph for `input_0683` contains 151 nodes, 116 edges and 61 calls. For the remaining 842 successful inputs, comparison used the same file and compiler version in `cp0_1_env_v2/production_run1_node_facts_v2.jsonl.gz`. Differences in `length` were excluded from the criterion.
 
-### 按类别目录的分布（不是安全标签）
+### Distribution by category directory, independent of security labels
 
-来源列顺序为 pragma_intersection / no_pragma_inferred / no_pragma_guess；版本列只统计成功文件的 0.4 / 0.5 系列，失败文件没有选定版本。类别名仅用于此处汇总，不用于选版或判定漏洞。
+The source column lists `pragma_intersection` / `no_pragma_inferred` / `no_pragma_guess` in that order. The version column counts successful files in the 0.4 / 0.5 series. Failed files have no selected version. Category names serve only aggregation here. They play no role in version selection or vulnerability classification.
 
-| 类别目录 | 输入 | 成功 / 未修复 | 来源三类 | 版本两系列 | flags |
+| Category directory | Inputs | Success / unrepaired | Three sources | Two version series | Flags |
 |---|---:|---:|---|---|---|
-| access_control | 114 | 114 / 0 | 109 / 3 / 2 | 56 / 58 | known_version_below_slither_floor=2；no_pragma_guess=2；no_pragma_inferred=3 |
-| arithmetic | 120 | 120 / 0 | 117 / 2 / 1 | 52 / 68 | no_pragma_guess=1；no_pragma_inferred=2 |
+| access_control | 114 | 114 / 0 | 109 / 3 / 2 | 56 / 58 | known_version_below_slither_floor=2, no_pragma_guess=2, no_pragma_inferred=3 |
+| arithmetic | 120 | 120 / 0 | 117 / 2 / 1 | 52 / 68 | no_pragma_guess=1, no_pragma_inferred=2 |
 | denial_of_service | 92 | 92 / 0 | 91 / 1 / 0 | 37 / 55 | no_pragma_inferred=1 |
 | front_running | 88 | 88 / 0 | 87 / 0 / 1 | 32 / 56 | no_pragma_guess=1 |
-| reentrancy | 142 | 139 / 3 | 141 / 0 / 1 | 73 / 66 | Slither 侧失败=3；known_version_below_slither_floor=2；no_pragma_guess=1 |
-| time_manipulation | 100 | 100 / 0 | 96 / 2 / 2 | 44 / 56 | no_pragma_guess=2；no_pragma_inferred=2 |
-| unchecked_low_level_calls | 190 | 190 / 0 | 183 / 5 / 2 | 106 / 84 | no_pragma_guess=2；no_pragma_inferred=5 |
+| reentrancy | 142 | 139 / 3 | 141 / 0 / 1 | 73 / 66 | Slither-side failures=3, known_version_below_slither_floor=2, no_pragma_guess=1 |
+| time_manipulation | 100 | 100 / 0 | 96 / 2 / 2 | 44 / 56 | no_pragma_guess=2, no_pragma_inferred=2 |
+| unchecked_low_level_calls | 190 | 190 / 0 | 183 / 5 / 2 | 106 / 84 | no_pragma_guess=2, no_pragma_inferred=5 |
 
-总计来源 824 / 13 / 9，成功版本系列 400 / 443。CFG 边为 next 76,631、true 5,593、false 5,421。调用分类为 SolidityCall 19,458、internal 8,353、library 5,353、Transfer 4,568、EventCall 4,315、Send 1,641、high-level 1,087、low-level 509、NewStructure 216、NewElementaryType 29、NewContract 27、NewArray 9。实际语料遇到的额外 Call 子类也按类名保留；InternalDynamicCall 在手写探针覆盖，不以语料频率决定是否支持。
+The totals by source were 824 / 13 / 9. Successful version series counts were 400 / 443. CFG edge counts were next 76,631, true 5,593 and false 5,421. Calls comprised SolidityCall 19,458, internal 8,353, library 5,353, Transfer 4,568, EventCall 4,315, Send 1,641, high-level 1,087, low-level 509, NewStructure 216, NewElementaryType 29, NewContract 27 and NewArray 9. Additional Call subclasses encountered in the corpus retained their class names. The manually written probe covered InternalDynamicCall. Corpus frequency did not determine support.
 
-### 6c 差异：仅定位到原始抽取层，底层根因未证明
+### 6c discrepancy localized to raw extraction, with the underlying cause unresolved
 
-停止文件为 access_control/source_files/buggy_43.sol，源码 SHA256 7e0232977cf6d105598c2b137ffa185bd4bac95da9cf4e40925957c4744f77f2。solc 为 0.5.0，二进制 SHA256 c1bb15b520f5076aebd7aa9ef4ce5fa245b6f210a91cbd2064b9e383e6510e08。前置编译 rc0，冻结 _compile 构造成功，原始路径与源码 SHA 校验通过；两侧均 325 个 source_nodes_seen/CFG 节点、46 个重复函数上下文，comparability=comparable、blockers 为空。
+Replay stopped on `access_control/source_files/buggy_43.sol`, source SHA256 `7e0232977cf6d105598c2b137ffa185bd4bac95da9cf4e40925957c4744f77f2`. The compiler was solc 0.5.0, binary SHA256 `c1bb15b520f5076aebd7aa9ef4ce5fa245b6f210a91cbd2064b9e383e6510e08`. Preliminary compilation returned 0, the frozen `_compile` constructed the result successfully, and checks of the original path and source SHA passed. Both sides had 325 `source_nodes_seen`/CFG nodes, 46 duplicate function contexts, `comparability=comparable` and an empty `blockers` field.
 
-| 原报告独有 occurrence 字段 | 精确值 |
+| Occurrence field unique to the original report | Exact value |
 |---|---|
-| layer / fact / tags | L1 / [162, out, DEF] / [inheritance]，重数 1 |
+| layer / fact / tags | L1 / `[162, out, DEF]` / `[inheritance]`, multiplicity 1 |
 | function_name / start | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash) / 4887 |
-| context_contract / declarer | Post / MultiHashWrapper，inherited_context=true，modifier=false |
+| context_contract / declarer | Post / MultiHashWrapper, `inherited_context=true`, `modifier=false` |
 | node.start / declaration.start | 5154 / 4989 |
 | canonical_name | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash).out |
-| 原始节点文本 | 第 162 行的循环条件 i < 32（字节 5154:5160） |
+| Original node text | Loop condition `i < 32` on line 162 (bytes 5154:5160) |
 
-原报告有 252 条，本次 251 条；only_reference=1、only_replay=0。停止后只读比较了包含 filename、end、context_index 在内的完整原始行，251 条本次记录全部在旧报告中逐字段存在，仍只差上述 1 条，排除了本次比较键投影造成差异。函数表仅 Post 上下文的 occurrences 从 15 变 14；counts、comparability、duplicate_contexts、ambiguous_triples、parameter_writes_synthesized 完全相同。所有差异条目与旁证在 replay_discrepancy_analysis.json，未丢弃重数或放宽键。
+The original report contained 252 records and the replay 251, with `only_reference=1` and `only_replay=0`. A read-only comparison after stopping examined full raw rows including `filename`, `end` and `context_index`. All 251 replay rows appeared in the original report with every field identical. Only the 1 row above was missing, ruling out projection onto the comparison keys as the source of the discrepancy. In the function table, only `occurrences` in the Post context changed, from 15 to 14. The fields `counts`, `comparability`, `duplicate_contexts`, `ambiguous_triples` and `parameter_writes_synthesized` were identical. All differences and corroborating evidence are in `replay_discrepancy_analysis.json`. Multiplicities were retained and keys remained unchanged.
 
-冻结 validate_slither.py 的 483–488 行直接从 node.local_variables_written 生成 L1 DEF；文件 SHA256 4f3dde9c48063a48f9dd3b0011bda8dab410186682d4bce82b48414f56caa3a8。mando Slither 的 node.py 在 _find_read_write_call 和 update_read_write_using_ssa 中填充/合并本地写集合。由此只能把差异定位为旧工具链原始局部写抽取差异，不能证明 SSA 或继承遍历非确定性是根因；归档未保存该节点的 SSA 中间状态。这里只登记该假设供独立审查，没有重新编译验证、改动旧提取器或删除 out DEF。
+Lines 483–488 of the frozen `validate_slither.py`, SHA256 `4f3dde9c48063a48f9dd3b0011bda8dab410186682d4bce82b48414f56caa3a8`, derive L1 DEF directly from `node.local_variables_written`. In the mando version of Slither, `node.py` populates and merges local write sets in `_find_read_write_call` and `update_read_write_using_ssa`. This localizes the discrepancy to raw local-write extraction in the older toolchain. It cannot establish nondeterministic SSA or inheritance traversal as the cause. The archive lacks intermediate SSA state for this node. This hypothesis is recorded for independent review only. There was no recompilation, modification of the legacy extractor or deletion of the `out` DEF.
 
-6c 阶段耗时 36.032 秒，完整命令 41.043 秒。extractions/0087.json.gz 解压后 SHA256 为 7483006e788d1f0d14da8a986da7fc901494775d1c82fc86a71ca90e4adbea8c。参考报告与 seal 的 SHA 分别为 db56b7066430813540e468c900283414bf49c5e7c1f519cded8a874a760fd2a6、91e054c9cdd2331b7f21bc48e195a394d6034ffe85f878daa8fb013c9431e49c。
+The 6c stage took 36.032 seconds and the complete command 41.043 seconds. The decompressed SHA256 digest of `extractions/0087.json.gz` is `7483006e788d1f0d14da8a986da7fc901494775d1c82fc86a71ca90e4adbea8c`. The reference report and seal have respective SHA digests of `db56b7066430813540e468c900283414bf49c5e7c1f519cded8a874a760fd2a6` and `91e054c9cdd2331b7f21bc48e195a394d6034ffe85f878daa8fb013c9431e49c`.
 
-## 归档与复现
+## Archiving and reproduction
 
-每份正式存储以 store.tar.gz 无损交付，原始散文件和 seal 留本地不改、不删除；所有 archive_audit.json 都逐成员回读相同。存储 tar 的根即原输出目录，包含 manifest、summary、trust/plan、invocations、成功单元图/节点/来源或 6c extraction；README 与 tar 本身是交付包装，不属于原运行 seal。两份生产归档各 4,229 成员（含 seal），6c 停止归档 93 成员。精确成员清单和长度/SHA 在 cp2_development_v1/*_archive_audit.json。
+Each formal store is distributed losslessly as `store.tar.gz`. The original unpacked files and seals remain unchanged locally. Every member matched on readback in the `archive_audit.json` checks. The tar root corresponds to the original output directory and includes the manifest, summary, trust records, plan, invocations and graphs, nodes and provenance for successful units or the 6c extractions. The README and tar archive form the distribution package outside the original run seal. Each production archive contains 4,229 members including the seal. The stopped 6c archive contains 93 members. See `cp2_development_v1/*_archive_audit.json` for exact member lists, lengths and SHA digests.
 
-| 批次 | 成员数 | store.tar.gz SHA256 | 原 seal.json SHA256 |
+| Batch | Members | store.tar.gz SHA256 | Original seal.json SHA256 |
 |---|---:|---|---|
 | cr_store_mando_v1 | 4229 | 246bd09d1eddc4167b1caf951742d2e0578d77ec6cc0a937778f983dcd0f8d86 | 6a677dbac2d113a973cb0f652d500c9f69dcf5194b3e296952e4175b02933c31 |
 | cr_store_mando_v2 | 4229 | d6935d46d2a7199737cb81608893bde6061772f9fc62f6b79e0659ed1bb0332f | e02d966a80c871f7367d1480631c9bebccca737e8c6562b935a15d419a158668 |
 | cp2_6c_v1 | 93 | a4a90b5c76aab316a734bce3de682fc7b501c45086c789f78cb4be002673dea1 | 28fbe6fe70787536f0becba9976c6f273101d237ee456324bf246020ba906132 |
 
-本轮生产环境 Python 3.10.21、Slither 0.11.6、crytic-compile 0.4.2；6c 使用 mando Python 3.7.12、0.8.0、0.2.4。完整编译器路径、SHA256 与各输入实际参数保存在 trust、seal 和 invocations。支持快照 92 版；96 个可信安装中的另 4 版仅供历史对照。正式调用均从 /home/zhao/SmartContract/ge-sc-llm-compile 开始，实际已执行的命令如下；run_corpus 通过 cli.main(repair --regression mando --order ascending ...) 输入全部 846 个源文件，argv 完整展开在 ascending1/2_plan.json。
+The production environment used Python 3.10.21, Slither 0.11.6 and crytic-compile 0.4.2. For 6c, mando used Python 3.7.12, Slither 0.8.0 and crytic-compile 0.2.4. Complete compiler paths, SHA256 digests and actual parameters for each input appear in the trust records, seals and invocations. The supported snapshot covers 92 versions. Of the 96 trusted installations, the other 4 are historical controls only. All formal commands ran from `/home/zhao/SmartContract/ge-sc-llm-compile`. The commands below were actually executed. The `run_corpus` driver passed all 846 sources through `cli.main(repair --regression mando --order ascending ...)`. See `ascending1/2_plan.json` for the complete expanded argument vectors.
 
     /home/zhao/miniconda3/envs/compile-repair-production/bin/python -B compile_repair/artifacts/cp2_development_v1/run_corpus.py ascending1
     /home/zhao/miniconda3/envs/compile-repair-production/bin/python -B compile_repair/artifacts/cp2_development_v1/run_corpus.py ascending2
     /home/zhao/miniconda3/envs/mando/bin/python -B compile_repair/artifacts/cp2_development_v1/run_replay.py
 
-以上环境变量见测试节及 *_invocation.json；launch_phase.py 负责原始日志逐行 flush、压缩日志与命令收据。此处是已执行命令记录，现阶段禁止为追求通过而重跑。后续若另获批准复验，必须使用新批次路径并重新绑定实现身份，现有路径拒绝覆盖。离线查看归档无需编译：
+Environment variables are listed in the testing section and `*_invocation.json`. The script `launch_phase.py` flushes raw logs line by line, compresses the logs and records command receipts. The commands above document past execution. Rerunning to obtain a passing result is prohibited at this stage. Any separately authorized verification must use new batch paths and bind the implementation identities again. Existing paths cannot be overwritten. The archives can be inspected offline without compilation.
 
     tar -tzf compile_repair/artifacts/cr_store_mando_v1/store.tar.gz
     tar -xOzf compile_repair/artifacts/cp2_6c_v1/store.tar.gz comparison.jsonl
 
-检查脚本、日志、收据、授权、差异分析及分布在 cp2_development_v1，全文档检查与冻结核验随后补记。最终提交范围以 delivery_inventory.json / delivery_seal.json 为准；旧 evidence_seal 是开发时点快照，不能替代最终交付清单。
+The directory `cp2_development_v1` contains check scripts, logs, receipts, authorization, discrepancy analysis and distributions. Complete documentation and frozen-input checks are recorded below. The final commit scope follows `delivery_inventory.json` and `delivery_seal.json`. The earlier `evidence_seal` is a development snapshot and cannot replace the final delivery inventory.
 
-## 停止位置与后续边界
+## Stopping point and scope of further work
 
-已停止于 §4.4 第 2 节精确重放，239/239 尚未满足；剩余 152 文件、整个降序跨版本比较、CP3 均未运行。两次生产运行及单元测试通过不替代这项失败验收。用户仅批准单列已有版本下限差异，没有批准改变重放标准；D3、D5、D16、D18 和 D19 状态保持。
+Execution stopped during exact replay under §4.4, item 2, before reaching 239/239. The remaining 152 files, all descending cross-version comparisons and CP3 were left unexecuted. Passing both production runs and the unit tests cannot compensate for this failed acceptance check. The user authorized only separate reporting of the existing version-floor discrepancy. The replay criterion and the status of D3, D5, D16, D18 and D19 remained unchanged.
 
-下一步先独立审查这条 legacy 抽取差异和停止现场；若需要新探针、再次运行或方案改变，先提交具体建议并获得用户确认，再使用新批次。当前只完成停止后的文档、离线审计与本地 CP2 提交，不 push。没有安装、下载、LLM 调用、HGT 训练、GPU 锁读写或全局 solc 切换，费用 0 美元。
+The next step is an independent review of the legacy extraction discrepancy and the evidence captured at the stopping point. Any new probe, rerun or change of design requires a specific proposal and user confirmation before a new batch is used. Only documentation, offline audits and a local CP2 commit were completed after stopping, without a push. There were no installations, downloads, LLM calls, HGT training, reads or writes to GPU locks, or global solc switches. Cost was USD 0.
 
-停止后的辅助读取有一次自动审批超时（非安全判定），按工具允许仅重试一次只读命令并成功；没有改用直连或改变权限/网络策略。完整原始代码、语料、旧产物与环境的保护检查见 frozen_audit.json。
-
-
-辅助文档写入补记（修改 AI：Codex）：一次合并文档命令超过 Windows 进程命令长度限制（os error 206），进程未启动、没有写入文件；改为分文档短命令后成功。此工具限制与正式编译/重放无关，未重试正式运行，证据 documentation_write_issue.json，CHANGE_LOG §19.2 和交接已记录。
+An auxiliary read after stopping experienced an automatic approval timeout without a safety determination. A single permitted retry of the read-only command succeeded. No direct connection was substituted, and permissions and network policy remained unchanged. See `frozen_audit.json` for full integrity checks of the original code, corpus, prior artifacts and environment.
 
 
-## 最终保护与文档检查（修改 AI：Codex）
-
-frozen_audit.json 已通过：28,373 受保护跟踪文件（其中 27,845 模块外、473 旧产物、28 旧 fixture）、354 code_refs、96 solc、239 原始重放源码不变；本轮登记的 mando 90 / production 114 份包元数据文件相同。旧文档历史保留，14 个实现 SHA 与测试封存一致，原工具链函数 AST 除本轮授权接入外保持。9 份文档 doc_check_v1 全部通过；补记后再用 doc_check_v2 核对最终内容并记录文档 SHA，见 CHANGE_LOG §19.5。精确暂存检查与交付清单在 staging_check / delivery_inventory / delivery_seal；CP2 整体仍因 6c 差异停止，不宣称全部验收通过。
+Additional documentation note by Codex. A combined documentation command exceeded the Windows process command length limit (OS error 206). The process never started and wrote no files. Shorter per-document commands succeeded. This tool limitation was unrelated to formal compilation and replay. No formal run was retried. See `documentation_write_issue.json`, CHANGE_LOG §19.2 and the handover.
 
 
-## CP2.1：条件边修复完成，6c 在 D20 门槛停止（2026-11-14，修改 AI：Codex）
+## Final integrity and documentation checks (modified by Codex)
 
-### 实现与授权
+The checks in `frozen_audit.json` passed. Unchanged items included 28,373 protected tracked files (including 27,845 outside the module, 473 earlier artifacts and 28 older fixtures), 354 `code_refs`, 96 solc binaries and 239 original replay sources. The 90 mando and 114 production package metadata files recorded for this revision matched. Historical documentation was preserved. The SHA digests of the 14 implementation files matched the test seal. Apart from the authorized integration, the original toolchain function ASTs remained intact. All 9 documents passed `doc_check_v1`. After adding this note, `doc_check_v2` rechecks the final content and records document SHA digests. See CHANGE_LOG §19.5. The exact staging check and delivery inventory appear in `staging_check`, `delivery_inventory` and `delivery_seal`. The 6c discrepancy still prevents overall acceptance of CP2.
 
-本节追加在原 CP2 报告之后，保留原 20,093 字节。用户要求执行 PROMPTS r2.9 §4.4b；已 pull --ff-only origin compile-repair，起始 HEAD 为 1ed79a6708f505ecb9aa80b157a43f9e07608c9f，结果 Already up to date。已通读 r2.9、HANDOVER §0–5、DECISIONS、CHANGE_LOG §19/20、cp2_review_v1/README；沿用 docs/README 的五段式记录和 REPORT_TEMPLATE。
 
-用户于 2026-11-14 明确批准 D20，原话“同意 D20”；开始实现前已落盘 artifacts/cp2_1_v1/authorization.json，并更新 DECISIONS 当前表和历史。没有修改 D3、D5、D16、编译设置或 occurrence 键。生产代码只修改 toolchain/slither.py 的 graph_facts，非测试 Python 文件数仍为 14：按 node.sons 顺序消费 true/false 两个分支 occurrence，即使目标相同也各保留一次；非条件边为 next；缺分支、额外分支、错误目标或跨函数端点均抛错。
+## CP2.1 — conditional edges corrected and 6c stopped under D20 (2026-11-14, modified by Codex)
 
-新增 tests/test_graph_branches.py 和 fixtures/graph_branches.sol，18 个用例覆盖空 if、空 else、两支皆空、有 else、while、for、同目标分支、反向 sons 顺序及畸形 CFG。原 fixture 未修改。新批次的 run_corpus.py、run_replay.py 使用已有 CLI 与冻结函数，不 import 审查脚本；其余脚本负责检查、无损打包、只读复算与记录，均位于 artifacts/cp2_1_v1。原 scripts/DFG/dfg_v2/validate_slither.py SHA256 为 4f3dde9c48063a48f9dd3b0011bda8dab410186682d4bce82b48414f56caa3a8；_compile 与 slither_full_facts 只 import，不改写。
+### Implementation and authorization
 
-### 真实验收
+This section was appended to the original CP2 report, preserving its original 20,093 bytes. The user requested execution of PROMPTS r2.9 §4.4b. The command `pull --ff-only origin compile-repair` returned `Already up to date` at starting HEAD `1ed79a6708f505ecb9aa80b157a43f9e07608c9f`. The review covered r2.9, HANDOVER §§0–5, DECISIONS, CHANGE_LOG §§19/20 and `cp2_review_v1/README` in full. The five-part record in `docs/README` and REPORT_TEMPLATE were retained.
 
-| 项目 | 预期 | 实际与证据 | 状态 |
+On 2026-11-14, the user explicitly authorized D20 with the statement “I agree to D20” (translated). The approval was saved in `artifacts/cp2_1_v1/authorization.json` before implementation. Both the current table and historical records in DECISIONS were updated. D3, D5, D16, compiler settings and occurrence keys remained unchanged. The only production change was to `graph_facts` in `toolchain/slither.py`. The number of non-test Python files remained 14. The code consumes the true and false branch occurrences in `node.sons` order, preserving one of each even when they share a target. Nonconditional edges are labeled next. Missing or extra branches, incorrect targets and cross-function endpoints raise errors.
+
+The new `tests/test_graph_branches.py` and `fixtures/graph_branches.sol` provide 18 cases covering empty if, empty else, both branches empty, an explicit else branch, while, for, branches with a shared target, reversed `sons` order and malformed CFGs. Original fixtures were preserved. The new batch’s `run_corpus.py` and `run_replay.py` use the existing CLI and frozen functions without importing review scripts. The other scripts perform checks, lossless packaging, read-only recalculation and record keeping. All reside in `artifacts/cp2_1_v1`. The original `scripts/DFG/dfg_v2/validate_slither.py` has SHA256 `4f3dde9c48063a48f9dd3b0011bda8dab410186682d4bce82b48414f56caa3a8`. The functions `_compile` and `slither_full_facts` were imported without modification.
+
+### Acceptance results
+
+| Item | Expected | Observation and evidence | Status |
 |---|---|---|---|
-| production 两次全量 | 每次 843 成功、3 个既有失败 | v3/v4 均 843/3，支持 92 版；ascending1/2_receipt.json | 通过 |
-| 两次图字节 | 843/843 一致 | ascending2_acceptance.jsonl 全部 repeat_equal | 通过 |
-| 与 CP2 v1 图差异 | 仅指定 86 个 IF、40 文件各一边 true→false | 两次均精确命中；节点、调用及其余边完整 JSON 相等 | 通过 |
-| 条件节点与完整性 | 每个 IF/IFLOOP 一 true、一 false，无跨函数端点 | 5,507 条 true、5,507 条 false、76,631 条 next；总 87,645 边 | 通过 |
-| 原节点/调用及 D3 | 保持原事实与成功条件 | 每轮 110,996 节点、45,565 调用，全部 provenance=original；D3 通过 | 通过 |
-| 同版本生产归档 | 保持 key5、有序 IR | 842/842；另 1 个既有新增编译器归因 (a) | 通过 |
-| 6c | 239 文件按 D20 全部通过 | 227 已测：223 精确同、3 个仅波动差异通过、1 失败；12 未运行 | 未通过，已停 |
-| 降序跨版本 | 同一 CLI --order descending；列出全部差异 | 因上一项停止，0 个运行；cp2_desc_v1 未创建 | 未运行 |
+| Two full production runs | 843 successes and 3 existing failures per run | Both v3/v4 yielded 843/3, with 92 supported versions. See `ascending1/2_receipt.json`. | Passed |
+| Graph bytes across runs | 843/843 identical | Every entry in `ascending2_acceptance.jsonl` recorded `repeat_equal`. | Passed |
+| Graph differences from CP2 v1 | Only the specified 86 IF nodes in 40 files, one edge per node changing from true to false | Both runs matched exactly. The complete JSON for nodes, calls and all other edges agreed. | Passed |
+| Conditional nodes and integrity | One true and one false edge per IF/IFLOOP, no cross-function endpoints | 5,507 true, 5,507 false and 76,631 next edges, totaling 87,645 | Passed |
+| Original nodes and calls and D3 | Retain original facts and success conditions | 110,996 nodes and 45,565 calls per run, all `provenance=original`. D3 passed. | Passed |
+| Same-version production archive | Retain `key5` and ordered IR | 842/842 matched. The other 1 case retained the previous attribution (a) for a newly installed compiler. | Passed |
+| 6c | All 239 files pass D20 | 227 tested, 223 exact matches, 3 passing with only variable differences, 1 failure and 12 untested | Failed and stopped |
+| Descending cross-version comparison | Same CLI with `--order descending`, listing all differences | The preceding stop left 0 executions. No `cp2_desc_v1` was created. | Not executed |
 
-三份已知失败仍为 reentrancy/source_files 下的 reentrancy_bonus.sol、reentrancy_cross_function.sol、reentrancy_insecure.sol，reason=slither_side_failure，不进入图存储。每轮 CLI 因它们返回 2 属预期，验收驱动器成功返回 0；不要将这两种返回码混淆。生产升序耗时 262.80 秒和 271.14 秒；6c 驱动内耗时 135.41 秒（外层命令 140.85 秒）。类别、选版分布、完整逐份结果见 cp2_1_summary.json 和 acceptance.jsonl，版本直方图仅统计 843 个成功选版，失败的 selected_version=null 单列。
+The three known failures remained `reentrancy_bonus.sol`, `reentrancy_cross_function.sol` and `reentrancy_insecure.sol` under `reentrancy/source_files`, each with `reason=slither_side_failure` and no graph storage. In both runs the CLI returned 2 as expected, and the acceptance driver returned 0 on successful verification. Keep these return codes distinct. The ascending production runs took 262.80 and 271.14 seconds. The 6c driver took 135.41 seconds internally and the outer command took 140.85 seconds. Categories, version distributions and complete per-input results are in `cp2_1_summary.json` and `acceptance.jsonl`. The version histogram includes only the 843 successful selections. Failures with `selected_version=null` are listed separately.
 
-### 6c 的固定采样与停止事实
+### Fixed sampling and stopping evidence for 6c
 
-main 按 CP2 plan 的相同 239 文件顺序在 mando 的一个进程运行，逐项保持原始 target、版本、仓库根 CWD。每个主运行差异各另起一个进程，在该新进程连续提取恰好 10 次；四份差异共 4 个追加进程、40 次追加提取，与 227 次主运行合计 267 次提取。没有在主进程插入额外提取，没有追加第 12 个样本。原报告/seal 的 SHA256 先验证，plan 与 CP2 plan 完全相等。
+The main run used one mando process with the same 239-file order as the CP2 plan. Each case retained the original target, compiler version and repository-root working directory. Every discrepancy in the main run triggered a separate new process performing exactly 10 consecutive extractions. The four discrepant files thus required 4 additional processes and 40 additional extractions, yielding 267 extractions including the 227 main runs. No extra extraction was inserted into the main process, and no 12th sample was taken. SHA256 digests of the original report and seal were verified first. The plan was identical to the CP2 plan.
 
-| 顺序 | 文件 | 主运行/6c occurrence 总数 | 波动键数 | 结果 |
+| Order | File | Total occurrences in main run / 6c | Variable keys | Result |
 |---|---|---|---|---|
-| 87 | experiments/ge-sc-data/source_code/access_control/source_files/buggy_43.sol | 252/252 | 3 | D20 通过 |
-| 207 | experiments/ge-sc-data/source_code/reentrancy/source_files/buggy_24.sol | 792/793 | 2 | D20 通过 |
-| 226 | experiments/ge-sc-data/source_code/reentrancy/source_files/buggy_43.sol | 391/390 | 3 | D20 通过 |
-| 227 | experiments/ge-sc-data/source_code/reentrancy/source_files/buggy_44.sol | 357/358 | 1 | 停止：1 个 reference-only 键 |
+| 87 | experiments/ge-sc-data/source_code/access_control/source_files/buggy_43.sol | 252/252 | 3 | D20 passed |
+| 207 | experiments/ge-sc-data/source_code/reentrancy/source_files/buggy_24.sol | 792/793 | 2 | D20 passed |
+| 226 | experiments/ge-sc-data/source_code/reentrancy/source_files/buggy_43.sol | 391/390 | 3 | D20 passed |
+| 227 | experiments/ge-sc-data/source_code/reentrancy/source_files/buggy_44.sol | 357/358 | 1 | Stopped at 1 reference-only key |
 
-D20 比较的是每个 occurrence 键的重数，不能用总 occurrence 数相同代替。例如 access_control/buggy_43.sol 总数都为 252，键仍不同；reentrancy/buggy_43.sol 的 6c 总数 390 不在总数样本区间 391–392 内，但每一个键均满足 D20，因此按原文通过。没有增加或改成总数范围判据。
+D20 compares the multiplicity of each occurrence key. Equal total occurrence counts are insufficient. For example, `access_control/buggy_43.sol` had 252 occurrences on both sides but different keys. For `reentrancy/buggy_43.sol`, the 6c total of 390 fell outside the observed range of 391–392. Every key nevertheless satisfied D20, so the file passed as specified. No criterion based on the range of totals was introduced or substituted.
 
-**全部失败键只有 1 个**，位于第 227 个 reentrancy/buggy_44.sol：
+**Only 1 key failed.** It occurred in file 227, `reentrancy/buggy_44.sol`.
 
-- 源 SHA256：8e037273ea617a302b2db77c278ba36931dd57474df202f78aa3c4b0ba815f86；原始 solc 0.5.0。
-- 函数 MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash)，function start=9070、node start=9337、declaration start=9172；canonical name 为该函数的 .out。
-- layer=L1、fact=[282, out, DEF]、modifier=false、context_contract=context_declarer=MultiHashWrapper、inherited_context=false、tags=[]。
-- 6c 重数 1；main 与追加 10 次均为 0，min=max=0。它是 reference_only 键，触发 D20 的明确失败条件；不能当作已观察到的不稳定键忽略。
+- Source SHA256 `8e037273ea617a302b2db77c278ba36931dd57474df202f78aa3c4b0ba815f86`, original solc 0.5.0.
+- Function `MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash)`, function start=9070, node start=9337 and declaration start=9172. The canonical name is the function name suffixed by `.out`.
+- `layer=L1`, `fact=[282, out, DEF]`, `modifier=false`, `context_contract=context_declarer=MultiHashWrapper`, `inherited_context=false`, `tags=[]`.
+- The 6c reference multiplicity was 1. The main extraction and the additional 10 samples all yielded 0, so `min=max=0`. This `reference_only` key triggered an explicit D20 failure condition. It could not be disregarded as an observed unstable key.
 
-该文件有一个 Feed 继承上下文的 out DEF 波动键，不能替代上面缺失的声明上下文键。原始参考行、完整键、全部 11 次计数保存在 captured_replay_audit.json；相应原始提取在 cp2_6c_v2/store.tar.gz 的 extractions/0227.json.gz 和 additional/0227/extractions/01–10.json.gz。audit_replay.py 只读取已保存字节与已核验的参考报告，重新计算全部 227 个 main 比较及 4 个 D20 判定，结果完全相同；该检查新增编译/提取/采样均为 0。
+A variable DEF key for `out` in the inherited `Feed` context of the same file cannot substitute for the missing key in the declaring context. The original reference row, full key and all 11 counts are in `captured_replay_audit.json`. The raw extractions are in `extractions/0227.json.gz` and `additional/0227/extractions/01–10.json.gz` inside `cp2_6c_v2/store.tar.gz`. Using only the saved bytes and verified reference report, `audit_replay.py` recalculated all 227 main comparisons and 4 D20 decisions with identical results. Additional compilations, extractions and samples for this check all totaled 0.
 
-### 全部波动键（观察范围为已执行的 227 份）
+### All variable keys observed in the 227 executed cases
 
-9 个不同键全为 L1 DEF；L1 USE/READ/WRITE、L2 DEF/USE/READ/WRITE 均 0。其中 5 个键 inherited_context=true、4 个为 false，不能说全部处于继承上下文。下表计数按 main、追加 1–10 顺序；每项最小/最大均为 0/1，参考重数均落在该范围。缺失的 reference_only 键另列于上一节，不属于这 9 个波动键。
+The 9 distinct keys were all L1 DEF. The counts for L1 USE/READ/WRITE and L2 DEF/USE/READ/WRITE were all 0. Of these keys, 5 had `inherited_context=true` and 4 had false. They therefore span both inherited and non-inherited contexts. The counts in the table follow the main extraction and additional samples 1–10 in order. Every minimum/maximum pair was 0/1, and every reference multiplicity fell within this range. The missing `reference_only` key discussed above is excluded from the 9 variable keys.
 
-| 顺序 | 函数 | 上下文 | 行 | 变量 | inherited | 6c 重数 | 范围 | 11 次重数 |
+| Order | Function | Context | Line | Variable | Inherited | 6c multiplicity | Range | Multiplicities over 11 extractions |
 |---|---|---|---|---|---|---|---|---|
 | 87 | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash) | MultiHashWrapper | 162 | out | False | 0 | 0–1 | 0,0,0,1,1,0,0,1,1,0,1 |
 | 87 | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash) | Post | 162 | out | True | 1 | 0–1 | 0,0,0,0,0,1,1,0,0,1,0 |
@@ -225,119 +227,119 @@ D20 比较的是每个 occurrence 键的重数，不能用总 occurrence 数相�
 | 226 | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash) | ProofHash | 225 | out | True | 0 | 0–1 | 1,0,1,1,1,1,0,0,0,0,0 |
 | 227 | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash) | Feed | 282 | out | True | 0 | 0–1 | 0,1,0,0,0,0,0,0,0,0,0 |
 
-以上只说明本次固定 11 样本中的观测结果，未证明内部根因，也未证明第 227 份的缺失键在更多运行中绝不出现。没有通过改 seed、GC、输入顺序、键字段或样本数寻找通过结果；原 DFG 与 6c 结论保持原样。
+These observations are limited to the fixed sample of 11. They establish neither the internal root cause nor the permanent absence of the missing key from file 227 in further runs. The seed, garbage collection, input order, key fields and sample size were unchanged throughout. The original DFG and 6c conclusions were retained.
 
-### 测试与开发记录
+### Test and development record
 
-| 环境/检查 | 结果 | 时间与证据 |
+| Environment or check | Result | Time and evidence |
 |---|---|---|
-| production 全模块 | 585 passed、6 skipped、0 failed | 63.99 秒；pytest_production.json / .log.gz |
-| mando 全模块 | 147 passed、444 skipped、0 failed | 12.61 秒；pytest_mando.json / .log.gz |
-| mando 冻结 DFG | 2653 passed、9 个既有警告、0 failed | 152.21 秒；pytest_dfg.json / .log.gz |
-| D20 规则边界 | 12 项通过 | d20_rule_checks.json，含缺参考键、稳定不等、区间端点与错误样本数 |
-| 停止现场只读复算 | 227 主运行、4 组 11 样本全部与原判定一致 | captured_replay_audit.json；这是审计通过，不是 6c 验收通过 |
+| Full production module | 585 passed, 6 skipped, 0 failed | 63.99 seconds, `pytest_production.json` / `.log.gz` |
+| Full mando module | 147 passed, 444 skipped, 0 failed | 12.61 seconds, `pytest_mando.json` / `.log.gz` |
+| Frozen DFG in mando | 2653 passed, 9 existing warnings, 0 failed | 152.21 seconds, `pytest_dfg.json` / `.log.gz` |
+| D20 boundary conditions | 12 passed | `d20_rule_checks.json`, covering missing reference keys, unequal stable values, interval endpoints and incorrect sample counts |
+| Read-only recalculation at the stopping point | All 227 main runs and 4 groups of 11 samples reproduced the original decisions | `captured_replay_audit.json`. The audit passed while 6c acceptance remained unresolved. |
 
-跳过均为工具链专属用例：production 跳过旧版 CP0/负对照与 metadata backport；mando 跳过 production 特征与 stdlib metadata。没有测试失败后重跑。实现前通过 baseline.json 保存 28,457 个已跟踪文件、8,548 个旧 seal 成员、239 个原始 6c 目标、354 个冻结代码引用、96 个 solc 文件和两环境元数据。最终保护审计、文档检查与精确交付清单见 frozen_audit.json、doc_check_v*、delivery_inventory.json、delivery_seal.json。
+All skipped cases were toolchain-specific. Production skipped legacy CP0, negative controls and the metadata backport. Mando skipped production-specific features and standard-library metadata. No failed tests were rerun. Before implementation, `baseline.json` recorded 28,457 tracked files, 8,548 members of prior seals, 239 original 6c targets, 354 frozen code references, 96 solc files and metadata from both environments. Final integrity checks, documentation checks and the exact delivery inventory appear in `frozen_audit.json`, `doc_check_v*`, `delivery_inventory.json` and `delivery_seal.json`.
 
-### 归档与复核
+### Archiving and review
 
-生产环境为 Python 3.10.21 / Slither 0.11.6 / crytic-compile 0.4.2；regression_6c 为 mando Python 3.7.12 / 0.8.0 / 0.2.4。96 个可信安装中支持快照为 92 个；本轮无新增安装、下载或全局 solc 变更。失败文件 solc 路径为 /home/zhao/.solc-select/artifacts/solc-0.5.0/solc-0.5.0，SHA256 c1bb15b520f5076aebd7aa9ef4ce5fa245b6f210a91cbd2064b9e383e6510e08；全部实际版本、编译器 SHA、argv、设置、观察到的 solc rc 与 Slither API 调用在各 store 的 invocations/plan/trust/seal 中，不伪造 API 未暴露的子进程返回码。
+Production used Python 3.10.21 / Slither 0.11.6 / crytic-compile 0.4.2. The `regression_6c` profile used mando Python 3.7.12 / 0.8.0 / 0.2.4. The supported snapshot covers 92 of the 96 trusted installations. This revision introduced no installations, downloads or global solc changes. The failing file used `/home/zhao/.solc-select/artifacts/solc-0.5.0/solc-0.5.0`, SHA256 `c1bb15b520f5076aebd7aa9ef4ce5fa245b6f210a91cbd2064b9e383e6510e08`. Records of actual versions, compiler SHA digests, argument vectors, settings, observed solc return codes and Slither API calls appear in each store’s invocations, plan, trust records and seal. No subprocess return codes were inferred when the API did not expose them.
 
-| 新批次 | tar 成员数 | store.tar.gz SHA256 | seal.json SHA256 |
+| New batch | Tar members | store.tar.gz SHA256 | seal.json SHA256 |
 |---|---|---|---|
 | cr_store_mando_v3 | 4229 | 29a4ccba5612d2a6a1df896647a66d4babd7f6e175b424ece695f152eddba513 | 2d44f95b7ffb5cc8c2dba6a468042c8d3565e455f6974ceb744ad45b067ce075 |
 | cr_store_mando_v4 | 4229 | 54f9f53d666df7e6bc51ee9954843aaec9bdfc34290fea891add03aaee7a75e5 | 22fe73285f04f857e071da3cb2890cdca582014ba8daee6805b3a05aa93381b1 |
 | cp2_6c_v2 | 309 | 6dee59c464bf066930b55546f2d1c7a704fddefab2f132284797b6374c7beae0 | b443421f192f7bdb5c109c65f56364b1e3e395ac677290d082ea4cc86e29cdb2 |
 
-三份归档逐成员回读完全一致，原始散文件保留。旧 CP0–CP2 归档不覆盖；本轮没有创建 cp2_desc_v1。图本身一致不要求时间、路径和日志所在的 manifest/seal 字节相同。所有实际命令与环境完整写入 *_invocation.json、*_plan.json 和 pytest_*.json；实际入口是新批次 launch_phase.py ascending1 / ascending2 / replay。这些目录已存在且当前验收已停止，不要直接重跑入口；任何续验须新的明确范围和新批次。
+All members in the three archives matched on readback. Original unpacked files were retained. Earlier CP0–CP2 archives were preserved. This revision did not create `cp2_desc_v1`. Graph equality does not require byte-identical manifests or seals containing timestamps, paths and logs. Full commands and environments appear in `*_invocation.json`, `*_plan.json` and `pytest_*.json`. The new batch used `launch_phase.py` with `ascending1`, `ascending2` or `replay`. These directories already exist and acceptance has stopped. Do not rerun these commands in place. Further verification requires an explicitly defined scope and a new batch.
 
-以下为可直接执行的只读摘要复核命令（不会调用编译器或 Slither）：
+The following read-only command inspects the summary without invoking the compiler or Slither.
 
 ```bash
 cd /home/zhao/SmartContract/ge-sc-llm-compile
 /home/zhao/miniconda3/envs/mando/bin/python -B -c 'import json,tarfile; t=tarfile.open("compile_repair/artifacts/cp2_6c_v2/store.tar.gz"); print(json.dumps(json.load(t.extractfile("summary.json")),indent=2))'
 ```
 
-### 停止位置、问题与后续边界
+### Stopping point, outstanding issue and limits on further work
 
-CP2.1 的生产代码修复和两次生产验收完成；整体 CP2.1 未通过，停止在 §4.4b 第 3 项。剩余 12 份 6c、全部降序比较、CP3 均未运行，跨版本相同/不同计数及归因不能填成 0 或“通过”。
+The production correction and both production acceptance runs for CP2.1 were completed. CP2.1 failed overall and stopped at item 3 of §4.4b. The remaining 12 cases of 6c, all descending comparisons and CP3 were unexecuted. Cross-version match and difference counts and attribution must remain unreported rather than being entered as 0 or marked “passed”.
 
-需审查的问题：D20 的固定 11 样本没有覆盖参考报告中的上述键，现有证据不足以判断其内部原因；应先独立复核已经封存的原始行、源码/版本身份和运行契约，再由用户决定下一步。没有实施替代方案、增加采样或放宽判据。D20 批准仍有效，它并不保证本次能通过。按用户要求，停止后仍完成交接、训练改变记录、文档与保护检查并本地提交，不自动 push；没有 LLM、HGT 训练、GPU 锁操作或 CP6 第 10 行改写。
+The fixed D20 sample of 11 did not contain the reference key discussed above. The available evidence cannot identify the internal cause. An independent review of the sealed raw rows, source and compiler identities and execution protocol should precede the user’s decision on the next step. No alternative was implemented, no samples were added and no criteria were relaxed. Authorization of D20 remains valid but cannot guarantee acceptance. As requested, the handover, training change log, documentation and integrity checks and a local commit were completed after stopping. There was no automatic push, LLM use, HGT training, GPU lock operation or rewrite under row 10 of CP6.
 
 
-## CP2.2：D20a、6c 续跑与降序比较（2026-11-14，修改 AI：Codex）
+## CP2.2 — D20a, continuation of 6c and descending comparison (2026-11-14, modified by Codex)
 
-### 实现与范围
+### Implementation and scope
 
-先 git pull --ff-only origin compile-repair，Already up to date，起始 HEAD=36c6109fa9271608feb8f4634eca6ab7ff6a192a。完整读取 PROMPTS r2.10，重点 §1.12/1.13/4.4/4.4b/4.4c 与共享上下文；读 HANDOVER §0–5、DECISIONS、CHANGE_LOG §21/22、cp2_1_review_v1/README、docs/README 和 REPORT_TEMPLATE。用户 2026-11-14 原话“同意 D20a”先保存于 artifacts/cp2_2_v1/authorization.json，并把 DECISIONS 改为已定。
+The initial command `git pull --ff-only origin compile-repair` returned `Already up to date` at starting HEAD `36c6109fa9271608feb8f4634eca6ab7ff6a192a`. The review covered all of PROMPTS r2.10, particularly §§1.12/1.13/4.4/4.4b/4.4c and the shared context, along with HANDOVER §§0–5, DECISIONS, CHANGE_LOG §§21/22, `cp2_1_review_v1/README`, `docs/README` and REPORT_TEMPLATE. The user’s statement of 2026-11-14, “I agree to D20a” (translated), was first saved in `artifacts/cp2_2_v1/authorization.json`. DECISIONS was then updated to mark the decision as settled.
 
-生产代码、测试文件与旧产物均不修改；驱动和审计仅写 cp2_2_v1，新结果写 cp2_6c_v3、cp2_desc_v1。新文件及用途见三个目录 README，最终精确清单见 delivery_inventory.json。生产 .py 仍为 14；D3、D5、D16、occurrence 键及原始路径/版本/CWD 不变。run_replay import 复用旧 CP2.1 的 occurrence_keys、historical_target、ranges、archive_extraction，不导入审查脚本；冻结 validate_slither 的 _compile 和 slither_full_facts 未改（SHA256 4f3dde9c48063a48f9dd3b0011bda8dab410186682d4bce82b48414f56caa3a8）。
+Production code, tests and existing artifacts were left intact. Driver and audit files were written only under `cp2_2_v1`, and new results under `cp2_6c_v3` and `cp2_desc_v1`. The three directories’ README files describe new files and their purposes. The exact final inventory is in `delivery_inventory.json`. Production still comprised 14 Python files. D3, D5, D16, occurrence keys and the original paths, versions and working directory were unchanged. The `run_replay` script imports `occurrence_keys`, `historical_target`, `ranges` and `archive_extraction` from CP2.1 without importing review scripts. The frozen `_compile` and `slither_full_facts` in `validate_slither` remained unchanged (SHA256 `4f3dde9c48063a48f9dd3b0011bda8dab410186682d4bce82b48414f56caa3a8`).
 
-D20a 必须实际观察到每个失败键的参考重数；仅扩大 min/max 范围但未出现该值不能通过。各键分别观察到即可，不要求同时发生；首次满足全部目标即停，最多 100 次。每次完整提取和失败键计数均保存。旧 D20 结论原样保留，新增波动另记，全部样本仍稳定的键必须相同。11 个合成边界检查通过，没有为开发检查额外抽取语料。
+D20a requires actual observation of the reference multiplicity for each failing key. Merely expanding the minimum-to-maximum range to include that value is insufficient. The target multiplicities need not appear simultaneously. Sampling stops as soon as all targets have been observed, with a maximum of 100 additional extractions. Each full extraction and its counts for failing keys are retained. Original D20 decisions are preserved. Newly observed variation is recorded separately, and keys that remain stable across all samples must still agree. All 11 synthetic boundary checks passed without additional corpus extraction for development checks.
 
-### 真实验收
+### Acceptance results
 
-| 项目 | 预期 | 实测 / 证据 |
+| Item | Expected | Observations and evidence |
 |---|---|---|
-| 第 227 份 D20a | 最多 100 次，首次满足即停 | 第 1 次通过；cp2_6c_v3/d20a/0227 |
-| 前 226 份 | 不重跑，原结论不变 | 沿用旧 223 精确 + 3 D20；逐行复算一致 |
-| 第 228–239 份 | 一个新进程按原顺序，差异按 D20/D20a | 11 精确；第 239 份另取 10 次后 D20 通过 |
-| 合计 | 239/239 通过 | 234 精确、4 D20、1 D20a，剩余 0 |
-| 本轮新增提取 | 不重做旧主运行 | 23 = 12 主样本 + 10 D20 + 1 D20a |
-| 重放审计 | 不放宽键、重数或稳定事实 | 239 份独立只读复算通过，新增提取 0 |
-| 生产降序 | 仅三份已知 Slither 侧失败 | 846 输入，843 成功 / 3 已知失败，92 支持版本 |
-| 跨版本 | 每份比较 key5 + 规范化有序 IR | 229 同版、614 不同版，843/843 相同，差异 0 |
-| source length | 仅诊断 | 815 相同、28 不同 |
+| D20a for case 227 | At most 100 additional samples, stopping at first success | Passed on attempt 1. See `cp2_6c_v3/d20a/0227`. |
+| First 226 cases | No rerun and unchanged decisions | Reused 223 exact matches and 3 D20 passes. Row-by-row recalculation agreed. |
+| Cases 228–239 | One fresh process in the original order, differences handled under D20/D20a | 11 exact matches. Case 239 passed D20 after 10 additional extractions. |
+| Total | 239/239 pass | 234 exact matches, 4 D20 passes, 1 D20a pass and 0 remaining |
+| New extractions | Preserve earlier main runs | 23 = 12 main samples + 10 D20 + 1 D20a |
+| Replay audit | No relaxation of keys, multiplicities or stable facts | Independent read-only recalculation passed for 239 cases with 0 new extractions. |
+| Descending production run | Only the three known Slither-side failures | 846 inputs, 843 successes / 3 known failures, 92 supported versions |
+| Cross-version comparison | Compare `key5` and normalized ordered IR per case | 229 same versions and 614 different versions. All 843/843 matched with 0 discrepancies. |
+| Source length | Diagnostic only | 815 identical, 28 different |
 
-证据为 cp2_6c_v3/summary.json、cp2_2_v1/captured_replay_audit.json、descending_receipt.json、descending_comparison.json。本轮新 23 次调用来自三个不同 PID（D20a、续跑主运行、D20）；旧 227 主样本 + 旧 40 D20 + 新 23 = 累计保留 290 次提取。本轮没有重抽第 1–227 份的主样本或第 227 份的固定 10 样本。
+The supporting records are `cp2_6c_v3/summary.json`, `cp2_2_v1/captured_replay_audit.json`, `descending_receipt.json` and `descending_comparison.json`. The 23 new invocations used three distinct process IDs, one each for D20a, the continued main run and D20. The retained total is 290 extractions, comprising 227 earlier main samples, 40 earlier D20 samples and 23 new samples. Neither the main samples for cases 1–227 nor the fixed 10 samples for case 227 were redrawn.
 
-第 227 份 reentrancy/buggy_44.sol 的 SHA256=8e037273ea617a302b2db77c278ba36931dd57474df202f78aa3c4b0ba815f86，solc 0.5.0。原失败键 function/node/declaration start=9070/9337/9172，MultiHashWrapper 声明上下文、非继承，fact=[282,out,DEF]，参考 1、旧 11 次全 0、新第 1 次 1。同文件 Feed 上下文新样本为 0，是另一个键，未合并。旧 CP2.1 的 D20 失败历史保留，本次是授权后的 D20a 通过。
+Case 227, `reentrancy/buggy_44.sol`, has SHA256 `8e037273ea617a302b2db77c278ba36931dd57474df202f78aa3c4b0ba815f86` and used solc 0.5.0. The previously failing key had function/node/declaration starts of 9070/9337/9172 in the non-inherited `MultiHashWrapper` declaration context, with `fact=[282,out,DEF]`. The reference multiplicity was 1, all 11 previous observations were 0, and the first additional observation was 1. The new sample had multiplicity 0 in the `Feed` context of the same file. That distinct key was kept separate. The historical D20 failure in CP2.1 remains recorded. This run passed under the subsequently authorized D20a.
 
-### 全部不稳定键
+### All unstable keys
 
-12 个键均为 L1 DEF；L1 USE/READ/WRITE 与 L2 DEF/USE/READ/WRITE 均 0。5 个继承、7 个非继承。完整键、SHA、偏移与计数在 captured_replay_audit.json.unstable_facts；下表 main+D20 为按时间顺序的 11 次，D20a 为本轮追加。
+All 12 keys were L1 DEF. The counts for L1 USE/READ/WRITE and L2 DEF/USE/READ/WRITE were all 0. There were 5 inherited and 7 non-inherited contexts. Complete keys, SHA digests, offsets and counts appear in `captured_replay_audit.json.unstable_facts`. The main + D20 column lists 11 extractions in chronological order. D20a records the additional sampling in this run.
 
-| 序号/文件 | 函数 / 上下文（继承） | 变量 / 行 | 参考重数 | main + D20 十次 | D20a |
+| Order and file | Function / context (inherited) | Variable / line | Reference multiplicity | Main + ten D20 samples | D20a |
 |---|---|---|---:|---|---|
-| 87 access_control/buggy_43.sol | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash) / MultiHashWrapper（否） | out / 162 | 0 | 0,0,0,1,1,0,0,1,1,0,1 | 未追加 |
-| 87 access_control/buggy_43.sol | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash) / Post（是） | out / 162 | 1 | 0,0,0,0,0,1,1,0,0,1,0 | 未追加 |
-| 87 access_control/buggy_43.sol | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash) / ProofHash（是） | out / 162 | 0 | 1,0,1,0,0,1,1,0,0,1,0 | 未追加 |
-| 207 reentrancy/buggy_24.sol | FomoFeast.addInvestRecord(address,uint256,uint256,uint256) / FomoFeast（否） | records / 584 | 1 | 0,1,0,1,1,1,0,1,1,1,1 | 未追加 |
-| 207 reentrancy/buggy_24.sol | FomoFeast.addStaticCommissionRecord(address,uint256,uint256) / FomoFeast（否） | records / 603 | 1 | 1,1,0,1,1,1,1,0,1,1,0 | 未追加 |
-| 226 reentrancy/buggy_43.sol | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash) / MultiHashWrapper（否） | out / 225 | 0 | 0,1,0,0,0,0,1,1,1,1,1 | 未追加 |
-| 226 reentrancy/buggy_43.sol | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash) / Post（是） | out / 225 | 0 | 0,0,0,1,0,1,1,1,1,1,1 | 未追加 |
-| 226 reentrancy/buggy_43.sol | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash) / ProofHash（是） | out / 225 | 0 | 1,0,1,1,1,1,0,0,0,0,0 | 未追加 |
-| 227 reentrancy/buggy_44.sol | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash) / Feed（是） | out / 282 | 0 | 0,1,0,0,0,0,0,0,0,0,0 | 0 |
-| 227 reentrancy/buggy_44.sol | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash) / MultiHashWrapper（否） | out / 282 | 1 | 0,0,0,0,0,0,0,0,0,0,0 | 1 |
-| 239 reentrancy/spank_chain_payment.sol | ECTools.substring(string,uint256,uint256) / ECTools（否） | result / 174 | 1 | 0,0,0,0,0,0,0,0,0,0,1 | 未追加 |
-| 239 reentrancy/spank_chain_payment.sol | ECTools.uintToString(uint256) / ECTools（否） | b / 156 | 1 | 1,1,0,1,1,1,1,1,1,1,1 | 未追加 |
+| 87 access_control/buggy_43.sol | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash) / MultiHashWrapper (no) | out / 162 | 0 | 0,0,0,1,1,0,0,1,1,0,1 | No additional sample |
+| 87 access_control/buggy_43.sol | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash) / Post (yes) | out / 162 | 1 | 0,0,0,0,0,1,1,0,0,1,0 | No additional sample |
+| 87 access_control/buggy_43.sol | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash) / ProofHash (yes) | out / 162 | 0 | 1,0,1,0,0,1,1,0,0,1,0 | No additional sample |
+| 207 reentrancy/buggy_24.sol | FomoFeast.addInvestRecord(address,uint256,uint256,uint256) / FomoFeast (no) | records / 584 | 1 | 0,1,0,1,1,1,0,1,1,1,1 | No additional sample |
+| 207 reentrancy/buggy_24.sol | FomoFeast.addStaticCommissionRecord(address,uint256,uint256) / FomoFeast (no) | records / 603 | 1 | 1,1,0,1,1,1,1,0,1,1,0 | No additional sample |
+| 226 reentrancy/buggy_43.sol | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash) / MultiHashWrapper (no) | out / 225 | 0 | 0,1,0,0,0,0,1,1,1,1,1 | No additional sample |
+| 226 reentrancy/buggy_43.sol | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash) / Post (yes) | out / 225 | 0 | 0,0,0,1,0,1,1,1,1,1,1 | No additional sample |
+| 226 reentrancy/buggy_43.sol | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash) / ProofHash (yes) | out / 225 | 0 | 1,0,1,1,1,1,0,0,0,0,0 | No additional sample |
+| 227 reentrancy/buggy_44.sol | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash) / Feed (yes) | out / 282 | 0 | 0,1,0,0,0,0,0,0,0,0,0 | 0 |
+| 227 reentrancy/buggy_44.sol | MultiHashWrapper._combineMultiHash(MultiHashWrapper.MultiHash) / MultiHashWrapper (no) | out / 282 | 1 | 0,0,0,0,0,0,0,0,0,0,0 | 1 |
+| 239 reentrancy/spank_chain_payment.sol | ECTools.substring(string,uint256,uint256) / ECTools (no) | result / 174 | 1 | 0,0,0,0,0,0,0,0,0,0,1 | No additional sample |
+| 239 reentrancy/spank_chain_payment.sol | ECTools.uintToString(uint256) / ECTools (no) | b / 156 | 1 | 1,1,0,1,1,1,1,1,1,1,1 | No additional sample |
 
-逐键所在行源码同样写在 JSON 的 source_line，原文为：
+The JSON field `source_line` also records the original source for each key.
 
-- 序号 87/226/227，out，行 162/225/282：for (i = 0; i < 32; i++) {
-- 序号 207，records，行 584/603：for (uint256 i = 8; i > 0; --i) {
-- 序号 239，result，行 174：for (uint i = _startIndex; i < _endIndex; i++) {
-- 序号 239，b，行 156：while (_uint != 0) {
+- Cases 87/226/227, `out`, lines 162/225/282 — `for (i = 0; i < 32; i++) {`
+- Case 207, `records`, lines 584/603 — `for (uint256 i = 8; i > 0; --i) {`
+- Case 239, `result`, line 174 — `for (uint i = _startIndex; i < _endIndex; i++) {`
+- Case 239, `b`, line 156 — `while (_uint != 0) {`
 
-第 239 份为 reentrancy/spank_chain_payment.sol（SHA256 15724a9aecd227749e4e3441bf408892ead6639d7c2830b116014183fb537d09，solc 0.4.23）。新增观测包含 while 条件上的 DEF，不能将上轮十键的 for 描述推广为全部波动键的必要条件。未定位内部根因，也不能用有限样本通过证明全状态确定性。
+Case 239 was `reentrancy/spank_chain_payment.sol` (SHA256 `15724a9aecd227749e4e3441bf408892ead6639d7c2830b116014183fb537d09`, solc 0.4.23). The new observations include a DEF on a while condition. The association of the preceding ten keys with for loops therefore cannot be generalized into a necessary condition for all variable keys. The internal root cause remains unresolved. Passing a finite sample cannot establish determinism across all states.
 
-### 降序比较与分布
+### Descending comparison and distribution
 
-使用同一生产 CLI --regression mando --order descending、唯一 rules/environment.py 策略，覆盖全部 846 输入。614 个不同版本均在同一小版本系列内，例如 0.4.12→0.4.26 为 26 份、0.5.0→0.5.17 为 124 份、0.5.11→0.5.17 为 105 份，节点与有序 IR 均相同。完整 843 份版本对、逐文件结果及汇总在 descending_comparison.json，different_entries=[]；没有实际 IR 差异需要归因，不构造差异示例。28 份 length 差异只诊断，完整值在 descending_acceptance.jsonl 的 cross_version.source_length 中。
+The same production CLI, `--regression mando --order descending`, and the single policy in `rules/environment.py` covered all 846 inputs. All 614 version changes were within the same minor series. Examples include 26 cases of 0.4.12→0.4.26, 124 of 0.5.0→0.5.17 and 105 of 0.5.11→0.5.17. Nodes and ordered IR agreed throughout. The complete 843 version pairs, per-file results and summary appear in `descending_comparison.json`, with `different_entries=[]`. There were no actual IR discrepancies to attribute, and no discrepancy examples were fabricated. The 28 length differences were diagnostic only. Full values appear in `cross_version.source_length` in `descending_acceptance.jsonl`.
 
-降序只作验证，不替换升序主存储。未修复为 reentrancy_bonus.sol、reentrancy_cross_function.sol、reentrancy_insecure.sol，均 slither_side_failure，无 graph。CLI 因三份预期失败返回 2，外层验收确认符合预期后返回 0。按类别分组仅使用目录，不读取标签；版本来源、系列、补丁版和各标志完整分布在 descending_comparison.json.distribution。
+The descending run serves only validation. The ascending store remains primary. The unrepaired files were `reentrancy_bonus.sol`, `reentrancy_cross_function.sol` and `reentrancy_insecure.sol`, all with `slither_side_failure` and no graph. The CLI returned 2 for these three expected failures. The outer acceptance check returned 0 after verifying the expected set. Category grouping used directories alone without reading labels. Full distributions of version sources, series, patch versions and flags appear in `descending_comparison.json.distribution`.
 
-### 测试与开发记录
+### Test and development record
 
-production：585 passed/6 skipped（64.70 秒）；mando：147 passed/444 skipped（13.29 秒）；冻结 DFG：2653 passed/9 既有 warnings（160.04 秒）。11 个合成边界检查通过。生产跳过为 backport/0.8.0 专属，mando 跳过为 production/标准库专属；完整原因在日志。实际命令、rc、临时目录、耗时和哈希在 pytest_production/mando/dfg.json，原日志 gzip 无损交付。6c 驱动 28.14 秒（外层 33.57 秒），降序 265.68 秒（外层 267.45 秒）。
+Production recorded 585 passed/6 skipped (64.70 seconds), mando 147 passed/444 skipped (13.29 seconds) and the frozen DFG suite 2653 passed with 9 existing warnings (160.04 seconds). All 11 synthetic boundary checks passed. Production skipped cases specific to the backport or 0.8.0, and mando skipped production-specific or standard-library cases. Full reasons appear in the logs. Actual commands, return codes, temporary directories, timings and hashes are in `pytest_production/mando/dfg.json`. The original logs were distributed losslessly in gzip format. The 6c driver took 28.14 seconds (33.57 for the outer command), and the descending run took 265.68 seconds (267.45 for the outer command).
 
-WSL 未安装 rg，定位改用现有 git ls-files 与 Python 定向读取，不安装工具。文档写入封装首次因 Markdown 反引号触发 JavaScript 语法错误，未执行任何文件操作；改用普通 UTF-8 文本和缩进命令段后写入。旧 CP2.1 未执行的降序驱动只列 843 个成功输入，本轮新驱动按 r2.10 覆盖 846 并验收三份已知失败。没有变更生产策略或冻结判据，没有实际测试失败、运行重试或审批拒绝。最终保护和文档结果见 frozen_audit.json、doc_check_v*。
+WSL lacked `rg`, so existing `git ls-files` and targeted Python reads were used without installing tools. Markdown backticks initially caused a JavaScript syntax error in the documentation wrapper before any file operation occurred. Plain UTF-8 text and indented command blocks resolved the issue. The unexecuted descending driver in CP2.1 listed only the 843 successful inputs. The new driver covered 846 under r2.10 and checked the three known failures. Production policy and frozen criteria remained unchanged. No actual tests failed, no run was retried and no approval was denied. See `frozen_audit.json` and `doc_check_v*` for final integrity and documentation checks.
 
-### 归档与复现
+### Archiving and reproduction
 
-cp2_6c_v3 seal SHA256=4bb3dda023b41937839673469bfc8f512407eb46f40a46d30bac8fe4dce6f31d；56 文件 + seal = 57 成员，tar SHA256=b432b70257e061a5b57bc19a80f8754fdd1d03e27f2bcee3e64b64084d2a724b。cp2_desc_v1 seal SHA256=d1f469766ddacff40fc161c857a0f82d463865d8bc47a7e8cdf738696f402aab；4,228 文件 + seal = 4,229 成员，tar SHA256=02ccc74dce4a9acde715d0d8a133d87d87345cbb9fcbba7951a3bc82d4ceb2c1。两个归档逐成员 SHA 回读相同，散文件保留；前 227 份原始提取依赖旧 cp2_6c_v2，未复制 EdgeSem 报告。编译器路径/版本/SHA、命令、profile、实现指纹见 trust、invocations、seal、evidence_seal。
+The `cp2_6c_v3` seal has SHA256 `4bb3dda023b41937839673469bfc8f512407eb46f40a46d30bac8fe4dce6f31d`. The archive contains 56 files plus the seal for 57 members, with tar SHA256 `b432b70257e061a5b57bc19a80f8754fdd1d03e27f2bcee3e64b64084d2a724b`. The `cp2_desc_v1` seal has SHA256 `d1f469766ddacff40fc161c857a0f82d463865d8bc47a7e8cdf738696f402aab`. This archive contains 4,228 files plus the seal for 4,229 members, with tar SHA256 `02ccc74dce4a9acde715d0d8a133d87d87345cbb9fcbba7951a3bc82d4ceb2c1`. Every member’s SHA matched on readback in both archives. Unpacked originals were retained. The first 227 original extractions remain in `cp2_6c_v2`. No EdgeSem report was copied. Compiler paths, versions and SHA digests, commands, profiles and implementation fingerprints appear in the trust records, invocations, seals and evidence seal.
 
-实际执行入口如下；结果拒绝覆盖，不能对现有批次再次采样：
+The following commands were executed. Results cannot be overwritten, and no further sampling may target these existing batches.
 
     cd /home/zhao/SmartContract/ge-sc-llm-compile
     export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
@@ -349,8 +351,8 @@ cp2_6c_v3 seal SHA256=4bb3dda023b41937839673469bfc8f512407eb46f40a46d30bac8fe4dc
     /home/zhao/miniconda3/envs/mando/bin/python -B compile_repair/artifacts/cp2_2_v1/run_checks.py mando
     /home/zhao/miniconda3/envs/mando/bin/python -B compile_repair/artifacts/cp2_2_v1/run_checks.py dfg
 
-### 停止位置与后续边界
+### Stopping point and limits on further work
 
-本机验收完成，待独立审查后进入 CP3。本轮未改生产代码、旧产物、原语料或环境；没有安装/下载包、编译器、语料或文档，没有 LLM、训练、GPU 锁或全局 solc 操作，费用 0。没有发现需改变本步方案的问题；有限采样的结论边界只登记，未实施替代方案。强制记录、doc_check 和冻结检查全部通过后本地提交，实际提交号见 git log，不自动 push。
+Local acceptance was complete, pending independent review before CP3. This revision left production code, earlier artifacts, the original corpus and the environment intact. No packages, compilers, corpora or documents were installed or downloaded. There were no LLM calls, training, GPU lock operations or global solc operations. Cost was 0. No issue required a design change. The limits of inference from finite samples were documented without implementing an alternative. A local commit follows successful completion of all required records, `doc_check` and frozen checks. See `git log` for the actual commit ID. There was no automatic push.
 
-最终检查补记（修改 AI：Codex）：doc_check v1 的 8 份文档全部通过，补记后 v2 最终复检记录在 cp2_2_v1。frozen_audit 通过，14 个生产文件字节未变；28,512 受保护跟踪文件、17,315 旧 seal 成员、239 原始目标、354 DFG 引用和 96 solc 文件未变；mando 118 / production 145 份环境元数据集合与内容相同，五份文档历史保留。git diff --check 通过；本轮只按 delivery_inventory 精确提交允许文件，旧产物和历史未跟踪文件保留。
+Final verification note by Codex. All 8 documents passed `doc_check` v1. The final v2 recheck after this note is recorded in `cp2_2_v1`. The `frozen_audit` passed. The bytes of all 14 production files remained unchanged, as did 28,512 protected tracked files, 17,315 members of prior seals, 239 original targets, 354 DFG references and 96 solc files. Both the membership and contents of the environment metadata sets agreed for 118 mando and 145 production files. The histories of five documents were preserved. The `git diff --check` check passed. Only the exact authorized files listed in `delivery_inventory` were committed. Earlier artifacts and historical untracked files were retained.
