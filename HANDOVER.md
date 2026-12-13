@@ -3098,3 +3098,30 @@ EP9 监控修复已完成真实任务闭环验证：原名重入节点 fold1/G4R
 新增根目录包 `hcg/`（入口 `python -m hcg build`，说明见 hcg/README.md），从原始 .sol 为 Dataset A 七类构建合约级/行级图、合约标签和 512 维 tokenizer 特征。七类重建结果在按合约名对齐后与 data/upstream_mando_llm 的作者图逐节点、逐边、逐属性完全一致，合约标签也一致；节点标签采用 Test_code/label_pipeline（2026-10-10）的公开标注政策，七类 annotations_preprocessed 与 label_differences 均逐项复现。作者边名依据 CFG_solidity.py 的边创建位置映射（表在 hcg/cfg/author_schema.py，绑定该文件 SHA-256）。process_graphs、DFG v2、NodeSem、EdgeSem、compile_repair、sco_models 未修改。
 
 删除 scripts/ 下被 hcg 取代的构图脚本和一次性诊断脚本（共 46 个文件）以及 access_control_test、author_label_audit_20261009、reentrancy_ablation 三个实验目录；删除前后全部测试套件的失败集合逐项相同。被引用的 encode_tokenizer_features.py、line_mapping.py、labeling_v2、verify_*_archive.py 保留。下游模块接入新图与其余五类登记为第二阶段，未进行。
+
+
+## 2026-12-13 | English translation and terminology review
+
+Modified by Codex. This revision translates the following files or updates their references. The original text and historical file hashes remain available in the parent commit. No training was performed. The model architecture, split definitions, labels and reported metrics are unchanged.
+
+- `compile_repair/REPORT_TEMPLATE.md`
+- `compile_repair/artifacts/cp2_6c_v1/README.md`
+- `compile_repair/artifacts/cp2_6c_v2/README.md`
+- `compile_repair/artifacts/cp2_6c_v3/README.md`
+- `compile_repair/artifacts/cp2_desc_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v2/README.md`
+- `compile_repair/artifacts/cr_store_mando_v3/README.md`
+- `compile_repair/artifacts/cr_store_mando_v4/README.md`
+- `compile_repair/docs/README.md`
+- `compile_repair/pipeline.py`
+- `compile_repair/tests/test_core.py`
+- `compile_repair/tests/test_environment.py`
+- `compile_repair/tests/test_pipeline.py`
+- `docs/github_archive_prompt8a_2026-10-27.md`
+- `docs/github_archive_prompt8b_2026-10-28.md`
+- `docs/github_archive_prompt8d_2026-10-29.md`
+- `docs/github_archive_prompt8e_2026-10-29.md`
+- `docs/github_archive_prompt8f_2026-10-29.md`
+- `docs/github_archive_prompt8g_2026-10-30.md`
+- `scripts/encode_tokenizer_features.py`
