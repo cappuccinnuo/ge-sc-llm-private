@@ -1,12 +1,14 @@
 """Linux integration tests for the actual launcher with a simulated GPU module."""
 import json
 import os
+import runpy
 import shutil
 import subprocess as sp
 import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -126,6 +128,34 @@ class FullGraphSwitch(unittest.TestCase):
         self.assertNotIn('RESUME_1x32', r.stdout)
 
     def test_wait_for_saved_fold(self):
+        self.check_saved_fold()
+
+    def test_conda_without_pidfd(self):
+        script = Path(self.command[1])
+        script.write_text(script.read_text().replace(
+            'import signal\n', 'import signal\nif hasattr(signal, "pidfd_send_signal"):\n    del signal.pidfd_send_signal\n'))
+        self.check_saved_fold(fallback=True)
+
+    def test_no_pidfd_open(self):
+        script = Path(self.command[1])
+        script.write_text(script.read_text().replace(
+            'import signal\n', 'import signal\nif hasattr(os, "pidfd_open"):\n    del os.pidfd_open\n'))
+        self.check_saved_fold(fallback=True)
+
+    def test_guard_rejects_pid_reuse_or_wrong_process(self):
+        tool = runpy.run_path(self.command[1])
+        stop = tool['stop_saved_job']
+        started = tool['birth'](os.getpid())
+        self.assertIsInstance(started, int)
+        with patch.dict(stop.__globals__, {'SEL': self.sel}), patch('os.kill') as send:
+            with self.assertRaisesRegex(SystemExit, 'No signal sent'):
+                stop(os.getpid(), started, None, self.sel)
+            with patch.dict(stop.__globals__, {'matching_job': lambda pid: True}):
+                with self.assertRaisesRegex(SystemExit, 'No signal sent'):
+                    stop(os.getpid(), started - 1, None, self.sel)
+            send.assert_not_called()
+
+    def check_saved_fold(self, fallback=False):
         cmd = ['bash','docker/semgraph-b2r-contract.sh','--4090','final']
         with sp.Popen(cmd, cwd=self.repo, env=dict(self.env, SIMULATED='pass', OLD='1'),
                       stdout=sp.DEVNULL) as old:
@@ -138,6 +168,8 @@ class FullGraphSwitch(unittest.TestCase):
                           stdout=sp.PIPE, stderr=sp.STDOUT, text=True) as helper:
                 log = helper.stdout.readline() + helper.stdout.readline()
                 self.assertIn('WAIT_FOLD',log)
+                if fallback:
+                    self.assertIn('verified PID and start time', log)
                 self.assertIsNone(old.poll())
                 self.assertIn('another switch helper',self.run_switch('pass').stderr)
                 (self.repo / 'go').touch()

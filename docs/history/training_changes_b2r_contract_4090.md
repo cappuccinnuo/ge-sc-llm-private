@@ -82,7 +82,10 @@ tail -n 30 -f "$log"
 
 The helper identifies a single matching Python trainer by its arguments, parent, interpreter,
 working directory of the launcher and shared stage lock. After the next saved fold it signals
-only that trainer via a Linux pidfd and waits for lock release. If idle, it starts the probes
+only that trainer and waits for lock release. Use a Linux pidfd when supported.
+For Python builds missing either pidfd function, verify the process start time from
+`/proc/<pid>/stat` along with the other checks before sending SIGTERM to the single PID.
+If the identity or selection changes the helper exits without signaling the process. If idle, it starts the probes
 immediately. An active competing helper or a mismatched job prevents a switch.
 
 1. Save the accepted selection under `runs/b2r-contract-4090/full-fallback-*/selection-b32.json`.
@@ -100,3 +103,5 @@ The first qualifying configuration wins. The two-fold timings do not predict eve
 speed or peak memory. No changes to labels, splits, learning rates, epochs, seeds or graph
 definitions. No publication is automatic. The Linux tests run with
 `python3 tests/semgraph/test_b2r4090_full.py -v` on the tools branch and simulate GPU jobs.
+
+Codex compatibility update, 2026-12-13. Added missing-pidfd integration cases and checks for changed PID identity. The candidate order and experiment configuration are unchanged.

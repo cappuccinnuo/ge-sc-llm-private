@@ -3299,3 +3299,12 @@ See [training changes](training_changes_b2r_contract_4090.md#full-graph-retry-on
 for launch commands, log markers and recovery behavior. The official launcher and training
 protocol remain unchanged. Local tests used simulated CUDA jobs. The actual AutoDL decision
 is recorded under the instance's run directory.
+
+### AutoDL process compatibility, 2026-12-13
+
+Modified by Codex. If the previous helper stopped at `pidfd unavailable. No signal sent.`,
+fetch the updated helper from the same tools branch and launch it again. The previous
+helper exited before stopping the training job. The new version validates the job's start
+time and supports Python builds missing either pidfd API. Linux simulations covered the
+native and compatibility paths. Verify the live transition from WAIT_FOLD to FOLD_SAVED
+in the AutoDL log before treating the job as switched.

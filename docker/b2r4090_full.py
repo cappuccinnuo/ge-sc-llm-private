@@ -1,5 +1,6 @@
 """Run outside the accepted checkout. Only --auto authorizes a switch at a fold boundary."""
 import argparse
+import errno
 import fcntl
 import json
 import os
@@ -93,6 +94,43 @@ def matching_job(pid):
         return False
 
 
+def birth(pid):
+    # stat field 22. The command name in parentheses may itself contain spaces or ')'.
+    try:
+        return int((Path('/proc') / str(pid) / 'stat').read_bytes().rsplit(b') ', 1)[1].split()[19])
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def open_handle(pid):
+    # Some Conda Python builds omit one of these functions even on recent kernels.
+    if not callable(getattr(os, 'pidfd_open', None)) or not callable(getattr(signal, 'pidfd_send_signal', None)):
+        return None
+    try:
+        fd = os.pidfd_open(pid)
+    except OSError as exc:
+        if exc.errno in (errno.ENOSYS, errno.ENOTSUP):
+            return None
+        raise
+    try:
+        signal.pidfd_send_signal(fd, 0)
+    except OSError as exc:
+        os.close(fd)
+        if exc.errno in (errno.ENOSYS, errno.ENOTSUP):
+            return None
+        raise
+    return fd
+
+
+def stop_saved_job(pid, started, fd, original):
+    require(SEL.read_bytes() == original.read_bytes() and matching_job(pid)
+            and started is not None and birth(pid) == started, 'job or selection changed. No signal sent.')
+    if fd is None:
+        os.kill(pid, signal.SIGTERM)
+    else:
+        signal.pidfd_send_signal(fd, signal.SIGTERM)
+
+
 def wait_fold(stage, original):
     if lock(stage):
         say('IDLE: training lock is free.')
@@ -100,18 +138,20 @@ def wait_fold(stage, original):
     jobs = [int(p.name) for p in Path('/proc').glob('[0-9]*') if matching_job(p.name)]
     require(len(jobs) == 1, 'could not identify exactly one 4090 final job. No signal sent.')
     pid = jobs[0]
-    require(hasattr(os, 'pidfd_open') and hasattr(signal, 'pidfd_send_signal'), 'pidfd unavailable. No signal sent.')
-    fd = os.pidfd_open(pid)
+    started = birth(pid)
+    require(started is not None and matching_job(pid), 'job changed. No signal sent.')
+    fd = open_handle(pid)
     try:
         with FINAL.open('rb') as log:
             log.seek(0, 2)
-            say('WAIT_FOLD: waiting for the current Batch 32 fold to be saved. PID', pid)
+            say('WAIT_FOLD: waiting for the current Batch 32 fold to be saved. PID', pid,
+                '(pidfd)' if fd is not None else '(verified PID and start time)')
             start = time.monotonic()
             line = b''
             while True:
                 line += log.readline()
                 if not line.endswith(b'\n'):
-                    require(matching_job(pid), 'job changed or exited. No signal sent.')
+                    require(matching_job(pid) and birth(pid) == started, 'job changed or exited. No signal sent.')
                     require(time.monotonic() - start < 12 * 3600, 'wait timed out. No signal sent.')
                     time.sleep(.25)
                     continue
@@ -119,13 +159,12 @@ def wait_fold(stage, original):
                 line = b''
                 if m and int(m[2]) == pid:
                     require(int(m[1]) < 70, 'already finished. Leaving the final report alone.')
-                    require(matching_job(pid) and SEL.read_bytes() == original.read_bytes(),
-                            'job or selection changed. No signal sent.')
-                    signal.pidfd_send_signal(fd, signal.SIGTERM)
+                    stop_saved_job(pid, started, fd, original)
                     say('FOLD_SAVED:', int(m[1]), '/70. Releasing GPU after the recorded fold.')
                     break
     finally:
-        os.close(fd)
+        if fd is not None:
+            os.close(fd)
     reacquire(stage)
 
 
