@@ -1,0 +1,65 @@
+{
+  "commit": "288ab422f129e3be2f0e97643e0bb0895ddb28a7",
+  "pooling": "authors",
+  "pairs": [
+    [
+      [
+        "arithmetic",
+        3
+      ],
+      [
+        "arithmetic",
+        1
+      ]
+    ],
+    [
+      [
+        "time_manipulation",
+        4
+      ],
+      [
+        "front_running",
+        4
+      ]
+    ]
+  ],
+  "results": [
+    {
+      "workers": 2,
+      "batch_files": 32,
+      "wall_seconds": 214.73562924936414,
+      "peak_worker_gib": 2.166445732116699,
+      "status": "passed"
+    },
+    {
+      "workers": 2,
+      "batch_files": 64,
+      "wall_seconds": 144.7339730784297,
+      "peak_worker_gib": 3.87917423248291,
+      "status": "passed"
+    },
+    {
+      "workers": 2,
+      "batch_files": 128,
+      "wall_seconds": 106.02387391030788,
+      "peak_worker_gib": 6.506664752960205,
+      "status": "passed"
+    },
+    {
+      "workers": 1,
+      "batch_files": 256,
+      "wall_seconds": 130.7982881963253,
+      "peak_worker_gib": 9.86996841430664,
+      "status": "passed"
+    }
+  ],
+  "winner": {
+    "workers": 2,
+    "batch_files": 128,
+    "wall_seconds": 106.02387391030788,
+    "peak_worker_gib": 6.506664752960205,
+    "status": "passed"
+  },
+  "evidence_sha256": "4189c027499050bb3e777aaed085b9854176b0457689c2f25ccf45f64c88593a",
+  "probe_epochs": 2
+}

@@ -1,0 +1,257 @@
+[
+  {
+    "0": {
+      "precision": 0.6384615384615384,
+      "recall": 0.5971223021582733,
+      "f1-score": 0.6171003717472119,
+      "support": 139.0
+    },
+    "1": {
+      "precision": 0.6363636363636364,
+      "recall": 0.6758620689655173,
+      "f1-score": 0.6555183946488294,
+      "support": 145.0
+    },
+    "accuracy": 0.6373239436619719,
+    "macro avg": {
+      "precision": 0.6374125874125873,
+      "recall": 0.6364921855618952,
+      "f1-score": 0.6363093831980207,
+      "support": 284.0
+    },
+    "weighted avg": {
+      "precision": 0.6373904264749335,
+      "recall": 0.6373239436619719,
+      "f1-score": 0.6367152073836011,
+      "support": 284.0
+    },
+    "train_time": "837.8799052238464",
+    "test_time": "4.733523607254028",
+    "repeat": 0,
+    "split_protocol": "file_kfold5",
+    "split_sha256": "e8d5802d9f30f164030dbf5cc7ab0e563577ca41ce7812909d5fdd61685a18b3",
+    "test_files": 284,
+    "stack": {
+      "python": "3.11",
+      "torch": "2.4.0+cu121",
+      "dgl": "2.4.0+cu121",
+      "device": "NVIDIA GeForce RTX 4090",
+      "cuda": "12.1",
+      "tf32": {
+        "matmul": false,
+        "NVIDIA_TF32_OVERRIDE": "0",
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+      },
+      "compat": [
+        "networkx.read_gpickle"
+      ]
+    },
+    "fold": 0,
+    "training_seed": 1,
+    "global_sha256": "3098e886bacd02a25c8741e729327b4a19df26d75a4d309a254162cabe60685a"
+  },
+  {
+    "0": {
+      "precision": 0.6901408450704225,
+      "recall": 0.6666666666666666,
+      "f1-score": 0.6782006920415224,
+      "support": 147.0
+    },
+    "1": {
+      "precision": 0.6956521739130435,
+      "recall": 0.717948717948718,
+      "f1-score": 0.7066246056782335,
+      "support": 156.0
+    },
+    "accuracy": 0.693069306930693,
+    "macro avg": {
+      "precision": 0.692896509491733,
+      "recall": 0.6923076923076923,
+      "f1-score": 0.692412648859878,
+      "support": 303.0
+    },
+    "weighted avg": {
+      "precision": 0.6929783609101877,
+      "recall": 0.693069306930693,
+      "f1-score": 0.6928347861911163,
+      "support": 303.0
+    },
+    "train_time": "855.3442995548248",
+    "test_time": "4.774363279342651",
+    "repeat": 1,
+    "split_protocol": "file_kfold5",
+    "split_sha256": "e8d5802d9f30f164030dbf5cc7ab0e563577ca41ce7812909d5fdd61685a18b3",
+    "test_files": 303,
+    "stack": {
+      "python": "3.11",
+      "torch": "2.4.0+cu121",
+      "dgl": "2.4.0+cu121",
+      "device": "NVIDIA GeForce RTX 4090",
+      "cuda": "12.1",
+      "tf32": {
+        "matmul": false,
+        "NVIDIA_TF32_OVERRIDE": "0",
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+      },
+      "compat": [
+        "networkx.read_gpickle"
+      ]
+    },
+    "fold": 1,
+    "training_seed": 1,
+    "global_sha256": "3098e886bacd02a25c8741e729327b4a19df26d75a4d309a254162cabe60685a"
+  },
+  {
+    "0": {
+      "precision": 0.6935483870967742,
+      "recall": 0.5771812080536913,
+      "f1-score": 0.63003663003663,
+      "support": 149.0
+    },
+    "1": {
+      "precision": 0.625,
+      "recall": 0.7342657342657343,
+      "f1-score": 0.6752411575562701,
+      "support": 143.0
+    },
+    "accuracy": 0.6541095890410958,
+    "macro avg": {
+      "precision": 0.6592741935483871,
+      "recall": 0.6557234711597129,
+      "f1-score": 0.65263889379645,
+      "support": 292.0
+    },
+    "weighted avg": {
+      "precision": 0.6599784577993814,
+      "recall": 0.6541095890410958,
+      "f1-score": 0.6521744637191935,
+      "support": 292.0
+    },
+    "train_time": "836.352278470993",
+    "test_time": "4.705751657485962",
+    "repeat": 2,
+    "split_protocol": "file_kfold5",
+    "split_sha256": "e8d5802d9f30f164030dbf5cc7ab0e563577ca41ce7812909d5fdd61685a18b3",
+    "test_files": 292,
+    "stack": {
+      "python": "3.11",
+      "torch": "2.4.0+cu121",
+      "dgl": "2.4.0+cu121",
+      "device": "NVIDIA GeForce RTX 4090",
+      "cuda": "12.1",
+      "tf32": {
+        "matmul": false,
+        "NVIDIA_TF32_OVERRIDE": "0",
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+      },
+      "compat": [
+        "networkx.read_gpickle"
+      ]
+    },
+    "fold": 2,
+    "training_seed": 1,
+    "global_sha256": "3098e886bacd02a25c8741e729327b4a19df26d75a4d309a254162cabe60685a"
+  },
+  {
+    "0": {
+      "precision": 0.647887323943662,
+      "recall": 0.6814814814814815,
+      "f1-score": 0.6642599277978339,
+      "support": 135.0
+    },
+    "1": {
+      "precision": 0.6928571428571428,
+      "recall": 0.6598639455782312,
+      "f1-score": 0.6759581881533101,
+      "support": 147.0
+    },
+    "accuracy": 0.6702127659574468,
+    "macro avg": {
+      "precision": 0.6703722334004024,
+      "recall": 0.6706727135298564,
+      "f1-score": 0.670109057975572,
+      "support": 282.0
+    },
+    "weighted avg": {
+      "precision": 0.671329038058136,
+      "recall": 0.6702127659574468,
+      "f1-score": 0.6703579571320715,
+      "support": 282.0
+    },
+    "train_time": "859.780332326889",
+    "test_time": "4.729765176773071",
+    "repeat": 3,
+    "split_protocol": "file_kfold5",
+    "split_sha256": "e8d5802d9f30f164030dbf5cc7ab0e563577ca41ce7812909d5fdd61685a18b3",
+    "test_files": 282,
+    "stack": {
+      "python": "3.11",
+      "torch": "2.4.0+cu121",
+      "dgl": "2.4.0+cu121",
+      "device": "NVIDIA GeForce RTX 4090",
+      "cuda": "12.1",
+      "tf32": {
+        "matmul": false,
+        "NVIDIA_TF32_OVERRIDE": "0",
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+      },
+      "compat": [
+        "networkx.read_gpickle"
+      ]
+    },
+    "fold": 3,
+    "training_seed": 1,
+    "global_sha256": "3098e886bacd02a25c8741e729327b4a19df26d75a4d309a254162cabe60685a"
+  },
+  {
+    "0": {
+      "precision": 0.7121212121212122,
+      "recall": 0.5802469135802469,
+      "f1-score": 0.6394557823129252,
+      "support": 162.0
+    },
+    "1": {
+      "precision": 0.6023391812865497,
+      "recall": 0.7304964539007093,
+      "f1-score": 0.6602564102564102,
+      "support": 141.0
+    },
+    "accuracy": 0.6501650165016502,
+    "macro avg": {
+      "precision": 0.6572301967038809,
+      "recall": 0.6553716837404782,
+      "f1-score": 0.6498560962846678,
+      "support": 303.0
+    },
+    "weighted avg": {
+      "precision": 0.6610345245050822,
+      "recall": 0.6501650165016502,
+      "f1-score": 0.649135282445042,
+      "support": 303.0
+    },
+    "train_time": "830.7172522544861",
+    "test_time": "4.932463645935059",
+    "repeat": 4,
+    "split_protocol": "file_kfold5",
+    "split_sha256": "e8d5802d9f30f164030dbf5cc7ab0e563577ca41ce7812909d5fdd61685a18b3",
+    "test_files": 303,
+    "stack": {
+      "python": "3.11",
+      "torch": "2.4.0+cu121",
+      "dgl": "2.4.0+cu121",
+      "device": "NVIDIA GeForce RTX 4090",
+      "cuda": "12.1",
+      "tf32": {
+        "matmul": false,
+        "NVIDIA_TF32_OVERRIDE": "0",
+        "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+      },
+      "compat": [
+        "networkx.read_gpickle"
+      ]
+    },
+    "fold": 4,
+    "training_seed": 1,
+    "global_sha256": "3098e886bacd02a25c8741e729327b4a19df26d75a4d309a254162cabe60685a"
+  }
+]

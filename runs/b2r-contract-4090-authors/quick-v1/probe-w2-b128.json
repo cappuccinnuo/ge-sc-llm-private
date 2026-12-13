@@ -1,0 +1,154 @@
+{
+  "pooling": "authors",
+  "workers": 2,
+  "batch_files": 128,
+  "probes": [
+    {
+      "pair": [
+        [
+          "arithmetic",
+          3
+        ],
+        [
+          "arithmetic",
+          1
+        ]
+      ],
+      "wall_seconds": 74.02215375006199,
+      "folds": [
+        {
+          "category": "arithmetic",
+          "repeat": 1,
+          "training_seed": 1,
+          "capacity_only": true,
+          "train_time": "33.74729895591736",
+          "inference_files": 303,
+          "split_sha256": "e8d5802d9f30f164030dbf5cc7ab0e563577ca41ce7812909d5fdd61685a18b3",
+          "stack": {
+            "python": "3.11",
+            "torch": "2.4.0+cu121",
+            "dgl": "2.4.0+cu121",
+            "device": "NVIDIA GeForce RTX 4090",
+            "cuda": "12.1",
+            "tf32": {
+              "matmul": false,
+              "NVIDIA_TF32_OVERRIDE": "0",
+              "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+            },
+            "compat": [
+              "networkx.read_gpickle"
+            ]
+          },
+          "worker_pid": 32701,
+          "started": 1797146250.721184,
+          "finished": 1797146288.9377513,
+          "peak_allocated_bytes": 6955996672,
+          "peak_reserved_bytes": 7679770624
+        },
+        {
+          "category": "arithmetic",
+          "repeat": 3,
+          "training_seed": 1,
+          "capacity_only": true,
+          "train_time": "33.29825568199158",
+          "inference_files": 282,
+          "split_sha256": "e8d5802d9f30f164030dbf5cc7ab0e563577ca41ce7812909d5fdd61685a18b3",
+          "stack": {
+            "python": "3.11",
+            "torch": "2.4.0+cu121",
+            "dgl": "2.4.0+cu121",
+            "device": "NVIDIA GeForce RTX 4090",
+            "cuda": "12.1",
+            "tf32": {
+              "matmul": false,
+              "NVIDIA_TF32_OVERRIDE": "0",
+              "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+            },
+            "compat": [
+              "networkx.read_gpickle"
+            ]
+          },
+          "worker_pid": 32702,
+          "started": 1797146249.2152202,
+          "finished": 1797146287.2621934,
+          "peak_allocated_bytes": 6986478080,
+          "peak_reserved_bytes": 7728005120
+        }
+      ]
+    },
+    {
+      "pair": [
+        [
+          "time_manipulation",
+          4
+        ],
+        [
+          "front_running",
+          4
+        ]
+      ],
+      "wall_seconds": 32.001720160245895,
+      "folds": [
+        {
+          "category": "front_running",
+          "repeat": 4,
+          "training_seed": 1,
+          "capacity_only": true,
+          "train_time": "7.695684194564819",
+          "inference_files": 32,
+          "split_sha256": "11825adebf812a3ab52dd0241ece04410545a1a2a324afd881c5b2daa0cdc766",
+          "stack": {
+            "python": "3.11",
+            "torch": "2.4.0+cu121",
+            "dgl": "2.4.0+cu121",
+            "device": "NVIDIA GeForce RTX 4090",
+            "cuda": "12.1",
+            "tf32": {
+              "matmul": false,
+              "NVIDIA_TF32_OVERRIDE": "0",
+              "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+            },
+            "compat": [
+              "networkx.read_gpickle"
+            ]
+          },
+          "worker_pid": 33283,
+          "started": 1797146304.6188402,
+          "finished": 1797146313.686695,
+          "peak_allocated_bytes": 4604686336,
+          "peak_reserved_bytes": 4989124608
+        },
+        {
+          "category": "time_manipulation",
+          "repeat": 4,
+          "training_seed": 1,
+          "capacity_only": true,
+          "train_time": "11.856768608093262",
+          "inference_files": 113,
+          "split_sha256": "c8ecfb54913d078328f4b68de24d20e8840b92b1896d2900e788858b80a51c67",
+          "stack": {
+            "python": "3.11",
+            "torch": "2.4.0+cu121",
+            "dgl": "2.4.0+cu121",
+            "device": "NVIDIA GeForce RTX 4090",
+            "cuda": "12.1",
+            "tf32": {
+              "matmul": false,
+              "NVIDIA_TF32_OVERRIDE": "0",
+              "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0"
+            },
+            "compat": [
+              "networkx.read_gpickle"
+            ]
+          },
+          "worker_pid": 33282,
+          "started": 1797146307.7422457,
+          "finished": 1797146320.956221,
+          "peak_allocated_bytes": 4895968768,
+          "peak_reserved_bytes": 5463080960
+        }
+      ]
+    }
+  ],
+  "commit": "288ab422f129e3be2f0e97643e0bb0895ddb28a7"
+}
