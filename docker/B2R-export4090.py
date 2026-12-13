@@ -158,16 +158,16 @@ def main():
                 if p.is_file():z.write(p,p.relative_to(stage))
         with zipfile.ZipFile(output) as z:check(z.testzip() is None,'Archive failed verification')
         print('Saved folds:',n,'   ZIP:',output)
-        print('PUBLIC  -> cappuccinnuo/ge-sc-llm-private (公开，所有人可见)')
+        print('PUBLIC  -> cappuccinnuo/ge-sc-llm-private (public, visible to everyone)')
         private=os.environ.get('B2R_PRIVATE_REPO','')
         if re.fullmatch(r'cappuccinnuo/[A-Za-z0-9_-]+',private) and private.lower()!=DEST['PUBLIC']:
             DEST['PRIVATE']=private
-            print('PRIVATE ->',private,'(请先确认目标仓库为私有，需单独授权)')
-        choice=input('输入 '+ ' 或 '.join(DEST) +' 上传，直接回车仅保留 ZIP：').strip()
+            print('PRIVATE ->',private,'(verify that the destination is private first. Separate authorization is required)')
+        choice=input('Enter '+ ' or '.join(DEST) +' to upload, or press Enter to keep only the ZIP file: ').strip()
         if choice not in DEST:
             print('LOCAL_ONLY');return
         repo=DEST[choice]
-        print('Password 提示处粘贴 GitHub Token。私有仓库回读时可能再提示一次。',flush=True)
+        print('Paste your GitHub token at the password prompt. Verification of a private repository may prompt you again.',flush=True)
         publish(stage,'https://github.com/'+repo+'.git',branch)
         print('https://github.com/'+repo+'/tree/'+branch)
 

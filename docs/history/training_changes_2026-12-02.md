@@ -290,3 +290,30 @@
 **预期。** 整图训练时每轮只有一次前向与反向；16 个文件一批时最大集合每轮约 18 批，每批都要遍历全部关系类型，内核启动与 Python 开销约成比例增加。因此预计 2 个进程整图明显快于 3 个进程分批，但以实测为准，脚本按实测结果选择。
 
 **云端验证。** 用替身镜像与替身 `nvidia-smi` 模拟：两个候选各测一次并写入记录，按每小时运行数选择；第二次运行直接复用记录、跳过已通过的 G6；已有的其他批设置结果被列出；`WORKERS`、`CONTRACT_REPEATS`、部分名的错误输入被拒绝。由于只改了驱动脚本（不在门槛代码范围内），accept、g5、final 与 G6（3 个进程）的标记仍然有效。
+
+
+## 2026-12-13 | English translation and terminology review
+
+Modified by Codex. This revision translates the following files or updates their references. The original text and historical file hashes remain available in the parent commit. No training was performed. The model architecture, split definitions, labels and reported metrics are unchanged.
+
+- `compile_repair/REPORT_TEMPLATE.md`
+- `compile_repair/artifacts/cp2_6c_v1/README.md`
+- `compile_repair/artifacts/cp2_6c_v2/README.md`
+- `compile_repair/artifacts/cp2_6c_v3/README.md`
+- `compile_repair/artifacts/cp2_desc_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v2/README.md`
+- `compile_repair/artifacts/cr_store_mando_v3/README.md`
+- `compile_repair/artifacts/cr_store_mando_v4/README.md`
+- `compile_repair/docs/README.md`
+- `compile_repair/pipeline.py`
+- `compile_repair/tests/test_core.py`
+- `compile_repair/tests/test_environment.py`
+- `compile_repair/tests/test_pipeline.py`
+- `docker/B2R-export4090.py`
+- `docs/history/github_archive_prompt8a_2026-10-27.md`
+- `docs/history/github_archive_prompt8b_2026-10-28.md`
+- `docs/history/github_archive_prompt8d_2026-10-29.md`
+- `docs/history/github_archive_prompt8e_2026-10-29.md`
+- `docs/history/github_archive_prompt8f_2026-10-29.md`
+- `docs/history/github_archive_prompt8g_2026-10-30.md`
