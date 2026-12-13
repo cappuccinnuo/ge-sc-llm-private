@@ -31,7 +31,7 @@ contract BarBarToken is Token {
         decimals = decimalUnits;
         symbol = tokenSymbol;
     }
-//Fix for short address attack against ERC20，避免短地址攻击
+// Prevent ERC20 short address attacks.
 	modifier onlyPayloadSize(uint size) {
 		assert(msg.data.length == size + 4);
 		_;
@@ -39,18 +39,18 @@ contract BarBarToken is Token {
     function transfer(address _to, uint256 _value) public returns (bool success) {
         require(balances[msg.sender] >= _value && balances[_to] + _value > balances[_to]);
         require(_to != 0x0);
-        balances[msg.sender] -= _value;			//从消息发送者账户中减去token数量_value
-        balances[_to] += _value;				//往接收账户增加token数量_value
-        emit Transfer(msg.sender, _to, _value);		//触发转币交易事件
+        balances[msg.sender] -= _value;			// Subtract _value tokens from the caller's balance.
+        balances[_to] += _value;				// Add _value tokens to the recipient's balance.
+        emit Transfer(msg.sender, _to, _value);		// Emit the token transfer event.
         return true;
     }
 
     function transferFrom(address _from, address _to, uint256 _value) public returns (bool success) {
         require(balances[_from] >= _value && allowed[_from][msg.sender] >= _value && _value > 0);
-        balances[_to] += _value;				//接收账户增加token数量_value
-        balances[_from] -= _value; 				//支出账户_from减去token数量_value
-        allowed[_from][msg.sender] -= _value;	//消息发送者可以从账户_from中转出的数量减少_value
-        emit Transfer(_from, _to, _value);			//触发转币交易事件
+        balances[_to] += _value;				// Add _value tokens to the recipient's balance.
+        balances[_from] -= _value; 				// Subtract _value tokens from the balance of _from.
+        allowed[_from][msg.sender] -= _value;	// Reduce the caller's allowance to transfer tokens from _from by _value.
+        emit Transfer(_from, _to, _value);			// Emit the token transfer event.
         return true;
     }
     function balanceOf(address _owner) public constant returns (uint256 balance) {
@@ -65,7 +65,7 @@ contract BarBarToken is Token {
     }
 
     function allowance(address _owner, address _spender) public constant returns (uint256 remaining) {
-        return allowed[_owner][_spender];		//允许_spender从_owner中转出的token数，也就是授权
+        return allowed[_owner][_spender];		// The allowance is the number of tokens that _spender may transfer from _owner.
     }
 	
 	mapping (address => uint256) balances;
