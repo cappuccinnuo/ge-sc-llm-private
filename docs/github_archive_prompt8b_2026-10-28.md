@@ -1,37 +1,37 @@
-# Prompt 8B GitHub 结果归档
+# Prompt 8B on GitHub. Results and supporting records
 
-日期：2026-10-28；归档 AI：Codex；目标：cappuccinnuo/ge-sc-llm-private 的 dfg-v2 分支。
+Archived by Codex on 28 October 2026 in `cappuccinnuo/ge-sc-llm-private`, branch `dfg-v2`.
 
-本次在本地完成提交 22a57fc 的基础上归档阶段 B 结果与 Prompt 8B.0 验收证据，沿用阶段 A 的文本产物归档方式。新增90次正式拟合（G1R/G2R/G3各30），复用已归档的阶段A 60次，总计150次。不重新训练，不修改原产物、旧seal或原始预测。
+Following local commit `22a57fc`, the Stage A text-archiving procedure was used for Stage B results and Prompt 8B.0 acceptance evidence. The 90 additional formal fits (30 each for G1R, G2R and G3) and 60 previously archived Stage A fits give 150 in total. No fit was repeated. Original artifacts, earlier seals and raw predictions remain unchanged.
 
-## 上传范围
+## Archive contents
 
-共 2811 个结果/证据文件、871490009 字节（约 831.12 MiB），详见[逐文件SHA清单](github_archive_prompt8b_2026-10-28.json)。包括全部新增fit的best/last元数据、内外层预测、history、梯度、资源和收据，完整最终报告与15张CSV，G*选择与seal，阶段B授权及验收，独立复核与测试记录，以及此前未跟踪的8B.0性能验收文本。
+The [file manifest](github_archive_prompt8b_2026-10-28.json) covers 2,811 result and evidence files totaling 871,490,009 bytes (approximately 831.12 MiB). They include best and last checkpoint metadata, inner- and outer-fold predictions, histories, gradients, resource usage and receipts for every new fit, the complete final report and 15 CSV tables, the G* selection and seal, Stage B authorization and acceptance, independent checks, tests and previously untracked 8B.0 performance records. Earlier commits already contained the model and training code. This archive made no changes to production code.
 
-模型和训练代码已在此前提交中；本次没有新增或修改生产代码。
+## Lossless storage of oversized summaries
 
-## 超限汇总的无损归档
+Two files exceeded the 90 MiB limit for this archive. The local originals were retained and gzip copies placed in `prompt8b_v1/github_archive/`. The manifest records both paths and both digests. Decompression reproduced the original SHA256 values, so earlier receipts remain valid.
 
-以下两个文件超过本次90 MiB归档上限，保留本地原文件并上传gzip副本。压缩副本位于 prompt8b_v1/github_archive/，清单记录原路径、压缩路径及两种SHA；已实际解压校验。无需修改旧收据中的原始文件摘要。
+| Original path under scripts/DFG/experiments/artifacts/dfg_v2/ | Original MiB | gzip MiB |
+|---|---:|---:|
+| `prompt8_v1/batch1/summary.json` | 292.26 | 19.00 |
+| `prompt8b0_v1/stage_A_final_full_verification.json` | 97.23 | 6.24 |
 
-- scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/batch1/summary.json：原文件 292.26 MiB → gzip 19.00 MiB；解压 SHA256 与原文件一致。
-- scripts/DFG/experiments/artifacts/dfg_v2/prompt8b0_v1/stage_A_final_full_verification.json：原文件 97.23 MiB → gzip 6.24 MiB；解压 SHA256 与原文件一致。
+## Local assets and verification
 
-## 保留在本地
+Weights (`.pt`) and temporary locks were excluded. The archive did not automatically upload input graphs, tokens or source assets. Some excluded files were 8B.0 acceptance probes outside the 150 formal fits. Readers can inspect the results in a clone. Reloading or reproducing a run requires matching binary assets. The original graphs, sealed results and binding to the training revision are unchanged.
 
-.pt权重与临时锁不提交；输入图、token与源码资产不因本次归档自动上传。部分排除项为8B.0验收探针文件，不计入150次正式拟合。克隆仓库可以审阅结果，但完整重载/复跑仍需相应二进制资产。原图和封存结果未改变，归档提交不替代训练时的计算版本绑定。
+Direct GitHub access from WSL still failed during DNS resolution. The transfer used Windows Git with the existing WSL gh credential helper and per-command settings. Credentials remained undisclosed and global network settings unchanged. Only `dfg-v2` was updated by a normal push.
 
-WSL直接访问GitHub仍存在DNS解析失败；本次沿用已验证的Windows Git联网＋WSL gh凭据助手，命令临时配置、不输出凭据、不改全局网络设置。仅正常推送dfg-v2，不force push、不修改其他分支。
+The final experiment was planned separately for a server with sufficient GPU memory. Do not pool these local results with future server batches.
 
-## 结果入口
+Each of the 2,811 staged Git blobs matched the manifest and original file by SHA256. Three documents retained their existing prefixes. The default `git diff --check` flagged CRLF in existing CSVs, trailing whitespace in historical logs and XML, and terminal blank lines in a sealed report. These bytes were retained for digest integrity. New documentation passed a separate formatting check.
 
-- [结果解释与限制](../scripts/DFG/dfg_v2/PROMPT8B_REPORT.md)
-- [完整自动报告](../scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/final/REPORT.md)
-- [best均值](../scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/final/best_fold_means.csv)
-- [last均值](../scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/final/last_fold_means.csv)
-- [逐折结果](../scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/final/fold_metrics.csv)
-- [配对差值](../scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/final/paired.csv)
+## Reports and data
 
-最终实验仍计划在显存充足服务器单独执行；当前结果来自本机，不与未来服务器批次混合。
-
-归档核验：2811个Git暂存blob的SHA256与清单及原文件逐一相同，三份文档保持旧正文前缀不变。默认git diff --check对既有CSV的CRLF、历史测试日志/XML中的行尾空白和已封存自动报告末尾空行提出格式提示；为保持封存SHA，不修剪原产物。新写说明文档的diff --check单独通过。
+- [Interpretation and limitations](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/1447c271a930edb26350f004ba8c63be70f1d2b7/scripts/DFG/dfg_v2/PROMPT8B_REPORT.md)
+- [Complete generated report](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/1447c271a930edb26350f004ba8c63be70f1d2b7/scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/final/REPORT.md)
+- [Best-checkpoint means](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/1447c271a930edb26350f004ba8c63be70f1d2b7/scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/final/best_fold_means.csv)
+- [Last-checkpoint means](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/1447c271a930edb26350f004ba8c63be70f1d2b7/scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/final/last_fold_means.csv)
+- [Fold-level results](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/1447c271a930edb26350f004ba8c63be70f1d2b7/scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/final/fold_metrics.csv)
+- [Paired differences](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/1447c271a930edb26350f004ba8c63be70f1d2b7/scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/final/paired.csv)

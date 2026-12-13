@@ -5,8 +5,8 @@ T5EncoderModel forward pass and mean-pools the hidden states, which the paper li
 as the "LLM Encoder-only" *baseline* (mando-llm.md section 18). The method itself
 states the opposite (section 6.2, appendix A):
 
-    "论文没有把节点代码送入完整 LLM Encoder, 而是只使用 LLM Tokenizer"
-    Feature extractor | LLM Tokenizer | 不使用完整 LLM Encoder
+    "The paper uses only the LLM tokenizer for node code, without running the full LLM encoder."
+    Feature extractor | LLM Tokenizer | Full LLM encoder omitted
 
 so node features here come from tokenization alone: no model weights, no forward
 pass, no GPU.

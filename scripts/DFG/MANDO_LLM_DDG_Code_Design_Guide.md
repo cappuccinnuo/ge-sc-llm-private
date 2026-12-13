@@ -1,14 +1,14 @@
-# MANDO-LLM + DDG：代码实现设计指南
+# MANDO-LLM with a DDG. Implementation design guide
 
-> 目标：在 **MANDO-LLM** 原有 `Tree-sitter → AST → CFG/CG → HCG → Meta Relations + Node Features → HGT → Two-Phase Detector` 流程上，加入**语句级数据依赖图（DDG, Data Dependency Graph）**，显式表示定义—使用（Definition–Use）关系，同时尽量保持原节点体系、LLM tokenizer 节点特征、HGT 主干和两阶段漏洞检测流程不变。
+> **Objective.** Extend the original MANDO-LLM pipeline, `Tree-sitter → AST → CFG/CG → HCG → Meta Relations + Node Features → HGT → Two-Phase Detector`, with a statement-level data dependence graph (DDG) that makes definition–use relations explicit. Preserve the node vocabulary, LLM tokenizer features, HGT backbone and two-stage detection pipeline wherever possible.
 >
-> 本文档用于指导代码设计与实现。文中“新增/建议”部分属于本项目的设计方案；MANDO-LLM 原始结构以论文实现为基线。
+> This document guides implementation. Proposed additions belong to this project. The reference implementation of the published MANDO-LLM method serves as the baseline.
 
 ---
 
-## 0. 设计结论
+## 0. Recommended design
 
-本项目第一阶段建议采用：
+We propose the following architecture for Phase I.
 
 ```text
 Solidity Source
@@ -29,10 +29,10 @@ Solidity Source
       Original HCG
            │
            ├──────────────► Node Features Extractor
-           │                 （保持原 tokenizer 流程）
+           │                 (retain the tokenizer pipeline)
            │
            ▼
-     DDG Extractor   ← 新增
+     DDG Extractor   ← new
    ├─ Scope/Symbol Resolution
    ├─ DEF/USE Extraction
    └─ Reaching Definitions
@@ -42,14 +42,14 @@ Solidity Source
            │
            ▼
        HCG+ / eHCG
-   （HCG + DDG edges）
+   (HCG + DDG edges)
            │
            ├──────────────► Meta Relations Extractor
-           │                 （自动产生含 def_use 的新 meta-relations）
+           │                 (derive new meta-relations containing def_use)
            │
            ▼
       MANDO-LLM HGT
-        （结构不变）
+        (unchanged architecture)
            │
            ▼
   Two-Phase Vulnerability Detector
@@ -57,73 +57,73 @@ Solidity Source
    └─ Line-level
 ```
 
-核心原则：
+The initial design follows eight principles.
 
-1. **第一版不新增变量节点。**
-2. **第一版不改原始 tokenizer 节点特征。**
-3. **第一版不改 HGT 的核心计算结构。**
-4. **第一版只在原图上新增数据依赖边。**
-5. **DDG 必须基于作用域和到达定义分析，不允许“同名变量直接连边”。**
-6. **CFG 的执行方向用于数据流分析；HGT 的反向消息边不能反过来参与 reaching-definitions。**
-7. **先做函数内 DDG，再逐步扩展到函数间状态依赖。**
-8. **无法可靠解析的数据依赖宁可不连，也不要生成大量错误边。**
+1. **Retain the existing nodes without adding variable nodes.**
+2. **Preserve the original tokenizer-based node features.**
+3. **Keep the core HGT computations unchanged.**
+4. **Limit graph changes to the addition of data-dependence edges.**
+5. **Resolve scope and compute reaching definitions. Matching names alone cannot establish a dependency.**
+6. **Use the execution direction of CFG edges in data-flow analysis. Exclude reverse HGT message edges from reaching-definitions analysis.**
+7. **Establish intraprocedural dependencies first. Extend the analysis to interprocedural state dependencies incrementally.**
+8. **Omit dependencies that cannot be resolved reliably to limit spurious edges.**
 
-推荐把增强图记为：
+We denote the augmented graph by
 
 \[
 G^{+}=(V,\ E_{HCG}\cup E_{DDG},\ \tau,\ \phi^{+})
 \]
 
-其中：
+The components have the following meanings.
 
-- \(V\)：沿用 MANDO-LLM 原有节点；
-- \(E_{HCG}\)：原 CFG/CG 融合后的边；
-- \(E_{DDG}\)：新增数据依赖边；
-- \(\tau(v)\)：节点类型；
-- \(\phi(e)\)：边类型。
-
----
-
-# 1. 为什么选择“语句级 DDG”而不是独立变量级 DFG
-
-## 1.1 原始 MANDO-LLM 的图表示
-
-原始 MANDO-LLM 的主要结构信息来自：
-
-```text
-CFG：函数内部控制流
-CG ：函数之间调用关系
-```
-
-二者融合为 HCG。
-
-节点与源码 statement / line 保持对应，因此后续可以直接进行 node classification，实现行级漏洞定位。
+- \(V\) retains the original MANDO-LLM nodes.
+- \(E_{HCG}\) contains the edges of the combined CFG and CG.
+- \(E_{DDG}\) comprises the new data-dependence edges.
+- \(\tau(v)\) denotes the node type.
+- \(\phi(e)\) denotes the edge type.
 
 ---
 
-## 1.2 本方案需要补充的信息
+# 1. Rationale for a statement-level DDG over a separate variable-level DFG
 
-原始 CFG/CG 可以回答：
+## 1.1 Original graph representation in MANDO-LLM
 
-```text
-“下一步可能执行哪个语句？”
-“哪个函数调用哪个函数？”
-```
-
-但没有显式回答：
+Two graph structures supply most of the structural information.
 
 ```text
-“当前语句使用的变量值由哪条语句定义？”
-“某个值从哪里产生并传播到哪里？”
+CFG   Control flow within functions
+CG    Calls between functions
 ```
 
-因此新增：
+Their union forms the heterogeneous contract graph (HCG).
+
+Nodes retain their correspondence to source statements and lines, enabling line-level vulnerability localization by node classification.
+
+---
+
+## 1.2 Additional information required
+
+The original CFG and CG answer two questions.
+
+```text
+Which statement might execute next?
+Which functions call one another?
+```
+
+They leave the following questions implicit.
+
+```text
+Which statement defined the value used by the current statement?
+Where does a value originate and where can it propagate?
+```
+
+We therefore add the following relation.
 
 ```text
 Definition  ──def_use──>  Use
 ```
 
-示例：
+Consider the following example.
 
 ```solidity
 uint amount = balances[msg.sender];      // S1: DEF amount
@@ -133,7 +133,7 @@ uint amount = balances[msg.sender];      // S1: DEF amount
 require(ok);                              // S3: USE ok
 ```
 
-新增：
+The new edges are
 
 ```text
 S1 ──def_use(amount)──> S2
@@ -142,40 +142,40 @@ S2 ──def_use(ok)──────> S3
 
 ---
 
-## 1.3 为什么第一版不建立独立变量节点
+## 1.3 Reasons for retaining the original nodes in the first version
 
-如果引入变量级 DFG：
+A variable-level DFG would introduce the following structure.
 
 ```text
 Statement → Variable → Statement
 ```
 
-会同时引入：
+It would also entail
 
-- 新节点类型；
-- 新节点初始化方法；
-- 新节点与源码行的映射；
-- HGT relation schema 扩张；
-- node-level vulnerability label 对齐问题；
-- 大量变量节点增加图规模。
+- new node types,
+- new node initialization procedures,
+- mappings from new nodes to source lines,
+- an expanded HGT relation schema,
+- alignment of vulnerability labels with the new nodes, and
+- a larger graph with potentially many variable nodes.
 
-而第一阶段最重要的是验证：
+The primary research question in Phase I is
 
-> **显式数据依赖关系本身是否能提升 MANDO-LLM。**
+> **Does the explicit representation of data dependencies improve MANDO-LLM performance?**
 
-因此第一版采用：
+We therefore adopt the following design in the first version.
 
 ```text
 Statement ──def_use──> Statement
 ```
 
-保持原节点不变，只增加边。
+The node set remains fixed. Only edges are added.
 
 ---
 
-# 2. 与原 MANDO-LLM 的接入位置
+# 2. Integration with MANDO-LLM
 
-## 2.1 原流程
+## 2.1 Original pipeline
 
 ```text
 Source
@@ -201,9 +201,9 @@ Two-Phase Detector
 
 ---
 
-## 2.2 修改后的流程
+## 2.2 Revised pipeline
 
-推荐：
+We recommend the following design.
 
 ```text
 Source
@@ -238,27 +238,27 @@ AST
                Two-Phase Detector
 ```
 
-### 最关键的接入点
+### Critical integration point
 
 ```text
 HCG Generator
      ↓
-[新增 DDG Extractor]
+[New DDG Extractor]
      ↓
 Meta Relations Extractor
 ```
 
-即：
+The order of operations is essential.
 
-> **先加入 DDG 边，再抽取 meta-relation。**
+> **Insert DDG edges before extracting meta-relations.**
 
-不要在 meta-relation 已经生成以后再添加 DDG，否则新增数据依赖无法自然进入 HGT 的关系建模。
+Adding dependencies after meta-relation extraction would leave them outside the set of relations available to the HGT.
 
 ---
 
-# 3. 模块划分
+# 3. Module organization
 
-建议新增以下模块。
+The proposed extension comprises the following modules.
 
 ```text
 ddg/
@@ -266,72 +266,72 @@ ddg/
 ├── access_extractor.py
 ├── reaching_definitions.py
 ├── ddg_builder.py
-├── storage_location.py          # 第二阶段可选
-├── function_summary.py          # 后续扩展
+├── storage_location.py          # Optional in Phase II
+├── function_summary.py          # Future extension
 ├── models.py
 └── tests/
 ```
 
-如果不希望新增目录，也可合入现有 graph generator，但逻辑上必须保持这几个职责分离。
+These modules may reside in the existing graph generator if a separate directory is undesirable. Keep their responsibilities logically distinct.
 
 ---
 
 ## 3.1 `symbol_table.py`
 
-职责：
+Responsibilities
 
-- 构建 Solidity 作用域；
-- 标识变量声明；
-- 区分：
+- Construct Solidity scopes.
+- Identify variable declarations.
+- Distinguish the following categories.
   - local variable
   - function parameter
   - return parameter
   - state variable
-- 为每个声明分配稳定 `symbol_id`；
-- 将变量引用解析到对应声明。
+- Assign a stable `symbol_id` to each declaration.
+- Resolve variable references to declarations.
 
-建议 `symbol_id`：
+Suggested representation of `symbol_id`
 
 ```text
 <contract>::<function>::<scope>::<decl_source_span>
 ```
 
-示例：
+Consider the following example.
 
 ```text
 Wallet::withdraw::scope_3::120-131
 Wallet::<state>::balances::20-44
 ```
 
-禁止：
+Avoid the following representation.
 
 ```text
 symbol_id = variable_name
 ```
 
-原因：
+Consider the declarations below.
 
 ```solidity
 function f(uint amount) { ... }
 function g(uint amount) { ... }
 ```
 
-两个 `amount` 不是同一个变量。
+The two occurrences of `amount` refer to distinct variables.
 
 ---
 
 ## 3.2 `access_extractor.py`
 
-职责：
+Responsibilities
 
-针对图中的每一个 statement node 提取：
+Extract the following sets for each statement node in the graph.
 
 ```text
 DEF(node)
 USE(node)
 ```
 
-推荐数据结构：
+Suggested data structure
 
 ```python
 @dataclass
@@ -345,7 +345,7 @@ class VariableAccess:
     storage_path: str | None
 ```
 
-节点保存：
+Store the following information on each node.
 
 ```python
 node.defs: list[VariableAccess]
@@ -356,29 +356,29 @@ node.uses: list[VariableAccess]
 
 ## 3.3 `reaching_definitions.py`
 
-职责：
+Responsibilities
 
-在每个函数 CFG 上计算：
+For each function CFG, determine
 
 ```text
-某个 USE 点可能由哪些 DEF 点到达。
+which DEF sites may reach each USE site.
 ```
 
-输入：
+Inputs
 
 ```text
 Function CFG
 +
-每个节点的 DEF/USE
+DEF and USE sets for each node
 ```
 
-输出：
+Output
 
 ```text
 ReachingDefinitionResult
 ```
 
-建议：
+We recommend the following design.
 
 ```python
 reaching_in[node_id][symbol_id]  -> set[definition_id]
@@ -389,35 +389,35 @@ reaching_out[node_id][symbol_id] -> set[definition_id]
 
 ## 3.4 `ddg_builder.py`
 
-职责：
+Responsibilities
 
-根据 reaching definitions 创建：
+Use reaching definitions to construct the following edges.
 
 ```text
 DEF statement ──def_use──> USE statement
 ```
 
-可选地添加：
+Optionally add the following reverse edges.
 
 ```text
 USE statement ──reverse_def_use──> DEF statement
 ```
 
-反向边仅用于 GNN 双向消息传播：
+Reverse edges support bidirectional GNN message passing only.
 
 ```text
-reverse_def_use ≠ 程序数据流
+reverse_def_use ≠ program data flow
 ```
 
 ---
 
-# 4. 图数据结构建议
+# 4. Proposed graph data structures
 
 ## 4.1 Node
 
-保持原 MANDO-LLM node identity，不新增 DDG 专属节点。
+Retain the MANDO-LLM node identities. The DDG requires no dedicated nodes.
 
-可增加分析字段：
+The following analysis fields are optional.
 
 ```python
 @dataclass
@@ -439,27 +439,27 @@ class ProgramNode:
     uses: list
 ```
 
-注意：
+Implementation note
 
 ```text
-defs / uses 只用于构图和调试。
+Use defs and uses only for graph construction and debugging.
 ```
 
-第一版不要直接将其拼入 512 维节点 feature。
+In the first version, keep these fields separate from the 512-dimensional node features.
 
-这样才能保证实验：
+This design allows the following comparison
 
 ```text
 Baseline vs +DDG
 ```
 
-只改变图结构。
+to isolate the effect of graph structure.
 
 ---
 
 ## 4.2 Edge
 
-建议统一：
+Use a consistent representation.
 
 ```python
 @dataclass
@@ -468,21 +468,21 @@ class ProgramEdge:
     dst: str
     edge_type: str
 
-    # 以下属性供调试/解释使用
+    # Additional attributes for debugging and interpretation
     symbol_id: str | None = None
     variable_kind: str | None = None
     confidence: str | None = None
 ```
 
-第一版 edge type：
+Edge types in the first version
 
 ```text
-原 MANDO-LLM edge types
+Original MANDO-LLM edge types
 +
 def_use
 ```
 
-可选：
+Optional relation
 
 ```text
 reverse_def_use
@@ -490,9 +490,9 @@ reverse_def_use
 
 ---
 
-## 4.3 不要把变量名变成 edge type
+## 4.3 Variable names as edge types
 
-错误：
+Incorrect representation
 
 ```text
 def_use_amount
@@ -500,24 +500,24 @@ def_use_balance
 def_use_owner
 ```
 
-正确：
+Correct representation
 
 ```text
 edge_type = def_use
 edge.symbol_id = ...
 ```
 
-否则 meta-relation 种类会随变量名数量爆炸。
+Encoding each variable name as a distinct edge type would cause the number of meta-relations to grow with the vocabulary of names.
 
 ---
 
-# 5. DEF / USE 识别规则
+# 5. Rules for identifying definitions and uses
 
-下面给出第一版应覆盖的核心 Solidity 表达式。
+The first version should cover the following core Solidity expressions.
 
 ---
 
-## 5.1 普通赋值
+## 5.1 Simple assignment
 
 ```solidity
 x = y;
@@ -530,7 +530,7 @@ USE = {y}
 
 ---
 
-## 5.2 二元表达式
+## 5.2 Binary expression
 
 ```solidity
 x = y + z;
@@ -543,31 +543,31 @@ USE = {y, z}
 
 ---
 
-## 5.3 复合赋值
+## 5.3 Compound assignment
 
 ```solidity
 x += y;
 ```
 
-必须：
+Required sets
 
 ```text
 DEF = {x}
 USE = {x, y}
 ```
 
-不能只认为：
+The following interpretation is incomplete
 
 ```text
 DEF = {x}
 USE = {y}
 ```
 
-因为复合赋值读取旧 `x`。
+because a compound assignment reads the previous value of `x`.
 
 ---
 
-## 5.4 自增 / 自减
+## 5.4 Increment and decrement
 
 ```solidity
 x++;
@@ -581,7 +581,7 @@ USE = {x}
 
 ---
 
-## 5.5 条件表达式
+## 5.5 Conditional expressions
 
 ```solidity
 if (balance > amount)
@@ -604,7 +604,7 @@ require(owner == msg.sender);
 USE = {owner, msg.sender}
 ```
 
-其中：
+The following values
 
 ```text
 msg.sender
@@ -613,9 +613,9 @@ msg.value
 tx.origin
 ```
 
-建议作为 builtin/source symbol 处理，而不是普通本地变量。
+should be treated as built-in or source symbols, distinct from ordinary local variables.
 
-可设计固定 symbol：
+One possible set of fixed symbols is
 
 ```text
 BUILTIN::msg.sender
@@ -626,61 +626,61 @@ BUILTIN::tx.origin
 
 ---
 
-## 5.7 函数参数
+## 5.7 Function parameters
 
 ```solidity
 function withdraw(uint amount) public {
 ```
 
-函数入口视为：
+Model function entry as follows.
 
 ```text
 DEF amount
 ```
 
-实现上可以：
+Two implementation options are available.
 
-### 方案 A：参数节点本身作为 DEF 节点
+### Option A. Parameter nodes as definition sites
 
-若原图已有参数对应节点，直接使用。
+Reuse existing parameter nodes when available.
 
-### 方案 B：FUNCTION_DEFINITION 作为入口定义
+### Option B. Entry definitions on FUNCTION_DEFINITION
 
-如果现有图没有独立参数节点，则把函数入口节点作为 parameter definition origin。
+If the graph lacks separate parameter nodes, use the function-entry node as the origin of parameter definitions.
 
-第一版优先复用原节点，避免新增节点。
+Prefer existing nodes in the first version.
 
 ---
 
-## 5.8 返回值
+## 5.8 Return values
 
 ```solidity
 uint x = foo();
 ```
 
-对 caller：
+At the caller
 
 ```text
 DEF = {x}
 ```
 
-对 `foo()` 内部返回值的精确传播属于：
+Precise propagation of the return value from inside `foo()` requires
 
 ```text
 Interprocedural Data Flow
 ```
 
-第一版可以先不做。
+This extension can be deferred beyond the first version.
 
 ---
 
-# 6. 状态变量的读写建模
+# 6. Modeling reads and writes of state variables
 
-这是 Solidity DDG 最重要、也最容易出错的部分之一。
+State access is one of the most important and error-prone aspects of a Solidity DDG.
 
 ---
 
-## 6.1 简单状态变量
+## 6.1 Simple state variables
 
 ```solidity
 uint public total;
@@ -690,7 +690,7 @@ function f() {
 }
 ```
 
-对于 `total`：
+For `total`, the relevant events are
 
 ```text
 USE state::total
@@ -698,7 +698,7 @@ USE state::total
 
 ---
 
-## 6.2 状态变量写
+## 6.2 Writes to state variables
 
 ```solidity
 total = x;
@@ -717,21 +717,21 @@ USE x
 balances[msg.sender] = amount;
 ```
 
-不能简单视为：
+The following representation loses information.
 
 ```text
 DEF balances
 USE amount
 ```
 
-建议内部表示：
+Suggested internal representation
 
 ```text
 storage_path =
     balances[index=msg.sender]
 ```
 
-该语句：
+The statement has the following effects.
 
 ```text
 DEF balances[msg.sender]
@@ -739,29 +739,29 @@ USE msg.sender
 USE amount
 ```
 
-注意：
+Implementation note
 
 ```text
-计算 storage location 本身需要读取 msg.sender。
+Computing the storage location requires a read of msg.sender.
 ```
 
-但：
+The following write
 
 ```text
 balances[msg.sender] = amount
 ```
 
-通常不代表读取旧 `balances[msg.sender]` 值。
+does not ordinarily read the previous value of `balances[msg.sender]`.
 
 ---
 
-## 6.4 Mapping 复合更新
+## 6.4 Compound updates to mappings
 
 ```solidity
 balances[msg.sender] -= amount;
 ```
 
-应该：
+The required events are
 
 ```text
 USE balances[msg.sender]
@@ -773,9 +773,9 @@ DEF balances[msg.sender]
 
 ---
 
-## 6.5 第一版状态位置匹配策略
+## 6.5 Matching state locations in the first version
 
-建议分级：
+Use a graded classification.
 
 ### EXACT
 
@@ -785,7 +785,7 @@ balances[msg.sender]
 balances[msg.sender]
 ```
 
-可认为位置相同。
+These accesses can be treated as referring to the same location.
 
 ### POSSIBLE_ALIAS
 
@@ -795,43 +795,43 @@ balances[user]
 balances[msg.sender]
 ```
 
-如果不能证明 `user == msg.sender`：
+If the analysis cannot establish `user == msg.sender`, apply the following constraint.
 
 ```text
-不要当成精确相同 location。
+Do not classify the two locations as an exact match.
 ```
 
-可暂时：
+The initial implementation may
 
 ```text
-不生成精确 def_use
+omit the exact def_use edge
 ```
 
-或保留：
+or retain the following annotation
 
 ```text
 may_alias
 ```
 
-供后续扩展。
+for a subsequent extension.
 
 ### UNKNOWN
 
-复杂 storage pointer、assembly、delegatecall 等：
+For complex storage pointers, assembly, `delegatecall` and similar cases, use the following status.
 
 ```text
-标记 unknown
+Mark the access as unknown.
 ```
 
-第一阶段不强行添加精确 DDG。
+Phase I must not impose an exact dependency on an unresolved access.
 
 ---
 
 # 7. Reaching Definitions
 
-## 7.1 为什么不能“同变量名就连边”
+## 7.1 Why matching variable names is insufficient
 
-示例：
+Consider the following example.
 
 ```solidity
 uint x = a;      // S1
@@ -839,20 +839,20 @@ x = b;           // S2
 uint y = x;      // S3
 ```
 
-错误：
+Incorrect representation
 
 ```text
 S1 → S3
 S2 → S3
 ```
 
-实际正常顺序下：
+Under normal sequential execution
 
 ```text
-S2 的定义覆盖 S1。
+the definition at S2 kills the definition at S1.
 ```
 
-因此：
+The resulting dependency is
 
 ```text
 S2 ──def_use──> S3
@@ -860,9 +860,9 @@ S2 ──def_use──> S3
 
 ---
 
-## 7.2 基本公式
+## 7.2 Transfer equations
 
-对于 CFG 节点 \(n\)：
+For CFG node \(n\), the equations are
 
 \[
 IN[n] = \bigcup_{p\in Pred(n)} OUT[p]
@@ -872,18 +872,18 @@ IN[n] = \bigcup_{p\in Pred(n)} OUT[p]
 OUT[n] = GEN[n] \cup (IN[n] - KILL[n])
 \]
 
-其中：
+The two local sets are
 
 ```text
-GEN[n]  = 当前节点产生的新定义
-KILL[n] = 当前节点覆盖掉的旧定义
+GEN[n]  = definitions generated at this node
+KILL[n] = earlier definitions superseded by this node
 ```
 
 ---
 
 ## 7.3 Definition ID
 
-建议：
+We recommend the following design.
 
 ```python
 Definition(
@@ -895,9 +895,9 @@ Definition(
 
 ---
 
-## 7.4 工作队列算法
+## 7.4 Worklist algorithm
 
-伪代码：
+Pseudocode
 
 ```python
 def reaching_definitions(cfg, defs_by_node):
@@ -937,7 +937,7 @@ def reaching_definitions(cfg, defs_by_node):
 
 ---
 
-## 7.5 分支
+## 7.5 Branches
 
 ```solidity
 if (c) {
@@ -949,20 +949,20 @@ if (c) {
 use(x);     // S3
 ```
 
-正确：
+Correct representation
 
 ```text
 S1 ──def_use──> S3
 S2 ──def_use──> S3
 ```
 
-因为两个定义都可能到达。
+Both definitions may reach the use.
 
 ---
 
-## 7.6 循环
+## 7.6 Loops
 
-必须通过 fixpoint 求解。
+Compute a fixed point.
 
 ```solidity
 while (...) {
@@ -970,13 +970,13 @@ while (...) {
 }
 ```
 
-不要仅遍历 CFG 一次。
+A single traversal of the CFG is insufficient.
 
 ---
 
-# 8. DDG 边构建
+# 8. Constructing DDG edges
 
-对于每个节点 `u` 中的每一个 USE：
+For each use at node `u`, apply the following procedure.
 
 ```python
 for use in uses[u]:
@@ -998,7 +998,7 @@ for use in uses[u]:
 
 ---
 
-## 8.1 第一版推荐只增加
+## 8.1 Only the forward relation is recommended initially
 
 ```text
 def_use
@@ -1006,35 +1006,35 @@ def_use
 
 ---
 
-## 8.2 第二个消融实验可增加
+## 8.2 Optional relation for the second ablation
 
 ```text
 reverse_def_use
 ```
 
-即：
+The resulting directions are
 
 ```text
 DEF ──def_use─────────> USE
 USE ──reverse_def_use─> DEF
 ```
 
-说明：
+Interpretation
 
-> `reverse_def_use` 只是 HGT 的消息传播关系，不代表程序真实的数据流方向。
+> `reverse_def_use` carries HGT messages. It does not describe the direction of value flow in the program.
 
 ---
 
-# 9. 与 Meta Relations 的融合
+# 9. Integration with meta-relations
 
-原 MANDO-LLM：
+Original MANDO-LLM schema
 
 ```text
 meta-relation =
 <source node type, edge type, target node type>
 ```
 
-加入 DDG 后，自动产生例如：
+The DDG automatically introduces combinations such as
 
 ```text
 <NEW_VARIABLE, def_use, EXPRESSION>
@@ -1043,11 +1043,11 @@ meta-relation =
 <RETURN,       def_use, EXPRESSION>
 ```
 
-实际组合取决于原项目真实 node type。
+The actual combinations depend on the node types in the implementation.
 
-因此不需要人工枚举全部新 meta-relations。
+There is no need to enumerate the new meta-relations manually.
 
-推荐逻辑：
+Suggested procedure
 
 ```python
 for edge in graph.edges:
@@ -1062,15 +1062,15 @@ for edge in graph.edges:
 
 ---
 
-# 10. 与 Node Features Extractor 的关系
+# 10. Interface with the node feature extractor
 
-第一阶段：
+In Phase I, apply the following constraint.
 
 ```text
-完全不改。
+Leave the extractor unchanged.
 ```
 
-保持：
+Retain the following components.
 
 ```text
 Node source snippet
@@ -1080,9 +1080,9 @@ LLM tokenizer
 512-d node feature
 ```
 
-原因：
+Rationale
 
-如果第一阶段同时：
+If Phase I simultaneously changes
 
 ```text
 + DDG
@@ -1090,14 +1090,14 @@ LLM tokenizer
 + Static Attributes
 ```
 
-最终性能提高后无法判断：
+an observed improvement cannot distinguish
 
 ```text
-到底是 DDG 有效，
-还是新的节点语义有效。
+the effect of the DDG
+from that of the new node semantics.
 ```
 
-因此：
+The controlled comparison is therefore
 
 ```text
 Experiment 1 = only change graph edges.
@@ -1105,9 +1105,9 @@ Experiment 1 = only change graph edges.
 
 ---
 
-# 11. 与 HGT 的接入
+# 11. Integration with the HGT
 
-HGT 输入仍为：
+The HGT continues to receive the following inputs.
 
 ```text
 Node Features
@@ -1117,23 +1117,23 @@ Node Types
 Meta Relations
 ```
 
-区别只是：
+The only change concerns the following input.
 
 ```text
 Meta Relations
 ```
 
-中出现了：
+Its vocabulary now includes combinations involving
 
 ```text
 def_use
 ```
 
-相关组合。
+Each such combination is a canonical relation triple.
 
 ---
 
-## 11.1 第一版不修改
+## 11.1 Components held fixed in the first version
 
 ```text
 Heterogeneous Mutual Attention
@@ -1143,17 +1143,17 @@ Target-Specific Heterogeneous Message Aggregation
 
 ---
 
-## 11.2 HGT 参数变化
+## 11.2 Changes in HGT parameters
 
-由于新增 relation：
+New relations may increase the number of
 
 ```text
 relation-specific parameters
 ```
 
-数量可能增加。
+associated with the model.
 
-实验报告中必须统计：
+Report the following quantities in each experiment.
 
 ```text
 #nodes
@@ -1165,13 +1165,13 @@ training time
 GPU memory
 ```
 
-避免性能提升只是因为参数规模增加而无法解释。
+These measurements help assess whether increased parameter count could explain an apparent performance gain.
 
 ---
 
 # 12. Two-Phase Detector
 
-第一阶段完全不改：
+Phase I preserves both detection stages.
 
 ```text
 Phase 1:
@@ -1181,25 +1181,25 @@ Phase 2:
 Node / line classification
 ```
 
-必须保证：
+Required invariant
 
 ```text
-新增 DDG 后 node_id 和 source-line mapping 不变化。
+Adding DDG edges preserves node_id and the source-line mapping.
 ```
 
-不要因为重建图导致：
+Rebuilding the graph must preserve the following correspondence.
 
 ```text
 label ↔ node
 ```
 
-映射错位。
+Check this alignment explicitly.
 
 ---
 
-# 13. 第一阶段的边界
+# 13. Scope of Phase I
 
-## 必须支持
+## Required support
 
 ```text
 ✓ local variable
@@ -1218,7 +1218,7 @@ label ↔ node
 
 ---
 
-## 可以第二阶段再支持
+## Extensions that may be deferred to Phase II
 
 ```text
 △ internal-call argument → parameter
@@ -1231,7 +1231,7 @@ label ↔ node
 
 ---
 
-## 第一阶段不建议承诺
+## Capabilities outside the proposed Phase I claims
 
 ```text
 ✗ full cross-contract dataflow
@@ -1242,13 +1242,13 @@ label ↔ node
 ✗ callback / reentrancy exploitability
 ```
 
-这些应属于后续扩展，而不是 DDG 第一版。
+These capabilities belong to later extensions.
 
 ---
 
-# 14. 内部函数调用：后续扩展设计
+# 14. Future support for internal calls
 
-示例：
+Consider the following example.
 
 ```solidity
 function f(uint a) {
@@ -1260,7 +1260,7 @@ function g(uint p) returns (uint) {
 }
 ```
 
-后续可建立：
+A later version could establish the following flow.
 
 ```text
 caller a
@@ -1272,25 +1272,25 @@ return expression
 caller x
 ```
 
-但不建议简单将：
+Avoid indiscriminate all-to-all connections between
 
 ```text
-f 所有变量
+all variables in f
 ```
 
-与：
+and
 
 ```text
-g 所有变量
+all variables in g
 ```
 
-连接。
+Use the call semantics to determine the correspondence.
 
 ---
 
 ## 14.1 Function Summary
 
-推荐：
+We recommend the following design.
 
 ```python
 FunctionSummary(
@@ -1302,20 +1302,20 @@ FunctionSummary(
 )
 ```
 
-示例：
+Consider the following example.
 
 ```text
 g:
 parameter p → return
 ```
 
-然后在具体 call site 实例化。
+Instantiate the summary at each concrete call site.
 
 ---
 
-# 15. 跨函数状态依赖：谨慎设计
+# 15. Interprocedural state dependencies and their interpretation
 
-示例：
+Consider the following example.
 
 ```solidity
 function deposit(uint x) {
@@ -1327,7 +1327,7 @@ function withdraw() {
 }
 ```
 
-从全局语义看存在：
+At the level of the contract, there is a potential relationship
 
 ```text
 deposit.state_write(balance)
@@ -1335,40 +1335,40 @@ deposit.state_write(balance)
 withdraw.state_read(balance)
 ```
 
-但这通常跨越：
+The two accesses often occur in
 
 ```text
-不同 transaction
+different transactions.
 ```
 
-因此它不是普通函数内 `reaching definition`。
+This relationship falls outside ordinary intraprocedural reaching-definitions analysis.
 
-建议称为：
+Use the following relation name
 
 ```text
 state_dependency
 ```
 
-而不是直接混入：
+and keep it separate from
 
 ```text
 def_use
 ```
 
-关系类型应区别：
+Preserve the distinction between the relation types.
 
 ```text
-def_use            # 函数内可证明的定义-使用
-state_dependency   # 跨函数潜在状态关联
+def_use            # Intraprocedural definition–use relation established by analysis
+state_dependency   # Potential state dependency across functions
 ```
 
-这对后续研究非常重要。
+This distinction is critical to subsequent research.
 
 ---
 
-# 16. 日志与可解释性
+# 16. Logging and interpretability
 
-每个 `.sol` 输出建议包括：
+Suggested per-file output for each `.sol` file
 
 ```json
 {
@@ -1383,7 +1383,7 @@ state_dependency   # 跨函数潜在状态关联
 }
 ```
 
-调试模式打印：
+Example debug output
 
 ```text
 [DDG]
@@ -1391,7 +1391,7 @@ S12 --amount--> S18
 S18 --success--> S19
 ```
 
-建议支持：
+Suggested diagnostic options
 
 ```text
 --dump-ddg
@@ -1399,17 +1399,17 @@ S18 --success--> S19
 --dump-symbol-table
 ```
 
-便于人工核验。
+These options facilitate manual verification.
 
 ---
 
-# 17. DDG 正确性测试
+# 17. DDG correctness tests
 
-模型训练前，必须先验证构图正确性。
+Verify the graph construction procedure before training.
 
 ---
 
-## Test 1：普通 def-use
+## Test 1. Simple definition and use
 
 ```solidity
 function f(uint a) public {
@@ -1418,7 +1418,7 @@ function f(uint a) public {
 }
 ```
 
-期望：
+Expected result
 
 ```text
 param(a) → x=a
@@ -1427,7 +1427,7 @@ x=a      → y=x
 
 ---
 
-## Test 2：覆盖定义
+## Test 2. Overwritten definition
 
 ```solidity
 function f(uint a, uint b) public {
@@ -1437,13 +1437,13 @@ function f(uint a, uint b) public {
 }
 ```
 
-期望：
+Expected result
 
 ```text
 x=b → y=x
 ```
 
-不能：
+Exclude the following edge.
 
 ```text
 x=a → y=x
@@ -1451,7 +1451,7 @@ x=a → y=x
 
 ---
 
-## Test 3：分支合流
+## Test 3. Branch join
 
 ```solidity
 if (flag) {
@@ -1463,7 +1463,7 @@ if (flag) {
 use(x);
 ```
 
-期望两条：
+Both edges are expected.
 
 ```text
 x=a → use(x)
@@ -1472,13 +1472,13 @@ x=b → use(x)
 
 ---
 
-## Test 4：复合赋值
+## Test 4. Compound assignment
 
 ```solidity
 x += amount;
 ```
 
-期望：
+Expected result
 
 ```text
 USE x
@@ -1488,13 +1488,13 @@ DEF x
 
 ---
 
-## Test 5：mapping read
+## Test 5. mapping read
 
 ```solidity
 uint x = balances[msg.sender];
 ```
 
-期望：
+Expected result
 
 ```text
 USE balances[msg.sender]
@@ -1504,13 +1504,13 @@ DEF x
 
 ---
 
-## Test 6：mapping write
+## Test 6. mapping write
 
 ```solidity
 balances[msg.sender] = amount;
 ```
 
-期望：
+Expected result
 
 ```text
 USE msg.sender
@@ -1520,13 +1520,13 @@ DEF balances[msg.sender]
 
 ---
 
-## Test 7：mapping compound update
+## Test 7. mapping compound update
 
 ```solidity
 balances[msg.sender] -= amount;
 ```
 
-期望：
+Expected result
 
 ```text
 USE balances[msg.sender]
@@ -1537,7 +1537,7 @@ DEF balances[msg.sender]
 
 ---
 
-## Test 8：Shadowing
+## Test 8. Shadowing
 
 ```solidity
 uint x;
@@ -1547,19 +1547,19 @@ function f() {
 }
 ```
 
-两个 `x` 的：
+The two declarations of `x` must have distinct values of
 
 ```text
 symbol_id
 ```
 
-必须不同。
+Verify this distinction during symbol resolution.
 
 ---
 
-# 18. 与七类漏洞的预期关系
+# 18. Potential relevance to seven vulnerability categories
 
-当前七类：
+The current tasks cover seven categories.
 
 ```text
 Access Control
@@ -1571,13 +1571,13 @@ Time Manipulation
 Unchecked Low-Level Calls
 ```
 
-DDG 不针对某一种漏洞写规则，而是提供通用程序数据依赖。
+The DDG describes general program dependencies without encoding vulnerability-specific rules.
 
 ---
 
 ## 18.1 Access Control
 
-可能帮助表达：
+The following relationships may be informative.
 
 ```text
 msg.sender
@@ -1587,17 +1587,17 @@ authorization condition
 sensitive state operation
 ```
 
-但：
+Limitation
 
 ```text
-DDG 本身不能判断权限检查是否正确。
+A DDG alone cannot establish the correctness of an authorization check.
 ```
 
 ---
 
 ## 18.2 Arithmetic
 
-可能帮助：
+The following relationships may be informative.
 
 ```text
 input
@@ -1607,17 +1607,17 @@ arithmetic expression
 state update
 ```
 
-但：
+Limitation
 
 ```text
-DDG 不自动判断 overflow / precision / type range。
+A DDG does not establish whether overflow, precision loss or type-range violations occur.
 ```
 
 ---
 
 ## 18.3 Denial of Service
 
-可能帮助：
+The following relationships may be informative.
 
 ```text
 external-call result
@@ -1625,23 +1625,23 @@ external-call result
 condition/revert
 ```
 
-以及：
+Another relevant source of information is
 
 ```text
 loop bound source
 ```
 
-但：
+Limitation
 
 ```text
-gas/resource semantics 仍需要其他结构。
+Gas consumption and resource usage require additional representations.
 ```
 
 ---
 
 ## 18.4 Front Running
 
-可能帮助：
+The following relationships may be informative.
 
 ```text
 user input / state
@@ -1649,28 +1649,28 @@ user input / state
 price/output
 ```
 
-但：
+However, the following property
 
 ```text
 transaction ordering
 ```
 
-不是普通函数内 DDG 能完整描述的。
+lies beyond the full expressive scope of an ordinary intraprocedural DDG.
 
 ---
 
 ## 18.5 Reentrancy
 
-可能帮助：
+The following relationships may be informative.
 
 ```text
 state read → transfer amount
 external-call result → require
 ```
 
-以及关键状态值传播。
+Propagation of critical state values may also be relevant.
 
-但：
+The following properties
 
 ```text
 callback reachability
@@ -1679,13 +1679,13 @@ reentrancy guard
 exploitability
 ```
 
-仍不能仅靠 DDG 判断。
+cannot be established from the DDG alone.
 
 ---
 
 ## 18.6 Time Manipulation
 
-非常适合观察：
+The DDG is particularly useful for examining the following flow.
 
 ```text
 block.timestamp
@@ -1699,7 +1699,7 @@ sensitive operation
 
 ## 18.7 Unchecked Low-Level Calls
 
-适合表示：
+The following sequence can be represented.
 
 ```text
 call()
@@ -1709,25 +1709,25 @@ success
 require / if
 ```
 
-但：
+Limitation
 
 ```text
-“返回值被使用”
+Use of a return value
 ≠
-“返回值被正确检查”
+Correct validation of that return value
 ```
 
-分类仍交给模型。
+The model remains responsible for classification.
 
 ---
 
-# 19. 实验设计
+# 19. Experimental design
 
-必须采用受控实验。
+Use controlled experiments.
 
 ---
 
-## E0：原始 MANDO-LLM
+## E0. Original MANDO-LLM
 
 ```text
 CFG + CG
@@ -1735,17 +1735,17 @@ CFG + CG
 
 ---
 
-## E1：+ DDG
+## E1. + DDG
 
 ```text
 CFG + CG + def_use
 ```
 
-这是最重要的一组。
+E1 is the primary experimental condition.
 
 ---
 
-## E2：+ Bidirectional DDG
+## E2. + Bidirectional DDG
 
 ```text
 CFG + CG
@@ -1753,13 +1753,13 @@ CFG + CG
 + reverse_def_use
 ```
 
-检验反向消息传播是否有价值。
+This ablation evaluates the contribution of reverse message passing.
 
 ---
 
-## E3：+ Interprocedural Summary
+## E3. + Interprocedural Summary
 
-后续：
+Proposed extension
 
 ```text
 CFG + CG + DDG
@@ -1770,29 +1770,29 @@ CFG + CG + DDG
 
 ## Negative Control
 
-加入：
+Add the following control edges.
 
 ```text
-数量相近的随机/非语义边
+A comparable number of random edges without semantic information
 ```
 
-用于验证：
+Test the following hypothesis.
 
-> 提升不是单纯因为图变密、信息传播跳数减少。
+> An increase in graph density and shorter message-passing distances alone cannot explain the observed gain.
 
-随机边必须：
+The random-edge control should meet three requirements.
 
 ```text
-固定 seed
-匹配新增边数量级
-尽量匹配节点度分布
+Fix the random seed.
+Match the order of magnitude of the added edge count.
+Match the node degree distribution as closely as possible.
 ```
 
 ---
 
-# 20. 实验控制变量
+# 20. Experimental controls
 
-比较 E0 / E1 时保持：
+Hold the following variables fixed when comparing E0 and E1.
 
 ```text
 same dataset split
@@ -1808,7 +1808,7 @@ same batch construction
 same early stopping
 ```
 
-不要同时改变：
+Avoid concurrent changes to the following components.
 
 ```text
 tokenizer
@@ -1820,9 +1820,9 @@ graph readout
 
 ---
 
-# 21. 评估指标
+# 21. Evaluation metrics
 
-模型效果：
+Model performance
 
 ```text
 Contract-level:
@@ -1838,10 +1838,10 @@ Line-level:
 - Recall
 ```
 
-DDG 工程质量：
+DDG construction quality
 
 ```text
-- DDG edge precision（人工抽样）
+- DDG edge precision (manual review of a sample)
 - unresolved symbol ratio
 - unknown storage ratio
 - graph construction success rate
@@ -1851,7 +1851,7 @@ DDG 工程质量：
 - peak memory
 ```
 
-训练成本：
+Training cost
 
 ```text
 - parameters
@@ -1861,34 +1861,34 @@ DDG 工程质量：
 
 ---
 
-# 22. 实施阶段
+# 22. Implementation phases
 
-## Phase A：先读懂原图结构
+## Phase A. Understand the original graph structure
 
-完成：
+Establish the following details.
 
 ```text
-[ ] 确认 node 数据结构
-[ ] 确认 node_id 生成规则
-[ ] 确认 CFG edge type
-[ ] 确认 CG edge type
-[ ] 确认 HCG fusion 实现
-[ ] 确认 meta relation 抽取位置
-[ ] 确认 node feature 与 node_id 对齐方式
-[ ] 确认 line label 与 node 映射
+[ ] Node data structure
+[ ] Rules for generating node_id
+[ ] CFG edge types
+[ ] CG edge types
+[ ] HCG fusion procedure
+[ ] Point at which meta-relations are extracted
+[ ] Alignment of node features with node_id
+[ ] Mapping from line labels to nodes
 ```
 
-此阶段：
+Scope restriction for this phase
 
 ```text
-不要写 DDG。
+Defer DDG implementation.
 ```
 
 ---
 
-## Phase B：Symbol + DEF/USE
+## Phase B. Symbol + DEF/USE
 
-实现：
+Implement the following components.
 
 ```text
 [ ] symbol table
@@ -1901,13 +1901,13 @@ DDG 工程质量：
 [ ] USE extraction
 ```
 
-单元测试全部通过。
+All unit tests must pass.
 
 ---
 
-## Phase C：Reaching Definitions
+## Phase C. Reaching Definitions
 
-实现：
+Implement the following components.
 
 ```text
 [ ] GEN
@@ -1920,9 +1920,9 @@ DDG 工程质量：
 
 ---
 
-## Phase D：DDG Builder
+## Phase D. DDG Builder
 
-实现：
+Implement the following components.
 
 ```text
 [ ] def_use edge
@@ -1933,23 +1933,23 @@ DDG 工程质量：
 
 ---
 
-## Phase E：HCG+ 集成
+## Phase E. HCG+ integration
 
-确保：
+Verify the following conditions.
 
 ```text
-[ ] node count 与 baseline 基本一致
-[ ] source mapping 不变
-[ ] DDG 仅增加 edges
-[ ] meta relations 自动扩展
-[ ] HGT 可正常训练
+[ ] The node count remains essentially unchanged from baseline.
+[ ] Source mappings remain unchanged.
+[ ] The DDG adds edges only.
+[ ] The meta-relation vocabulary expands automatically.
+[ ] The HGT trains successfully.
 ```
 
 ---
 
-## Phase F：E0 vs E1
+## Phase F. E0 vs E1
 
-先只完成：
+Start with the following comparison only.
 
 ```text
 Baseline
@@ -1957,17 +1957,17 @@ vs
 Baseline + DDG
 ```
 
-如果无稳定增益：
+If gains are inconsistent
 
 ```text
-先分析 DDG 质量
+examine the quality of the DDG first.
 ```
 
-不要立即叠加更复杂模块掩盖问题。
+Adding more complex modules immediately could obscure the cause.
 
 ---
 
-# 23. 代码接口建议
+# 23. Proposed interfaces
 
 ## 23.1 DDG Builder
 
@@ -2000,15 +2000,15 @@ class DDGBuilder:
 
 ---
 
-## 23.2 Graph Generator 接口
+## 23.2 Graph generator interface
 
-建议原：
+Original interface
 
 ```python
 hcg = build_hcg(source)
 ```
 
-改成：
+Proposed replacement
 
 ```python
 hcg = build_hcg(source)
@@ -2023,27 +2023,27 @@ if config.use_ddg:
     hcg.add_edges(ddg_edges)
 ```
 
-然后：
+Then perform the following steps.
 
 ```python
 meta_relations = extract_meta_relations(hcg)
 node_features = extract_node_features(hcg)
 ```
 
-关键顺序：
+Required order
 
 ```text
 DDG
-必须发生在
+must be constructed before the
 Meta Relations Extractor
-之前。
+runs.
 ```
 
 ---
 
-# 24. 配置设计
+# 24. Configuration
 
-建议：
+We recommend the following design.
 
 ```yaml
 graph:
@@ -2063,7 +2063,7 @@ debug:
   dump_ddg: false
 ```
 
-便于消融实验：
+The configuration supports the following ablations.
 
 ```bash
 --use-ddg
@@ -2073,11 +2073,11 @@ debug:
 
 ---
 
-# 25. 缓存
+# 25. Caching
 
-DDG 构建应与训练解耦。
+Decouple DDG construction from training.
 
-推荐缓存：
+Suggested cache contents
 
 ```text
 graphs/
@@ -2089,9 +2089,9 @@ graphs/
     meta_relations.json
 ```
 
-或保存为项目原本使用的 graph serialization 格式。
+Alternatively, use the existing graph serialization format.
 
-训练阶段不要每个 epoch 重新做：
+Avoid repeating the following operations in every epoch.
 
 ```text
 AST → DDG
@@ -2099,31 +2099,31 @@ AST → DDG
 
 ---
 
-# 26. 版本兼容
+# 26. Version compatibility
 
-本设计继续使用：
+This design continues to use
 
 ```text
 Tree-sitter
 ```
 
-目标之一是尽量保持：
+One objective is to preserve the following property wherever possible.
 
 ```text
 compiler-independent
 ```
 
-但必须注意：
+An important distinction applies.
 
-> Tree-sitter 只提供语法树；符号绑定、作用域、DEF/USE、reaching-definitions 是本项目新增的静态分析逻辑。
+> Tree-sitter supplies a syntax tree. This project adds static analyses for symbol binding, scope resolution, definitions and uses, and reaching definitions.
 
-因此代码中不要把：
+The implementation must distinguish
 
 ```text
 Tree-sitter parse
 ```
 
-等同于：
+from
 
 ```text
 complete semantic analysis
@@ -2131,16 +2131,16 @@ complete semantic analysis
 
 ---
 
-# 27. 错误与保守策略
+# 27. Error handling and conservative analysis
 
-静态分析不确定时：
+When static analysis is inconclusive, apply the following principle.
 
 ```text
 prefer UNKNOWN
 over incorrect edge
 ```
 
-建议：
+We recommend the following design.
 
 ```python
 enum AnalysisStatus:
@@ -2149,15 +2149,15 @@ enum AnalysisStatus:
     UNKNOWN
 ```
 
-第一版：
+Policy for the initial version
 
 ```text
-EXACT      → 建 def_use
-MAY_ALIAS  → 记录，不进入精确 DDG
-UNKNOWN    → 记录，不建边
+EXACT      → add a def_use edge
+MAY_ALIAS  → record the observation but exclude it from the exact DDG
+UNKNOWN    → record the observation and omit the edge
 ```
 
-后续可以消融：
+A later ablation may evaluate
 
 ```text
 EXACT only
@@ -2167,20 +2167,20 @@ EXACT + MAY_ALIAS
 
 ---
 
-# 28. 最重要的防错规则
+# 28. Key safeguards against incorrect edges
 
 ## Rule 1
 
-不要：
+Avoid the following inference.
 
 ```text
-相同变量名 → 连边
+Matching variable names → add an edge
 ```
 
-必须：
+Require both conditions.
 
 ```text
-同一 declaration/symbol
+Same declaration or symbol
 +
 reaching definition
 ```
@@ -2189,61 +2189,61 @@ reaching definition
 
 ## Rule 2
 
-不要：
+Avoid the following inference.
 
 ```text
-读写同一状态变量
+Reads and writes refer to the same state variable
 =
 def_use
 ```
 
-必须检查：
+Verify the following condition.
 
 ```text
-是否真正形成定义到使用。
+The definition actually reaches the use.
 ```
 
 ---
 
 ## Rule 3
 
-不要：
+Exclude the following edge type
 
 ```text
 CFG reverse edge
 ```
 
-参与 reaching-definitions。
+from reaching-definitions analysis.
 
-分析只用：
+Restrict the analysis to
 
 ```text
-真实执行方向 CFG。
+CFG edges in the direction of execution.
 ```
 
 ---
 
 ## Rule 4
 
-不要把：
+Do not interpret
 
 ```text
 reverse_def_use
 ```
 
-解释为真实数据流。
+as actual data flow.
 
-它只是：
+Its sole function is to provide a
 
 ```text
-GNN reverse message edge。
+GNN reverse message edge.
 ```
 
 ---
 
 ## Rule 5
 
-不要第一版就：
+Avoid combining all of the following changes in the first version.
 
 ```text
 +DDG
@@ -2252,27 +2252,27 @@ GNN reverse message edge。
 +New HGT
 ```
 
-必须先验证：
+First evaluate the following change in isolation.
 
 ```text
-+DDG alone。
++DDG alone.
 ```
 
 ---
 
-# 29. 后续创新接口
+# 29. Interfaces for future extensions
 
-如果第一阶段 DDG 有效，后续可以自然增加：
+If Phase I demonstrates a benefit, the following extensions merit investigation.
 
 ## 29.1 Dependency-Aware Node Semantics
 
-从：
+Extend the representation from
 
 ```text
-只编码 node snippet
+Encoding the node snippet alone
 ```
 
-扩展为：
+to
 
 ```text
 node
@@ -2282,7 +2282,7 @@ DDG predecessor context
 DDG successor context
 ```
 
-例如：
+For example
 
 ```text
 Backward Data Slice
@@ -2294,7 +2294,7 @@ Backward Data Slice
 
 ## 29.2 Function Summary
 
-实现跨过程：
+Support the following interprocedural relations.
 
 ```text
 parameter → return
@@ -2306,49 +2306,49 @@ state read → return
 
 ## 29.3 Dependency Path Modeling
 
-不只使用直接边：
+Extend the analysis beyond direct edges such as
 
 ```text
 A → B → C
 ```
 
-而对重要依赖路径进行：
+by applying the following procedure to selected dependence paths.
 
 ```text
 path encoding
 ```
 
-注意：
+Implementation note
 
 ```text
-不要简单添加所有 transitive closure edges。
+Avoid adding the entire transitive closure.
 ```
 
 ---
 
 ## 29.4 Vulnerability-Aware Relation Selection
 
-后续可研究：
+A subsequent study could investigate
 
 ```text
-哪些 DDG / CFG / CG meta-relation
-对不同漏洞更重要。
+which DDG, CFG and CG meta-relations
+contribute most to each vulnerability category.
 ```
 
-但第一阶段不要手工给七种漏洞写七套规则。
+Phase I should avoid handcrafting seven separate sets of vulnerability rules.
 
 ---
 
-# 30. 推荐的第一版最终范围
+# 30. Recommended scope of the first version
 
-建议第一版严格限定：
+Limit the initial version to the following components.
 
 ```text
 Graph:
 CFG + CG + intra-procedural DDG
 
 Nodes:
-保持 MANDO-LLM 原节点
+Retain the original MANDO-LLM nodes.
 
 New Edge:
 def_use
@@ -2363,16 +2363,16 @@ Tree-sitter AST
 + reaching definitions
 
 Node Feature:
-保持原 tokenizer 512-d
+Retain the original 512-dimensional tokenizer features.
 
 GNN:
-保持原 HGT
+Retain the original HGT.
 
 Detection:
-保持 contract-level + line-level
+Retain contract-level and line-level detection.
 ```
 
-即：
+In compact form,
 
 \[
 \boxed{
@@ -2384,13 +2384,13 @@ Statement\text{-}Aligned\ Data\ Dependency
 
 ---
 
-# 31. 最小可实现版本（MVP）
+# 31. Minimum viable implementation (MVP)
 
-如果要尽快跑通：
+For an initial end-to-end implementation, follow these steps.
 
 ### Step 1
 
-只支持：
+Limit support to
 
 ```text
 local variables
@@ -2402,7 +2402,7 @@ if / require expressions
 
 ### Step 2
 
-构造：
+Construct the following relation.
 
 ```text
 intra-function def_use
@@ -2410,17 +2410,17 @@ intra-function def_use
 
 ### Step 3
 
-融合进 HCG。
+Integrate it into the HCG.
 
 ### Step 4
 
-确保：
+Verify the following conditions.
 
 ```text
 meta relation extractor
 ```
 
-能识别：
+The system must recognize the following relation.
 
 ```text
 (source_type, def_use, target_type)
@@ -2428,7 +2428,7 @@ meta relation extractor
 
 ### Step 5
 
-跑：
+Run the following comparison.
 
 ```text
 Baseline vs +DDG
@@ -2436,7 +2436,7 @@ Baseline vs +DDG
 
 ### Step 6
 
-确认确实有增益后再加入：
+Introduce the following extensions only after confirming an improvement.
 
 ```text
 state variables
@@ -2444,19 +2444,19 @@ mapping
 internal-call summary
 ```
 
-这样风险最低。
+This sequence minimizes implementation risk.
 
 ---
 
-# 32. 最终实现检查表
+# 32. Implementation checklist
 
-## 图生成
+## Graph construction
 
 ```text
-[ ] 原 CFG 可正常生成
-[ ] 原 CG 可正常生成
-[ ] 原 HCG 可正常生成
-[ ] node_id 与源码映射稳定
+[ ] The original CFG can be generated.
+[ ] The original CG can be generated.
+[ ] The original HCG can be generated.
+[ ] The mapping between node_id and source code is stable.
 ```
 
 ## DDG
@@ -2474,42 +2474,42 @@ internal-call summary
 [ ] def_use
 ```
 
-## 接入
+## Integration
 
 ```text
-[ ] DDG 加入 HCG 后再抽 meta-relation
-[ ] tokenizer feature 不变化
-[ ] HGT 输入维度不变化
-[ ] node labels 不变化
-[ ] contract labels 不变化
+[ ] Extract meta-relations after adding the DDG to the HCG.
+[ ] Preserve tokenizer features.
+[ ] Preserve HGT input dimensions.
+[ ] Preserve node labels.
+[ ] Preserve contract labels.
 ```
 
-## 实验
+## Experiments
 
 ```text
 [ ] E0 baseline
 [ ] E1 +DDG
 [ ] E2 +reverse DDG
 [ ] negative control
-[ ] 固定数据划分
-[ ] 固定 tokenizer
-[ ] 固定 HGT 超参
+[ ] Fix the data splits.
+[ ] Fix the tokenizer.
+[ ] Fix HGT hyperparameters.
 ```
 
-## 质量
+## Quality
 
 ```text
-[ ] 人工检查 DDG
+[ ] Inspect the DDG manually.
 [ ] unresolved ratio
 [ ] unknown storage ratio
 [ ] graph-size increase
 [ ] training cost
-[ ] 各漏洞单独效果
+[ ] Report results by vulnerability category.
 ```
 
 ---
 
-# 33. 一句话实现原则
+# 33. Implementation principle
 
-> **不要把 DDG 做成另一套独立模型；先把它做成 MANDO-LLM 原异构图中的一种可靠、可解释、可消融的数据依赖关系，让原有 HGT 在 CFG、CG 与 DDG 三类程序关系上统一学习。**
+> **First establish the DDG as a reliable, interpretable relation within the original MANDO-LLM heterogeneous graph. Its contribution should be measurable in isolation through ablation. The existing HGT can then learn jointly from CFG, CG and DDG relations without a separate DDG model.**
 
