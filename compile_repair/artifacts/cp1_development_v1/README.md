@@ -1,13 +1,13 @@
-# CP1 开发、测试与冻结证据（修改 AI：Codex）
+# CP1 development, testing and frozen-file evidence (modified by Codex)
 
-日期 2026-11-14；依据 PROMPTS r2.6 §4.3；起始 d5e84d39。完整解释见 ../../CP1_REPORT.md 和 ../../docs/CHANGE_LOG.md §15。
+Work began on 2026-11-14 at d5e84d39 under PROMPTS r2.6 §4.3. See `../../CP1_REPORT.md` and Section 15 of `../../docs/CHANGE_LOG.md` for a full account.
 
-本目录包含 baseline.json、implementation_audit.json、offline_replay_*.json.gz、settings_acceptance.json、pytest_*.json 与无损压缩日志、正式测量进程收据、cwd_command_inspection.json，以及提交前的 frozen_audit/doc_check/staging/file_inventory/seal。源码、环境和全局 solc 的旧身份在 baseline 中，新实现身份在 implementation_audit 与 case seals 中。
+This directory contains `baseline.json`, `implementation_audit.json`, `offline_replay_*.json.gz`, `settings_acceptance.json`, `pytest_*.json`, losslessly compressed logs, process receipts from formal measurements, `cwd_command_inspection.json` and the precommit frozen_audit/doc_check/staging/file_inventory/seal records. The baseline records the prior identities of source files, the environment and global solc. The implementation_audit and case seals identify the new implementation.
 
-run_checks.py 记录完整命令、环境、耗时和日志哈希；production、mando、dfg 分别运行两环境模块测试与冻结 DFG；sample、historical 调用同目录的两个正式测量脚本。audit_frozen.py 只读复查旧文件与代码引用。所有输出使用排他创建，失败不自动重试；本目录已存在的批次不能再次运行并覆盖。
+`run_checks.py` records complete commands, environment, elapsed times and log hashes. The production and mando modes run the module tests in their respective environments, and dfg runs the frozen DFG suite. The sample and historical modes invoke the two formal measurement scripts in this directory. The `audit_frozen.py` script performs a read-only review of existing files and code references. All outputs use exclusive creation. Failures are never retried automatically. Do not rerun or overwrite an existing batch in this directory.
 
-实测：生产 546 passed / 6 skipped，mando 116 passed / 436 skipped，DFG 2653 passed / 9 warnings；两个离线归档各 846 条，升降序都等于 CP0，归档内容跨环境相同；设置自动重试 6/6。归档时发现 pytest current 符号链接别名，排除别名后读取原结果，没有重跑或变更标准。
+Production had 546 tests passed / 6 skipped, mando 116 passed / 436 skipped and DFG 2653 passed / 9 warnings. Each offline archive contained 846 records. Ascending and descending selections both matched CP0, and the archive contents were identical across environments. Automatic retries with settings passed 6/6 cases. During archiving, pytest current symlink aliases were identified and excluded. The original results were read without rerunning or changing criteria.
 
-原始 .log 和 tmp_pytest_* 只保留本地，提交压缩日志、收据及所需验收归档。读取 gzip 可无损重现原输出并核验 log_sha256。所有拟提交文件由 file_inventory.json 精确列出，三个顶层 seal 的哈希在 seal_hashes.json；本目录封存排除 seal 自身、哈希索引、提交清单和本地临时树，避免自引用。
+Raw `.log` files and `tmp_pytest_*` remain local. Compressed logs, receipts and required acceptance archives were committed. Reading the gzip files reproduces the original output losslessly and allows verification of log_sha256. The `file_inventory.json` file lists every proposed file for the commit. The three top-level seal hashes are in `seal_hashes.json`. To prevent self-reference, the directory seal excludes itself, the hash index, the commit inventory and the local temporary tree.
 
-交接文档的 WSL 启动中断与恢复核验另存 documentation_interruption.json；四文件 SHA 未变后分批写入，未重复追加或重跑实验。
+The WSL startup interruption during handover documentation and recovery verification are recorded separately in `documentation_interruption.json`. After confirming unchanged SHA digests for four files, the updates were written in batches without duplicate appends or experiment reruns.
