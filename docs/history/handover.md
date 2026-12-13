@@ -3319,3 +3319,70 @@ Modified by Codex. This revision translates the following files or updates their
 ## 2026-12-13 | English dataset edition en-v1
 
 Modified by Codex. See `DATASET_VERSION.md` and `dataset_translation_en_v1.json` for the changed files, digests and compatibility notes. Labels and fold membership are unchanged. Use fresh caches for this edition. Existing results retain their original provenance. No training was run.
+
+
+## 2026-12-13 | English methods and research records
+
+Modified by Codex. The following files were translated or updated for English output. Results and audit decisions describe their original runs. Historical excerpts, including fields named `verbatim` or `quote`, are translations. They convey no new authorization. For exact wording, original file hashes and byte-for-byte replay, use the source revision [`288ab422f129`](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/288ab422f129e3be2f0e97643e0bb0895ddb28a7). No model was trained during this revision.
+
+- `compile_repair/CP0_1_REPORT.md`
+- `compile_repair/CP0_REPORT.md`
+- `compile_repair/CP1_REPORT.md`
+- `compile_repair/CP2_REPORT.md`
+- `compile_repair/PROGRESS.md`
+- `compile_repair/RECON.md`
+- `compile_repair/artifacts/cp0_1_compilers_v1/README.md`
+- `compile_repair/artifacts/cp0_1_compilers_v1/authorization.json`
+- `compile_repair/artifacts/cp0_1_compilers_v2/README.md`
+- `compile_repair/artifacts/cp0_1_development_v1/README.md`
+- `compile_repair/artifacts/cp0_1_env_v1/README.md`
+- `compile_repair/artifacts/cp0_1_env_v1/authorization.json`
+- `compile_repair/artifacts/cp0_1_env_v1/baseline.json`
+- `compile_repair/artifacts/cp0_1_env_v1/environment_installation_request.json`
+- `compile_repair/artifacts/cp0_1_env_v2/README.md`
+- `compile_repair/artifacts/cp0_1_env_v2/baseline.json`
+- `compile_repair/artifacts/cp0_1_review_v1/README.md`
+- `compile_repair/artifacts/cp0_1bc_review_v1/README.md`
+- `compile_repair/artifacts/cp0_1c2_review_v1/README.md`
+- `compile_repair/artifacts/cp0_compatibility_install_v1/authorization.json`
+- `compile_repair/artifacts/cp0_compiler_install_v1/authorization.json`
+- `compile_repair/artifacts/cp0_continue_v1/README.md`
+- `compile_repair/artifacts/cp0_development_v1/authorization.json`
+- `compile_repair/artifacts/cp0_development_v1/metadata_read_authorization.json`
+- `compile_repair/artifacts/cp0_review_v1/README.md`
+- `compile_repair/artifacts/cp1_1_review_v1/README.md`
+- `compile_repair/artifacts/cp1_1_v1/README.md`
+- `compile_repair/artifacts/cp1_1_v1/baseline.json`
+- `compile_repair/artifacts/cp1_development_v1/README.md`
+- `compile_repair/artifacts/cp1_development_v1/baseline.json`
+- `compile_repair/artifacts/cp1_historical_v1/README.md`
+- `compile_repair/artifacts/cp1_review_v1/README.md`
+- `compile_repair/artifacts/cp1_review_v1/verify_cp1_cases.json`
+- `compile_repair/artifacts/cp1_sample_v1/README.md`
+- `compile_repair/artifacts/cp1_sample_v1/acceptance.jsonl`
+- `compile_repair/artifacts/cp1_sample_v1/acceptance_summary.json`
+- `compile_repair/artifacts/cp2_1_review_v1/README.md`
+- `compile_repair/artifacts/cp2_1_v1/README.md`
+- `compile_repair/artifacts/cp2_1_v1/ascending1_acceptance.jsonl`
+- `compile_repair/artifacts/cp2_1_v1/ascending2_acceptance.jsonl`
+- `compile_repair/artifacts/cp2_1_v1/authorization.json`
+- `compile_repair/artifacts/cp2_1_v1/baseline.json`
+- `compile_repair/artifacts/cp2_2_v1/README.md`
+- `compile_repair/artifacts/cp2_2_v1/authorization.json`
+- `compile_repair/artifacts/cp2_2_v1/baseline.json`
+- `compile_repair/artifacts/cp2_2_v1/descending_acceptance.jsonl`
+- `compile_repair/artifacts/cp2_2_v1/descending_comparison.json`
+- `compile_repair/artifacts/cp2_development_v1/README.md`
+- `compile_repair/artifacts/cp2_development_v1/ascending1_acceptance.jsonl`
+- `compile_repair/artifacts/cp2_development_v1/ascending2_acceptance.jsonl`
+- `compile_repair/artifacts/cp2_development_v1/attribution_authorization.json`
+- `compile_repair/artifacts/cp2_development_v1/baseline.json`
+- `compile_repair/artifacts/cp2_development_v1/cp2_summary.json`
+- `compile_repair/artifacts/cp2_review_v1/README.md`
+- `compile_repair/artifacts/cr_pre_v1/README.md`
+- `compile_repair/artifacts/cr_pre_v2/README.md`
+- `compile_repair/artifacts/cr_pre_v2/dappscan_stats.json`
+- `compile_repair/docs/DECISIONS.md`
+- `compile_repair/docs/HANDOVER.md`
+- `docs/history/training_changes_2026-12-02.md`
+- `docs/migration_5080.md`
