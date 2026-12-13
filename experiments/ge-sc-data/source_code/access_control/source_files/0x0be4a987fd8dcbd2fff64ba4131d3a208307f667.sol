@@ -2,15 +2,15 @@ pragma solidity 0.4.24;
   
 //@title WitToken
 //@author(luoyuanq233@gmail.com) 
-//@dev 该合约参考自openzeppelin的erc20实现
-//1.使用openzeppelin的SafeMath库防止运算溢出
-//2.使用openzeppelin的Ownable,Roles,RBAC来做权限控制,自定义了ceo,coo,cro等角色  
-//3.ERC20扩展了ERC20Basic，实现了授权转移
-//4.BasicToken,StandardToken,PausableToken均是erc20的具体实现
-//5.BlackListToken加入黑名单方法
-//6.TwoPhaseToken可以发行和赎回资产,并采用经办复核的二阶段提交
-//7.UpgradedStandardToken参考自TetherUSD合约,可以在另一个合约升级erc20的方法
-//8.可以设置交易的手续费率
+// @dev This contract is based on the OpenZeppelin ERC20 implementation.
+// 1. It uses the OpenZeppelin SafeMath library to prevent arithmetic overflow.
+// 2. Access control uses Ownable, Roles and RBAC from OpenZeppelin, with custom roles including ceo, coo and cro.  
+// 3. ERC20 extends ERC20Basic to support transfers by authorized spenders.
+// 4. BasicToken, StandardToken and PausableToken are concrete ERC20 implementations.
+// 5. BlackListToken adds methods for managing a blacklist.
+// 6. TwoPhaseToken supports asset issuance and redemption through a two-stage submission and review process.
+// 7. UpgradedStandardToken is based on the TetherUSD contract and allows ERC20 methods to be upgraded in a separate contract.
+// 8. The transaction fee rate is configurable.
 
 
 /**
@@ -119,10 +119,10 @@ contract RBAC is Ownable {
    * A constant role name for indicating admins.
    */
   string public constant ROLE_CEO = "ceo";
-  string public constant ROLE_COO = "coo";//运营
-  string public constant ROLE_CRO = "cro";//风控
-  string public constant ROLE_MANAGER = "manager";//经办员
-  string public constant ROLE_REVIEWER = "reviewer";//审核员
+  string public constant ROLE_COO = "coo";// Operations
+  string public constant ROLE_CRO = "cro";// Risk management
+  string public constant ROLE_MANAGER = "manager";// Initiator
+  string public constant ROLE_REVIEWER = "reviewer";// Reviewer
   
   /**
    * @dev constructor. Sets msg.sender as ceo by default
@@ -333,9 +333,9 @@ contract BasicToken is ERC20Basic, RBAC {
 
   uint256 totalSupply_;
   
-  uint256 public basisPointsRate;//手续费率 
-  uint256 public maximumFee;//最大手续费 
-  address public assetOwner;//收取的手续费和增发的资产都到这个地址上, 赎回资产时会从这个地址销毁资产 
+  uint256 public basisPointsRate;// Transaction fee rate 
+  uint256 public maximumFee;// Maximum transaction fee 
+  address public assetOwner;// This address receives the fees and newly issued assets. Redeemed assets are burned from this address. 
 
   /**
   * @dev total number of tokens in existence
@@ -604,35 +604,35 @@ contract BlackListToken is PausableToken  {
 
 
 /**
-* 增发和赎回token由经办人和复核人配合完成
-* 1.由经办人角色先执行submitIssue或submitRedeem;
-* 2.复核人角色再来执行comfirmIsses或comfirmRedeem;
-* 3.两者提交的参数一致，则增发和赎回才能成功
-* 4.经办人提交数据后，复核人执行成功后，需要经办人再次提交才能再次执行
+* Token issuance and redemption require an initiator and a reviewer.
+* 1. The initiator first calls submitIssue or submitRedeem.
+* 2. The reviewer then calls comfirmIsses or comfirmRedeem.
+* 3. Issuance or redemption can succeed only if the submitted parameters match.
+* 4. After the reviewer completes an operation successfully, the initiator must make a new submission before the operation can be repeated.
 **/
 contract TwoPhaseToken is BlackListToken{
     
-    //保存经办人提交的参数
+    // Store the parameters submitted by the initiator.
     struct MethodParam {
-        string method; //方法名
-        uint value;  //增发或者赎回的数量
-        bool state;  //true表示经办人有提交数据,复核人执行成功后变为false
+        string method; // Method name
+        uint value;  // Amount to issue or redeem
+        bool state;  // True while a submission is pending. Set to false after successful execution by the reviewer.
     }
     
     mapping (string => MethodParam) params;
     
-    //方法名常量 
+    // Method name constants 
     string public constant ISSUE_METHOD = "issue";
     string public constant REDEEM_METHOD = "redeem";
     
     
-    //经办人提交增发数量
+    // The initiator submits the amount to issue.
     function submitIssue(uint _value) public onlyMANAGER {
         params[ISSUE_METHOD] = MethodParam(ISSUE_METHOD, _value, true);
         emit SubmitIsses(msg.sender,_value);
     }
     
-    //复核人第二次确认增发数量并执行
+    // In the second stage, the reviewer confirms the amount and executes the issuance.
     function comfirmIsses(uint _value) public onlyREVIEWER {
        
         require(params[ISSUE_METHOD].value == _value);
@@ -644,13 +644,13 @@ contract TwoPhaseToken is BlackListToken{
         emit ComfirmIsses(msg.sender,_value);
     }
     
-    //经办人提交赎回数量
+    // The initiator submits the amount to redeem.
     function submitRedeem(uint _value) public onlyMANAGER {
         params[REDEEM_METHOD] = MethodParam(REDEEM_METHOD, _value, true);
          emit SubmitRedeem(msg.sender,_value);
     }
     
-    //复核人第二次确认赎回数量并执行
+    // In the second stage, the reviewer confirms the amount and executes the redemption.
     function comfirmRedeem(uint _value) public onlyREVIEWER {
        
        require(params[REDEEM_METHOD].value == _value);
@@ -662,12 +662,12 @@ contract TwoPhaseToken is BlackListToken{
        emit ComfirmIsses(msg.sender,_value);
     }
     
-    //根据方法名，查看经办人提交的参数
+    // Look up the parameters submitted by the initiator for the named method.
     function getMethodValue(string _method) public view returns(uint){
         return params[_method].value;
     }
     
-    //根据方法名，查看经办人是否有提交数据
+    // Check whether the initiator has submitted data for the named method.
     function getMethodState(string _method) public view returns(bool) {
       return params[_method].state;
     }
@@ -819,8 +819,8 @@ contract WitToken is TwoPhaseToken {
     
    /**
    * @dev Set up transaction fees
-   * @param newBasisPoints  A few ten-thousandth (设置手续费率为万分之几)
-   * @param newMaxFee Maximum fee (设置最大手续费,不需要添加decimals)
+   * @param newBasisPoints Transaction fee rate in basis points (parts per 10,000).
+   * @param newMaxFee Maximum fee in whole tokens, without scaling by decimals.
    */
     function setFeeParams(uint newBasisPoints, uint newMaxFee) public onlyCEO {
        
