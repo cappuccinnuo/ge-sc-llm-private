@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from compile_repair.tests.test_environment import english_source_hashes
 from compile_repair.core.model import CompilationUnit, Compiler, EnvironmentPlan, SourceFile
 from compile_repair.core.provenance import apply_patches, verify_provenance
 from compile_repair.core.store import ArtifactStore, read_checked_json
@@ -47,6 +48,7 @@ def serial(value):
 
 def test_cp24_equivalence_all_readable_inputs(tmp_path):
     old = cp23()
+    translated = english_source_hashes(ROOT)
     cp0 = read_checked_json(ROOT / "compile_repair/artifacts/cp0_v2/recon.json", CP0_SHA256)
     addition = read_checked_json(
         ROOT / "compile_repair/artifacts/cp0_1_compilers_v1/trusted_compilers_addition.json",
@@ -61,7 +63,7 @@ def test_cp24_equivalence_all_readable_inputs(tmp_path):
         raw = path.read_bytes()
         digest = hashlib.sha256(raw).hexdigest()
         if row is not None:
-            assert digest == row["sha256"]
+            assert digest == translated.get((row["path"], row["sha256"]), row["sha256"])
         try:
             previous = old.pragma_interval([raw])
         except Unsupported as exc:

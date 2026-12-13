@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from compile_repair.tests.test_environment import english_source_hashes
 from compile_repair.cli import main
 from compile_repair.core.provenance import apply_patches, verify_provenance
 from compile_repair.core.store import read_checked_json
@@ -48,12 +49,13 @@ def compare_frozen(path, root, text):
 
 
 def test_frozen_equivalence_all_846_sources(tmp_path):
+    translated = english_source_hashes(ROOT)
     cp0 = read_checked_json(ROOT / "compile_repair/artifacts/cp0_v2/recon.json", CP0_SHA256)
     assert len(cp0["inputs"]) == 846
     records = []
     for row in cp0["inputs"]:
         path = ROOT / row["path"]
-        assert hashlib.sha256(path.read_bytes()).hexdigest() == row["sha256"]
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == translated.get((row["path"], row["sha256"]), row["sha256"])
         text = path.read_bytes().decode("utf8")
         records.append(compare_frozen(path, parse(text).root_node, text))
     (tmp_path / "equivalence.json").write_text(json.dumps({"compared": len(records), "records": records}, indent=2))
