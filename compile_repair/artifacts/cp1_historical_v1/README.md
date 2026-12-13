@@ -1,9 +1,9 @@
-# CP1 历史编译器与生产 D3（修改 AI：Codex）
+# CP1 historical compilers and production D3 (modified by Codex)
 
-依据 PROMPTS r2.6 §4.3 第 6 节，只测量、不修改 0.4.12 候选下限。plan.json 绑定四个已安装历史编译器与全部输入：CP0 矩阵里 0.4.0/2/9/11 的 rc0 文件分别 9/4/2/4，另每版一份 compat_04，合计 23 组合。
+Section 6 of PROMPTS r2.6 §4.3 required measurements only. The 0.4.12 candidate lower bound was unchanged. The `plan.json` file binds four installed historical compilers and all inputs. In the CP0 matrix, 9/4/2/4 files returned 0 for versions 0.4.0/2/9/11, respectively. Adding one compat_04 fixture per version yielded 23 combinations.
 
-前置 compile_file 在仓库根执行，每组合一次，23/23 rc0。每个组合随后在仓库根和 / 分别运行 run_slither(profile=production)，共 46 次；实际 CWD 和先前编译命令分别记录，不能将 equivalent_solc_argv 误当作 Slither 内部未暴露的子进程退出码。版本与信任沿用原记录，未获取新编译器。
+The preliminary `compile_file` call ran once per combination at the repository root. All 23/23 returned 0. Each combination then ran `run_slither(profile=production)` at the repository root and at `/`, for 46 calls. The actual working directory and earlier compilation command were logged separately. The `equivalent_solc_argv` field cannot establish the unexposed exit status of Slither's internal subprocess. Versions and trust determinations followed existing records, with no new compilers obtained.
 
-两个 CWD 的结果逐版相同：0.4.0 每个 CWD 0/10 D3、缺 filename 287 节点；0.4.2 为 0/5、50；0.4.9 为 0/3、362；0.4.11 为 5/5、0。总计 10 次 D3 通过、36 不通过，缺 filename 1,398 个节点。逐条 D3(a)/(b) 与失败诊断在 invocations.jsonl，汇总在 results/counts.json。测量 3.887 秒，完整进程 7.351 秒。
+Both working directories yielded identical results by version. For 0.4.0, each directory yielded 0/10 D3 passes and 287 nodes without filenames. For 0.4.2 the figures were 0/5 and 50, for 0.4.9 they were 0/3 and 362, and for 0.4.11 they were 5/5 and 0. Overall, D3 passed 10 times and failed 36 times, with 1,398 nodes lacking filenames. The `invocations.jsonl` file records individual D3(a)/(b) outcomes and failure diagnostics. See `results/counts.json` for the aggregate results. Measurement time was 3.887 seconds and total process time was 7.351 seconds.
 
-建议保持 0.4.12；0.4.11 的五份输入结果只支持有限测量结论，不代表任意源码或完整图语义已验证。若扩展需先审查与用户决定。本轮不更改源码、探针、编译参数或已有 CP0/CP0.1 文件。执行脚本为 ../cp1_development_v1/run_historical.py，原命令与压缩日志在同目录 historical.json/log.gz；总报告见 ../../CP1_REPORT.md。
+Retaining 0.4.12 is recommended. The five 0.4.11 inputs support only a limited empirical finding. They cannot establish validation for arbitrary source code or complete graph semantics. Extension requires prior review and a user decision. This phase did not change source code, probes, compiler arguments or existing CP0/CP0.1 files. The execution script is `../cp1_development_v1/run_historical.py`. The original command and compressed log are in `historical.json/log.gz` in that script's directory. See `../../CP1_REPORT.md` for the full report.
