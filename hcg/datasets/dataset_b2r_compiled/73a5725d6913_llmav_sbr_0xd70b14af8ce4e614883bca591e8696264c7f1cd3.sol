@@ -231,7 +231,7 @@ contract EgoToken is StandardToken {
   string public name      = "EGO Token";
   string public symbol    = "EGOT";
   uint256 public decimals = 8;
-  uint256 public INITIAL_SUPPLY = 1000000000000000000;//100亿
+  uint256 public INITIAL_SUPPLY = 1000000000000000000;// 10 billion tokens
   /**
    * @dev Contructor that gives msg.sender all of existing tokens.
    */

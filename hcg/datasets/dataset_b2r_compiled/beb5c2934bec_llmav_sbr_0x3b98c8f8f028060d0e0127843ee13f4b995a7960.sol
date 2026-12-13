@@ -4,59 +4,59 @@
 
 pragma solidity 0.4.12;
 contract Token{
-    // token总量，默认会为public变量生成一个getter函数接口，名称为totalSupply().
+    // Total token supply. For this public variable, Solidity automatically generates the getter totalSupply().
     uint256 public totalSupply;
 
-    /// 获取账户_owner拥有token的数量 
+    /// Get the number of tokens held by _owner. 
     function balanceOf(address _owner) constant returns (uint256 balance);
 
-    //从消息发送者账户中往_to账户转数量为_value的token
+    // Transfer _value tokens from the caller to _to.
     function transfer(address _to, uint256 _value) returns (bool success);
 
-    //从账户_from中往账户_to转数量为_value的token，与approve方法配合使用
+    // Transfer _value tokens from _from to _to in conjunction with approve.
     function transferFrom(address _from, address _to, uint256 _value) returns   
     (bool success);
 
-    //消息发送账户设置账户_spender能从发送账户中转出数量为_value的token
+    // The caller sets the amount that _spender may transfer from the caller's account to _value tokens.
     function approve(address _spender, uint256 _value) returns (bool success);
 
-    //获取账户_spender可以从账户_owner中转出token的数量
+    // Get the number of tokens that _spender may transfer from _owner.
     function allowance(address _owner, address _spender) constant returns 
     (uint256 remaining);
 
-    //发生转账时必须要触发的事件 
+    // This event must be emitted when a transfer occurs. 
     event Transfer(address indexed _from, address indexed _to, uint256 _value);
 
-    //当函数approve(address _spender, uint256 _value)成功执行时必须触发的事件
+    // This event must be emitted when approve(address _spender, uint256 _value) succeeds.
     event Approval(address indexed _owner, address indexed _spender, uint256 
     _value);
 }
 
 contract StandardToken is Token {
     function transfer(address _to, uint256 _value) returns (bool success) {
-        //默认totalSupply 不会超过最大值 (2^256 - 1).
-        //如果随着时间的推移将会有新的token生成，则可以用下面这句避免溢出的异常
+        // By default, totalSupply does not exceed the maximum value (2^256 - 1).
+        // If new tokens are minted over time, the following statement can prevent overflow.
         //require(balances[msg.sender] >= _value && balances[_to] + _value >balances[_to]);
         require(balances[msg.sender] >= _value);
-        balances[msg.sender] -= _value;//从消息发送者账户中减去token数量_value
-        balances[_to] += _value;//往接收账户增加token数量_value
-        Transfer(msg.sender, _to, _value);//触发转币交易事件
+        balances[msg.sender] -= _value;// Subtract _value tokens from the caller's balance.
+        balances[_to] += _value;// Add _value tokens to the recipient's balance.
+        Transfer(msg.sender, _to, _value);// Emit the token transfer event.
         return true;
     }
     function transferFrom(address _from, address _to, uint256 _value) returns (bool success) {
         //require(balances[_from] >= _value && allowed[_from][msg.sender] >= _value && balances[_to] + _value > balances[_to]);
         require((balances[_from] >= _value) && (allowed[_from][msg.sender] >=  _value));
-        balances[_to] += _value;//接收账户增加token数量_value
-        balances[_from] -= _value;//支出账户_from减去token数量_value
-        allowed[_from][msg.sender] -= _value;//消息发送者可以从账户_from中转出的数量减少_value
-        Transfer(_from, _to, _value);//触发转币交易事件
+        balances[_to] += _value;// Add _value tokens to the recipient's balance.
+        balances[_from] -= _value;// Subtract _value tokens from the balance of _from.
+        allowed[_from][msg.sender] -= _value;// Reduce the caller's allowance to transfer tokens from _from by _value.
+        Transfer(_from, _to, _value);// Emit the token transfer event.
         return true;
     }
-    //查询余额
+    // Query the balance.
     function balanceOf(address _owner) constant returns (uint256 balance) {
         return balances[_owner];
     }
-    //授权账户_spender可以从消息发送者账户转出数量为_value的token
+    // Authorize _spender to transfer _value tokens from the caller's account.
     function approve(address _spender, uint256 _value) returns (bool success)   
     {
         allowed[msg.sender][_spender] = _value;
@@ -64,7 +64,7 @@ contract StandardToken is Token {
         return true;
     }
     function allowance(address _owner, address _spender) constant returns (uint256 remaining) {
-      return allowed[_owner][_spender];//允许_spender从_owner中转出的token数
+      return allowed[_owner][_spender];// Number of tokens that _spender may transfer from _owner.
     }
 
     mapping (address => uint256) balances;
@@ -74,17 +74,17 @@ contract StandardToken is Token {
 contract ACNStandardToken is StandardToken { 
 
     /* Public variables of the token */
-    string public name;                   //名称: eg Simon Bucks
-    uint8 public decimals;               //最多的小数位数，How many decimals to show. ie. There could 1000 base units with 3 decimals. Meaning 0.980 SBX = 980 base units. It's like comparing 1 wei to 1 ether.
-    string public symbol;               //token简称: eg SBX
-    string public version = 'H0.1';    //版本
+    string public name;                   // Name, e.g., Simon Bucks.
+    uint8 public decimals;               // Maximum number of decimal places to display. With 3 decimal places, 1 token equals 1000 base units, so 0.980 SBX equals 980 base units. This is analogous to the relationship between wei and ether.
+    string public symbol;               // Token symbol, e.g., SBX.
+    string public version = 'H0.1';    // Version
 
     function ACNStandardToken(uint256 _initialAmount, string _tokenName, uint8 _decimalUnits, string _tokenSymbol) {
-        balances[msg.sender] = _initialAmount; // 初始token数量给予消息发送者
-        totalSupply = _initialAmount;         // 设置初始总量
-        name = _tokenName;                   // token名称
-        decimals = _decimalUnits;           // 小数位数
-        symbol = _tokenSymbol;             // token简称
+        balances[msg.sender] = _initialAmount; // Assign the initial token supply to the caller.
+        totalSupply = _initialAmount;         // Set the initial supply.
+        name = _tokenName;                   // Token name
+        decimals = _decimalUnits;           // Number of decimal places
+        symbol = _tokenSymbol;             // Token symbol
     }
 
     /* Approves and then calls the receiving contract */
