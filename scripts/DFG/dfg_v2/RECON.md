@@ -1,88 +1,88 @@
-# DFG v2 Prompt 0：侦察与基线核对
+# DFG v2 Prompt 0. Initial review and baseline verification
 
-**结论：经用户批准复用已有 `SupportedSourceView` 后，Prompt 0 数据验收通过。** 原 `SourceView` 下访问控制合约任务的状态声明锚点率为 804/922（87.20%），曾低于90%门槛并暂停。用户明确答复“同意复用已有 SupportedSourceView（推荐）”；批准口径为872/922（94.58%）。这里保留两个口径及失败证据，不把原失败记录改成通过。未新增状态节点，未猜测编译器版本。
+**Conclusion. Prompt 0 data passed verification after the user approved reuse of the existing `SupportedSourceView`.** Under the original `SourceView`, the state declaration anchor rate for contract-level access control was 804/922 (87.20%). Work paused because this fell below the 90% threshold. The user explicitly replied, “I agree to reuse the existing SupportedSourceView (recommended).” Under the approved approach, the rate was 872/922 (94.58%). Both measurements and the original failure evidence are retained. No state nodes were added and no compiler versions were inferred by guesswork.
 
-工作树：`/home/zhao/SmartContract/ge-sc-llm-ddg-v11`；分支 `dfg-v2`；审计基础提交 `29a9b4efdedb2f897dc78c6b332a526ab9994fee`。该分支在开始时已经存在。`git fetch origin dfg-v2` 因 GitHub DNS 解析失败，未能确认远端最新状态；本地 HEAD 与缓存 origin/dfg-v2 一致，并包含文档指定的 ddg-v1.1-correctness 基线。未推送。
+Working tree `/home/zhao/SmartContract/ge-sc-llm-ddg-v11`, branch `dfg-v2`, audit base commit `29a9b4efdedb2f897dc78c6b332a526ab9994fee`. This branch already existed at the outset. A GitHub DNS resolution failure prevented `git fetch origin dfg-v2` from confirming the latest remote state. Local HEAD matched the cached origin/dfg-v2 and included the documented ddg-v1.1-correctness baseline. Nothing was pushed.
 
-证据目录记为 **B**：`/home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/dfg_v2/recon`。机器汇总见同目录代码侧的 `recon.json`，逐文件审计在 `B/graphs/<task>.json`；报告中 R=重入，AC=访问控制。
+The evidence directory **B** is `/home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/dfg_v2/recon`. See `recon.json` alongside the code for a machine-readable summary and `B/graphs/<task>.json` for per-file audits. R denotes reentrancy and AC denotes access control.
 
-## 1. 输入图、源码与 schema
+## 1. Input graphs, source code and schema
 
-入口为 `integration/rebuild.py::DEFAULT_MANIFEST`，引用的 manifest 及每个输入 SHA 已核对。**本批输入是作者发布的图结构/节点标签，加上本地已冻结的 tokenizer 特征。** 节点任务使用漏洞文件的 HCG（CFG+CG）子集，不能把它与作者另发的 CFG-only 图混称为同一输入。
+The entry point is `integration/rebuild.py::DEFAULT_MANIFEST`. The referenced manifest and every input SHA digest were verified. **Inputs for this batch combine author-released graph structures and node labels with locally frozen tokenizer features.** Node-level tasks use the subset of HCGs (CFG+CG) for vulnerable files. These differ from the separate CFG-only graphs released by the authors.
 
-| 任务 | 文件 | 节点 | 边 | 节点类型 | 边类型 | 原始 canonical 类型 |
+| Task | Files | Nodes | Edges | Node types | Edge types | Original canonical types |
 | --- | --- | --- | --- | --- | --- | --- |
 | reentrancy_author_contract | 142 | 18312 | 19267 | 16 | 8 | 89 |
 | access_control_author_contract | 114 | 13432 | 15538 | 16 | 8 | 86 |
 | reentrancy_author_node | 71 | 12036 | 11710 | 16 | 8 | 77 |
 | access_control_author_node | 57 | 7710 | 8840 | 16 | 8 | 81 |
 
-合约任务的文件/节点/边数量与仓库 `audit_author_graphs.py::PAPER` 所记录的论文表1一致：R=142/18312/19267，AC=114/13432/15538。节点任务文件数分别71、57，是上述语料的漏洞文件子集；不拿节点子集数量直接比较表1的完整语料数量，也不据此宣称标签语义已完全复现论文。
+Contract-level counts of files, nodes and edges agree with Table 1 of the paper as recorded in `audit_author_graphs.py::PAPER`. R=142/18312/19267 and AC=114/13432/15538. Node-level tasks use the corresponding subsets of 71 and 57 vulnerable files. These subset counts cannot be compared directly with the full corpora in Table 1 and do not establish complete reproduction of the label semantics in the paper.
 
-四任务均无缺失源码，source_file → 唯一路径与源码 SHA 均已核验，节点 ID 全为整数。全部原节点属性键：`code`, `label`, `method`, `node_info_vulnerabilities`, `node_source_code_lines`, `node_type`, `source_file`, `token`, `type_label`。原始 canonical 计数指 NetworkX 图中的 (源类型, 边类型, 目标类型)，不是 reflect 后的模型 schema。
+All four tasks have complete source code. The mapping from each source_file to a unique path and the source SHA digests were verified. All node IDs are integers. The original node attribute keys are `code`, `label`, `method`, `node_info_vulnerabilities`, `node_source_code_lines`, `node_type`, `source_file`, `token`, `type_label`. Original canonical counts refer to (source type, edge type, target type) triples in NetworkX before reflection, distinct from the model schema after reflection.
 
 ### reentrancy_author_contract
 
-- 图：`/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/reentrancy_author/prepared/E0/contract.gpickle`
-- SHA256：`7b99f680024296f557ce9d0a16ab027f7174c26c1c9d7c621390b72b1ec92452`
-- 源码清单：`/home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/paper_kfold/stage_j_v1/build/reentrancy_author_contract/sources.json`
+- Graph: `/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/reentrancy_author/prepared/E0/contract.gpickle`
+- SHA256: `7b99f680024296f557ce9d0a16ab027f7174c26c1c9d7c621390b72b1ec92452`
+- Source manifest: `/home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/paper_kfold/stage_j_v1/build/reentrancy_author_contract/sources.json`
 
-节点类型计数：`{"contract_declaration": 412, "new_variable": 3472, "function_definition": 3651, "expression_statement": 6501, "constructor_definition": 165, "modifier_definition": 165, "return": 1245, "library_declaration": 86, "if": 1232, "end_if": 1197, "interface_declaration": 45, "struct_declaration": 70, "for": 28, "end_loop": 35, "while": 7, "continue_statement": 1}`。
+Node type counts: `{"contract_declaration": 412, "new_variable": 3472, "function_definition": 3651, "expression_statement": 6501, "constructor_definition": 165, "modifier_definition": 165, "return": 1245, "library_declaration": 86, "if": 1232, "end_if": 1197, "interface_declaration": 45, "struct_declaration": 70, "for": 28, "end_loop": 35, "while": 7, "continue_statement": 1}`.
 
-边类型计数：`{"next_line": 10161, "recursive_method_call": 3981, "internal_call": 973, "first_next_line": 157, "pos_next": 578, "neg_next": 1260, "end_if": 568, "external_call": 1589}`。
+Edge type counts: `{"next_line": 10161, "recursive_method_call": 3981, "internal_call": 973, "first_next_line": 157, "pos_next": 578, "neg_next": 1260, "end_if": 568, "external_call": 1589}`.
 
-每个 canonical 的边数完整保存在 `recon.json → graphs.tasks[].canonical_counts`。
+Complete edge counts for each canonical type are in `recon.json → graphs.tasks[].canonical_counts`.
 
 ### access_control_author_contract
 
-- 图：`/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/access_control_author/prepared/E0/contract.gpickle`
-- SHA256：`d66b920801c02dc53832337de719135f8c10d158b24ba403d788c1646b8f034f`
-- 源码清单：`/home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/paper_kfold/stage_j_v1/build/access_control_author_contract/sources.json`
+- Graph: `/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/access_control_author/prepared/E0/contract.gpickle`
+- SHA256: `d66b920801c02dc53832337de719135f8c10d158b24ba403d788c1646b8f034f`
+- Source manifest: `/home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/paper_kfold/stage_j_v1/build/access_control_author_contract/sources.json`
 
-节点类型计数：`{"library_declaration": 76, "function_definition": 3398, "if": 365, "end_if": 325, "return": 1151, "new_variable": 1462, "expression_statement": 5813, "contract_declaration": 358, "constructor_definition": 167, "modifier_definition": 158, "interface_declaration": 40, "struct_declaration": 42, "for": 29, "end_loop": 38, "while": 9, "continue_statement": 1}`。
+Node type counts: `{"library_declaration": 76, "function_definition": 3398, "if": 365, "end_if": 325, "return": 1151, "new_variable": 1462, "expression_statement": 5813, "contract_declaration": 358, "constructor_definition": 167, "modifier_definition": 158, "interface_declaration": 40, "struct_declaration": 42, "for": 29, "end_loop": 38, "while": 9, "continue_statement": 1}`.
 
-边类型计数：`{"next_line": 8107, "recursive_method_call": 3723, "pos_next": 389, "neg_next": 396, "end_if": 399, "first_next_line": 156, "internal_call": 1036, "external_call": 1332}`。
+Edge type counts: `{"next_line": 8107, "recursive_method_call": 3723, "pos_next": 389, "neg_next": 396, "end_if": 399, "first_next_line": 156, "internal_call": 1036, "external_call": 1332}`.
 
-每个 canonical 的边数完整保存在 `recon.json → graphs.tasks[].canonical_counts`。
+Complete edge counts for each canonical type are in `recon.json → graphs.tasks[].canonical_counts`.
 
 ### reentrancy_author_node
 
-- 图：`/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/reentrancy_author/prepared/E0/node.gpickle`
-- SHA256：`91c3bd89af18af073162648b95747319b644dd2555cfcff394d251f626bbf77c`
-- 源码清单：`/home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/paper_kfold/stage_j_v1/build/reentrancy_author_node/sources.json`
+- Graph: `/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/reentrancy_author/prepared/E0/node.gpickle`
+- SHA256: `91c3bd89af18af073162648b95747319b644dd2555cfcff394d251f626bbf77c`
+- Source manifest: `/home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/paper_kfold/stage_j_v1/build/reentrancy_author_node/sources.json`
 
-节点类型计数：`{"contract_declaration": 165, "new_variable": 2631, "function_definition": 2124, "expression_statement": 4312, "library_declaration": 29, "if": 1055, "end_if": 1025, "return": 433, "constructor_definition": 67, "modifier_definition": 56, "interface_declaration": 20, "struct_declaration": 50, "for": 27, "end_loop": 34, "while": 7, "continue_statement": 1}`。
+Node type counts: `{"contract_declaration": 165, "new_variable": 2631, "function_definition": 2124, "expression_statement": 4312, "library_declaration": 29, "if": 1055, "end_if": 1025, "return": 433, "constructor_definition": 67, "modifier_definition": 56, "interface_declaration": 20, "struct_declaration": 50, "for": 27, "end_loop": 34, "while": 7, "continue_statement": 1}`.
 
-边类型计数：`{"next_line": 6355, "recursive_method_call": 2247, "internal_call": 464, "pos_next": 408, "neg_next": 1083, "end_if": 379, "first_next_line": 67, "external_call": 707}`。
+Edge type counts: `{"next_line": 6355, "recursive_method_call": 2247, "internal_call": 464, "pos_next": 408, "neg_next": 1083, "end_if": 379, "first_next_line": 67, "external_call": 707}`.
 
-每个 canonical 的边数完整保存在 `recon.json → graphs.tasks[].canonical_counts`。
+Complete edge counts for each canonical type are in `recon.json → graphs.tasks[].canonical_counts`.
 
 ### access_control_author_node
 
-- 图：`/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/access_control_author/prepared/E0/node.gpickle`
-- SHA256：`c3bdfa00bd112581fd4900ac59ab192ad32a9a26df94dc87209e1ba900208488`
-- 源码清单：`/home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/paper_kfold/stage_j_v1/build/access_control_author_node/sources.json`
+- Graph: `/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/access_control_author/prepared/E0/node.gpickle`
+- SHA256: `c3bdfa00bd112581fd4900ac59ab192ad32a9a26df94dc87209e1ba900208488`
+- Source manifest: `/home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/paper_kfold/stage_j_v1/build/access_control_author_node/sources.json`
 
-节点类型计数：`{"library_declaration": 28, "function_definition": 2048, "if": 209, "end_if": 180, "return": 433, "new_variable": 702, "expression_statement": 3731, "contract_declaration": 129, "constructor_definition": 73, "modifier_definition": 61, "interface_declaration": 20, "struct_declaration": 25, "for": 26, "end_loop": 35, "while": 9, "continue_statement": 1}`。
+Node type counts: `{"library_declaration": 28, "function_definition": 2048, "if": 209, "end_if": 180, "return": 433, "new_variable": 702, "expression_statement": 3731, "contract_declaration": 129, "constructor_definition": 73, "modifier_definition": 61, "interface_declaration": 20, "struct_declaration": 25, "for": 26, "end_loop": 35, "while": 9, "continue_statement": 1}`.
 
-边类型计数：`{"next_line": 4614, "recursive_method_call": 2182, "pos_next": 232, "neg_next": 239, "end_if": 221, "first_next_line": 73, "internal_call": 591, "external_call": 688}`。
+Edge type counts: `{"next_line": 4614, "recursive_method_call": 2182, "pos_next": 232, "neg_next": 239, "end_if": 221, "first_next_line": 73, "internal_call": 591, "external_call": 688}`.
 
-每个 canonical 的边数完整保存在 `recon.json → graphs.tasks[].canonical_counts`。
+Complete edge counts for each canonical type are in `recon.json → graphs.tasks[].canonical_counts`.
 
-## 2. 状态声明锚点与源码版本策略
+## 2. State declaration anchors and source version policy
 
-| 任务 | 声明总数 | 原 SourceView | 批准 SupportedSourceView | 验证文件 | ordinary_nodes_checked |
+| Task | Total declarations | Original SourceView | Approved SupportedSourceView | Verified files | ordinary_nodes_checked |
 | --- | --- | --- | --- | --- | --- |
 | reentrancy_author_contract | 2369 | 2236 (94.39%) | 2360 (99.62%) | 140/142 | 16992 |
 | access_control_author_contract | 922 | 804 (87.20%) | 872 (94.58%) | 108/114 | 12476 |
 | reentrancy_author_node | 1788 | 1682 (94.07%) | 1788 (100.00%) | 71/71 | 10977 |
 | access_control_author_node | 403 | 376 (93.30%) | 403 (100.00%) | 57/57 | 7495 |
 
-锚点链为原源码 AST 字节身份 → view.mapping → compat_ids → Projector.by_ast；所有已验证声明的目标类型都是 `new_variable`。未验证项保留在分母中；四任务无解析失败，已验证文件中没有“状态声明确无对应节点”的案例。合约任务残余 R=9、AC=50 个声明属于版本/视图无法确认，不能把它们写成“原图丢失声明节点”。
+The anchor chain is byte identity in the original source AST → view.mapping → compat_ids → Projector.by_ast. Every verified declaration maps to a `new_variable` node. Unverified items remain in the denominator. None of the four tasks had parsing failures. No verified file contained a state declaration confirmed to lack a corresponding node. In the contract tasks, the remaining R=9 and AC=50 declarations had unresolved versions or views. This does not establish missing declaration nodes in the original graphs.
 
-原视图原因及计数、批准视图原因及计数均保留在 `recon.json`。批准口径的文件级回退如下：
+Reasons and counts for both the original and approved views are in `recon.json`. File-level fallbacks for the approved view follow.
 
-| 任务 | 文件 | 原因 | 声明数 | 示例原始行 |
+| Task | File | Reason | Declarations | Example original line |
 | --- | --- | --- | --- | --- |
 | reentrancy_author_contract | 0x488690160a80702e6b8e47c7d62ec2779eb5f240.sol | F: no version evidence for lexical scope | 2 | 2 |
 | reentrancy_author_contract | 0xa9f5ccdd11178ac90746ad76153bb9d0915edd9f.sol | F: interval crosses lexical scope boundary | 7 | 22 |
@@ -93,13 +93,13 @@
 | access_control_author_contract | 0x0f1ed66c251bcb52ecf7e67ac64bb72482048adb.sol | F: no version evidence for lexical scope | 8 | 28 |
 | access_control_author_contract | 0x1b5d56bfe749e492ae226cf9aa23c1426f828b7b.sol | F: no version evidence for lexical scope | 16 | 6 |
 
-对应声明全文、字节范围、原始行号在 `recon.json → unverified_anchor_examples` 和逐文件 JSON 中。多 pragma 的恢复复用 Stage K 的版本区间处理与已有 source SHA 绑定元数据；不把 pragma 范围伪装成一个确定的 solc 版本。未确认部分保留回退。批准只涉及 v2 的后续视图策略，本次旧标量对照依旧使用未修改的原 pipeline。
+The full declarations, byte ranges and original line numbers are in `recon.json → unverified_anchor_examples` and the per-file JSON files. Recovery for multiple pragmas reuses Stage K version intervals and existing metadata bound to source SHA digests. A pragma range does not identify an exact solc version. Unconfirmed cases retain the fallback. Approval covers only the subsequent v2 view policy. The previous scalar control still uses the original, unmodified pipeline.
 
-## 3. 语句节点覆盖与 legacy AST
+## 3. Statement node coverage and legacy ASTs
 
-以下为批准视图口径，每格依次是 **精确匹配 / 无独立精确节点 / 视图未确认**。分类直接来自当前 grammar AST；modifier/constructor 行是上面语句集合的上下文子集，不能重复相加。
+Under the approved view, each cell lists **exact match / no separate exact node / unconfirmed view**. Classification comes directly from the AST of the current grammar. Modifier and constructor rows are contextual subsets of the preceding statements and must not be double-counted.
 
-| AST/上下文 | R 合约 | AC 合约 | R 节点 | AC 节点 |
+| AST/context | R contract | AC contract | R node | AC node |
 | --- | --- | --- | --- | --- |
 | constructor_definition:emit_statement | 0/32/1 | 0/36/1 | 0/13/0 | 0/13/0 |
 | constructor_definition:expression_statement | 351/2/6 | 407/2/7 | 178/2/0 | 182/2/0 |
@@ -123,16 +123,16 @@
 | variable_declaration_statement | 1099/26/4 | 519/27/21 | 843/25/0 | 299/24/0 |
 | while_statement | 7/0/0 | 9/0/0 | 7/0/0 | 9/0/0 |
 
-`emit_statement` 与 `revert_statement` 在已验证文件中均无独立 HCG 锚点。`do_while_statement`、`throw_statement` 是本次 AST 类型枚举未观察到的类型，不等同于断言原始文本没有其他语法表示。构造器上下文仅统计 grammar 的 `constructor_definition`，没有把老式同合约名 function 自动推断为构造器。for-update 单列的是 update AST 自身是否有独立精确节点；不按最近行猜映射。缺独立语句节点不直接等于整个语句的所有子事实都无法映射，后续应按事实精确投影计数。
+Neither `emit_statement` nor `revert_statement` has a separate HCG anchor in the verified files. The AST type inventory contained no `do_while_statement` or `throw_statement` instances. The source text could still contain other syntactic representations. Constructor context counts only `constructor_definition` in the grammar. Legacy functions named after their contracts were not automatically classified as constructors. The separate for-update entry records whether the update AST itself has a distinct exact node. No mapping was inferred from the nearest line. A missing standalone statement node does not imply that all subordinate facts are unmappable. Future counts should measure exact projection per fact.
 
-legacy 示例（仅解析器验证，未进行 Solidity 编译验证）：
+Legacy example verified by parsing only, without Solidity compilation.
 
 ```text
 variable_declaration_statement: var acc = Acc[msg.sender];
-  [无字段] variable_declaration
+  [no field] variable_declaration
     type: type_name -> primitive_type -> var
     name: identifier acc
-  [无字段] =
+  [no field] =
   value: array_access
     base: identifier Acc
     index: member_expression
@@ -140,72 +140,72 @@ variable_declaration_statement: var acc = Acc[msg.sender];
       property: identifier sender
 ```
 
-完整含标点、子节点与字段的 AST：`B/graphs/legacy_var_ast.json`。
+The full AST, including punctuation, child nodes and fields, is in `B/graphs/legacy_var_ast.json`.
 
-## 4. tokenizer 特征核对
+## 4. Tokenizer feature verification
 
-tokenizer：`Salesforce/codet5p-770m`，revision `3f7cc6e80aee6612f41253b5ee28f09f86faa35f`，`RobertaTokenizerFast`，离线缓存加载。输入为节点 `code` 原样文本，保留已有 DOT 引号/转义，不额外规范化。先 `add_special_tokens=True` 编码，再由现有 `encode_ids` 取前512个 ID、右侧补0、转为 `float32[512]`。pad/bos/eos/unk=0/1/2/3。没有加载 encoder 权重。
+tokenizer: `Salesforce/codet5p-770m`, revision `3f7cc6e80aee6612f41253b5ee28f09f86faa35f`, loaded from the offline cache with `RobertaTokenizerFast`. The input is verbatim node `code` text, preserving DOT quotation marks and escapes without further normalization. After encoding with `add_special_tokens=True`, the existing `encode_ids` retains the first 512 IDs, pads on the right with ID 0 and converts to `float32[512]`. pad/bos/eos/unk=0/1/2/3. No encoder weights were loaded.
 
-| 任务 | 抽样节点 | 逐元素完全相同 | 抽样中发生截断 |
+| Task | Sampled nodes | Exact elementwise matches | Truncated samples |
 | --- | --- | --- | --- |
 | reentrancy_author_contract | 200 | 200 | 3 |
 | access_control_author_contract | 200 | 200 | 2 |
 | reentrancy_author_node | 200 | 200 | 1 |
 | access_control_author_node | 200 | 200 | 2 |
 
-独立对每个任务按 seed=0 抽200节点，800/800完全一致；全图特征 shape/dtype 也已枚举。这不是全图每个向量重新编码证明，抽样和向量已封存于 `B/token/`。输入原始作者融合图没有 token；它是此前本地补入的固定特征，不应写成作者发布的语义向量。一次839-token长文本警告发生在手动截断前；最终512维一致。不能直接改用 tokenizer 的 truncation=True 并假定长文本 EOS 行为相同。
+Independent samples of 200 nodes per task with seed=0 yielded 800/800 exact matches. Feature shapes and dtypes were also enumerated across the full graphs. This does not establish re-encoding of every vector in the full graphs. The samples and vectors were sealed in `B/token/`. The original fused author graphs contained no tokens. These fixed features were added locally and should not be described as semantic vectors released by the authors. One warning for an 839-token sequence occurred before manual truncation. The final 512 dimensions matched. Setting tokenizer truncation=True cannot be assumed to yield the same EOS behavior for long sequences.
 
-## 5. 训练协议与冻结划分
+## 5. Training protocol and frozen splits
 
-此处记录现有数值事实，不执行训练，也没有把历史 paper_kfold 结果改称独立测试。v2 文档拟用嵌套验证；冻结外层与内层名单已经存在，不需要重抽折。
+This section records existing numerical settings. No training was performed. Historical paper_kfold results remain cross-validation scores rather than independent test results. The v2 documentation proposes nested validation. Frozen outer and inner lists already exist, so no new splits are required.
 
-| 任务 | Adam initial LR | OneCycle max LR | div_factor | weight_decay | 折数 | fold0 train/inner val/outer test |
+| Task | Adam initial LR | OneCycle max LR | div_factor | weight_decay | Folds | fold0 train/inner val/outer test |
 | --- | --- | --- | --- | --- | --- | --- |
 | reentrancy_author_contract | 0.0005 | 0.01 | 20 | 5e-06 | 5 | 90/23/29 |
 | access_control_author_contract | 0.0005 | 0.01 | 20 | 5e-06 | 5 | 72/19/23 |
 | reentrancy_author_node | 0.0002 | 0.005 | 25 | 0.0 | 10 | 50/13/8 |
 | access_control_author_node | 0.0002 | 0.005 | 25 | 0.0 | 10 | 40/11/6 |
 
-共享配置：Adam 默认 betas=(0.9,0.999)、eps=1e-8、amsgrad=False；OneCycle cosine，50个 scheduler step，final_div_factor=1、cycle_momentum=True、base/max momentum=0.85/0.95，创建 scheduler 后 beta1=0.95，阶段结束 step=14/49。每轮一次完整 train 监督的 optimizer step，再 scheduler step，再 eval 前向验证。最多50轮，patience=7，delta=0.001；best 严格取最低验证 loss，不是最低 loss 至少差0.001才保存。delta 参与停止计数，best/last 分开。损失为不加类别权重的 cross entropy。HGT hidden=128，layers=2，heads=8，dropout=0.2。
+Shared settings use the Adam defaults betas=(0.9,0.999), eps=1e-8 and amsgrad=False. The cosine OneCycle scheduler uses 50 steps, final_div_factor=1, cycle_momentum=True, base/max momentum=0.85/0.95, beta1=0.95 after scheduler creation and phase end steps 14/49. Each epoch consists of one optimizer step with full training supervision, one scheduler step and an evaluation forward pass for validation. The maximum is 50 epochs, with patience=7 and delta=0.001. The best checkpoint strictly minimizes validation loss. Saving it does not require a reduction of at least 0.001. Delta affects the stopping counter. Best and last checkpoints remain separate. Cross-entropy loss uses no class weights. HGT hidden=128, layers=2, heads=8, dropout=0.2.
 
-划分文件为 JSON，paper 折键 `train_files/val_files`，保留的 nested 折键 `inner_train_files/inner_val_files/outer_test_files`。四任务原 nested 文件均存在；用现有 make_fold_document 在内存重建，4/4与冻结文件内容一致，没有改写折文件。graph_labels.json 是 contract_name/targets 记录列表，节点监督标签在冻结图节点属性中。
+JSON split keys are `train_files/val_files` for paper folds and `inner_train_files/inner_val_files/outer_test_files` for retained nested folds. Original nested files exist for all four tasks. In-memory reconstruction with the existing make_fold_document matched 4/4 frozen files without rewriting them. graph_labels.json lists contract_name/targets records. Node supervision labels are stored as node attributes in frozen graphs.
 
-- `reentrancy_author_contract`：
-  - paper：`/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/paper_kfold/20261012_v1/reentrancy_author/splits/contract_folds.json`
-  - nested：`/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/reentrancy_author/splits/contract_folds.json`
-  - 合约标签：`/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/reentrancy_author/prepared/graph_labels.json`
+- `reentrancy_author_contract`:
+  - paper: `/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/paper_kfold/20261012_v1/reentrancy_author/splits/contract_folds.json`
+  - nested: `/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/reentrancy_author/splits/contract_folds.json`
+  - Contract labels: `/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/reentrancy_author/prepared/graph_labels.json`
 
-- `access_control_author_contract`：
-  - paper：`/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/paper_kfold/20261012_v1/access_control_author/splits/contract_folds.json`
-  - nested：`/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/access_control_author/splits/contract_folds.json`
-  - 合约标签：`/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/access_control_author/prepared/graph_labels.json`
+- `access_control_author_contract`:
+  - paper: `/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/paper_kfold/20261012_v1/access_control_author/splits/contract_folds.json`
+  - nested: `/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/access_control_author/splits/contract_folds.json`
+  - Contract labels: `/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/access_control_author/prepared/graph_labels.json`
 
-- `reentrancy_author_node`：
-  - paper：`/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/paper_kfold/20261012_v1/reentrancy_author/splits/node_folds.json`
-  - nested：`/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/reentrancy_author/splits/node_folds.json`
-  - 合约标签：`/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/reentrancy_author/prepared/graph_labels.json`
+- `reentrancy_author_node`:
+  - paper: `/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/paper_kfold/20261012_v1/reentrancy_author/splits/node_folds.json`
+  - nested: `/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/reentrancy_author/splits/node_folds.json`
+  - Contract labels: `/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/reentrancy_author/prepared/graph_labels.json`
 
-- `access_control_author_node`：
-  - paper：`/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/paper_kfold/20261012_v1/access_control_author/splits/node_folds.json`
-  - nested：`/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/access_control_author/splits/node_folds.json`
-  - 合约标签：`/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/access_control_author/prepared/graph_labels.json`
+- `access_control_author_node`:
+  - paper: `/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/paper_kfold/20261012_v1/access_control_author/splits/node_folds.json`
+  - nested: `/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/access_control_author/splits/node_folds.json`
+  - Contract labels: `/home/zhao/SmartContract/ge-sc-llm/scripts/DFG/experiments/artifacts/20261012_v1/access_control_author/prepared/graph_labels.json`
 
-种子：split=1；inner=seed×1009+fold+1；constructor=10000+fold（合约另加1000）；pair=constructor+77；fit=constructor+1000000。所有路径、SHA、每折名单数量、实际配置见 `B/protocol/protocol_resources.json`。历史90份 fit 记录的 config 与任务 manifest 核对一致。
+Seeds are split=1, inner=seed×1009+fold+1, constructor=10000+fold (add 1000 for contract tasks), pair=constructor+77 and fit=constructor+1000000. See `B/protocol/protocol_resources.json` for all paths, SHA digests, per-fold list sizes and actual configurations. Configurations in 90 historical fit records matched the task manifests.
 
-## 6. 未修改原标量层的覆盖基线
+## 6. Coverage baseline for the unmodified original scalar layer
 
-实际调用 `integration.pipeline.build_graph(profile="scalar")`，仅将结果写入新目录。没有用批准的新视图悄悄替换原标量对照。函数总数按原始 AST 中带函数体的 FUNCTION_TYPES 统计；文件级回退的函数也在总数中，避免只报告分析成功文件导致分母变小。
+The actual call to `integration.pipeline.build_graph(profile="scalar")` wrote results only to a new directory. The original scalar control retained its original view. Total functions count FUNCTION_TYPES with bodies in the original AST. Functions subject to file-level fallback remain in the denominator to prevent bias toward successfully analyzed files.
 
-| 任务 | 总函数 | 可进入旧文件分析 | 支持函数 | 支持/全部 | 文件门槛排除 | 新增 DATA_DEF_USE |
+| Task | Total functions | Eligible for legacy file analysis | Supported functions | Supported/total | Excluded by file criteria | Added DATA_DEF_USE edges |
 | --- | --- | --- | --- | --- | --- | --- |
 | reentrancy_author_contract | 3404 | 3166 | 2035 | 59.78% | 238 | 3561 |
 | access_control_author_contract | 3148 | 2745 | 2128 | 67.60% | 403 | 4032 |
 | reentrancy_author_node | 2045 | 1917 | 1210 | 59.17% | 128 | 1894 |
 | access_control_author_node | 1958 | 1832 | 1550 | 79.16% | 126 | 2836 |
 
-### reentrancy_author_contract 回退 Top 10
+### reentrancy_author_contract top 10 fallbacks
 
-| 函数回退原因（原字符串） | 次数 |
+| Function fallback reason (verbatim) | Count |
 | --- | --- |
 | Modifier execution is outside phase-one scope | 441 |
 | inheritance_binding_not_supported | 374 |
@@ -218,11 +218,11 @@ tokenizer：`Salesforce/codet5p-770m`，revision `3f7cc6e80aee6612f41253b5ee28f0
 | Unsupported non-scalar or inferred type: ERC20Basic | 5 |
 | Unsupported non-scalar or inferred type: ERC20 | 5 |
 
-文件级回退：`{"Multiple Solidity pragmas require version intersection verification": 4, "Missing supported pragma; supply recorded scope mode": 1, "Pragma crosses scope-semantics boundary": 1}`。
+File-level fallbacks: `{"Multiple Solidity pragmas require version intersection verification": 4, "Missing supported pragma; supply recorded scope mode": 1, "Pragma crosses scope-semantics boundary": 1}`.
 
-### access_control_author_contract 回退 Top 10
+### access_control_author_contract top 10 fallbacks
 
-| 函数回退原因（原字符串） | 次数 |
+| Function fallback reason (verbatim) | Count |
 | --- | --- |
 | Modifier execution is outside phase-one scope | 370 |
 | Unsupported non-scalar or inferred type: string | 88 |
@@ -235,11 +235,11 @@ tokenizer：`Salesforce/codet5p-770m`，revision `3f7cc6e80aee6612f41253b5ee28f0
 | Unsupported non-scalar or inferred type: ERC20 | 5 |
 | Nested delete expression | 4 |
 
-文件级回退：`{"Multiple Solidity pragmas require version intersection verification": 6, "Missing supported pragma; supply recorded scope mode": 5, "Pragma crosses scope-semantics boundary": 1}`。
+File-level fallbacks: `{"Multiple Solidity pragmas require version intersection verification": 6, "Missing supported pragma; supply recorded scope mode": 5, "Pragma crosses scope-semantics boundary": 1}`.
 
-### reentrancy_author_node 回退 Top 10
+### reentrancy_author_node top 10 fallbacks
 
-| 函数回退原因（原字符串） | 次数 |
+| Function fallback reason (verbatim) | Count |
 | --- | --- |
 | inheritance_binding_not_supported | 363 |
 | Modifier execution is outside phase-one scope | 127 |
@@ -252,11 +252,11 @@ tokenizer：`Salesforce/codet5p-770m`，revision `3f7cc6e80aee6612f41253b5ee28f0
 | Unsupported non-scalar or inferred type: Proposal | 4 |
 | Nested delete expression | 3 |
 
-文件级回退：`{"Multiple Solidity pragmas require version intersection verification": 2}`。
+File-level fallbacks: `{"Multiple Solidity pragmas require version intersection verification": 2}`.
 
-### access_control_author_node 回退 Top 10
+### access_control_author_node top 10 fallbacks
 
-| 函数回退原因（原字符串） | 次数 |
+| Function fallback reason (verbatim) | Count |
 | --- | --- |
 | Modifier execution is outside phase-one scope | 145 |
 | Unsupported non-scalar or inferred type: string | 44 |
@@ -269,15 +269,15 @@ tokenizer：`Salesforce/codet5p-770m`，revision `3f7cc6e80aee6612f41253b5ee28f0
 | Unsupported non-scalar or inferred type: Role | 3 |
 | Unsupported non-scalar or inferred type: var | 3 |
 
-文件级回退：`{"Multiple Solidity pragmas require version intersection verification": 2}`。
+File-level fallbacks: `{"Multiple Solidity pragmas require version intersection verification": 2}`.
 
-每个新 bundle 的 `audit.json` 含原节点、属性、基础边不变量核验；图/输入/审计 SHA 在 `B/scalar/<task>/manifest.json`，单独输出新 `hcg.gpickle`。四份图均保留全部原节点与边。函数支持不保证每个事实都有可投影节点，也不等于预测质量。
+The `audit.json` in each new bundle verifies invariants for original nodes, attributes and base edges. Graph, input and audit SHA digests appear in `B/scalar/<task>/manifest.json`, and the new `hcg.gpickle` is written separately. All four graphs retain every original node and edge. Function support guarantees neither a projectable node for every fact nor predictive quality.
 
-## 7. 历史耗时与显存
+## 7. Historical runtime and GPU memory
 
-统计 overall_cv_v1 实际60次 fit 与 guard_extension_v1 实际30次新 fit；不把引用的历史结果重复计数。
+Counts cover 60 actual fits in overall_cv_v1 and 30 new fits in guard_extension_v1. Referenced historical results are counted only once.
 
-| 批次/变体 | 任务 | fit数 | 耗时中位数(s) | 最大 allocated(MiB) | 最大 reserved(MiB) | 最低整卡空闲(MiB) |
+| Batch/variant | Task | Fits | Median time (s) | Peak allocated (MiB) | Peak reserved (MiB) | Minimum device-wide free memory (MiB) |
 | --- | --- | --- | --- | --- | --- | --- |
 | overall_cv_v1/HCG | access_control_author_contract | 5 | 128.83 | 1545.84 | 1658.00 | 316 |
 | overall_cv_v1/HCG_DDG | access_control_author_contract | 5 | 140.51 | 2020.64 | 2116.00 | 19 |
@@ -292,53 +292,53 @@ tokenizer：`Salesforce/codet5p-770m`，revision `3f7cc6e80aee6612f41253b5ee28f0
 | guard_extension_v1/HCG_DDG_GUARD | reentrancy_author_contract | 5 | 179.75 | 2894.40 | 3068.00 | 29 |
 | guard_extension_v1/HCG_DDG_GUARD | reentrancy_author_node | 10 | 209.44 | 1883.61 | 2048.00 | 63 |
 
-guard 新30次总计82.66分钟，平均165.32秒；overall 60次总计157.77分钟。这些是历史运行记录，包含各折不同早停轮数及设备状态，不是 v2/G3 的显存保证。原“150次约7小时”可作为粗估，需 Prompt 7 的实测再更新。证据：`B/protocol/fit_records.json`、`resource_summary.csv`。
+The 30 new guard fits took 82.66 minutes in total, averaging 165.32 seconds. The 60 overall fits took 157.77 minutes. These historical measurements reflect differences in early stopping and device state across folds. They do not guarantee v2/G3 memory requirements. The prior estimate of about 7 hours for 150 fits is provisional and should be revised using Prompt 7 measurements. See `B/protocol/fit_records.json` and `resource_summary.csv`.
 
-## 以后扩展：其余五类仅记录路径
+## Future extensions to the other five categories (paths only)
 
-- `arithmetic`：
-  - author_hcg：`/home/zhao/SmartContract/ge-sc-llm/data/upstream_mando_llm/graph_detection/arithmetic_tree_sitter_cfg_cg_compressed_graphs.gpickle`
-  - author_cfg：`/home/zhao/SmartContract/ge-sc-llm/data/upstream_mando_llm/node_detection/arithmetic_tree_sitter_cfg_compressed_graphs.gpickle`
-  - sources：`/home/zhao/SmartContract/ge-sc-llm-ddg-v11/experiments/ge-sc-data/source_code/arithmetic/source_files`
+- `arithmetic`:
+  - author_hcg: `/home/zhao/SmartContract/ge-sc-llm/data/upstream_mando_llm/graph_detection/arithmetic_tree_sitter_cfg_cg_compressed_graphs.gpickle`
+  - author_cfg: `/home/zhao/SmartContract/ge-sc-llm/data/upstream_mando_llm/node_detection/arithmetic_tree_sitter_cfg_compressed_graphs.gpickle`
+  - sources: `/home/zhao/SmartContract/ge-sc-llm-ddg-v11/experiments/ge-sc-data/source_code/arithmetic/source_files`
 
-- `denial_of_service`：
-  - author_hcg：`/home/zhao/SmartContract/ge-sc-llm/data/upstream_mando_llm/graph_detection/denial_of_service_tree_sitter_cfg_cg_compressed_graphs.gpickle`
-  - author_cfg：`/home/zhao/SmartContract/ge-sc-llm/data/upstream_mando_llm/node_detection/denial_of_service_tree_sitter_cfg_compressed_graphs.gpickle`
-  - sources：`/home/zhao/SmartContract/ge-sc-llm-ddg-v11/experiments/ge-sc-data/source_code/denial_of_service/source_files`
+- `denial_of_service`:
+  - author_hcg: `/home/zhao/SmartContract/ge-sc-llm/data/upstream_mando_llm/graph_detection/denial_of_service_tree_sitter_cfg_cg_compressed_graphs.gpickle`
+  - author_cfg: `/home/zhao/SmartContract/ge-sc-llm/data/upstream_mando_llm/node_detection/denial_of_service_tree_sitter_cfg_compressed_graphs.gpickle`
+  - sources: `/home/zhao/SmartContract/ge-sc-llm-ddg-v11/experiments/ge-sc-data/source_code/denial_of_service/source_files`
 
-- `front_running`：
-  - author_hcg：`/home/zhao/SmartContract/ge-sc-llm/data/upstream_mando_llm/graph_detection/front_running_tree_sitter_cfg_cg_compressed_graphs.gpickle`
-  - author_cfg：`/home/zhao/SmartContract/ge-sc-llm/data/upstream_mando_llm/node_detection/front_running_tree_sitter_cfg_compressed_graphs.gpickle`
-  - sources：`/home/zhao/SmartContract/ge-sc-llm-ddg-v11/experiments/ge-sc-data/source_code/front_running/source_files`
+- `front_running`:
+  - author_hcg: `/home/zhao/SmartContract/ge-sc-llm/data/upstream_mando_llm/graph_detection/front_running_tree_sitter_cfg_cg_compressed_graphs.gpickle`
+  - author_cfg: `/home/zhao/SmartContract/ge-sc-llm/data/upstream_mando_llm/node_detection/front_running_tree_sitter_cfg_compressed_graphs.gpickle`
+  - sources: `/home/zhao/SmartContract/ge-sc-llm-ddg-v11/experiments/ge-sc-data/source_code/front_running/source_files`
 
-- `time_manipulation`：
-  - author_hcg：`/home/zhao/SmartContract/ge-sc-llm/data/upstream_mando_llm/graph_detection/time_manipulation_tree_sitter_cfg_cg_compressed_graphs.gpickle`
-  - author_cfg：`/home/zhao/SmartContract/ge-sc-llm/data/upstream_mando_llm/node_detection/time_manipulation_tree_sitter_cfg_compressed_graphs.gpickle`
-  - sources：`/home/zhao/SmartContract/ge-sc-llm-ddg-v11/experiments/ge-sc-data/source_code/time_manipulation/source_files`
+- `time_manipulation`:
+  - author_hcg: `/home/zhao/SmartContract/ge-sc-llm/data/upstream_mando_llm/graph_detection/time_manipulation_tree_sitter_cfg_cg_compressed_graphs.gpickle`
+  - author_cfg: `/home/zhao/SmartContract/ge-sc-llm/data/upstream_mando_llm/node_detection/time_manipulation_tree_sitter_cfg_compressed_graphs.gpickle`
+  - sources: `/home/zhao/SmartContract/ge-sc-llm-ddg-v11/experiments/ge-sc-data/source_code/time_manipulation/source_files`
 
-- `unchecked_low_level_calls`：
-  - author_hcg：`/home/zhao/SmartContract/ge-sc-llm/data/upstream_mando_llm/graph_detection/unchecked_low_level_calls_tree_sitter_cfg_cg_compressed_graphs.gpickle`
-  - author_cfg：`/home/zhao/SmartContract/ge-sc-llm/data/upstream_mando_llm/node_detection/unchecked_low_level_calls_tree_sitter_cfg_compressed_graphs.gpickle`
-  - sources：`/home/zhao/SmartContract/ge-sc-llm-ddg-v11/experiments/ge-sc-data/source_code/unchecked_low_level_calls/source_files`
+- `unchecked_low_level_calls`:
+  - author_hcg: `/home/zhao/SmartContract/ge-sc-llm/data/upstream_mando_llm/graph_detection/unchecked_low_level_calls_tree_sitter_cfg_cg_compressed_graphs.gpickle`
+  - author_cfg: `/home/zhao/SmartContract/ge-sc-llm/data/upstream_mando_llm/node_detection/unchecked_low_level_calls_tree_sitter_cfg_compressed_graphs.gpickle`
+  - sources: `/home/zhao/SmartContract/ge-sc-llm-ddg-v11/experiments/ge-sc-data/source_code/unchecked_low_level_calls/source_files`
 
-以上仅确认路径存在；本轮未加载、核验或分析其余五类图。
+Only path existence was confirmed. Graphs in the other five categories were neither loaded nor verified or analyzed.
 
-## 验收、范围与待用户确认的建议
+## Acceptance, scope and recommendations awaiting user confirmation
 
-1. 批准口径四任务锚点均≥90%；token抽样800/800一致；原标量四任务均完成；输入SHA未变。
-2. 回归命令：`python -B -m pytest -q -p no:cacheprovider scripts/DFG/tests tests/test_graph_utils.py`；**223 passed，0 failed，29 warnings，4.03s**。警告为现有 DGL distutils 与 NetworkX gpickle 弃用提示。
-3. 未新增分析算法，因此本阶段没有新增 DFG 语义单元测试；审计脚本用现有 Python3.7 运行，已有输出目录拒绝覆盖。编译验证、训练、v2模型构造均未执行，它们不属于本阶段。
-4. 11063个受保护的已跟踪文件 SHA 未变，PROMPTS.md 未变；原有15个未跟踪路径保留。新源码/文档只在 dfg_v2 下；另有 Prompt 0 明确要求的新产物目录 B。因此 git status 中还会出现原有未跟踪路径与该产物目录，不能为了满足“只显示v2新文件”而清理它们。
-5. 本轮优先遵循 Prompt 0 的“不修改任何已有文件”，没有向旧 HANDOVER/training_changes 追加，记录集中在新 PROGRESS.md；这与共享上下文的每轮追加要求有冲突，明确保留此处理记录。
+1. Anchor rates under the approved approach were ≥90% for all four tasks. All 800/800 token samples matched, all four original scalar tasks completed and input SHA digests were unchanged.
+2. The regression command was `python -B -m pytest -q -p no:cacheprovider scripts/DFG/tests tests/test_graph_utils.py`. **223 passed, 0 failed, 29 warnings, 4.03s**. Warnings concerned existing DGL distutils and NetworkX gpickle deprecations.
+3. No analysis algorithm was introduced, so this phase added no DFG semantic unit tests. Audit scripts ran with the existing Python 3.7 environment and rejected overwriting existing output directories. Compilation checks, training and v2 model construction remained outside this phase and were not performed.
+4. All 11063 protected tracked files retained their SHA digests. PROMPTS.md was unchanged and all 15 existing untracked paths were preserved. New code and documentation reside only under dfg_v2. Prompt 0 also explicitly required the new artifact directory B. Consequently, git status still lists those prior untracked paths and the artifact directory. They must not be removed merely to show only new v2 files.
+5. This iteration prioritized the Prompt 0 requirement to leave all existing files unchanged. No entries were appended to the earlier HANDOVER/training_changes files. The new PROGRESS.md records the work, including this explicit departure from the shared requirement to append an entry after each iteration.
 
-**以下建议尚未实施，进入相应阶段前需要用户确认：**
+**The following recommendations have not been implemented and require user confirmation before the corresponding phases.**
 
-- 文档按四任务 outer-test F1 选 G*，会让外层测试参与方案选择。建议改成内层选择，或固定报告全部剖面并把 G* 排名仅作探索性观察；不能继续称选出的 G* 分数是未参与选择的独立测试。
-- P7 不能直接复用 paper_checkpoint 的协议绑定：它写死 paper_kfold/CV validation。建议在 v2 旁路适配 checkpoint 的协议、评分角色、辅助节点/schema 绑定，保留训练数值规则；原保存器不修改。无训练支持关系的非零梯度断言也应按训练支持量解释。
+- Selecting G* by outer-test F1 across four tasks, as documented, would involve the outer test in model selection. Use inner validation instead or report all profiles as fixed comparisons with G* rankings treated as exploratory only. A G* score selected on the outer test cannot be described as an independent test uninvolved in selection.
+- P7 cannot directly reuse the protocol binding in paper_checkpoint because it hard-codes paper_kfold/CV validation. A separate v2 adapter should bind the checkpoint to the protocol, scoring roles, auxiliary nodes and schema, while preserving numerical training rules and the original saving routine. Assertions about nonzero gradients for relations without training support should also account for the amount of training support.
 
-本次唯一已获批准的方案调整是 SupportedSourceView。下一阶段是 Prompt 1；本轮到此停止。
+The only approved design adjustment was SupportedSourceView. This iteration stops here. Prompt 1 is next.
 
-## 复跑命令（每次换一个全新的输出目录）
+## Reproduction commands (use a fresh output directory each time)
 
 ```bash
 conda activate mando

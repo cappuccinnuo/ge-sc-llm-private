@@ -89,12 +89,12 @@ def test_scope_witness_mismatch_rejected():
 
 
 def test_rewrite_preserves_string_comment_and_utf8_offsets():
-    source = SOURCE.replace("uint vault;", '/* 中文 */ uint vault; string text = "funds_re_ent";')
+    source = SOURCE.replace("uint vault;", '/* UTF‑8 */ uint vault; string text = "funds_re_ent";')
     inv = inspect_source(source)
     mapping = make_mapping(inv, build_pool({"a": inv, "b": inspect_source(POOL)}))["mapping"]
     changed, _ = verify_rewrite(source, mapping, inv)
     assert '"funds_re_ent"' in changed
-    assert "/* 中文 */" in changed
+    assert "/* UTF‑8 */" in changed
 
 
 def row(file, nid, own, label, fn=None):

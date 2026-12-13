@@ -243,16 +243,16 @@ def build(root=worker.OUT):
             "Feature/graph/optimization differences are not isolated semantic causal contributions."])
     write(out/"report.json",result)
     lines=["# NS-P5A N-A results","",
-        "本批为本机 RTX3050、默认 TF32 的原名视图实验，240/240 正式拟合通过验收。",
-        "最终服务器实验另行封存并按同一预先登记复现；两批不合并、不择优，结论不一致时都报告。","",
+        "All 240/240 formal fits passed acceptance checks in this original-name experiment on the local RTX 3050 with default TF32 settings.",
+        "The final server experiment will be sealed separately and follow the same preregistration. Both batches will be reported even if their conclusions differ, without pooling them or selecting the better outcome.","",
         "| Task | Graph / configuration | Best BF1 mean | Sample SD |","|---|---|---:|---:|"]
     for row in aggregates:
         if row["checkpoint"]=="best" and row["metric"]=="buggy_f1":
             lines.append("| {} | {} | {:.4f} | {:.4f} |".format(row["task_id"],row["profile"],row["mean"],row["sample_sd"]))
-    lines+=["","S*（只用 inner_val，参考项）："+selection["selected"],"",
-        "主终点为重入节点 G3R、S4−S0o；best 按最低 inner_val loss 选择，outer_test 仅在拟合后评分。",
-        "best/last、折均值/pooled OOF、原标签辅助结果分别报告。Wilson 区间仅用于 Precision/Recall。",
-        "详见 report.json、paired.csv、nonSolidifi_nodes.csv、errors.csv 和注意力验收索引。",""]
+    lines+=["","S* (inner_val only, for reference): "+selection["selected"],"",
+        "The primary endpoint is S4−S0o for node-level reentrancy detection with G3R. The best checkpoint minimizes inner_val loss. Scoring on outer_test follows fitting.",
+        "Best and last checkpoints, fold means and pooled OOF scores, and supplementary results with original labels are reported separately. Wilson intervals apply only to precision and recall.",
+        "See report.json, paired.csv, nonSolidifi_nodes.csv, errors.csv and the attention acceptance index.",""]
     (out/"REPORT.md").write_text("\n".join(lines),encoding="utf8")
     write(out/"receipt.json",dict(plan=ref(root/"plan.json"),selection=ref(root/"selection.json"),
         artifacts=[ref(p) for p in sorted(out.iterdir()) if p.is_file()]))

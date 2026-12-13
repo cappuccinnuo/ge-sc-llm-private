@@ -13,7 +13,7 @@ from scripts.DFG.dfg_v2.score_review import score_review, wilson95
 from scripts.DFG.integration.io import sha256, write_json
 from scripts.labeling_v2.safe_graph import write_graph
 
-SOURCE = "// UTF8: \u6ce8\u91ca\r\nuint x;\r\nuint a = 1;\r\nx = a;\r\nreturn x + msg.sender;\r\n"
+SOURCE = "// UTF8: comment —\r\nuint x;\r\nuint a = 1;\r\nx = a;\r\nreturn x + msg.sender;\r\n"
 NAME = "same.sol"
 
 

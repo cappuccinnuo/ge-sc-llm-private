@@ -88,9 +88,9 @@ def test_existing_v_spellings_do_not_collide():
 
 
 def test_utf8_offsets_and_unchanged_gaps():
-    source = '/* 中文 */ contract C { string note="名字"; uint amount; function f() public { amount++; } }'
+    source = '/* UTF‑8 */ contract C { string note="name™"; uint amount; function f() public { amount++; } }'
     result = ok(source)
-    assert '/* 中文 */' in result["rewritten"] and '"名字"' in result["rewritten"]
+    assert '/* UTF‑8 */' in result["rewritten"] and '"name™"' in result["rewritten"]
 
 
 def test_grammar_error_returns_whole_file_identity():

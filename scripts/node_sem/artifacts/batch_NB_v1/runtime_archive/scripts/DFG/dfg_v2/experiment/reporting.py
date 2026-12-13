@@ -324,10 +324,10 @@ def _manual_review(spec):
         complete = report["completed"]
         judged = sum(row["reviewed_denominator"] for row in report["relations"].values())
         results.append(dict(csv=source["csv"], seal=source["seal"],
-            status="已完成" if complete else ("未完成" if not judged else "部分完成"),
+            status="Complete" if complete else ("Incomplete" if not judged else "Partially complete"),
             score=report))
-    return dict(status=("未完成" if not results or all(r["status"] == "未完成" for r in results)
-                       else "详见各冻结抽查文件"), sources=results,
+    return dict(status=("Incomplete" if not results or all(r["status"] == "Incomplete" for r in results)
+                       else "See individual frozen review files"), sources=results,
                 scope="Only supplied judgments; blank/unsure are not evidence of correctness.")
 
 
@@ -345,7 +345,7 @@ def _csv(path, rows):
 
 def _markdown_table(rows):
     if not rows:
-        return "无记录。\n"
+        return "No records.\n"
     fields = list(dict.fromkeys(key for row in rows for key in row))
     def cell(value):
         if isinstance(value, float):
@@ -363,29 +363,29 @@ def export_report(output, report):
     """Exclusive directory creation; report JSON and every table are bound."""
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=False)
-    title = "Prompt 8 阶段 A 中间结果" if report["stage"] == "A" else "Prompt 8 完整结果"
+    title = "Prompt 8 Stage A interim results" if report["stage"] == "A" else "Prompt 8 full results"
     tables = report["tables"]
     for name, rows in tables.items():
         _csv(output / (name + ".csv"), rows)
     write_json(output / "report.json", report)
     lines = ["# " + title, "", report["interpretation"], "",
-        "主要终点：best checkpoint，G3R−G0 的 outer-test Buggy-F1。last 为辅助结果。",
-        "协议为 dfg-v2-nested-v1；inner_val 早停与选 best，outer_test 仅训练后评分。",
-        "完整固定图参与前向，监督按文件划分；节点指标按原 HCG 节点，env_source 不计分。",
-        "G0 不与旧 paper_kfold 或 original 层实现的历史分数直接比较。",
-        "合约单种子 5 折只作描述统计；通常无零差值的精确双侧检验下限为 0.0625。",
-        "节点 Wilcoxon 双侧、zero_method=zsplit；bootstrap 10000 次、seed 0。折非独立 seed，置信区间只作配对折描述。",
-        "A12 为两组折分数的概率优势描述；不能将分数差异解释为纯依赖语义的因果贡献。",
-        "阶段 A 四项 vs G0 的 Holm 校正等待阶段 B；方向消融单列，不混入四项校正家族。",
-        "pooled OOF 与等权折均值分开；多 seed 时按每 seed OOF 列出，不复制样本充当独立试验。",
-        "敏感性结果只排除预登记的 category/file/source SHA 身份，主结果不改标签或删样本。",
-        "机制 1/2 跳遵循真实消息方向，含命名新增关系的至多 1/2 条边路径；不作为因果证据。",
-        "历史分数曾在 94%–96% 附近；单 seed、少量折的微小差异需结合区间和配对方向。",
-        "", "依赖边人工抽查精确率：" + report["manual_review"]["status"], ""]
+        "The primary endpoint is the G3R−G0 difference in outer-test Buggy-F1 at the best checkpoint. The last checkpoint is secondary.",
+        "Under dfg-v2-nested-v1, inner_val governs early stopping and best-checkpoint selection. Scoring on outer_test occurs only after training.",
+        "The forward pass uses the entire fixed graph. Supervision is split by file. Node metrics cover original HCG nodes and exclude env_source.",
+        "G0 is not directly comparable with historical scores from paper_kfold or the original layer implementation.",
+        "The five contract-level folds with one seed are descriptive only. With no zero differences, the typical minimum exact two-sided p-value is 0.0625.",
+        "Node-level analysis uses a two-sided Wilcoxon test with zero_method=zsplit and 10000 bootstrap replicates with seed 0. Folds are not independent seeds. Confidence intervals describe paired folds only.",
+        "A12 describes the probability of superiority between two sets of fold scores. Score differences cannot establish the causal contribution of dependency semantics alone.",
+        "Holm adjustment for the four comparisons with G0 in Stage A awaits Stage B. The direction ablation is reported separately and excluded from this family.",
+        "Pooled out-of-fold (OOF) results and equally weighted fold means are reported separately. With multiple seeds, OOF results are given per seed without treating repeated observations as independent trials.",
+        "The sensitivity analysis excludes only preregistered category/file/source SHA identities. The primary analysis retains all samples and labels.",
+        "The one- and two-hop mechanism analyses follow the actual message direction along paths of at most one or two edges, respectively, containing a named new relation. These analyses do not establish causality.",
+        "Historical scores were approximately 94%–96%. Interpret small differences from one seed and few folds alongside intervals and the direction of paired differences.",
+        "", "Precision in the manual review of sampled dependency edges: " + report["manual_review"]["status"], ""]
     if report["stage"] == "A":
-        lines.extend(["本中间结果固定比较 G3R 与 G0；不计算或暗示 G*，不改变阶段 B。", ""])
+        lines.extend(["This interim comparison is restricted to G3R versus G0. It neither computes nor implies G* and leaves Stage B unchanged.", ""])
     else:
-        lines.extend(["G* = " + report["selected_profile"] + "；只由封存内层验证选择。", ""])
+        lines.extend(["G* = " + report["selected_profile"] + ". Selection uses only sealed inner validation results.", ""])
     for name, rows in tables.items():
         # All metric/statistic tables are included, not only a favorable subset.
         lines.extend(["## " + name, "", _markdown_table(rows), ""])
@@ -488,8 +488,8 @@ def build_report(plan_path, stage="A", verified_results=None, output=None, amend
         for item in manual["sources"] for relation, values in item["score"]["relations"].items()]
     report = dict(version=VERSION, stage=stage, plan=_ref(plan_path), spec=spec_ref,
         selected_profile=(None if stage == "A" else selected_profile), selection=selection_ref,
-        interpretation=("中间结果：完整阶段 A 外层测试；不选 G*，阶段 B 未完成。"
-                        if stage == "A" else "完整嵌套外层测试；G* 仅按内层验证选择。"),
+        interpretation=("Interim results cover the complete Stage A outer test. G* has not been selected. Stage B remains incomplete."
+                        if stage == "A" else "Complete nested outer test. G* was selected using inner validation alone."),
         primary_endpoint="outer_test.best.buggy_f1: G3R minus G0",
         completed_jobs=len(bundles), fit_receipts=receipts, tables=tables,
         manual_review=manual)
