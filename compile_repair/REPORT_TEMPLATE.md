@@ -1,22 +1,27 @@
-# CPn：<标题>（报告模板）
+# CPn report template
 
-每个 Prompt 结束时按本模板写 `compile_repair/CPn_REPORT.md`；同时按 `compile_repair/docs/README.md` 完成 CHANGE_LOG、HANDOVER、PROGRESS（及必要时 DECISIONS）的记录。结构与 EdgeSem 的 EPn_REPORT 一致。每个数字给出来源（命令、产物路径、SHA256 或计数文件）。
+Replace the heading with the CP number and title. At the end of each prompt, write `compile_repair/CPn_REPORT.md` using this template. Follow `compile_repair/docs/README.md` to update CHANGE_LOG, HANDOVER, PROGRESS and, where necessary, DECISIONS. The structure follows the EdgeSem EPn_REPORT. Cite a command, artifact path, SHA256 digest or count file for every reported number.
 
-## 实现
-- 新增与修改的文件（路径、用途）；复制自冻结模块的文件写明来源路径与原 SHA256。
-- 与 PROMPTS.md 不一致之处、原因、处理方式；需要用户决定的，单列并写明“已停止”。
+## Implementation
 
-## 真实验收
-- 本 Prompt 验收节列出的每一项：预期值、实际值、是否通过。
-- 失败、跳过与异常的计数与原因链；不把“未运行”写成“通过”。
+- Identify each added or modified file by path and purpose. For files copied from a frozen module, give the original path and SHA256 digest.
+- Document each deviation from PROMPTS.md, its rationale and its resolution. List decisions requiring user input separately and mark them as stopped.
 
-## 测试与开发记录
-- 测试命令与结果（通过/失败/跳过数）。
-- 开发中出现过的失败及修正（保留，不删除）。
+## Empirical acceptance checks
 
-## 归档与复现
-- 产物目录、seal 文件及其 SHA256；编译器版本与可执行文件 SHA256；Slither/crytic-compile 版本。
-- 可直接复制运行的完整命令。
+- For every item in the prompt’s acceptance section, record the expected value, observed value and outcome.
+- Report counts and causal explanations for failures, skipped checks and exceptions. Keep unexecuted checks distinct from passes.
 
-## 停止位置与后续边界
-- 本 Prompt 没有做的事；下一个 Prompt 的前提是否满足。
+## Testing and development record
+
+- Give the test commands and the numbers of passed, failed and skipped tests.
+- Retain the development failures and their corrections.
+
+## Archiving and reproduction
+
+- Record artifact directories, seals and their SHA256 digests, compiler versions and executable SHA256 digests, and the versions of Slither and crytic-compile.
+- Include complete commands that the reader can run directly.
+
+## Stopping point and scope of further work
+
+- State what the current prompt did not cover and whether the prerequisites for the next prompt have been met.
