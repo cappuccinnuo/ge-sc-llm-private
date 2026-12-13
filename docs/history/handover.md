@@ -3308,3 +3308,11 @@ helper exited before stopping the training job. The new version validates the jo
 time and supports Python builds missing either pidfd API. Linux simulations covered the
 native and compatibility paths. Verify the live transition from WAIT_FOLD to FOLD_SAVED
 in the AutoDL log before treating the job as switched.
+
+### One versus two workers with Batch 32, 2026-12-13
+
+Modified by Codex. Use `docker/b2r4090_w2b32.py` from the tools branch with the verified
+`/root/autodl-tmp/full4090-v3.py` already on the instance. The two-worker trial keeps Batch 32,
+the training checkout and the formal run IDs fixed. See the [worker comparison](training_changes_b2r_contract_4090.md#compare-two-workers-at-batch-32)
+for the immediate handoff and log markers. The Linux tests use simulated jobs. Obtain actual
+GPU timings from the instance log and isolated comparison directory.

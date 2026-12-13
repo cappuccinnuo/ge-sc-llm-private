@@ -105,3 +105,22 @@ definitions. No publication is automatic. The Linux tests run with
 `python3 tests/semgraph/test_b2r4090_full.py -v` on the tools branch and simulate GPU jobs.
 
 Codex compatibility update, 2026-12-13. Added missing-pidfd integration cases and checks for changed PID identity. The candidate order and experiment configuration are unchanged.
+
+## Compare two workers at Batch 32
+
+Modified by Codex on 2026-12-13. Fetch the tools branch without changing the accepted checkout
+and extract `docker/b2r4090_w2b32.py` into the data disk. Run with the training interpreter and
+`--now PID` using the current single-worker final Python PID. The verified previous helper
+`/root/autodl-tmp/full4090-v3.py` provides launcher and process checks. This immediately ends
+the unfinished fold and releases the prior wrapper's locks. Saved folds are retained.
+
+The script saves the current selection to `previous.json` within a new
+`runs/b2r-contract-4090/compare-w2b32-*` directory. Only 2 workers with Batch 32 are tested.
+The recorded 1-worker time is reused. A new two-epoch V3 comparison must pass the project's
+overlap, graph, stack and split checks. Each worker's peak allocated memory is reported
+separately. Compare wall seconds across the same two folds, without extrapolating to every
+category. The faster configuration resumes formal training, with ties going to one worker.
+Batch size stays fixed. A reported formal OOM restores the single-worker selection and
+continues from validated results. Other formal failures stop for inspection. The helper
+does not publish results. Run `python3 tests/semgraph/test_b2r4090_w2b32.py -v` for simulated
+success, wrong PID, lock handoff, slowdown and out-of-memory cases.
