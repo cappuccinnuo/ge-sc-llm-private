@@ -11084,3 +11084,29 @@ EP9 监控修复已完成真实任务闭环验证：原名重入节点 fold1/G4R
 用户要求新建包含所有既有创新的分支。已在独立工作树 /home/zhao/SmartContract/ge-sc-llm-rtx5080 创建 rtx5080-rebuild，以 edge-sem@88cc13a7 为基，合入 DFG v2 最新方案、compile-repair@0e6830ed（CP2.2）和 main 历史；NodeSem 最新远程提交及 DDG v1.1 已在祖先链内。来源完整 SHA、逐文件对象核验和冲突处理见 docs/rtx5080_branch_manifest.json，入口 MIGRATION_5080.md。
 
 原分支保留。main 的两个历史交接正文已完整包含在当前文档中；README 保留当前集成入口，原 auto_version_solc.py 字节保留。没有修改算法或训练计算。compile_repair 子树与其原分支一致；本轮仅完成整合，不表示 5080 环境或从源码到训练已验收，也不自动推进 CP3。外部基础模型按固定版本另行准备，项目权重在新批次重训；原名主视图与匿名对比接口按后续新计划登记。最终服务器实验独立建批次，原本机显存限制不继承为新机器固定规则。
+
+
+## 2026-12-13 | English translation and terminology review
+
+Modified by Codex. This revision translates the following files or updates their references. The original text and historical file hashes remain available in the parent commit. No training was performed. The model architecture, split definitions, labels and reported metrics are unchanged.
+
+- `compile_repair/REPORT_TEMPLATE.md`
+- `compile_repair/artifacts/cp2_6c_v1/README.md`
+- `compile_repair/artifacts/cp2_6c_v2/README.md`
+- `compile_repair/artifacts/cp2_6c_v3/README.md`
+- `compile_repair/artifacts/cp2_desc_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v2/README.md`
+- `compile_repair/artifacts/cr_store_mando_v3/README.md`
+- `compile_repair/artifacts/cr_store_mando_v4/README.md`
+- `compile_repair/docs/README.md`
+- `compile_repair/pipeline.py`
+- `compile_repair/tests/test_core.py`
+- `compile_repair/tests/test_environment.py`
+- `compile_repair/tests/test_pipeline.py`
+- `docs/history/github_archive_prompt8a_2026-10-27.md`
+- `docs/history/github_archive_prompt8b_2026-10-28.md`
+- `docs/history/github_archive_prompt8d_2026-10-29.md`
+- `docs/history/github_archive_prompt8e_2026-10-29.md`
+- `docs/history/github_archive_prompt8f_2026-10-29.md`
+- `docs/history/github_archive_prompt8g_2026-10-30.md`

@@ -3111,3 +3111,29 @@ Result: 1,653 of 2,180 contracts viable (1,082 buggy, 569 reviewed clean, 2 outs
 Reliability (audit A1-A6 in the report): all 1,501 SmartBugs Results files equal SmartBugs Wild; 502 of 503 ZEUS files with a CGT copy have the same code (LLMAV prepended a pragma to line 1 of 280); LLMAV's SmartBugs Curated labels match SmartBugs' own on 141 of 142 files; Table 8 counts reproduced. Agreement with CGT's ZEUS verdicts is high for unchecked calls (kappa 0.70), moderate for reentrancy and time (0.44-0.47), low elsewhere; of 26 adjudicated disagreements LLMAV is right in 19, misses DoS in 3, and in 4 the difference is block.number (outside DASP's time class, inside SWC-116, B's definition). The same code annotated twice agrees on the classes in 22 of 28 pairs. So positives are reliable after vetting; negatives are softer (DoS and block.number time cases can be missed).
 
 Hand decisions are data in `llmav.py`: `LABEL_VERDICTS` (120 labels read with their code; one wrong label leaves a contract out, labels are never edited) and `ADJUDICATED`. Open for the next step (composition of B v2): clean counterparts for LLMAV positives (LLMAV's own 569 reviewed clean contracts, not the SmartBugs Wild pool: LLMAV's positives were sampled where tools flag, the pool is where they do not), and grouped folds over the 1,195 near-duplicate groups (one has 243 contracts). The faithful Slither environment used: Python 3.8, slither-analyzer 0.8.0, crytic-compile 0.2.0, networkx 2.5.1 (mandohgt/env/requirements-faithful.txt); results are cached under `data/vet-cache/` by content.
+
+
+## 2026-12-13 | English translation and terminology review
+
+Modified by Codex. This revision translates the following files or updates their references. The original text and historical file hashes remain available in the parent commit. No training was performed. The model architecture, split definitions, labels and reported metrics are unchanged.
+
+- `compile_repair/REPORT_TEMPLATE.md`
+- `compile_repair/artifacts/cp2_6c_v1/README.md`
+- `compile_repair/artifacts/cp2_6c_v2/README.md`
+- `compile_repair/artifacts/cp2_6c_v3/README.md`
+- `compile_repair/artifacts/cp2_desc_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v2/README.md`
+- `compile_repair/artifacts/cr_store_mando_v3/README.md`
+- `compile_repair/artifacts/cr_store_mando_v4/README.md`
+- `compile_repair/docs/README.md`
+- `compile_repair/pipeline.py`
+- `compile_repair/tests/test_core.py`
+- `compile_repair/tests/test_environment.py`
+- `compile_repair/tests/test_pipeline.py`
+- `docs/history/github_archive_prompt8a_2026-10-27.md`
+- `docs/history/github_archive_prompt8b_2026-10-28.md`
+- `docs/history/github_archive_prompt8d_2026-10-29.md`
+- `docs/history/github_archive_prompt8e_2026-10-29.md`
+- `docs/history/github_archive_prompt8f_2026-10-29.md`
+- `docs/history/github_archive_prompt8g_2026-10-30.md`
