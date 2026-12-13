@@ -1,84 +1,84 @@
-# E2/E3a/E3b 完整三变体消融报告
+# Complete ablation study of the E2/E3a/E3b variants
 
-2026-10-15；执行与分析：Codex。26次新增E3a + 4个Stage G复用 = 30个E3a；合并H1的60个E2/E3b，共90个正式模型。
-全部主结果为 **CV validation**，同一val选best并评分；节点按HCG节点计分。不是独立测试。best严格按最低验证loss选择，last仅作辅助。
-E2为修复标量DDG；E3a增加STATE_DEF_USE；E3b再增加STATE_ACCESS_ORDER及EXTERNAL_CALL_BEFORE_STATE_WRITE。
-训练、数据、模型、tokenizer、标签、折和初值全部冻结。三组差值包括关系参数、聚合和优化轨迹改变，不等同纯语义因果贡献。
-重入E3b−E3a包含两种顺序关系的联合增量，不能拆成各自贡献；访问控制没有调用→写入边，不能将其差值解释为调用关系收益。
+2026-10-15. Codex executed and analyzed the experiments. The 26 new E3a fits and 4 results reused from Stage G yielded 30 E3a results. Together with the 60 E2/E3b models from H1, the study covered 90 formal models.
+All primary results are **CV validation** scores. The same validation fold served for best-checkpoint selection and scoring. Node scores use HCG nodes. No independent test was conducted. The best checkpoint strictly minimizes validation loss. The last checkpoint provides supplementary results only.
+E2 uses the corrected scalar DDG. E3a adds STATE_DEF_USE. E3b further adds STATE_ACCESS_ORDER and EXTERNAL_CALL_BEFORE_STATE_WRITE.
+Training, data, model, tokenizer, labels, folds and initialization were all frozen. Differences across the three variants include changes to relation parameters, aggregation and optimization trajectories. They cannot isolate the causal contribution of semantics.
+For reentrancy, E3b−E3a measures the joint increment from both ordering relations. Their individual contributions cannot be disentangled. Access control has no call-to-write edges, so the difference cannot be attributed to gains from that relation.
 
-## best：等权折均值与样本标准差
+## best | Equally weighted fold means and sample standard deviations
 
-| 任务 | 变体 | BF1 ± SD | MF1 ± SD | Precision ± SD | Recall ± SD |
+| Task | Variant | BF1 ± SD | MF1 ± SD | Precision ± SD | Recall ± SD |
 | --- | --- | --- | --- | --- | --- |
-| 重入·合约 | E2 | 95.0140 ± 4.1596 | 95.0549 ± 3.9651 | 96.1667 ± 5.6396 | 94.5714 ± 8.7131 |
-| 重入·合约 | E3a | 95.0140 ± 4.1596 | 95.0549 ± 3.9651 | 96.1667 ± 5.6396 | 94.5714 ± 8.7131 |
-| 重入·合约 | E3b | 95.0140 ± 4.1596 | 95.0549 ± 3.9651 | 96.1667 ± 5.6396 | 94.5714 ± 8.7131 |
-| 访问控制·合约 | E2 | 91.5628 ± 2.1697 | 92.0657 ± 1.8903 | 98.3333 ± 3.7268 | 85.9091 ± 4.9562 |
-| 访问控制·合约 | E3a | 91.5628 ± 2.1697 | 92.0657 ± 1.8903 | 98.3333 ± 3.7268 | 85.9091 ± 4.9562 |
-| 访问控制·合约 | E3b | 91.5628 ± 2.1697 | 92.0657 ± 1.8903 | 98.3333 ± 3.7268 | 85.9091 ± 4.9562 |
-| 重入·节点 | E2 | 96.0772 ± 10.0686 | 95.9052 ± 10.7785 | 94.5396 ± 14.9709 | 98.9439 ± 1.4396 |
-| 重入·节点 | E3a | 96.0388 ± 10.0535 | 95.8613 ± 10.7619 | 94.3588 ± 14.9121 | 99.0485 ± 1.4053 |
-| 重入·节点 | E3b | 96.2460 ± 10.0700 | 96.0506 ± 10.7907 | 94.7172 ± 15.0013 | 99.1106 ± 1.2074 |
-| 访问控制·节点 | E2 | 96.1983 ± 6.3884 | 96.9983 ± 4.8479 | 95.0405 ± 11.0202 | 98.1134 ± 1.6775 |
-| 访问控制·节点 | E3a | 96.2631 ± 6.1202 | 97.0592 ± 4.6175 | 95.1264 ± 10.6139 | 98.0909 ± 1.5595 |
-| 访问控制·节点 | E3b | 96.3495 ± 6.1694 | 97.1228 ± 4.6581 | 95.1992 ± 10.6465 | 98.1944 ± 1.7518 |
+| Reentrancy, contract | E2 | 95.0140 ± 4.1596 | 95.0549 ± 3.9651 | 96.1667 ± 5.6396 | 94.5714 ± 8.7131 |
+| Reentrancy, contract | E3a | 95.0140 ± 4.1596 | 95.0549 ± 3.9651 | 96.1667 ± 5.6396 | 94.5714 ± 8.7131 |
+| Reentrancy, contract | E3b | 95.0140 ± 4.1596 | 95.0549 ± 3.9651 | 96.1667 ± 5.6396 | 94.5714 ± 8.7131 |
+| Access control, contract | E2 | 91.5628 ± 2.1697 | 92.0657 ± 1.8903 | 98.3333 ± 3.7268 | 85.9091 ± 4.9562 |
+| Access control, contract | E3a | 91.5628 ± 2.1697 | 92.0657 ± 1.8903 | 98.3333 ± 3.7268 | 85.9091 ± 4.9562 |
+| Access control, contract | E3b | 91.5628 ± 2.1697 | 92.0657 ± 1.8903 | 98.3333 ± 3.7268 | 85.9091 ± 4.9562 |
+| Reentrancy, node | E2 | 96.0772 ± 10.0686 | 95.9052 ± 10.7785 | 94.5396 ± 14.9709 | 98.9439 ± 1.4396 |
+| Reentrancy, node | E3a | 96.0388 ± 10.0535 | 95.8613 ± 10.7619 | 94.3588 ± 14.9121 | 99.0485 ± 1.4053 |
+| Reentrancy, node | E3b | 96.2460 ± 10.0700 | 96.0506 ± 10.7907 | 94.7172 ± 15.0013 | 99.1106 ± 1.2074 |
+| Access control, node | E2 | 96.1983 ± 6.3884 | 96.9983 ± 4.8479 | 95.0405 ± 11.0202 | 98.1134 ± 1.6775 |
+| Access control, node | E3a | 96.2631 ± 6.1202 | 97.0592 ± 4.6175 | 95.1264 ± 10.6139 | 98.0909 ± 1.5595 |
+| Access control, node | E3b | 96.3495 ± 6.1694 | 97.1228 ± 4.6581 | 95.1992 ± 10.6465 | 98.1944 ± 1.7518 |
 
-差值为每折相减后求等权均值；百分点；折间SD是描述统计，不是独立seed重复方差。
-| 任务 | 对照 | ΔBF1 ± SD | ΔMF1 ± SD | BF1升/平/降 |
+Differences are equally weighted means of within-fold differences in percentage points. The across-fold SD is descriptive and does not measure variability across independent seeds.
+| Task | Contrast | ΔBF1 ± SD | ΔMF1 ± SD | BF1 higher/tied/lower |
 | --- | --- | --- | --- | --- |
-| 重入·合约 | E3a-E2 | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0/5/0 |
-| 重入·合约 | E3b-E3a | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0/5/0 |
-| 重入·合约 | E3b-E2 | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0/5/0 |
-| 访问控制·合约 | E3a-E2 | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0/5/0 |
-| 访问控制·合约 | E3b-E3a | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0/5/0 |
-| 访问控制·合约 | E3b-E2 | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0/5/0 |
-| 重入·节点 | E3a-E2 | -0.0384 ± 0.2093 | -0.0438 ± 0.2057 | 3/3/4 |
-| 重入·节点 | E3b-E3a | 0.2072 ± 0.3282 | 0.1893 ± 0.2896 | 6/2/2 |
-| 重入·节点 | E3b-E2 | 0.1688 ± 0.2766 | 0.1454 ± 0.2297 | 6/1/3 |
-| 访问控制·节点 | E3a-E2 | 0.0648 ± 0.3399 | 0.0608 ± 0.2881 | 3/5/2 |
-| 访问控制·节点 | E3b-E3a | 0.0865 ± 0.2248 | 0.0636 ± 0.1706 | 3/6/1 |
-| 访问控制·节点 | E3b-E2 | 0.1512 ± 0.3606 | 0.1244 ± 0.3001 | 4/4/2 |
+| Reentrancy, contract | E3a-E2 | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0/5/0 |
+| Reentrancy, contract | E3b-E3a | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0/5/0 |
+| Reentrancy, contract | E3b-E2 | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0/5/0 |
+| Access control, contract | E3a-E2 | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0/5/0 |
+| Access control, contract | E3b-E3a | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0/5/0 |
+| Access control, contract | E3b-E2 | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0/5/0 |
+| Reentrancy, node | E3a-E2 | -0.0384 ± 0.2093 | -0.0438 ± 0.2057 | 3/3/4 |
+| Reentrancy, node | E3b-E3a | 0.2072 ± 0.3282 | 0.1893 ± 0.2896 | 6/2/2 |
+| Reentrancy, node | E3b-E2 | 0.1688 ± 0.2766 | 0.1454 ± 0.2297 | 6/1/3 |
+| Access control, node | E3a-E2 | 0.0648 ± 0.3399 | 0.0608 ± 0.2881 | 3/5/2 |
+| Access control, node | E3b-E3a | 0.0865 ± 0.2248 | 0.0636 ± 0.1706 | 3/6/1 |
+| Access control, node | E3b-E2 | 0.1512 ± 0.3606 | 0.1244 ± 0.3001 | 4/4/2 |
 
 
-## last：等权折均值与样本标准差
+## last | Equally weighted fold means and sample standard deviations
 
-| 任务 | 变体 | BF1 ± SD | MF1 ± SD | Precision ± SD | Recall ± SD |
+| Task | Variant | BF1 ± SD | MF1 ± SD | Precision ± SD | Recall ± SD |
 | --- | --- | --- | --- | --- | --- |
-| 重入·合约 | E2 | 90.2265 ± 3.9526 | 90.1307 ± 3.7777 | 89.6134 ± 7.0413 | 91.7143 ± 8.8294 |
-| 重入·合约 | E3a | 90.2265 ± 3.9526 | 90.1307 ± 3.7777 | 89.6134 ± 7.0413 | 91.7143 ± 8.8294 |
-| 重入·合约 | E3b | 90.2265 ± 3.9526 | 90.1307 ± 3.7777 | 89.6134 ± 7.0413 | 91.7143 ± 8.8294 |
-| 访问控制·合约 | E2 | 86.9065 ± 6.8923 | 86.8342 ± 7.4724 | 88.1818 ± 9.4409 | 86.0606 ± 7.3956 |
-| 访问控制·合约 | E3a | 86.1731 ± 6.4394 | 85.9480 ± 7.0638 | 86.7716 ± 9.3160 | 86.0606 ± 7.3956 |
-| 访问控制·合约 | E3b | 86.1731 ± 6.4394 | 85.9480 ± 7.0638 | 86.7716 ± 9.3160 | 86.0606 ± 7.3956 |
-| 重入·节点 | E2 | 96.8949 ± 6.8508 | 97.0180 ± 6.5376 | 95.5117 ± 11.2461 | 99.0621 ± 0.9902 |
-| 重入·节点 | E3a | 96.9309 ± 6.8620 | 97.0638 ± 6.5508 | 95.5262 ± 11.2465 | 99.1185 ± 0.9681 |
-| 重入·节点 | E3b | 96.8440 ± 6.9683 | 97.0590 ± 6.6052 | 95.2170 ± 11.2836 | 99.2474 ± 1.0078 |
-| 访问控制·节点 | E2 | 96.0416 ± 5.9425 | 96.8437 ± 4.4733 | 94.5986 ± 10.3493 | 98.1741 ± 1.7090 |
-| 访问控制·节点 | E3a | 96.0594 ± 5.9582 | 96.8393 ± 4.4881 | 94.5796 ± 10.3044 | 98.2176 ± 1.6511 |
-| 访问控制·节点 | E3b | 94.7358 ± 6.0296 | 95.8352 ± 4.4446 | 93.8999 ± 10.0751 | 96.4307 ± 5.5820 |
+| Reentrancy, contract | E2 | 90.2265 ± 3.9526 | 90.1307 ± 3.7777 | 89.6134 ± 7.0413 | 91.7143 ± 8.8294 |
+| Reentrancy, contract | E3a | 90.2265 ± 3.9526 | 90.1307 ± 3.7777 | 89.6134 ± 7.0413 | 91.7143 ± 8.8294 |
+| Reentrancy, contract | E3b | 90.2265 ± 3.9526 | 90.1307 ± 3.7777 | 89.6134 ± 7.0413 | 91.7143 ± 8.8294 |
+| Access control, contract | E2 | 86.9065 ± 6.8923 | 86.8342 ± 7.4724 | 88.1818 ± 9.4409 | 86.0606 ± 7.3956 |
+| Access control, contract | E3a | 86.1731 ± 6.4394 | 85.9480 ± 7.0638 | 86.7716 ± 9.3160 | 86.0606 ± 7.3956 |
+| Access control, contract | E3b | 86.1731 ± 6.4394 | 85.9480 ± 7.0638 | 86.7716 ± 9.3160 | 86.0606 ± 7.3956 |
+| Reentrancy, node | E2 | 96.8949 ± 6.8508 | 97.0180 ± 6.5376 | 95.5117 ± 11.2461 | 99.0621 ± 0.9902 |
+| Reentrancy, node | E3a | 96.9309 ± 6.8620 | 97.0638 ± 6.5508 | 95.5262 ± 11.2465 | 99.1185 ± 0.9681 |
+| Reentrancy, node | E3b | 96.8440 ± 6.9683 | 97.0590 ± 6.6052 | 95.2170 ± 11.2836 | 99.2474 ± 1.0078 |
+| Access control, node | E2 | 96.0416 ± 5.9425 | 96.8437 ± 4.4733 | 94.5986 ± 10.3493 | 98.1741 ± 1.7090 |
+| Access control, node | E3a | 96.0594 ± 5.9582 | 96.8393 ± 4.4881 | 94.5796 ± 10.3044 | 98.2176 ± 1.6511 |
+| Access control, node | E3b | 94.7358 ± 6.0296 | 95.8352 ± 4.4446 | 93.8999 ± 10.0751 | 96.4307 ± 5.5820 |
 
-差值为每折相减后求等权均值；百分点；折间SD是描述统计，不是独立seed重复方差。
-| 任务 | 对照 | ΔBF1 ± SD | ΔMF1 ± SD | BF1升/平/降 |
+Differences are equally weighted means of within-fold differences in percentage points. The across-fold SD is descriptive and does not measure variability across independent seeds.
+| Task | Contrast | ΔBF1 ± SD | ΔMF1 ± SD | BF1 higher/tied/lower |
 | --- | --- | --- | --- | --- |
-| 重入·合约 | E3a-E2 | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0/5/0 |
-| 重入·合约 | E3b-E3a | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0/5/0 |
-| 重入·合约 | E3b-E2 | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0/5/0 |
-| 访问控制·合约 | E3a-E2 | -0.7333 ± 1.6398 | -0.8861 ± 1.9815 | 0/4/1 |
-| 访问控制·合约 | E3b-E3a | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0/5/0 |
-| 访问控制·合约 | E3b-E2 | -0.7333 ± 1.6398 | -0.8861 ± 1.9815 | 0/4/1 |
-| 重入·节点 | E3a-E2 | 0.0360 ± 0.1257 | 0.0459 ± 0.1434 | 3/5/2 |
-| 重入·节点 | E3b-E3a | -0.0869 ± 0.9395 | -0.0048 ± 0.8042 | 4/1/5 |
-| 重入·节点 | E3b-E2 | -0.0510 ± 0.9909 | 0.0410 ± 0.8736 | 5/0/5 |
-| 访问控制·节点 | E3a-E2 | 0.0178 ± 0.6288 | -0.0044 ± 0.5363 | 4/3/3 |
-| 访问控制·节点 | E3b-E3a | -1.3236 ± 3.2682 | -1.0042 ± 2.3129 | 2/3/5 |
-| 访问控制·节点 | E3b-E2 | -1.3058 ± 3.3496 | -1.0086 ± 2.4092 | 3/3/4 |
+| Reentrancy, contract | E3a-E2 | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0/5/0 |
+| Reentrancy, contract | E3b-E3a | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0/5/0 |
+| Reentrancy, contract | E3b-E2 | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0/5/0 |
+| Access control, contract | E3a-E2 | -0.7333 ± 1.6398 | -0.8861 ± 1.9815 | 0/4/1 |
+| Access control, contract | E3b-E3a | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0/5/0 |
+| Access control, contract | E3b-E2 | -0.7333 ± 1.6398 | -0.8861 ± 1.9815 | 0/4/1 |
+| Reentrancy, node | E3a-E2 | 0.0360 ± 0.1257 | 0.0459 ± 0.1434 | 3/5/2 |
+| Reentrancy, node | E3b-E3a | -0.0869 ± 0.9395 | -0.0048 ± 0.8042 | 4/1/5 |
+| Reentrancy, node | E3b-E2 | -0.0510 ± 0.9909 | 0.0410 ± 0.8736 | 5/0/5 |
+| Access control, node | E3a-E2 | 0.0178 ± 0.6288 | -0.0044 ± 0.5363 | 4/3/3 |
+| Access control, node | E3b-E3a | -1.3236 ± 3.2682 | -1.0042 ± 2.3129 | 2/3/5 |
+| Access control, node | E3b-E2 | -1.3058 ± 3.3496 | -1.0086 ± 2.4092 | 3/3/4 |
 
 
-## 重入·合约：逐折结果
+## Reentrancy, contract | Per-fold results
 
 ### best
 
-| fold | 变体 | BF1 | MF1 | Precision | Recall | TN/FP/FN/TP | best/last epoch（0起始） |
+| fold | Variant | BF1 | MF1 | Precision | Recall | TN/FP/FN/TP | best/last epoch (0-based) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 | E2 | 88.8889 | 89.6057 | 100.0000 | 80.0000 | [14, 0, 3, 12] | 6/13 |
 | 0 | E3a | 88.8889 | 89.6057 | 100.0000 | 80.0000 | [14, 0, 3, 12] | 6/13 |
@@ -99,7 +99,7 @@ E2为修复标量DDG；E3a增加STATE_DEF_USE；E3b再增加STATE_ACCESS_ORDER�
 
 ### last
 
-| fold | 变体 | BF1 | MF1 | Precision | Recall | TN/FP/FN/TP | best/last epoch（0起始） |
+| fold | Variant | BF1 | MF1 | Precision | Recall | TN/FP/FN/TP | best/last epoch (0-based) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 | E2 | 88.8889 | 89.6057 | 100.0000 | 80.0000 | [14, 0, 3, 12] | 6/13 |
 | 0 | E3a | 88.8889 | 89.6057 | 100.0000 | 80.0000 | [14, 0, 3, 12] | 6/13 |
@@ -118,11 +118,11 @@ E2为修复标量DDG；E3a增加STATE_DEF_USE；E3b再增加STATE_ACCESS_ORDER�
 | 4 | E3b | 96.5517 | 96.4240 | 93.3333 | 100.0000 | [13, 1, 0, 14] | 7/14 |
 
 
-## 访问控制·合约：逐折结果
+## Access control, contract | Per-fold results
 
 ### best
 
-| fold | 变体 | BF1 | MF1 | Precision | Recall | TN/FP/FN/TP | best/last epoch（0起始） |
+| fold | Variant | BF1 | MF1 | Precision | Recall | TN/FP/FN/TP | best/last epoch (0-based) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 | E2 | 90.0000 | 91.1538 | 100.0000 | 81.8182 | [12, 0, 2, 9] | 7/14 |
 | 0 | E3a | 90.0000 | 91.1538 | 100.0000 | 81.8182 | [12, 0, 2, 9] | 7/14 |
@@ -143,7 +143,7 @@ E2为修复标量DDG；E3a增加STATE_DEF_USE；E3b再增加STATE_ACCESS_ORDER�
 
 ### last
 
-| fold | 变体 | BF1 | MF1 | Precision | Recall | TN/FP/FN/TP | best/last epoch（0起始） |
+| fold | Variant | BF1 | MF1 | Precision | Recall | TN/FP/FN/TP | best/last epoch (0-based) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 | E2 | 86.9565 | 86.9565 | 83.3333 | 90.9091 | [10, 2, 1, 10] | 7/14 |
 | 0 | E3a | 86.9565 | 86.9565 | 83.3333 | 90.9091 | [10, 2, 1, 10] | 7/14 |
@@ -162,11 +162,11 @@ E2为修复标量DDG；E3a增加STATE_DEF_USE；E3b再增加STATE_ACCESS_ORDER�
 | 4 | E3b | 90.9091 | 90.9091 | 90.9091 | 90.9091 | [10, 1, 1, 10] | 8/15 |
 
 
-## 重入·节点：逐折结果
+## Reentrancy, node | Per-fold results
 
 ### best
 
-| fold | 变体 | BF1 | MF1 | Precision | Recall | TN/FP/FN/TP | best/last epoch（0起始） |
+| fold | Variant | BF1 | MF1 | Precision | Recall | TN/FP/FN/TP | best/last epoch (0-based) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 | E2 | 99.7071 | 99.5997 | 99.8826 | 99.5322 | [490, 1, 4, 851] | 39/39 |
 | 0 | E3a | 99.6487 | 99.5195 | 99.7655 | 99.5322 | [489, 2, 4, 851] | 30/30 |
@@ -202,7 +202,7 @@ E2为修复标量DDG；E3a增加STATE_DEF_USE；E3b再增加STATE_ACCESS_ORDER�
 
 ### last
 
-| fold | 变体 | BF1 | MF1 | Precision | Recall | TN/FP/FN/TP | best/last epoch（0起始） |
+| fold | Variant | BF1 | MF1 | Precision | Recall | TN/FP/FN/TP | best/last epoch (0-based) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 | E2 | 99.7071 | 99.5997 | 99.8826 | 99.5322 | [490, 1, 4, 851] | 39/39 |
 | 0 | E3a | 99.6487 | 99.5195 | 99.7655 | 99.5322 | [489, 2, 4, 851] | 30/30 |
@@ -236,11 +236,11 @@ E2为修复标量DDG；E3a增加STATE_DEF_USE；E3b再增加STATE_ACCESS_ORDER�
 | 9 | E3b | 94.6502 | 96.1280 | 92.7419 | 96.6387 | [265, 9, 4, 115] | 16/21 |
 
 
-## 访问控制·节点：逐折结果
+## Access control, node | Per-fold results
 
 ### best
 
-| fold | 变体 | BF1 | MF1 | Precision | Recall | TN/FP/FN/TP | best/last epoch（0起始） |
+| fold | Variant | BF1 | MF1 | Precision | Recall | TN/FP/FN/TP | best/last epoch (0-based) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 | E2 | 99.2883 | 99.3306 | 99.6429 | 98.9362 | [317, 1, 3, 279] | 20/27 |
 | 0 | E3a | 99.4652 | 99.4979 | 100.0000 | 98.9362 | [318, 0, 3, 279] | 12/19 |
@@ -276,7 +276,7 @@ E2为修复标量DDG；E3a增加STATE_DEF_USE；E3b再增加STATE_ACCESS_ORDER�
 
 ### last
 
-| fold | 变体 | BF1 | MF1 | Precision | Recall | TN/FP/FN/TP | best/last epoch（0起始） |
+| fold | Variant | BF1 | MF1 | Precision | Recall | TN/FP/FN/TP | best/last epoch (0-based) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 | E2 | 99.4652 | 99.4979 | 100.0000 | 98.9362 | [318, 0, 3, 279] | 20/27 |
 | 0 | E3a | 98.5866 | 98.6624 | 98.2394 | 98.9362 | [313, 5, 3, 279] | 12/19 |
@@ -310,217 +310,217 @@ E2为修复标量DDG；E3a增加STATE_DEF_USE；E3b再增加STATE_ACCESS_ORDER�
 | 9 | E3b | 99.8435 | 99.8574 | 100.0000 | 99.6875 | [388, 0, 1, 319] | 15/22 |
 
 
-## Pooled OOF：另报、不替换等权均值
+## Pooled OOF results reported separately from equally weighted means
 
-全部原文件恰好落在一个验证折；预测按文件/原节点身份匹配，标签从冻结图独立核对。pooled OOF仍使用同val选模后的预测，不是独立测试。
-| 任务 | 变体 | checkpoint | BF1 | MF1 | P | R | TN/FP/FN/TP |
+Each original file appears in exactly one validation fold. Predictions are matched by file and original node identity. Labels are checked independently against frozen graphs. Pooled OOF predictions still reflect model selection on the same validation data and do not constitute an independent test.
+| Task | Variant | checkpoint | BF1 | MF1 | P | R | TN/FP/FN/TP |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 重入·合约 | E2 | best | 95.0355 | 95.0702 | 95.7143 | 94.3662 | [68, 3, 4, 67] |
-| 重入·合约 | E2 | last | 90.2778 | 90.1389 | 89.0411 | 91.5493 | [63, 8, 6, 65] |
-| 重入·合约 | E3a | best | 95.0355 | 95.0702 | 95.7143 | 94.3662 | [68, 3, 4, 67] |
-| 重入·合约 | E3a | last | 90.2778 | 90.1389 | 89.0411 | 91.5493 | [63, 8, 6, 65] |
-| 重入·合约 | E3b | best | 95.0355 | 95.0702 | 95.7143 | 94.3662 | [68, 3, 4, 67] |
-| 重入·合约 | E3b | last | 90.2778 | 90.1389 | 89.0411 | 91.5493 | [63, 8, 6, 65] |
-| 访问控制·合约 | E2 | best | 91.5888 | 92.0754 | 98.0000 | 85.9649 | [56, 1, 8, 49] |
-| 访问控制·合约 | E2 | last | 86.7257 | 86.8411 | 87.5000 | 85.9649 | [50, 7, 8, 49] |
-| 访问控制·合约 | E3a | best | 91.5888 | 92.0754 | 98.0000 | 85.9649 | [56, 1, 8, 49] |
-| 访问控制·合约 | E3a | last | 85.9649 | 85.9649 | 85.9649 | 85.9649 | [49, 8, 8, 49] |
-| 访问控制·合约 | E3b | best | 91.5888 | 92.0754 | 98.0000 | 85.9649 | [56, 1, 8, 49] |
-| 访问控制·合约 | E3b | last | 85.9649 | 85.9649 | 85.9649 | 85.9649 | [49, 8, 8, 49] |
-| 重入·节点 | E2 | best | 96.7465 | 96.2984 | 94.2799 | 99.3455 | [5070, 396, 43, 6527] |
-| 重入·节点 | E2 | last | 97.5657 | 97.2671 | 96.0478 | 99.1324 | [5198, 268, 57, 6513] |
-| 重入·节点 | E3a | best | 96.7350 | 96.2804 | 94.1762 | 99.4368 | [5062, 404, 37, 6533] |
-| 重入·节点 | E3a | last | 97.6117 | 97.3173 | 96.0513 | 99.2237 | [5198, 268, 51, 6519] |
-| 重入·节点 | E3b | best | 96.8498 | 96.4166 | 94.3939 | 99.4368 | [5078, 388, 37, 6533] |
-| 重入·节点 | E3b | last | 97.7728 | 97.4928 | 96.0499 | 99.5586 | [5197, 269, 29, 6541] |
-| 访问控制·节点 | E2 | best | 96.5939 | 97.1979 | 95.1156 | 98.1189 | [4583, 150, 56, 2921] |
-| 访问控制·节点 | E2 | last | 96.4050 | 97.0375 | 94.6874 | 98.1861 | [4569, 164, 54, 2923] |
-| 访问控制·节点 | E3a | best | 96.6567 | 97.2514 | 95.2692 | 98.0853 | [4588, 145, 57, 2920] |
-| 访问控制·节点 | E3a | last | 96.4221 | 97.0512 | 94.6891 | 98.2197 | [4569, 164, 53, 2924] |
-| 访问控制·节点 | E3b | best | 96.7571 | 97.3333 | 95.3375 | 98.2197 | [4590, 143, 53, 2924] |
-| 访问控制·节点 | E3b | last | 95.0548 | 95.9413 | 93.9324 | 96.2042 | [4548, 185, 113, 2864] |
+| Reentrancy, contract | E2 | best | 95.0355 | 95.0702 | 95.7143 | 94.3662 | [68, 3, 4, 67] |
+| Reentrancy, contract | E2 | last | 90.2778 | 90.1389 | 89.0411 | 91.5493 | [63, 8, 6, 65] |
+| Reentrancy, contract | E3a | best | 95.0355 | 95.0702 | 95.7143 | 94.3662 | [68, 3, 4, 67] |
+| Reentrancy, contract | E3a | last | 90.2778 | 90.1389 | 89.0411 | 91.5493 | [63, 8, 6, 65] |
+| Reentrancy, contract | E3b | best | 95.0355 | 95.0702 | 95.7143 | 94.3662 | [68, 3, 4, 67] |
+| Reentrancy, contract | E3b | last | 90.2778 | 90.1389 | 89.0411 | 91.5493 | [63, 8, 6, 65] |
+| Access control, contract | E2 | best | 91.5888 | 92.0754 | 98.0000 | 85.9649 | [56, 1, 8, 49] |
+| Access control, contract | E2 | last | 86.7257 | 86.8411 | 87.5000 | 85.9649 | [50, 7, 8, 49] |
+| Access control, contract | E3a | best | 91.5888 | 92.0754 | 98.0000 | 85.9649 | [56, 1, 8, 49] |
+| Access control, contract | E3a | last | 85.9649 | 85.9649 | 85.9649 | 85.9649 | [49, 8, 8, 49] |
+| Access control, contract | E3b | best | 91.5888 | 92.0754 | 98.0000 | 85.9649 | [56, 1, 8, 49] |
+| Access control, contract | E3b | last | 85.9649 | 85.9649 | 85.9649 | 85.9649 | [49, 8, 8, 49] |
+| Reentrancy, node | E2 | best | 96.7465 | 96.2984 | 94.2799 | 99.3455 | [5070, 396, 43, 6527] |
+| Reentrancy, node | E2 | last | 97.5657 | 97.2671 | 96.0478 | 99.1324 | [5198, 268, 57, 6513] |
+| Reentrancy, node | E3a | best | 96.7350 | 96.2804 | 94.1762 | 99.4368 | [5062, 404, 37, 6533] |
+| Reentrancy, node | E3a | last | 97.6117 | 97.3173 | 96.0513 | 99.2237 | [5198, 268, 51, 6519] |
+| Reentrancy, node | E3b | best | 96.8498 | 96.4166 | 94.3939 | 99.4368 | [5078, 388, 37, 6533] |
+| Reentrancy, node | E3b | last | 97.7728 | 97.4928 | 96.0499 | 99.5586 | [5197, 269, 29, 6541] |
+| Access control, node | E2 | best | 96.5939 | 97.1979 | 95.1156 | 98.1189 | [4583, 150, 56, 2921] |
+| Access control, node | E2 | last | 96.4050 | 97.0375 | 94.6874 | 98.1861 | [4569, 164, 54, 2923] |
+| Access control, node | E3a | best | 96.6567 | 97.2514 | 95.2692 | 98.0853 | [4588, 145, 57, 2920] |
+| Access control, node | E3a | last | 96.4221 | 97.0512 | 94.6891 | 98.2197 | [4569, 164, 53, 2924] |
+| Access control, node | E3b | best | 96.7571 | 97.3333 | 95.3375 | 98.2197 | [4590, 143, 53, 2924] |
+| Access control, node | E3b | last | 95.0548 | 95.9413 | 93.9324 | 96.2042 | [4548, 185, 113, 2864] |
 
 
-## 错误与概率变化
+## Changes in errors and probabilities
 
-| 任务 | checkpoint | 对照 | 纠正 | 新增错误 | 类别改变 | 仅概率改变 | 平均绝对概率变化(pp) |
+| Task | checkpoint | Contrast | Corrections | New errors | Class changes | Probability changes only | Mean absolute probability change (pp) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 重入·合约 | best | E3a-E2 | 0 | 0 | 0 | 142 | 0.3107 |
-| 重入·合约 | best | E3b-E3a | 0 | 0 | 0 | 142 | 0.4310 |
-| 重入·合约 | best | E3b-E2 | 0 | 0 | 0 | 142 | 0.5691 |
-| 重入·合约 | last | E3a-E2 | 0 | 0 | 0 | 136 | 0.5751 |
-| 重入·合约 | last | E3b-E3a | 0 | 0 | 0 | 139 | 1.1431 |
-| 重入·合约 | last | E3b-E2 | 0 | 0 | 0 | 137 | 1.1511 |
-| 访问控制·合约 | best | E3a-E2 | 0 | 0 | 0 | 114 | 0.2167 |
-| 访问控制·合约 | best | E3b-E3a | 0 | 0 | 0 | 114 | 1.3519 |
-| 访问控制·合约 | best | E3b-E2 | 0 | 0 | 0 | 114 | 1.3622 |
-| 访问控制·合约 | last | E3a-E2 | 0 | 1 | 1 | 110 | 1.4341 |
-| 访问控制·合约 | last | E3b-E3a | 0 | 0 | 0 | 110 | 0.9996 |
-| 访问控制·合约 | last | E3b-E2 | 0 | 1 | 1 | 109 | 1.5861 |
-| 重入·节点 | best | E3a-E2 | 12 | 14 | 26 | 12008 | 0.5327 |
-| 重入·节点 | best | E3b-E3a | 30 | 14 | 44 | 11992 | 1.2613 |
-| 重入·节点 | best | E3b-E2 | 31 | 17 | 48 | 11988 | 1.2595 |
-| 重入·节点 | last | E3a-E2 | 11 | 5 | 16 | 12020 | 0.7176 |
-| 重入·节点 | last | E3b-E3a | 46 | 25 | 71 | 11965 | 1.7711 |
-| 重入·节点 | last | E3b-E2 | 53 | 26 | 79 | 11957 | 1.8450 |
-| 访问控制·节点 | best | E3a-E2 | 9 | 5 | 14 | 7696 | 0.9654 |
-| 访问控制·节点 | best | E3b-E3a | 9 | 3 | 12 | 7698 | 0.6070 |
-| 访问控制·节点 | best | E3b-E2 | 13 | 3 | 16 | 7694 | 1.1000 |
-| 访问控制·节点 | last | E3a-E2 | 16 | 15 | 31 | 7679 | 1.0916 |
-| 访问控制·节点 | last | E3b-E3a | 7 | 88 | 95 | 7607 | 1.7235 |
-| 访问控制·节点 | last | E3b-E2 | 9 | 89 | 98 | 7612 | 1.8206 |
+| Reentrancy, contract | best | E3a-E2 | 0 | 0 | 0 | 142 | 0.3107 |
+| Reentrancy, contract | best | E3b-E3a | 0 | 0 | 0 | 142 | 0.4310 |
+| Reentrancy, contract | best | E3b-E2 | 0 | 0 | 0 | 142 | 0.5691 |
+| Reentrancy, contract | last | E3a-E2 | 0 | 0 | 0 | 136 | 0.5751 |
+| Reentrancy, contract | last | E3b-E3a | 0 | 0 | 0 | 139 | 1.1431 |
+| Reentrancy, contract | last | E3b-E2 | 0 | 0 | 0 | 137 | 1.1511 |
+| Access control, contract | best | E3a-E2 | 0 | 0 | 0 | 114 | 0.2167 |
+| Access control, contract | best | E3b-E3a | 0 | 0 | 0 | 114 | 1.3519 |
+| Access control, contract | best | E3b-E2 | 0 | 0 | 0 | 114 | 1.3622 |
+| Access control, contract | last | E3a-E2 | 0 | 1 | 1 | 110 | 1.4341 |
+| Access control, contract | last | E3b-E3a | 0 | 0 | 0 | 110 | 0.9996 |
+| Access control, contract | last | E3b-E2 | 0 | 1 | 1 | 109 | 1.5861 |
+| Reentrancy, node | best | E3a-E2 | 12 | 14 | 26 | 12008 | 0.5327 |
+| Reentrancy, node | best | E3b-E3a | 30 | 14 | 44 | 11992 | 1.2613 |
+| Reentrancy, node | best | E3b-E2 | 31 | 17 | 48 | 11988 | 1.2595 |
+| Reentrancy, node | last | E3a-E2 | 11 | 5 | 16 | 12020 | 0.7176 |
+| Reentrancy, node | last | E3b-E3a | 46 | 25 | 71 | 11965 | 1.7711 |
+| Reentrancy, node | last | E3b-E2 | 53 | 26 | 79 | 11957 | 1.8450 |
+| Access control, node | best | E3a-E2 | 9 | 5 | 14 | 7696 | 0.9654 |
+| Access control, node | best | E3b-E3a | 9 | 3 | 12 | 7698 | 0.6070 |
+| Access control, node | best | E3b-E2 | 13 | 3 | 16 | 7694 | 1.1000 |
+| Access control, node | last | E3a-E2 | 16 | 15 | 31 | 7679 | 1.0916 |
+| Access control, node | last | E3b-E3a | 7 | 88 | 95 | 7607 | 1.7235 |
+| Access control, node | last | E3b-E2 | 9 | 89 | 98 | 7612 | 1.8206 |
 
-各文件及每个改变节点的cohort、source SHA、原节点ID、预测和概率见file_error_analysis.csv、error_changes.csv与oof_predictions.json；不按CSV行号假定身份。
+See file_error_analysis.csv, error_changes.csv and oof_predictions.json for the cohort, source SHA, original node ID, predictions and probabilities for each file and each changed node. CSV row numbers do not determine identity.
 
-## 预先指定困难文件
+## Prespecified difficult files
 
-| 任务 | 文件 | source SHA | fold | checkpoint | 对照 | 错误前→后 | FP前→后 | FN前→后 | 纠正/新增 |
+| Task | File | source SHA | fold | checkpoint | Contrast | Errors before→after | FP before→after | FN before→after | Corrected/new |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 重入·节点 | buggy_18.sol | b9e23563d26a4976a295154577358f01d63bf533c67775b065a877b934bef9ec | 8 | best | E3a-E2 | 275→275 | 274→274 | 1→1 | 0/0 |
-| 重入·节点 | buggy_36.sol | 64addaa381f3df0852487c66cc85730aa67affd7cd84f4fe616ff9d2ec9826fb | 8 | best | E3a-E2 | 58→58 | 49→49 | 9→9 | 0/0 |
-| 重入·节点 | buggy_18.sol | b9e23563d26a4976a295154577358f01d63bf533c67775b065a877b934bef9ec | 8 | last | E3a-E2 | 226→226 | 226→226 | 0→0 | 0/0 |
-| 重入·节点 | buggy_36.sol | 64addaa381f3df0852487c66cc85730aa67affd7cd84f4fe616ff9d2ec9826fb | 8 | last | E3a-E2 | 4→4 | 4→4 | 0→0 | 0/0 |
-| 重入·节点 | buggy_18.sol | b9e23563d26a4976a295154577358f01d63bf533c67775b065a877b934bef9ec | 8 | best | E3b-E3a | 275→275 | 274→274 | 1→1 | 0/0 |
-| 重入·节点 | buggy_36.sol | 64addaa381f3df0852487c66cc85730aa67affd7cd84f4fe616ff9d2ec9826fb | 8 | best | E3b-E3a | 58→58 | 49→49 | 9→9 | 0/0 |
-| 重入·节点 | buggy_18.sol | b9e23563d26a4976a295154577358f01d63bf533c67775b065a877b934bef9ec | 8 | last | E3b-E3a | 226→225 | 226→225 | 0→0 | 1/0 |
-| 重入·节点 | buggy_36.sol | 64addaa381f3df0852487c66cc85730aa67affd7cd84f4fe616ff9d2ec9826fb | 8 | last | E3b-E3a | 4→5 | 4→4 | 0→1 | 0/1 |
-| 重入·节点 | buggy_18.sol | b9e23563d26a4976a295154577358f01d63bf533c67775b065a877b934bef9ec | 8 | best | E3b-E2 | 275→275 | 274→274 | 1→1 | 0/0 |
-| 重入·节点 | buggy_36.sol | 64addaa381f3df0852487c66cc85730aa67affd7cd84f4fe616ff9d2ec9826fb | 8 | best | E3b-E2 | 58→58 | 49→49 | 9→9 | 0/0 |
-| 重入·节点 | buggy_18.sol | b9e23563d26a4976a295154577358f01d63bf533c67775b065a877b934bef9ec | 8 | last | E3b-E2 | 226→225 | 226→225 | 0→0 | 1/0 |
-| 重入·节点 | buggy_36.sol | 64addaa381f3df0852487c66cc85730aa67affd7cd84f4fe616ff9d2ec9826fb | 8 | last | E3b-E2 | 4→5 | 4→4 | 0→1 | 0/1 |
-| 访问控制·节点 | buggy_18.sol | d8505eecd2d5acd06a30006b1e163a08e5bc3a7918c69c86f809c4e9bdeb8ad4 | 7 | best | E3a-E2 | 94→94 | 94→94 | 0→0 | 0/0 |
-| 访问控制·节点 | buggy_18.sol | d8505eecd2d5acd06a30006b1e163a08e5bc3a7918c69c86f809c4e9bdeb8ad4 | 7 | last | E3a-E2 | 93→93 | 93→93 | 0→0 | 0/0 |
-| 访问控制·节点 | buggy_18.sol | d8505eecd2d5acd06a30006b1e163a08e5bc3a7918c69c86f809c4e9bdeb8ad4 | 7 | best | E3b-E3a | 94→94 | 94→94 | 0→0 | 0/0 |
-| 访问控制·节点 | buggy_18.sol | d8505eecd2d5acd06a30006b1e163a08e5bc3a7918c69c86f809c4e9bdeb8ad4 | 7 | last | E3b-E3a | 93→93 | 93→93 | 0→0 | 0/0 |
-| 访问控制·节点 | buggy_18.sol | d8505eecd2d5acd06a30006b1e163a08e5bc3a7918c69c86f809c4e9bdeb8ad4 | 7 | best | E3b-E2 | 94→94 | 94→94 | 0→0 | 0/0 |
-| 访问控制·节点 | buggy_18.sol | d8505eecd2d5acd06a30006b1e163a08e5bc3a7918c69c86f809c4e9bdeb8ad4 | 7 | last | E3b-E2 | 93→93 | 93→93 | 0→0 | 0/0 |
-| 访问控制·节点 | buggy_26.sol | 129a0b4301ccaaba94cb50772fbfefe574f59ee088373a03380faa25ea0f6d74 | 8 | best | E3a-E2 | 42→42 | 42→42 | 0→0 | 0/0 |
-| 访问控制·节点 | buggy_26.sol | 129a0b4301ccaaba94cb50772fbfefe574f59ee088373a03380faa25ea0f6d74 | 8 | last | E3a-E2 | 42→42 | 42→42 | 0→0 | 0/0 |
-| 访问控制·节点 | buggy_26.sol | 129a0b4301ccaaba94cb50772fbfefe574f59ee088373a03380faa25ea0f6d74 | 8 | best | E3b-E3a | 42→42 | 42→42 | 0→0 | 0/0 |
-| 访问控制·节点 | buggy_26.sol | 129a0b4301ccaaba94cb50772fbfefe574f59ee088373a03380faa25ea0f6d74 | 8 | last | E3b-E3a | 42→42 | 42→42 | 0→0 | 0/0 |
-| 访问控制·节点 | buggy_26.sol | 129a0b4301ccaaba94cb50772fbfefe574f59ee088373a03380faa25ea0f6d74 | 8 | best | E3b-E2 | 42→42 | 42→42 | 0→0 | 0/0 |
-| 访问控制·节点 | buggy_26.sol | 129a0b4301ccaaba94cb50772fbfefe574f59ee088373a03380faa25ea0f6d74 | 8 | last | E3b-E2 | 42→42 | 42→42 | 0→0 | 0/0 |
+| Reentrancy, node | buggy_18.sol | b9e23563d26a4976a295154577358f01d63bf533c67775b065a877b934bef9ec | 8 | best | E3a-E2 | 275→275 | 274→274 | 1→1 | 0/0 |
+| Reentrancy, node | buggy_36.sol | 64addaa381f3df0852487c66cc85730aa67affd7cd84f4fe616ff9d2ec9826fb | 8 | best | E3a-E2 | 58→58 | 49→49 | 9→9 | 0/0 |
+| Reentrancy, node | buggy_18.sol | b9e23563d26a4976a295154577358f01d63bf533c67775b065a877b934bef9ec | 8 | last | E3a-E2 | 226→226 | 226→226 | 0→0 | 0/0 |
+| Reentrancy, node | buggy_36.sol | 64addaa381f3df0852487c66cc85730aa67affd7cd84f4fe616ff9d2ec9826fb | 8 | last | E3a-E2 | 4→4 | 4→4 | 0→0 | 0/0 |
+| Reentrancy, node | buggy_18.sol | b9e23563d26a4976a295154577358f01d63bf533c67775b065a877b934bef9ec | 8 | best | E3b-E3a | 275→275 | 274→274 | 1→1 | 0/0 |
+| Reentrancy, node | buggy_36.sol | 64addaa381f3df0852487c66cc85730aa67affd7cd84f4fe616ff9d2ec9826fb | 8 | best | E3b-E3a | 58→58 | 49→49 | 9→9 | 0/0 |
+| Reentrancy, node | buggy_18.sol | b9e23563d26a4976a295154577358f01d63bf533c67775b065a877b934bef9ec | 8 | last | E3b-E3a | 226→225 | 226→225 | 0→0 | 1/0 |
+| Reentrancy, node | buggy_36.sol | 64addaa381f3df0852487c66cc85730aa67affd7cd84f4fe616ff9d2ec9826fb | 8 | last | E3b-E3a | 4→5 | 4→4 | 0→1 | 0/1 |
+| Reentrancy, node | buggy_18.sol | b9e23563d26a4976a295154577358f01d63bf533c67775b065a877b934bef9ec | 8 | best | E3b-E2 | 275→275 | 274→274 | 1→1 | 0/0 |
+| Reentrancy, node | buggy_36.sol | 64addaa381f3df0852487c66cc85730aa67affd7cd84f4fe616ff9d2ec9826fb | 8 | best | E3b-E2 | 58→58 | 49→49 | 9→9 | 0/0 |
+| Reentrancy, node | buggy_18.sol | b9e23563d26a4976a295154577358f01d63bf533c67775b065a877b934bef9ec | 8 | last | E3b-E2 | 226→225 | 226→225 | 0→0 | 1/0 |
+| Reentrancy, node | buggy_36.sol | 64addaa381f3df0852487c66cc85730aa67affd7cd84f4fe616ff9d2ec9826fb | 8 | last | E3b-E2 | 4→5 | 4→4 | 0→1 | 0/1 |
+| Access control, node | buggy_18.sol | d8505eecd2d5acd06a30006b1e163a08e5bc3a7918c69c86f809c4e9bdeb8ad4 | 7 | best | E3a-E2 | 94→94 | 94→94 | 0→0 | 0/0 |
+| Access control, node | buggy_18.sol | d8505eecd2d5acd06a30006b1e163a08e5bc3a7918c69c86f809c4e9bdeb8ad4 | 7 | last | E3a-E2 | 93→93 | 93→93 | 0→0 | 0/0 |
+| Access control, node | buggy_18.sol | d8505eecd2d5acd06a30006b1e163a08e5bc3a7918c69c86f809c4e9bdeb8ad4 | 7 | best | E3b-E3a | 94→94 | 94→94 | 0→0 | 0/0 |
+| Access control, node | buggy_18.sol | d8505eecd2d5acd06a30006b1e163a08e5bc3a7918c69c86f809c4e9bdeb8ad4 | 7 | last | E3b-E3a | 93→93 | 93→93 | 0→0 | 0/0 |
+| Access control, node | buggy_18.sol | d8505eecd2d5acd06a30006b1e163a08e5bc3a7918c69c86f809c4e9bdeb8ad4 | 7 | best | E3b-E2 | 94→94 | 94→94 | 0→0 | 0/0 |
+| Access control, node | buggy_18.sol | d8505eecd2d5acd06a30006b1e163a08e5bc3a7918c69c86f809c4e9bdeb8ad4 | 7 | last | E3b-E2 | 93→93 | 93→93 | 0→0 | 0/0 |
+| Access control, node | buggy_26.sol | 129a0b4301ccaaba94cb50772fbfefe574f59ee088373a03380faa25ea0f6d74 | 8 | best | E3a-E2 | 42→42 | 42→42 | 0→0 | 0/0 |
+| Access control, node | buggy_26.sol | 129a0b4301ccaaba94cb50772fbfefe574f59ee088373a03380faa25ea0f6d74 | 8 | last | E3a-E2 | 42→42 | 42→42 | 0→0 | 0/0 |
+| Access control, node | buggy_26.sol | 129a0b4301ccaaba94cb50772fbfefe574f59ee088373a03380faa25ea0f6d74 | 8 | best | E3b-E3a | 42→42 | 42→42 | 0→0 | 0/0 |
+| Access control, node | buggy_26.sol | 129a0b4301ccaaba94cb50772fbfefe574f59ee088373a03380faa25ea0f6d74 | 8 | last | E3b-E3a | 42→42 | 42→42 | 0→0 | 0/0 |
+| Access control, node | buggy_26.sol | 129a0b4301ccaaba94cb50772fbfefe574f59ee088373a03380faa25ea0f6d74 | 8 | best | E3b-E2 | 42→42 | 42→42 | 0→0 | 0/0 |
+| Access control, node | buggy_26.sol | 129a0b4301ccaaba94cb50772fbfefe574f59ee088373a03380faa25ea0f6d74 | 8 | last | E3b-E2 | 42→42 | 42→42 | 0→0 | 0/0 |
 
-以上错误相对冻结作者标签定义，不据此证明标签本身正确或错误；本轮没有改变或重新审核标签。
+Errors are defined relative to the frozen author labels. These discrepancies do not establish whether the labels themselves are correct. This phase neither revised nor reassessed the labels.
 
-## 关系支持与梯度
+## Relation support and gradients
 
-| 任务 | 变体 | 关系 | train边范围 | val边范围 | train=0折 | val=0折 |
+| Task | Variant | Relation | Training edge range | Validation edge range | Folds with train=0 | Folds with val=0 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 重入·合约 | E2 | STATE_DEF_USE | 0–0 | 0–0 | 5 | 5 |
-| 重入·合约 | E2 | STATE_ACCESS_ORDER | 0–0 | 0–0 | 5 | 5 |
-| 重入·合约 | E2 | EXTERNAL_CALL_BEFORE_STATE_WRITE | 0–0 | 0–0 | 5 | 5 |
-| 重入·合约 | E3a | STATE_DEF_USE | 2–6 | 0–4 | 0 | 2 |
-| 重入·合约 | E3a | STATE_ACCESS_ORDER | 0–0 | 0–0 | 5 | 5 |
-| 重入·合约 | E3a | EXTERNAL_CALL_BEFORE_STATE_WRITE | 0–0 | 0–0 | 5 | 5 |
-| 重入·合约 | E3b | STATE_DEF_USE | 2–6 | 0–4 | 0 | 2 |
-| 重入·合约 | E3b | STATE_ACCESS_ORDER | 550–733 | 114–297 | 0 | 0 |
-| 重入·合约 | E3b | EXTERNAL_CALL_BEFORE_STATE_WRITE | 333–495 | 52–214 | 0 | 0 |
-| 访问控制·合约 | E2 | STATE_DEF_USE | 0–0 | 0–0 | 5 | 5 |
-| 访问控制·合约 | E2 | STATE_ACCESS_ORDER | 0–0 | 0–0 | 5 | 5 |
-| 访问控制·合约 | E2 | EXTERNAL_CALL_BEFORE_STATE_WRITE | 0–0 | 0–0 | 5 | 5 |
-| 访问控制·合约 | E3a | STATE_DEF_USE | 6–11 | 0–5 | 0 | 2 |
-| 访问控制·合约 | E3a | STATE_ACCESS_ORDER | 0–0 | 0–0 | 5 | 5 |
-| 访问控制·合约 | E3a | EXTERNAL_CALL_BEFORE_STATE_WRITE | 0–0 | 0–0 | 5 | 5 |
-| 访问控制·合约 | E3b | STATE_DEF_USE | 6–11 | 0–5 | 0 | 2 |
-| 访问控制·合约 | E3b | STATE_ACCESS_ORDER | 21–30 | 3–12 | 0 | 0 |
-| 访问控制·合约 | E3b | EXTERNAL_CALL_BEFORE_STATE_WRITE | 0–0 | 0–0 | 5 | 5 |
-| 重入·节点 | E2 | STATE_DEF_USE | 0–0 | 0–0 | 10 | 10 |
-| 重入·节点 | E2 | STATE_ACCESS_ORDER | 0–0 | 0–0 | 10 | 10 |
-| 重入·节点 | E2 | EXTERNAL_CALL_BEFORE_STATE_WRITE | 0–0 | 0–0 | 10 | 10 |
-| 重入·节点 | E3a | STATE_DEF_USE | 1–3 | 0–2 | 0 | 8 |
-| 重入·节点 | E3a | STATE_ACCESS_ORDER | 0–0 | 0–0 | 10 | 10 |
-| 重入·节点 | E3a | EXTERNAL_CALL_BEFORE_STATE_WRITE | 0–0 | 0–0 | 10 | 10 |
-| 重入·节点 | E3b | STATE_DEF_USE | 1–3 | 0–2 | 0 | 8 |
-| 重入·节点 | E3b | STATE_ACCESS_ORDER | 692–817 | 12–137 | 0 | 0 |
-| 重入·节点 | E3b | EXTERNAL_CALL_BEFORE_STATE_WRITE | 444–547 | 0–103 | 0 | 1 |
-| 访问控制·节点 | E2 | STATE_DEF_USE | 0–0 | 0–0 | 10 | 10 |
-| 访问控制·节点 | E2 | STATE_ACCESS_ORDER | 0–0 | 0–0 | 10 | 10 |
-| 访问控制·节点 | E2 | EXTERNAL_CALL_BEFORE_STATE_WRITE | 0–0 | 0–0 | 10 | 10 |
-| 访问控制·节点 | E3a | STATE_DEF_USE | 2–4 | 0–2 | 0 | 7 |
-| 访问控制·节点 | E3a | STATE_ACCESS_ORDER | 0–0 | 0–0 | 10 | 10 |
-| 访问控制·节点 | E3a | EXTERNAL_CALL_BEFORE_STATE_WRITE | 0–0 | 0–0 | 10 | 10 |
-| 访问控制·节点 | E3b | STATE_DEF_USE | 2–4 | 0–2 | 0 | 7 |
-| 访问控制·节点 | E3b | STATE_ACCESS_ORDER | 12–16 | 0–4 | 0 | 4 |
-| 访问控制·节点 | E3b | EXTERNAL_CALL_BEFORE_STATE_WRITE | 0–0 | 0–0 | 10 | 10 |
+| Reentrancy, contract | E2 | STATE_DEF_USE | 0–0 | 0–0 | 5 | 5 |
+| Reentrancy, contract | E2 | STATE_ACCESS_ORDER | 0–0 | 0–0 | 5 | 5 |
+| Reentrancy, contract | E2 | EXTERNAL_CALL_BEFORE_STATE_WRITE | 0–0 | 0–0 | 5 | 5 |
+| Reentrancy, contract | E3a | STATE_DEF_USE | 2–6 | 0–4 | 0 | 2 |
+| Reentrancy, contract | E3a | STATE_ACCESS_ORDER | 0–0 | 0–0 | 5 | 5 |
+| Reentrancy, contract | E3a | EXTERNAL_CALL_BEFORE_STATE_WRITE | 0–0 | 0–0 | 5 | 5 |
+| Reentrancy, contract | E3b | STATE_DEF_USE | 2–6 | 0–4 | 0 | 2 |
+| Reentrancy, contract | E3b | STATE_ACCESS_ORDER | 550–733 | 114–297 | 0 | 0 |
+| Reentrancy, contract | E3b | EXTERNAL_CALL_BEFORE_STATE_WRITE | 333–495 | 52–214 | 0 | 0 |
+| Access control, contract | E2 | STATE_DEF_USE | 0–0 | 0–0 | 5 | 5 |
+| Access control, contract | E2 | STATE_ACCESS_ORDER | 0–0 | 0–0 | 5 | 5 |
+| Access control, contract | E2 | EXTERNAL_CALL_BEFORE_STATE_WRITE | 0–0 | 0–0 | 5 | 5 |
+| Access control, contract | E3a | STATE_DEF_USE | 6–11 | 0–5 | 0 | 2 |
+| Access control, contract | E3a | STATE_ACCESS_ORDER | 0–0 | 0–0 | 5 | 5 |
+| Access control, contract | E3a | EXTERNAL_CALL_BEFORE_STATE_WRITE | 0–0 | 0–0 | 5 | 5 |
+| Access control, contract | E3b | STATE_DEF_USE | 6–11 | 0–5 | 0 | 2 |
+| Access control, contract | E3b | STATE_ACCESS_ORDER | 21–30 | 3–12 | 0 | 0 |
+| Access control, contract | E3b | EXTERNAL_CALL_BEFORE_STATE_WRITE | 0–0 | 0–0 | 5 | 5 |
+| Reentrancy, node | E2 | STATE_DEF_USE | 0–0 | 0–0 | 10 | 10 |
+| Reentrancy, node | E2 | STATE_ACCESS_ORDER | 0–0 | 0–0 | 10 | 10 |
+| Reentrancy, node | E2 | EXTERNAL_CALL_BEFORE_STATE_WRITE | 0–0 | 0–0 | 10 | 10 |
+| Reentrancy, node | E3a | STATE_DEF_USE | 1–3 | 0–2 | 0 | 8 |
+| Reentrancy, node | E3a | STATE_ACCESS_ORDER | 0–0 | 0–0 | 10 | 10 |
+| Reentrancy, node | E3a | EXTERNAL_CALL_BEFORE_STATE_WRITE | 0–0 | 0–0 | 10 | 10 |
+| Reentrancy, node | E3b | STATE_DEF_USE | 1–3 | 0–2 | 0 | 8 |
+| Reentrancy, node | E3b | STATE_ACCESS_ORDER | 692–817 | 12–137 | 0 | 0 |
+| Reentrancy, node | E3b | EXTERNAL_CALL_BEFORE_STATE_WRITE | 444–547 | 0–103 | 0 | 1 |
+| Access control, node | E2 | STATE_DEF_USE | 0–0 | 0–0 | 10 | 10 |
+| Access control, node | E2 | STATE_ACCESS_ORDER | 0–0 | 0–0 | 10 | 10 |
+| Access control, node | E2 | EXTERNAL_CALL_BEFORE_STATE_WRITE | 0–0 | 0–0 | 10 | 10 |
+| Access control, node | E3a | STATE_DEF_USE | 2–4 | 0–2 | 0 | 7 |
+| Access control, node | E3a | STATE_ACCESS_ORDER | 0–0 | 0–0 | 10 | 10 |
+| Access control, node | E3a | EXTERNAL_CALL_BEFORE_STATE_WRITE | 0–0 | 0–0 | 10 | 10 |
+| Access control, node | E3b | STATE_DEF_USE | 2–4 | 0–2 | 0 | 7 |
+| Access control, node | E3b | STATE_ACCESS_ORDER | 12–16 | 0–4 | 0 | 4 |
+| Access control, node | E3b | EXTERNAL_CALL_BEFORE_STATE_WRITE | 0–0 | 0–0 | 10 | 10 |
 
-canonical梯度状态：{"supported_nonzero": 1564, "no_training_support": 41}；非有限记录=0。
-训练未见但已注册关系保留，不要求其具有非零监督梯度。参数更新可能包含weight decay；梯度历史和参数变化分开保存。计算接入不证明完整Solidity依赖语义或每条边的因果收益。
+Gradient status by canonical relation = {"supported_nonzero": 1564, "no_training_support": 41}. Nonfinite records = 0.
+Registered relations unseen during training are retained without requiring nonzero supervised gradients. Weight decay may contribute to parameter updates. Gradient histories and parameter changes are stored separately. Computational integration cannot establish complete Solidity dependence semantics or a causal benefit for each edge.
 
-## 资源与训练规则
+## Resources and training rules
 
-| 任务 | 变体 | 参数量 | peak allocated GiB | peak reserved GiB | 最低整卡free MiB | fit耗时合计(s) |
+| Task | Variant | Parameter count | peak allocated GiB | peak reserved GiB | Minimum device-wide free MiB | Total fit time (s) |
 | --- | --- | --- | --- | --- | --- | --- |
-| 重入·合约 | E2 | 4641874 | 2.3661 | 2.5840 | 14 | 1403.1522 |
-| 重入·合约 | E3a | 4650082 | 2.4088 | 2.5664 | 42 | 1130.6428 |
-| 重入·合约 | E3b | 4715746 | 2.6462 | 2.8105 | 35 | 963.2571 |
-| 访问控制·合约 | E2 | 4641874 | 1.7751 | 1.9180 | 132 | 670.6637 |
-| 访问控制·合约 | E3a | 4658290 | 1.8375 | 1.9844 | 67 | 645.7038 |
-| 访问控制·合约 | E3b | 4715746 | 1.9684 | 2.0625 | 40 | 680.3887 |
-| 重入·节点 | E2 | 4485922 | 1.5307 | 1.6602 | 384 | 2057.0804 |
-| 重入·节点 | E3a | 4494130 | 1.5597 | 1.6953 | 396 | 1942.9483 |
-| 重入·节点 | E3b | 4559794 | 1.7199 | 1.8613 | 177 | 2010.0223 |
-| 访问控制·节点 | E2 | 4559794 | 1.0621 | 1.1484 | 865 | 1111.8333 |
-| 访问控制·节点 | E3a | 4568002 | 1.0867 | 1.1680 | 912 | 1174.5500 |
-| 访问控制·节点 | E3b | 4592626 | 1.1249 | 1.2246 | 788 | 1182.8551 |
+| Reentrancy, contract | E2 | 4641874 | 2.3661 | 2.5840 | 14 | 1403.1522 |
+| Reentrancy, contract | E3a | 4650082 | 2.4088 | 2.5664 | 42 | 1130.6428 |
+| Reentrancy, contract | E3b | 4715746 | 2.6462 | 2.8105 | 35 | 963.2571 |
+| Access control, contract | E2 | 4641874 | 1.7751 | 1.9180 | 132 | 670.6637 |
+| Access control, contract | E3a | 4658290 | 1.8375 | 1.9844 | 67 | 645.7038 |
+| Access control, contract | E3b | 4715746 | 1.9684 | 2.0625 | 40 | 680.3887 |
+| Reentrancy, node | E2 | 4485922 | 1.5307 | 1.6602 | 384 | 2057.0804 |
+| Reentrancy, node | E3a | 4494130 | 1.5597 | 1.6953 | 396 | 1942.9483 |
+| Reentrancy, node | E3b | 4559794 | 1.7199 | 1.8613 | 177 | 2010.0223 |
+| Access control, node | E2 | 4559794 | 1.0621 | 1.1484 | 865 | 1111.8333 |
+| Access control, node | E3a | 4568002 | 1.0867 | 1.1680 | 912 | 1174.5500 |
+| Access control, node | E3b | 4592626 | 1.1249 | 1.2246 | 788 | 1182.8551 |
 
-H2控制器耗时：5521.9853秒；不同早停轮数、历史批次和系统显存竞争使这些时间不能直接当公平速度对比。
-配置澄清：合约initial_lr=0.0005、max_lr=0.01、div_factor=20、weight_decay=5e-6；节点initial_lr=0.0002、max_lr=0.005、div_factor=25、weight_decay=0。旧H1报告简略段落只写了合约配置，H2使用各task manifest的真实配置。
-Adam/OneCycle、50轮上限、patience7/delta0.001、原argmax均未改变。正式fit前恢复原fit_seed；只加载已保存的untrained_initial，未使用smoke/已训练权重。
+The H2 controller ran for 5521.9853 seconds. Differences in early stopping epochs, historical batches and contention for GPU memory preclude a fair direct speed comparison.
+The contract configuration used initial_lr=0.0005, max_lr=0.01, div_factor=20 and weight_decay=5e-6. The node configuration used initial_lr=0.0002, max_lr=0.005, div_factor=25 and weight_decay=0. The earlier H1 report summarized only the contract configuration. H2 used the actual settings in each task manifest.
+Adam/OneCycle, the 50-epoch limit, patience 7, delta 0.001 and the original argmax rule remained unchanged. Each formal fit restored the original fit_seed beforehand and loaded only the saved untrained_initial. Neither smoke-test nor trained weights were used.
 
-## 历史参照与解释边界
+## Historical comparisons and limits of interpretation
 
-E0/E1仍是历史同折参照，初始化版本不同，不能称本批严格共同初始化对照。H1的baseline_statistics.csv保留原样。
-单seed；折间训练集重叠；没有独立测试；有限状态语义/覆盖与作者标签上下文限制仍在。不能把节点数当独立实验数扩大显著性，也不能由两个类别直接推广七类。
-本轮停止于90个正式结果的完整三变体消融；未新增seed、其他类别、关系或模型。
+E0/E1 remain historical references on the same folds. Different initialization versions preclude a strict comparison with shared initialization in this batch. The H1 baseline_statistics.csv file remains unchanged.
+The study used a single seed, overlapping training sets across folds and no independent test. State semantics and coverage remain limited, as does the context of the authors’ labels. Treating nodes as independent experiments would inflate significance. The two categories do not justify direct generalization to all seven.
+This phase stopped after the complete three-variant ablation with 90 formal results. No seeds, categories, relations or models were added.
 
-## E0/E1 历史参照数值
+## Historical reference values for E0/E1
 
-以下是旧批次已验收结果，单独保留，不据此计算本批严格消融。
-| 任务 | 历史变体 | checkpoint | BF1 ± SD | MF1 ± SD |
+These accepted results from an earlier batch are reported separately and excluded from strict ablation calculations for the current batch.
+| Task | Historical variant | checkpoint | BF1 ± SD | MF1 ± SD |
 | --- | --- | --- | --- | --- |
-| 重入·合约 | E0 | best | 94.1593 ± 5.8347 | 94.3452 ± 5.2827 |
-| 重入·合约 | E0 | last | 90.8867 ± 4.0547 | 90.8508 ± 3.9624 |
-| 重入·合约 | E1 | best | 93.5157 ± 5.6802 | 93.6245 ± 5.1729 |
-| 重入·合约 | E1 | last | 88.9362 ± 4.8619 | 88.6855 ± 5.3119 |
-| 访问控制·合约 | E0 | best | 93.5590 ± 2.5626 | 93.8316 ± 2.3850 |
-| 访问控制·合约 | E0 | last | 85.9247 ± 6.4256 | 85.8996 ± 7.1171 |
-| 访问控制·合约 | E1 | best | 93.5590 ± 2.5626 | 93.8316 ± 2.3850 |
-| 访问控制·合约 | E1 | last | 83.8095 ± 7.0569 | 83.2511 ± 8.3536 |
-| 重入·节点 | E0 | best | 96.0580 ± 10.1730 | 96.0088 ± 10.4832 |
-| 重入·节点 | E0 | last | 97.1504 ± 6.8062 | 97.3135 ± 6.4413 |
-| 重入·节点 | E1 | best | 96.0740 ± 10.0411 | 96.0107 ± 10.2829 |
-| 重入·节点 | E1 | last | 96.9007 ± 6.7299 | 97.0240 ± 6.3498 |
-| 访问控制·节点 | E0 | best | 95.9723 ± 7.4499 | 96.8764 ± 5.5287 |
-| 访问控制·节点 | E0 | last | 95.8010 ± 5.8196 | 96.6133 ± 4.3615 |
-| 访问控制·节点 | E1 | best | 95.8130 ± 7.3344 | 96.7384 ± 5.4314 |
-| 访问控制·节点 | E1 | last | 95.2313 ± 6.7664 | 96.1464 ± 5.1923 |
+| Reentrancy, contract | E0 | best | 94.1593 ± 5.8347 | 94.3452 ± 5.2827 |
+| Reentrancy, contract | E0 | last | 90.8867 ± 4.0547 | 90.8508 ± 3.9624 |
+| Reentrancy, contract | E1 | best | 93.5157 ± 5.6802 | 93.6245 ± 5.1729 |
+| Reentrancy, contract | E1 | last | 88.9362 ± 4.8619 | 88.6855 ± 5.3119 |
+| Access control, contract | E0 | best | 93.5590 ± 2.5626 | 93.8316 ± 2.3850 |
+| Access control, contract | E0 | last | 85.9247 ± 6.4256 | 85.8996 ± 7.1171 |
+| Access control, contract | E1 | best | 93.5590 ± 2.5626 | 93.8316 ± 2.3850 |
+| Access control, contract | E1 | last | 83.8095 ± 7.0569 | 83.2511 ± 8.3536 |
+| Reentrancy, node | E0 | best | 96.0580 ± 10.1730 | 96.0088 ± 10.4832 |
+| Reentrancy, node | E0 | last | 97.1504 ± 6.8062 | 97.3135 ± 6.4413 |
+| Reentrancy, node | E1 | best | 96.0740 ± 10.0411 | 96.0107 ± 10.2829 |
+| Reentrancy, node | E1 | last | 96.9007 ± 6.7299 | 97.0240 ± 6.3498 |
+| Access control, node | E0 | best | 95.9723 ± 7.4499 | 96.8764 ± 5.5287 |
+| Access control, node | E0 | last | 95.8010 ± 5.8196 | 96.6133 ± 4.3615 |
+| Access control, node | E1 | best | 95.8130 ± 7.3344 | 96.7384 ± 5.4314 |
+| Access control, node | E1 | last | 95.2313 ± 6.7664 | 96.1464 ± 5.1923 |
 
 
-## 消融结论与下一步证据边界（Codex，2026-10-15）
+## Ablation findings and limits of the evidence for further work (Codex, 2026-10-15)
 
-1. **状态 Def–Use 单独的增量较小，且方向不一致。** E3a−E2 的节点 best Buggy-F1：重入 −0.0384pp（3升/3平/4降），访问控制 +0.0648pp（3升/5平/2降）；Macro-F1 分别 −0.0438pp、+0.0608pp。两个合约任务的 best 指标及每个合约类别预测均不变。这不支持“仅增加 STATE_DEF_USE 就能稳定改善两个漏洞”的结论，也不能据此证明更完整的状态依赖无价值。
+1. **The incremental effect of state def–use alone was small and inconsistent in direction.** For E3a−E2, best-checkpoint node Buggy-F1 changed by −0.0384 pp for reentrancy (3 higher/3 tied/4 lower) and +0.0648 pp for access control (3 higher/5 tied/2 lower). Macro-F1 changed by −0.0438 pp and +0.0608 pp, respectively. Both contract tasks retained identical best-checkpoint metrics and class predictions for every contract. The evidence supports neither a consistent improvement for both vulnerabilities from adding STATE_DEF_USE alone nor the conclusion that more complete state dependences lack value.
 
-2. **H1 的重入小幅收益主要出现在顺序关系增量中。** 重入节点 E3b−E3a 的 best BF1 为 +0.2072pp（6升/2平/2降），抵消状态 Def–Use 的轻微退化，得到 E3b−E2 +0.1688pp。访问控制两段均为小幅正向：E3a−E2 +0.0648pp，E3b−E3a +0.0865pp，合计 +0.1512pp。访问控制固定图没有调用→写入边，此处顺序增量来自 STATE_ACCESS_ORDER 及随之发生的参数/聚合/优化变化。重入同时加入两类顺序关系，不能分辨它们各自的贡献。
+2. **The small reentrancy gain observed in H1 arose primarily in the increment associated with ordering relations.** For reentrancy nodes, E3b−E3a yielded +0.2072 pp in best BF1 (6 higher/2 tied/2 lower), offsetting the slight decline from state def–use for a net E3b−E2 difference of +0.1688 pp. Access control showed small positive differences at both steps, with E3a−E2 at +0.0648 pp and E3b−E3a at +0.0865 pp, totaling +0.1512 pp. The fixed access control graph has no call-to-write edges. Its ordering increment reflects STATE_ACCESS_ORDER and the accompanying changes in parameters, aggregation and optimization. Both ordering relations were added jointly for reentrancy, precluding attribution to either one individually.
 
-3. **合约级没有分类收益，但并非模型输出完全没变。** 两类合约的 best 概率都发生变化，argmax 类别完全一致：重入142个、访问控制114个样本均未翻转。不能只用类别持平认定关系未接入；实际梯度和参数审计已验证接入。反过来，有梯度也不等于有有效的漏洞定位信息。
+3. **Contract-level outputs changed without a classification gain.** Best-checkpoint probabilities changed for both contract tasks, while argmax classes remained identical for all 142 reentrancy and 114 access control samples. Unchanged classes alone cannot establish that the relations were absent from computation. Gradient and parameter audits confirmed integration. Conversely, gradients alone do not establish useful vulnerability localization information.
 
-4. **已有困难文件的主结果未改变。** 在 best 下，重入 buggy_18.sol 的275个错误、buggy_36.sol 的58个错误，访问控制 buggy_18.sol 的94个错误、buggy_26.sol 的42个错误，三变体均未发生离散预测改变。两类同名文件具有不同 source SHA，已在表中区分。E3a 的变化发生在其他文件：重入净增加2个错误（纠正12、新增14），访问控制净减少4个（纠正9、新增5）。访问控制 fold7 的6个纠正分布在 arbitrary_location_write_simple.sol、buggy_17.sol、buggy_34.sol、wallet_02_refund_nosub.sol，未修复该折 buggy_18.sol。完整原始 node_id、概率和文件SHA在 error_changes.csv，不以文件名或CSV行序猜测身份。
+4. **The primary results for previously identified difficult files were unchanged.** At the best checkpoint, no discrete predictions changed across the three variants for reentrancy buggy_18.sol (275 errors) and buggy_36.sol (58 errors) or access control buggy_18.sol (94 errors) and buggy_26.sol (42 errors). Identically named files in the two categories have distinct source SHA digests, as shown in the table. E3a changes occurred in other files. Reentrancy had a net increase of 2 errors (12 corrections and 14 new errors), while access control had a net decrease of 4 (9 corrections and 5 new errors). The 6 corrections in access control fold 7 occurred in arbitrary_location_write_simple.sol, buggy_17.sol, buggy_34.sol and wallet_02_refund_nosub.sol. They did not address buggy_18.sol in that fold. The complete original node_id values, probabilities and file SHA digests are in error_changes.csv. Identity is never inferred from filenames or CSV row order.
 
-5. **绝大部分变化仍是概率变化，best/last 的方向不能混称一致。** E3a−E2 的 best 类别变化仅重入26/12036、访问控制14/7710；E3b−E3a 分别44/12036、12/7710。E3a−E2 的 last BF1 重入 +0.0360pp，与 best 的负向相反；访问控制 +0.0178pp，但 last MF1 为 −0.0044pp。E3b−E3a 的 last BF1 则为重入 −0.0869pp、访问控制 −1.3236pp；访问控制合约 E3a/E3b 的 last 相对 E2 下降0.7333pp。预定主结果仍是最低 val loss 的 best，没有根据更有利的 F1 重新选择 checkpoint。
+5. **Most changes still concerned probabilities. The directions of changes at best and last cannot be treated as consistent.** For E3a−E2, best-checkpoint class changes affected only 26/12036 reentrancy nodes and 14/7710 access control nodes. For E3b−E3a, the corresponding counts were 44/12036 and 12/7710. For E3a−E2, last BF1 changed by +0.0360 pp for reentrancy, opposite to the negative best-checkpoint change. Access control gained +0.0178 pp, while last MF1 changed by −0.0044 pp. For E3b−E3a, last BF1 changed by −0.0869 pp for reentrancy and −1.3236 pp for access control. For access control contracts, last scores for E3a/E3b declined by 0.7333 pp relative to E2. The prespecified primary result remains the best checkpoint at minimum validation loss. Checkpoints were never reselected to obtain a more favorable F1.
 
-6. **状态 Def–Use 的实际支持非常稀疏。** 四个固定任务图按重入合约、访问控制合约、重入节点、访问控制节点排列，仅6、11、3、4条 STATE_DEF_USE。节点任务分别有8/10、7/10折的 val 不包含这种边。每折在关系名称汇总层面均有 train 支持，但某些 canonical relation 仍无 train 实例；两者不能混淆。全部90个模型的1605项增强 canonical 梯度记录中，1564项有训练支持者观察到非零有限梯度，41项无训练支持者单列保留，非有限记录0。没有把缺少训练实例误判为接入失败，也没有临时创建测试参数。远离新增边的节点也可能因共享参数/优化轨迹改变而改变概率，因此这些变化不能直接算作局部依赖语义的证据。
+6. **Empirical support for state def–use is very sparse.** The four fixed graphs contain only 6, 11, 3 and 4 STATE_DEF_USE edges for reentrancy contracts, access control contracts, reentrancy nodes and access control nodes, respectively. For the node tasks, 8/10 and 7/10 validation folds, respectively, contain no such edge. Every fold has training support when aggregated by relation name, yet certain canonical relations still lack training instances. These two levels must remain distinct. Across all 90 models, 1605 gradient records for enhanced canonical relations included 1564 training-supported records with observed finite nonzero gradients and 41 separately retained records without training support. There were 0 nonfinite records. A lack of training instances was not classified as integration failure. No temporary test parameters were created. Changes in shared parameters or optimization trajectories can alter probabilities even for nodes far from new edges. Such changes alone cannot establish a local dependence effect.
 
-**下一步最有根据的研究方向（仅建议，本轮未执行）：** 优先研究“顺序关系是否提供可复核的有效上下文”，先对本批已改变节点和持续困难文件进行有限机制解释，区分直接新增关系影响与共享参数变化；若将来扩大实验，应预先固定分别移除两类顺序关系的对照，以及匹配参数量/连接数量的控制，避免将参数增加全算作语义贡献。权限场景的 guard/modifier 控制约束仍未在本批验证；不能因本批 STATE_DEF_USE 稀疏就直接开始更多训练或宣称无效。可靠性还缺独立 seed、独立评估或组级泛化证据，以及未覆盖语义的人工验证。上述均需另定任务，不在本轮自动执行。
+**The best-supported direction for further research remains a recommendation only.** No follow-up was conducted in this phase. Investigate whether ordering relations provide useful, verifiable context. Begin with a limited mechanistic analysis of changed nodes and persistently difficult files in this batch, distinguishing direct effects of new relations from changes in shared parameters. If experiments expand, prespecify comparisons that remove each ordering relation separately and controls that match parameter and connection counts. This avoids attributing all effects of added parameters to semantics. This batch did not validate guard/modifier control constraints in authorization contexts. Sparse STATE_DEF_USE coverage alone warrants neither immediate further training nor a finding of ineffectiveness. Reliability still requires evidence from independent seeds, independent evaluation or group-level generalization, along with manual validation of uncovered semantics. Each requires a separate task. None runs automatically in this phase.
 
-历史 E0/E1 数值已附表，初始化版本不同，仅作历史参考；访问控制合约本批仍低于历史 E0/E1，不能宣称全面超过原基线。当前证据足以支持有限的顺序关系机制研究，尚不足以宣称七类漏洞均获益。
+The table includes historical E0/E1 values for reference only, given the different initialization versions. Access control contract results still fall below historical E0/E1, precluding a claim of uniform superiority over the original baseline. The evidence supports a limited mechanistic study of ordering relations but cannot establish gains across all seven vulnerability categories.
 
-## 本轮资源与交付验收补充
+## Additional resource and delivery checks
 
-新增26个fit均为 attempt_001，0失败、0重试、0 OOM；4个Stage G fold0只读复用，不计作本轮新训练。新fit耗时合计4296.9452秒；控制器5521.9853秒，包含校验、启动、保存和重载等开销。仅统计本轮新fit的 peak allocated 最大2466.5654 MiB、peak reserved 最大2628 MiB、整卡空闲最低54 MiB。上方跨变体资源表同时包含历史Stage G/H1的测量，因此其最小free可能更低，不能与新fit范围混淆。
+All 26 new fits used attempt_001, with 0 failures, 0 retries and 0 OOM errors. The 4 Stage G fold 0 results were reused read-only and excluded from the new training count. New fits totaled 4296.9452 seconds. The controller took 5521.9853 seconds, including verification, startup, saving and reloading. Among new fits only, maximum peak allocated memory was 2466.5654 MiB, maximum peak reserved memory was 2628 MiB and minimum free device memory was 54 MiB. The cross-variant resource table above also includes historical Stage G/H1 measurements. Its minimum free memory may therefore be lower and must be distinguished from the range for new fits.
 
-首个新fit曾受Windows显存占用影响。用户表示会自行关闭不需要的程序；没有代关程序、重启该fit或改参数，也没有独立确认GameViewerServer退出。负载与早停轮数不同，资源表不能作为公平速度优劣结论。
+Windows GPU memory use affected the first new fit. The user indicated that they would close unnecessary applications themselves. No applications were closed on the user's behalf, the fit was not restarted and parameters remained unchanged. The exit of GameViewerServer was never independently confirmed. Differences in load and early stopping epochs preclude fair speed comparisons from the resource table.
 
-实际新增代码仅 e23_h2 调度/归档绑定/汇总与必要测试；本轮没有改变 DDG、HGT、tokenizer、标签、fold 或训练数值。71项必要测试通过，0失败/跳过，4条既有DGL弃用警告；四任务完整性门槛及最终 verify/summarize 均成功。未重做真实smoke、编译/Oracle验证、全面标签审核或独立测试，不声称完整Solidity DDG已实现。
+New code was confined to e23_h2 scheduling, archive binding, aggregation and required tests. The DDG, HGT, tokenizer, labels, folds and numerical training settings remained unchanged. The 71 required tests passed with 0 failures or skips and 4 existing DGL deprecation warnings. The four-task integrity gates and final verify/summarize commands succeeded. The phase excluded a new smoke test on real inputs, compilation/oracle validation, a comprehensive label audit and independent testing. It establishes no claim of a complete Solidity DDG implementation.
 
-停止位置：26次新拟合完成，30个E3a验收，90个正式结果完整消融。H1/G旧计划与seal及预留H2的未授权标志保持原样；没有自动提交、推送、再训练或扩展其他五类。
+The phase ended after 26 new fits, acceptance of 30 E3a results and a complete ablation spanning 90 formal results. Previous H1/G plans and seals and the flag withholding authorization in the reserved H2 plan remained unchanged. No automatic commit, push, retraining or extension to the other five categories occurred.
