@@ -1,24 +1,24 @@
-# Dataset A 权限控制图审计
+# Dataset A access-control graph audit
 
-AI：Codex；审计时间（UTC）：2026-10-08T11:50:29.591705+00:00
+Audited by Codex at UTC time 2026-10-08T11:50:29.591705+00:00
 
-**自动数据一致性检查：通过**。
-通过检查不代表已与作者全部标签或论文实验逐项一致。
+**Automated consistency checks — Pass**.
+Passing these checks does not establish agreement with every reference label or experimental result in the paper.
 
-| 项目 | 合约级输入 | 行级输入 |
+| Measure | Contract-level input | Line-level input |
 |---|---:|---:|
-| 合约文件 | 114 | 57 |
-| 节点 | 13432 | 7710 |
-| 边 | 15538 | 8840 |
-| 漏洞节点 | 3236 | 3236 |
+| Contract files | 114 | 57 |
+| Nodes | 13432 | 7710 |
+| Edges | 15538 | 8840 |
+| Positive nodes | 3236 | 3236 |
 
-合约标签：57 个权限控制漏洞合约、57 个仓库选定良性候选合约。
-行级图保留全部 57 个漏洞合约的节点与内部边，也包含正常节点。
-特征：CodeT5p-770m tokenizer 原始 token ID，补齐/截断至 512；未加载 LLM 权重。
+The contract labels identify 57 contracts with access-control vulnerabilities and 57 candidate benign contracts selected in the repository.
+The line-level graph retains all nodes and internal edges of the 57 vulnerable contracts, including nodes labeled negative.
+Features consist of raw CodeT5p-770m token IDs padded or truncated to length 512. No LLM weights were loaded.
 
-## 与论文 Table 1 的比较
+## Comparison with Table 1 of the paper
 
-| 项目 | 论文 | 本地 | 本地减论文 |
+| Measure | Paper | Local | Local minus paper |
 |---|---:|---:|---:|
 | contracts | 114 | 114 | 0 |
 | buggy_contracts | 57 | 57 | 0 |
@@ -26,39 +26,39 @@ AI：Codex；审计时间（UTC）：2026-10-08T11:50:29.591705+00:00
 | edges | 15538 | 15538 | 0 |
 | positive_nodes | 2977 | 3236 | 259 |
 
-标签使用原始源码范围与当前类别标注求交集；SolidiFI 使用完整 CSV 注入区间。
-数量相同不等于节点、边类型和标注已与作者逐项对齐。
+Labels are determined by intersecting original source spans with category-specific annotations. SolidiFI uses the complete injection intervals in the CSV files.
+Equal counts alone cannot establish individual agreement in nodes, edge types or annotations.
 
-## 自动检查
+## Automated checks
 
-- builder_scripts_match_manifest：PASS
-- artifact_hashes_match_manifest：PASS
-- source_and_annotation_inputs_unchanged：PASS
-- pre_existing_code_and_docs_unchanged：PASS
-- 114_contracts_57_buggy_57_clean：PASS
-- all_source_files_represented：PASS
-- all_annotated_contracts_are_positive：PASS
-- line_graph_contains_all_57_buggy_contracts_only：PASS
-- no_generation_failures：PASS
-- graph_ids_contiguous：PASS
-- all_edges_within_source_file：PASS
-- tokenization_preserves_topology：PASS
-- tokenization_preserves_non_feature_node_attributes：PASS
-- tokenization_preserves_edge_attributes：PASS
-- original_source_mapping_valid：PASS
-- every_label_matches_original_source_range_overlap：PASS
-- no_other_vulnerability_category_in_labels：PASS
-- all_token_vectors_finite_float32_512：PASS
-- all_nonblank_annotation_lines_represented：PASS
-- each_annotation_record_hits_a_node：PASS
-- line_graph_exact_buggy_induced_subgraph：PASS
-- contract_training_label_reader_matches：PASS
-- contract_level_training_node_labels_match：PASS
-- contract_level_HGT_input_shapes_match：PASS
-- line_level_training_node_labels_match：PASS
-- line_level_HGT_input_shapes_match：PASS
+- builder_scripts_match_manifest — PASS
+- artifact_hashes_match_manifest — PASS
+- source_and_annotation_inputs_unchanged — PASS
+- pre_existing_code_and_docs_unchanged — PASS
+- 114_contracts_57_buggy_57_clean — PASS
+- all_source_files_represented — PASS
+- all_annotated_contracts_are_positive — PASS
+- line_graph_contains_all_57_buggy_contracts_only — PASS
+- no_generation_failures — PASS
+- graph_ids_contiguous — PASS
+- all_edges_within_source_file — PASS
+- tokenization_preserves_topology — PASS
+- tokenization_preserves_non_feature_node_attributes — PASS
+- tokenization_preserves_edge_attributes — PASS
+- original_source_mapping_valid — PASS
+- every_label_matches_original_source_range_overlap — PASS
+- no_other_vulnerability_category_in_labels — PASS
+- all_token_vectors_finite_float32_512 — PASS
+- all_nonblank_annotation_lines_represented — PASS
+- each_annotation_record_hits_a_node — PASS
+- line_graph_exact_buggy_induced_subgraph — PASS
+- contract_training_label_reader_matches — PASS
+- contract_level_training_node_labels_match — PASS
+- contract_level_HGT_input_shapes_match — PASS
+- line_level_training_node_labels_match — PASS
+- line_level_HGT_input_shapes_match — PASS
 
-## 边类型
+## Edge types
 
 ```json
 {
@@ -72,13 +72,13 @@ AI：Codex；审计时间（UTC）：2026-10-08T11:50:29.591705+00:00
 }
 ```
 
-## 标注与重复样本
+## Annotations and duplicate samples
 
-整条记录未命中的数量：0。
-没有图行号覆盖的标注行：52；详见 annotation_coverage。
-行级代码跨合约重复的节点占比：68.26%；这不是实际折间泄漏率。
+Records with no matching node — 0.
+Annotated lines with no corresponding graph line — 52. See annotation_coverage.
+Proportion of nodes in the line-level graph whose code recurs across contracts — 68.26%. This statistic does not measure leakage between folds.
 
-## 限制与待核验
+## Limitations and outstanding checks
 
 - Labels reconstruct public SmartBugs JSON and SolidiFI CSV; not the authors' unpublished conversion.
 - Clean labels inherit repository selection; original eleven-tool screening is not rerun.
@@ -86,12 +86,12 @@ AI：Codex；审计时间（UTC）：2026-10-08T11:50:29.591705+00:00
 - Generated inputs are not a trained two-phase detector.
 - 52 annotated lines have no mapped graph line (52 blank); inspect coverage.
 
-## 同标注端点对照（仅用于诊断）
+## Endpoint comparison with identical annotations (diagnostic only)
 
-相同公开标注和原始源码坐标下，仅检查起止行得到 3114 个正类节点，比范围规则减少 122，仍比论文多 137。
-该对照没有修改训练图，也不是已确认的作者标注算法。
+With the same public annotations and original coordinates, checking only the first and last lines yields 3114 positive nodes. This is 122 fewer than the span rule and 137 more than reported in the paper.
+This diagnostic leaves the training graph unchanged. The reference labeling algorithm remains unconfirmed.
 
-recursive_method_call 的源节点类型统计：{"contract_declaration": 3190, "library_declaration": 320, "interface_declaration": 213}；这些边从声明节点发出，不能将名称理解为真实递归调用。
+Source node counts for recursive_method_call — {"contract_declaration": 3190, "library_declaration": 320, "interface_declaration": 213}. These edges originate at declarations. Their name does not establish recursive execution.
 
 
-原有代码/文档哈希核验数量：127；未改动检查：True。
+Existing code and documentation files checked by hash — 127. All unchanged — True.
