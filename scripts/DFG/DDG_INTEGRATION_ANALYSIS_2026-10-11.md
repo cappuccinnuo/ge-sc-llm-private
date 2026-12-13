@@ -28,7 +28,7 @@
 4. 第一阶段完成固定图上的合约分类、节点分类和 checkpoint 复评接入。任意新合约的端到端级联预测存在额外接口限制，不能顺便宣称已支持。
 5. 首先验证依赖正确性、节点投影和加载后方向，再运行训练；不以提高或降低 F1 代替正确性验收。
 
-依据是 [原详细指南](MANDO_LLM_DDG_Code_Design_Guide.md)、[第一阶段文字说明](MANDO_LLM_第一阶段_DFG融合_方案文字说明.md) 和本次附件。附件第 20 节要求“等待我确认后再开始实现”；所以本文列出的模块、接口和测试均为拟实施项目。
+This analysis draws on the [original design guide](MANDO_LLM_DDG_Code_Design_Guide.md), the [Phase I proposal](MANDO_LLM_Phase_I_Statement_Level_Data_Dependencies.md) and the accompanying specification. Section 20 of that specification requires confirmation before implementation. All modules, interfaces and tests described here are therefore proposals.
 
 ## 2. 当前项目的实际调用链（A）
 
@@ -299,7 +299,7 @@ stats 至少包括：原节点／边数、按原 edge_type 的计数、新增 DD
 ~~~text
 scripts/DFG/
   MANDO_LLM_DDG_Code_Design_Guide.md                 # 保留
-  MANDO_LLM_第一阶段_DFG融合_方案文字说明.md          # 保留
+  MANDO_LLM_Phase_I_Statement_Level_Data_Dependencies.md  # Retain this proposal
   DDG_INTEGRATION_ANALYSIS_2026-10-11.md              # 本报告
   audit/review_manifest_2026-10-11.json               # 本轮只读清单
   __init__.py                                       # 待实现
