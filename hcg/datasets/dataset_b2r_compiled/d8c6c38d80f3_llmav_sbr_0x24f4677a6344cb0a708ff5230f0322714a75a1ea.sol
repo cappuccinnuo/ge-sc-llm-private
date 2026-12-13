@@ -206,7 +206,7 @@ contract StandardToken is ERC20, BasicToken {
 }
 
 contract CaiCaiToken is  StandardToken{
-  string public constant name = "猜猜币";
+  string public constant name = "CaiCai Token";
   string public constant symbol = "CAICAI";
   uint8 public constant decimals = 18;
   uint256 public constant INITIAL_SUPPLY = 1000000000 * (10 ** uint256(decimals));
