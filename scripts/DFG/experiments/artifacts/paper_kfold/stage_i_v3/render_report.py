@@ -11,12 +11,12 @@ pooled = list(csv.DictReader((BASE / "intervention_pooled.csv").open()))
 lookup = {(x["task_id"],x["variant"],x["checkpoint"],x["condition"]): x for x in stats}
 pool = {(x["task_id"],x["variant"],x["checkpoint"],x["condition"]): x for x in pooled}
 tasks = [
- ("reentrancy_author_contract","重入合约"),
- ("access_control_author_contract","访问控制合约"),
- ("reentrancy_author_node","重入节点"),
- ("access_control_author_node","访问控制节点")]
+ ("reentrancy_author_contract","Reentrancy / contract"),
+ ("access_control_author_contract","Access control / contract"),
+ ("reentrancy_author_node","Reentrancy / node"),
+ ("access_control_author_node","Access control / node")]
 def table(ck):
- out=["| 任务 | 变体 | N BF1 | 屏蔽后BF1 | 等权ΔBF1/ΔMF1(pp) | 类别翻转 | 纠正/新增错误 | 概率变化数 |",
+ out=["| Task | Variant | N BF1 | Masked BF1 | Equally weighted ΔBF1/ΔMF1 (pp) | Class flips | Errors corrected / introduced | Changed probabilities |",
       "|---|---|---:|---:|---:|---:|---:|---:|"]
  for task,name in tasks:
   for variant in ("E3a","E3b"):
@@ -27,10 +27,10 @@ def table(ck):
        p["prediction_flips"],p["corrected"],p["introduced"],p["probability_changed_count"]))
  return "\n".join(out)+"\n"
 
-resources = ("\n本轮60项推理/校验记录耗时合计%.3f秒（约%.2f分钟）；最高allocated %.3f MiB、reserved %.1f MiB，整卡最低采样空闲%d MiB，采样错误0。这含加载、哈希、重复前向和范数同步，不是训练耗时，也不是连续监控显存的绝对最小值。\n" %
+resources = ("\nThe 60 inference and verification records totaled %.3f seconds (approximately %.2f minutes). Peak allocated memory was %.3f MiB and peak reserved memory was %.1f MiB. The lowest sampled free memory across the device was %d MiB, with 0 sampling errors. Timings include loading, hashing, repeated forward passes and norm synchronization. They do not measure training time. The sampled minimum cannot establish the absolute minimum of continuous monitoring.\n" %
  (verification["replay_wall_seconds_sum"],verification["replay_wall_seconds_sum"]/60,
   verification["peak_allocated_mib"],verification["peak_reserved_mib"],verification["minimum_sampled_whole_card_free_mib"]))
-resources += "\n完成后H1只读归档复核52新+8复用=60、H2复核26新+4复用=30，均通过。当前计划/源码/输入/静态证据摘要及60份回放收据均通过。最终文档前缀及用户改动保护清单见protected_after.json。\n"
+resources += "\nAfter completion, read-only archive checks passed for H1 (52 new + 8 reused = 60) and H2 (26 new + 4 reused = 30). Digests of the current plan, source, inputs and static evidence and all 60 replay receipts passed verification. See protected_after.json for the final document prefix and user-change protection inventory.\n"
 
 report = parts["intro"]+"\n"+table("best")+parts["between"]+"\n"+table("last")+parts["afterlast"]+resources+parts["end"]
 path=BASE/"STAGE_I_RESULT_REPORT.md"
@@ -38,40 +38,40 @@ assert not path.exists()
 path.write_text(report,encoding="utf-8")
 
 detail = """
-**23.5 全折诊断完成与独立复算**
+**23.5 Completed diagnostics across all folds and independent recomputation**
 
-实际完成60模型、120份best/last checkpoint、720个条件评分，训练步数0。全部正常概率与历史逐位一致（最大误差0），native包装/恢复、权重及参数对象、原图/标签/特征/schema均通过。新增推理不写旧图或checkpoint。消息审计41,660项canonical-layer观察，其中1,020项状态消息正常均非零，Z_ALL均被正确置零，cross-mean分母保持。完整汇总在stage_i_v3/STAGE_I_RESULT_REPORT.md。
+The completed evaluation covered 60 models, 120 best/last checkpoints and 720 condition scores with 0 training steps. All normal probabilities matched the historical values bit for bit (maximum error 0). Checks passed for native wrapping and restoration, weights and parameter objects, and original graphs, labels, features and schemas. New inference wrote to neither existing graphs nor checkpoints. The message audit comprised 41,660 canonical relation–layer observations, including 1,020 state messages. All state messages were nonzero under normal conditions and correctly zeroed under Z_ALL. The cross-relation mean denominator was preserved. See stage_i_v3/STAGE_I_RESULT_REPORT.md for the complete summary.
 
-下表为best的Z_ALL−N固定权重诊断，负值代表屏蔽损害当前模型，不能当作新增训练成绩：
+The table reports fixed-weight Z_ALL−N diagnostics at best checkpoints. Negative values indicate that masking harmed the current model. These scores do not represent new training results.
 """ + "\n" + table("best") + """
-**23.6 机制证据与后续边界**
+**23.6 Evidence on mechanisms and limits of further conclusions**
 
-两个合约任务及访问控制节点在全部条件、best/last中均无类别变化。重入E3b best屏蔽全部状态消息仅新增1漏报（buggy_42.sol/node12245），但有1331个节点概率变化；该点E2/E3a best原漏报，E3b约0.512159正确，Z_C约0.490741变漏报，有实际新上下文和训练支持。另有buggy_32构造器节点屏蔽STATE_DEF_USE变错，但E2原本正确，仅证明已训练模型依赖消息维持正确。buggy_24的两个end_if节点在last联合屏蔽两种顺序关系才漏报，单项不翻转；各种干预不能线性相加。完整身份/路径/概率在case_review.md。
+Neither contract task nor the access control node task had class changes under any condition at either best or last checkpoints. For the reentrancy E3b best checkpoint, masking all state messages introduced only 1 false negative (buggy_42.sol/node12245), although 1331 node probabilities changed. This node was a false negative for both E2 and E3a best checkpoints. E3b correctly classified it at approximately 0.512159, while Z_C turned it into a false negative at approximately 0.490741. It had genuine new context and training support. A constructor node in buggy_32 also became incorrect when STATE_DEF_USE was masked, but E2 already classified it correctly. This shows only that the trained model relied on the message to maintain a correct prediction. Two end_if nodes in buggy_24 became false negatives at the last checkpoint only when both order relations were masked jointly. Individual masking left their classes unchanged. Intervention effects are nonadditive. See case_review.md for full identities, paths and probabilities.
 
-重入E3b last Z_ALL纠正2/新增2，等权BF1+0.060467pp但pooled−0.000666pp，保留两个口径；不以last替代best。所有固定权重节点变化均在对应两层潜在影响范围内。四个困难文件所有干预类别不变；继承与modifier只是源码分析首个回退原因，不是保证恢复量或逐节点错误归因。
+For reentrancy E3b at the last checkpoint, Z_ALL corrected 2 errors and introduced 2. BF1 differences were +0.060467 percentage points with equal fold weights and −0.000666 percentage points with pooling. Both summaries were retained. Last checkpoints do not replace best checkpoints. All fixed-weight node changes lay within their corresponding two-layer regions of potential influence. Classes remained unchanged under every intervention in the four difficult files. Inheritance and modifiers indicate only the first cause triggering fallback in source analysis. They provide neither guaranteed recovery counts nor error attribution by node.
 
-现有数据不支持“消息未接入”或“状态依赖毫无价值”的结论。更具体的限制是状态DU集中构造器、覆盖与错误重合少。后续优先核对实际困难函数的继承/绑定、原HCG锚点及modifier上下文，再决定小范围扩展；本轮不编码modifier或新关系，不增加训练。guard到操作属于独立控制依赖问题，不能冒充STATE_DEF_USE。
+The available data support neither the claim that messages were never integrated nor that state dependencies have no value. More specific limitations are the concentration of state DU in constructors and limited overlap of coverage with errors. First examine inheritance, binding, original HCG anchors and modifier context in the difficult functions, then decide on a restricted extension. This phase added no modifier code, relations or training. Guard-to-operation dependence is a separate control dependence problem and cannot be counted as STATE_DEF_USE.
 
-**23.7 后处理、测试、资源与保护**
+**23.7 Postprocessing, tests, resources and protection**
 
-新增产物级aggregate_stage_i.py（评分角色适配，附diff/来源SHA）、analyze_messages.py、join_prediction_context.py及各自测试；另有verify_delivery.py、render_report.py、report_sections.json、case_review.md、报告与资源/保护清单。原封存aggregate.py不改，默认run summarize角色检查错误和日志保留；README明确改用独立后处理命令。后处理不改metric公式、样本身份、输入和预测。
+New artifact-level additions comprise aggregate_stage_i.py (scoring role adaptation with diff and source SHA), analyze_messages.py, join_prediction_context.py and their respective tests, plus verify_delivery.py, render_report.py, report_sections.json, case_review.md, the report and resource and protection inventories. The sealed aggregate.py was unchanged. The original role-check error from the default run summarize command and its logs are retained. The README specifies the separate postprocessing commands. Postprocessing leaves metric formulas, sample identities, inputs and predictions unchanged.
 
-126项接入/相关回归+36项后处理测试，共162项通过、0失败/跳过；两次命令各4条既有DGL distutils警告。60回放无失败/OOM，无训练或训练重试；v1/v2预检历史保留。没有重新执行全部历史DDG语义测试、外部solc编译、正式训练或七类扩展。
+The 126 integration and related regression tests plus 36 postprocessing tests yielded 162 passes with 0 failures or skips. Both commands produced 4 existing DGL distutils warnings each. All 60 replays completed without failures or OOM. No training or training retries occurred. Historical v1/v2 preflight records were retained. This phase omitted a complete rerun of historical DDG semantics tests, external solc compilation, formal training and expansion to seven categories.
 """ + resources + """
-两工作树training_changes与HANDOVER仅追加；原auto_version_solc.py用户修改的SHA保持bf3365c32f65f4c51932478eb54687a53c6aaad932f8f56a4d58687aaa493f31。旧H1/H2/G计划、源码计算及产物不覆盖，无Git写操作。最终交付索引见stage_i_v3/delivery_manifest.json。实施、审查与分析AI：Codex。
+The training_changes and HANDOVER documents in both working trees received append-only updates. The user's original auto_version_solc.py changes retained SHA `bf3365c32f65f4c51932478eb54687a53c6aaad932f8f56a4d58687aaa493f31`. Earlier H1/H2/G plans, source computations and artifacts were preserved. No Git writes occurred. See stage_i_v3/delivery_manifest.json for the final delivery index. Implementation, review and analysis by Codex.
 """
 
 handover = """
-### 2026-10-19 Stage I 第1、2步完成：状态消息诊断（Codex）
+### 2026-10-19 Stage I steps 1 and 2 complete | State-message diagnostics (Codex)
 
-- 已完成能力/版本编号/入口约束清单，以及60个E3a/E3b模型、120份best/last checkpoint、720条件的只读诊断；新增训练0。实现位于开发树scripts/DFG/experiments/stage_i_diagnostics，主报告位于artifacts/paper_kfold/stage_i_v3/STAGE_I_RESULT_REPORT.md。
-- 正常输出与历史概率全相同；图、标签、特征、参数、schema及聚合分母保持。1,020项状态canonical-layer消息正常均非零，说明确实进入HGT。
-- E3b best屏蔽全部状态消息：两个合约任务与访问控制节点均0类别变化；重入节点1331概率变化、仅1新增漏报，等权BF1−0.011342pp。不是新训练消融结果。
-- 状态DU在节点任务仅3/4条且都在构造器；重入96.13%的E2错误处于新增关系潜在影响域外，访问控制全部E2错误在域外。困难文件干预后仍无类别变化。支持“覆盖与主要错误重合少”，不支持“所有DDG无用”或“已证明泛化”。
-- case_review.md给出构造器补偿、顺序联合效应、buggy_42直接目标正向案例；单关系和联合屏蔽不可相加。last单独保留，不改变best规则。
-- 162项测试通过；120 checkpoint输入/恢复验收、H1 60与H2 30历史归档复核通过。旧summarize评分角色错误保留，使用README中的独立后处理脚本；旧seal和数据不改。
-- 受限modifier尚未实现：初稿未展开，后续接入分析提出适配/回退；当前仍函数级回退。候选是先支持唯一绑定、明确参数与单一占位符执行顺序的子集，不能按onlyOwner名字猜，也不等同控制依赖。
-- 详细修改/资源/限制见training_changes第23节、STAGE_I_RESULT_REPORT.md及protected_after.json。原工作树用户auto_version_solc.py改动保留。修改与分析AI：Codex；完成本轮后停止，未启动新训练/关系扩展。
+- The inventory of capabilities, version identifiers and entry constraints is complete, as are read-only diagnostics of 60 E3a/E3b models, 120 best/last checkpoints and 720 conditions. New training runs totaled 0. The implementation is in scripts/DFG/experiments/stage_i_diagnostics in the development tree. The primary report is artifacts/paper_kfold/stage_i_v3/STAGE_I_RESULT_REPORT.md.
+- Normal outputs reproduced all historical probabilities. Graphs, labels, features, parameters, schemas and aggregation denominators were preserved. All 1,020 state canonical relation–layer messages were nonzero under normal conditions, confirming that they entered HGT.
+- Masking all state messages at E3b best checkpoints yielded 0 class changes for both contract tasks and the access control node task. In the reentrancy node task, 1331 probabilities changed, with only 1 new false negative and an equally weighted BF1 difference of −0.011342 percentage points. This intervention involved no ablation by retraining.
+- The node tasks had only 3/4 state DU edges, all in constructors. In reentrancy, 96.13% of E2 errors lay outside the potential influence of the new relations. In access control, all E2 errors lay outside it. Difficult files still showed no class changes after intervention. The evidence supports limited overlap between coverage and the main errors. It cannot establish either that all DDGs are ineffective or that generalization has been demonstrated.
+- The file case_review.md documents constructor compensation, joint order effects and a positive direct-target example in buggy_42. Single-relation and joint masking effects are nonadditive. Last checkpoints remain separate without changing the best-checkpoint criterion.
+- All 162 tests passed. Input and restoration checks for 120 checkpoints and archive checks for 60 H1 and 30 H2 results passed. The old summarize scoring-role error is preserved. Use the standalone postprocessing script in the README. Earlier seals and data are unchanged.
+- Limited modifier support remains unimplemented. The initial draft omitted expansion, and later integration analysis proposed adaptation and fallback. Function-level fallback remains in effect. One candidate subset requires unique binding, explicit arguments and a single placeholder with unambiguous execution order. Names such as onlyOwner cannot establish behavior, and this subset would not model control dependence by itself.
+- See training_changes Section 23, STAGE_I_RESULT_REPORT.md and protected_after.json for changes, resources and limitations. The user's auto_version_solc.py changes in the original working tree were preserved. Modifications and analysis by Codex. Work stopped at completion without new training or relation extensions.
 """
 protection=json.loads((BASE/"documentation_protection_before.json").read_text())
 for raw,item in protection.items():
@@ -80,8 +80,8 @@ for raw,item in protection.items():
  assert hashlib.sha256(sample).hexdigest()==item["sha256"],raw
 for root in (Path("/home/zhao/SmartContract/ge-sc-llm"),Path("/home/zhao/SmartContract/ge-sc-llm-ddg-v11")):
  for relative,addition,marker in (
-  ("docs/training_changes_2026-10-07.md",detail,"**23.5 全折诊断完成与独立复算**"),
-  ("HANDOVER.md",handover,"### 2026-10-19 Stage I 第1、2步完成")):
+  ("docs/training_changes_2026-10-07.md",detail,"**23.5 Completed diagnostics across all folds and independent recomputation**"),
+  ("HANDOVER.md",handover,"### 2026-10-19 Stage I steps 1 and 2 complete")):
   p=root/relative
   assert marker not in p.read_text(encoding="utf-8"),str(p)
   with p.open("a",encoding="utf-8") as f:f.write("\n"+addition)
