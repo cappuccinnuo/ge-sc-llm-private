@@ -47,7 +47,7 @@ def registration(root):
     if ea.get("passed") is not True or ea["new_fits"]!=140 or ea["reused_fits"]!=20:
         raise ValueError("Completed E-A summary required")
     decision=dict(experiment_stage="E-B",date=datetime.now(timezone.utc).isoformat(),
-        user_request="完成EP9",choice_verbatim="Original + anonymized (Recommended)",
+        user_request="Complete EP9",choice_verbatim="Original + anonymized (Recommended)",
         choice_source=dict(document=before["prompt"],section="4.11.0 / r18; user choice 2026-11-12"),
         previous_decisions=ref(EA/"decisions.json"),
         decisions={k:dict(status="confirmed",value=EA_D1 if k=="D1" else v) for k,v in DECISIONS.items()},
@@ -420,20 +420,20 @@ def finish_documents(root,schema):
     root=Path(root)
     reports(root,schema)
     _,summary=sealed_summary(root)
-    text=("\n\n## EP9：E-B 完成与 EdgeSem v1 冻结\n\n"
-          "本轮按 PROMPTS r18 完成原名60次、匿名60次 P2 正式拟合；只读复用120个基线结果。"
-          "原名为唯一主终点，匿名只作预登记描述性敏感性分析。"
-          "H2采用两项配对p的较大者，与封存H1组成两项Holm族；H1原始p约0.1997，仍不显著。\n\n"
-          "所有初值共享参数逐位核验，A/Api全部初值相同，u/U为零；8项真实fold0零步输出与6项跨视图装配核验通过。"
-          "运行核心不变；新增 analysis_eb.py 和 recon/ep9_run.py，现有入口仅增加E-B身份与矩阵校验。"
-          "三套CPU回归和全部收据核验见 ep9_v1/cpu_tests、cpu_acceptance.json 与 results/summary.json。\n\n"
-          "结果报告：scripts/edge_sem/EP9_REPORT.md；综合报告：scripts/edge_sem/EDGESEM_REPORT.md；"
-          "冻结：scripts/edge_sem/artifacts/frozen_schema/schema.json。机制描述只读取best权重，按outer_test目标入边汇总，"
-          "不把节点/边当作独立实验。原图、标签、折、旧产物及冻结DFG/NodeSem均保持原SHA。\n\n"
-          "最终七类实验将在显存充足的服务器另建批次；当前限制仅因本机，不自动启动服务器阶段。"
-          "不存在新增方案替代；Windows长命令写入改用base64标准输入，仅为文件传输方式。\n\n"
-          "实际命令：python -B -m scripts.edge_sem.recon.ep9_run run；"
-          "初值 prepare，登记 register，验收 accept，封存 seal，授权 authorize，各在独立记录中。\n")
+    text=("\n\n## EP9 E-B completion and EdgeSem v1 freeze\n\n"
+          "PROMPTS r18 governed 60 original-name and 60 anonymized formal P2 fits. Another 120 baseline results were reused read-only. "
+          "The original-name view is the sole primary endpoint. Anonymized results serve only as a preregistered descriptive sensitivity analysis. "
+          "H2 uses the larger of the two paired p-values and forms a two-hypothesis Holm family with sealed H1. The raw H1 p-value is approximately 0.1997 and remains nonsignificant.\n\n"
+          "All shared initial parameters were checked bitwise. A/Api had identical initial values and u/U were zero. Eight checks of zero-step outputs on actual fold0 data and six cross-view assembly checks passed. "
+          "The computational core is unchanged. The additions are analysis_eb.py and recon/ep9_run.py. Existing entry points gained only E-B identity and matrix checks. "
+          "All three CPU regression suites and receipt checks are documented in ep9_v1/cpu_tests, cpu_acceptance.json and results/summary.json.\n\n"
+          "Results are in scripts/edge_sem/EP9_REPORT.md. The combined report is scripts/edge_sem/EDGESEM_REPORT.md. "
+          "The frozen schema is scripts/edge_sem/artifacts/frozen_schema/schema.json. Mechanism descriptions read only the best weights and summarize incoming edges of outer_test targets. "
+          "Nodes and edges are not independent experiments. The original graphs, labels, folds, previous artifacts and frozen DFG/NodeSem retain their original SHA digests.\n\n"
+          "The final seven-category experiments will run in a separate batch on a server with sufficient GPU memory. Current limits are local. The server stage does not start automatically. "
+          "No alternative method was introduced. Long Windows commands use base64 over standard input for file transfer only.\n\n"
+          "Actual command: python -B -m scripts.edge_sem.recon.ep9_run run. "
+          "Separate records document initialization (prepare), registration (register), verification (accept), sealing (seal) and authorization (authorize).\n")
     documents=read(root/"before.json")["documents"]
     offsets=[]
     for name in documents:

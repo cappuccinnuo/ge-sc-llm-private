@@ -1,30 +1,30 @@
-# NS-P3b2：STATIC三值修正与CTX入口标签验收
+# NS-P3b2 — Acceptance of three-valued STATIC corrections and CTX entry labels
 
-日期：2026-11-02。输入 node-sem@e06b983d、PROMPTS r13（文档日期2026-11-03），已按共享§5.1快进同步；实施与记录：Codex。本轮仅NS-P3b2，不训练、不推进NS-P4。original为主、局部masked CTX为对照；不切换匿名主视图。
+Date 2026-11-02. Inputs were node-sem@e06b983d and PROMPTS r13 (document dated 2026-11-03), synchronized by fast-forward under shared §5.1. Implementation and documentation by Codex. This round covered only NS-P3b2, with no training or progression to NS-P4. The primary view remained original, with locally masked CTX as a control. There was no switch to an anonymized primary view.
 
-## 实施
+## Implementation
 
-- static_profile.py / behavior_schema.json：schema版本nodesem-static-v2，243→245维；G新增arith.checked_by_helper，N新增unknown.checked_call。严格要求supported且result_condition_check=true；歧义unknown时值为0、N为1，适用范围复用checked_call。
-- B多热、C、D/D1/D2由字段unknown_policy=keep_true控制；未知时保留确定true、同时N=1。D的none用unknown_exclude排除；B读写数量独热与其他zero策略保持不变。没有按字段名硬编码未知保留分支。
-- ctx_alignment.py只在已有精确投影sidecar加入node_kind；ctx_fields.py依据函数入口身份与参数声明角色生成entry，非入口或无法确定来源仍unknown，局部相对距离不变。constructor/fallback沿用事实function类别，modifier沿用modifier。
-- p3_prepare.py分开统计entry与unknown，原始facts、代码文本、DFG、图、标签、折不改。新目录attempt_b2排他创建，旧ns_p3产物和seal保留，旧CURRENT先复制归档。
-- p3_acceptance.py增加显式新目录/快照参数并保留默认入口；新增p3b2_acceptance.py，以旧schema列名重对齐、逐列审查STATIC、逐字符审查CTX，核验旧实现SHA与aa81bcde Git blob。旧产物不能用当前变更后的producer冒充同一运行版本；归档核验不改旧seal，新载体验收仍使用当前实现严格SHA。
-- tests/test_p3b2.py新增检查函数/歧义、三值、入口身份/反例、独立差异拒绝测试；test_ctx_static按新245列契约更新维度及策略断言，保留原Oracle、扰动、身份与未知检测。
+- static_profile.py / behavior_schema.json use schema version nodesem-static-v2, expanding from 243 to 245 dimensions. G adds arith.checked_by_helper and N adds unknown.checked_call. Both supported and result_condition_check=true are strictly required. For ambiguous unknowns, the value is 0 and N is 1. Applicability follows checked_call.
+- The field attribute unknown_policy=keep_true governs multi-hot B, C and D/D1/D2. When a field is unknown, established true values remain set with N=1. D excludes none via unknown_exclude. The one-hot B read/write counts and other zero policies remain unchanged. No field names are hard-coded to retain values under uncertainty.
+- The only change in ctx_alignment.py adds node_kind to the existing exact-projection sidecar. The ctx_fields.py module generates entry from function-entry identity and parameter declaration roles. Non-entry or indeterminate sources remain unknown. Local relative distances are unchanged. Constructors and fallback functions retain the function fact category. Modifiers retain modifier.
+- The p3_prepare.py module counts entry and unknown separately. The original facts, code text, DFG, graph, labels and folds remain unchanged. The new attempt_b2 directory is created exclusively. Existing ns_p3 artifacts and seals remain in place, with the previous CURRENT copied to the archive first.
+- The p3_acceptance.py module adds explicit new-directory and snapshot arguments while preserving the default entry point. The new p3b2_acceptance.py module realigns columns by name under the old schema, examines STATIC column by column and CTX character by character, and verifies previous implementation SHA values against Git blobs at aa81bcde. The modified producer cannot represent the version that generated earlier artifacts. Archive verification preserves the earlier seal. New carrier acceptance still requires strict SHA verification of the current implementation.
+- New tests in tests/test_p3b2.py cover checking functions and ambiguity, three-valued logic, entry identity and counterexamples, and independent rejection of discrepancies. The test_ctx_static dimension and policy assertions follow the new 245-column contract while retaining existing Oracle, perturbation, identity and unknown checks.
 
-## 实际变化
+## Observed changes
 
-| 任务 | 行数 | 检查运算=1 | 检查运算未知 | CTX变化行（每套） | FROM unknown旧→新 | FROM entry |
+| Task | Rows | Checked arithmetic=1 | Checked arithmetic unknown | CTX rows changed per set | FROM unknown old→new | FROM entry |
 |---|---:|---:|---:|---:|---:|---:|
 | access_control_contract | 13693 | 214 | 80 | 4602 | 6010→1452 | 4569 |
 | access_control_node | 7892 | 103 | 35 | 3118 | 3647→566 | 3091 |
 | reentrancy_contract | 18610 | 271 | 115 | 3671 | 4706→1102 | 3615 |
 | reentrancy_node | 12223 | 105 | 35 | 1942 | 2353→468 | 1896 |
 
-旧243列的变化仅发生在授权keep_true列、unknown行的0→1；新增两列独立从封存checked_call重算。每列旧/新索引及变化数量见comparison/summary.json。CTX原名和masked逐行验证，仅允许FROM入口及参数来源的unknown→entry，其余字符完全相同。四任务变化行分别4602/3118/3671/1942，跨任务不当作独立源码样本。
+Changes in the previous 243 columns were confined to 0→1 transitions on unknown rows in authorized keep_true columns. Both new columns were independently recomputed from sealed checked_call facts. See comparison/summary.json for old and new indices and counts of changes by column. Row-level checks of original-name and masked CTX allowed only unknown→entry for FROM entry and parameter sources. All other characters matched exactly. The four tasks had 4602/3118/3671/1942 changed rows, respectively. Cross-task occurrences do not constitute independent source samples.
 
-## 编码与截断
+## Encoding and truncation
 
-| 任务 | 名字 | 去重文本 | 截断级别变化行 | 秒数 |
+| Task | Names | Distinct texts | Rows with a changed truncation level | Seconds |
 |---|---|---:|---:|---:|
 | access_control_contract | original | 6267 | 0 | 170.648 |
 | access_control_contract | masked | 4876 | 0 | 143.807 |
@@ -35,32 +35,32 @@
 | reentrancy_node | original | 3536 | 0 | 103.969 |
 | reentrancy_node | masked | 2805 | 0 | 86.849 |
 
-成功编码总耗时1046.126秒，peak allocated最大677.321MiB；包含加载、限长、两遍推理、输出与校验，不是纯GPU计算时间或整卡使用量。
+Successful encoding took 1046.126 seconds in total. Peak allocated memory reached 677.321 MiB. Timing includes loading, length control, two inference passes, output and verification. These values do not measure GPU computation alone or device-wide memory use.
 
-## 验收与失败记录
+## Acceptance checks and failure records
 
-实际恢复的行数（B多热/C全部五位/D-D2，按任务内去重）：{'access_control_contract': {'state.': 11, 'order.': 35, 'guards.': 7}, 'access_control_node': {'state.': 5, 'order.': 35, 'guards.': 2}, 'reentrancy_contract': {'state.': 8, 'order.': 39, 'guards.': 2}, 'reentrancy_node': {'state.': 5, 'order.': 35, 'guards.': 2}}。C若只数前四位为31/31/35/31，与背景计数一致；包含文档明确要求的ext_call_in_loop后每任务增加4行。状态存在读写条目也不一定对应多热位，例如标量读取的数量独热仍因unknown保持0，不把原始条目数当恢复行数。
+Actual rows restored (multi-hot B/all five C bits/D–D2, deduplicated within task) {'access_control_contract': {'state.': 11, 'order.': 35, 'guards.': 7}, 'access_control_node': {'state.': 5, 'order.': 35, 'guards.': 2}, 'reentrancy_contract': {'state.': 8, 'order.': 39, 'guards.': 2}, 'reentrancy_node': {'state.': 5, 'order.': 35, 'guards.': 2}}. For C, counting only the first four bits yields 31/31/35/31, matching the background counts. Including the explicitly required ext_call_in_loop adds 4 rows per task. State read/write entries need not correspond to multi-hot bits. For example, the one-hot count of scalar reads remains 0 when unknown. Raw entry counts therefore cannot be treated as counts of restored rows.
 
-CodeT5p110m revision d9f3a534af4252f04b10cd9f78e05037542d10f6；资产SHA 2e4c548e3ebeb2f8a1c05cbe0197f8381c9f3249682e14dccb827c1827f55140；pooling=model_default，precision=torch.float16，max_length=256。沿用原资产和离线环境，未下载/安装或修改tokenizer。
+CodeT5p110m revision d9f3a534af4252f04b10cd9f78e05037542d10f6, asset SHA 2e4c548e3ebeb2f8a1c05cbe0197f8381c9f3249682e14dccb827c1827f55140, pooling=model_default, precision=torch.float16, max_length=256. The original assets and offline environment were reused without downloads, installations or tokenizer changes.
 
-746 NodeSem + 2653 DFG v2 + 223 原DDG/graph_utils + 6离线预算测试，共3628通过；最终0失败、0跳过，4+9+29=42条既有DGL distutils/NetworkX gpickle弃用警告。52 Oracle改名重抽、STATIC与masked不变、标签/元数据/DOT前缀扰动和坏锚点拒绝继续通过。新增唯一helper与同名歧义均有AST实证；样例未在本轮执行Solidity编译。
-8份CTX每份两遍逐位相同、误差0、隐式尾截断0；模型、revision、资产SHA、池化、fp16、256token与两遍规则不变，原encode_ctx.py及ctx_budget.py没有改动。8CTX+4STATIC+4旧CODE全载体验收、32次真实装配通过；S3=514，S4=760，G0/G3R均等于FeatureSpec.carrier_dim()。
-8H execution.load及runtime_resume_v2核验通过；22813冻结历史文件不变，本轮开始快照中除授权文件与三份追加文档外无变化。事实CURRENT仍accepted_attempt4；不读取训练分数或以标签分组。
+The 746 NodeSem, 2653 DFG v2, 223 original DDG/graph_utils and 6 offline budget tests yielded 3628 passes, with 0 final failures, 0 skips and 4+9+29=42 pre-existing DGL distutils/NetworkX gpickle deprecation warnings. All 52 Oracle renaming and re-extraction cases, STATIC and masked invariance checks, label/metadata/DOT prefix perturbations and invalid-anchor rejection checks continued to pass. AST evidence covers both unique helpers and ambiguity from identical names. No Solidity compilation was performed on the examples this round.
+Each of the 8 CTX sets matched bit for bit over two passes, with 0 error and 0 implicit tail truncations. The model, revision, asset SHA, pooling, fp16, 256-token limit and two-pass rule were unchanged. The original encode_ctx.py and ctx_budget.py were untouched. All 8 CTX + 4 STATIC + 4 previous CODE carriers and 32 actual assemblies passed acceptance. S3=514 and S4=760, matching FeatureSpec.carrier_dim() on both G0/G3R.
+8H execution.load and runtime_resume_v2 passed verification. All 22813 frozen historical files remained unchanged. Only authorized files and the three append-only documents differed from the snapshot taken at the start of this round. The facts CURRENT still points to accepted_attempt4. Training scores were never read and labels were never used for grouping.
 
-开发期失败记录未删除：首轮4失败/90通过，测试误用不存在的constructor/fallback事实枚举；改为实际function统一类别后，另发现modifier夹具的既有L1不支持，不能期待entry，改为明确断言unknown且保留支持构造函数测试。随后94项通过。全套首次1失败/744通过，新差异测试夹具缺少file元数据；补齐身份及额外STATIC篡改拒绝测试后746通过。生产算法与验收关键断言未因这些夹具问题放宽；正式准备/编码无失败或重试。
+Development failures were preserved. The first run yielded 4 failures and 90 passes because tests used nonexistent constructor/fallback fact enumerations. After switching to the actual unified function category, we found that L1 already lacked support for the modifier fixture, making entry an invalid expectation. The test now explicitly asserts unknown and retains the supported constructor case. All 94 tests then passed. The initial full run yielded 1 failure and 744 passes because the new difference-test fixture lacked file metadata. After completing its identity metadata and adding a STATIC tampering rejection test, 746 tests passed. These fixture issues led to no relaxation of production logic or critical acceptance assertions. Formal preparation and encoding incurred no failures or retries.
 
-## 限制与方案核对
+## Limitations and protocol review
 
-- 背景段提到checked_call未进入STATIC和CTX；本轮具体§1只要求STATIC补列，§2/§3只允许CTX unknown→entry。因此检查摘要已进入STATIC，未另加CTX字段；没有擅自扩展文本方案。
-- 重入节点FROM含unknown仍468/6635（7.05%）：439行L1不支持，29行循环更新表达式被既有facts归为other且offset=None。来源节点存在，但冻结的相对距离没有定义；不是参数入口，不能全改entry，更未改facts来追求低unknown率。11行同时有entry和unknown，两个计数不可当互斥分类相减。
-- 局部masked不等于8G全文件匿名，也不能去掉原名CODE中的名字捷径。沿用原名主视图和历史匿名接口，后续比较需匹配原名S0，不借用8H匿名成绩作配对基线。
-- 仍是受限AST事实后端，没有完整Solidity绑定/别名系统；新增位描述经检查的算术，不是安全性证明，没有新增F1结论。
-- 最终实验按用户安排在显存充足服务器执行；当前RTX3050 4GiB仅是本机开发限制，服务器未在本轮部署或实测。模型/产物在WSL工作树，不额外向C盘复制。
+- The background states that checked_call was absent from STATIC and CTX. For this round, §1 requires only additional STATIC columns, and §2/§3 allow only unknown→entry for CTX. Thus STATIC now includes the checking summary. CTX has no additional field and the text design remains within scope.
+- For reentrancy nodes, 468/6635 FROM rows (7.05%) still contain unknown. L1 lacks support for 439 rows. In 29 rows, existing facts classify loop update expressions as other with offset=None. The source nodes exist, but the frozen relative distance is undefined. These are not parameter entries, so blanket conversion to entry would be invalid. Facts were left intact regardless of the unknown rate. The 11 rows containing both entry and unknown preclude treating these counts as mutually exclusive when subtracting.
+- Local masking differs from 8G whole-file anonymization and cannot eliminate naming shortcuts in original-name CODE. The primary original-name view and historical anonymization interfaces remain in place. Future comparisons require a matching original-name S0. Anonymized 8H scores cannot serve as a paired baseline.
+- The restricted AST facts backend still lacks full Solidity binding and alias analysis. The new bits describe checked arithmetic without establishing safety. No new F1 conclusions follow.
+- As arranged by the user, the final experiments will run on a server with sufficient GPU memory. The RTX3050 4 GiB limit applies only to local development. The server was neither deployed nor tested this round. Models and artifacts remain in the WSL working tree without additional copies on drive C.
 
-## 实际命令与产物
+## Commands executed and artifacts
 
-    python -B -m scripts.node_sem.p3_prepare --task <task> --ctx-out <新目录>/fields/original/<task> --static-out <新目录>/static/original/<task>
-    /home/zhao/miniconda3/envs/nodesem/bin/python -s -B scripts/node_sem/offline/encode_ctx.py --fields <字段jsonl> --out <新编码目录>
+    python -B -m scripts.node_sem.p3_prepare --task <task> --ctx-out <new_dir>/fields/original/<task> --static-out <new_dir>/static/original/<task>
+    /home/zhao/miniconda3/envs/nodesem/bin/python -s -B scripts/node_sem/offline/encode_ctx.py --fields <fields_jsonl> --out <new_encoding_dir>
     CUDA_VISIBLE_DEVICES='' python -B -m scripts.node_sem.p3b2_acceptance --base scripts/node_sem/artifacts/ns_p3/attempt_b2
     CUDA_VISIBLE_DEVICES='' python -B -m pytest -q -p no:cacheprovider scripts/node_sem/tests
     CUDA_VISIBLE_DEVICES='' python -B -m pytest -q -p no:cacheprovider scripts/DFG/dfg_v2/tests
@@ -68,6 +68,6 @@ CodeT5p110m revision d9f3a534af4252f04b10cd9f78e05037542d10f6；资产SHA 2e4c54
     /home/zhao/miniconda3/envs/nodesem/bin/python -s -B -m unittest discover -s scripts/node_sem/offline -p test_ctx_budget.py
 
 
-统一设置PYTHONDONTWRITEBYTECODE=1、OMP_NUM_THREADS=2、MKL_NUM_THREADS=2和原TREE_SITTER_LIB_DIR；GPU离线编码使用原.training.lock非阻塞检查、每次仅一个进程。runner与完整命令/耗时见attempt_b2/pipeline_runs.json，测试见tests_v2.json，总验收见acceptance_status.json。
+All runs used PYTHONDONTWRITEBYTECODE=1, OMP_NUM_THREADS=2, MKL_NUM_THREADS=2 and the original TREE_SITTER_LIB_DIR. Offline GPU encoding used the original nonblocking .training.lock check and ran one process at a time. See attempt_b2/pipeline_runs.json for the runner, full commands and timings, tests_v2.json for tests and acceptance_status.json for overall acceptance.
 
-新结果集中artifacts/ns_p3/attempt_b2，comparison保存逐行差异和列名映射，acceptance保存载体与冻结核验。全部验收后才切换ns_p3/CURRENT；previous_CURRENT和所有旧产物保留。三历史文档只追加并校验原前缀SHA、UTF-8/CJK。源码、报告、字段文本、清单、统计和测试记录按既有方式本地提交；NPZ、权重、HF缓存仅本地保留。不自动推送，不进入NS-P4。
+New results reside in artifacts/ns_p3/attempt_b2. The comparison directory holds row-level differences and column-name mappings. The acceptance directory holds carrier and frozen-input checks. The ns_p3/CURRENT pointer changed only after all checks passed. The previous_CURRENT and all earlier artifacts remain available. Three historical documents were updated by appending only, with checks of original prefix SHA values and UTF-8/CJK. Source code, reports, field text, manifests, statistics and test records were committed locally under the existing process. NPZ files, weights and the HF cache remain local only. No automatic push or transition to NS-P4 occurred.

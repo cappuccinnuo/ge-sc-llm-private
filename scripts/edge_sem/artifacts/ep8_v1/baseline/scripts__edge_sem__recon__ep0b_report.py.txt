@@ -6,7 +6,7 @@ from .ep0b_common import OUT, TASKS
 
 
 def pct(value):
-    return "不可估" if value is None else "{:.2%}".format(value)
+    return "Not estimable" if value is None else "{:.2%}".format(value)
 
 
 def append_checked(name, addition, baseline):
@@ -98,111 +98,111 @@ def describe():
         "Final experiments will run on a sufficiently provisioned server; local RTX3050 4GiB is development only; no server deployed here."]
     write(OUT/"summary.json",summary)
 
-    lines=["\n\n## 9. EP0b：修饰器来源与调用覆盖复核（Codex，2026-11-10）\n",
-      "依据PROMPTS r4，输入HEAD "+before["head"][:8]+"。旧EP0输入与产物保留，新增ep0b_v1。最终口径是summary.json与calls_refined_*；首轮calls_*和修订源码均保留。只解析和计数，不建图、不训练。\n",
-      "### 9.1 修饰器内层来源\n",
-      "guard_source.py复现冻结_modifiers的绑定/过滤步骤，调用_scope/_bindings/_lexical/_require/_guard。所需list接口返回record、invocation、inner_anchor；辅助inspect_modifier_guards返回unresolved/audit供验收，不修改冻结audit或modifier cache。文件头注明来源行范围与SHA。\n",
-      "四任务共12285个函数实例（含无体声明）逐函数记录序列、顺序、unresolved与audit增量完全一致。按for_node保护语句扩展：\n",
-      "|任务|函数实例|modifier记录映射|去重modifier边|非modifier边|合计正向GUARDS|含REV预计|\n|---|---:|---:|---:|---:|---:|---:|"]
+    lines=["\n\n## 9. EP0b — Review of modifier provenance and call coverage (Codex, 2026-11-10)\n",
+      "Based on PROMPTS r4, input HEAD "+before["head"][:8]+". EP0 inputs and artifacts remain intact. New outputs are in ep0b_v1. The final analysis uses summary.json and calls_refined_*. Initial calls_* files and revised source were retained. Work covered parsing and counting only, without graph construction or training.\n",
+      "### 9.1 Sources within modifiers\n",
+      "guard_source.py reproduces the binding and filtering steps of frozen _modifiers and calls _scope/_bindings/_lexical/_require/_guard. The required list interface returns record, invocation and inner_anchor. The auxiliary inspect_modifier_guards returns unresolved/audit for acceptance checks without changing the frozen audit or modifier cache. The file header identifies the source line range and SHA.\n",
+      "Across 12285 function instances in the four tasks, including bodyless declarations, per-function record sequences, order, unresolved counts and audit increments matched exactly. Expansion by statements protected under for_node yielded the following counts.\n",
+      "|Task|Function instances|Modifier record mappings|Deduplicated modifier edges|Non-modifier edges|Total forward GUARDS|Estimated including REV|\n|---|---:|---:|---:|---:|---:|---:|"]
     for task in TASKS:
         r=guards[task];c=r["counts"]
         lines.append("|{}|{}|{}/{}|{}|{}|{}|{}|".format(task,c["functions_checked"],c.get("modifier_mapped",0),c.get("modifier_records",0),r["unique_modifier"],r["unique_nonmodifier"],r["unique_combined"],r["with_reverse"]))
-    lines+=["\ninner_anchor映射率均100%，无映射失败。按修饰器独立anchor、应用记录和预计边数见modifier_mapping_summary.json；每语句入边分布（含0）见summary.json.guards，两节点任务最多13条。记录数与去重边数分开；原多placeholder、缺失绑定、参数不符等仍回退，不扩大语义覆盖。\n",
-      "### 9.2 CALL_SITE覆盖与停止门槛\n",
-      "逐条核对HCG多重边(f,g,key)，仅当存在EP0原口径的(s→g)且s精确归f，才判覆盖。函数级多重边、去重函数对、调用表达式与语句级边的数量不能直接相减。\n",
-      "|任务|internal_call边|覆盖|原覆盖率|无表达式排除|调整后覆盖率|80%门槛|\n|---|---:|---:|---:|---:|---:|---|"]
+    lines+=["\nAll inner_anchor mapping rates were 100%, with no failures. See modifier_mapping_summary.json for distinct anchors, application records and estimated edges by modifier. See summary.json.guards for the per-statement distribution of incoming edges including 0. The maximum across the two node tasks was 13. Record counts are separate from deduplicated edge counts. Cases with multiple placeholders, missing bindings or argument mismatches retain the original fallback behavior without extending semantic coverage.\n",
+      "### 9.2 CALL_SITE coverage and stopping threshold\n",
+      "Each HCG multiedge (f,g,key) counts as covered only if an (s→g) edge exists under the original EP0 criteria and s belongs exactly to f. Counts of function-level multiedges, unique function pairs, call expressions and statement-level edges cannot be subtracted directly from one another.\n",
+      "|Task|internal_call edges|Covered|Raw coverage|Excluded without expression|Adjusted coverage|80% threshold|\n|---|---:|---:|---:|---:|---:|---|"]
     for task in TASKS[:2]:
         r=summary["calls"][task]["internal_call"]
-        lines.append("|{}|{}|{}|{}|{}|{}/{} = {}|不通过|".format(task,r["edges"],r["covered"],pct(r["coverage"]),r["no_expression_excluded"],r["covered"],r["adjusted_denominator"],pct(r["adjusted_coverage"])))
-    lines+=["\n未覆盖internal_call逐类计数；代表性文件、行号、表达式仅在artifacts，不进入正文：\n","|类别|重入节点|访问控制节点|\n|---|---:|---:|"]
-    categories=[("overload","重载"),("super","super"),("modifier","modifier端点"),("library_using","库/using"),("no_call_expression","未找到对应表达式"),("multiple_declarations","同名候选对应多个声明"),("state_initializer","状态变量初始化"),("modifier_argument","modifier调用参数"),("other","其他")]
+        lines.append("|{}|{}|{}|{}|{}|{}/{} = {}|Failed|".format(task,r["edges"],r["covered"],pct(r["coverage"]),r["no_expression_excluded"],r["covered"],r["adjusted_denominator"],pct(r["adjusted_coverage"])))
+    lines+=["\nUncovered internal_call counts by category follow. Representative files, line numbers and expressions appear only in artifacts.\n","|Category|Reentrancy nodes|Access control nodes|\n|---|---:|---:|"]
+    categories=[("overload","Overload"),("super","super"),("modifier","Modifier endpoint"),("library_using","Library/using"),("no_call_expression","No matching expression found"),("multiple_declarations","Same-name candidate with multiple declarations"),("state_initializer","State variable initialization"),("modifier_argument","Modifier invocation argument"),("other","Other")]
     for k,label in categories:
         lines.append("|{}|{}|{}|".format(label,summary["calls"][TASKS[0]]["internal_call"]["categories"].get(k,0),summary["calls"][TASKS[1]]["internal_call"]["categories"].get(k,0)))
-    lines+=["\n同名表达式仅定位缺口，不证明绑定到HCG目标；尤其外部成员调用的同名也可能属于其他对象。不确定项保留分母。冻结AST会把一元/二元上下文包进callee；首轮误列无表达式的重入66条、访问控制55条（含external_call）经冻结_postfix定位后改列其他，其中internal_call为30/31条。覆盖布尔与EP0候选完全不变，修订SHA和逐条变化见revisions与call_category_changes.json。\n",
-      "external_call仅单列：重入7/707、访问控制6/688对应EP0候选，其余主要为库或外部成员调用，超出当前内部调用子集，不作为内部调用门槛。internal_call去重函数对为396/530，覆盖146/164；EP0语句级去重边180/186。并行边与多个语句调用同一函数导致计数不同。\n",
-      "**CALL_SITE预登记门槛未通过，停下报告，不自动进入EP1/EP2。** 这衡量当前受限子集与作者HCG的对应覆盖，不是真实内部调用召回率。不能删掉库、super或unknown凑到80%；无表达式也不代表已证明作者图错误。建议先审查范围排除、可唯一绑定但AST形状不支持的调用，以及HCG对应争议，再决定EP2修订；本轮只提出，不实施，不改门槛。\n",
-      "### 9.3 r4属性来源可行性\n",
-      "分母是已有数据边的变量证据，一条边可有多条证据。L1变量由完整symbol身份查冻结声明表取得，再按r4在目标语句匹配标识符并root_binding；L2用封存变量名，WRITES_STATE在源语句解析。缺失或任一未解析匹配保持unknown，不猜类型。\n",
-      "|任务|关系|类型可解析|成功率|多声明|\n|---|---|---:|---:|---:|"]
+    lines+=["\nSame-name expressions locate gaps without establishing binding to HCG targets. In particular, same-name external member calls may belong to different objects. Uncertain items remain in the denominator. The frozen AST wraps unary/binary context into the callee. Frozen _postfix localization reclassified 66 reentrancy and 55 access control cases, including external_call, from the initial no-expression category to other. Of these, 30/31 were internal_call cases. Coverage flags and EP0 candidates remain identical. See revisions and call_category_changes.json for revised SHA digests and individual changes.\n",
+      "external_call is reported separately. EP0 candidates correspond to 7/707 reentrancy calls and 6/688 access control calls. Most remaining cases are library or external member calls outside the current internal call subset and do not enter the internal call threshold. Unique internal_call function pairs total 396/530, of which 146/164 are covered. EP0 has 180/186 unique statement-level edges. Parallel edges and multiple statements invoking one function account for differences in counts.\n",
+      "**CALL_SITE missed the preregistered threshold. Stop and report without automatically advancing to EP1/EP2.** The metric measures correspondence between the restricted subset and the original authors’ HCG. It cannot estimate true internal call recall. Do not remove library, super or unknown cases to reach 80%. Missing expressions do not prove errors in the original graph. Review scope exclusions, uniquely bindable calls with unsupported AST shapes and disputed HCG correspondences before deciding on EP2 revisions. This round makes recommendations only. The threshold remains unchanged.\n",
+      "### 9.3 Feasibility of r4 attribute sources\n",
+      "The denominator counts variable evidence on existing data edges. A single edge may carry multiple evidence records. L1 variables come from the frozen declaration table via full symbol identities. Under r4, match identifiers at the target statement and apply root_binding. L2 uses sealed variable names. Resolve WRITES_STATE at the source statement. Missing matches or any unresolved match remain unknown without type inference by guesswork.\n",
+      "|Task|Relation|Type resolved|Success rate|Multiple declarations|\n|---|---|---:|---:|---:|"]
     for task in TASKS[:2]:
         for relation,r in summary["attributes"][task]["rates"].items():
             lines.append("|{}|{}|{}/{}|{}|{}|".format(task,relation,r["resolved"],r["total"],pct(r["success_rate"]),r["multiple"]))
-    lines+=["\n|任务|decl_or_param|assign|compound|incdec_or_delete|unknown|\n|---|---:|---:|---:|---:|---:|"]
+    lines+=["\n|Task|decl_or_param|assign|compound|incdec_or_delete|unknown|\n|---|---:|---:|---:|---:|---:|"]
     for task in TASKS[:2]:
         c=attrs[task]["counts"]["def_kind_edge_evidence"]
         lines.append("|{}|{}|{}|{}|{}|{}|".format(task,*[c.get(k,0)for k in ("decl_or_param","assign","compound","incdec_or_delete","unknown")]))
-    lines+=["\ndef_kind未知为47/4200（1.12%）、49/5168（0.95%）；唯一“定义节点+变量”另报，避免高扇出重复计数。\n",
-      "|任务|write_access plain|indexed|member|other/unknown|\n|---|---:|---:|---:|---:|"]
+    lines+=["\nUnknown def_kind counts are 47/4200 (1.12%) and 49/5168 (0.95%). Unique definition-node and variable pairs are reported separately to avoid repeated counting at high fan-out.\n",
+      "|Task|write_access plain|indexed|member|other/unknown|\n|---|---:|---:|---:|---:|"]
     for task in TASKS[:2]:
         c=attrs[task]["counts"]["write_access_event"]
         lines.append("|{}|{}|{}|{}|{}|".format(task,c.get("plain",0),c.get("indexed",0),c.get("member",0),c.get("other",0)+c.get("unknown",0)))
-    lines+=["\n写操作按token：重入assign/increase/decrease/other=1783/236/209/26，访问控制680/36/36/15；x = x + 1保持assign，其他复合算符不猜increase/decrease。真实两任务shape_safe差异类型集合均为空；addressBook等反例测试通过，本批没有实际类型分类变化。全部类型名及逐条证据见attributes_*；没有生成73维向量。\n",
-      "### 9.4 验收与边界\n",
-      "CPU测试EdgeSem34、NodeSem1353、DFG v2 2653，共4040通过。实际命令、环境、耗时、退出码与日志SHA见execution。verification.json核对冻结源码、_code_refs、8H归档加载、输入/EP0产物和四文档旧字节前缀。没有HGT训练、GPU运行、历史模型权重加载、新图或属性向量。\n",
-      "最终实验在显存充足服务器另建批次，RTX3050 4GiB只是本机开发条件；本轮未部署/验收服务器。主视图D1、P2等决定未被本次只读任务批准。\n"]
+    lines+=["\nToken-based write counts for assign/increase/decrease/other were 1783/236/209/26 for reentrancy and 680/36/36/15 for access control. The expression x = x + 1 remains assign. Other compound operators receive no inferred increase/decrease classification. The sets of actual type differences under shape_safe were empty for both tasks. Negative tests such as addressBook passed. This batch showed no actual type classification changes. See attributes_* for all type names and individual evidence records. No 73-dimensional vectors were generated.\n",
+      "### 9.4 Acceptance and limits\n",
+      "CPU tests passed for EdgeSem 34, NodeSem 1353 and DFG v2 2653, totaling 4040. See execution for actual commands, environment, timings, exit codes and log SHA digests. verification.json checks frozen source, _code_refs, 8H archive loading, inputs/EP0 artifacts and original byte prefixes of four documents. No HGT training, GPU execution, historical model weight loading, new graphs or attribute vectors were involved.\n",
+      "The final experiment will use a separate batch on a server with sufficient GPU memory. The RTX3050 4GiB constraint applies only to local development. This round did not deploy or validate a server. This read-only task granted no approval for the primary view D1, P2 or related decisions.\n"]
     append_checked("scripts/edge_sem/RECON.md","\n".join(lines),before)
 
-    handover="""\n\n## 2026-11-10 EdgeSem EP0b完成，CALL_SITE门槛未通过（修改 AI：Codex）
+    handover="""\n\n## 2026-11-10 EdgeSem EP0b complete, CALL_SITE threshold missed (editing AI — Codex)
 
-按PROMPTS r4完成modifier内层来源、调用覆盖和属性计数。guard_source.py与冻结_modifiers在四任务12285个函数实例上记录序列、unresolved/audit完全一致；两节点任务616/715条modifier守卫均精确映射，预计GUARDS正向总数6921/4502（只计数）。
+Under PROMPTS r4, completed analysis of sources within modifiers, call coverage and attribute counts. guard_source.py and frozen _modifiers agreed exactly on record sequences and unresolved/audit across 12285 function instances in four tasks. All 616/715 modifier guards in the two node tasks mapped exactly. Estimated forward GUARDS totals were 6921/4502 (counts only).
 
-internal_call覆盖178/464、197/591；扣除无表达式76/76后45.88%/38.25%，低于预登记80%。停在EP0b，不自动实现后续调用边或训练；需审查范围排除、AST形状和HCG对应关系。诊断分类修正了取反/组合上下文调用的定位，首轮输出、源码与逐条变化均保留，EP0候选和门槛不改。
+internal_call coverage was 178/464 and 197/591. Excluding 76/76 cases without expressions yielded 45.88%/38.25%, below the preregistered 80%. Stop at EP0b without automatically implementing subsequent call edges or training. Review scope exclusions, AST shapes and HCG correspondence. Diagnostic classification corrected localization of calls in negated or compound contexts. Initial outputs, source and individual changes remain available. EP0 candidates and thresholds are unchanged.
 
-r4类型解析成功率89.57%–99.03%，未确认项保留unknown；真实shape_safe差异为空，反例测试通过。34+1353+2653=4040项测试通过，冻结代码/输入与EP0产物保持。详见RECON.md§9、ep0b_v1/summary.json与verification.json。
+Type resolution under r4 succeeded in 89.57%–99.03% of cases. Unconfirmed cases remain unknown. No actual shape_safe differences were observed. Negative tests passed. All 34+1353+2653=4040 tests passed. Frozen code/inputs and EP0 artifacts remain intact. See RECON.md §9, ep0b_v1/summary.json and verification.json.
 
-最终实验在显存充足服务器另建批次，本机RTX3050 4GiB仅限制开发；本轮未部署服务器、未训练。本地提交，不自动推送。
+The final experiment will use a separate batch on a server with sufficient GPU memory. The local RTX3050 4GiB constraint applies only to development. This round involved neither server deployment nor training. Commit locally without an automatic push.
 """
     append_checked("HANDOVER.md",handover,before)
-    progress="""\n\n## EP0b：修饰器来源与CALL_SITE覆盖（Codex，2026-11-10）
+    progress="""\n\n## EP0b — Modifier provenance and CALL_SITE coverage (Codex, 2026-11-10)
 
-依据r4/§4.1，输入HEAD 0ddbb07e；按已有授权快进同步，远端已最新。新增guard_source.py、recon/ep0b_{common,run,guards,calls,attributes,report,verify}.py及两份测试；独立ep0b_v1，RECON只追加§9，旧ep0_v1与recon.json保留。
+Based on r4/§4.1 and input HEAD 0ddbb07e. The authorized fast-forward synchronization found the remote already up to date. Added guard_source.py, recon/ep0b_{common,run,guards,calls,attributes,report,verify}.py and two test files. Created a separate ep0b_v1. Only §9 was appended to RECON. Existing ep0_v1 and recon.json remain intact.
 
-list API返回record/invocation/inner_anchor；辅助inspect_modifier_guards供unresolved/audit核验，不修改原audit/cache。12285个函数实例逐一等价。节点modifier映射616/616、715/715，去重总GUARDS6921/4502；合约1346/1346、1398/1398，总10172/8098。按修饰器和每语句入边分布均保存。
+The list API returns record/invocation/inner_anchor. Auxiliary inspect_modifier_guards supports unresolved/audit verification without changing the original audit/cache. All 12285 function instances matched individually. Node modifier mappings were 616/616 and 715/715, with 6921/4502 total deduplicated GUARDS. Contract mappings were 1346/1346 and 1398/1398, with totals of 10172/8098. Per-modifier results and per-statement incoming-edge distributions were retained.
 
-内部调用覆盖178/464、197/591；排除无表达式76/76后45.88%/38.25%，未达80%。外部调用7/707、6/688单列。首轮诊断遗漏一元/二元callee后缀，仅用冻结_postfix修正候选定位，121条由无表达式改其他；旧输出/源码及变更保留，精确覆盖和EP0语句边180/186不变，不扩展解析或改门槛。
+Internal call coverage was 178/464 and 197/591. Excluding 76/76 cases without expressions yielded 45.88%/38.25%, below 80%. External calls are separate at 7/707 and 6/688. Initial diagnostics missed unary/binary callee suffixes. Only candidate localization changed via frozen _postfix, moving 121 cases from no expression to other. Historical outputs, source and changes remain available. Exact coverage and the 180/186 EP0 statement edges are unchanged. Neither resolution scope nor threshold changed.
 
-属性按r4计数，成功率89.57%–99.03%，多声明0，unknown不猜测；def_kind未知47/4200、49/5168；write_access均为plain/indexed/member。shape_safe真实差异为空，反例通过，无属性向量。
+Attribute counts follow r4. Success rates range from 89.57%–99.03%, with 0 multiple declarations and no guesses for unknown cases. Unknown def_kind counts were 47/4200 and 49/5168. All write_access cases were plain/indexed/member. No actual shape_safe differences occurred. Negative tests passed. No attribute vectors were generated.
 
-实际测试命令记录于execution：CPU pytest -q -p no:cacheprovider分别运行edge_sem/tests、node_sem/tests、DFG/dfg_v2/tests，34+1353+2653=4040通过。doc_check、冻结SHA、_code_refs、8H.load、EP0产物和旧文档前缀验收见verification.json。
-EP0b完成，CALL_SITE门槛未通过，停止后续落地并提交审查，不自行改EP2或启动训练。最终实验在显存充足服务器，本机4GiB只用于开发；本轮本地提交，不自动push。
+Actual test commands appear in execution. CPU pytest -q -p no:cacheprovider ran separately for edge_sem/tests, node_sem/tests and DFG/dfg_v2/tests, with 34+1353+2653=4040 passing. See verification.json for doc_check, frozen SHA, _code_refs, 8H.load, EP0 artifacts and original document prefix checks.
+EP0b is complete. CALL_SITE missed its threshold. Stop further implementation and submit for review without independently changing EP2 or starting training. The final experiment will use a server with sufficient GPU memory. The local 4GiB machine serves development only. Commit locally without an automatic push.
 """
     append_checked("scripts/edge_sem/PROGRESS.md",progress,before)
-    training="""\n\n## 100. 2026-11-10 EdgeSem EP0b来源等价与调用覆盖（修改 AI：Codex）
+    training="""\n\n## 100. 2026-11-10 EdgeSem EP0b provenance equivalence and call coverage (editing AI — Codex)
 
-### 版本、授权和范围
+### Version, authorization and scope
 
-用户要求完成EP0b。先读PROMPTS r4、共享上下文与各项要求；输入edge-sem@0ddbb07e，沿用已批准的git pull --ff-only origin edge-sem，Windows Git经既有代理返回Already up to date。未改主视图D1、训练协议D2或D3状态。独立ep0b_v1排他写入；旧EP0、DFG、NodeSem、作者代码与封存输入保留，RECON只追加第9节。无HGT拟合、GPU、历史权重加载、新图或属性向量。
+The user requested completion of EP0b. PROMPTS r4, the shared context and individual requirements were reviewed first. Input was edge-sem@0ddbb07e. The previously approved git pull --ff-only origin edge-sem via Windows Git and the existing proxy returned Already up to date. The status of primary view D1, training protocol D2 and D3 remained unchanged. Independent ep0b_v1 uses exclusive writes. Historical EP0, DFG, NodeSem, original authors’ code and sealed inputs remain intact. Only §9 was appended to RECON. No HGT fitting, GPU use, historical weight loading, new graphs or attribute vectors were involved.
 
-### 守卫来源实现和验收口径
+### Guard provenance implementation and acceptance criteria
 
-guard_source.py头部注明facts_guards.py第333–383行及SHA bb2bad3e65aab2e35a88955b7cc33d53ec324471156cca2f6987b377d24fbda5。复制仅_modifiers控制步骤，调用冻结_scope、_bindings、_lexical、_require、_guard及children/unwrap/walk。保留规则1/2/3并按原规则构造5/5p；record剔除内部字段，额外返回invocation和inner_anchor。required list接口不携带全局计数，另用inspect_modifier_guards返回unresolved/audit，不写原analyzer.audit或modifier cache。无语义替代设计。
+The guard_source.py header cites facts_guards.py lines 333–383 and SHA bb2bad3e65aab2e35a88955b7cc33d53ec324471156cca2f6987b377d24fbda5. Only the _modifiers control steps were copied, calling frozen _scope, _bindings, _lexical, _require, _guard and children/unwrap/walk. Rules 1/2/3 are retained and 5/5p are constructed under the original rules. Internal fields are removed from record. The additional outputs are invocation and inner_anchor. The required list interface carries no global counts. Separate inspect_modifier_guards returns unresolved/audit without writing to the original analyzer.audit or modifier cache. The original semantics are retained.
 
-逐函数public记录的顺序、字段、条数、unresolved与audit增量比较：重入节点2283、访问控制节点2206、重入合约4035、访问控制合约3761，共12285，全部相等。每个for_node的modifier子序列也按顺序对齐。按模板取内层anchor后全部映射：616/715/1346/1398条记录；去重modifier正向边616/715/1344/1397，与非modifier6305/3787/8828/6701合并为6921/4502/10172/8098。按modifier独立anchor/应用记录/预计边数及每语句入边分布保存，节点最大13条。多placeholder、缺失绑定及参数不符继续原有回退。
+Per-function comparisons covered order, fields and counts of public records, unresolved values and audit increments. All matched for 2283 reentrancy node, 2206 access control node, 4035 reentrancy contract and 3761 access control contract instances, totaling 12285. The modifier subsequence for each for_node also matched in order. Using inner anchors as specified mapped all 616/715/1346/1398 records. Combining 616/715/1344/1397 unique forward modifier edges with 6305/3787/8828/6701 non-modifier edges yielded 6921/4502/10172/8098. Records retain distinct anchors, application records and estimated edges per modifier and distributions of incoming edges per statement. The maximum for node tasks was 13. Multiple placeholders, missing bindings and argument mismatches retain their original fallbacks.
 
-### CALL_SITE诊断、修订和门槛
+### CALL_SITE diagnostics, revisions and threshold
 
-沿用EP0的STATEMENTS、owned_nodes和classify/resolve_callable，不扩展内部调用集合。182/188个唯一绑定表达式得到180/186个语句级边，和EP0相同。每条HCG多重边(f,g,key)按精确owner及callee图身份核对，不能按同名猜匹配。
+The analysis reused EP0 STATEMENTS, owned_nodes and classify/resolve_callable without expanding the internal call set. The 182/188 uniquely bound expressions yielded 180/186 statement-level edges, matching EP0. Each HCG multiedge (f,g,key) was checked by exact owner and callee graph identities. Name matches alone were insufficient.
 
-首轮gap诊断直接读取callee名字；抽查源码发现冻结grammar将取反/组合上下文包进callee，部分真实表达式被误记为无表达式。保留call_diagnostic_v1.py及calls_*.json；仅诊断定位改用冻结sem._postfix，新测试通过后生成calls_refined_*。重入66条、访问控制55条（含external_call）由无表达式改为其他，其中internal_call30/31条；覆盖布尔、EP0候选和门槛完全不变。旧/新源码SHA与逐条变化封存于revisions和call_category_changes.json。这是测量脚本纠错，不是生产绑定扩展，没有重跑任何模型。
+Initial gap diagnostics read callee names directly. Source spot checks showed that the frozen grammar embeds negated or compound contexts in the callee, causing some real expressions to be classified as missing. call_diagnostic_v1.py and calls_*.json were retained. Only diagnostic localization switched to frozen sem._postfix. New tests passed before calls_refined_* generation. In all, 66 reentrancy and 55 access control cases, including external_call, moved from no expression to other, including 30/31 internal_call cases. Coverage flags, EP0 candidates and thresholds remain unchanged. Old and new source SHA digests and individual changes are sealed in revisions and call_category_changes.json. The correction affected measurement only. Production bindings were unchanged and no model was rerun.
 
-最终重入internal_call464条覆盖178（38.36%）；缺口重载18、super2、modifier10、库/using38、无表达式76、多个同名声明75、其他67。访问控制591覆盖197（33.33%）；对应缺口18/2/8/27/76/150/113。状态初始化与modifier参数类别本批均0。只扣除无表达式后178/388=45.88%、197/515=38.25%，两者均低于预登记80%。外部调用单列7/707、6/688；主要超出内部调用子集，不作为内部解析准确率。
+Final reentrancy coverage was 178 of 464 internal_call edges (38.36%). Gaps comprised 18 overloads, 2 super, 10 modifier, 38 library/using, 76 missing expressions, 75 multiple same-name declarations and 67 other cases. Access control covered 197 of 591 (33.33%), with corresponding gaps of 18/2/8/27/76/150/113. State initialization and modifier argument categories both had 0 in this batch. Excluding only missing expressions yielded 178/388=45.88% and 197/515=38.25%, both below the preregistered 80%. External calls are reported separately at 7/707 and 6/688. Most lie outside the internal call subset and cannot measure internal resolution accuracy.
 
-函数级去重对为396/530，覆盖146/164，与语句级180/186分母不同；并行边和多语句调用同一函数会改变计数。同名候选仅供诊断，成员调用不一定指向HCG同名目标，这些不确定项仍在分母。无表达式表示AST/冻结后缀定位未找到对应callee，不宣称证明作者HCG错误。代表性源码、文件和行号只在artifacts；raw byte anchor/source SHA可复核，保存的HCG行坐标与实际表达式行坐标明确区分。
+The 396/530 unique function-level pairs, with 146/164 covered, use different denominators from the 180/186 statement-level counts. Parallel edges and multiple statements invoking the same function affect counts. Same-name candidates serve diagnostics only. Member calls need not refer to same-name HCG targets. Uncertain cases remain in the denominator. No expression means that AST/frozen suffix localization found no corresponding callee. This does not establish an error in the original HCG. Representative source, files and line numbers appear only in artifacts. Raw byte anchors and source SHA digests are verifiable. Stored HCG line coordinates are explicitly distinguished from actual expression line coordinates.
 
-### r4属性可行性与限制
+### Feasibility and limitations of r4 attributes
 
-DATA_DEF_USE通过FileCFG.symbol按完整身份查冻结符号表，不截取symbol字符串猜变量。随后按r4使用语句匹配同名标识符并root_binding；L2由封存证据取得变量名，写边用源语句。多声明或任一未解析匹配保留unknown；本次多声明0。
-按变量证据的解析成功数：重入DATA_DEF_USE4150/4200、READS_STATE3042/3187、WRITES_STATE2142/2254；访问控制5118/5168、1105/1185、687/767，比例89.57%–99.03%。分母是边变量证据，不是单纯图边；别名/无同名出现或绑定类型未知不猜测。成功率不等于完整别名/类型系统正确性证明。
+DATA_DEF_USE looks up the complete FileCFG.symbol identity in the frozen symbol table without inferring variables from substrings. Under r4, it then matches same-name identifiers in the use statement and applies root_binding. L2 obtains variable names from sealed evidence. Write edges use the source statement. Multiple declarations or any unresolved match remain unknown. This batch had 0 multiple declarations.
+Resolution by variable evidence succeeded for DATA_DEF_USE 4150/4200, READS_STATE 3042/3187 and WRITES_STATE 2142/2254 in reentrancy, and 5118/5168, 1105/1185 and 687/767 in access control. Rates ranged from 89.57%–99.03%. Denominators count variable evidence on edges, so a graph edge may contribute multiple records. No guesses were made for aliases, missing same-name occurrences or unknown binding types. Success rates cannot establish full correctness of alias analysis or the type system.
 
-def_kind（decl_or_param/assign/compound/incdec_or_delete/unknown）重入3770/263/73/47/47，访问控制4857/200/7/55/49；唯一“定义节点+变量”另报。write_access按L2 occurrence精确AST：plain/indexed/member重入1036/972/246，访问控制352/277/138，other/unknown均0。write_op assign/increase/decrease/other为1783/236/209/26、680/36/36/15；x=x+1仍为assign，其他复合运算不猜增减。
+def_kind counts (decl_or_param/assign/compound/incdec_or_delete/unknown) were 3770/263/73/47/47 for reentrancy and 4857/200/7/55/49 for access control. Unique definition-node and variable pairs are reported separately. Exact AST matching of L2 occurrences gave write_access plain/indexed/member counts of 1036/972/246 and 352/277/138, with 0 other/unknown in both tasks. write_op assign/increase/decrease/other counts were 1783/236/209/26 and 680/36/36/15. The expression x=x+1 remains assign. No increase or decrease is inferred for other compound operations.
 
-shape_safe仅在侦察模块实现r4的精确address/address payable判断，mapping/array优先级保留。addressBook等反例测试通过，真实两任务与旧shape不同的类型名集合为空，不宣称本批有类型恢复收益。没有修改facts_ast或生成73维向量。
+Only the investigation module implements the exact r4 address/address payable checks in shape_safe. The priority of mapping/array is preserved. Negative tests such as addressBook passed. Neither task had any actual type name for which shape differed from the historical result. This batch supports no claim of improved type recovery. facts_ast remains intact. No 73-dimensional vectors were generated.
 
-### 回归、记录及停止位置
+### Regression, records and stopping point
 
-新增测试覆盖继承、参数、早退、无/多placeholder、constant、类型、赋值语义、调用归属、重载和callee后缀；最终EdgeSem34、NodeSem1353、DFG v2 2653，共4040通过。execution保存命令/耗时/退出码/log SHA；verification.json验冻结文件、输入、_code_refs、8H.load、EP0产物及四文档旧字节前缀，doc_check确认UTF-8。
+New tests cover inheritance, arguments, early returns, absent/multiple placeholders, constant, types, assignment semantics, call ownership, overloads and callee suffixes. Final passing counts were EdgeSem 34, NodeSem 1353 and DFG v2 2653, totaling 4040. execution stores commands, durations, exit codes and log SHA digests. verification.json checks frozen files, inputs, _code_refs, 8H.load, EP0 artifacts and original byte prefixes of four documents. doc_check confirms UTF-8.
 
-EP0b测量交付完成，但CALL_SITE门槛失败，停止后续调用边落地，不自动进入EP1/EP2或训练。建议下一步先审查范围排除、可绑定但AST形状不支持的调用与HCG对应争议，再由用户确定EP2修改；本轮只记录，不实施、不调整80%。最终实验会在显存充足服务器另建批次，本机RTX3050 4GiB只用于开发，未部署服务器。本轮代码/证据与三份记录文档本地提交，不自动push。
+EP0b measurements were delivered, but CALL_SITE missed its threshold. Stop subsequent call-edge implementation without automatically starting EP1/EP2 or training. First review scope exclusions, bindable calls with unsupported AST shapes and disputed HCG correspondences. The user can then decide on EP2 revisions. This round records the recommendation only and retains the 80% threshold. The final experiment will use a separate batch on a server with sufficient GPU memory. The local RTX3050 4GiB machine serves development only. No server was deployed. Commit this round’s code, evidence and three record documents locally without an automatic push.
 """
     append_checked("docs/training_changes_2026-10-07.md",training,before)
     print("EP0b summary and append-only reports written",flush=True)
