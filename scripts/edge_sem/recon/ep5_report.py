@@ -27,109 +27,109 @@ def main():
     attrs={t:read(OUT/"attributes"/t/"manifest.json") for t in TASKS}
     random={t:read(checked(topo["tasks"][t]["placebo_audit"])) for t in TASKS}
     permutations={t:read(OUT/"topology_attempt2"/t/"permutation_audit.json") for t in TASKS}
-    names={"reentrancy_node":"重入节点","access_control_node":"访问控制节点"}
-    attr_table=table(["任务","正向属性行","原第20位=1","新第20位=1","循环头例外"],
+    names={"reentrancy_node":"Reentrancy nodes","access_control_node":"Access control nodes"}
+    attr_table=table(["Task","Forward attribute rows","Old bit 20=1","New bit 20=1","Loop-header exceptions"],
         [[names[t],attrs[t]["rows"],delta["tasks"][t]["per_relation_bit20"]["DATA_DEF_USE"]["old"],
           delta["tasks"][t]["per_relation_bit20"]["DATA_DEF_USE"]["new"],len(delta["tasks"][t]["ctx_in_loop_zero"])] for t in TASKS])
-    anon_table=table(["任务","文件实例","实际改名通过","原文回退通过"],
+    anon_table=table(["Task","File instances","Actual renamings passed","Original-text fallbacks passed"],
         [[names[t],anon["tasks"][t]["files"],anon["tasks"][t]["statuses"]["renamed"],anon["tasks"][t]["statuses"]["fallback"]] for t in TASKS])
-    graph_table=table(["任务","剖面","节点数","反射后边数","canonical关系数","关系名数"],
+    graph_table=table(["Task","Profile","Nodes","Edges after reflection","Canonical relations","Relation names"],
         [[names[t],p,s["nodes"],s["edges"],s["canonical_relations"],s["relation_names"]] for t in TASKS for p,s in stats[t].items()])
-    reach_table=table(["任务","文件 / source SHA前12位","图节点ID","G3R","G3R-T","G4R","增加"],
+    reach_table=table(["Task","File / first 12 characters of source SHA","Graph node ID","G3R","G3R-T","G4R","Increase"],
         [[names[c["task_id"]],c["file"]+" / "+c["source_sha256"][:12],c["original_graph_node_id"],
           c["profiles"]["G3R"]["total_unique"],c["profiles"]["G3R-T"]["total_unique"],
           c["profiles"]["G4R"]["total_unique"],c["delta_total_unique"]] for c in cases])
-    placebo_table=table(["任务","E1边","最终改变的边","零次改接分组/全部","属性实际变化行/全部"],
+    placebo_table=table(["Task","E1 edges","Edges ultimately changed","Groups without rewiring / total","Rows with changed attributes / total"],
         [[names[t],random[t]["total_edges"],random[t]["changed_edges"],
           str(random[t]["zero_switch_partitions"])+"/"+str(len(random[t]["partitions"])),
           str(sum(v["changed_vectors"] for v in permutations[t]["per_relation"].values()))+"/"+str(attrs[t]["rows"])] for t in TASKS])
-    report="# EdgeSem EP5 结果报告（2026-11-11）\n\n"
-    report+="基于PROMPTS r12、HEAD "+before["head"]+"。只完成两个节点任务的CPU诊断与属性修正，未训练、未用GPU、未推进EP6。\n\n"
-    report+="## EP4修正与硬条件\n\n"+attr_table
+    report="# EdgeSem EP5 results (2026-11-11)\n\n"
+    report+="Based on PROMPTS r12, HEAD "+before["head"]+". This round covered CPU diagnostics and attribute corrections for both node tasks only. It involved no training or GPU use and stopped before EP6.\n\n"
+    report+="## EP4 corrections and mandatory conditions\n\n"+attr_table
     report+="""
-自然循环沿用回边目标支配源的定义；删除全部回边后，只要任一def/use块对前向可达即否决循环携带标记，已批准的同图节点自依赖例外除外。两个任务edge_keys逐行相同，除第20位外的73列逐位相同，新第20位为旧值的子集。其他关系第20位仍全0。EP4 attributes_attempt3及其seal保持原字节；后续EP6–EP9必须读取ep5_v1/attributes的两个manifest。
+Natural loops retain the definition under which the target of a back edge dominates its source. After removing all back edges, forward reachability for any def/use block pair rules out a loop-carried flag, except for the approved self-dependency case involving a single graph node. For both tasks, edge_keys matched row by row and the 73 columns other than bit 20 matched bit for bit. The set of active entries for the new bit 20 is a subset of the old set. Bit 20 remains all 0 for other relations. EP4 attributes_attempt3 and its seal retain their original bytes. EP6–EP9 must read both manifests in ep5_v1/attributes.
 
-全零候选6/14/33/38进入core并标no_local_support，第15位仍禁用。core由46增至50，context为26不变，原向量仍74维；69/71/72在两组共享，因此组长度不能简单相加。selection.json同时保存每任务verdict。第20位端点检验：重入源29组中26组固定（0.896552）、目标49组中0组固定；访问控制源30组中27组固定（0.9）、目标56组中0组固定；均为core，第68位仍随组归入core。
+All-zero candidates 6/14/33/38 entered the core with no_local_support. Bit 15 remains disabled. The core grew from 46 to 50 bits, context stayed at 26 and the original vector retains 74 dimensions. The groups share 69/71/72, so their lengths cannot simply be added. selection.json also stores each task verdict. Endpoint tests for bit 20 found constant values in 26 of 29 source groups (0.896552) and 0 of 49 target groups for reentrancy, and in 27 of 30 source groups (0.9) and 0 of 56 target groups for access control. Both retained the bit in the core. Bit 68 remains in the core with its group.
 
-use_context及依赖它的细项继续只适用于DATA_DEF_USE；其他数据关系没有对应sink时记不适用，不借另一条边推断上下文。这项诊断澄清没有改变其他73列。
+use_context and its dependent fields remain applicable only to DATA_DEF_USE. Other data relations without a corresponding sink are marked inapplicable. Context is never inferred from a different edge. This diagnostic clarification left the other 73 columns unchanged.
 
-## 用户批准的选择与恢复
+## User-approved decisions and recovery
 
-1. 同语句循环自依赖：按§3.3明确例外，同一图节点的自依赖在自然循环内记1；其余边严格按§4.7多块可达规则。不同图节点即使在同块，仍为前向可达。
-2. 循环头上下文：第20位=1且第59位=0的重入24条、访问控制25条，均通过精确AST核对为最外层for/while循环头。冻结loop.bound只看外层循环，不把循环头自身算入；用户批准保留第20位和其他73位。初次attribute_delta.json的unexplained字段保留历史值，最终解释见loop_context_audit.json与批准记录；这些不是unknown，也没有删除边。
-3. 状态初始化callable：首个名字闸门在LogFile状态初始化处失败；冻结L2将state_variable_declaration也视为callable。用户批准按完整AST坐标补齐此接口类型，回归后用新attempt继续。
-4. 重复文本end_if：第二次闸门在重入buggy_15.sol的三个end_if停止，原文相同但匿名后对应不同声明。用户批准仅在唯一neg_next父节点具有精确if AST锚点、原文本完全匹配时继承该身份。普通节点仍用冻结node_code_view；其他歧义仍失败。缺失、多重及错误角色父节点均有反例测试。
-5. 历史案例摘要：首次topology误用feature_view.graph_fingerprint比较历史store的fingerprint。原图文件SHA本来一致；诊断确认graph_audit.fingerprint及integration.computation_fingerprint均等于历史值。入口改用这两种原算法，feature_view仅用于前后不变性。4项测试通过后用户批准topology_attempt2继续。
+1. Same-statement loop self-dependencies. Under the explicit exception in §3.3, a self-dependency of the same graph node within a natural loop receives 1. All other edges strictly follow the multiblock reachability rule in §4.7. Distinct nodes in the same block remain forward-reachable.
+2. Loop-header context. Exact AST checks identified all 24 reentrancy and 25 access control cases with bit 20=1 and bit 59=0 as outermost for/while headers. Frozen loop.bound considers enclosing loops only, excluding the header itself. The user approved retaining bit 20 and the other 73 bits. The unexplained field in the initial attribute_delta.json retains its historical value. See loop_context_audit.json and the approval record for the final explanation. These cases are resolved and no edges were removed.
+3. State initialization callables. The first name-invariance check failed at LogFile state initialization. Frozen L2 also treats state_variable_declaration as callable. The user approved adding this interface type using full AST coordinates and continuing with a new attempt after regression testing.
+4. Repeated end_if text. The second check stopped at three end_if nodes in the reentrancy file buggy_15.sol. Identical original text referred to different declarations after anonymization. The user approved inheriting identity only from a unique neg_next parent with an exact if AST anchor and a complete match to the original text. Ordinary nodes still use frozen node_code_view. Other ambiguities still fail. Negative tests cover missing parents, multiple parents and incorrect parent roles.
+5. Historical case digests. The first topology run incorrectly compared feature_view.graph_fingerprint with the historical store fingerprint. Original graph file SHA digests already agreed. Diagnostics confirmed that graph_audit.fingerprint and integration.computation_fingerprint both matched the historical value. The entry point now uses those original algorithms and reserves feature_view for before/after invariance checks. After 4 tests passed, the user approved continuation in topology_attempt2.
 
-前两次匿名失败、首次统计失败、源码快照和日志均保留，批准记录见decisions.json、loop_context_decision.json、anonymous_resume1/2.json及topology_resume1.json。未修改冻结模块、原图、标签或属性选择规则来迎合检查。
+Both initial anonymization failures, the initial statistics failure, source snapshots and logs remain available. See decisions.json, loop_context_decision.json, anonymous_resume1/2.json and topology_resume1.json for approvals. Frozen modules, original graphs, labels and attribute selection rules were left unchanged throughout these checks.
 
-## 名字不变性与覆盖
+## Name invariance and coverage
 
 """+anon_table+"""
-54/128个文件实例实际改名，74个按原匿名器回退为原文。回退只是恒等对照，不是非平凡不变性证据；不能宣称对所有Solidity语法或全量匿名覆盖均已证明名字无关。逐文件回退原因与绑定记录见anonymous_gate_attempt3。
+Actual renaming covered 54/128 file instances. The original anonymizer fell back to the original text in 74. These fallbacks provide identity controls only. They supply no evidence of nontrivial invariance and cannot establish name independence for all Solidity syntax or complete anonymization coverage. See anonymous_gate_attempt3 for file-level fallback reasons and binding records.
 
-适配器仅按“出现位置→声明→新名”精确翻译L1 symbol/函数/事件、L2状态名及callable、L3锚点和F3 state_vars；没有全局名字替换或近邻行猜测。源码SHA只在内存检查副本更新，extract_source传original_names以保留旧式构造函数判定。未被消费的诊断名字明确保留为历史诊断，不作为匿名连接依据。
+The adapter translates L1 symbols/functions/events, L2 state names and callables, L3 anchors and F3 state_vars strictly through occurrence→declaration→new name mappings. It uses no global name substitution or nearby-line heuristics. Source SHA updates affect only in-memory verification copies. Passing original_names to extract_source preserves legacy constructor identification. Unused diagnostic names are explicitly retained for historical reference and excluded from anonymized linkage.
 
-沿用冻结anon_parity：匿名内存源码不能复用绑定原磁盘SHA的编译器记录，实际改名只使用未改变的pragma，回退继续使用原记录。先核对原名重算与封存F4/EP5矩阵相同，再比较匿名边集合与属性。比较使用原图节点身份和edge_key，不比较必然改变的AST字节偏移。原名生产输入不变，未写入匿名正式图或训练输入。
+Under frozen anon_parity, anonymized in-memory source cannot reuse compiler records bound to the original on-disk SHA. Actual renamings use only unchanged pragmas. Fallbacks retain the original records. First verify that recomputation with original names matches the sealed F4/EP5 matrices. Then compare anonymized edge sets and attributes by original graph node identity and edge_key, excluding AST byte offsets that necessarily change. Original-name production inputs remain unchanged. No formal anonymized graphs or training inputs were written.
 
-## 两跳可达性
+## Two-hop reachability
 
-使用历史persistent_cases.json的全部21个持续漏报节点，按task/file/source SHA/原图节点ID/类型及图双摘要对齐。计数为生产materialize反射后的有向最短距离1至2跳，排除起点、按节点去重，四种证据总数取并集。
+All 21 persistent false-negative nodes in the historical persistent_cases.json were aligned by task, file, source SHA, original graph node ID, type and both graph digests. Counts cover directed shortest distances of 1 to 2 hops after production materialize reflection. They exclude the starting node, deduplicate by node and use the union of the four evidence types for the total.
 
-证据固定于原名事实：external.kinds非空的语句/条件、state.writes非空的语句/条件、封存GUARDS来源节点、node_kind为modifier的定义。只计已确认事实，unknown空列表不解释为没有漏洞。历史预测只选择文档指定的诊断案例，不参与边和属性构建。
+Evidence is fixed to original-name facts. It includes statements/conditions with nonempty external.kinds, statements/conditions with nonempty state.writes, sealed GUARDS source nodes and definitions with node_kind equal to modifier. Only confirmed facts count. Empty lists for unknown cases cannot establish the absence of a vulnerability. Historical predictions select only the documented diagnostic cases and play no role in constructing edges or attributes.
 
 """+reach_table+"""
-重入2/6个案例增加：modifier_reentrancy.sol节点8498从5到7，新增8501/8504（8501同时是外部调用和守卫）；reentrancy_bonus.sol节点12从3到5，新增外部调用7和状态写6。访问控制0/15增加，其余19个案例不变。存在正增量，因此不触发“所有案例均无增量”的全局标红条件；访问控制无增量仍是限制。
+Counts increased in 2/6 reentrancy cases. In modifier_reentrancy.sol, node 8498 rose from 5 to 7 with the addition of 8501/8504 (8501 is both an external call and a guard). In reentrancy_bonus.sol, node 12 rose from 3 to 5 with external call 7 and state write 6. Access control showed increases in 0/15 cases. The remaining 19 cases were unchanged. The positive increments prevent the global warning for no increase in any case. The absence of gains for access control remains a limitation.
 
-这不是检测收益。G3R与G3R-T的数量相同也不代表关系参数或模型输出相同。逐类别数量、节点集合、距离和完整SHA见topology_attempt2/reachability.json与CSV；不改标签、不删困难案例。
+These changes do not establish detection gains. Equal counts for G3R and G3R-T cannot establish equality of relation parameters or model outputs. See topology_attempt2/reachability.json and the CSV for category counts, node sets, distances and full SHA digests. No labels changed and no difficult cases were removed.
 
-## 反射后边统计
+## Edge statistics after reflection
 
 """+graph_table+"""
-完整逐canonical边数、逐关系边数及逐类型入度记录见topology_attempt2/<task>/graph_statistics.json。入度包括平行边和该类型的零入度节点：
+See topology_attempt2/<task>/graph_statistics.json for complete edge counts by canonical relation and relation name, and in-degree records by node type. In-degree statistics include parallel edges and nodes of the given type with zero in-degree.
 """
     degree_rows=[]
     for t in TASKS:
         for typ in sorted(stats[t]["G3R"]["indegree_by_node_type"]):
             ss=[stats[t][p]["indegree_by_node_type"][typ] for p in ("G3R","G3R-T","G4R")]
             degree_rows.append([names[t],typ,ss[0]["nodes"]]+["{:.6f}".format(s["mean_indegree"]) for s in ss])
-    report+="\n"+table(["任务","节点类型","节点数","G3R均入度","G3R-T均入度","G4R均入度"],degree_rows)
-    report+="\n逐关系名的反射后边数：\n"
+    report+="\n"+table(["Task","Node type","Nodes","G3R mean in-degree","G3R-T mean in-degree","G4R mean in-degree"],degree_rows)
+    report+="\nEdge counts after reflection by relation name\n"
     for t in TASKS:
         rels=sorted({r for s in stats[t].values() for r in s["by_relation"]})
-        report+="\n"+names[t]+"：\n\n"+table(["关系","G3R","G3R-T","G4R","G4R-P"],
+        report+="\n"+names[t]+" — \n\n"+table(["Relation","G3R","G3R-T","G4R","G4R-P"],
             [[r]+[stats[t][p]["by_relation"].get(r,0) for p in ("G3R","G3R-T","G4R","G4R-P")] for r in rels])
     report+="""
-## 两种安慰剂
+## Two placebo controls
 
-固定seed=1729。G4R-P只重连三种E1边，在文件及canonical关系内做双边交换，逐节点入度/出度、文件和源目标类型严格保持，避免自环及重复。固定尝试预算为每组边数×10；有界交换不声称均匀抽样。随机边标为topology-only，不沿用错误的原AST证据。
+The fixed seed is 1729. G4R-P rewires only the three E1 edge types by double-edge swaps within files and canonical relations. Swaps preserve each node’s in-degree and out-degree, file membership and source/target types exactly while avoiding self-loops and duplicates. Each group has a fixed attempt budget of edge count ×10. Bounded swaps make no uniform-sampling claim. Randomized edges are marked topology-only to prevent inappropriate reuse of original AST evidence.
 
-G4R-Aπ同关系内置换完整74维行（允许跨文件），保留多重集。未来反向边须复制对应已置换正向向量，本轮尚不接入EP6。分别记录位置移动与向量数值变化，不能把二者混为一谈。
+G4R-Aπ permutes complete 74-dimensional rows within each relation, allowing cross-file permutations and preserving the multiset. Future reverse edges must copy the corresponding permuted forward vectors. EP6 integration is outside this round. Changes in position and numeric vector values are recorded separately.
 
 """+placebo_table+"""
-随机边反射后的canonical边数和逐节点度数均与G4R相同。零次交换的单边/星形等分组全部披露，不声称每条边都改变。全零recursive_method_call属性交换位置后仍为零。完整随机边、映射、分组变化率及NPZ见topology_attempt2。
+After reflection, randomized edges match G4R in canonical edge counts and per-node degrees. All groups with zero swaps, including single-edge groups and stars, are disclosed. Some edges remain unchanged. All-zero recursive_method_call attributes remain zero after permutation. See topology_attempt2 for the complete randomized edges, mappings, group-level change rates and NPZ files.
 
-## 回归和完整性
+## Regression and integrity
 
-"""+table(["套件","通过","耗时秒","收据"],tests)
-    report+="\n三套合计"+str(total)+"项通过。最终独立验收入口为recon/ep5_verify.py，结果为artifacts/ep5_v1/verification.json：检查冻结源码/历史产物、8H只读load、DFG引用、属性差值、全部匿名行、安慰剂及文档原前缀。\n"
-    report+="\n另保留两项开发记录：循环多块测试夹具曾漏前向出口边，修正夹具后通过；只读投影诊断首次直接序列化图特征数组失败，部分JSON保留，后续仅导出相关结构字段到projection_diagnostic_details.json。均未变更冻结输入。\n"
+"""+table(["Suite","Passed","Duration (s)","Receipt"],tests)
+    report+="\nAcross the three suites, "+str(total)+" tests passed. The final independent verifier recon/ep5_verify.py records results in artifacts/ep5_v1/verification.json. It checks frozen source and historical artifacts, read-only 8H load, DFG references, attribute differences, all anonymized rows, placebo controls and original document prefixes.\n"
+    report+="\nTwo additional development records were retained. A multiblock loop fixture omitted a forward exit edge and passed after correction. A read-only projection diagnostic initially failed to serialize graph feature arrays directly. The partial JSON was retained. Subsequent export to projection_diagnostic_details.json covered only relevant structural fields. Neither case changed frozen inputs.\n"
     commands=[]
     for p in sorted((OUT/"execution").glob("*.json")):
         if p.name.endswith(".started.json"):continue
         r=read(p)
         if "command" in r:commands.append([p.stem,r["exit_code"],round(r["seconds"],2)," ".join(r["command"])])
-    report+="\n实际命令（CUDA_VISIBLE_DEVICES为空，其余环境沿用§4.1；日志SHA均在execution收据）：\n\n"+table(["运行","exit","秒","命令"],commands)
+    report+="\nActual commands (empty CUDA_VISIBLE_DEVICES, other environment settings as in §4.1, log SHA digests in execution receipts)\n\n"+table(["Run","exit","Seconds","Command"],commands)
     report+="""
-## 收尾工具故障记录
+## Tool failures during finalization
 
-报告生成脚本首次两次写入均遇到自动审批服务未在期限内返回结果，文件尚未创建；这不是策略明确拒绝。沙箱内直接访问WSL另有E_ACCESSDENIED，正常审批的短WSL命令与临时文件写入/回读/删除已成功。采用分段写入并核对完整源码后继续，未更改审批、沙箱或代理设置；未取得服务端根因证据，不宣称修复了审批服务本身。
+The automated approval service timed out on both initial attempts to write the report generator. The file had yet to be created. No explicit policy rejection was received. Direct WSL access from the sandbox separately returned E_ACCESSDENIED. Short WSL commands and temporary file write/read/delete operations succeeded via normal approval. Work resumed after writing in sections and verifying the complete source. Approval, sandbox and proxy settings remained unchanged. No evidence identified a server-side root cause, and no claim is made that the approval service itself was repaired.
 
-## 停止位置
+## Stopping point
 
-本轮未训练、未用GPU，没有F1或显存收益结论。守卫为既有有界结构事实，改名回退与不可交换分组均是限制。停在EP5，不自动执行EP6或更改训练协议；后续批次授权按对应Prompt处理。
+This round involved no training or GPU use and supports no conclusions about F1 or GPU memory gains. Guards are existing bounded structural facts. Renaming fallbacks and groups that cannot be rewired remain limitations. Stop at EP5 without automatically running EP6 or changing the training protocol. Subsequent batches require authorization under their respective prompts.
 
-最终实验将在显存充足的服务器另建批次；当前RTX3050 4GiB仅限制本机开发。本轮产物留WSL项目目录，未向C盘另写大型缓存。本地提交，不自动推送GitHub。
+The final experiment will use a separate batch on a server with sufficient GPU memory. The current RTX3050 4GiB limit applies only to local development. Artifacts remain in the WSL project directory. No additional large cache was written to drive C. Commit locally without an automatic push to GitHub.
 """
     report_path=ROOT/"scripts/edge_sem/EP5_REPORT.md"
     with report_path.open("x",encoding="utf8") as f:f.write(report)
@@ -139,16 +139,16 @@ G4R-Aπ同关系内置换完整74维行（允许跨文件），保留多重集�
         tests={n:ref(OUT/"execution"/(n+".json")) for n in ("edge_tests","nodesem_tests","dfg_tests")},
         decisions={n:ref(OUT/(n+".json")) for n in ("decisions","loop_context_decision","anonymous_resume1","anonymous_resume2","topology_resume1")},
         test_total=total,report=ref(report_path),stage6_started=False))
-    intro="\n\n## 2026-11-11 EdgeSem EP5完成：不变性、可达性与安慰剂（修改AI：Codex）\n\n"
-    short=("完成EP5，未训练或用GPU。第20位重入311→61、访问控制322→68；edge_keys及其他73列严格不变。核心46→50，新增全零候选6/14/33/38，上下文26维不变；后续EP6–EP9读取ep5_v1/attributes。\n\n"
-        "128个实例均检查通过：54个实际改名、74个原文回退；回退不作为非平凡不变性证据。用户批准状态初始化callable和唯一neg_next/AST锚定end_if适配，冻结模块未改。49条循环头上下文例外保留；统计按历史store双摘要修复后在新目录恢复。所有失败、快照和批准记录保留。\n\n"
-        "21例中，重入modifier_reentrancy.sol节点8498及reentrancy_bonus.sol节点12各增加2个两跳证据节点；其余19个不变，访问控制15个均无增量。仅为路径诊断，不证明检测改善。两种安慰剂分别保持逐节点canonical度数和关系内属性多重集，未变化的分组和向量均披露。\n\n"
-        "三套CPU回归"+str(total)+"项通过。详见EP5_REPORT.md、训练变更§108及ep5_v1/verification.json。最终实验在显存充足服务器另建批次，RTX3050 4GiB仅为当前本机限制；产物留WSL。停在EP5，本地提交，不自动push。\n")
-    progress=intro+short+"\n"+attr_table+"\n"+anon_table+"\n"+reach_table+"\n"+graph_table+"\n"+placebo_table+"\n"+table(["套件","通过","秒","收据"],tests)
-    progress+="\n实施选择：循环内同节点自依赖例外；最外层循环头保留第59位；初始化callable按精确AST翻译；歧义end_if仅允许唯一neg_next锚点；历史图采用store的双摘要。各次批准、首次失败及新attempt均见ep5_v1记录，完整解释和命令见报告。\n"
-    progress+="\n文件：attrs.py、attr_sources.py、placebo.py；recon/ep5_common、ep5_run、ep5_delta、ep5_loop_context、ep5_anon、ep5_anon_run、ep5_projection_diagnostic、ep5_topology、ep5_verify、ep5_report；test_attrs.py、test_ep5_anon.py、test_ep5_topology.py、test_placebo.py。逐关系统计/逐类型均入度见报告和topology_attempt2/<task>/graph_statistics.json。\n"
+    intro="\n\n## 2026-11-11 EdgeSem EP5 complete — Invariance, reachability and placebo controls (editing AI — Codex)\n\n"
+    short=("EP5 completed without training or GPU use. Counts for bit 20 changed from 311→61 for reentrancy and 322→68 for access control. edge_keys and the other 73 columns remained identical. The core grew from 46→50 with all-zero candidates 6/14/33/38. Context stayed at 26 dimensions. EP6–EP9 will read ep5_v1/attributes.\n\n"
+        "All 128 instances passed, with 54 actual renamings and 74 original-text fallbacks. Fallbacks provide no evidence of nontrivial invariance. The user approved adaptations for state initialization callables and end_if anchored by a unique neg_next/AST match. Frozen modules remain intact. The 49 loop-header context exceptions were retained. Statistics resumed in a new directory after restoring both historical store digests. All failures, snapshots and approvals remain available.\n\n"
+        "Of 21 cases, reentrancy nodes 8498 in modifier_reentrancy.sol and 12 in reentrancy_bonus.sol each gained 2 evidence nodes within two hops. The other 19 were unchanged, including all 15 access control cases. This path diagnostic does not establish detection improvements. The two placebo controls preserve per-node canonical degrees and within-relation attribute multisets, respectively. All unchanged groups and vectors are disclosed.\n\n"
+        "Across the three CPU regression suites, "+str(total)+" tests passed. See EP5_REPORT.md, §108 of the training change log and ep5_v1/verification.json. The final experiment will use a separate batch on a server with sufficient GPU memory. The RTX3050 4GiB limit applies only locally. Artifacts remain in WSL. Stop at EP5 and commit locally without an automatic push.\n")
+    progress=intro+short+"\n"+attr_table+"\n"+anon_table+"\n"+reach_table+"\n"+graph_table+"\n"+placebo_table+"\n"+table(["Suite","Passed","Seconds","Receipt"],tests)
+    progress+="\nImplementation decisions include the same-node self-dependency exception in loops, retaining bit 59 for outermost headers, translating initialization callables by exact AST identity, requiring unique neg_next anchors for ambiguous end_if nodes and using both store digests for historical graphs. See ep5_v1 for approvals, initial failures and new attempts. The report contains full explanations and commands.\n"
+    progress+="\nFiles include attrs.py, attr_sources.py, placebo.py, recon/ep5_common, ep5_run, ep5_delta, ep5_loop_context, ep5_anon, ep5_anon_run, ep5_projection_diagnostic, ep5_topology, ep5_verify, ep5_report, test_attrs.py, test_ep5_anon.py, test_ep5_topology.py and test_placebo.py. See the report and topology_attempt2/<task>/graph_statistics.json for per-relation statistics and mean in-degree by node type.\n"
     for name,text in [("HANDOVER.md",intro+short),("scripts/edge_sem/PROGRESS.md",progress),
-                      ("docs/training_changes_2026-10-07.md","\n\n# 108. 2026-11-11 EdgeSem EP5（修改AI：Codex）\n\n"+report)]:
+                      ("docs/training_changes_2026-10-07.md","\n\n# 108. 2026-11-11 EdgeSem EP5 (editing AI — Codex)\n\n"+report)]:
         p=ROOT/name;old=p.read_bytes();r=before["documents"][name]
         assert len(old)==r["bytes"] and hashlib.sha256(old).hexdigest()==r["sha256"]
         with p.open("ab") as f:f.write(text.encode("utf8"))
