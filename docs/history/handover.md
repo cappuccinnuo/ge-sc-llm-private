@@ -3288,3 +3288,17 @@ The independent `train/b2r-contract-kfold5` branch runs V0 and V3 with different
 Modified by Codex. The branch `train/b2r-contract-4090` starts at `c855b5f0efbfb5e88a8861b3f8f5f6cebe2ed92d` from `train/b2r-contract-kfold5`. It runs the existing 70-fit protocol in separate CPU and GPU environments. CPU-only PyG extensions require CUDA to be hidden during graph construction. The training process retains access to the RTX 4090.
 
 Use [the AutoDL training notes](training_changes_b2r_contract_4090.md) to switch the initial single-branch clone, verify the runtime, run acceptance and resume training. The launcher writes to `runs/b2r-contract-4090`. Only the explicit publication step creates a `results/b2r-contract-4090-*` branch after validating all folds. The CPU checks and local Git tests do not establish completion on the rented GPU.
+
+## 2026-12-13 | B2R contract V3 with frozen GraphCodeBERT
+
+Modified by Codex. The new tools branch `tools/b2r-4090-gcb-v3` supplies
+`docker/B2R-graphcodebert-v3.py` for the already accepted 4090 checkout at
+`288ab422f129e3be2f0e97643e0bb0895ddb28a7`. Extract it outside the checkout.
+Keep the training branch and all previous V0 and one-hot reports intact.
+
+The user requested one complete V3 repetition. Seed 1 covers all seven
+categories and all five original folds. The V0 reference is the seed 1 subset
+of the GraphCodeBERT result export at `af538df6f7357d9e7d92f08bf0d5f9a210903c17`.
+See the last section of [the training notes](training_changes_b2r_contract_4090.md)
+for the environment, launch command, validation and reporting limits.
+No AutoDL run or result publication is triggered by this tools commit.
