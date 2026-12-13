@@ -24,6 +24,7 @@ Overlay entry per origin (the composition row's ``origin``):
 The original corpus (``composition.assemble``) is not changed: the MANDO-LLM
 pipeline keeps reading it. The compiled view is what Slither-based builds read.
 """
+from hcg.sources.english_paths import upstream_path
 import concurrent.futures
 import hashlib
 import json
@@ -67,7 +68,7 @@ def label_lines(document, label_root, corpus_root):
 
 
 def _original(dappscan_root, origin):
-    rel = Path(origin.split("cleaned_SWCsource/", 1)[1])
+    rel = Path(upstream_path(origin).split("cleaned_SWCsource/", 1)[1])
     return Path(dappscan_root) / rel.parent / rel.name[len("cleaned_"):]
 
 
@@ -93,7 +94,7 @@ def compose(document, label_root, corpus_root, dappscan_root, store, cache, fait
         text, patched = manual.apply(origin, text, flat)
         context = None
         if row["source"].startswith("DAppSCAN"):
-            context = sources.Context(dappscan_root, row["project"], _original(dappscan_root, origin),
+            context = sources.Context(dappscan_root, upstream_path(row["project"]), _original(dappscan_root, origin),
                                       npm, github, manual.sources(origin))
         result = repair.repair(text, row["name"], store, context, set(flat), set(refused[origin]))
         entry = dict(source=row["source"], name=row["name"], step=result["step"],
@@ -246,7 +247,7 @@ def assemble(overlay, document, category, label_root, out_dir, files_dir=FILES):
         if "file" in entry:
             text = (Path(files_dir) / entry["file"]).read_bytes().decode("utf8")
         else:
-            text = composition.normalize((Path(label_root) / row["origin"]).read_bytes()).decode("utf8")
+            text = composition.normalize((Path(label_root) / upstream_path(row["origin"])).read_bytes()).decode("utf8")
         if _sha(text) != entry["sha256"]:
             raise ValueError("compiled text of %s does not match the overlay" % row["origin"])
         target = out_dir / row["name"]
