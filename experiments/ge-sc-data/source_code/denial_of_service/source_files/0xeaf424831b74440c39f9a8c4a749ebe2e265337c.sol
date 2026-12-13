@@ -244,7 +244,7 @@ contract BCWToken is ERC20 {
   
   function burn(uint256 _value) public returns (bool success) {
     require(msg.sender != address(0));
-	require(balances[msg.sender] >= _value);   // 必须要有这么多
+	require(balances[msg.sender] >= _value);   // The sender must have at least this amount.
 	
 	balances[msg.sender] = balances[msg.sender].sub(_value);
 	totalSupply_ = totalSupply_.sub(_value);
