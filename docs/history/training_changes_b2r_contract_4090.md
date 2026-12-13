@@ -59,3 +59,85 @@ The launcher checks the accepted commit, GPU stack, graph hashes, fold assignmen
 ## Verification scope
 
 Codex regenerated the real contract fold map and ran the B2R tests with the CPU test stack. A small HGT probe used real file assignments with synthetic graphs. A temporary bare Git remote and stand-in Python executables exercised the launcher, isolated paths, interrupted results, duplicate publication and a conflicting ref. Hardware acceptance, full training and real result publication remain instance operations.
+
+## V0 with frozen GraphCodeBERT features
+
+Modified by Codex on 2026-12-13. The helper runs the previously accepted B2R
+contract benchmark on `288ab422f129e3be2f0e97643e0bb0895ddb28a7`. Keep the
+training checkout on this revision. Fetch the helper from the separate branch
+`tools/b2r-4090-graphcodebert` and extract it outside the project. The helper
+uses the original stage lock. It will exit if another stage owns it.
+
+### Protocol
+
+Use V0 only, seven categories and the five existing file folds. Hold the split
+seed at 42 and run the complete benchmark once for each training seed in
+1, 2 and 3. There are 35 fits per seed and 105 in total. Keep 50 epochs,
+the original learning rate schedule, the authors pooling path and batches of
+128 files. Two workers start by default. On a recognized CUDA memory failure
+the scheduler retries the remaining folds on one worker at the same batch size.
+Every completed fold persists independently.
+
+The frozen encoder is [microsoft/graphcodebert-base](https://huggingface.co/microsoft/graphcodebert-base/tree/2b0488a7bb0eefc7041f1bb2cad1ab26b0da269d).
+Use the node expression when available, then the function signature on function
+nodes, then IR text, then the structural node type string. File names, display
+labels, target annotations and split membership are excluded. The model sees
+one text per node, up to 128 tokens including special tokens. Average the final
+hidden states over non-padding, non-special tokens for a 768-dimensional
+embedding. Encoding uses code tokens only. The original V0 graph supplies
+edges to HGT. There is no extra data-flow attention mask or encoder fine-tuning.
+
+Each category caches distinct texts as a single matrix of vectors with an
+ordered vocabulary hash. No corpus vocabulary is fitted. The helper checks
+the V0 graph and label hashes, text ordering, DGL node indices and file folds.
+It replaces the initial one-hot inputs before the first forward pass. The
+per-type 768-to-128 projections use a separate random-state scope, preserving
+the baseline HGT and classifier initialization for each seed. The authors
+path detaches pooled states, so projections and HGT stay fixed and only the
+classification head learns. Precomputing the linear projections once per
+fit reduces GPU memory use. GELU and HGT dropout stay in the normal forward
+pass. The original source files and baseline reports remain unchanged.
+
+### Launch from the accepted checkout
+
+The AutoDL GPU environment already includes Transformers 4.46.3 and Tokenizers
+0.20.3. The first run checks local files, then the local Hugging Face cache,
+then the HF mirror and Hugging Face. Every model file must match its pinned
+SHA-256. To prepare an offline run, place the six files listed in `DIGESTS`
+under `../graphcodebert-base/2b0488a7bb0eefc7041f1bb2cad1ab26b0da269d/`.
+The script itself can be copied from the tools branch or extracted with Git.
+
+```bash
+cd /root/autodl-tmp/b2r4090/semgraph-4090
+git -c http.version=HTTP/1.1 fetch --no-tags origin refs/heads/tools/b2r-4090-graphcodebert
+helper=$(mktemp /root/autodl-tmp/gcb-v0-XXXXXX.py)
+git -c http.version=HTTP/1.1 show FETCH_HEAD:docker/B2R-graphcodebert.py > "$helper"
+sha256sum "$helper"
+```
+
+After verifying the helper digest, launch in the same shell.
+
+```bash
+log="${helper%.py}.log"
+nohup setsid bash -ec 'export PYTHONHASHSEED=0 PYTHONUNBUFFERED=1
+source docker/b2r-autodl.sh
+gpu python -u "$1" --run' gcb "$helper" > "$log" 2>&1 </dev/null &
+echo "PID=$! LOG=$log"
+tail -n 20 -f "$log"
+```
+
+### Reporting
+
+Restart the same helper to reuse completed categories and saved folds. Work
+files live under `data/mandohgt-b2r-contract-4090-gcb-v0/`. The final bundle
+`runs/b2r-contract-4090-gcb-v0/results.zip` includes fold metrics, means by
+seed, per-category summaries, the configuration, raw aggregate reports and
+the most recent invocation's elapsed times. The bundle contains no source
+texts, feature matrices or model weights. The script never pushes results.
+
+F1 scores are percentages. Each seed's overall score averages its 35 folds
+equally. The reported standard deviation is the sample standard deviation of
+the three seed means. Fold training times exclude feature preparation, model
+setup and evaluation. They overlap between workers. Only seed 1 has a matching
+V0 one-hot run in the original Batch 128 export. Compare those two seed 1 runs
+directly and report variability across the three new seeds separately.
