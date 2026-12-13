@@ -330,20 +330,20 @@ def reports(root, schema_ref):
     previous={k:read(checked(v)) for k,v in ea["tables"].items()}
     def write_report(name,combined):
         rows=current["contrasts_by_view"]+(previous["contrasts_by_view"] if combined else [])
-        lines=["# "+("EdgeSem v1 E-A/E-B 综合报告" if combined else "EP9 E-B 结果报告"),"",
-            "本轮原名60次、匿名60次正式拟合均已验收；原名是唯一主视图，匿名为预登记的描述性敏感性检查。",
-            "P2固定50轮，最低inner_val loss选best，last为辅助；本批仅两个节点任务。",
-            "本批不是合约级检测，也不能直接对比论文原始协议下的分数。","",
-            "## 登记检验","",
-            "|假设|原始p|Holm校正p|两项差值均正|登记条件通过|","|---|---|---|---|---|"]
+        lines=["# "+("EdgeSem v1 combined E-A/E-B report" if combined else "EP9 E-B results"),"",
+            "All 60 original-name and 60 anonymized formal fits passed verification. The original-name view is the sole primary view. The anonymized view is a preregistered descriptive sensitivity check.",
+            "P2 fixes training at 50 epochs. The best checkpoint minimizes inner_val loss. The last checkpoint is secondary. This batch covers only two node-level tasks.",
+            "The batch does not evaluate contract-level detection, and the scores cannot be compared directly with those obtained under the original paper protocol.","",
+            "## Preregistered tests","",
+            "|Hypothesis|Raw p|Holm-adjusted p|Both differences positive|Preregistered conditions met|","|---|---|---|---|---|"]
         for h in ("H1","H2"):
             v=eb["holm"]
             lines.append("|{}|{:.8g}|{:.8g}|{}|{}|".format(h,v["p_raw"][h],v["p_adjusted"][h],
                 v["positive_means"][h],v["supported"][h]))
-        lines.extend(["","H1原始p约0.1997，EP8已不显著；Holm不会改变这一结论。匿名结果不进入检验族。",
-            "差值单位为百分点；折间标准差为描述统计。","",
-            "## 两视图登记对照","",
-            "|任务|对照|checkpoint|原名差值|匿名差值|原名原始p|匿名原始p|零差折原/匿|",
+        lines.extend(["","The raw H1 p-value was approximately 0.1997 and was already nonsignificant in EP8. Holm adjustment cannot change that conclusion. The test family excludes anonymized results.",
+            "Differences are in percentage points. Standard deviations across folds are descriptive.","",
+            "## Preregistered contrasts for both views","",
+            "|Task|Contrast|Checkpoint|Original-name difference|Anonymized difference|Original-name raw p|Anonymized raw p|Zero-difference folds, original/anonymized|",
             "|---|---|---|---|---|---|---|---|"])
         for r in rows:
             if r["metric"]!="buggy_f1":continue
@@ -353,37 +353,37 @@ def reports(root, schema_ref):
                 r["original_tied_folds"],r["anonymous_tied_folds"]))
         means=list(current["fold_means"])
         if combined:means.extend(r for r in previous["fold_means"] if r["profile"]=="G4R-P")
-        lines.extend(["","## 逐折BF1汇总","","|视图|任务|剖面|checkpoint|均值±样本标准差|","|---|---|---|---|---|"])
+        lines.extend(["","## Summary of BF1 across folds","","|View|Task|Profile|Checkpoint|Mean ± sample standard deviation|","|---|---|---|---|---|"])
         for r in means:
             if r["metric"]=="buggy_f1":
                 lines.append("|{}|{}|{}|{}|{:.4f} ± {:.4f}|".format(r["view"],r["task_id"],r["profile"],
                     r["checkpoint"],r["mean"],r["sample_sd"]))
         pooled=list(current["pooled"])
         if combined:pooled.extend(r for r in previous["pooled"] if r["profile"]=="G4R-P")
-        lines.extend(["","## 非SolidiFI与名字规则","","|视图|任务|剖面|best TN/FP/FN/TP|BF1|","|---|---|---|---|---|"])
+        lines.extend(["","## Non-SolidiFI results and the name rule","","|View|Task|Profile|Best TN/FP/FN/TP|BF1|","|---|---|---|---|---|"])
         for r in pooled:
             if r["stratum"]=="nonSolidiFI" and r["checkpoint"]=="best":
                 lines.append("|{}|{}|{}|{}|{:.4f}|".format(r["view"],r["task_id"],r["profile"],
                     "/".join(map(str,r["tn_fp_fn_tp"])),r["buggy_f1"]))
         for r in current["rule_baselines"]:
             if r["rule"]==scoring.LEXICAL:
-                lines.append("- 名字规则 {} / {} / {}：BF1 {:.4f}；混淆矩阵 {}。".format(
+                lines.append("- Name rule {} / {} / {}. BF1 {:.4f}. Confusion matrix {}.".format(
                     r["view"],r["task_id"],r["stratum"],r["buggy_f1"],r["tn_fp_fn_tp"]))
-        lines.extend(["","名字规则沿用原名审计记录，两视图相同；不是从匿名输入预测的规则。",
-            "逐折错误变化、相对错误减少率、分层Wilson P/R区间、非SolidiFI正例和误报逐节点、持续案例、两条无学习边规则见同名JSON/CSV。",
-            "每次fit的best检查点均读取u/U范数和outer_test目标入边偏置；按层/关系族/头/目标标签汇总，仅作描述，不作独立节点显著性检验。",
-            "机制输出见 parameter_norms.json 与 attention_bias.json；不上传权重。","",
-            "## 冻结与局限",""])
+        lines.extend(["","The name rule uses original-name audit records, which are identical for both views. It does not predict from anonymized inputs.",
+            "The corresponding JSON/CSV files detail error transitions by fold, relative error reduction rates, stratified Wilson intervals for precision and recall, individual non-SolidiFI positives and false positives, persistent cases and two nonlearned edge rules.",
+            "For each fit, u/U norms and incoming edge biases for outer_test targets were read from the best checkpoint. Summaries by layer, relation family, head and target label are descriptive only. No significance tests treat nodes as independent.",
+            "See parameter_norms.json and attention_bias.json for mechanism analyses. Weights are not uploaded.","",
+            "## Frozen artifacts and limitations",""])
         lines.extend("- "+s for s in LIMITATIONS)
         schema=read(checked(schema_ref))
         for task,item in schema["bit61_unknown"].items():
-            lines.append("- 第61位未知 {}：{}/{}条属性行（{:.2%}）；分母为全部正向属性行。".format(
+            lines.append("- Unknown bit 61 for {} in {}/{} attribute rows ({:.2%}). The denominator comprises all forward attribute rows.".format(
                 task,item["unknown_edges"],item["all_forward_attribute_rows"],item["fraction_of_all_rows"]))
-        lines.extend(["","冻结schema："+schema_ref["path"],
-            "最终七类实验将在显存充足的服务器另建批次；当前显存限制仅来自本机，本轮不自动启动服务器阶段。",
-            "结果来源："+str(path),"E-A来源："+str(ea_path),"",
-            "执行：python -B -m scripts.edge_sem.recon.ep9_run run",
-            "分析：python -B -m scripts.edge_sem.recon.ep9_run analyze",""])
+        lines.extend(["","Frozen schema: "+schema_ref["path"],
+            "A separate batch will cover the final seven-category experiments on a server with sufficient GPU memory. The current memory limits apply only to this machine. The server stage does not launch automatically.",
+            "Results source: "+str(path),"E-A source: "+str(ea_path),"",
+            "Run with python -B -m scripts.edge_sem.recon.ep9_run run",
+            "Analyze with python -B -m scripts.edge_sem.recon.ep9_run analyze",""])
         target=ROOT/"scripts/edge_sem"/name
         with target.open("x",encoding="utf8") as stream:stream.write("\n".join(lines))
     write_report("EP9_REPORT.md",False);write_report("EDGESEM_REPORT.md",True)

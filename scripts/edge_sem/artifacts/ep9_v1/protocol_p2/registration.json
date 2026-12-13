@@ -36,14 +36,14 @@
   "approved_adaptations": {
     "decisions": [
       {
-        "answer": "同意最小训练适配副本并验证等价（推荐）",
+        "answer": "I agree to make a minimally adapted copy of the training code and verify equivalence (recommended).",
         "id": "call_fa9553b4bee0410b8b1dfa2fcc7c490b/0",
-        "implementation": "冻结 trainer 原文复制并写来源 SHA；只分派注册、checkpoint、审计导入，数值 _fit/fit AST 相同。监督子类仅替换 forward 中的注册校验。"
+        "implementation": "Copy the frozen trainer verbatim and record its source SHA. Dispatch only registration, checkpoint and audit imports. The ASTs of the numerical _fit and fit routines are identical. The supervision subclass overrides only the registration check in forward."
       },
       {
-        "answer": "同意独立的仅训练范数试点（推荐）",
+        "answer": "I agree to an independent training-only pilot for measuring norms (recommended).",
         "id": "call_fa9553b4bee0410b8b1dfa2fcc7c490b/1",
-        "implementation": "独立 train_only；只实例化 inner_train 监督，不构造 heldout target、不算验证/测试指标、不选best；保留冻结装配的输入身份校验。"
+        "implementation": "Use a separate train_only mode. Instantiate supervision only for inner_train, construct no heldout target, calculate no validation or test metrics and select no best checkpoint. Retain input identity verification for the frozen assembly procedure."
       }
     ],
     "formal_training_authorized": false,

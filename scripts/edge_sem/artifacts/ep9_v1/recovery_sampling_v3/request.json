@@ -624,7 +624,7 @@
       "sha256": "0d000b971a103139a3dcded4c32c8d7c961bd0ca844cf614b7d2ebb34c6dd343"
     }
   },
-  "prior_user_authorization": "当前的训练是在EP9的任务中吗，如果不是就停止，如果是就修复失败完成EP9",
+  "prior_user_authorization": "Is the current training run part of EP9? If it is outside the task, stop it. Otherwise, fix the failure and complete EP9.",
   "remaining_fits": 81,
   "restart_failed_job_from_sealed_initial": true,
   "sampling_policy": {
@@ -644,7 +644,7 @@
     "version": "asynchronous-whole-card-advisory-v2"
   },
   "total_planned_fits": 120,
-  "user_request": "修复同时优化训练的时间，不要再出现中途停止的问题",
+  "user_request": "Fix the problem and reduce training time. Prevent training from stopping midway again.",
   "validation_benchmark": {
     "bytes": 597,
     "path": "/home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/edge_sem/artifacts/ep9_v1/recovery_sampling_v3/validation_cache_benchmark.json",
