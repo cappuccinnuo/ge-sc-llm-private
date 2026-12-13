@@ -48,85 +48,85 @@ def finalize(base=BASE, output_name="finalization_attempt2"):
             writer.writerow(data)
     gate=report["gates"]
     rows=[
-        "# NS-P7：LLM 行为描述本机试点报告",
+        "# NS-P7. Local pilot of LLM-generated behavioral descriptions",
         "",
-        "50个函数试点已经完成，但没有通过预先封存的语义一致性门槛。当前不能进入全量describe/judge生成、教师向量或学生训练。教师向量能否被CTX+STATIC重建、是否提供超出STATIC的信号，本轮尚无结果：这些只读诊断位于试点通过后的阶段，未执行。",
+        "The 50-function pilot is complete but failed the semantic consistency criteria sealed in advance. The project cannot yet proceed to full-scale describe/judge generation, teacher vectors or student training. Whether CTX+STATIC can reconstruct teacher vectors and whether these vectors provide signal beyond STATIC remain unresolved. These read-only diagnostics were scheduled after pilot acceptance and were not run.",
         "",
-        "## 1. 本轮实际范围与输入",
+        "## 1. Scope and inputs",
         "",
-        "执行2026-11-08读取的PROMPTS r23 §5.1、§5.10。文档只有NS-P7，无单独NS-P7A；用户请求中的NS-P6按已完成阶段的旧模板文本处理。本轮按NS-P7第4节在50函数试点后停止。",
+        "This round followed PROMPTS r23 §§5.1 and 5.10 as read on 2026-11-08. The document lists only NS-P7, without a separate NS-P7A. The reference to NS-P6 in the request was interpreted as earlier template text for an already completed stage. Work stopped after the 50-function pilot as specified by NS-P7 section 4.",
         "",
-        "facts来自CURRENT的accepted_attempt4，行身份来自text_v1原名视图。四任务共384个文件实例、254个唯一源码SHA；12,285个任务函数实例对应7,670个唯一源码函数，去重为4,485个提示。没有超过120行的真实函数；分段逻辑由合成测试验证。",
+        "The facts come from accepted_attempt4 in CURRENT. Row identities come from the original-name view of text_v1. Across four tasks, 384 file instances represented 254 unique source SHA digests. The 12,285 task-level function instances represented 7,670 unique source functions and yielded 4,485 unique prompts after deduplication. No actual function exceeded 120 lines. Synthetic tests verified segmentation.",
         "",
-        "原图、作者标签、文件折、CODE/CTX/STATIC、HGT和既有训练配置均未改变。按r23仅在LLM提示层将非保留标识符改成a1、a2等；原名保留在本地prompt_map，不切换实验特征视图。保留名表仍沿用NS-P2，因此如balance/value等保留拼写不改。原名双射还原、AST精确对齐及标签/坐标扰动测试通过。",
+        "The original graphs, author labels, file folds, CODE/CTX/STATIC, HGT and existing training configurations were unchanged. Under r23, only LLM prompts replaced nonreserved identifiers with a1, a2 and similar identifiers. Original names remained in the local prompt_map without changing the experimental feature view. The reserved list follows NS-P2, preserving spellings such as balance and value. Tests passed for bijective restoration of original names, exact AST alignment and perturbation of labels and coordinates.",
         "",
-        "## 2. 资产、环境和执行",
+        "## 2. Assets, environment and execution",
         "",
-        "使用Qwen/Qwen2.5-Coder-3B-Instruct-GGUF的Q4_K_M。revision为f74adce6aa16316c625447af059dbebe4983757c；GGUF为2,104,932,800字节，SHA256为724fb256bec1ff062b2f65e4569e871ad2e95ab2a3989723d1769c54294730b7。许可证、模型卡和BGE原登记摘要均已核验。模型与大产物只保存在WSL项目目录，不进入Git。",
+        "The model was Qwen/Qwen2.5-Coder-3B-Instruct-GGUF in Q4_K_M format at revision f74adce6aa16316c625447af059dbebe4983757c. The GGUF file contained 2,104,932,800 bytes with SHA256 724fb256bec1ff062b2f65e4569e871ad2e95ab2a3989723d1769c54294730b7. The license, model card and originally registered BGE digests were verified. The model and large artifacts remained only in the WSL project directory and were excluded from Git.",
         "",
-        "用户明确批准下载模型及安装必要推理后端。只在nodesem新增llama-cpp-python 0.3.19和diskcache 5.6.3；CUDA12运行库、cuBLAS安装到本批独立backend_runtime目录，通过单进程LD_LIBRARY_PATH接入。所有原有nodesem包版本不变，mando及现有PyTorch均未改动。首次wheel下载HTTP504、初次导入缺少CUDA12库的记录保留；均发生在正式试点前，没有失败后偷偷换模型或重跑试点。",
+        "The user explicitly approved downloading the model and installing the required inference backend. Only llama-cpp-python 0.3.19 and diskcache 5.6.3 were added to nodesem. CUDA 12 runtime libraries and cuBLAS were installed in the separate backend_runtime directory for this batch, using LD_LIBRARY_PATH for a single process. All prior nodesem package versions, mando and the existing PyTorch installation remained unchanged. Records of HTTP 504 on the first wheel download and missing CUDA 12 libraries on initial import were retained. Both events preceded the formal pilot. Neither a model substitution nor a pilot rerun followed these failures.",
         "",
-        "资产登记最初版本保留为预检记录；v2将CUDA后端发现也置于既有.training.lock内。正式试点仅使用v2资产seal。temperature=0、top_k=1、seed=0、n_ctx=4096、n_gpu_layers=-1、n_batch=128、n_threads=4、max_tokens=2048、repeat_penalty=1.0，JSON schema约束。所有输入最长2,472 token，中位数396，50次实际prompt token数与预检逐条一致。超出完成预算时不得截断语义后伪装成功；本次没有触发格式重试。",
+        "The original asset registration remains as a preflight record. Version v2 also places CUDA backend discovery inside the existing .training.lock. The formal pilot used only the v2 asset seal. Inference used temperature=0, top_k=1, seed=0, n_ctx=4096, n_gpu_layers=-1, n_batch=128, n_threads=4, max_tokens=2048 and repeat_penalty=1.0 with JSON schema constraints. Inputs had a maximum length of 2,472 tokens and a median of 396. All 50 actual prompt token counts matched preflight counts. Responses exceeding the completion budget must not be counted as successful after semantic truncation. No format retries were triggered.",
         "",
-        "试点由setsid独立进程执行，15秒心跳，GPU锁与HGT互斥，启动前核验交流供电、自动睡眠和休眠计时均关闭。50次生成全部完成，JSON重试0次，OOM/运行异常0次，总墙钟约242.35秒；每单元平均4.776秒。输入19,580 token、输出6,627 token。",
+        "The pilot ran in an independent setsid process with a 15-second heartbeat and an exclusive GPU lock shared with HGT. Checks before launch confirmed AC power and disabled automatic sleep and hibernation timers. All 50 generations completed with 0 JSON retries and 0 out-of-memory or runtime errors. Total wall-clock time was approximately 242.35 seconds, averaging 4.776 seconds per unit. Input and output totaled 19,580 and 6,627 tokens respectively.",
         "",
-        "运行前空闲显存3,418MiB，运行中一次采样空闲861MiB、已用3,115MiB；未持续采样，不能把该值称作峰值。较小上下文的llama警告属于固定4096相对模型训练窗口32768的提示；词表预检的n_ctx_train=0警告不表示真实提示溢出，实际usage与预检一致。",
+        "Free GPU memory was 3,418 MiB before execution. One sample during execution showed 861 MiB free and 3,115 MiB in use. Sampling was not continuous, so these values cannot establish a peak. The llama context warning reflected the fixed 4096-token context relative to the 32768-token training window. The n_ctx_train=0 warning during vocabulary preflight does not indicate actual prompt overflow. Observed usage matched preflight counts.",
         "",
-        "## 3. 固定样本与通过门槛",
+        "## 3. Fixed sample and acceptance criteria",
         "",
-        "seed=1，四任务分层：两个合约任务各6个非SolidiFI+6个SolidiFI；两个节点任务各7+6，总计26个非SolidiFI、24个SolidiFI。包含10个有非SolidiFI正例节点的函数；抽样前核验访问控制20、重入32个原有正例节点身份。标签只用于抽样，未进入提示或后处理的事实比较。",
+        "Sampling used seed=1 and stratification across four tasks. Each contract task contributed 6 non-SolidiFI and 6 SolidiFI functions. Each node task contributed 7 and 6 respectively, totaling 26 non-SolidiFI and 24 SolidiFI functions. The sample included 10 functions with positive non-SolidiFI nodes. Identities of 20 existing access control positives and 32 reentrancy positives were verified before sampling. Labels were used only for sampling and excluded from prompts and postprocessing comparisons with facts.",
         "",
-        "|验收项|结果|预定要求|结论|",
+        "|Acceptance criterion|Result|Prespecified requirement|Decision|",
         "|---|---:|---:|---|",
-        "|JSON解析成功|50/50，100%|≥95%|通过|",
-        "|可核验节点faithfulness中位数|0.6667|≥0.7|未通过|",
-        "|全部目标节点faithfulness≥0.5|80/123，65.04%|≥80%|未通过|",
-        "|描述黑名单命中（语句节点）|2/123，1.63%|≤5%|通过|",
-        "|external_call声明与事实一致|9/12，75.00%|≥80%|未通过|",
-        "|state_update声明与事实一致|34/47，72.34%|≥80%|未通过|",
+        "|JSON parse success|50/50, 100%|≥95%|Pass|",
+        "|Median faithfulness of verifiable nodes|0.6667|≥0.7|Fail|",
+        "|Faithfulness ≥0.5 across all target nodes|80/123, 65.04%|≥80%|Fail|",
+        "|Blacklisted descriptions (statement nodes)|2/123, 1.63%|≤5%|Pass|",
+        "|Agreement of external_call claims with facts|9/12, 75.00%|≥80%|Fail|",
+        "|Agreement of state_update claims with facts|34/47, 72.34%|≥80%|Fail|",
         "",
-        "123个语句/条件目标中112个可核验，11个facts unknown。按用户批准：unknown保留、faithfulness为null、存在位0，并计入“未达到0.5”的总分母；中位数只在可核验节点计算。另有49个可投影函数节点，其中48个intent有效；第50个源码函数没有对应的函数级HCG目标，未新增节点。",
+        "Among 123 statement and condition targets, 112 were verifiable and 11 had unknown facts. As approved, unknowns retained null faithfulness scores and presence bit 0. They remained in the denominator and counted as failing to reach 0.5. The median includes only verifiable nodes. Of 49 projectable function nodes, 48 had valid intent descriptions. The 50th source function lacked a corresponding function-level HCG target. No nodes were added.",
         "",
-        "role门槛按用户批准采用“可核验且模型声称该角色”的准确比例，同时报告召回率与unknown。external_call召回9/26=34.62%，state_update召回34/35=97.14%；没有可核验预测不能自动通过。分层语句有效率：SolidiFI 41/60，非SolidiFI 39/63；两组faithfulness中位数均0.6667。原始三份完整提示/响应样例保留在pilot_report.json。",
+        "As approved, the role criterion measures the proportion of correct claims among verifiable nodes for which the model claimed that role. Recall and unknowns are also reported. Recall was 9/26=34.62% for external_call and 34/35=97.14% for state_update. A lack of verifiable predictions cannot trigger automatic acceptance. Valid statement descriptions numbered 41/60 for SolidiFI and 39/63 for non-SolidiFI. Both groups had median faithfulness 0.6667. The three original full prompt/response examples remain in pilot_report.json.",
         "",
-        "## 4. 具体问题与结论边界",
+        "## 4. Specific issues and limits of interpretation",
         "",
-        "真实样例包括：将uint256 c = a / b这样的局部计算归为state_update；外部调用描述未列出实际读取的金额/目标；把对象成员调用说成事件或状态更新；buggy_50的若干摘要对应到错误的目标行。部分reads/writes使用下标或成员路径，而封存事实使用抽象变量根，现有Jaccard并不是完整别名等价判定。因此数值是与当前静态参考的一致性，不是人工判定的绝对语义正确率。",
+        "Observed errors included assigning state_update to local computations such as `uint256 c = a / b`, omitting amounts or targets actually read during external calls, describing member calls as events or state updates, and matching some buggy_50 summaries to the wrong target lines. Some reads/writes used indexed or member paths, while sealed facts used abstract variable roots. The current Jaccard measure does not test full alias equivalence. Scores therefore measure agreement with the current static reference, without establishing absolute semantic accuracy by human judgment.",
         "",
-        "试点有2个源码行分别对应2个HCG节点，严格保留一行到多个节点的映射；同一行摘要会分别接受各节点事实检查，未按最近行号猜测或新增表达式节点。函数内提示没有所有被调函数、继承和类型定义，不能要求模型凭空恢复缺失上下文。",
+        "The pilot contained 2 source lines that each mapped to 2 HCG nodes. These one-to-many mappings were retained. A summary for the same line was checked against the facts of each node. No mappings were guessed by proximity and no expression nodes were added. Function-level prompts lack some callee, inheritance and type definitions. The model cannot be expected to recover missing context without evidence.",
         "",
-        "发现一处本轮报告代码问题：原access_check诊断用guards（保护本节点的条件）代替了self_condition（本句的条件），原0/26不得解释成LLM的授权检查识别准确率。该项不在通过门槛中，其他门槛和本轮未通过结论不受影响。",
+        "A defect was found in the reporting code. The original access_check diagnostic used guards, which describe conditions protecting the node, in place of self_condition, the condition of the current statement. The original 0/26 cannot measure LLM accuracy in recognizing authorization checks. This item was outside the acceptance criteria. The other criteria and the decision that the pilot failed are unchanged.",
     ]
     if review is None:
-        rows += ["只读修订已准备并通过4个反例测试，当前尚待用户确认；未替换原报告或在真实样本应用该修订。"]
+        rows += ["A read-only revision has passed 4 counterexample tests and awaits user confirmation. It has neither replaced the original report nor been applied to real samples."]
     else:
         a=review["corrected_agreement"]["access_check"]
-        rows += ["用户已批准只读修订。原报告/seal/响应保留，在access_check_review/review.json另存纠正结果：可核验声称%d个、与本句已确认发送者相等条件一致%d个、声称unknown %d个。未重新生成任何文本，门槛逐项不变。"%(
+        rows += ["The user approved the read-only revision. The original report, seal and responses were retained. The corrected results in access_check_review/review.json record %d verifiable claims, %d matching a confirmed sender equality condition in the current statement and %d unknown claims. No text was regenerated and each acceptance criterion remained unchanged."%(
             a["claimed_verifiable"],a["correct"],a["claimed_unknown"])]
     rows += [
         "",
-        "## 5. 已确认的调整与尚未执行的建议",
+        "## 5. Approved adjustments and pending recommendations",
         "",
-        "本轮批准并记录了：必要后端安装；role一致率固定分母并公开召回/缺失/unknown；未知静态事实不冒充空集合且保守计入门槛。独立GGUF登记入口复用原资产校验，不改旧asset_registry.py，从而保持旧CODE/CTX/BGE产物的实现SHA有效。",
+        "Approved changes on record include installation of the required backend, a fixed denominator for role agreement with explicit recall, missing and unknown counts, and conservative inclusion of unknown static facts without treating them as empty sets. A separate GGUF registration entry point reuses asset checks and leaves asset_registry.py unchanged, preserving the implementation SHA digests of earlier CODE/CTX/BGE artifacts.",
         "",
-        "建议下一轮先统一读写名称的抽象口径和role含义，特别是持久状态写与局部赋值的区别，再决定是否在服务器改用更大的模型。需另建模板版本和新试点，不能覆盖本批或下调门槛。当前没有证据支持直接进行全量教师生成或学生训练。",
+        "Before deciding whether to use a larger model on a server, align name abstraction for reads and writes and clarify roles, especially the distinction between persistent state writes and local assignments. A new template version and pilot are needed, retaining the original batch and thresholds. Current evidence does not support immediate full-scale teacher generation or student training.",
         "",
-        "另有两个后续设计问题仅列出、不自动修改：judge_v1按文档原文保留了“never assess security”，却又允许security_note；且当前教师编码公式不包含security_note，不能把该对照解释为直接输入判断文本的收益。未来执行judge对照前应先确认其含义。函数/状态提示缺少部分调用定义和旧式构造函数的合约名关联，单纯扩大模型无法保证弥补这些信息。",
+        "Two further design issues were recorded without changing the implementation. The judge_v1 template preserves the instruction “never assess security” while allowing security_note. The teacher encoding formula also omits security_note, so this contrast cannot establish the benefit of directly including judgment text. Clarify its meaning before running a judge comparison. Function and state prompts lack some call definitions and the association between legacy constructors and their contract names. A larger model alone cannot guarantee recovery of missing information.",
         "",
-        "按describe试点吞吐粗略外推4,485个唯一提示约5.95小时；judge只能暂用同速参考，约另5.95小时，实际可能因多输出字段更慢。分层试点不是按全量token加权抽样，此估计不是运行承诺，也不是已获全量授权。",
+        "Extrapolating describe pilot throughput to 4,485 unique prompts gives approximately 5.95 hours. Using the same rate provisionally for judge adds approximately 5.95 hours, possibly more due to additional output fields. Stratified pilot sampling was not weighted by full-corpus token counts. The estimate guarantees no runtime and conveys no authorization for a full run.",
         "",
-        "## 6. 完成项、未完成项与测试",
+        "## 6. Completed work, outstanding work and tests",
         "",
-        "已实现并运行：源代码提示对齐/局部编号、完整模板与缓存身份、独立资产登记、固定抽样与seal、离线GPU生成/心跳/一次JSON重试、后处理、保守忠实性与试点报告。原实现和旧运行产物保留。",
+        "Implementation and execution covered source-to-prompt alignment and local numbering, full template and cache identity, independent asset registration, fixed sampling and sealing, offline GPU generation with a heartbeat and support for one JSON retry, postprocessing, conservative faithfulness scoring and pilot reporting. Prior implementations and artifacts were preserved.",
         "",
-        "按失败停止规则，尚未执行全量describe/judge、教师384维BGE编码、教师冗余/信号探针、HGT或学生训练；也未接入S5–S8。teacher_encode与完整教师诊断的后续接入留待新的方案与授权，不能称为已完成全部NS-P7或证明教师有增益。",
+        "The stop-on-failure rule prevented full describe/judge generation, 384-dimensional BGE teacher encoding, teacher redundancy and signal probing, HGT or student training and integration of S5–S8. Future integration of teacher_encode and the complete teacher diagnostics requires a new plan and authorization. These results neither complete NS-P7 nor establish a teacher benefit.",
         "",
-        "%d项最终测试通过，0失败、0跳过；%d条既有弃用警告（DGL/distutils、NetworkX gpickle等）。NodeSem %d、DFG v2 %d、原DDG/graph_utils %d。8H只读load及354份运行源码哈希一致。新增测试20项覆盖提示不变性、分段、精确映射、格式重试、缓存篡改、黑名单、成员路径不混同、unknown分母、固定抽样及诊断反例。"%(
+        "The final test run yielded %d passes, 0 failures, 0 skips and %d existing deprecation warnings (DGL/distutils, NetworkX gpickle and others). The counts were NodeSem %d, DFG v2 %d and original DDG/graph_utils %d. The read-only 8H load check passed and all 354 runtime source hashes matched. The 20 new tests covered prompt invariance, segmentation, exact mappings, format retries, cache tampering, blacklists, distinguishing member paths, unknown-case denominators, fixed sampling and diagnostic counterexamples."%(
             total,warnings,tests[0]["passed"],tests[1]["passed"],tests[2]["passed"]),
         "",
-        "## 7. 已执行命令与产物",
+        "## 7. Executed commands and artifacts",
         "",
-        "mando环境运行（CUDA_VISIBLE_DEVICES为空，TREE_SITTER_LIB_DIR沿用现有路径）：",
+        "Commands ran in mando with CUDA_VISIBLE_DEVICES empty and the existing TREE_SITTER_LIB_DIR path.",
         "",
         "~~~bash",
         "python -B -m scripts.node_sem.llm_inputs --out scripts/node_sem/artifacts/llm_v1/inputs --asset-sha 724fb256bec1ff062b2f65e4569e871ad2e95ab2a3989723d1769c54294730b7 --parameters scripts/node_sem/artifacts/llm_v1/parameters.json",
@@ -137,19 +137,19 @@ def finalize(base=BASE, output_name="finalization_attempt2"):
         "python -B -m pytest -q -p no:cacheprovider scripts/DFG/tests tests/test_graph_utils.py",
         "~~~",
         "",
-        "nodesem环境设置本批独立CUDA库的LD_LIBRARY_PATH，实际完整命令与PID见launch.json；离线入口为：",
+        "The nodesem environment used LD_LIBRARY_PATH for the batch-specific CUDA libraries. See launch.json for the full command and PID. The offline entry point follows.",
         "",
         "~~~bash",
         "python -s -B scripts/node_sem/offline/llm_describe.py --plan scripts/node_sem/artifacts/llm_v1/pilot_plan.json --assets scripts/node_sem/artifacts/llm_v1/llm_assets_v2.json --out scripts/node_sem/artifacts/llm_v1/pilot_run1 --cache-dir scripts/node_sem/artifacts/llm_v1/cache/describe_v1",
         "~~~",
         "",
-        "以上是已执行命令记录，目标目录排他创建。不要原样重复执行或复写旧目录；当前门槛未通过，不自动启动新尝试。只读报告来自既有缓存，格式重试之外没有自动重试。",
+        "These commands record prior execution. Target directories are created exclusively. Do not rerun the commands in place or overwrite prior directories. Failure to meet the criteria precludes an automatic new attempt. The read-only report uses the existing cache. Only format errors allow automatic retries.",
         "",
-        "Git仅提交代码、报告、计划、资产引用、紧凑结果与SHA索引；模型、wheel、CUDA库、完整提示/原始响应缓存和逐行教师文本留在WSL。三份交接/训练变化/进度文档按原格式只追加，UTF-8及doc_check --expect-cjk通过后提交；本轮不push。",
+        "Git stores only code, reports, plans, asset references, compact results and SHA indices. The model, wheel, CUDA libraries, complete prompts, raw response cache and per-line teacher texts remain in WSL. The handover, training change log and progress document received append-only updates in the existing format. The original commit followed UTF-8 and doc_check --expect-cjk validation. Nothing was pushed this round.",
         "",
-        "## 8. 后续资源安排",
+        "## 8. Future resources",
         "",
-        "最终正式实验按用户安排将在显存充足的服务器另建批次；当前4GiB仅本地开发条件，不能据此判断方案的最终资源上限。此次GPU推理完成，停止原因是预定语义验收未通过。服务器上的数值与本机试点分别记录。",
+        "The user plans to run the final formal experiments in a separate batch on a server with sufficient GPU memory. The local 4 GiB limit cannot establish ultimate resource requirements. GPU inference completed. The run stopped because the prespecified semantic acceptance criteria were not met. Server results will be recorded separately from the local pilot.",
         ""
     ]
     body="\n".join(rows)
@@ -160,10 +160,10 @@ def finalize(base=BASE, output_name="finalization_attempt2"):
                 raise ValueError("Existing report differs: "+str(path))
         else:
             with path.open("x",encoding="utf8") as stream:stream.write(body)
-    short=("\n\n## 2026-11-08 NS-P7 50函数试点完成、门槛未通过（修改 AI：Codex）\n\n"
-        "在原名源码上实现LLM提示层a_k编号，原图/CODE/CTX/STATIC/HGT/标签/划分不变。254个源码SHA、7,670个唯一函数形成4,485个唯一提示。固定50函数（26非SolidiFI，含10个正例所在函数）使用本地Qwen2.5-Coder-3B-Instruct Q4_K_M完成，约242.35秒、50/50 JSON成功、0重试/0OOM。faithfulness中位0.6667、≥0.5为80/123=65.04%，external_call精确率75%、state_update72.34%，未达预定门槛，停止全量生成和后续教师/学生工作。\n\n"
-        "用户批准后端最小安装、role分母及unknown保守处理；只新增nodesem后端与本批独立CUDA库，原包与mando不变。access_check原诊断误用了保护范围guards，0%不可解释为识别准确率；更正状态见NS_P7_REPORT.md及独立审核记录。"
-        "%d项最终回归通过、42条既有警告，8H及354冻结源码一致。详见scripts/node_sem/NS_P7_REPORT.md、artifacts/llm_v1。最终实验仍在显存充足服务器另建批次，本机显存只是开发限制；没有启动NS-P8。\n").replace("%d",str(total))
+    short=("\n\n## 2026-11-08 NS-P7 50-function pilot completed, acceptance criteria unmet (modified by Codex)\n\n"
+        "LLM prompt-level a_k numbering was implemented on original-name source code. Graphs, CODE/CTX/STATIC, HGT, labels and splits remained unchanged. The 254 source SHA digests and 7,670 unique functions yielded 4,485 unique prompts. The fixed sample of 50 functions (26 non-SolidiFI, including 10 with positives) ran locally on Qwen2.5-Coder-3B-Instruct Q4_K_M in approximately 242.35 seconds. JSON success was 50/50, with 0 retries and 0 OOMs. Median faithfulness was 0.6667, with 80/123=65.04% reaching ≥0.5. Precision was 75% for external_call and 72.34% for state_update. These results fell below the prespecified criteria, stopping full-scale generation and subsequent teacher/student work.\n\n"
+        "The user approved minimal backend installation, the role denominator and conservative handling of unknowns. Only the nodesem backend and separate batch CUDA libraries were added. Earlier packages and mando remained unchanged. The original access_check diagnostic misused protective guards, so 0% cannot be interpreted as recognition accuracy. See NS_P7_REPORT.md and the independent review for correction status. "
+        "The final regression yielded %d passes with 42 existing warnings. The 8H checks and 354 frozen source files matched. See scripts/node_sem/NS_P7_REPORT.md and artifacts/llm_v1. Final experiments remain a separate batch on a server with sufficient GPU memory. Local GPU memory constrains only development. NS-P8 did not begin.\n").replace("%d",str(total))
     docs=("HANDOVER.md","scripts/node_sem/PROGRESS.md","docs/training_changes_2026-10-07.md")
     start=read(base/"start.json")["documents"]
     prefixes={}
@@ -173,7 +173,7 @@ def finalize(base=BASE, output_name="finalization_attempt2"):
             raise ValueError("Old document prefix changed: "+name)
         prefixes[name]=len(data)
         with p.open("a",encoding="utf8") as stream:
-            stream.write(("\n\n## 90. 2026-11-08 NS-P7 实施与选择记录（Codex）\n\n"+body)
+            stream.write(("\n\n## 90. 2026-11-08 NS-P7 implementation and decision log (Codex)\n\n"+body)
                 if name.startswith("docs/") else short)
     write(output/"document_prefixes.json",prefixes)
     write(output/"status.json",dict(pilot_completed=True,pilot_passed=gate["passed"],

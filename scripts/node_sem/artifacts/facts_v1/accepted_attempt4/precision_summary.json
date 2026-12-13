@@ -344,7 +344,7 @@
                 6501,
                 "function_definition"
               ],
-              "text": "function changeOwner(address newOwner) public{\n        assert(msg.sender==owner && msg.sender!=newOwner);\n        balances[newOwner]=balances[owner];\n        balances[owner]=0;\n        owner=newOwner;\n        emit OwnerChang(msg.sender,newOwner,balances[owner]);//触发合约所有权的转移事件\n    }",
+              "text": "function changeOwner(address newOwner) public{\n        assert(msg.sender==owner && msg.sender!=newOwner);\n        balances[newOwner]=balances[owner];\n        balances[owner]=0;\n        owner=newOwner;\n        emit OwnerChang(msg.sender,newOwner,balances[owner]);//Emit the event that signals a transfer of contract ownership.\n    }",
               "before": {
                 "guards": [],
                 "self_condition": {},
@@ -770,7 +770,7 @@
                 6804,
                 "function_definition"
               ],
-              "text": "function changeOwner(address newOwner) public{\n        assert(msg.sender==owner && msg.sender!=newOwner);\n        balances[newOwner]=balances[owner];\n        balances[owner]=0;\n        owner=newOwner;\n        emit OwnerChang(msg.sender,newOwner,balances[owner]);//触发合约所有权的转移事件\n    }",
+              "text": "function changeOwner(address newOwner) public{\n        assert(msg.sender==owner && msg.sender!=newOwner);\n        balances[newOwner]=balances[owner];\n        balances[owner]=0;\n        owner=newOwner;\n        emit OwnerChang(msg.sender,newOwner,balances[owner]);//Emit the event that signals a transfer of contract ownership.\n    }",
               "before": {
                 "guards": [],
                 "self_condition": {},
@@ -1477,7 +1477,7 @@
                 6501,
                 "function_definition"
               ],
-              "text": "function changeOwner(address newOwner) public{\n        assert(msg.sender==owner && msg.sender!=newOwner);\n        balances[newOwner]=balances[owner];\n        balances[owner]=0;\n        owner=newOwner;\n        emit OwnerChang(msg.sender,newOwner,balances[owner]);//触发合约所有权的转移事件\n    }",
+              "text": "function changeOwner(address newOwner) public{\n        assert(msg.sender==owner && msg.sender!=newOwner);\n        balances[newOwner]=balances[owner];\n        balances[owner]=0;\n        owner=newOwner;\n        emit OwnerChang(msg.sender,newOwner,balances[owner]);//Emit the event that signals a transfer of contract ownership.\n    }",
               "before": {
                 "guards": [],
                 "self_condition": {},
@@ -1903,7 +1903,7 @@
                 6804,
                 "function_definition"
               ],
-              "text": "function changeOwner(address newOwner) public{\n        assert(msg.sender==owner && msg.sender!=newOwner);\n        balances[newOwner]=balances[owner];\n        balances[owner]=0;\n        owner=newOwner;\n        emit OwnerChang(msg.sender,newOwner,balances[owner]);//触发合约所有权的转移事件\n    }",
+              "text": "function changeOwner(address newOwner) public{\n        assert(msg.sender==owner && msg.sender!=newOwner);\n        balances[newOwner]=balances[owner];\n        balances[owner]=0;\n        owner=newOwner;\n        emit OwnerChang(msg.sender,newOwner,balances[owner]);//Emit the event that signals a transfer of contract ownership.\n    }",
               "before": {
                 "guards": [],
                 "self_condition": {},
@@ -2878,7 +2878,7 @@
                 8928,
                 "function_definition"
               ],
-              "text": "function changeOwner(address newOwner) public{\n        assert(msg.sender==owner && msg.sender!=newOwner);\n        balances[newOwner]=balances[owner];\n        balances[owner]=0;\n        owner=newOwner;\n        emit OwnerChang(msg.sender,newOwner,balances[owner]);//触发合约所有权的转移事件\n    }",
+              "text": "function changeOwner(address newOwner) public{\n        assert(msg.sender==owner && msg.sender!=newOwner);\n        balances[newOwner]=balances[owner];\n        balances[owner]=0;\n        owner=newOwner;\n        emit OwnerChang(msg.sender,newOwner,balances[owner]);//Emit the event that signals a transfer of contract ownership.\n    }",
               "before": {
                 "guards": [],
                 "self_condition": {},
@@ -3304,7 +3304,7 @@
                 9374,
                 "function_definition"
               ],
-              "text": "function changeOwner(address newOwner) public{\n        assert(msg.sender==owner && msg.sender!=newOwner);\n        balances[newOwner]=balances[owner];\n        balances[owner]=0;\n        owner=newOwner;\n        emit OwnerChang(msg.sender,newOwner,balances[owner]);//触发合约所有权的转移事件\n    }",
+              "text": "function changeOwner(address newOwner) public{\n        assert(msg.sender==owner && msg.sender!=newOwner);\n        balances[newOwner]=balances[owner];\n        balances[owner]=0;\n        owner=newOwner;\n        emit OwnerChang(msg.sender,newOwner,balances[owner]);//Emit the event that signals a transfer of contract ownership.\n    }",
               "before": {
                 "guards": [],
                 "self_condition": {},
@@ -4187,7 +4187,7 @@
                 8928,
                 "function_definition"
               ],
-              "text": "function changeOwner(address newOwner) public{\n        assert(msg.sender==owner && msg.sender!=newOwner);\n        balances[newOwner]=balances[owner];\n        balances[owner]=0;\n        owner=newOwner;\n        emit OwnerChang(msg.sender,newOwner,balances[owner]);//触发合约所有权的转移事件\n    }",
+              "text": "function changeOwner(address newOwner) public{\n        assert(msg.sender==owner && msg.sender!=newOwner);\n        balances[newOwner]=balances[owner];\n        balances[owner]=0;\n        owner=newOwner;\n        emit OwnerChang(msg.sender,newOwner,balances[owner]);//Emit the event that signals a transfer of contract ownership.\n    }",
               "before": {
                 "guards": [],
                 "self_condition": {},
@@ -4613,7 +4613,7 @@
                 9374,
                 "function_definition"
               ],
-              "text": "function changeOwner(address newOwner) public{\n        assert(msg.sender==owner && msg.sender!=newOwner);\n        balances[newOwner]=balances[owner];\n        balances[owner]=0;\n        owner=newOwner;\n        emit OwnerChang(msg.sender,newOwner,balances[owner]);//触发合约所有权的转移事件\n    }",
+              "text": "function changeOwner(address newOwner) public{\n        assert(msg.sender==owner && msg.sender!=newOwner);\n        balances[newOwner]=balances[owner];\n        balances[owner]=0;\n        owner=newOwner;\n        emit OwnerChang(msg.sender,newOwner,balances[owner]);//Emit the event that signals a transfer of contract ownership.\n    }",
               "before": {
                 "guards": [],
                 "self_condition": {},

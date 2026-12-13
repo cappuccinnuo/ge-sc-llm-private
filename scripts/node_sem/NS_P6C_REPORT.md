@@ -1,131 +1,131 @@
-# NS-P6c：模态贡献与冗余诊断（Codex）
+# NS-P6c. Modality contributions and redundancy diagnostics (Codex)
 
-门控机制在工作，门控权重与投影范数的乘积已逐模型核验。同时去掉CTX和STATIC时，四任务共改变476个外层预测，其中非SolidiFI正例节点改变9个；是否使用这些输入应看各任务干预敏感性，不能只看门控权重。STATIC与CODE/CTX的可线性预测程度、非SolidiFI额外信号见下表；这些是条件性描述证据，不是语义因果证明。 STATIC位的折均AUC≥0.95数/可估位数为重入合约: code 92/118, ctx 107/118；访问控制合约: code 84/119, ctx 99/119；重入节点: code 89/115, ctx 103/115；访问控制节点: code 75/111, ctx 87/111。非SolidiFI的CODE+STATIC相对CODE平均BF1差为重入节点: 2.1818pp (10/10可估折)；访问控制节点: -0.3968pp (9/10可估折)；不能用少量可估折证明稳定增益。
+The gate is operational. The product of the gate weight and projection norm was verified for each model. Simultaneously removing CTX and STATIC changed 476 outer predictions across the four tasks, including 9 positive non-SolidiFI nodes. Assess use of these inputs through task-specific sensitivity to intervention, beyond the gate weights alone. The tables below show the linear predictability of STATIC from CODE/CTX and additional signal in non-SolidiFI data. This evidence is conditional and descriptive and does not establish a causal effect of semantics. Ratios of STATIC bits with mean AUC ≥0.95 across folds to estimable bits are Reentrancy (contract): code 92/118, ctx 107/118 / Access control (contract): code 84/119, ctx 99/119 / Reentrancy (node): code 89/115, ctx 103/115 / Access control (node): code 75/111, ctx 87/111. Mean BF1 differences between CODE+STATIC and CODE in non-SolidiFI data are Reentrancy (node): 2.1818 pp (10/10 estimable folds) / Access control (node): -0.3968 pp (9/10 estimable folds). Few estimable folds cannot establish consistent gains.
 
-本轮新增HGT训练0、参数更新0；30个N-B S4g best模型，各4次eval，共120次。S4属于N-A，其30份best已由用户删除，本轮未执行、未替代、未重训。逻辑回归属于文档明确要求的CPU诊断探针，实际拟合27708次系数，不计入HGT正式实验次数。
+There were 0 new HGT fits and 0 parameter updates. Each of the 30 best N-B S4g models underwent 4 evaluations for a total of 120. S4 belongs to N-A. The user deleted its 30 best checkpoints. This round included no evaluation, replacement or retraining of those checkpoints. Logistic regression was a CPU diagnostic probe explicitly required by the documentation. The 27708 coefficient fits are excluded from the count of formal HGT experiments.
 
-## 1. 来源、协议与已批准调整
+## 1. Sources, protocol and approved changes
 
-依据PROMPTS.md r20 §5.1/§5.9c与c6310b6d。原名original、冻结L-audit、8D文件分组嵌套折，合约5折/节点10折，inner_train拟合探针，inner_val选C/阈值，outer_test只评分。旧N-A/N-B图、标签、折、特征、计划、收据及批次报告均不修改；报告为事后机制诊断。
+The analysis follows PROMPTS.md r20 §§5.1/5.9c and c6310b6d. It uses the original-name view, frozen L-audit and 8D file-grouped nested folds, with 5 contract folds and 10 node folds. The probes are fitted on inner_train. The inner_val split determines C and the threshold. The outer_test split is used only for scoring. Earlier N-A/N-B graphs, labels, folds, features, plans, receipts and batch reports remain unchanged. This is a post hoc mechanism analysis.
 
-用户批准三项澄清：只评估可用S4g，S4缺失单列；保留<0.1%分类变化且非SolidiFI正例不变的判据，结论收紧为未观察到明显分类敏感性；C解释为L2强度倒数，空/单类别划分不借用测试集补齐。原回复在decisions.json。当前输出排他创建，不覆盖旧批次。
+The user approved three clarifications. First, evaluate only the available S4g models and report missing S4 models separately. Second, retain the criterion of <0.1% changes in classification with unchanged positive non-SolidiFI nodes, limiting the conclusion to the absence of observable substantial classification sensitivity. Third, interpret C as inverse L2 regularization strength and leave empty or single-class splits intact without borrowing test data. See decisions.json for the original responses. Outputs are created exclusively without overwriting previous batches.
 
-N-A480个正式best/last的缺失原因已根据用户提供的文档更正为用户主动删除；具体删除时间未提供。封存预测、收据、指标和删除前注意力诊断仍保留；当前无法重载N-A，服务器批次需重新训练。旧historical_weight_availability.json未改，新说明见na_checkpoint_note.json。
+Documentation supplied by the user clarified that the user intentionally deleted the 480 missing formal N-A best/last checkpoints. The deletion time was unspecified. Sealed predictions, receipts, metrics and attention diagnostics from before deletion remain available. N-A cannot currently be reloaded and requires retraining for the server batch. The earlier historical_weight_availability.json remains unchanged. See na_checkpoint_note.json for the clarification.
 
-## 2. 门控与有效贡献
+## 2. Gating and effective contribution
 
-下表先按每个任务/折/模型计算，再等权平均折。g为有该模态节点的门控均值；share为g×L2(P(normalized x))除以三模态此量之和的节点均值。没有纳入共享bias；零分母单列，不把范数份额解释为最终logit贡献，向量方向与抵消、GELU/HGT会继续影响输出。逐节点类型的完整分布、可用数量和分位数见contributions_by_type.json。
+The table presents results computed by task, fold and model and then averaged with equal fold weights. Here g is the mean gate weight across nodes with the modality present. The share is the node-level average of g×L2(P(normalized x)) divided by the sum of that quantity over the three modalities. The shared bias is excluded and zero denominators are reported separately. The norm share cannot quantify the contribution to the final logit because vector directions, cancellation, GELU and HGT also affect output. See contributions_by_type.json for full distributions, availability counts and quantiles by node type.
 
-|任务|模态|g折均|有效范数折均|范数份额折均|
+|Task|Modality|Mean g across folds|Mean effective norm across folds|Mean norm share across folds|
 |---|---|---:|---:|---:|
-|访问控制合约|code|0.4820|7.6052|0.5327|
-|访问控制合约|ctx|0.2487|4.5452|0.2832|
-|访问控制合约|static|0.2693|0.9421|0.1841|
-|访问控制节点|code|0.3570|6.9627|0.3693|
-|访问控制节点|ctx|0.4413|9.1019|0.4711|
-|访问控制节点|static|0.2017|0.8167|0.1596|
-|重入合约|code|0.4505|10.6105|0.4663|
-|重入合约|ctx|0.3640|9.7396|0.3810|
-|重入合约|static|0.1855|0.9396|0.1527|
-|重入节点|code|0.4954|8.7748|0.5088|
-|重入节点|ctx|0.3771|7.2181|0.3896|
-|重入节点|static|0.1275|0.4653|0.1016|
+|Access control (contract)|code|0.4820|7.6052|0.5327|
+|Access control (contract)|ctx|0.2487|4.5452|0.2832|
+|Access control (contract)|static|0.2693|0.9421|0.1841|
+|Access control (node)|code|0.3570|6.9627|0.3693|
+|Access control (node)|ctx|0.4413|9.1019|0.4711|
+|Access control (node)|static|0.2017|0.8167|0.1596|
+|Reentrancy (contract)|code|0.4505|10.6105|0.4663|
+|Reentrancy (contract)|ctx|0.3640|9.7396|0.3810|
+|Reentrancy (contract)|static|0.1855|0.9396|0.1527|
+|Reentrancy (node)|code|0.4954|8.7748|0.5088|
+|Reentrancy (node)|ctx|0.3771|7.2181|0.3896|
+|Reentrancy (node)|static|0.1275|0.4653|0.1016|
 
-## 3. 推理时移除
+## 3. Removal at inference
 
-仅在内存DGL local_scope中把存在位置零，向量本身不改；门控按实际缺失重新计算。与训练modality dropout的缺失处理等价测试通过；模型为eval，无反向，无优化器。full预测与各封存best导出逐身份核对，最大概率误差为0.000000000；30个参数摘要前后相同。
+Within an in-memory DGL local_scope, only the presence bit is set to zero. The vectors remain unchanged. Gate weights are recomputed for the resulting pattern of missing modalities. Tests confirmed equivalence to the handling of missing modalities under training-time modality dropout. The model runs in evaluation mode without backpropagation or an optimizer. Full predictions were matched by identity to each sealed best-checkpoint export. The maximum probability error was 0.000000000. All 30 parameter digests were unchanged.
 
-|任务|条件|BF1折均 %|分类改变/评分数|非SolidiFI正例改变|概率MAE折均|
+|Task|Condition|Mean BF1 across folds (%)|Classifications changed/scored|Non-SolidiFI positives changed|Mean probability MAE across folds|
 |---|---|---:|---:|---:|---:|
-|访问控制合约|code_only|85.7096|13/114|5|0.123345|
-|访问控制合约|full|90.2767|0/114|0|0.000000|
-|访问控制合约|no_ctx|87.8954|8/114|5|0.083312|
-|访问控制合约|no_static|91.2187|3/114|1|0.047906|
-|访问控制节点|code_only|97.5178|130/7289|3|0.023752|
-|访问控制节点|full|99.5715|0/7289|0|0.000000|
-|访问控制节点|no_ctx|99.3493|20/7289|1|0.004727|
-|访问控制节点|no_static|99.5543|5/7289|3|0.001421|
-|重入合约|code_only|89.3319|10/142|6|0.094019|
-|重入合约|full|97.1903|0/142|0|0.000000|
-|重入合约|no_ctx|93.6292|6/142|2|0.059798|
-|重入合约|no_static|95.3519|5/142|1|0.028907|
-|重入节点|code_only|97.5653|323/11806|6|0.032991|
-|重入节点|full|99.7663|0/11806|0|0.000000|
-|重入节点|no_ctx|99.1251|115/11806|4|0.011751|
-|重入节点|no_static|99.7155|10/11806|3|0.001865|
+|Access control (contract)|code_only|85.7096|13/114|5|0.123345|
+|Access control (contract)|full|90.2767|0/114|0|0.000000|
+|Access control (contract)|no_ctx|87.8954|8/114|5|0.083312|
+|Access control (contract)|no_static|91.2187|3/114|1|0.047906|
+|Access control (node)|code_only|97.5178|130/7289|3|0.023752|
+|Access control (node)|full|99.5715|0/7289|0|0.000000|
+|Access control (node)|no_ctx|99.3493|20/7289|1|0.004727|
+|Access control (node)|no_static|99.5543|5/7289|3|0.001421|
+|Reentrancy (contract)|code_only|89.3319|10/142|6|0.094019|
+|Reentrancy (contract)|full|97.1903|0/142|0|0.000000|
+|Reentrancy (contract)|no_ctx|93.6292|6/142|2|0.059798|
+|Reentrancy (contract)|no_static|95.3519|5/142|1|0.028907|
+|Reentrancy (node)|code_only|97.5653|323/11806|6|0.032991|
+|Reentrancy (node)|full|99.7663|0/11806|0|0.000000|
+|Reentrancy (node)|no_ctx|99.1251|115/11806|4|0.011751|
+|Reentrancy (node)|no_static|99.7155|10/11806|3|0.001865|
 
-逐折指标及改变比例见removal_folds.csv。nonSolidifi_changes.json保留全部重入32、访问控制20个正例，及任一条件下出现的非SolidiFI误报，包含文件、source SHA、节点身份及四种概率。这里的数量为HCG节点或合约文件，不是独立漏洞个数。
+See removal_folds.csv for per-fold metrics and proportions changed. The file nonSolidifi_changes.json includes all 32 reentrancy and 20 access control positives, along with non-SolidiFI false positives under any condition. It records the file, source SHA, node identity and four probabilities. The units are HCG nodes or contract files. They do not count independent vulnerabilities.
 
-移除干预改变了训练后模型的输入条件，不等于重训后的组件消融。分类不变仍可能有概率变化或冗余补偿；分类变化也不单独证明该模态提供了额外、正确的漏洞语义；存在位置零还会重归一其余模态的门控权重，因此测量包含模态内容移除与融合比例变化的联合效应。原<0.1%规则按每个模型记录，不据此修改配置。
+The intervention changes inputs to a trained model and differs from ablation with retraining. An unchanged class can mask probability changes or compensation by redundant inputs. A change in classification alone cannot establish that the modality supplies additional, correct vulnerability semantics. Setting a presence bit to zero also renormalizes gate weights for the other modalities. The measurement therefore combines content removal and a change in fusion proportions. The original <0.1% rule was recorded per model without adjusting the configuration.
 
-## 4. STATIC冗余探针
+## 4. STATIC redundancy probes
 
-每任务STATIC可用行中取1比例在[1%,99%]的位；这是文档指定的全任务无漏洞标签筛选，属于传导式特征审计，不冒充纯归纳特征选择。标准化只在inner_train拟合。liblinear L2逻辑回归，C∈{0.01,0.1,1,10}，tol=1e-4、max_iter=1000、seed=1；按inner_val AUC选C，平局取较小C。不把inner_val并回训练；测试BA阈值0.5。单类别train/val不可估，单类别test的AUC/BA为null。所有位的逐折结果在本地probes目录，Git以SHA索引与生成命令归档。
+For each task, bits with a proportion of ones in [1%,99%] were selected among rows with STATIC available. This task-wide filter uses no vulnerability labels and follows the documented procedure. It is a transductive feature audit rather than purely inductive feature selection. Standardization is fitted only on inner_train. The probes use liblinear L2 logistic regression with C∈{0.01,0.1,1,10}, tol=1e-4, max_iter=1000 and seed=1. The inner_val AUC determines C, with ties resolved in favor of the smaller C. The inner_val split is excluded from refitting. Test BA uses a threshold of 0.5. Single-class train/val splits are non-estimable and single-class test splits have null AUC/BA. Per-fold results for all bits reside in the local probes directory. Git archives the SHA index and generation commands.
 
-|任务|输入|符合比例的位|至少一折可估|折均AUC≥0.95位|占可估位比例|所有折可估位|
+|Task|Input|Bits meeting the prevalence criterion|Estimable in at least one fold|Bits with mean fold AUC ≥0.95|Fraction of estimable bits|Estimable in all folds|
 |---|---|---:|---:|---:|---:|---:|
-|访问控制合约|code|119|119|84|0.7059|119|
-|访问控制合约|ctx|119|119|99|0.8319|119|
-|访问控制节点|code|111|111|75|0.6757|97|
-|访问控制节点|ctx|111|111|87|0.7838|97|
-|重入合约|code|118|118|92|0.7797|117|
-|重入合约|ctx|118|118|107|0.9068|117|
-|重入节点|code|115|115|89|0.7739|110|
-|重入节点|ctx|115|115|103|0.8957|110|
+|Access control (contract)|code|119|119|84|0.7059|119|
+|Access control (contract)|ctx|119|119|99|0.8319|119|
+|Access control (node)|code|111|111|75|0.6757|97|
+|Access control (node)|ctx|111|111|87|0.7838|97|
+|Reentrancy (contract)|code|118|118|92|0.7797|117|
+|Reentrancy (contract)|ctx|118|118|107|0.9068|117|
+|Reentrancy (node)|code|115|115|89|0.7739|110|
+|Reentrancy (node)|ctx|115|115|103|0.8957|110|
 
-各A–N父组见redundancy_groups.csv；A1/D3等原子组在redundancy_bits.json保留。高AUC按该位可估折的等权均值判断，同时披露可估折数；不是把重复节点当独立样本。状态计数：{"ok": 6800, "outer_test_single_class_auc_undefined": 70, "not_estimable_inner_val_single_or_empty": 20}。
-高可预测性支持表示冗余解释，但不证明目标漏洞信号已被模型有效利用；低线性可预测性也不能证明没有非线性冗余。
+See redundancy_groups.csv for parent groups A–N and redundancy_bits.json for atomic groups such as A1 and D3. High AUC is determined by the equally weighted mean over estimable folds per bit. The number of estimable folds is reported. Repeated nodes are not independent observations. Status counts: {"ok": 6800, "outer_test_single_class_auc_undefined": 70, "not_estimable_inner_val_single_or_empty": 20}.
+High predictability supports a representational redundancy interpretation but does not demonstrate effective use of the target vulnerability signal. Low linear predictability cannot rule out nonlinear redundancy.
 
-## 5. 非SolidiFI信号探针
+## 5. Non-SolidiFI signal probes
 
-仅两个节点任务的L-audit包含行，CODE/STATIC共有可用节点，固定文件折。C仍按inner_val AUC选择；BF1阈值在inner_val最大化，平局距0.5最近、再取更小阈值。空/单类别折不从outer_test借样本或调参。详细逐折AUC/BF1、阳性数、状态、阈值、C和预测在signal_results.json。
+Only L-audit inclusion rows in the two node tasks are used. CODE and STATIC share the same available nodes and fixed file folds. The inner_val AUC again determines C. The BF1 threshold maximizes BF1 on inner_val. Ties favor the value closest to 0.5 and then the lower threshold. Empty and single-class folds use neither borrowed outer_test samples nor outer_test tuning. See signal_results.json for per-fold AUC/BF1, positive counts, status, thresholds, C and predictions.
 
-|任务|输入|有BF1折数/10|BF1折均 %|有AUC折数/10|AUC折均|
+|Task|Input|Folds with BF1/10|Mean BF1 across folds (%)|Folds with AUC/10|Mean AUC across folds|
 |---|---|---:|---:|---:|---:|
-|重入节点|code|10/10|87.0563|10/10|0.9338|
-|重入节点|static|10/10|89.2381|10/10|0.9727|
-|重入节点|code_static|10/10|89.2381|10/10|0.9730|
-|访问控制节点|code|9/10|15.8730|9/10|0.5804|
-|访问控制节点|static|9/10|30.1852|9/10|0.7224|
-|访问控制节点|code_static|9/10|15.4762|9/10|0.7829|
+|Reentrancy (node)|code|10/10|87.0563|10/10|0.9338|
+|Reentrancy (node)|static|10/10|89.2381|10/10|0.9727|
+|Reentrancy (node)|code_static|10/10|89.2381|10/10|0.9730|
+|Access control (node)|code|9/10|15.8730|9/10|0.5804|
+|Access control (node)|static|9/10|30.1852|9/10|0.7224|
+|Access control (node)|code_static|9/10|15.4762|9/10|0.7829|
 
-|任务|CODE+STATIC−CODE BF1平均差pp|有效配对折|AUC平均差|有效配对折|
+|Task|Mean CODE+STATIC−CODE BF1 difference (pp)|Valid paired folds|Mean AUC difference|Valid paired folds|
 |---|---:|---:|---:|---:|
-|重入节点|2.1818|10/10|0.0392|10/10|
-|访问控制节点|-0.3968|9/10|0.2024|9/10|
+|Reentrancy (node)|2.1818|10/10|0.0392|10/10|
+|Access control (node)|-0.3968|9/10|0.2024|9/10|
 
-样本少，某些折没有足够正例，不能把可估子集的均值写成完整10折成功验证。BF1与AUC方向可能不同，不能挑其中更有利者。逐折差见signal_paired.csv，只有描述统计，无显著性检验。
+Samples are few and some folds lack sufficient positives. The mean over the estimable subset cannot establish successful validation across all 10 folds. BF1 and AUC may move in opposite directions. Reporting only the more favorable measure is inappropriate. Per-fold differences in signal_paired.csv are descriptive, without significance testing.
 
-## 6. 代码、验证与不变量
+## 6. Code, verification and invariants
 
-新增p6c_core.py、p6c_run.py、p6c_probes.py、p6c_report.py、p6c_finalize.py、p6c_parallel.py、两个仅报告修订入口和tests/test_p6c.py。冻结NodeSemAdapter、载体装配、模型构造与checkpoint_io直接复用；训练路径和DFG/作者源码零修改。
+Additions include p6c_core.py, p6c_run.py, p6c_probes.py, p6c_report.py, p6c_finalize.py, p6c_parallel.py, two reporting-only revision entry points, and tests/test_p6c.py. The frozen NodeSemAdapter, feature assembly, model construction and checkpoint_io are reused directly. The training path and DFG/author source code remain unchanged.
 
-定向16项包含在NodeSem977项中，不重复计数；DFGv2 2653、原DDG/graph_utils223，合计3853通过、0失败/跳过、42条既有DGL/distutils及NetworkX弃用警告。8H load170项及354份冻结源码与生效修订一致。三份记录及NS_P6_REPORT只追加，旧字节前缀核验。
+The 16 targeted checks are included in the 977 NodeSem tests and counted once. DFG v2 contributed 2653 tests and the original DDG/graph_utils contributed 223, giving 3853 passes, 0 failures or skips and 42 existing DGL/distutils and NetworkX deprecation warnings. The 170 8H load checks and 354 frozen source files match the effective revision. The three records and NS_P6_REPORT were only appended to, with prior byte prefixes verified.
 
-本次N-B成功best120份逐文件SHA核验并保留；S4g每次加载前核验文件SHA及tensor digest，binding与封存收据相符，full前向复现历史预测，干预前后参数摘要不变。S4未执行为已批准的缺失项；不补跑N-A，不更改旧availability。
+All 120 successful N-B best checkpoints were retained after per-file SHA verification. Before every S4g load, both the file SHA and tensor digest were checked. The binding matched the sealed receipt. Full forward passes reproduced historical predictions. Parameter digests were unchanged after intervention. Omission of S4 was approved and is explicitly reported. N-A was not rerun and the earlier availability record remains unchanged.
 
-## 7. 实际命令与存储
+## 7. Actual commands and storage
 
-在原mando环境、项目根目录，设置PYTHONDONTWRITEBYTECODE=1、TREE_SITTER_LIB_DIR、OMP_NUM_THREADS=2、MKL_NUM_THREADS=2、OPENBLAS_NUM_THREADS=2。CPU命令另设CUDA_VISIBLE_DEVICES=''。
+The original mando environment was used from the project root with PYTHONDONTWRITEBYTECODE=1, TREE_SITTER_LIB_DIR, OMP_NUM_THREADS=2, MKL_NUM_THREADS=2 and OPENBLAS_NUM_THREADS=2. CPU commands also set CUDA_VISIBLE_DEVICES=''.
 
 ~~~bash
 python -B -m scripts.node_sem.p6c_run prepare
-python -B -m scripts.node_sem.p6c_run eval --only <plan中的job_id>  # 30个，GPU串行
-CUDA_VISIBLE_DEVICES='' python -B -m scripts.node_sem.p6c_probes --task <task_id>  # 首次串行attempt，现场保留
+python -B -m scripts.node_sem.p6c_run eval --only <job_id_from_plan>  # 30 jobs, sequential on GPU
+CUDA_VISIBLE_DEVICES='' python -B -m scripts.node_sem.p6c_probes --task <task_id>  # First serial attempt, evidence retained
 CUDA_VISIBLE_DEVICES='' python -B -m scripts.node_sem.p6c_parallel prepare
-CUDA_VISIBLE_DEVICES='' python -B -m scripts.node_sem.p6c_parallel run  # 经用户批准的29折调度修订
+CUDA_VISIBLE_DEVICES='' python -B -m scripts.node_sem.p6c_parallel run  # User-approved scheduling revision for 29 folds
 python -B -m scripts.node_sem.p6c_finalize_v2
 CUDA_VISIBLE_DEVICES='' python -B -m pytest -q -p no:cacheprovider scripts/node_sem/tests
 CUDA_VISIBLE_DEVICES='' python -B -m pytest -q -p no:cacheprovider scripts/DFG/dfg_v2/tests
 CUDA_VISIBLE_DEVICES='' python -B -m pytest -q -p no:cacheprovider scripts/DFG/tests tests/test_graph_utils.py
 ~~~
 
-以上生成命令拒绝覆盖；重现应指定新的--out，并重新封存而不是写入本批目录。本批未训练新权重、未重编码特征；CPU调度生成了只读特征缓存，缓存和逐行/逐折明细留WSL，用artifact_inventory.json记录路径、大小和SHA。Git只归档代码、计划、封存、收据、报告、紧凑汇总与索引，不改写历史。运行前共享Git目录为809223604字节（771.74 MiB）。
+The generation commands reject overwrites. Reproduction requires a new --out and a fresh seal outside the current batch directory. This batch did not train new weights or re-encode features. CPU scheduling generated a read-only feature cache. The cache and per-row/per-fold details remain in WSL. Paths, sizes and SHA digests are in artifact_inventory.json. Git archives only code, plans, seals, receipts, reports, compact summaries and indices without rewriting history. Before execution the shared Git directory occupied 809223604 bytes (771.74 MiB).
 
-最终实验按用户安排在显存充足服务器开展；本机4GiB仅当前限制，服务器尚需实测并另建批次。不合并设备结果、不自动进入NS-P7、不启动新HGT训练、新seed或新模型。
-
-
-报告拼装修订（2026-11-08，Codex）：首个报告入口因metrics和预测变化统计都含样本数n而报重复关键字错误。失败发生在写出汇总前，不涉及评估或探针。原入口、原plan/seal与finalization_binding保留；v2报告入口先断言两边n相同，再合并字段，对样本数不一致及意外重叠字段补回归。仅重新执行报告生成，未重跑任何模型或探针。报告修订绑定见reporting_revision.json。
+The user plans to conduct the final experiments on a server with sufficient GPU memory. The local 4 GiB limit is temporary. Server measurements and a separate batch are still required. Results from different devices are kept separate. There is no automatic progression to NS-P7 and no new HGT training, seed or model is initiated.
 
 
-CPU调度修订：用户批准保留首轮现场，复用已完成的访问控制节点fold0，其余29折并行执行。原plan/seal与p6c_core.logistic_probe不变；特征缓存逐位相同，调度入口输出与原函数逐项相同测试通过。旧4个串行CPU进程经明确授权终止，未完成的中间计算不进入结果；表中探针拟合次数仅指进入最终报告的已完成C候选。修订、原进程与文件SHA、日志在cpu_parallel_revision/，不称新seed重复或HGT续训。
+Report assembly revision (2026-11-08, Codex). The initial reporting entry point raised a duplicate keyword error because both metrics and prediction-change statistics contained the sample count n. The failure occurred before summary output and did not involve evaluation or probing. The original entry point, original plan/seal and finalization_binding are preserved. The v2 reporting entry point asserts equality of both n values before merging fields. Regression checks cover mismatched sample sizes and unexpected field overlaps. Only report generation was repeated. No model or probe was rerun. See reporting_revision.json for the reporting revision binding.
+
+
+CPU scheduling revision. The user approved preserving the first attempt, reusing the completed access control node fold0 and running the remaining 29 folds in parallel. The original plan/seal and p6c_core.logistic_probe remained unchanged. The feature cache was bitwise identical, and tests confirmed itemwise agreement between the scheduler output and the original function. The previous 4 serial CPU processes were terminated with explicit authorization. Incomplete intermediate computations were excluded from results. Probe fit counts in the tables cover only completed C candidates included in the final report. See cpu_parallel_revision/ for the revision, original process records, file SHA digests and logs. This was neither a new seed replicate nor resumed HGT training.

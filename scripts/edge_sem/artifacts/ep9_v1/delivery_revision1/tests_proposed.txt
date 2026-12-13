@@ -25,7 +25,7 @@ def delivery(tmp_path,monkeypatch):
 
 
 def bundle(root):
-    large=root/"preparation/index.json";raw=json.dumps({"complete":["中文"*10]*10000}).encode("utf8")
+    large=root/"preparation/index.json";raw=json.dumps({"complete":["UTF‑8"*10]*10000}).encode("utf8")
     large.parent.mkdir();large.write_bytes(raw)
     small=root/"plan.seal.json";small.write_text('{"small":true}\n',encoding="utf8")
     selected,manifest=driver.delivery_bundle(root,[large,small],threshold=64)

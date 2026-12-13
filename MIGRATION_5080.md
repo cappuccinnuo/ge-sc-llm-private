@@ -1,16 +1,16 @@
-# RTX 5080 全创新整合分支
+# RTX 5080 branch integrating all research extensions
 
-本分支由用户于 2026-11-14 要求创建，用于在新环境从 GitHub 获取全部已有创新，后续从源码重新构图、生成特征和训练权重。
+The user requested this branch on 2026-11-14 to retrieve all existing research extensions from GitHub in a new environment and subsequently rebuild the graphs from source, generate features and train the model weights.
 
-## 当前状态
+## Current status
 
-已完成分支和提交历史整合；尚未实施或验收 RTX 5080 环境升级、历史路径解耦及从零运行入口。
-原 main、ddg-v1.1-correctness、dfg-v2、node-sem、edge-sem、compile-repair 分支及原工作目录保留。
-这里“全部”指下表截止提交的 Git 已跟踪内容；本机未跟踪的模型、图、缓存和环境不因建分支自动加入 Git。
+Branch and commit history integration is complete. Upgrading the RTX 5080 environment, removing dependencies on historical paths and providing entry points for running from scratch still require implementation and acceptance testing.
+The original main, ddg-v1.1-correctness, dfg-v2, node-sem, edge-sem and compile-repair branches and the original working directory have been retained.
+The scope includes all Git-tracked content through the commits listed below. Creating the branch does not automatically add untracked local models, graphs, caches or environments to Git.
 
-## 纳入的分支
+## Included branches
 
-| 来源 | 截止提交 |
+| Source branch | Last included commit |
 | --- | --- |
 | main | e76285a67a79dc5664c98309a8f2f32cd7342779 |
 | ddg-v1.1-correctness | e7bcb8496d265c61e4d27566f78d26baa9e37594 |
@@ -19,48 +19,48 @@
 | edge-sem | 88cc13a77538d327c54057f74ed42bc8d73fa298 |
 | compile-repair | 0e6830edc00976e7df618e4d0b6ab28afd60cc26 |
 
-所有列出的提交均为本分支祖先。核验记录见 [分支清单](docs/rtx5080_branch_manifest.json)。
+All listed commits are ancestors of this branch. The [branch manifest](docs/rtx5080_branch_manifest.json) records the verification.
 
-- DFG v1.1、状态/控制依赖和完整 DFG v2：scripts/DFG/。
-- 节点增强 CODE、CTX、STATIC、教师/学生模块及已跟踪结果：scripts/node_sem/。
-- 边关系、边属性、边增强 HGT 及 EP9 结果：scripts/edge_sem/。
-- 编译修复、Slither 图事实和 CP2.2 验收：compile_repair/。当前到 CP2.2，CP3 未执行；遵循该模块既有审查边界。
-- main 的历史交接和归档提交已合入；其交接正文已包含在较新的 EdgeSem 文档前缀中。
+- `scripts/DFG/` contains DFG v1.1, state and control dependencies, and the full DFG v2 implementation.
+- `scripts/node_sem/` contains the CODE, CTX and STATIC node enhancements, the teacher and student modules, and the tracked results.
+- `scripts/edge_sem/` contains edge relations, edge attributes, the edge-enhanced HGT and the EP9 results.
+- `compile_repair/` contains compilation repair, graph facts extracted with Slither and the CP2.2 acceptance checks. Work has reached CP2.2. CP3 has yet to run. The existing review scope of this module applies.
+- The historical handover and archival commits from main have been merged. The initial part of the newer EdgeSem document already includes the handover text.
 
-合并没有修改算法：EdgeSem 起点的全部已跟踪文件仅 DFG PROMPTS 更新为该分支最新方案；compile_repair 子树与其截止提交逐文件 Git 对象一致。新加的本页、清单和交接追加属于本次整合说明。
-main 的 README 冲突保留当前仓库内的集成入口；auto_version_solc.py 只在 main 多出三个前导空行，保留原代码字节。
+The merge left the algorithms unchanged. Among all files tracked at the EdgeSem starting point, only the DFG PROMPTS document was updated to the latest design on that branch. The Git object for every file in the compile_repair subtree matches the corresponding object at its last included commit. This page, the manifest and the additions to the handover document the integration.
+The resolution of the README conflict with main retained the integrated entry point in the current repository. The copy of `auto_version_solc.py` on main differed only by three additional leading blank lines. The original code bytes were retained.
 
-## 在另一台机器获取
+## Retrieval on another machine
 
     git clone --branch rtx5080-rebuild https://github.com/cappuccinnuo/ge-sc-llm-private.git
     cd ge-sc-llm-private
     git branch --show-current
     git rev-parse HEAD
 
-私有仓库访问使用新机器自己的 GitHub 授权。该命令获取代码与 Git 跟踪的结果记录，不会复制本机 conda 环境或未提交权重。
+For access to a private repository, use the GitHub authorization configured on the new machine. The command retrieves code and Git-tracked results. Local conda environments and uncommitted weights remain on the original machine.
 
-## 后续迁移边界
+## Scope of the subsequent migration
 
-1. 新建支持 RTX 5080 的环境并验证 PyTorch、CUDA、DGL 的组合；现有 requirements.txt 记录的是旧参考环境，不能视为新环境安装完成。
-2. 复用现有 compile_repair 和 tree-sitter 工具评估构图接入，明确节点粒度、源码锚点及独立的标签投影规则；不能直接把 Slither IR 节点当作原语句节点。
-3. 将历史任务/绝对路径/8H plan 的接入改为新数据集清单；旧计划、seal 和结果作为历史证据保留。
-4. 新图需要新生成 DFG 证据、CODE/CTX/STATIC、边属性及训练初值和权重。算法代码复用不代表旧逐节点数组可直接转用。
-5. 外部预训练模型按固定 revision 下载；项目训练权重重新训练。Pre-trained-model、解析器编译产物、部分原始标注和外部依赖需要单独准备。
-6. 原名视图作为后续主实验意图；匿名视图保留历史实现和对比接口。文档中更早批次的视图选择仍解释其历史批次，不自动覆盖新计划。
-7. 在新图、同一标签和划分下重新建立基线与增强配置对照；全部创新代码同处一分支不代表三个模块叠加后的模型已经完成联合验收。
-8. 先完成干净克隆的端到端验收，再开展正式批次。最终服务器实验另行登记；旧本机的显存限制不作为新环境的固定限制。
+1. Create an environment that supports the RTX 5080 and verify the combination of PyTorch, CUDA and DGL. The existing `requirements.txt` records the old reference environment and provides no evidence that installation in the new environment is complete.
+2. Reuse the existing compile_repair and tree-sitter tools to assess integration with graph construction. Specify node granularity, source anchors and separate label projection rules. Do not assume that Slither IR nodes correspond directly to the original statement nodes.
+3. Replace dependencies on historical tasks, absolute paths and the 8H plan with a new dataset manifest. Retain the old plans, seals and results as historical evidence.
+4. Regenerate DFG evidence, CODE/CTX/STATIC features, edge attributes, initial parameters and trained weights for the new graphs. Reusing algorithm implementations does not establish that the previous per-node arrays are reusable.
+5. Download external pretrained models at pinned revisions. Retrain the project models. Prepare `Pre-trained-model`, compiled parser artifacts, some of the original annotations and external dependencies separately.
+6. The planned primary experiments use the original identifiers. Retain the historical implementation and comparison interface for the anonymized view. The view choices documented for earlier batches describe those batches and do not automatically supersede the new plan.
+7. Reestablish the comparison between the baseline and enhanced configurations on the new graphs with identical labels and splits. Integrating all extensions into one branch does not establish that the model combining all three modules has passed joint acceptance testing.
+8. Complete end-to-end acceptance testing on a clean clone before starting formal runs. Register the final server experiments separately. GPU memory limitations on the old local machine do not impose fixed constraints on the new environment.
 
-本次没有启动训练、安装依赖、重建图或改写历史实验配置。
+This integration did not start training, install dependencies, rebuild graphs or modify historical experiment configurations.
 
-## 2026-11-15：从源码构图（第 2 项）
+## 2026-11-15 | Graph construction from source (item 2)
 
-`python -m hcg build` 已实现从源码构建七类 HGT 输入图，结果与作者图结构完全一致，详见 hcg/README.md。DFG v2、NodeSem、EdgeSem 改读新图并登记其余五类尚未进行。
+`python -m hcg build` now constructs HGT input graphs from source for all seven categories. The resulting structures match the authors' graphs exactly. See `hcg/README.md`. Adapting DFG v2, NodeSem and EdgeSem to read the new graphs and registering the other five categories remain pending.
 
-## 2026-11-15：DFG 接入新图与项目重构（第 3、4 项）
+## 2026-11-15 | DFG integration with the new graphs and project restructuring (items 3 and 4)
 
-- DFG 实现移入顶层 `dfg/` 包（schema / analysis / graph / model / inputs / store / train），直接读取 `python -m hcg build` 的输出，七类均已登记：`python -m dfg build`、`python -m dfg train`、`python -m dfg report`，详见 dfg/README.md。
-- 等价性：新包对 7 类 × 2 任务 × F0–F3 的图内容指纹与重构前 `scripts/DFG` 代码逐位一致；重入/访问控制四任务的每个 profile 关系边数、fold0 五个 profile 初始参数摘要、全部节点匿名代码、30 个嵌套折、重复组划分均与封存的 Prompt 8 证据一致（tests/dfg/）。
-- 发现并修复：CI 未固定 pydot（装到 4.x），而 DFG 投影调用了 pydot 3 起删除的 `quote_if_necessary`，新环境下 DFG 直接报错；`dfg` 改用 hcg 的 quote（七类 226,898 个字符串上与 pydot 1.4.2 结果一致），CI 固定 pydot==1.4.2。此修复也使 NodeSem 19 个原先失败的测试通过。
-- 训练默认用 hcg 标签（10 月 10 日公开标注策略）与原名特征；`--features anonymous` 保留 8H 的匿名视图。L-audit 诊断标签、G0P 安慰剂、封存/收据/修订层不在主线，保存在归档分支 `archive/pre-restructure-2026-11-15`。
-- `scripts/DFG` 只保留 NodeSem/EdgeSem 仍在导入的 131 个旧模块（集成这两个模块时再移除）；已迁移模块经 `scripts/DFG/__init__.py` 的导入映射指向 `dfg` 中同一模块对象。DFG 产物（约 5 GB）与 `scripts/verify_{e23,h1,h2}_archive.py` 已从主线移除；新训练结果写入不跟踪的 `runs/`。
-- EdgeSem 对 HGT 层源码的导入时 SHA 检查改为测试（tests/dfg/test_units.py），所继承的层代码未变。
+- The DFG implementation moved into the top-level `dfg/` package (schema, analysis, graph, model, inputs, store and train). It reads the output of `python -m hcg build` directly. All seven categories are registered for `python -m dfg build`, `python -m dfg train` and `python -m dfg report`. See `dfg/README.md`.
+- Equivalence checks showed bitwise agreement between the graph content fingerprints from the new package and the previous `scripts/DFG` code across seven categories, two tasks and F0–F3. For the four reentrancy and access control tasks, the edge counts by relation for each profile, fold 0 initial parameter digests for five profiles, anonymized code for every node, 30 nested folds and duplicate-group assignments all matched the sealed Prompt 8 evidence (`tests/dfg/`).
+- CI had installed pydot 4.x because its version was unpinned. DFG projection called `quote_if_necessary`, removed in pydot 3, causing DFG to fail in the new environment. The `dfg` package now uses the hcg quoting function, which matched pydot 1.4.2 on 226,898 strings across all seven categories. CI pins pydot==1.4.2. The fix also resolved 19 previously failing NodeSem tests.
+- Training uses hcg labels (the public annotation policy of October 10) and features based on original identifiers by default. `--features anonymous` retains the anonymized 8H view. The L-audit diagnostic labels, G0P placebo and sealing, receipt and revision layers are outside the main development branch and remain on `archive/pre-restructure-2026-11-15`.
+- `scripts/DFG` retains only the 131 legacy modules still imported by NodeSem or EdgeSem, pending removal when those modules are integrated. The import mapping in `scripts/DFG/__init__.py` redirects migrated modules to the same module objects in `dfg`. DFG artifacts (approximately 5 GB) and `scripts/verify_{e23,h1,h2}_archive.py` have been removed from the main development branch. New training results go to the untracked `runs/` directory.
+- EdgeSem now checks the SHA digest of the HGT layer source in a test (`tests/dfg/test_units.py`) instead of checking it at import time. The inherited layer code is unchanged.

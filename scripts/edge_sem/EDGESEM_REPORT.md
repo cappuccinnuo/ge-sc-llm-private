@@ -1,22 +1,22 @@
-# EdgeSem v1 E-A/E-B 综合报告
+# EdgeSem v1 combined E-A/E-B report
 
-本轮原名60次、匿名60次正式拟合均已验收；原名是唯一主视图，匿名为预登记的描述性敏感性检查。
-P2固定50轮，最低inner_val loss选best，last为辅助；本批仅两个节点任务。
-本批不是合约级检测，也不能直接对比论文原始协议下的分数。
+All 60 original-name and 60 anonymized formal fits passed verification. The original-name view is the sole primary view. The anonymized view is a preregistered descriptive sensitivity check.
+P2 fixes training at 50 epochs. The best checkpoint minimizes inner_val loss. The last checkpoint is secondary. This batch covers only two node-level tasks.
+The batch does not evaluate contract-level detection, and the scores cannot be compared directly with those obtained under the original paper protocol.
 
-## 登记检验
+## Preregistered tests
 
-|假设|原始p|Holm校正p|两项差值均正|登记条件通过|
+|Hypothesis|Raw p|Holm-adjusted p|Both differences positive|Preregistered conditions met|
 |---|---|---|---|---|
 |H1|0.19967679|0.39935358|True|False|
 |H2|0.95693921|0.95693921|False|False|
 
-H1原始p约0.1997，EP8已不显著；Holm不会改变这一结论。匿名结果不进入检验族。
-差值单位为百分点；折间标准差为描述统计。
+The raw H1 p-value was approximately 0.1997 and was already nonsignificant in EP8. Holm adjustment cannot change that conclusion. The test family excludes anonymized results.
+Differences are in percentage points. Standard deviations across folds are descriptive.
 
-## 两视图登记对照
+## Preregistered contrasts for both views
 
-|任务|对照|checkpoint|原名差值|匿名差值|原名原始p|匿名原始p|零差折原/匿|
+|Task|Contrast|Checkpoint|Original-name difference|Anonymized difference|Original-name raw p|Anonymized raw p|Zero-difference folds, original/anonymized|
 |---|---|---|---|---|---|---|---|
 |reentrancy_node|G4R-A − G4R|best|-0.0189|+0.0790|0.956939|0.0737088|8/3|
 |reentrancy_node|G4R-A − G4R-Api|best|+0.0074|+0.0907|0.633839|0.347755|7/6|
@@ -43,9 +43,9 @@ H1原始p约0.1997，EP8已不显著；Holm不会改变这一结论。匿名结�
 |access_control_node|G4R − G4R-P|last|-0.0420|+0.0149|0.878167|0.683286|3/2|
 |access_control_node|G3R-T − G3R|last|-0.1113|+0.4071|0.17939|0.756684|5/5|
 
-## 逐折BF1汇总
+## Summary of BF1 across folds
 
-|视图|任务|剖面|checkpoint|均值±样本标准差|
+|View|Task|Profile|Checkpoint|Mean ± sample standard deviation|
 |---|---|---|---|---|
 |original|reentrancy_node|G3R|best|99.7295 ± 0.2056|
 |original|reentrancy_node|G3R|last|99.7882 ± 0.1712|
@@ -104,9 +104,9 @@ H1原始p约0.1997，EP8已不显著；Holm不会改变这一结论。匿名结�
 |anonymous|access_control_node|G4R-P|best|98.9573 ± 1.0925|
 |anonymous|access_control_node|G4R-P|last|98.7466 ± 1.6162|
 
-## 非SolidiFI与名字规则
+## Non-SolidiFI results and the name rule
 
-|视图|任务|剖面|best TN/FP/FN/TP|BF1|
+|View|Task|Profile|Best TN/FP/FN/TP|BF1|
 |---|---|---|---|---|
 |original|reentrancy_node|G3R|1010/9/9/23|71.8750|
 |original|reentrancy_node|G3R-T|1010/9/10/22|69.8413|
@@ -136,25 +136,25 @@ H1原始p约0.1997，EP8已不显著；Holm不会改变这一结论。匿名结�
 |original|access_control_node|G4R-P|237/7/17/3|20.0000|
 |anonymous|reentrancy_node|G4R-P|1011/8/8/24|75.0000|
 |anonymous|access_control_node|G4R-P|236/8/16/4|25.0000|
-- 名字规则 original / reentrancy_node / all：BF1 99.7414；混淆矩阵 [5020, 3, 32, 6751]。
-- 名字规则 original / reentrancy_node / SolidiFI：BF1 99.9778；混淆矩阵 [4001, 3, 0, 6751]。
-- 名字规则 original / reentrancy_node / nonSolidiFI：BF1 0.0000；混淆矩阵 [1019, 0, 32, 0]。
-- 名字规则 original / access_control_node / all：BF1 99.6410；混淆矩阵 [4214, 2, 20, 3053]。
-- 名字规则 original / access_control_node / SolidiFI：BF1 99.9673；混淆矩阵 [3970, 2, 0, 3053]。
-- 名字规则 original / access_control_node / nonSolidiFI：BF1 0.0000；混淆矩阵 [244, 0, 20, 0]。
-- 名字规则 anonymous / reentrancy_node / all：BF1 99.7414；混淆矩阵 [5020, 3, 32, 6751]。
-- 名字规则 anonymous / reentrancy_node / SolidiFI：BF1 99.9778；混淆矩阵 [4001, 3, 0, 6751]。
-- 名字规则 anonymous / reentrancy_node / nonSolidiFI：BF1 0.0000；混淆矩阵 [1019, 0, 32, 0]。
-- 名字规则 anonymous / access_control_node / all：BF1 99.6410；混淆矩阵 [4214, 2, 20, 3053]。
-- 名字规则 anonymous / access_control_node / SolidiFI：BF1 99.9673；混淆矩阵 [3970, 2, 0, 3053]。
-- 名字规则 anonymous / access_control_node / nonSolidiFI：BF1 0.0000；混淆矩阵 [244, 0, 20, 0]。
+- Name rule original / reentrancy_node / all. BF1 99.7414. Confusion matrix [5020, 3, 32, 6751].
+- Name rule original / reentrancy_node / SolidiFI. BF1 99.9778. Confusion matrix [4001, 3, 0, 6751].
+- Name rule original / reentrancy_node / nonSolidiFI. BF1 0.0000. Confusion matrix [1019, 0, 32, 0].
+- Name rule original / access_control_node / all. BF1 99.6410. Confusion matrix [4214, 2, 20, 3053].
+- Name rule original / access_control_node / SolidiFI. BF1 99.9673. Confusion matrix [3970, 2, 0, 3053].
+- Name rule original / access_control_node / nonSolidiFI. BF1 0.0000. Confusion matrix [244, 0, 20, 0].
+- Name rule anonymous / reentrancy_node / all. BF1 99.7414. Confusion matrix [5020, 3, 32, 6751].
+- Name rule anonymous / reentrancy_node / SolidiFI. BF1 99.9778. Confusion matrix [4001, 3, 0, 6751].
+- Name rule anonymous / reentrancy_node / nonSolidiFI. BF1 0.0000. Confusion matrix [1019, 0, 32, 0].
+- Name rule anonymous / access_control_node / all. BF1 99.6410. Confusion matrix [4214, 2, 20, 3053].
+- Name rule anonymous / access_control_node / SolidiFI. BF1 99.9673. Confusion matrix [3970, 2, 0, 3053].
+- Name rule anonymous / access_control_node / nonSolidiFI. BF1 0.0000. Confusion matrix [244, 0, 20, 0].
 
-名字规则沿用原名审计记录，两视图相同；不是从匿名输入预测的规则。
-逐折错误变化、相对错误减少率、分层Wilson P/R区间、非SolidiFI正例和误报逐节点、持续案例、两条无学习边规则见同名JSON/CSV。
-每次fit的best检查点均读取u/U范数和outer_test目标入边偏置；按层/关系族/头/目标标签汇总，仅作描述，不作独立节点显著性检验。
-机制输出见 parameter_norms.json 与 attention_bias.json；不上传权重。
+The name rule uses original-name audit records, which are identical for both views. It does not predict from anonymized inputs.
+The corresponding JSON/CSV files detail error transitions by fold, relative error reduction rates, stratified Wilson intervals for precision and recall, individual non-SolidiFI positives and false positives, persistent cases and two nonlearned edge rules.
+For each fit, u/U norms and incoming edge biases for outer_test targets were read from the best checkpoint. Summaries by layer, relation family, head and target label are descriptive only. No significance tests treat nodes as independent.
+See parameter_norms.json and attention_bias.json for mechanism analyses. Weights are not uploaded.
 
-## 冻结与局限
+## Frozen artifacts and limitations
 
 - fallback/receive function nodes are unavailable in the frozen projector; MOD_APPLY is not_in_graph; E-C0 must report owner type.
 - The anonymous gate covers about 16%/14% of attribute rows and only 3 library calls per task.
@@ -167,13 +167,13 @@ H1原始p约0.1997，EP8已不显著；Holm不会改变这一结论。匿名结�
 - Folds share training data; one seed and pooled OOF are not independent external validation.
 - P/R Wilson intervals are descriptive and do not model within-file node dependence.
 - Graph parameters, aggregation and optimization change too; score gains do not isolate pure semantic causation.
-- 第61位未知 access_control_node：1605/21830条属性行（7.35%）；分母为全部正向属性行。
-- 第61位未知 reentrancy_node：2274/31372条属性行（7.25%）；分母为全部正向属性行。
+- Unknown bit 61 for access_control_node in 1605/21830 attribute rows (7.35%). The denominator comprises all forward attribute rows.
+- Unknown bit 61 for reentrancy_node in 2274/31372 attribute rows (7.25%). The denominator comprises all forward attribute rows.
 
-冻结schema：/home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/edge_sem/artifacts/frozen_schema/schema.json
-最终七类实验将在显存充足的服务器另建批次；当前显存限制仅来自本机，本轮不自动启动服务器阶段。
-结果来源：/home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/edge_sem/artifacts/ep9_v1/results/summary.json
-E-A来源：/home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/edge_sem/artifacts/ep8_v1/results/summary.json
+Frozen schema: /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/edge_sem/artifacts/frozen_schema/schema.json
+A separate batch will cover the final seven-category experiments on a server with sufficient GPU memory. The current memory limits apply only to this machine. The server stage does not launch automatically.
+Results source: /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/edge_sem/artifacts/ep9_v1/results/summary.json
+E-A source: /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/edge_sem/artifacts/ep8_v1/results/summary.json
 
-执行：python -B -m scripts.edge_sem.recon.ep9_run run
-分析：python -B -m scripts.edge_sem.recon.ep9_run analyze
+Run with python -B -m scripts.edge_sem.recon.ep9_run run
+Analyze with python -B -m scripts.edge_sem.recon.ep9_run analyze
