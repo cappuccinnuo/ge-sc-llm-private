@@ -3124,3 +3124,13 @@ Modified by Codex. This revision translates the following files or updates their
 - `docs/github_archive_prompt8f_2026-10-29.md`
 - `docs/github_archive_prompt8g_2026-10-30.md`
 - `scripts/encode_tokenizer_features.py`
+
+
+## 2026-12-13 | Methodology and label provenance in English
+
+Modified by Codex. This pass preserves the distinction between label reconstruction and alignment with the reference graphs. The source annotations, training data, graph files and numerical results are unchanged. No training was run. The following paths were translated.
+
+- `Test_code/label_pipeline/DESIGN.txt`
+- `Test_code/labeling_v3/README.md`
+- `scripts/labeling_v2/README.md`
+- `scripts/mando-llm.md`
