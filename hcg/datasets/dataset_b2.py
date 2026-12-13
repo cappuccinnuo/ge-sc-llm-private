@@ -7,6 +7,7 @@ one target category. Preserve all original line labels and record line eligibili
 separately. Revalidate the initial DAppSCAN exclusions with the current graph
 stack, not MANDO-LLM's legacy front end.
 """
+from hcg.sources.english_paths import upstream_path
 import argparse
 import bisect
 import collections
@@ -51,7 +52,7 @@ def write(path, obj):
 
 
 def raw_source(root, row):
-    data = (root / row["origin"]).read_bytes()
+    data = (root / upstream_path(row["origin"])).read_bytes()
     if sha(data) != row["origin_sha256"]:
         raise ValueError("origin hash mismatch " + row["origin"])
     data = composition.normalize(data)
@@ -201,7 +202,7 @@ def initial_dappscan(base, root, store, work, workers):
     corpus = work / "dappscan-corpus"
     for cat in CATEGORIES:
         composition.assemble(document, cat, root, corpus / cat)
-    projects = {row["project"] for row, _ in compiled.units(document).values()}
+    projects = {upstream_path(row["project"]) for row, _ in compiled.units(document).values()}
     dapp = sources.dappscan_checkout(root, projects)
     ov, texts = compiled.compose(document, root, corpus, dapp, store, work/"dependency-cache",
                                   faithful=(Path(sys.executable), work/"solc"), workers=workers)
