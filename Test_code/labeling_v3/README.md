@@ -1,71 +1,71 @@
-# labeling_v3：通用图节点标签标注器（测试代码）
+# labeling_v3. General graph node annotation tool (test implementation)
 
-2026-10-10 新建。全部在 `Test_code/` 下，没有修改任何正式代码或已有数据。
+Created on 10 October 2026. All work was confined to `Test_code/`. Production code and existing data were unchanged.
 
-## 规则（四步，7 类漏洞通用）
+## Four steps shared by all seven vulnerability categories
 
-1. **取标注行（原始源码行号）**：SolidiFI 取 BugLog 每行的 `range(loc, loc+length)`；SmartBugs 取 `vulnerabilities.json` 中该文件的 `lines`。
-2. **换算到预处理坐标**：tree-sitter 构图前先去空行、去注释，节点行号是预处理后的行号。
-3. **取节点端点**：普通节点取标签尾部的 `[首行, 末行]`；`end_if` / `end_loop` 取标签开头的 0 基起始行（单个值）。
-4. **求交**：端点落在标注行里即为漏洞节点，并把整条记录挂到节点上。
+1. **Collect original source lines.** For SolidiFI, take `range(loc, loc+length)` from each BugLog row. For SmartBugs, read the file’s `lines` field in `vulnerabilities.json`.
+2. **Convert coordinates.** The Tree-sitter graph pipeline removes blank lines and comments before graph construction. Nodes therefore use line numbers in the preprocessed source.
+3. **Extract node endpoints.** For ordinary nodes, take the first and last line numbers from the end of the label. For `end_if` and `end_loop`, take the single zero-based starting line from the label prefix.
+4. **Intersect the sets.** If an endpoint belongs to the annotated set, label the node as vulnerable and attach the full record.
 
-## 两种模式
+## Two modes
 
-| 模式 | 行为 | 用途 |
+| Mode | Behavior | Purpose |
 |---|---|---|
-| `clean` | 只用上面四步；SmartBugs 记录按漏洞类别过滤 | 源码层面正确的标签，做后续研究 |
-| `author` | 另外复现作者数据的两个通用行为，并对 `author_overrides.json` 里的文件直接使用作者自己的行号列表 | 与论文 / 作者图逐节点对齐 |
+| `clean` | Apply only the four rules above and filter SmartBugs records by vulnerability category. | Source-based labeling for subsequent research |
+| `author` | Also reproduce two general behaviors observed in the published data and use the authors’ line lists for files in `author_overrides.json`. | Node-by-node alignment with the published graphs |
 
-`author` 模式的两个通用行为：SmartBugs 记录不按类别过滤；同一行既有代码又有 `/* */` 注释时，该行不参与换算。
+The `author` mode admits SmartBugs records without filtering by category. It also excludes a line from coordinate conversion if the line contains both code and a `/* */` comment.
 
-## author_overrides.json 是什么
+## Role of author_overrides.json
 
-7 类共 423 个漏洞合约里，有 17 个文件的作者标注无法由规则推出，原因有两种：
+Across seven categories and 423 vulnerable contracts, the rules alone cannot reproduce the reference annotations for 17 files.
 
-- **SolidiFI（13 个，文件名是 `buggy_12/18/26.sol`）**：BugLog 中有重叠的行（同一行被登记两次），作者的行号换算从重叠处附近开始失效，后面的标注行全部丢失，换成了超出文件长度的无效行号。
-- **SmartBugs（4 个）**：作者使用的行号与公开标注不同。
+- **SolidiFI (13 files named `buggy_12.sol`, `buggy_18.sol` or `buggy_26.sol`).** Overlapping BugLog entries record the same line twice. The reference coordinate conversion fails near the overlap. Subsequent annotated lines are lost and replaced by out-of-range coordinates.
+- **SmartBugs (4 files).** The authors’ line numbers differ from the public annotations.
 
-这 17 个文件的作者记录原样存放在 `author_overrides.json`，由 `fit_author_overrides.py` 从作者图中提取。其余 406 个文件完全由规则从公开数据生成。
+The script `fit_author_overrides.py` extracts the unmodified records for these 17 files from the authors’ graphs into `author_overrides.json`. All remaining 406 files use only the rules and public data.
 
-## 验证结果
+## Validation
 
-`validate_against_author.py`，在作者的 7 张融合图上逐节点比较：
+The script `validate_against_author.py` compares labels node by node on the authors’ seven fused graphs. Differences count nodes with discordant binary labels.
 
-| 漏洞类型 | 作者 / 论文 | clean | author（仅规则） | author |
+| Vulnerability category | Reference positives | Clean positives (differences) | Author mode, rules only, differences | Author mode with overrides, differences |
 |---|---|---|---|---|
-| access_control | 2,977 | 3,114（差 137） | 差 137 | 差 0 |
-| arithmetic | 5,395 | 5,722（差 327） | 差 327 | 差 0 |
-| denial_of_service | 4,106 | 4,106（差 0） | 差 0 | 差 0 |
-| front_running | 10,400 | 10,889（差 491） | 差 491 | 差 0 |
-| reentrancy | 6,570 | 6,784（差 216） | 差 217 | 差 0 |
-| time_manipulation | 5,800 | 6,020（差 220） | 差 219 | 差 0 |
-| unchecked_low_level_calls | 2,352 | 2,435（差 91） | 差 90 | 差 0 |
+| access_control | 2,977 | 3,114 (137) | 137 | 0 |
+| arithmetic | 5,395 | 5,722 (327) | 327 | 0 |
+| denial_of_service | 4,106 | 4,106 (0) | 0 | 0 |
+| front_running | 10,400 | 10,889 (491) | 491 | 0 |
+| reentrancy | 6,570 | 6,784 (216) | 217 | 0 |
+| time_manipulation | 5,800 | 6,020 (220) | 219 | 0 |
+| unchecked_low_level_calls | 2,352 | 2,435 (91) | 90 | 0 |
 
-`label_local_graph.py` 把同一套规则用在本地自建的重入、访问控制融合图上，`author` 模式与作者图对齐后差异为 0。
+The script `label_local_graph.py` applies the same rules to locally constructed reentrancy and access-control graphs. After alignment with the authors’ graphs, `author` mode yielded zero differences.
 
-## 文件
+## Files
 
-| 文件 | 作用 |
+| File | Purpose |
 |---|---|
-| `author_rule.py` | 规则本身，不读取任何作者图 |
-| `fit_author_overrides.py` | 找出规则推不出的文件，生成 `author_overrides.json` |
-| `validate_against_author.py` | 在 7 张作者图上验证三种标签 |
-| `label_local_graph.py` | 给本地构建的图打标签，可选与作者图对比 |
-| `run_local.sh` | 对重入、访问控制两张本地图跑两种模式 |
-| `artifacts/v1/` | 生成的带标签图（含 token 特征，可直接训练） |
+| `author_rule.py` | Implements the rules without reading any reference graph. |
+| `fit_author_overrides.py` | Identifies exceptions and writes `author_overrides.json`. |
+| `validate_against_author.py` | Validates all three labeling configurations on the seven reference graphs. |
+| `label_local_graph.py` | Labels local graphs and optionally compares them with the reference graphs. |
+| `run_local.sh` | Runs both modes on the two local graphs for reentrancy and access control. |
+| `artifacts/v1/` | Contains labeled graphs with token features ready for training. |
 
-## 运行
+## Execution
 
 ```bash
 conda activate mando
 cd /home/zhao/SmartContract/ge-sc-llm
 python -B Test_code/labeling_v3/fit_author_overrides.py
 python -B Test_code/labeling_v3/validate_against_author.py
-bash Test_code/labeling_v3/run_local.sh v2     # 输出目录已存在时换一个版本号
+bash Test_code/labeling_v3/run_local.sh v2     # Choose another version if the output directory already exists.
 ```
 
-## 限制
+## Limitations
 
-- 13 个 SolidiFI 文件的失效机制只定位到"与重叠的 BugLog 行有关"，没有还原出能预测失效位置的规则，所以用例外表而不是规则来复现。
-- `author` 模式的目标是对齐作者数据，不代表这些标签更正确；`buggy_18.sol` 等文件里大量真实注入的漏洞行在作者数据中是负例。
-- 本地图目前只有重入和访问控制两类，其余 5 类只在作者图的节点上验证了标注规则，尚未验证本地构图。
+- The 13 SolidiFI exceptions are associated with overlapping BugLog lines. No rule reliably predicts the point of failure, so reproduction relies on an exception table.
+- Agreement with the authors’ data in `author` mode does not establish superior accuracy. In files such as `buggy_18.sol`, the reference data label many lines of injected vulnerabilities as negative.
+- Local graphs have been validated only for reentrancy and access control. For the other five categories, the labeling rules were tested on the authors’ nodes, and local graph construction remains unverified.

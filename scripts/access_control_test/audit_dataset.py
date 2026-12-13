@@ -236,49 +236,49 @@ def audit_dataset(output):
 
 def write_report(path, audit):
     full, line = audit["contract_level"], audit["line_level"]
-    rows = ["# Dataset A 权限控制图审计", "",
-            "AI：Codex；审计时间（UTC）：" + audit["created_utc"], "",
-            "**自动数据一致性检查：" + ("通过" if audit["passed"] else "失败") + "**。",
-            "通过检查不代表已与作者全部标签或论文实验逐项一致。", "",
-            "| 项目 | 合约级输入 | 行级输入 |", "|---|---:|---:|"]
-    for label, key in [("合约文件", "contracts"), ("节点", "nodes"),
-                       ("边", "edges"), ("漏洞节点", "positive_nodes")]:
+    rows = ["# Dataset A access-control graph audit", "",
+            "Audited by Codex at UTC time " + audit["created_utc"], "",
+            "**Automated consistency checks — " + ("Pass" if audit["passed"] else "Fail") + "**.",
+            "Passing these checks does not establish agreement with every reference label or experimental result in the paper.", "",
+            "| Measure | Contract-level input | Line-level input |", "|---|---:|---:|"]
+    for label, key in [("Contract files", "contracts"), ("Nodes", "nodes"),
+                       ("Edges", "edges"), ("Positive nodes", "positive_nodes")]:
         rows.append("| {} | {} | {} |".format(label, full[key], line[key]))
-    rows += ["", "合约标签：57 个权限控制漏洞合约、57 个仓库选定良性候选合约。",
-             "行级图保留全部 57 个漏洞合约的节点与内部边，也包含正常节点。",
-             "特征：CodeT5p-770m tokenizer 原始 token ID，补齐/截断至 512；未加载 LLM 权重。", "",
-             "## 与论文 Table 1 的比较", "",
-             "| 项目 | 论文 | 本地 | 本地减论文 |", "|---|---:|---:|---:|"]
+    rows += ["", "The contract labels identify 57 contracts with access-control vulnerabilities and 57 candidate benign contracts selected in the repository.",
+             "The line-level graph retains all nodes and internal edges of the 57 vulnerable contracts, including nodes labeled negative.",
+             "Features consist of raw CodeT5p-770m token IDs padded or truncated to length 512. No LLM weights were loaded.", "",
+             "## Comparison with Table 1 of the paper", "",
+             "| Measure | Paper | Local | Local minus paper |", "|---|---:|---:|---:|"]
     for key, value in audit["paper_table_1_comparison"].items():
         rows.append("| {} | {} | {} | {} |".format(
             key, value["paper"], value["local"], value["difference"]))
-    rows += ["", "标签使用原始源码范围与当前类别标注求交集；SolidiFI 使用完整 CSV 注入区间。",
-             "数量相同不等于节点、边类型和标注已与作者逐项对齐。", "",
-             "## 自动检查", ""]
-    rows.extend("- {}：{}".format(name, "PASS" if passed else "FAIL")
+    rows += ["", "Labels are determined by intersecting original source spans with category-specific annotations. SolidiFI uses the complete injection intervals in the CSV files.",
+             "Equal counts alone cannot establish individual agreement in nodes, edge types or annotations.", "",
+             "## Automated checks", ""]
+    rows.extend("- {} — {}".format(name, "PASS" if passed else "FAIL")
                 for name, passed in audit["checks"].items())
-    rows += ["", "## 边类型", "", "```json",
+    rows += ["", "## Edge types", "", "```json",
              json.dumps(full["edge_types"], ensure_ascii=False, indent=2), "```", "",
-             "## 标注与重复样本", "",
-             "整条记录未命中的数量：{}。".format(len(audit["unmatched_records"])),
-             "没有图行号覆盖的标注行：{}；详见 annotation_coverage。"
+             "## Annotations and duplicate samples", "",
+             "Records with no matching node — {}.".format(len(audit["unmatched_records"])),
+             "Annotated lines with no corresponding graph line — {}. See annotation_coverage."
              .format(audit["unrepresented_annotation_lines"]),
-             "行级代码跨合约重复的节点占比：{:.2f}%；这不是实际折间泄漏率。"
+             "Proportion of nodes in the line-level graph whose code recurs across contracts — {:.2f}%. This statistic does not measure leakage between folds."
              .format(audit["line_level_duplicates"]["percent_nodes_in_cross_contract_code_groups"]),
-             "", "## 限制与待核验", ""]
+             "", "## Limitations and outstanding checks", ""]
     rows.extend("- " + text for text in audit["warnings"])
     endpoint = audit["source_range_endpoint_counterfactual"]
-    rows += ["", "## 同标注端点对照（仅用于诊断）", "",
-             "相同公开标注和原始源码坐标下，仅检查起止行得到 {} 个正类节点，"
-             "比范围规则减少 {}，仍比论文多 {}。".format(
+    rows += ["", "## Endpoint comparison with identical annotations (diagnostic only)", "",
+             "With the same public annotations and original coordinates, checking only the first and last lines yields {} positive nodes. This is "
+             "{} fewer than the span rule and {} more than reported in the paper.".format(
                  endpoint["positive_nodes"], endpoint["changed_nodes"],
                  endpoint["difference_vs_paper"]),
-             "该对照没有修改训练图，也不是已确认的作者标注算法。",
-             "", "recursive_method_call 的源节点类型统计：" +
+             "This diagnostic leaves the training graph unchanged. The reference labeling algorithm remains unconfirmed.",
+             "", "Source node counts for recursive_method_call — " +
              json.dumps(audit["inherited_recursive_method_call_source_types"], ensure_ascii=False) +
-             "；这些边从声明节点发出，不能将名称理解为真实递归调用。", ""]
+             ". These edges originate at declarations. Their name does not establish recursive execution.", ""]
 
-    rows += ["", "原有代码/文档哈希核验数量：{}；未改动检查：{}。".format(
+    rows += ["", "Existing code and documentation files checked by hash — {}. All unchanged — {}.".format(
         audit["pre_existing_code_files_hashed"], audit["checks"]["pre_existing_code_and_docs_unchanged"]), ""]
     path.write_text("\n".join(rows), encoding="utf8")
 
