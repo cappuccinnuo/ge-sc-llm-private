@@ -1,4 +1,5 @@
 """B2R line experiment: freeze the fold map, verify actual graphs and summarize paired fits."""
+from hcg.sources.english_paths import projection_keys
 import argparse
 import csv
 import hashlib
@@ -143,7 +144,7 @@ def verify_category(work, out, category):
                     if row.get("cohort"):
                         raise ValueError(f"{category}/{row['name']}: unmapped cohort lines {missing}")
                     incomplete[row["name"]] = missing
-            projection = {"files": len(direct_by_origin), "line_sha256": folds.digest(direct_by_origin),
+            projection = {"files": len(direct_by_origin), "line_sha256": folds.digest(projection_keys(direct_by_origin)),
                           "annotated_file_lines": sum(len(set(overlay[o]["labels"][category])) for o in direct_by_origin),
                           "direct_file_lines": sum(map(len, direct_by_origin.values())),
                           "files_without_direct_statement": sorted(zero_direct)}

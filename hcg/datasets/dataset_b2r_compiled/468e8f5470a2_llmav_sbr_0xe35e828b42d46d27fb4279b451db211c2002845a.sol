@@ -317,80 +317,80 @@ contract DSToken is DSTokenBase(0), DSStop {
 
 
 //==============================
-// 使用说明
-//1.发布DSToken合约
+// Usage instructions
+// 1. Deploy the DSToken contract.
 //
-//2.发布TICDist代币操作合约
+// 2. Deploy TICDist, the token management contract.
 //
-//3.钱包里面，DSToken绑定操作合约合约
+// 3. In the wallet, link DSToken to the management contract.
 //
-//4.设置参数
+// 4. Configure the parameters.
 //
-// setDistConfig 创始人参数说明
-//["0xc94cd681477e6a70a4797a9Cbaa9F1E52366823c","0xCc1696E57E2Cd0dCd61164eE884B4994EA3B916A","0x9bD5DB3059186FA8eeAD8e4275a2DA50F0380528"] //有3个创始人
-//[51,15,34] //各自分配比例51%，15%，34%
-// setLockedConfig 锁仓参数说明
-//["0xc94cd681477e6a70a4797a9Cbaa9F1E52366823c"] //只有第一个创始人锁仓
-//[50]	// 第一个人自己的份额，锁仓50%
-//[10]	// 锁仓截至时间为，开始发行后的10天
+// Founder parameters for setDistConfig
+//["0xc94cd681477e6a70a4797a9Cbaa9F1E52366823c","0xCc1696E57E2Cd0dCd61164eE884B4994EA3B916A","0x9bD5DB3059186FA8eeAD8e4275a2DA50F0380528"] // Three founders
+//[51,15,34] // Respective allocations of 51%, 15% and 34%.
+// Lockup parameters for setLockedConfig
+//["0xc94cd681477e6a70a4797a9Cbaa9F1E52366823c"] // Only the first founder's tokens are subject to a lockup.
+//[50]	// Lock 50% of the first founder's own allocation.
+//[10]	// The lockup ends 10 days after distribution begins.
 //
-//5.开始发行 startDist
+// 5. Call startDist to begin distribution.
 //==============================
 
 //===============================
-// TIC代币 操作合约
+// TIC token management contract
 //===============================
 contract TICDist is DSAuth, DSMath {
 
-    DSToken  public  TIC;                   // TIC代币对象
-    uint256  public  initSupply = 0;        // 初始化发行供应量
-    uint256  public  decimals = 18;         // 代币精度，默认小数点后18位，不建议修改
+    DSToken  public  TIC;                   // TIC token instance
+    uint256  public  initSupply = 0;        // Initial token supply for distribution
+    uint256  public  decimals = 18;         // Token precision defaults to 18 decimal places. Changing this value is discouraged.
 
-    // 发行相关
-    uint public distDay = 0;                // 发行 开始时间
-    bool public isDistConfig = false;       // 是否配置过发行标志
-    bool public isLockedConfig = false;     // 是否配置过锁仓标志
+    // Distribution parameters
+    uint public distDay = 0;                // Distribution start date
+    bool public isDistConfig = false;       // Whether distribution has been configured
+    bool public isLockedConfig = false;     // Whether lockups have been configured
     
-    bool public bTest = true;               // 锁仓的情况下，每天释放1%，做演示用
+    bool public bTest = true;               // For demonstration purposes, release 1% per day when tokens are locked.
     
     struct Detail {  
-        uint distPercent;   // 发行时，创始人的分配比例
-        uint lockedPercent; // 发行时，创始人的锁仓比例
-        uint lockedDay;     // 发行时，创始人的锁仓时间
-        uint256 lockedToken;   // 发行时，创始人的被锁仓代币
+        uint distPercent;   // Percentage allocated to the founder at distribution
+        uint lockedPercent; // Percentage of the founder's allocation locked at distribution
+        uint lockedDay;     // Lockup period for the founder at distribution
+        uint256 lockedToken;   // Tokens locked for the founder at distribution
     }
 
-    address[] public founderList;                 // 创始人列表
-    mapping (address => Detail)  public  founders;// 发行时，创始人的分配比例
+    address[] public founderList;                 // List of founders
+    mapping (address => Detail)  public  founders;// Percentage allocated to the founder at distribution
     
-    // 默认构造
+    // Default constructor
     function TICDist(uint256 initial_supply) public {
         initSupply = initial_supply;
     }
 
-    // 此操作合约，绑定代币接口, 注意，一开始代币创建，代币都在发行者账号里面
-    // @param  {DSToken} tic 代币对象
+    // Link the management contract to the token interface. On creation, all tokens are initially in the issuer's account.
+    // @param  {DSToken} tic Token instance.
     function setTIC(DSToken  tic) public auth {
-        // 判断之前没有绑定过
+        // Check that no token has previously been linked.
         assert(address(TIC) == address(0));
-        // 本操作合约有代币所有权
+        // The management contract must own the token contract.
         assert(tic.owner() == address(this));
-        // 总发行量不能为0
+        // The total supply must be nonzero.
         assert(tic.totalSupply() == 0);
-        // 赋值
+        // Assign the values.
         TIC = tic;
-        // 初始化代币总量，并把代币总量存到合约账号里面
+        // Initialize the total supply and deposit all tokens in the contract's account.
         initSupply = initSupply*10**uint256(decimals);
         TIC.mint(initSupply);
     }
 
-    // 设置发行参数
-    // @param  {address[]nt} founders_ 创始人列表
-    // @param  {uint[]} percents_ 创始人分配比例，总和必须小于100
+    // Configure distribution.
+    // @param  {address[]nt} founders_ List of founders.
+    // @param  {uint[]} percents_ Founders' allocation percentages, which must sum to less than 100.
     function setDistConfig(address[] founders_, uint[] percents_) public auth {
-        // 判断是否配置过
+        // Check whether configuration has already taken place.
         assert(isDistConfig == false);
-        // 输入参数测试
+        // Validate the input parameters.
         assert(founders_.length > 0);
         assert(founders_.length == percents_.length);
         uint all_percents = 0;
@@ -401,27 +401,27 @@ contract TICDist is DSAuth, DSMath {
             all_percents += percents_[i];
         }
         assert(all_percents <= 100);
-        // 赋值
+        // Assign the values.
         founderList = founders_;
         for (i=0; i<founders_.length; ++i){
             founders[founders_[i]].distPercent = percents_[i];
         }
-        // 设置标志
+        // Set the configuration flag.
         isDistConfig = true;
     }
 
-    // 设置发行锁仓参数
-    // @param  {address[]} founders_ 创始人列表，注意，不一定要所有创始人，只有锁仓需求的才要
-    // @param  {uint[]} percents_ 对应的锁仓比例
-    // @param  {uint[]} days_ 对应的锁仓时间，这个时间是相对distDay，发行后的时间
+    // Configure token lockups for distribution.
+    // @param  {address[]} founders_ Include only founders whose tokens are subject to a lockup.
+    // @param  {uint[]} percents_ Corresponding lockup percentages.
+    // @param  {uint[]} days_ Corresponding lockup periods in days after distribution, measured from distDay.
     function setLockedConfig(address[] founders_, uint[] percents_, uint[] days_) public auth {
-        // 必须先设置发行参数
+        // Distribution must be configured first.
         assert(isDistConfig == true);
-        // 判断是否配置过
+        // Check whether configuration has already taken place.
         assert(isLockedConfig == false);
-        // 判断是否有值
+        // Check whether any values were supplied.
         if (founders_.length > 0){
-            // 输入参数测试
+            // Validate the input parameters.
             assert(founders_.length == percents_.length);
             assert(founders_.length == days_.length);
             uint i = 0;
@@ -431,39 +431,39 @@ contract TICDist is DSAuth, DSMath {
                 assert(days_[i] > 0);
                 assert(founders_[i] != address(0));
             }
-            // 赋值
+            // Assign the values.
             for (i=0; i<founders_.length; ++i){
                 founders[founders_[i]].lockedPercent = percents_[i];
                 founders[founders_[i]].lockedDay = days_[i];
             }
         }
-        // 设置标志
+        // Set the configuration flag.
         isLockedConfig = true;
     }
 
-    // 开始发行
+    // Begin distribution.
     function startDist() public auth {
-        // 必须还没发行过
+        // Distribution must not have taken place previously.
         assert(distDay == 0);
-        // 判断必须配置过
+        // Check that configuration is complete.
         assert(isDistConfig == true);
         assert(isLockedConfig == true);
-        // 对每个创始人代币初始化
+        // Initialize token allocations for each founder.
         uint i = 0;
         for(i=0; i<founderList.length; ++i){
-            // 获得创始人的份额
+            // Calculate the founder's allocation.
             uint256 all_token_num = TIC.totalSupply()*founders[founderList[i]].distPercent/100;
             assert(all_token_num > 0);
-            // 获得锁仓的份额
+            // Calculate the amount subject to the lockup.
             uint256 locked_token_num = all_token_num*founders[founderList[i]].lockedPercent/100;
-            // 记录锁仓的token
+            // Record the number of locked tokens.
             founders[founderList[i]].lockedToken = locked_token_num;
-            // 发放token给创始人
+            // Distribute tokens to the founder.
             TIC.push(founderList[i], all_token_num - locked_token_num);
         }
-        // 设置发行时间
+        // Set the distribution date.
         distDay = today();
-        // 更新锁仓时间
+        // Update the lockup dates.
         for(i=0; i<founderList.length; ++i){
             if (founders[founderList[i]].lockedDay != 0){
                 founders[founderList[i]].lockedDay += distDay;
@@ -471,51 +471,51 @@ contract TICDist is DSAuth, DSMath {
         }
     }
 
-    // 确认锁仓时间是否到了，结束锁仓
+    // Check whether the lockup period has elapsed and release the tokens.
     function checkLockedToken() public {
-        // 必须发行过
+        // Distribution must already have taken place.
         assert(distDay != 0);
-        // 有锁仓需求的创始人
+        // The founder must be subject to a lockup.
         assert(founders[msg.sender].lockedDay > 0);
-        // 有锁仓代币
+        // There must be tokens still locked.
         assert(founders[msg.sender].lockedToken > 0);
         if (bTest){
-            // 计算需要解锁的份额
+            // Calculate the share to unlock.
             uint unlock_percent = today() - distDay;
             if(unlock_percent > founders[msg.sender].lockedPercent){
                 unlock_percent = founders[msg.sender].lockedPercent;
             }
-            // 获得总的代币
+            // Determine the total token allocation.
             uint256 all_token_num = TIC.totalSupply()*founders[msg.sender].distPercent/100;
-            // 获得锁仓的份额
+            // Calculate the amount subject to the lockup.
             uint256 locked_token_num = all_token_num*founders[msg.sender].lockedPercent/100;
-            // 每天释放的量
+            // Amount to release each day
             uint256 unlock_token_num = locked_token_num*unlock_percent/founders[msg.sender].lockedPercent;
             if (unlock_token_num > founders[msg.sender].lockedToken){
                 unlock_token_num = founders[msg.sender].lockedToken;
             }
-            // 开始解锁 token
+            // Release the tokens.
             TIC.push(msg.sender, unlock_token_num);
-            // 锁仓token数据减少
+            // Reduce the recorded number of locked tokens.
             founders[msg.sender].lockedToken -= unlock_token_num;
         } else {
-            // 判断是否解锁时间到
+            // Check whether the release date has passed.
             assert(today() > founders[msg.sender].lockedDay);
-            // 开始解锁 token
+            // Release the tokens.
             TIC.push(msg.sender, founders[msg.sender].lockedToken);
-            // 锁仓token数据清空
+            // Clear the recorded number of locked tokens.
             founders[msg.sender].lockedToken = 0;
         }
     }
 
-    // 获得当前时间 单位天
+    // Get the current time in days.
     function today() public constant returns (uint) {
         return time() / 24 hours;
         // TODO test
         //return time() / 1 minutes;
     }
    
-    // 获得区块链时间戳，单位秒
+    // Get the blockchain timestamp in seconds.
     function time() public constant returns (uint) {
         return block.timestamp;
     }
