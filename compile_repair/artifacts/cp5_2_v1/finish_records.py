@@ -17,95 +17,95 @@ rel=external["missing_relative"]
 untouched=external["unaffected"]
 all_units=external["all"]
 oldmove=bench["missing_relative_file_moved"]
-flags="、".join("{} {}/{}".format(label,ir[name]["both_or_either_units"],ir[name]["units"]) for name,label in
-               (("real_dev","真实开发集"),("benchmark","基准成功样本"),("mando","MANDO"),("cp3","CP3 基础抽样")))
+flags=", ".join("{} {}/{}".format(label,ir[name]["both_or_either_units"],ir[name]["units"]) for name,label in
+               (("real_dev","Real-world development set"),("benchmark","Successful benchmark samples"),("mando","MANDO"),("cp3","CP3 baseline sample")))
 
 
 def append(name, text, marker):
     p=MODULE/name
-    if marker in p.read_text(encoding="utf8"):raise ValueError("记录已存在 "+name)
+    if marker in p.read_text(encoding="utf8"):raise ValueError("Record already exists in "+name)
     with p.open("ab") as f:f.write(("\n"+text.strip()+"\n").encode("utf8"))
 
 
-lines=["### 移动 v2 的配对实验","",
-       "| 划分 | 抽样 | 预期错误触发 | 精确逆向还原 | 修复通过 D3 | 原邻域 exact | 新邻域 exact |",
+lines=["### Paired experiment for file moves v2","",
+       "| Split | Sampled | Expected error triggered | Exact inverse restoration | Repair passed D3 | Original neighborhood exact | New neighborhood exact |",
        "|---|---:|---:|---:|---:|---:|---:|"]
-for key,label in (("dev","开发"),("test","测试"),("all","合计")):
+for key,label in (("dev","Development"),("test","Test"),("all","Total")):
     s=movement[key]
     lines.append("| {} | {} | {} | {} | {} | {} | {} |".format(label,s["sampled"],s["triggers"]["included"],
                  s["inverse_full"],s["repaired"],s["old_neighbourhood_exact"],s["exact"]))
-lines += ["","抽样沿用 20261122、原有项目划分和原移动算子的排序命名空间，每语料上限 200。DAppSCAN 有 6,139 项适用，Trace 有 920 项适用；最终 400 项全部与旧版移动样本配对。363 个修复成功中有 4 个未达到 exact。1 项节点无法完全对应，1 项计数器定义的映射未能验证，2 项 Yul switch 的来源编号未能验证。这四项均保留实测分。对应单元、图哈希和指标见 `continuation/v2_scoring_details.json`。","",
-          "| 400 个触发样本的全图评分 | kept | CFG 边 | 调用 |",
+lines += ["","Sampling retained 20261122, the original project split and the original move operator’s ordering namespace, with a cap of 200 per corpus. DAppSCAN had 6,139 eligible cases and Trace had 920. All 400 final cases were paired with the earlier move samples. Of 363 successful repairs, 4 fell short of exact. Node correspondence was incomplete in 1 case, the mapping of a counter definition could not be verified in 1, and Yul switch source identifiers could not be verified in 2. All four retain their observed scores. See `continuation/v2_scoring_details.json` for the units, graph hashes and metrics.","",
+          "| Full-graph scores for 400 triggered samples | kept | CFG edges | Calls |",
           "|---|---:|---:|---:|"]
-for k,label in (("all_triggered_metrics","全部 400 个"),("successful_only_metrics","其中通过 D3 的 363 个")):
-    for s,label2 in (("main","主指标"),("surviving","存活部分")):
+for k,label in (("all_triggered_metrics","All 400 cases"),("successful_only_metrics","The 363 cases passing D3")):
+    for s,label2 in (("main","Primary metrics"),("surviving","Surviving portion")):
         v=m[k][s]
-        lines.append("| {}，{} | {:.6f} | {:.6f} | {:.6f} |".format(label,label2,*(v[x]["pooled_ratio"] for x in ("kept","cfg_edges","calls"))))
-lines += ["","kept 按匹配节点数和真值分母汇总。CFG 边与调用按多重集交集除以并集计算；分子、分母、丢失与新增节点总数见 `acceptance.json`。","","### 同一管线重跑 CP5.1 基准和真实单元","",
-    "| 基准算子 | 单元 | CP5.1 D3 | CP5.2 D3 | D3 与图 SHA256 均相同 |","|---|---:|---:|---:|---:|"]
+        lines.append("| {}, {} | {:.6f} | {:.6f} | {:.6f} |".format(label,label2,*(v[x]["pooled_ratio"] for x in ("kept","cfg_edges","calls"))))
+lines += ["","The kept metric pools matched node counts over the ground-truth denominator. CFG edges and calls use multiset intersection divided by multiset union. See `acceptance.json` for numerators, denominators and total lost and added nodes.","","### Rerunning the CP5.1 benchmark and real-world units in the same pipeline","",
+    "| Benchmark operator | Units | CP5.1 D3 | CP5.2 D3 | Matching D3 and graph SHA256 |","|---|---:|---:|---:|---:|"]
 for op,s in sorted(bench.items()):
     lines.append("| `{}` | {} | {} | {} | {} |".format(op,s["units"],s["prior_d3"],s["current_d3"],s["unchanged_d3_and_graph_sha"]))
-lines += ["","旧移动算子新增 90 个通过 D3 的样本。90 项均经两轮改写，并改动了被移动文件自身的出向导入。该位置超出本步新增的入向导入字面量范围。89 项的 kept、CFG 边、调用三个指标均为 1，另 1 项的 Yul switch 来源编号未能验证；这 90 项均保留 exact=false。见 `continuation/old_move_recoveries.json`。","","| 外部语料范围 | 单元 | CP5.1 D3 | CP5.2 D3 | 新增通过 | 原通过后失败 | D3 与图 SHA256 均相同 |",
+lines += ["","The original move operator produced 90 additional D3 passes. All 90 required two rounds of rewriting and changed outgoing imports in the moved file itself. That location falls outside the incoming import literals newly covered by this step. In 89 cases the kept, CFG edge and call metrics all equaled 1. In the other 1 case a Yul switch source identifier could not be verified. All 90 retain exact=false. See `continuation/old_move_recoveries.json`.","","| External corpus subset | Units | CP5.1 D3 | CP5.2 D3 | New passes | Previously passing, now failing | Matching D3 and graph SHA256 |",
           "|---|---:|---:|---:|---:|---:|---:|"]
-for name,label in (("all","全量"),("missing_relative","含缺相对文件"),("io_error","含 I/O 错误"),("missing_or_io","两者并集"),("unaffected","其余单元")):
+for name,label in (("all","All units"),("missing_relative","Missing relative files"),("io_error","I/O errors"),("missing_or_io","Union of both subsets"),("unaffected","Remaining units")):
     s=external[name];lines.append("| {} | {} | {} | {} | {} | {} | {} |".format(label,s["units"],s["old_d3"],s["new_d3"],
        s["improved"],s["lost"],s["d3_and_graph_equal"]))
-lines += ["","子集由冻结的初始主要原因决定，缺相对文件和 I/O 错误两行有交集。历史评分对照只改变评分；这两张重跑表使用实际重新运行的工具结果。逐项核对见 `continuation/benchmark_rerun.jsonl` 与四份 `continuation/real_??.jsonl`。","","### 生产 Slither 的部分 IR","",
-          "| 范围 | 单元 | 有任一标记的单元 | 被标记的合约实例 | 顶层函数错误条数 | 与原图一致的单元 |","|---|---:|---:|---:|---:|---:|"]
-for name,label in (("real_dev","真实开发集 CP5.1 成功项"),("benchmark","CP5.1 基准成功项"),("mando","MANDO 成功项"),("cp3","按语料、编译器小版本分层的 CP3 成功基础单元")):
+lines += ["","The frozen initial primary causes define the subsets. The missing relative file and I/O error rows overlap. The historical scoring comparison changes only the scoring procedure. Both rerun tables use outputs from actual tool reruns. For individual checks, see `continuation/benchmark_rerun.jsonl` and the four `continuation/real_??.jsonl` files.","","### Partial IR in production Slither","",
+          "| Scope | Units | Units with either flag | Flagged contract instances | Top-level function error messages | Units matching the original graph |","|---|---:|---:|---:|---:|---:|"]
+for name,label in (("real_dev","CP5.1 successes on the real-world development set"),("benchmark","CP5.1 benchmark successes"),("mando","MANDO successes"),("cp3","Successful CP3 baseline units stratified by corpus and compiler minor version")):
     v=ir[name];lines.append("| {} | {} | {} | {} | {} | {} |".format(label,v["units"],v["both_or_either_units"],v["contracts"],v["top_level_messages"],v.get("raw_graph_facts_equal",843)))
-lines += ["","合约实例按每次构图计数，各范围单独统计。MANDO 核对完整图字节，其余三组对照加溯源标记前的原生图事实及哈希。`cp3_19463` 的 `BalancerLBPSwapper` 与 `OracleRef` 均有标记，顶层函数日志为 0，该次回放的图事实与原记录相同。D25 待用户决定；本步记录观测，D3 沿用既有定义。711 个历史项目使用原编译器、原目录及原设置，另行实测了绝对项目根参数；每项的预登记、成功的 solc 收据和原参数都已核对。其余 2,660 份开发、基准和 CP3 回放使用原成功编译收据。","","### 回归、资源与封存","",
-          "MANDO 846 项中，843 份成功图逐字节等于 v5，另 3 项保留原有失败状态。对 18 个生产文件在每套测试运行前后核对了 SHA256。production 模块 1,155 项通过、6 项跳过；mando 模块 671 项通过、490 项跳过；DFG v2 2,653 项通过，9 条警告。354 个 DFG 代码引用与冻结基线相同。",
-          "四个生产文件的变动合计增加 278 行、删除 38 行。逐文件函数名与行数见 `code_audit.json`，阶段用时见各 `*_exit.json`。本地 CPU 运行，下载 0，训练与外部 LLM 调用均为 0，费用 0 美元。首轮封存测试的并发编辑失败、收据定位修正、原始导入路径与允许路径差异以及用户原话见 `docs/DECISIONS.md` 的 CP5.2 节。"]
-lines += ["", "| 生产文件 | 新增行 | 删除行 | 变动函数 |", "|---|---:|---:|---|"]
+lines += ["","Contract instances are counted per graph construction and reported separately by scope. MANDO verification compared the complete graph bytes. The three other groups were compared using native graph facts and hashes before provenance flags were added. Both `BalancerLBPSwapper` and `OracleRef` in `cp3_19463` were flagged. Top-level function log entries totaled 0. The replayed graph facts matched the original record. D25 awaits a user decision. This step records observations and retains the existing D3 definition. For 711 historical projects, the absolute project root argument was tested separately with the original compiler, directory and settings. Preregistration, successful solc receipts and original arguments were verified for each project. The remaining 2,660 development, benchmark and CP3 replays used the original successful compilation receipts.","","### Regression tests, resources and archival records","",
+          "Of the 846 MANDO cases, 843 successful graphs were byte-identical to v5 and the other 3 retained their previous failure statuses. SHA256 digests of all 18 production files were verified before and after each test suite. In the production environment, 1,155 module tests passed and 6 were skipped. In mando, 671 passed and 490 were skipped. DFG v2 had 2,653 passes and 9 warnings. All 354 DFG code references matched the frozen baseline.",
+          "Changes to four production files added 278 lines and removed 38. See `code_audit.json` for function names and line counts by file, and each `*_exit.json` for stage durations. Local CPU execution involved 0 downloads, 0 training runs or external LLM calls, and a cost of USD 0. Section CP5.2 of `docs/DECISIONS.md` records the concurrent-edit failure during the initial freeze test, the correction to receipt lookup, discrepancies between original import paths and allowed paths, and the user’s original wording."]
+lines += ["", "| Production file | Lines added | Lines removed | Modified functions |", "|---|---:|---:|---|"]
 for path, info in sorted(audit["changed"].items()):
-    names = "、".join("`"+name+"`" for name in info["functions"])
+    names = ", ".join("`"+name+"`" for name in info["functions"])
     lines.append("| `{}` | {} | {} | {} |".format(path.replace("compile_repair/","",1),
                  info["added"],info["removed"],names))
-append("CP5_REPORT.md","\n".join(lines),"### 移动 v2 的配对实验")
+append("CP5_REPORT.md","\n".join(lines),"### Paired experiment for file moves v2")
 
-common=("旧移动样本的 D3 通过数为 CP5.1 的 {prior_d3}/400 与 CP5.2 的 {current_d3}/400；".format(**oldmove)+
-        "真实缺相对文件的 D3 通过数为 CP5.1 的 {old_d3}/{units} 与 CP5.2 的 {new_d3}/{units}。".format(**rel)+
-        "其余 {units} 个外部单元的 D3 和图 SHA256 逐项相同。".format(**untouched))
-endlog=f"""400 个 v2 样本全部触发并精确逆向还原，363 项实际修复通过 D3，359 项达到新邻域 exact。{common} 全量 D3 为 {all_units['new_d3']}/9,138。部分 IR 检出的单元为{flags}。各自的合约实例数、顶层函数计数和全图分数见 CP5_REPORT 的 CP5.2 节与 acceptance.json。
+common=("For the earlier move samples, D3 passes were {prior_d3}/400 in CP5.1 and {current_d3}/400 in CP5.2. ".format(**oldmove)+
+        "For real-world cases with missing relative files, D3 passes were {old_d3}/{units} in CP5.1 and {new_d3}/{units} in CP5.2. ".format(**rel)+
+        "D3 and graph SHA256 matched individually for the remaining {units} external units.".format(**untouched))
+endlog=f"""All 400 v2 samples triggered the expected error and were restored exactly by the inverse operation. Actual repairs passed D3 in 363 cases and met the new neighborhood exact criterion in 359. {common} Overall, {all_units['new_d3']}/9,138 passed D3. Units with partial IR were distributed as follows. {flags}. See CP5_REPORT section CP5.2 and acceptance.json for contract instance counts, top-level function counts and full-graph scores for each group.
 
-### 59.4 用户批准、原文差异与待确认设计
+### 59.4 User approvals, discrepancies with the original text and design decisions pending confirmation
 
-用户批准对包装单文件做有限身份转换并保留原分。WSL 恢复、按原收据定位、封存源码后的回归续跑和 711 次历史参数补编均有独立授权。WSL 单独重启后实测两侧代理及直连阻断；后来个别新启动器再次超时，既有计算保持运行，原生启动方式和共享目录读取完成了复核。17 份移动收据指向最终接受轮次，核对其哈希与顶层记录相同后按登记位置读取。首轮生产用例在复制 benchmark.py 后发现工作树已更新，18 个副本均匹配封存值。另一次 IR 清单预检把导入来源路径当作工作副本路径，首个 Slither 调用前停止。独立核验全部 3,371 份清单后，按用户批准的范围在新目录续作，保留首轮数据。D25 仍待用户结合实测比例决定。
+The user approved a limited identity transformation for wrapped individual files with preservation of original scores. Separate approvals covered WSL recovery, receipt lookup using original records, resuming regression tests after freezing source files, and 711 supplementary compilations using historical arguments. After restarting WSL alone, checks verified proxy behavior on both sides and blocking of direct connections. Some newly launched processes later timed out again. Existing computations kept running. Verification was completed through native launch and shared-directory access. The 17 move receipts pointed to the final accepted rounds. Their hashes were checked against top-level records before reading the registered locations. The first production test detected a working tree update after copying benchmark.py. All 18 copies matched the sealed values. A separate IR manifest preflight check mistook the original import path for the working copy path and stopped before the first Slither call. After independent verification of all 3,371 manifests, work resumed in a new directory within the scope approved by the user, preserving the initial data. The user still needs to decide D25 in light of the measured proportions.
 
-### 59.5 验收、资源、未执行事项与停止
+### 59.5 Acceptance, resources, work omitted and stopping point
 
-production 回归通过 1,155 项、跳过 6 项；mando 通过 671 项、跳过 490 项；DFG v2 通过 2,653 项。843 份 MANDO 成功图等于 v5，354 个 DFG 引用与冻结值相同，生产文件保持 18 个。四个生产文件改动 278 行新增、38 行删除；见 code_audit.json。CPU 运行、无下载、无 HGT 训练、无外部 LLM 调用，费用 0 美元。文档按各自追加边界执行 doc_check，命令、逐文件结果及最终 SHA256 见本批 final_doc_check.json。"""
-append("docs/CHANGE_LOG.md",endlog,"### 59.4 用户批准")
-append("PROGRESS.md",f"""## CP5.2 相对导入链、文件级 exact 与部分 IR（2026-11-24，修改 AI 为 Codex）
+The production regression suite had 1,155 passes and 6 skips. The mando suite had 671 passes and 490 skips. DFG v2 had 2,653 passes. All 843 successful MANDO graphs matched v5, all 354 DFG references matched the frozen values and the number of production files remained 18. Changes to four production files added 278 lines and removed 38. See code_audit.json. CPU execution required no downloads, HGT training or external LLM calls. The cost was USD 0. The doc_check procedure used the individual append boundaries of each document. See final_doc_check.json for this batch’s commands, per-file results and final SHA256 digests."""
+append("docs/CHANGE_LOG.md",endlog,"### 59.4 User approvals")
+append("PROGRESS.md",f"""## CP5.2 Relative import chains, file-level exact matching and partial IR (2026-11-24, modified by Codex)
 
-修改 pipeline.py、rules/dependencies.py、evaluation/benchmark.py、toolchain/slither.py，新增 tests/test_cp52.py。313 份漏修逐项归因。v2 的 400 项均触发并精确逆向还原，363 项通过 D3，359 项达到 exact。重算 950 个历史包装样本得到 950 个 exact。{common}
+Modified pipeline.py, rules/dependencies.py, evaluation/benchmark.py and toolchain/slither.py. Added tests/test_cp52.py. The causes of 313 missed repairs were identified individually. All 400 v2 cases triggered the expected error and were restored exactly by the inverse operation. Of these, 363 passed D3 and 359 met the exact criterion. Rescoring 950 historical wrapped samples produced 950 exact matches. {common}
 
-两套环境分别通过 1,155 和 671 项模块测试，DFG v2 通过 2,653 项。测试命令为各环境的 `python -B -m pytest -x -q -p no:cacheprovider`，测试目录、临时目录与源码哈希见 `artifacts/cp5_2_v1/frozen_suites/`。生产文件 18 个，冻结 DFG 引用 354 个。843 个 MANDO 图均等于 v5。研究方案差异、用户授权及首轮停点见 `docs/CHANGE_LOG.md` §59；完整指标见 `CP5_REPORT.md`。D25 待用户决定。""","## CP5.2 相对导入链")
+The two environments passed 1,155 and 671 module tests, respectively. DFG v2 passed 2,653 tests. Each environment used `python -B -m pytest -x -q -p no:cacheprovider`. See `artifacts/cp5_2_v1/frozen_suites/` for test directories, temporary directories and source hashes. The implementation comprises 18 production files and 354 frozen DFG references. All 843 MANDO graphs matched v5. See `docs/CHANGE_LOG.md` §59 for deviations from the research plan, user authorization and the initial stopping point, and `CP5_REPORT.md` for complete metrics. D25 awaits the user’s decision.""","## CP5.2 Relative import chains")
 
 h=MODULE/"docs/HANDOVER.md"
 initial=load(HERE/"baseline.json")["documents"]["docs/HANDOVER.md"]["sha256"]
 assert hashlib.sha256(h.read_bytes()).hexdigest()==initial
 text=h.read_text(encoding="utf8")
-start=text.index("> 本轮交接先读");end=text.index("\n",start)
-text=text[:start]+"> 本轮先读第 0–5 节、CP5_REPORT.md 的 CP5.2 节、CHANGE_LOG §59 及 artifacts/cp5_2_v1/README.md。"+text[end:]
+start=text.index("> For this handover, read");end=text.index("\n",start)
+text=text[:start]+"> For this iteration, first read Sections 0–5, CP5_REPORT.md section CP5.2, CHANGE_LOG §59 and artifacts/cp5_2_v1/README.md."+text[end:]
 start=text.index("\n\n",text.index("## 0."))+2;end=text.index("\n\n",start)
-text=text[:start]+f"CP5.2 完成验收，v2 移动样本 363/400 通过 D3、359/400 达到 exact，950 个包装样本全部达到 exact。全量外部语料 {all_units['new_d3']}/9,138 通过 D3。下一步为 CP5.2 审查，部分 IR 是否纳入 D3 由用户决定。"+text[end:]
-text=text.replace("| 下一步 | CP5.2 → 审查 → CP6 |","| CP5.2 | 313 项漏修归因、有限链、文件评分及部分 IR 测量完成，843 个 MANDO 图等于 v5 |\n| 下一步 | 审查 CP5.2，用户评估 D25，然后按计划开展 CP6 |",1)
-for heading,paragraph in [("## 3. 环境","CP5.2 基线为 fba94f1d，使用独立 compile-repair 工作树，证据及续作均位于 artifacts/cp5_2_v1。"),
-    ("## 4. 必读与下一步","CP5.2 的 18 个生产文件在三套回归前后逐项核验。WSL 恢复和实测代理保护的依据在本批 network_recovery.json 与 launcher_continuity.json。"),
-    ("## 5. 关键路径","复核 CP5.2 时先看 acceptance.json、diagnosis_details.json、v2_scoring_details.json 和 IR 的四个分母，再核对 D25 的决策范围。v2_scoring_details.json 位于本批 continuation 下。"),
-    ("## 6. 交接记录","CP5.2 的索引为 artifacts/cp5_2_v1/README.md。完整运行工作副本位于同级 compile-repair-local/cp5_2_v1/，每项压缩记录的哈希见 record_archives.json。")]:
+text=text[:start]+f"CP5.2 passed acceptance. Of the v2 move samples, 363/400 passed D3 and 359/400 met the exact criterion. All 950 wrapped samples met that criterion. In the complete external corpora, {all_units['new_d3']}/9,138 passed D3. The next step is CP5.2 review. The user will decide whether to incorporate partial IR into D3."+text[end:]
+text=text.replace("| Next step | CP5.2 → review → CP6 |","| CP5.2 | Completed attribution of 313 missed repairs, bounded chains, file-level scoring and partial IR measurements. All 843 MANDO graphs matched v5 |\n| Next step | Review CP5.2, obtain the user’s assessment of D25 and proceed to CP6 as planned |",1)
+for heading,paragraph in [("## 3. Environment","The CP5.2 baseline is fba94f1d. The work used a separate compile-repair working tree. Evidence and follow-up records are under artifacts/cp5_2_v1."),
+    ("## 4. Required reading and next steps","Each of the 18 CP5.2 production files was checked before and after the three regression suites. This batch’s network_recovery.json and launcher_continuity.json document WSL recovery and verification of proxy safeguards."),
+    ("## 5. Key paths","Begin the CP5.2 review with acceptance.json, diagnosis_details.json, v2_scoring_details.json and the four IR denominators. Then check the scope of the D25 decision. The file v2_scoring_details.json is under continuation in this batch."),
+    ("## 6. Handover history","The CP5.2 index is artifacts/cp5_2_v1/README.md. The complete working copy of the run is in the adjacent compile-repair-local/cp5_2_v1/ directory. See record_archives.json for the hashes of each compressed record.")]:
     text=text.replace(heading,paragraph+"\n\n"+heading,1)
-text+="\n### 2026-11-24 CompileRepair CP5.2 完成（修改 AI 为 Codex）\n\n"
-text+=f"专用工作树以 fba94f1d 为起点，执行 PROMPTS r2.24 §4.6i。生产改动集中于四个既有模块，细节及函数清单见 code_audit.json。本次更新交接第 0–5 节的状态、环境、阅读顺序及证据路径。\n\n"
-text+=f"400 个 v2 移动样本均通过触发和逆向对照。363 项通过实际修复，359 项达到 exact。{common} 原 950 份包装结果均经验证达到 exact。\n\n"
-text+=f"部分 IR 检出的单元为{flags}。17 份移动收据使用已接受轮次的位置，按原指针核对双份哈希后完成诊断。用户批准保留包装原分，并在验证唯一源身份后转换图表示。首份 IR 清单保留导入来源绝对路径，逐项核对逻辑目标后恢复原清单；711 个旧参数项目按原目录另行编译。D25 仍待用户决定。\n\n"
-text+="全部 843 份 MANDO 成功图与 v5 相同，另 3 项保留原失败。首轮回归因测试复制源码时评分函数仍在编辑而停止；冻结 18 个生产文件后在新目录通过全部三套回归，354 个 DFG 引用核验完成。WSL 单独重启后验证了代理和直连阻断；后续启动器间歇超时时保留运行中的作业，通过原生启动方式和共享目录核验收据。CPU 评估费用 0 美元，未执行下载或训练。\n"
+text+="\n### 2026-11-24 CompileRepair CP5.2 complete (modified by Codex)\n\n"
+text+=f"The dedicated working tree started at fba94f1d and followed PROMPTS r2.24 §4.6i. Production changes were confined to four existing modules. See code_audit.json for details and the function list. This update revises the status, environment, reading order and evidence paths in Sections 0–5 of the handover.\n\n"
+text+=f"All 400 v2 move samples passed the trigger and inverse controls. Actual repairs succeeded in 363 cases and 359 met the exact criterion. {common} All 950 earlier wrapped results were verified as exact.\n\n"
+text+=f"The counts of units with partial IR were {flags}. For 17 move receipts, diagnostics used the locations of accepted rounds after verifying both hashes through the original pointers. The user approved preserving the original wrapper scores and transforming the graph representation after verifying unique source identity. The first IR manifest retained absolute paths to the original import sources. The original manifest was restored after checking each logical target. For 711 projects with historical arguments, compilation was performed separately in their original directories. D25 awaits the user’s decision.\n\n"
+text+="All 843 successful MANDO graphs matched v5. The other 3 retained the original failures. The initial regression stopped because the scoring function was still being edited when tests copied the source. After freezing 18 production files, all three regression suites passed in a new directory and 354 DFG references were verified. After WSL alone was restarted, proxy operation and blocking of direct connections were verified. When launchers later timed out intermittently, active jobs were retained and receipts were verified using native launch and shared directories. CPU evaluation cost USD 0. No downloads or training took place.\n"
 h.write_bytes(text.encode("utf8"))
-append("docs/DECISIONS.md",f"""### CP5.2 的 D25 测量结果（2026-11-24，记录者 Codex）
+append("docs/DECISIONS.md",f"""### CP5.2 D25 measurements (2026-11-24, recorded by Codex)
 
-各范围检出的单元为{flags}。cp3_19463 的两个合约被标记；完整结果及合约计数见 CP5_REPORT 的 CP5.2 部分。D25 继续保留待定状态。""","### CP5.2 的 D25 测量结果")
-append("artifacts/cp5_2_v1/README.md","""## 最终结果入口
+The counts of affected units by scope were {flags}. Both contracts in cp3_19463 were flagged. See CP5_REPORT section CP5.2 for complete results and contract counts. D25 remains undecided.""","### CP5.2 D25 measurements")
+append("artifacts/cp5_2_v1/README.md","""## Final results index
 
-`acceptance.json` 汇集四个测量范围、真实语料分母、逐算子回归和 v2 全图指标。`record_archives.json` 登记原始逐项表及其 gzip 文件的 SHA256 和行数，Git 中的可移植副本在 `packed/`。在新的检出中，可按清单将 gzip 副本解压到原相对路径并核验原始 SHA256。完整手写夹具、编译器输出、图及工具日志保存在本机。文档核验见 `final_doc_check.json`。""","## 最终结果入口")
+`acceptance.json` consolidates the four measurement scopes, the real-world corpus denominator, regression results by operator and v2 full-graph metrics. The file `record_archives.json` records SHA256 digests and row counts for the original per-item tables and their gzip archives. Portable Git copies are under `packed/`. In a fresh checkout, use the manifest to decompress the gzip copies to their original relative paths and verify the original SHA256 digests. Complete hand-written fixtures, compiler outputs, graphs and tool logs remain on the local machine. See `final_doc_check.json` for document verification.""","## Final results index")

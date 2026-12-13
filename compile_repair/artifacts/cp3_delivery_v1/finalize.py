@@ -12,7 +12,7 @@ def doc_check(label):
     targets=[p+":"+str(before["docs"][p]) for p in ("compile_repair/PROGRESS.md","compile_repair/docs/CHANGE_LOG.md","compile_repair/CP3_REPORT.md")]
     targets+=["compile_repair/docs/HANDOVER.md","compile_repair/docs/DECISIONS.md",
               "compile_repair/artifacts/cp3_v1/README.md","compile_repair/artifacts/cp3_delivery_v1/README.md"]
-    command=[sys.executable,"-B","-m","scripts.node_sem.doc_check","--expect-cjk"]+targets
+    command=[sys.executable,"-B","-m","scripts.node_sem.doc_check"]+targets
     start=time.monotonic();run=subprocess.run(command,cwd=str(ROOT),stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     rows=[json.loads(x) for x in run.stdout.decode().splitlines() if x.strip()]
     passed=run.returncode==0 and len(rows)==7 and all(r["passed"] for r in rows)

@@ -23,76 +23,76 @@ def main():
     assert audit["mando_implementation_matches_worktree"] and finish["status"]=="complete"
     tables=(OUT/"final_tables.md").read_text(encoding="utf8")
     assert sha256(OUT/"final_tables.md")==finish["tables_sha256"]
-    label="### CP5.1 最终验收与资源"
+    label="### CP5.1 final acceptance and resources"
     report=module/"CP5_REPORT.md"
-    assert label not in report.read_text(encoding="utf8") and "### 使用测试集前的选版记录" in report.read_text(encoding="utf8")
+    assert label not in report.read_text(encoding="utf8") and "### Version selection record before use of the test set" in report.read_text(encoding="utf8")
     results=benchmark["scores"][frozen["policy"]]
     solved={s:sum(v["compiled"] for v in group.values()) for s,group in results.items()}
     sample={s:sum(v["units"] for v in group.values()) for s,group in results.items()}
     assert sum(sample.values())==2664
-    headline=("真实语料 "+str(real["d3"])+"/9,138 通过 D3，其中 "+str(real["truncated"])+" 个触发编译组合上限。"
-              "基准开发集 "+str(solved["dev"])+"/"+str(sample["dev"])+"、测试集 "+str(solved["test"])+"/"+
-              str(sample["test"])+" 通过编译和 D3。")
+    headline=("In the real-world corpora, "+str(real["d3"])+"/9,138 passed D3 and "+str(real["truncated"])+" reached the compilation combination limit. "
+              "On the benchmark, "+str(solved["dev"])+"/"+str(sample["dev"])+" development units and "+str(solved["test"])+"/"+
+              str(sample["test"])+" test units passed compilation and D3.")
     ir=load(OUT/"partial_ir_summary.json")
     observed=ir["selected_measurements"]["real_full"][0]
-    ir_evidence=("冻结规则下该单元的整图 SHA256 与开发阶段确认的部分 IR 图一致。" if
+    ir_evidence=("Under the frozen rule, the SHA256 of the entire graph for this unit matches the graph confirmed to have partial IR during development. " if
                  observed.get("exactly_matches_confirmed_partial_graph") else
-                 "冻结规则下该单元与已确认开发图的逐字节比较见收据。")
-    ir_note=("D3 检查编译、节点映射和合约覆盖。开发单元 cp3_19463 的 readOracle 出现 SlithIR 生成中断。"
-             +ir_evidence+"可核对的单元收据与各阶段原生日志的独立事件数见 partial_ir_summary.json。"
-             "同一单元或未接受的候选均可多次产生日志，无法据此估计全部成功图的 IR 缺失率。")
-    defaults="正式默认规则为 `"+frozen["policy"]+"`，K="+str(frozen["limit"])+"。"
+                 "See the receipt for a byte-by-byte comparison of this unit under the frozen rule with the confirmed development graph. ")
+    ir_note=("D3 checks compilation, node mapping and contract coverage. SlithIR generation was interrupted for readOracle in development unit cp3_19463. "
+             +ir_evidence+"See partial_ir_summary.json for verifiable unit receipts and counts of distinct events in the native logs for each stage. "
+             "The same unit or a rejected candidate may generate multiple log entries. These logs cannot establish the proportion of successful graphs with missing IR.")
+    defaults="The formal default rule is `"+frozen["policy"]+"`, with K="+str(frozen["limit"])+"."
     metrics=Counter()
     for stage in ("real_full","benchmark"):
         metrics.update(audit["mechanical"][stage])
-    provenance=("外部全量与基准合计核验 "+str(metrics["rounds"])+" 个候选轮，包含被拒绝的轮次。"
-                "其中新增文件编辑 "+str(metrics["additive_edits"])+" 次，导入字符串改写 "+str(metrics["rewrite_edits"])+
-                " 次。未改变的输入按原始文件 SHA 复核。各阶段和逐项调用收据索引见 `*_provenance.json`、`invocation_seals.json`。")
-    suite_text="。".join(k+" 为 "+v["summary"] for k,v in audit["suites"].items())+"。"
+    provenance=("Verification across the complete external corpora and benchmark covered "+str(metrics["rounds"])+" candidate rounds, including rejected rounds. "
+                "These included "+str(metrics["additive_edits"])+" file additions and "+str(metrics["rewrite_edits"])+
+                " import string rewrites. Unchanged inputs were checked against original file SHA digests. See `*_provenance.json` and `invocation_seals.json` for receipt indexes by stage and invocation.")
+    suite_text=". ".join(k+" reported "+v["summary"] for k,v in audit["suites"].items())+"."
     code="\n".join("| "+k+" | "+str(v["added"])+" | "+str(v["removed"])+" | "+", ".join("`"+f+"`" for f in v["functions"])+" |" for k,v in sorted(audit["changed"].items()))
     durations={
-        "新增 400 个移动样本的触发与逆操作":load(OUT/"moved_summary.json")["elapsed_seconds"],
-        "真实开发集三规则，有效单元耗时之和":load(OUT/"real_dev_summary.json")["elapsed_seconds"],
-        "8 个缺包开发样本的三规则":load(OUT/"package_dev_summary.json")["elapsed_seconds"],
-        "冻结策略的完整基准":benchmark["elapsed_seconds"],
-        "锁版本遮蔽参照":load(OUT/"real_masked_summary.json")["elapsed_seconds"],
-        "9,138 个外部单元，两分片工作进程耗时之和":load(OUT/"real_full_summary.json")["sum_worker_seconds"],
-        "最终 MANDO 回归":official["elapsed_seconds"]}
+        "Trigger and inverse operations for 400 additional file-move samples":load(OUT/"moved_summary.json")["elapsed_seconds"],
+        "Three rules on the real-world development set, total duration across valid units":load(OUT/"real_dev_summary.json")["elapsed_seconds"],
+        "Three rules on 8 development samples with missing packages":load(OUT/"package_dev_summary.json")["elapsed_seconds"],
+        "Complete benchmark under the frozen policy":benchmark["elapsed_seconds"],
+        "Reference with masked locked versions":load(OUT/"real_masked_summary.json")["elapsed_seconds"],
+        "9,138 external units, sum of worker times across two shards":load(OUT/"real_full_summary.json")["sum_worker_seconds"],
+        "Final MANDO regression":official["elapsed_seconds"]}
     times="\n".join("| "+k+" | "+str(round(v,2))+" |" for k,v in durations.items())
     append(report,tables+"\n\n"+label+"\n\n"+headline+" "+provenance+"\n\n"+
-        ir_note+"\n\n"+"最终 MANDO CLI 加载完整离线索引。843 张图与 v5 逐字节相同，3 项历史失败保留，成功图触发第 2–4 步 0 次。"
-        "实施文件仍为 18 个。354 项 DFG 引用与基线一致。最终测试为 "+suite_text+"\n\n"+
-        "| 生产文件 | 增加行 | 移除行 | 改动函数 |\n|---|---|---|---|\n"+code+"\n\n"+
-        "| 阶段 | 秒 |\n|---|---|\n"+times+"\n\n"+
-        "开发耗时为 6,948 份完整观测各自的墙钟时间之和。中断前另有 31 次 solc 调用，其耗时之和为 "+str(round(load(OUT/"development_continuation/resume_summary.json")["old_incomplete_solc_seconds"],3))+" 秒，单独留存。两个外部语料分片分别记录并作加总。正式阶段边界与逐条命令见 `test_environment_resume_v2/stage_runs.jsonl`，首轮停点留在原 `stage_runs.jsonl`。CPU 本地执行，LLM 调用 0，费用 0 美元。")
-    append(module/"PROGRESS.md",defaults+" "+headline+" 400 项移动逆操作和最终 846 项 MANDO 回归通过。结果见 `CP5_REPORT.md`、`final_audit.json` 和 `external_summary.json`。")
-    append(module/"docs/CHANGE_LOG.md","最终验收采用冻结后的默认设置。"+defaults+" "+headline+" "+provenance+
-           " 两个分片按冻结输入顺序合并，逐行核验 9,138 个不同身份。最终测试与生产文件变化见 `final_audit.json`，详细表格见 `CP5_REPORT.md`。"
-           "本轮本地提交，下一步为独立复核。")
+        ir_note+"\n\n"+"The final MANDO CLI run loaded the complete offline index. All 843 successful graphs were byte-identical to v5, the 3 historical failures persisted, and the successful graphs triggered steps 2–4 a total of 0 times. "
+        "The implementation still spans 18 files. All 354 DFG references matched the baseline. In the final tests, "+suite_text+"\n\n"+
+        "| Production file | Lines added | Lines removed | Modified functions |\n|---|---|---|---|\n"+code+"\n\n"+
+        "| Stage | Seconds |\n|---|---|\n"+times+"\n\n"+
+        "Development time sums the individual wall-clock durations of 6,948 complete observations. A further 31 solc calls before the interruption took a combined "+str(round(load(OUT/"development_continuation/resume_summary.json")["old_incomplete_solc_seconds"],3))+" seconds, recorded separately. Timings for the two external corpus shards were recorded individually and summed. See `test_environment_resume_v2/stage_runs.jsonl` for formal stage boundaries and individual commands. The original `stage_runs.jsonl` retains the initial stopping point. Execution used a local CPU with 0 LLM calls at a cost of USD 0.")
+    append(module/"PROGRESS.md",defaults+" "+headline+" All 400 inverse file moves and the final 846-case MANDO regression passed. See `CP5_REPORT.md`, `final_audit.json` and `external_summary.json` for results.")
+    append(module/"docs/CHANGE_LOG.md","Final acceptance used the frozen defaults. "+defaults+" "+headline+" "+provenance+
+           " The two shards were merged in frozen input order. All 9,138 distinct identities were checked row by row. See `final_audit.json` for final tests and changes to production files, and `CP5_REPORT.md` for detailed tables. "
+           "The changes were committed locally. Independent review is next.")
     handover=module/"docs/HANDOVER.md"
     text=handover.read_text(encoding="utf8")
-    phrase="真实开发集上的三规则比较决定依赖选择规则和每单元编译组合上限，之后以固定设置评估测试集。"
+    phrase="The comparison of three rules on the real-world development set determines the dependency selection rule and the per-unit limit on compilation combinations. The test set is then evaluated with fixed settings."
     assert text.count(phrase)==1
     text=text.replace(phrase,defaults+" "+headline)
-    phrase="| 下一步 | CP5.1 → 审查 → CP6 |"
+    phrase="| Next step | CP5.1 → review → CP6 |"
     assert text.count(phrase)==1
-    text=text.replace(phrase,"| 下一步 | 独立复核 CP5.1 的策略、基准和外部主因表，之后按方案进入 CP6。 |")
+    text=text.replace(phrase,"| Next step | Independently review the CP5.1 policy, benchmark and table of primary causes in the external corpora, then proceed to CP6 as planned. |")
     with handover.open("w",encoding="utf8",newline="\n") as fp: fp.write(text)
-    append(handover,"完成全量后，第 0–1 节同步为最终状态。"+defaults+" "+headline+
-           "复核从 `policy.json`、`benchmark_summary.json`、`external_summary.json` 和 `frozen_mando/summary.json` 开始。")
-    append(module/"docs/DECISIONS.md","### CP5.1 开发集冻结结果（记录者 Codex）\n\n| 日期 | 决定 | 依据 |\n|---|---|---|\n| "+
-           str(date.today())+" | "+defaults+" | 仅用真实开发集及 8 个开发缺包样本。冻结记录见 `policy.json` 和 `policy_application.json`。 |")
-    append(OUT/"README.md","### 正式验收\n\n"+defaults+" "+headline+
-           "\n\n| 内容 | 文件 |\n|---|---|\n| 选版、K 与逐单元未截断观测 | `policy.json`、`policy_application.json`、`real_dev.jsonl` |\n"+
-           "| 完整基准、负对照成功样本 | `benchmark_summary.json`、`benchmark.jsonl`、`final_tables.md` |\n"+
-           "| 真实单元、分类及 73 项锁版本参照 | `real_full.jsonl`、`real_masked.jsonl`、`external_summary.json` |\n"+
-           "| 原始字节、导入字符串与逐轮收据 | `*_provenance.json`、`invocation_seals.jsonl.gz` |\n"+
-           "| 最终代码、测试和 MANDO 图回归 | `final_audit.json`、`test_environment_resume_v2/suites/`、`frozen_mando/summary.json` |\n"+
-           "| D3 与 SlithIR 缺失的独立记录 | `partial_ir_review.json`、`partial_ir_decision.json`、`partial_ir_summary.json` |\n"+
-           "| 正式阶段用时及批次封存 | `test_environment_resume_v2/stage_runs.jsonl`、`measurement_completion.json`、`seal.json` |\n\n"+
-           "Git 以无损 gzip 保存 "+str(len(archives["files"]))+" 份较大的 JSONL 表。解码前后 SHA256 和字节数在 `record_archives.json`。"
-           "新检出需要原始表时，可从仓库根目录运行 `python -B compile_repair/artifacts/cp5_1_v1/record_archives.py restore`。"
-           "该入口只还原清单中的本地表，已有文件先核验字节。原生编译与分析日志可能带有第三方源码表达式，仅供本地研究。各本地日志的路径、长度和 SHA256 见 `partial_ir_summary.json`。")
+    append(handover,"After the full run, Sections 0–1 were updated to reflect the final status. "+defaults+" "+headline+
+           " Begin the review with `policy.json`, `benchmark_summary.json`, `external_summary.json` and `frozen_mando/summary.json`.")
+    append(module/"docs/DECISIONS.md","### CP5.1 frozen development-set results (recorded by Codex)\n\n| Date | Decision | Evidence |\n|---|---|---|\n| "+
+           str(date.today())+" | "+defaults+" | Only the real-world development set and 8 development samples with missing packages were used. See `policy.json` and `policy_application.json` for the freeze records. |")
+    append(OUT/"README.md","### Formal acceptance\n\n"+defaults+" "+headline+
+           "\n\n| Contents | Files |\n|---|---|\n| Version selection, K and uncapped observations per unit | `policy.json`, `policy_application.json`, `real_dev.jsonl` |\n"+
+           "| Complete benchmark and successful negative controls | `benchmark_summary.json`, `benchmark.jsonl`, `final_tables.md` |\n"+
+           "| Real-world units, classifications and 73 locked-version references | `real_full.jsonl`, `real_masked.jsonl`, `external_summary.json` |\n"+
+           "| Original bytes, import strings and per-round receipts | `*_provenance.json`, `invocation_seals.jsonl.gz` |\n"+
+           "| Final code, tests and MANDO graph regression | `final_audit.json`, `test_environment_resume_v2/suites/`, `frozen_mando/summary.json` |\n"+
+           "| Separate records of D3 and missing SlithIR | `partial_ir_review.json`, `partial_ir_decision.json`, `partial_ir_summary.json` |\n"+
+           "| Formal stage durations and batch seal | `test_environment_resume_v2/stage_runs.jsonl`, `measurement_completion.json`, `seal.json` |\n\n"+
+           "Git stores "+str(len(archives["files"]))+" large JSONL tables using lossless gzip compression. SHA256 digests and byte counts before and after decompression are in `record_archives.json`. "
+           "If a fresh checkout needs the original tables, run `python -B compile_repair/artifacts/cp5_1_v1/record_archives.py restore` from the repository root. "
+           "This entry point restores only the local tables in the manifest and checks existing files byte for byte first. Native compilation and analysis logs may contain expressions from third-party source code and are for local research only. See `partial_ir_summary.json` for each local log path, length and SHA256.")
     print(defaults,headline,flush=True)
 
 

@@ -124,7 +124,7 @@ def docs(name):
             filename+=":"+str(len(prefix))
         targets.append(filename)
     targets.append((OUT/"README.md").relative_to(ROOT).as_posix())
-    cmd=[MANDO,"-B","-m","scripts.node_sem.doc_check","--expect-cjk"]+targets
+    cmd=[MANDO,"-B","-m","scripts.node_sem.doc_check"]+targets
     r=subprocess.run(cmd,cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     rows=[json.loads(line) for line in r.stdout.splitlines()]
     write(OUT/name,dict(command=cmd,returncode=r.returncode,records=rows,stderr=r.stderr.decode()))

@@ -1,40 +1,40 @@
-# cp2_2_review_v1：CP2.2 审查证据（Claude，2026-11-17）
+# cp2_2_review_v1 — independent review of CP2.2 (Claude, 2026-11-17)
 
-审查对象：`compile-repair@0e6830edc`（Codex 的 CP2.2：`artifacts/cp2_2_v1/`、`cp2_6c_v3/`、`cp2_desc_v1/` 与五份记录）。本目录是独立复核证据，不是生产代码。CP2.2 没有修改生产代码与测试（`git diff --stat 36c6109fa 0e6830edc` 在 `artifacts/` 之外只有五份记录）。
+The review covered `compile-repair@0e6830edc`, the CP2.2 implementation by Codex, including `artifacts/cp2_2_v1/`, `cp2_6c_v3/`, `cp2_desc_v1/` and five records. This directory holds independent review evidence separate from the production code. CP2.2 left production code and tests intact. Outside `artifacts/`, `git diff --stat 36c6109fa 0e6830edc` showed only the five records.
 
-## 环境
+## Environment
 
-Claude 的云端环境：Slither 0.8.0（Python 3.8.20、crytic-compile 0.2.4）与 Slither 0.11.6（Python 3.12.13、crytic-compile 0.4.2）；solc 为 GitHub 发布的静态构建，SHA256 与官方 `list.json` 相同（0.4.11–0.5.17 全部，0.8.0、0.8.4、0.8.8、0.8.24–0.8.27、0.8.38）；没有 0.6.x、0.7.x。tree-sitter 0.20.4 与 MANDO 语法库。
+Claude’s cloud environment provided Slither 0.8.0 (Python 3.8.20, crytic-compile 0.2.4) and Slither 0.11.6 (Python 3.12.13, crytic-compile 0.4.2). The static GitHub solc builds had SHA256 digests matching the official `list.json`. Available versions included all of 0.4.11–0.5.17, plus 0.8.0, 0.8.4, 0.8.8, 0.8.24–0.8.27 and 0.8.38. Neither 0.6.x nor 0.7.x was available. The environment used Tree-sitter 0.20.4 with the MANDO grammar library.
 
-## 文件
+## Files
 
-| 文件 | 内容 |
+| File | Contents |
 |---|---|
-| `verify_desc.py` / `verify_desc.json` | 解包 `cr_store_mando_v3` 与 `cp2_desc_v1` 后独立比较：seal、状态、版本对、节点 key5 与 IR、边与调用、graph.json 字节差异的字段 |
-| `verify_6c.py` / `verify_6c.json` | 解包 `cp2_6c_v3` 后复算：三个 seal、第 227 个文件 D20a 样本中失败键的出现次数、第 228–239 个文件的提取总数与 SHA、第 239 个文件 11 次样本中逐键的变化 |
-| `cp22_repeat.py` / `legacy_spank_repeat30.jsonl` | Claude 的 Slither 0.8.0 环境中，用冻结 6c 抽取对 reentrancy/spank_chain_payment.sol（solc 0.4.23）同进程连续 30 次 |
-| `probe_inputs.py` / `probe_inputs.json` | 对 solc 接受的输入运行 `rules/environment.py::pragma_interval`、solc 与生产 Slither |
-| `probe_diagnostics.py` / `probe_diagnostics.json` | 三个含错夹具在 0.4.12–0.8.38 的命令行 stderr 与 standard JSON 错误字段 |
-| `probe_slither_compat.py` / `probe_slither_compat.json` | MANDO 三个 Slither 侧失败文件：原文与“`(bool x, ) = …call…;` → `bool x = …call…;`”改写后，在 0.4.12、0.4.24、0.4.26 的 solc rc 与生产 Slither 结果（改写只写入临时目录） |
-| `fixtures/` | 探针用的四个手写合约（Latin-1 注释、重复定义与未声明标识符、解析错误、缺失基类） |
+| `verify_desc.py` / `verify_desc.json` | Independent comparison after unpacking `cr_store_mando_v3` and `cp2_desc_v1`. Checks covered seals, statuses, version pairs, node key5 and IR, edges, calls and the fields responsible for byte differences in `graph.json`. |
+| `verify_6c.py` / `verify_6c.json` | Recalculation after unpacking `cp2_6c_v3`. Checks covered three seals, the multiplicity of the failing key in the D20a sample for file 227, extraction totals and SHA digests for files 228–239, and per-key changes across 11 samples of file 239. |
+| `cp22_repeat.py` / `legacy_spank_repeat30.jsonl` | 30 consecutive runs of the frozen 6c extractor in the same process on `reentrancy/spank_chain_payment.sol` (solc 0.4.23) in Claude’s Slither 0.8.0 environment |
+| `probe_inputs.py` / `probe_inputs.json` | Runs of `rules/environment.py::pragma_interval`, solc and production Slither on inputs accepted by solc |
+| `probe_diagnostics.py` / `probe_diagnostics.json` | Command-line stderr and standard JSON error fields for three erroneous fixtures across tested versions from 0.4.12 through 0.8.38 |
+| `probe_slither_compat.py` / `probe_slither_compat.json` | solc return codes and production Slither results on 0.4.12, 0.4.24 and 0.4.26 for three MANDO inputs with Slither-side failures, both in their original form and after rewriting `(bool x, ) = …call…;` as `bool x = …call…;`. Rewrites were confined to temporary directories. |
+| `fixtures/` | Four manually written probe contracts covering Latin-1 comments, duplicate definitions and undeclared identifiers, a parsing error and a missing base class |
 
-## 结论
+## Findings
 
-1. **降序比较成立**（`verify_desc.json`）：两个存储 seal 各 4,228 个文件一致；846 个输入的状态两次相同（843 成功、3 个 slither_side_failure）；229 同版、614 不同版，全部在同一小版本系列内；843/843 节点 key5、IR、类型与改动标记相同，边与调用 843/843 相同。graph.json 字节 815 个相同，28 个不同；不同的只有节点 `length` 字段（87 个节点，例如一个 ASSEMBLY 节点在两个编译器下长度为 84 与 60）。与 Codex 报告一致。
-2. **6c 续跑成立**（`verify_6c.json`）：三个 seal 一致；第 227 个文件的 D20a 只有 1 个样本，其中失败键（MultiHashWrapper 声明上下文、非继承、`[282, out, DEF]`）出现 1 次，等于 6c 参考重数；第 228–239 个文件的提取总数与记录相同、SHA 相同，11 个与参考总数相同，第 239 个比参考少 1 条。第 239 个文件 11 次样本中只有两个键变化：`result` DEF（第 174 行）为 0,0,0,0,0,0,0,0,0,0,1，`b` DEF（第 156 行）为 1,1,0,1,1,1,1,1,1,1,1，与 Codex 的表相同。6c 参考报告只在用户本机，参考侧的数字没有独立复核；复核的是重放侧的计数与 Codex 记录的一致性。
-3. **第 239 个文件的波动在 Claude 环境中独立复现**（`legacy_spank_repeat30.jsonl`）：同进程 30 次，`result` DEF 出现 7 次，`b` DEF 缺失 9 次，总数 753/754/755 为 8/17/5 次。两个变量都是在循环体内按下标写入的数组（`b[i--] = …` 在 `while` 体内，`result[i - _startIndex] = …` 在 `for` 体内），DEF 记在循环条件行。Codex 指出的“不只 `for`”成立；上轮审查把这一类描述为“循环体内按下标写入、DEF 记到循环条件节点”，这一描述仍覆盖全部 12 个键。
-4. **遗留缺陷一：版本区间读取依赖整文件解析**（`probe_inputs.json`）：`pragma_interval` 与 `pragma_patches` 先用 MANDO 时代的 tree-sitter 语法解析整个文件。19 个特性夹具中 5 个（`using … global`、用户定义运算符、`transient`、文件级 `event`、`layout at`）抛 `Unsupported: Solidity parser ERROR/MISSING`，`pipeline.repair_unit` 记为 `unsupported_version_constraints` 并直接返回 unrepaired；同样的文件 solc 0.8.38 rc 0，生产 Slither 构建成功。这些文件的 pragma 都是简单的 `>=0.8.x <0.9.0`。这一缺陷自 CP1 起存在，CP1–CP2.1 的审查没有发现：MANDO 语料没有这些语法，特性夹具只在编译器探测中直接编译，没有经过 `make_plan`。
-5. **遗留缺陷二：要求 UTF-8**（同上）：注释中含 Latin-1 字节的合约在 `pragma_interval` 抛 `UnicodeDecodeError`，同样记为 `unsupported_version_constraints`；solc 0.4.24、0.5.17、0.8.0、0.8.38 rc 0，生产 Slither 在 0.4.24 与 0.8.0 构建成功。`infer_interval`（无 pragma 推断）同样先按 UTF-8 解码。MANDO 846 个文件全部是合法 UTF-8，所以回归没有暴露。
-6. **CP3 诊断的前提**（`probe_diagnostics.json`）：命令行 stderr 在全部已测版本（0.4.12–0.8.38）只写 `Error:`，不写错误类型；位置格式在 0.5.17 及以前为 `file:line:col: Error: msg`，0.8.0 起为 `Error: msg` 下一行 ` --> file:line:col:`（0.6、0.7 未测）。standard JSON 有类型（0.8 有 errorCode），但 0.4.12 对“缺失基类”抛 InternalCompilerError，0.4.12 与 0.4.17 对解析错误与缺失基类不给 sourceLocation。同一错误的措辞随版本变化：0.4.12、0.4.17 为 `Expected token Semicolon got 'RBrace'`，0.4.24 起为 `Expected ';' but got '}'`。
-7. **3.2 节第 10 行的改写可行**（`probe_slither_compat.json`）：三个 Slither 侧失败文件各有 1 处 `(bool success, ) = ….call.value(…)("");`。原文在 0.4.24、0.4.26 solc rc 0 而生产 Slither 抛 AssertionError；改写为 `bool success = …;` 后两个版本都构建成功。0.4.12 下原文 solc 就失败，改写后成功。0.4.x 的 `call` 只返回 bool，两种写法语义相同。
+1. **Descending comparison confirmed** (`verify_desc.json`). All 4,228 files in each store matched its seal. The statuses of all 846 inputs agreed across runs, with 843 successes and 3 `slither_side_failure` outcomes. The compiler version was unchanged for 229 cases and differed for 614, always within a single minor series. Node key5, IR, types and modification markers agreed in 843/843 cases, as did edges and calls in 843/843. Bytes in `graph.json` were identical for 815 files and differed for 28. The sole differing field was node `length`, affecting 87 nodes. For example, one ASSEMBLY node had lengths 84 and 60 under two compilers. The observations agree with the Codex report.
+2. **Continuation of 6c confirmed** (`verify_6c.json`). All three seals matched. The only D20a sample for file 227 contained 1 occurrence of the failing key (`[282, out, DEF]` in the non-inherited declaration context `MultiHashWrapper`), equal to the 6c reference multiplicity. Extraction totals and SHA digests for files 228–239 agreed with the records. Of these, 11 matched the reference total, and file 239 had 1 fewer record. In the 11 samples of file 239, only two keys varied. The DEF of `result` on line 174 had counts 0,0,0,0,0,0,0,0,0,0,1, and the DEF of `b` on line 156 had counts 1,1,0,1,1,1,1,1,1,1,1, agreeing with the Codex table. The 6c reference report was available only on the user’s machine. Independent review therefore verified agreement between replay counts and the Codex records. The reference-side figures could not be independently verified.
+3. **The variation in file 239 was independently reproduced in Claude’s environment** (`legacy_spank_repeat30.jsonl`). In 30 extractions within one process, the DEF of `result` appeared 7 times and the DEF of `b` was absent 9 times. Totals of 753/754/755 occurred 8/17/5 times. Both variables are arrays written by index in loop bodies, with `b[i--] = …` inside a `while` loop and `result[i - _startIndex] = …` inside a `for` loop. The DEF is recorded on the loop-condition line. This confirms the Codex observation that the behavior extends beyond `for` loops. The previous review’s description of indexed writes inside loops with DEF attributed to the loop-condition node still covers all 12 keys.
+4. **Legacy defect 1 — extracting version intervals depends on parsing the entire file** (`probe_inputs.json`). The functions `pragma_interval` and `pragma_patches` first parse the full file with the MANDO-era Tree-sitter grammar. Of 19 feature fixtures, 5 (`using … global`, user-defined operators, `transient`, file-level `event` and `layout at`) raised `Unsupported: Solidity parser ERROR/MISSING`. The function `pipeline.repair_unit` recorded `unsupported_version_constraints` and returned `unrepaired` immediately. The same files yielded solc 0.8.38 return code 0 and successful construction by production Slither. Their pragmas all used simple `>=0.8.x <0.9.0` constraints. The defect had existed since CP1 and escaped the CP1–CP2.1 reviews because the MANDO corpus lacks these constructs and the feature fixtures had only been compiled directly in compiler probes without passing through `make_plan`.
+5. **Legacy defect 2 — UTF-8 requirement** (same evidence). A contract containing Latin-1 bytes in a comment raised `UnicodeDecodeError` in `pragma_interval` and was likewise recorded as `unsupported_version_constraints`. Versions 0.4.24, 0.5.17, 0.8.0 and 0.8.38 of solc returned 0. Production Slither succeeded on 0.4.24 and 0.8.0. The function `infer_interval` for inference without a pragma also starts by decoding UTF-8. All 846 MANDO files are valid UTF-8, so regression testing missed the issue.
+6. **Prerequisites for CP3 diagnostics** (`probe_diagnostics.json`). Across all tested versions (0.4.12–0.8.38), command-line stderr gives only `Error:`, omitting the error type. Through 0.5.17 the location format is `file:line:col: Error: msg`. From 0.8.0 onward it is `Error: msg` followed by ` --> file:line:col:` on the next line. Versions 0.6 and 0.7 were untested. Standard JSON contains types (and `errorCode` in 0.8). However, 0.4.12 raises InternalCompilerError for a missing base class, and 0.4.12 and 0.4.17 omit `sourceLocation` for parsing errors and missing base classes. Wording for the same error also changes. Versions 0.4.12 and 0.4.17 use `Expected token Semicolon got 'RBrace'`, whereas 0.4.24 onward uses `Expected ';' but got '}'`.
+7. **The rewrite in §3.2, row 10, is feasible** (`probe_slither_compat.json`). Each of the three inputs with Slither-side failures contains 1 instance of `(bool success, ) = ….call.value(…)("");`. The original source returns 0 with solc 0.4.24 and 0.4.26, but production Slither raises AssertionError. After rewriting this as `bool success = …;`, both versions build successfully. On 0.4.12, the original source fails at solc and the rewrite succeeds. Since `call` in 0.4.x returns only a bool, the two forms have equivalent semantics.
 
-## 复现
+## Reproduction
 
 ```bash
-python3 -I verify_desc.py <解包的 cr_store_mando_v3> <解包的 cp2_desc_v1> verify_desc.json
-python3 -I verify_6c.py <解包的 cp2_6c_v3> verify_6c.json
-python -I cp22_repeat.py <repo> <spank_chain_payment.sol> <solc-0.4.23> 30          # Slither 0.8.0 环境
-python -I probe_inputs.py <repo> <solc 目录> probe_inputs.json <文件:版本> ...      # Slither 0.11.6 环境，TREE_SITTER_LIB_DIR
-python3 -I probe_diagnostics.py <solc 目录> probe_diagnostics.json fixtures/diag_*.sol
-python -I probe_slither_compat.py <solc 目录> probe_slither_compat.json 0.4.12,0.4.24,0.4.26 <三个文件>   # Slither 0.11.6 环境
+python3 -I verify_desc.py <unpacked-cr_store_mando_v3> <unpacked-cp2_desc_v1> verify_desc.json
+python3 -I verify_6c.py <unpacked-cp2_6c_v3> verify_6c.json
+python -I cp22_repeat.py <repo> <spank_chain_payment.sol> <solc-0.4.23> 30          # Slither 0.8.0 environment
+python -I probe_inputs.py <repo> <solc-dir> probe_inputs.json <file:version> ...      # Slither 0.11.6 environment, TREE_SITTER_LIB_DIR
+python3 -I probe_diagnostics.py <solc-dir> probe_diagnostics.json fixtures/diag_*.sol
+python -I probe_slither_compat.py <solc-dir> probe_slither_compat.json 0.4.12,0.4.24,0.4.26 <three-files>   # Slither 0.11.6 environment
 ```

@@ -18,83 +18,83 @@ def write(p,text):
 write(B/"stats.json",(A/"stats.json").read_text())
 write(B/"CURRENT.json",json.dumps(dict(validation=ref(A/"validation.json"),seal=ref(A/"validation.seal.json"),
  stats=ref(B/"stats.json"),encoding_index=ref(B/"resume_attempt2/encoding_index.json")),indent=2)+"\n")
-table="| 任务 | names | 行数 | 去重后文本 | 去重率 | 总秒数 | 最终截断级别 0/1/2/3/4/5/6/7/8 |\n| --- | --- | ---: | ---: | ---: | ---: | --- |\n"
+table="| Task | names | Rows | Distinct texts | Deduplication rate | Total seconds | Final truncation level 0/1/2/3/4/5/6/7/8 |\n| --- | --- | ---: | ---: | ---: | ---: | --- |\n"
 for task,mode,e in enc:
  table+="| {} | {} | {} | {} | {:.2%} | {:.3f} | {} |\n".format(task,mode,e["rows"],e["unique_texts"],e["deduplication_rate"],e["elapsed_seconds"],"/".join(str(e["stages"].get(str(i),0)) for i in range(9)))
-resources="成功编码合计{:.3f}秒；单进程peak allocated最大{:.3f}MiB。".format(sum(e["elapsed_seconds"] for _,_,e in enc),max(e["peak_allocated_bytes"] for _,_,e in enc)/2**20)
+resources="Successful encoding took {:.3f} seconds in total. Peak allocated memory per process reached {:.3f} MiB. ".format(sum(e["elapsed_seconds"] for _,_,e in enc),max(e["peak_allocated_bytes"] for _,_,e in enc)/2**20)
 implementation="""
-- ctx_alignment.py：冻结ProjectionView/Projector精确AST身份连接，补FUNC签名、声明角色及标识符跨度；临时sidecar不改facts/DFG/图，不按最近行猜测。兼容AST同跨度包装identifier只处理一次。
-- ctx_fields.py：固定字段顺序和适用性，UNKNOWN逐字段处理，FROM/TO各最多2条并按相对距离选取；original保留拼写，masked按本节点首次出现和声明角色分配STATE/PARAM/LOCAL/FUNC/TYPE/IDENT占位名，保留内建/关键字和字面量。
-- static_profile.py、behavior_schema.json：声明式列区间、适用性、独热/多热、未知位、encode/explain往返；K/L/M清单从facts_schema派生，不依赖变量拼写、文件身份、pragma版本或标签。
-- p3_prepare.py：先验收CURRENT、seal、validation、闭包、源码/文本/图身份，再排他创建字段/STATIC及清单；STATIC float32二值、present全true。
-- offline/encode_ctx.py、ctx_budget.py：独立CTX入口，复用旧encode.py的冻结加载配置、池化、锁、去重及重复编码函数；逐级限长、记录每行证据。
-- p3_acceptance.py：独立重算STATIC、全量masked词法扫描、检查编码/载体身份、32次装配、旧CODE及8H运行闭包。
-- tests/test_ctx_static.py、test_p3_acceptance.py、offline/test_ctx_budget.py：语义/未知、52 Oracle改名重抽、扰动、预算、漏名和封存篡改拒绝。
+- ctx_alignment.py joins exact AST identities via the frozen ProjectionView/Projector and supplies FUNC signatures, declaration roles and identifier spans. The temporary sidecar preserves facts, DFG and graph data and avoids nearest-line heuristics. Identifiers wrapped at the same span in compatible ASTs are processed once.
+- ctx_fields.py fixes field order and applicability, handles UNKNOWN per field and selects up to 2 entries each for FROM/TO by relative distance. The original view preserves spelling. The masked view assigns STATE/PARAM/LOCAL/FUNC/TYPE/IDENT placeholders by first occurrence within each node and declaration role, retaining built-ins, keywords and literals.
+- static_profile.py and behavior_schema.json define declarative column ranges, applicability, one-hot/multi-hot coding, unknown bits and encode/explain round trips. K/L/M inventories derive from facts_schema independently of variable spelling, file identity, pragma version or labels.
+- p3_prepare.py first verifies CURRENT, seal, validation, dependency closure and source/text/graph identities. It then creates field and STATIC outputs and manifests exclusively. STATIC uses binary float32 values with present true throughout.
+- offline/encode_ctx.py and ctx_budget.py provide a separate CTX entry point, reusing the frozen loading configuration, pooling, locking, deduplication and repeated encoding routines in the original encode.py. Length limits apply in stages, with evidence recorded for each row.
+- p3_acceptance.py independently recomputes STATIC, scans all masked text lexically, checks encoding and carrier identities, performs 32 assemblies and verifies previous CODE and the 8H runtime closure.
+- tests/test_ctx_static.py, test_p3_acceptance.py and offline/test_ctx_budget.py cover semantics, unknowns, re-extraction after renaming in 52 Oracle cases, perturbations, length budgets, name leakage and rejection of seal tampering.
 """
 decisions="""
-1. 用户批准独立encode_ctx.py，保持旧encode.py不变，因为旧M1清单绑定其SHA，直接新增--ctx会使旧产物验收失败。
-2. 用户批准只读AST辅助信息：封存facts/text没有FUNC签名及完整STMT/FROM标识符位置；原Projector精确对齐、声明角色与明确IDENT回退，不从symbol身份字符串截名字、不改旧事实。
-3. 用户批准原七级之后的第8级限长：长FROM/TO可能令STMT清空后仍超过256。按固定优先级缩字段内容，所有标签保留，单列次数，不依赖tokenizer从尾部删除DEF/USE。
-4. 原编码及回归进程/会话消失，没有失败或结束证据，原因未确认。用户批准保留现场，验收复用首份成功结果，新resume_attempt2只完成其余7项，并补完中断回归；不换参数、不自动无限重试。
+1. The user approved a separate encode_ctx.py to preserve the original encode.py. The previous M1 manifest binds its SHA, so adding --ctx directly would invalidate acceptance of earlier artifacts.
+2. The user approved read-only AST metadata because sealed facts/text lack FUNC signatures and complete STMT/FROM identifier positions. The original Projector provides exact alignment with declaration roles and explicit IDENT fallback. Names are never extracted from symbol identity strings. The original facts remain unchanged.
+3. The user approved level 8 length control after the original seven stages because long FROM/TO fields can leave more than 256 tokens even with an empty STMT. Field contents are shortened in fixed priority order while all tags are retained. Counts are reported separately. This avoids relying on tokenizer tail truncation that would remove DEF/USE.
+4. The original encoding and regression processes or sessions disappeared without evidence of failure or completion. The cause remains unknown. The user approved preserving the evidence, verifying and reusing the first successful result, completing only the remaining 7 items in the new resume_attempt2 and finishing the interrupted regression suite. Parameters remained unchanged and there were no unbounded automatic retries.
 """
 limits="""
-- 本轮主视图仍original；保留旧anonymous配置、text/CODE/carrier接口和历史文件供后续比较。本轮不读匿名产物、不生成匿名facts；masked只是局部CTX对照，不是8G/8H整文件匿名视图。匿名事实到CTX全流程尚未接通；后续是否比较需另行明确绑定。
-- 已批准的checked_call一层运算摘要未列入本轮§4.5/4.6表，故暂未编码。supported且result_condition_check=true的任务内行数AC合约/节点214/103、重入合约/节点271/105；不能声称所有已提取语义均已进入特征。未临时扩维使本批失效，证据unconsumed_facts.json。
-- 仍继承受限AST/声明/别名/调用分析能力，unknown不等于否定；没有新的Solidity编译验证。原名CODE和字符串捷径未被局部masked CTX消除；未来需要匹配原名S0，不能将旧匿名8H得分当作配对基线。
-- 截断文本是编码特征，不保证保留完整语法，不回送语义分析器。本轮没有HGT正式/冒烟训练、新F1、NS-P4融合或后续批次。
-- 最终实验按用户安排使用显存充足服务器，当前RTX3050 4GiB只是本机开发限制；本轮没有部署或实测服务器。产物在WSL工作树，不额外向C盘写模型或训练日志。
+- The primary view remains original. The existing anonymous configuration, text/CODE/carrier interfaces and historical files remain available for future comparisons. This round neither read anonymized artifacts nor generated anonymized facts. Masking serves only as a local CTX control and differs from the 8G/8H whole-file anonymized view. The full path from anonymized facts to CTX remains unconnected. Future comparisons require a separate explicit binding.
+- The approved single-level checked_call arithmetic summary remained unencoded because the tables in §4.5/4.6 omitted it. Within tasks, counts of supported rows with result_condition_check=true were 214/103 for AC contracts/nodes and 271/105 for reentrancy contracts/nodes. Thus some extracted semantics remain outside the feature set. No ad hoc dimension increase invalidated this batch. See unconsumed_facts.json for evidence.
+- Constraints on AST, declaration, alias and call analysis remain. Unknown does not imply false. No new Solidity compilation checks were performed. Locally masked CTX cannot remove shortcuts from original-name CODE or strings. Future comparisons require a matched original-name S0. Previous anonymized 8H scores cannot serve as a paired baseline.
+- Truncated text provides encoding features. It may lack complete syntax and is never passed back to the semantic analyzer. This round included no formal or smoke-test HGT training, new F1 scores, NS-P4 fusion or subsequent batches.
+- The user plans to use a server with sufficient GPU memory for final experiments. The current RTX3050 4 GiB limit applies only to local development. No server was deployed or tested this round. Artifacts reside in the WSL working tree, without extra copies of models or training logs on drive C.
 """
 tests="""
-最终NodeSem 727通过/4警告，DFG v2 2653通过/9警告，原DDG+graph_utils 223通过/29警告，离线6项OK；合计3609通过，0失败/跳过，42条既有DGL distutils / NetworkX gpickle弃用警告。
+Final results were 727 passes/4 warnings for NodeSem, 2653 passes/9 warnings for DFG v2, 223 passes/29 warnings for original DDG+graph_utils and 6 offline passes. Totals were 3609 passes, 0 failures or skips and 42 pre-existing DGL distutils / NetworkX gpickle deprecation warnings.
 
-52 Oracle双射改名后重抽facts，STATIC逐位和masked CTX逐字一致；独立逆字典序改名样例也一致。标签/漏洞元数据与DOT前缀扰动不改变新特征；损坏精确AST锚点拒绝。52,418行masked词法扫描无残留用户identifier，字符串和数值字面量不误作标识符，合法schema枚举保留。
+After bijective renaming and fact re-extraction for 52 Oracle cases, STATIC matched bitwise and masked CTX matched character for character. A separate reverse-lexicographic renaming example also matched. Perturbing labels, vulnerability metadata and DOT prefixes left new features unchanged. Corrupt exact AST anchors were rejected. Lexical scans of 52,418 masked rows found no remaining user identifiers. String and numeric literals were correctly distinguished from identifiers, and valid schema enumerations were preserved.
 
-8CTX、4STATIC、4旧原名CODE全量载体验收通过，行身份/顺序/源码/code SHA、向量和实现/资产SHA一致；4任务×2种CTX×2图×S3/S4共32次装配通过，原图节点/边/属性不变，只在深拷贝中写token。8H load及runtime_resume_v2一致，22,813冻结历史文件字节不变。读取图的完整性路径仍核对含标签的指纹，但标签不进入特征或统计。
+All 8 CTX, 4 STATIC and 4 previous original-name CODE carrier sets passed acceptance, matching row identities and order, source and code SHA values, vectors and implementation/asset SHA values. All 32 assemblies across 4 tasks × 2 CTX variants × 2 graphs × S3/S4 passed. Original graph nodes, edges and attributes remained unchanged. Tokens were written only to deep copies. The 8H load and runtime_resume_v2 checks matched, with 22,813 frozen historical files byte-identical. The graph integrity path still checks fingerprints containing labels. Labels enter neither features nor statistics.
 
-开发期修正并留档：同跨度Yul包装/子identifier重复替换；截断测试不合法role夹具；扫描词表缺少合法one/many/zero/param_local/scalar枚举；独立审查发现CTX具名seal被错误按通用manifest.seal读取；该篡改测试又误用create-only write，导致1失败726通过。后者仅改为有意覆写临时夹具后，727通过；拒绝断言未改。旧失败、探针、被中断日志均保留，未删除测试或放宽关键断言。
+Development fixes were recorded for double replacement of same-span Yul wrappers and child identifiers, an invalid role fixture in a truncation test and missing valid one/many/zero/param_local/scalar enumerations in the scan vocabulary. Independent review found that the named CTX seal was incorrectly read as a generic manifest.seal. A related tampering test then misused a create-only write, causing 1 failure and 726 passes. Changing only the temporary fixture to allow deliberate overwriting yielded 727 passes with the rejection assertion unchanged. Earlier failures, probes and interrupted logs remain available. No tests were removed or key assertions relaxed.
 """
 commands="""
-mando：PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64；tests/acceptance用CUDA_VISIBLE_DEVICES=''。实际命令：
+In mando, the environment used PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64 and CUDA_VISIBLE_DEVICES='' for tests/acceptance. The following commands were executed.
 
-    python -B -m scripts.node_sem.p3_prepare --task <task_id> --ctx-out <新CTX目录> --static-out <新STATIC目录>
-    /home/zhao/miniconda3/envs/nodesem/bin/python -s -B scripts/node_sem/offline/encode_ctx.py --fields <ctx_fields或ctx_fields_masked.jsonl> --out <新输出目录>
-    python -B -m scripts.node_sem.p3_acceptance --encoding-index scripts/node_sem/artifacts/ns_p3/resume_attempt2/encoding_index.json --out <新验收目录>
+    python -B -m scripts.node_sem.p3_prepare --task <task_id> --ctx-out <new_CTX_dir> --static-out <new_STATIC_dir>
+    /home/zhao/miniconda3/envs/nodesem/bin/python -s -B scripts/node_sem/offline/encode_ctx.py --fields <ctx_fields_or_ctx_fields_masked.jsonl> --out <new_output_dir>
+    python -B -m scripts.node_sem.p3_acceptance --encoding-index scripts/node_sem/artifacts/ns_p3/resume_attempt2/encoding_index.json --out <new_acceptance_dir>
     python -B -m pytest -q -p no:cacheprovider scripts/node_sem/tests
     python -B -m pytest -q -p no:cacheprovider scripts/DFG/dfg_v2/tests
     python -B -m pytest -q -p no:cacheprovider scripts/DFG/tests tests/test_graph_utils.py
     /home/zhao/miniconda3/envs/nodesem/bin/python -s -B -m unittest discover -s scripts/node_sem/offline -p test_ctx_budget.py
 
-生产入口拒绝覆盖已有目录。四任务实际路径在preparation_runs.json；首个成功命令在encoding_runs.json；恢复7项在resume_attempt2/runs.json；测试/验收命令和结果各有run记录。nodesem GPU编码用原.training.lock非阻塞锁且串行，未与训练并发。
+Production entry points reject overwriting existing directories. See preparation_runs.json for actual paths for the four tasks, encoding_runs.json for the first successful command and resume_attempt2/runs.json for the remaining 7 items. Tests and acceptance checks have separate run records of commands and results. GPU encoding in nodesem ran serially using the original nonblocking .training.lock, with no concurrent training.
 """
-report="""# NS-P3b：CTX与STATIC实现及验收
+report="""# NS-P3b — CTX and STATIC implementation and acceptance
 
-日期2026-11-02；实施与记录：Codex。输入node-sem@e77d42d3、PROMPTS r12、共享§5.1与§5.5b。启动git pull因WSL DNS无法解析github.com失败，使用本地r12；未声称远端已同步。
+Implemented and documented by Codex on 2026-11-02. Inputs were node-sem@e77d42d3, PROMPTS r12 and shared §§5.1 and 5.5b. The initial git pull failed because WSL DNS could not resolve github.com. Local r12 was used without any claim of remote synchronization.
 
-## 已完成
+## Completed work
 
-CURRENT→accepted_attempt4/original的事实v1.1与原名text_v1，共52,418行。原名/局部masked CTX各一套，共104,836个256维向量；STATIC四套243维。临时S3=CODE256+CTX256+2存在位=514，S4=256+256+243+3=758。只装配载体，不登记NS-P4配置或训练。
+CURRENT→accepted_attempt4/original provided facts v1.1 and original-name text_v1, totaling 52,418 rows. One original-name and one locally masked CTX version yielded 104,836 vectors of dimension 256. Four STATIC sets have 243 dimensions each. Provisional S3=CODE256+CTX256+2 presence bits=514 and S4=256+256+243+3=758. Work covered carrier assembly only, with no NS-P4 configuration registration or training.
 
-## 文件与逻辑
+## Files and logic
 """+implementation+"""
-STATIC实际243维由schema决定，不是硬填“约200”。A/A1/A2/A3/A4=9/1/8/10/5，B/C/D/D1/D2/D3=14/5/8/12/6/20，E/E1/F/G/H/I/J=11/5/7/12/6/12/16，K/L/M/N=21/12/8/35。增加量来自明确不适用、已接受unknown枚举与逐字段未知位。普通独热恰好1位（包括不适用）；适用但未知时取值位全0并置N，遵循§5.5b明确规则，不清空其他确定字段。
+The schema determines the actual STATIC width of 243 dimensions without forcing it to match the approximate figure of 200. A/A1/A2/A3/A4=9/1/8/10/5, B/C/D/D1/D2/D3=14/5/8/12/6/20, E/E1/F/G/H/I/J=11/5/7/12/6/12/16, K/L/M/N=21/12/8/35. The increase comes from explicit inapplicability, accepted unknown enumerations and per-field unknown bits. Standard one-hot coding sets exactly 1 bit, including for inapplicability. For applicable but unknown fields, all value bits are 0 and N is set under the explicit rule in §5.5b, preserving other known fields.
 
-## 已批准调整
+## Approved adjustments
 """+decisions+"""
-## 实际编码与统计
+## Encoding and observed statistics
 
-CodeT5p110m revision d9f3a534af4252f04b10cd9f78e05037542d10f6；资产SHA 2e4c548e3ebeb2f8a1c05cbe0197f8381c9f3249682e14dccb827c1827f55140；model_default池化、模型内归一化、fp16冻结CUDA推理、float32输出、batch32、max_length256。与旧CODE的资产/池化/精度核对一致，CODE自身仍128token。没有新下载、升级或环境改变。
+CodeT5p110m revision d9f3a534af4252f04b10cd9f78e05037542d10f6, asset SHA 2e4c548e3ebeb2f8a1c05cbe0197f8381c9f3249682e14dccb827c1827f55140, model_default pooling, in-model normalization, frozen fp16 CUDA inference, float32 output, batch size 32 and max_length 256. Assets, pooling and precision matched the original CODE, which retained its 128-token limit. There were no new downloads, upgrades or environment changes.
 
 """+table+"""
-8份均两遍逐位相同、最大绝对差0，tokenizer隐式尾截断0。第8级在四个masked任务各1次，均是buggy_35对应任务内实例：418→七级后261→第8级256，仅缩TO内容，全部标签保留；原名0次。跨任务重复不能当作4个独立源码事件。详见fallback_examples及encoded_text。
-"""+resources+"""耗时含加载、限长、两次推理、输出与校验，峰值不是整卡或训练需求。未完成旧attempt耗时未知，未纳入成功之和。每STATIC列1比例、每CTX字段非空/unknown率、截断与去重详见artifacts/ns_p3/stats.json，不按标签分组。
+All 8 sets matched bitwise over two passes with maximum absolute difference 0 and 0 implicit tokenizer tail truncations. Level 8 occurred once (1 instance) in each of the four masked tasks, always for the task-specific buggy_35 instance. Length decreased from 418 to 261 after seven levels, then to 256 at level 8. Only TO content was shortened in the final step, retaining all tags. Original-name occurrences totaled 0. Cross-task repetition does not constitute 4 independent source events. See fallback_examples and encoded_text.
+"""+resources+"""Timing includes loading, length control, two inference passes, output and verification. The peak does not measure device-wide usage or training requirements. Duration of the earlier incomplete attempt is unknown and excluded from the successful total. See artifacts/ns_p3/stats.json for fractions of 1 values per STATIC column, nonempty/unknown rates per CTX field, truncation and deduplication without grouping by label.
 
-## 测试与完整性
+## Tests and integrity
 """+tests+"""
-## 边界与停止位置
+## Limitations and stopping point
 """+limits+"""
-## 命令和归档
+## Commands and archiving
 """+commands+"""
-CURRENT.json连接validation/seal、stats及显式编码索引（1复用+7新结果），旧attempt不覆盖。源码、字段文本、manifest、统计和收据按既有方式提交；NPZ、模型权重和HF缓存保留本地。三份历史记录仅追加并校验原前缀SHA，doc_check强制UTF-8/CJK。按共享上下文完成本地NS-P3b提交后停止，不自动推送。
+CURRENT.json links validation/seal, stats and the explicit encoding index (1 reused + 7 new results). Previous attempts remain intact. Source code, field text, manifests, statistics and receipts are committed under existing practice. NPZ files, model weights and the HF cache remain local. Three historical records receive append-only updates with checks of the original prefix SHA values. The doc_check utility enforces UTF-8/CJK. Under the shared context, work stops after the local NS-P3b commit without an automatic push.
 """
 write(ROOT/"scripts/node_sem/NS_P3B_REPORT.md",report)
 paths=["HANDOVER.md","docs/training_changes_2026-10-07.md","scripts/node_sem/PROGRESS.md","scripts/node_sem/EXPERIMENT_POLICY.md"]
@@ -102,71 +102,71 @@ before={p:dict(bytes=(ROOT/p).stat().st_size,sha256=ref(ROOT/p)["sha256"]) for p
 write(B/"document_before.json",json.dumps(before,indent=2)+"\n")
 handover="""
 
-### 2026-11-02 NodeSem NS-P3b 完成（修改 AI：Codex）
+### 2026-11-02 NodeSem NS-P3b complete (edited by Codex)
 
-原名accepted_attempt4事实生成原名/局部masked CTX各52,418行，8套256维编码；STATIC四套243维。用户批准独立encode_ctx保留旧CODE源码SHA、只读AST签名/标识符辅助对齐、保留标签的最终限长兜底。中断后获准保留现场、复用首份成功并在新attempt完成余7项，未换模型/参数。详情见training_changes§80、decisions.json。
+Original-name accepted_attempt4 facts produced 52,418 rows each of original-name and locally masked CTX with 8 sets of 256-dimensional encodings and four 243-dimensional STATIC sets. The user approved a separate encode_ctx to preserve the previous CODE source SHA, read-only AST signature and identifier alignment, and a final length fallback retaining tags. After interruption, approval covered preservation of evidence, reuse of the first success and completion of the remaining 7 items in a new attempt without changing models or parameters. See training_changes §80 and decisions.json.
 
-8套两遍编码逐位一致、max error=0；全量masked标识符残留0。S3/S4=514/758维，G0/G3R两种CTX共32次真实装配通过；3609测试通过，42条既有警告。旧CODE、8H及22,813冻结文件核验通过。报告NS_P3B_REPORT，产物CURRENT连接明确的复用/新编码索引。
+All 8 sets matched bitwise across both encoding passes with max error=0. Residual identifiers across all masked rows totaled 0. For S3/S4=514/758 dimensions, 32 actual assemblies passed across G0/G3R and both CTX variants. All 3609 tests passed with 42 pre-existing warnings. Verification passed for previous CODE, 8H and 22,813 frozen files. See NS_P3B_REPORT. The artifact CURRENT links the explicit index of reused and new encodings.
 
-仍以original为主，保留匿名接口供以后比较，masked仅局部CTX对照。checked_call摘要未在本轮字段表中、尚未消费；没有HGT训练/F1/NS-P4。最终实验按用户安排使用显存充足服务器，4GiB只是本机开发限制；本轮未部署服务器。本地提交、不自动推送。
+The primary view remains original. Anonymized interfaces are preserved for future comparison. Masking serves only as a local CTX control. The checked_call summary was absent from this round's field table and remains unused. There was no HGT training, F1 scoring or NS-P4 work. The user plans to run the final experiments on a server with sufficient GPU memory. The 4 GiB limit applies only to local development. The server was not deployed this round. The commit was local, with no automatic push.
 """
 training="""
 
-## 80. 2026-11-02 NodeSem NS-P3b：CTX与STATIC全量实现（修改 AI：Codex）
+## 80. 2026-11-02 NodeSem NS-P3b — Full CTX and STATIC implementation (edited by Codex)
 
-### 80.1 输入、范围与已批准选择
+### 80.1 Inputs, scope and approved choices
 
-基于e77d42d3/PROMPTS r12，读共享§5.1及§4.5/4.6/5.5b。git pull因DNS未成功，使用本地版本如实记录。只读CURRENT→accepted_attempt4/original事实v1.1、原名text_v1及固定F0/F3引用，先校验seal/validation/闭包/SHA，再做新字段和向量；原DFG/HGT/tokenizer、图/标签/折、旧facts/CODE/8H均不修改。所有新增逻辑在scripts/node_sem。
+Work used e77d42d3/PROMPTS r12 after review of shared §5.1 and §§4.5/4.6/5.5b. The DNS failure of git pull and use of the local version were recorded. Inputs consisted solely of read-only CURRENT→accepted_attempt4/original facts v1.1, original-name text_v1 and fixed F0/F3 references. Seal, validation, dependency closure and SHA checks preceded generation of new fields and vectors. The original DFG/HGT/tokenizer, graphs, labels, folds and earlier facts/CODE/8H remain unchanged. All new logic resides in scripts/node_sem.
 """+decisions+"""
-用户最新要求保留匿名接口以备后续对比，原有VIEWS、text/CODE/carrier及匿名历史保持，不将旧8H匿名成绩作为原名基线。本轮仍original，masked仅本节点内部占位，未生成匿名facts/匿名CODE；后续视图选择需明确计划。generic“一位独热”与逐字段未知全0存在字面冲突，本轮以明确未知规则为准：取值位全0+N，其他确定字段正常，不增新方案。
+The user's latest instruction was to preserve anonymized interfaces for later comparison. Existing VIEWS, text/CODE/carrier and anonymization history remain available. Historical 8H anonymized scores cannot serve as the original-name baseline. The primary view remains original, with masking limited to placeholders within each node. No anonymized facts or CODE were generated. Future view selection requires an explicit plan. The general one-hot rule conflicts literally with the all-0 rule for unknown fields. The explicit unknown rule takes precedence here, setting all value bits to 0 plus N while retaining known fields. No new design was introduced.
 
-### 80.2 文件、实现与实际维度
+### 80.2 Files, implementation and actual dimensions
 """+implementation+"""
-STATIC243维由schema生成，包含35个N位（5组级+30逐字段）。A3/F/H等保留此前已接受unknown枚举，额外不适用默认避免把非适用当否定。原名和masked共享同一渲染逻辑，名字之外不改变语义字段；文件/绝对跨度只在身份元数据，特征只使用相对offset。载体只在深拷贝token上拼接：S3=514，S4=758，无HGT构造或trainer接入修改。
+The schema generates 243 STATIC dimensions, including 35 N bits (5 group-level + 30 field-level). A3/F/H and related fields retain previously accepted unknown enumerations. Additional inapplicable defaults avoid interpreting inapplicability as negation. Original-name and masked views share rendering logic. Semantic fields differ only in names. Files and absolute spans appear only in identity metadata. Features use relative offsets only. Carrier concatenation affects only tokens on deep copies, yielding S3=514 and S4=758 without changes to HGT construction or trainer integration.
 
-### 80.3 实际编码与统计
+### 80.3 Encoding and observed statistics
 
-CodeT5p110m revision d9f3a534af4252f04b10cd9f78e05037542d10f6，fp16冻结、batch32、256token、256维、model_default池化；同旧M1资产/池化/精度，M1原128token不变。无下载/安装/升级。原名+局部masked共104836行，STATIC52418行。
+CodeT5p110m revision d9f3a534af4252f04b10cd9f78e05037542d10f6 used frozen fp16, batch size 32, 256 tokens, 256 dimensions and model_default pooling. Assets, pooling and precision matched the previous M1. The original M1 limit of 128 tokens remained unchanged. There were no downloads, installations or upgrades. Original-name and locally masked views totaled 104836 rows, with 52418 STATIC rows.
 
 """+table+"""
-8份两遍编码逐位相同、误差0、隐式尾截断0。四个masked任务各1个buggy_35任务实例七级后仍261token，第8级缩TO到256，标签保留，原名0次。每字段非空/unknown率、每维1比例、不按标签分组的统计及完整截断史见stats.json、encoded_text和fallback_examples。
-"""+resources+"""含模型加载/文本限长/双遍推理/输出与校验，不是单纯GPU计算时间；peak不是整卡或未来训练峰值。未完成旧attempt无完整耗时，不补造数值。
+All 8 sets matched bitwise over two encoding passes, with 0 error and 0 implicit tail truncations. Each of the four masked tasks had 1 buggy_35 task instance still at 261 tokens after seven levels. Level 8 shortened TO to reach 256 tokens while preserving tags. Original-name occurrences totaled 0. See stats.json, encoded_text and fallback_examples for per-field nonempty/unknown rates, fractions of 1 values per dimension, statistics without label grouping and complete truncation histories.
+"""+resources+"""Timing includes model loading, text length control, two inference passes, output and verification. It does not measure GPU computation alone. The peak measures neither device-wide usage nor future training requirements. The incomplete earlier attempt has no full duration record and no values were imputed.
 
-### 80.4 验收、失败与恢复
+### 80.4 Acceptance, failures and recovery
 """+tests+"""
-最终验收读取全部8CTX/4STATIC/4旧CODE清单，32组合不变式通过；facts精确身份和STATIC独立重算一致。原8H图/源码/运行引用仅作为冻结来源，不读取历史评分来生成特征。GPU离线锁沿用原.training.lock，串行且与训练互斥；新恢复索引严格记录首份复用+7新结果，未称作训练断点续跑。
+Final acceptance read all 8 CTX/4 STATIC/4 earlier CODE manifests and verified invariants for 32 combinations. Exact fact identities and independent STATIC recomputation matched. Original 8H graph, source and runtime references served only as frozen sources. No historical scores informed feature generation. Offline GPU work retained the original .training.lock and ran serially with mutual exclusion from training. The new recovery index records the first reused result and 7 new results explicitly. This was not a training checkpoint restart.
 
-原长任务被中断的根因无法从日志确定，没有据此宣称OOM、模型错误或训练完成。用户授权后仅新目录继续；旧encoding_status、未完成started及截断的测试日志保留。测试夹具和验收器修复没有改生产向量，也没有删测试、放宽未知/身份/数值断言。
+The logs could not establish why the long-running job stopped. They do not justify claims of OOM, model error or completed training. With user authorization, work resumed only in a new directory. Earlier encoding_status, incomplete started records and truncated test logs remain available. Fixture and acceptance-check fixes left production vectors unchanged, retained all tests and preserved strict unknown, identity and numerical assertions.
 
-### 80.5 命令、文档与归档
+### 80.5 Commands, documentation and archiving
 """+commands+"""
-产物CURRENT连接acceptance_v1验证与seal、stats和恢复编码索引。源码、可审查字段、清单、统计/命令/失败及通过日志入本次提交；NPZ、权重、HF缓存按旧规则本地保留。三历史文档只追加，document_before保存旧长度/SHA；新增报告与追加范围做doc_check --expect-cjk，避免中文问号损坏。实际产物在WSL项目目录，不向C盘额外复制模型或训练日志。
+The artifact CURRENT links acceptance_v1 verification and seal, statistics and the recovery encoding index. This commit includes source, reviewable fields, manifests, statistics, commands and failed and successful logs. NPZ files, weights and the HF cache remain local under existing rules. Three historical documents received append-only updates. The document_before record preserves previous lengths and SHA values. New reports and appended ranges underwent doc_check --expect-cjk to detect corruption of Chinese text into question marks. Artifacts reside in the WSL project directory without extra copies of models or training logs on drive C.
 
-### 80.6 未完成项与停止位置
+### 80.6 Outstanding items and stopping point
 """+limits+"""
-完成本地NS-P3b提交后停止，不自动推送、不开始下一阶段。
+Work stops after the local NS-P3b commit without pushing automatically or starting the next stage.
 """
 progress="""
 
-## 2026-11-02 NS-P3b 完成：CTX/STATIC（修改 AI：Codex）
+## 2026-11-02 NS-P3b CTX/STATIC complete (edited by Codex)
 
-输入e77d42d3/PROMPTS r12，读取共享§5.1。git pull DNS失败有记录；本轮only original，从accepted_attempt4与text_v1生成。用户批准独立encode_ctx、精确AST临时sidecar和保留标签的第8级限长；保留anonymous接口但不新建匿名产物，masked为局部CTX名字对照。
+Inputs were e77d42d3/PROMPTS r12 after review of shared §5.1. The git pull DNS failure was recorded. This round used only original, generated from accepted_attempt4 and text_v1. The user approved a separate encode_ctx, an exact AST temporary sidecar and level 8 length control retaining all tags. The anonymous interface remains available without new anonymized artifacts. Masking serves as a local CTX name control.
 
-新增ctx_alignment/ctx_fields/static_profile/behavior_schema/p3_prepare/p3_acceptance、offline/encode_ctx/ctx_budget及3组测试。K/L/M按unknown_fields逐字段清零+N，不因整组unknown丢确定信息。实际STATIC243维、N35；S3/S4=514/758维。
+Additions include ctx_alignment/ctx_fields/static_profile/behavior_schema/p3_prepare/p3_acceptance, offline/encode_ctx/ctx_budget and 3 test groups. K/L/M use unknown_fields to zero values and set N per field, preserving known information even when the group is unknown. Actual STATIC has 243 dimensions, including 35 N bits. S3/S4 have 514/758 dimensions.
 
-四任务AC合约/节点、重入合约/节点13693/7892/18610/12223行；8份CTX两次编码逐位一致、误差0，共104836向量，4份STATIC共52418。第8级仅四个masked各1次（七级后261→256，标签留）；全量masked残留标识符0，52 Oracle改名后STATIC/文本一致。统计/去重/耗时见stats.json和NS_P3B_REPORT。
+Row counts for AC contracts/nodes and reentrancy contracts/nodes were 13693/7892/18610/12223. All 8 CTX sets matched bitwise across two encoding passes with 0 error, totaling 104836 vectors. The 4 STATIC sets totaled 52418 rows. Level 8 occurred only in the four masked tasks, 1 time each (261 after seven levels → 256, tags retained). Residual identifiers in masked text totaled 0. STATIC and text matched after renaming in 52 Oracle cases. See stats.json and NS_P3B_REPORT for statistics, deduplication and timings.
 
-原编码/回归进程消失、无失败或完成证据，原因未知；用户批准保留现场、复用首份成功并在resume_attempt2完成剩余7份，测试补完。encoding_index连接全部8份结果，不覆盖原目录。独立审查修正具名seal路径；扫描词表/临时篡改夹具修正留档，严格断言保留。
+The original encoding/regression processes disappeared without evidence of failure or completion. The cause remains unknown. The user approved preserving the evidence, reusing the first success and completing the remaining 7 sets in resume_attempt2. Testing was completed. The encoding_index links all 8 results without overwriting original directories. Independent review corrected the named seal path. Fixes to the scan vocabulary and temporary tampering fixture were recorded, with strict assertions retained.
 
-727+2653+223+6=3609测试通过，0失败/跳过，42既有警告；8CTX/4STATIC/4旧CODE核验，32组合真实装配通过。8H生效runtime/load及22,813冻结文件一致；原图/标签/折/HGT/tokenizer/旧CODE/facts不改。CURRENT连接验收seal与索引，详细选择/命令/失败记录见training_changes§80。
+All 727+2653+223+6=3609 tests passed with 0 failures or skips and 42 pre-existing warnings. Verification covered 8 CTX/4 STATIC/4 previous CODE sets and 32 actual combinations. The effective 8H runtime/load and 22,813 frozen files matched. Original graphs, labels, folds, HGT, tokenizer, previous CODE and facts remain unchanged. CURRENT links the acceptance seal and index. See training_changes §80 for detailed choices, commands and failure records.
 
-checked_call摘要未纳入本轮表，尚未消费；局部masked不消除原名CODE捷径。无HGT训练/F1/编译/NS-P4；本地提交、不自动推送。最终实验按用户计划在显存充足服务器运行，RTX3050 4GiB仅本机开发限制，服务器本轮未部署。
+The checked_call summary remains unused because this round's table omitted it. Local masking cannot remove original-name CODE shortcuts. No HGT training, F1 scoring, compilation or NS-P4 work occurred. The commit was local without automatic pushing. The user plans to run final experiments on a server with sufficient GPU memory. The RTX3050 4 GiB limit applies only to local development. No server was deployed this round.
 """
 policy="""
 
-## 2026-11-02 NS-P3b 用户后续指令（修改 AI：Codex）
+## 2026-11-02 NS-P3b follow-up instructions from the user (edited by Codex)
 
-当前生产仍original；保留既有anonymous配置、text/CODE/carrier接口及历史文件供未来明确绑定的比较。本轮未读匿名产物、未生成匿名facts，不能称匿名事实→CTX全流程已接通。masked CTX只是局部名称对照；是否用于训练由后续计划决定，不自动切换主目标。
+Production still uses original. Existing anonymous configuration, text/CODE/carrier interfaces and historical files remain available for future explicitly bound comparisons. This round read no anonymized artifacts and generated no anonymized facts. The full path from anonymized facts to CTX therefore remains unconnected. Masked CTX serves only as a local name control. Future plans will determine its use in training, without an automatic switch of the primary objective.
 """
 for p,append in zip(paths,[handover,training,progress,policy]):
  with (ROOT/p).open("a",encoding="utf8") as f:f.write(append)

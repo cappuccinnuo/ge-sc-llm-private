@@ -19,50 +19,50 @@ def append(path, text):
 
 summary_lines = "\n".join("| " + name + " | " + value["summary"] + " | pytest_" + name + ".json / .log.gz |"
                            for name, value in tests.items())
-report = """## CP2.4：pragma 内注释与未结束指令（2026-11-17，修改 AI：Codex）
+report = """## CP2.4 — comments in pragmas and unterminated directives (2026-11-17, modified by Codex)
 
-### 实现与范围
+### Implementation and scope
 
-按用户要求先读共享上下文，再通读 PROMPTS r2.12（尤其 §1.15、§3.3、§3.10、§4.4e），以及 HANDOVER §0–5、DECISIONS、CHANGE_LOG §25/26、记录模板和 cp2_3_review_v1/README、edge_cases。git pull --ff-only origin compile-repair 返回 Already up to date；起始 HEAD 为 __HEAD__。新批次只有 artifacts/cp2_4_v1；CP0–CP2.3 原产物和已审查结论保留。
+As requested, the shared context was read first, followed by all of PROMPTS r2.12 (especially §§1.15, 3.3, 3.10 and 4.4e), HANDOVER §§0–5, DECISIONS, CHANGE_LOG §§25/26, the record template, `cp2_3_review_v1/README` and `edge_cases`. The command `git pull --ff-only origin compile-repair` returned `Already up to date` at starting HEAD `__HEAD__`. The only new batch was `artifacts/cp2_4_v1`. The original CP0–CP2.3 artifacts and reviewed conclusions were preserved.
 
-生产仅修改 rules/environment.py 的 _pragma_spans 和 pragma_interval，共 +5/-4 行（含说明文字），生产文件仍为 14。前者遇到分号之前的左/右花括号或文件结束时，抛出 F: unterminated pragma directive；后者从 code_only 的等长遮盖字节中读取同一区间的表达式，再交给原 _expression_interval。pragma_patches 仍使用原始字节，不改变区间、替换内容、CRLF 或后续源码偏移。pipeline、选版策略、metadata、D3、key5、settings_retry 和图存储均不改。
+Production changes were confined to `_pragma_spans` and `pragma_interval` in `rules/environment.py`, totaling +5/-4 lines including documentation. The production file count remained 14. The former raises `F: unterminated pragma directive` if it encounters an opening or closing brace or the end of the file before a semicolon. The latter reads the expression from the corresponding span of the length-preserving masked bytes in `code_only` and passes it to the original `_expression_interval`. The function `pragma_patches` continues to use original bytes without changing spans, replacements, CRLF or subsequent source offsets. The pipeline, version policy, metadata, D3, key5, settings_retry and graph storage are unchanged.
 
-新增 tests/test_pragma_comments.py（15 个测试实例）与 tests/fixtures/pragma_comments 下 comment_inside、line_comment_inside、missing_semicolon 三个原样夹具。旧 test_pragma_bytes.py 只追加两个新注释夹具的明确例外：先证明冻结 interval 抛 Unsupported，再交给新测试验证预期成功；所有旧夹具的冻结比较保留。夹具来源和 SHA256 见 fixture_sources.json。CP2.3 参照保存为 environment_cp23.py，SHA256=f0d4f4b9274532c0b3760d67341f37dba7f2f81430d9aad091f42644483429e0，与起始提交原文件逐字节相同；只在测试中载入，不用于生产或替换冻结函数。
+The new `tests/test_pragma_comments.py` contains 15 test instances. Three unmodified fixtures, `comment_inside`, `line_comment_inside` and `missing_semicolon`, were added under `tests/fixtures/pragma_comments`. The only additions to `test_pragma_bytes.py` were explicit exceptions for the two new comment fixtures. They first establish that the frozen `interval` raises `Unsupported`. The new tests then verify the expected success. Frozen comparisons for all previous fixtures remain intact. See `fixture_sources.json` for fixture provenance and SHA256 digests. The CP2.3 reference was preserved as `environment_cp23.py`, SHA256 `f0d4f4b9274532c0b3760d67341f37dba7f2f81430d9aad091f42644483429e0`, byte-identical to the original at the starting commit. It is loaded only in tests, with no use in production or replacement of frozen functions.
 
-### 真实验收
+### Acceptance results
 
-| 项目 | 预期与实测 | 证据（artifacts/cp2_4_v1/） |
+| Item | Expected and observed behavior | Evidence under `artifacts/cp2_4_v1/` |
 |---|---|---|
-| 修改前复现 | 两种注释分别在 solc 0.8.0/0.5.17 rc0、生产 D3 成立，但旧模块拒绝；缺分号在 0.5.17 报 Expected ';' but got end of source；四个 CLI 输入均旧同一错误且不编译 | reproduction.json、reproduction_invocations.jsonl、reproduction_cli/ |
-| MANDO 等价 | 两环境各 846/846：pragma_interval、完整 Patch 和 EnvironmentPlan 全字段相同；升降序各比较一次 | equivalence.json、test_evidence_*.json.gz |
-| 夹具等价 | 当前 39 文件中原 CP2.3 能读取的 35/35 全同；4 个异常文件明确列出：两个注释、缺分号、既有并集 | 同上 |
-| 计划字段 | interval、effective_interval、origin、groups、priority、flags、inference、override 全部比较；每环境 881 个输入、1,762 份计划 | 同上 |
-| 块注释 CLI | [0.8.0, 0.9.0)，选 0.8.0；solc rc0、production D3，源码零改动 | cli_acceptance.json |
-| 行注释 CLI | [0.5.0, 0.6.0)，选 0.5.0；solc rc0、production D3，源码零改动 | 同上 |
-| 缺分号 CLI | unrepaired、unsupported_version_constraints；error_first_line=F: unterminated pragma directive；没有工具调用 | 同上 |
-| 并集 CLI | 标志不变；error_first_line=F: unsupported pragma expression；没有工具调用 | 同上 |
-| 其他错误 | 非法表达式与空交集消息不变；左右花括号/EOF、伪分隔符、CRLF/Latin-1、原始补丁字节均有测试 | test_pragma_comments.py |
-| 代码边界 | 非测试生产文件 14，仅 environment.py 两个函数改动；其余函数 AST、模块、DFG 引用保护 | frozen_audit.json、code_change_summary.json |
+| Reproduction before changes | Both comment forms yielded solc return code 0 with 0.8.0 and 0.5.17, respectively, and met production D3, but the previous module rejected them. Version 0.5.17 reported `Expected ';' but got end of source` for the missing semicolon. The previous CLI returned the same error for all four inputs without compilation. | `reproduction.json`, `reproduction_invocations.jsonl`, `reproduction_cli/` |
+| MANDO equivalence | In both environments, 846/846 inputs agreed on `pragma_interval`, the complete `Patch` and all `EnvironmentPlan` fields. Comparisons covered both ascending and descending order. | `equivalence.json`, `test_evidence_*.json.gz` |
+| Fixture equivalence | Of the current 39 files, 35/35 readable by CP2.3 matched exactly. The 4 exceptions were listed explicitly, comprising two comment cases, the missing semicolon and the existing union. | Same evidence |
+| Plan fields | Comparisons covered `interval`, `effective_interval`, `origin`, `groups`, `priority`, `flags`, `inference` and `override`. Each environment covered 881 inputs and 1,762 plans. | Same evidence |
+| Block-comment CLI | `[0.8.0, 0.9.0)`, selected 0.8.0, solc return code 0, production D3 and no source changes | `cli_acceptance.json` |
+| Line-comment CLI | `[0.5.0, 0.6.0)`, selected 0.5.0, solc return code 0, production D3 and no source changes | Same evidence |
+| Missing-semicolon CLI | `unrepaired`, `unsupported_version_constraints`, `error_first_line=F: unterminated pragma directive`, no tool calls | Same evidence |
+| Union CLI | Flag unchanged, `error_first_line=F: unsupported pragma expression`, no tool calls | Same evidence |
+| Other errors | Messages for invalid expressions and empty intersections remained unchanged. Tests covered opening and closing braces, EOF, spurious delimiters, CRLF/Latin-1 and original patch bytes. | `test_pragma_comments.py` |
+| Code boundaries | 14 non-test production files, with changes confined to two functions in `environment.py`. All other function ASTs, modules and DFG references were protected. | `frozen_audit.json`, `code_change_summary.json` |
 
-本轮未重跑 846 全量生产编译；这是 §4.4e 明确规定的验收方式，完整 make_plan 相同加其他生产代码不变，证明本次改动未改变这些输入的选版计划。上轮 843 成功/3 个已知失败、843 图字节相同是 CP2.3 的历史结论，不标作本轮重测。6c 回归未重放。
+Full production compilation of all 846 inputs was not repeated, as specified in §4.4e. Complete agreement of `make_plan`, combined with the preservation of other production code, demonstrates that the changes left compiler selection plans intact for these inputs. The 843 successes, 3 known failures and 843 byte-identical graphs are historical results from CP2.3. They were not remeasured here. The 6c regression was not replayed.
 
-### 测试与开发记录
+### Test and development record
 
-| 环境/测试 | 实测 | 证据 |
+| Environment or test | Observation | Evidence |
 |---|---|---|
 __TESTS__
 
-两环境的 CP2.4 等价明细完全相同。production 的 6 个跳过是 Python 3.7 回退或 regression_6c 专用；mando 的 447 个跳过由生产 profile 或 Python >=3.8 条件触发。DFG v2 在 mando 运行，既有 warning 明细保存在日志。pytest 全部首轮通过，无失败后自动重试；没有额外重跑成功的 CLI，只读审计和打包其原产物。
+The detailed CP2.4 equivalence records agreed exactly across both environments. The 6 production skips concerned the Python 3.7 fallback or `regression_6c`. The 447 mando skips were triggered by the production profile or Python >=3.8 conditions. DFG v2 ran in mando. The logs preserve details of existing warnings. All pytest suites passed on the first run, with no automatic retries after failure. The successful CLI runs were not repeated. Their original artifacts were inspected read-only and packaged.
 
-开发记录见 development_issues.json：Windows rg 读取 WSL UNC 返回 os error 5，改用 WSL Python/git 读取，未改权限或网络配置；不是自动审批拒绝。旧冻结测试对新注释夹具的失败预期需与 r2.12 的有意偏离一致，因此明确记录两项例外并保留所有既有输入的等价断言。此处理在正式测试前完成，没有放宽验收。没有发现需先咨询的新替代方案。
+Development issues appear in `development_issues.json`. Windows `rg` returned OS error 5 when reading a WSL UNC path. Reads were switched to Python and Git within WSL without changing permissions or network configuration. There was no automatic approval denial. The frozen tests’ expected failures for the new comment fixtures had to reflect the intentional departure under r2.12. Two exceptions were explicitly recorded, with all equivalence assertions for earlier inputs retained. This adjustment preceded formal tests and left the acceptance criteria intact. No new alternative requiring prior consultation was identified.
 
-### 归档与复现
+### Archiving and reproduction
 
-production 为 Python 3.10.21、Slither 0.11.6、crytic-compile 0.4.2；mando 为 Python 3.7.12、Slither 0.8.0、crytic-compile 0.2.4。runtime.json 是现场版本记录。可信安装 96 个，其中支持范围 92 个；工具信任链和每次 solc 路径、SHA256、命令、退出码、诊断、耗时、费用均在 invocations 和 CLI seal。CPU，OMP/MKL=2，费用 0，无 LLM。
+Production used Python 3.10.21, Slither 0.11.6 and crytic-compile 0.4.2. Mando used Python 3.7.12, Slither 0.8.0 and crytic-compile 0.2.4. The file `runtime.json` records the actual versions. Of 96 trusted installations, 92 were within the supported range. Invocation records and the CLI seal document the tool trust chain, each solc path, SHA256 digest, command, exit status, diagnostics, elapsed time and cost. Execution was on CPU with OMP/MKL=2. Cost was 0 and no LLM was used.
 
-新 CLI 存储归档 cli_acceptance_store.tar.gz，SHA256=__TAR__，__MEMBERS__ 个成员回读一致；seal SHA256=__SEAL__。其两成功、两预期拒绝共 2 次 solc 和 2 次 Slither，拒绝输入调用数 0。旧代码和旧产物按 baseline/frozen_audit 校验；新证据的最终哈希清单见 evidence_seal.json，精确交付清单见 delivery_inventory.json。原临时结果保留，不清理历史文件。
+The new CLI store archive `cli_acceptance_store.tar.gz` has SHA256 `__TAR__`. All __MEMBERS__ members matched on readback. The seal SHA256 is `__SEAL__`. The two successes and two expected rejections required a total of 2 solc and 2 Slither calls. Rejected inputs triggered 0 calls. Earlier code and artifacts were checked against the baseline and frozen audit. See `evidence_seal.json` for the final hashes of new evidence and `delivery_inventory.json` for the exact delivery inventory. Original temporary results and historical files were retained.
 
-从仓库根可复现测试（输出使用新的批次或临时目录，不覆盖 cp2_4_v1）：
+The following commands reproduce the tests from the repository root. Use a new batch or temporary directory for outputs to avoid overwriting `cp2_4_v1`.
 
     export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
     export TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64
@@ -70,150 +70,150 @@ production 为 Python 3.10.21、Slither 0.11.6、crytic-compile 0.4.2；mando �
     /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -ra -x -p no:cacheprovider compile_repair/tests
     /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -ra -x -p no:cacheprovider scripts/DFG/dfg_v2/tests
 
-实际命令、独立临时目录和运行耗时以 pytest_*.json 为准。reproduce.py 用于修改前复现并校验旧实现哈希，当前新实现上不得再运行；audit_results.py 只读已有结果，写新证据时拒绝覆盖。doc_check 检查本轮六份文档；结果在 doc_check_v*_invocation.json，CHANGE_LOG §27.5 补记。
+The authoritative commands, isolated temporary directories and timings appear in `pytest_*.json`. The script `reproduce.py` reproduces behavior before the change and checks hashes of the old implementation. Do not run it against the new implementation. The script `audit_results.py` reads existing results without modifying them and rejects overwrites when writing new evidence. The `doc_check` procedure covers six documents. See `doc_check_v*_invocation.json` and the addendum to CHANGE_LOG §27.5.
 
-### 用户授权、差异与停止位置
+### User authorization, deviations and stopping point
 
-用户 2026-11-17 明确要求执行更新文档的 CP2.4。本轮按 r2.12 授权，有意偏离冻结实现的两个拒绝行为：pragma 内注释现在接受；未结束指令仍拒绝但消息单列。已追加 DECISIONS 历史；既有 D3/D5/D16/D18/D20/D20a 状态和其他待定决定保持。未提出或实施方案外替代方案。
+On 2026-11-17, the user explicitly requested CP2.4 as described in the updated documentation. The authorization under r2.12 covered two intentional departures from the frozen implementation’s rejection behavior. Comments within pragmas are now accepted. Unterminated directives remain rejected with a distinct message. The DECISIONS history was updated. The existing status of D3/D5/D16/D18/D20/D20a and other pending decisions was retained. No alternative outside the plan was proposed or implemented.
 
-仅登记既有问题：六个测试模块的本机路径依赖，在 CI/迁移时处理；并集 pragma 与 Slither 进程内超时留后续 CP3 分类。不安装、不下载、不调用 LLM、不启动训练或读写 GPU 锁，不切换全局 solc。CP2.4 本机验收通过，完成记录、完整性和 doc_check 后本地提交；提交号见 git log，不自动 push。停止于待独立审查，CP3 未开始。
+The following existing issues were recorded for later work. Local path dependencies in six test modules remain for CI or migration. Union pragmas and in-process Slither timeouts remain for classification in CP3. There were no installations, downloads, LLM calls, training, reads or writes to GPU locks, or global solc switches. CP2.4 passed local acceptance. Local commit follows completion of record keeping, integrity checks and `doc_check`. See `git log` for the commit ID. There was no automatic push. Execution stopped pending independent review, before CP3 began.
 """
 report = report.replace("__HEAD__", head).replace("__TESTS__", summary_lines).replace("__TAR__", cli["archive_sha256"]).replace("__MEMBERS__", str(cli["archive_members"])).replace("__SEAL__", cli["seal_sha256"])
 append("compile_repair/CP2_REPORT.md", report)
 
-change = """## 27. 2026-11-17 CompileRepair CP2.4：读取 pragma 注释并区分未结束指令（修改 AI：Codex）
+change = """## 27. 2026-11-17 CompileRepair CP2.4 — reading comments in pragmas and identifying unterminated directives (modified by Codex)
 
-### 27.1 任务、依据与范围
+### 27.1 Task, basis and scope
 
-用户明确要求执行更新 PROMPTS 的 CP2.4，先读 §4.1、通读全文，若有实质替代方案须先咨询并记录。已执行 git pull --ff-only origin compile-repair，返回 Already up to date，起始 __HEAD__；已读 r2.12 全文、HANDOVER §0–5、DECISIONS、本文 §25/26、docs/README、REPORT_TEMPLATE 和 cp2_3_review_v1 的 README/edge_cases。工作树保持 ge-sc-llm-compile；先建立 baseline 并复现，再改生产代码。
+The user explicitly requested CP2.4 of the revised PROMPTS. Read §4.1 first, then the entire document. Substantive alternatives required prior consultation and documentation. The command git pull --ff-only origin compile-repair returned Already up to date at starting commit __HEAD__. Reading covered all of r2.12, HANDOVER §§0–5, DECISIONS, §§25/26 here, docs/README, REPORT_TEMPLATE and README/edge_cases in cp2_3_review_v1. The worktree remained ge-sc-llm-compile. Baseline preparation and reproduction preceded production changes.
 
-生产只改 rules/environment.py。测试新增 test_pragma_comments.py，既有 test_pragma_bytes.py 只为新注释夹具显式登记冻结异常边界；新增 fixtures/pragma_comments/{comment_inside,line_comment_inside,missing_semicolon}.sol。新证据全部在 artifacts/cp2_4_v1；驱动为 reproduce、launch_phase、run_checks、audit_results、audit_frozen、check_docs、write_documents，另保留测试专用的 environment_cp23.py 原代码快照。文档为 CP2_REPORT 追加 CP2.4、PROGRESS、本文、HANDOVER §0–5 更新及历史追加、DECISIONS 历史追加、新批次 README。完整证据清单见 delivery_inventory.json。CP0–CP2.3 旧产物、scripts、语料、PROMPTS、根交接和训练改变文档不改。
+Only rules/environment.py changed in production. Tests added test_pragma_comments.py. The existing test_pragma_bytes.py only explicitly documented frozen exceptions for the new comment fixtures. Additions included fixtures/pragma_comments/{comment_inside,line_comment_inside,missing_semicolon}.sol. All new evidence is in artifacts/cp2_4_v1, with drivers reproduce, launch_phase, run_checks, audit_results, audit_frozen, check_docs and write_documents plus the test-only snapshot environment_cp23.py of the original code. Documentation included CP2.4 appended to CP2_REPORT, PROGRESS, this log, HANDOVER §§0–5 updates and an appended history entry, an addition to the DECISIONS history and a new batch README. See delivery_inventory.json for the full evidence inventory. Earlier CP0–CP2.3 artifacts, scripts, corpora, PROMPTS and the root handover and training change documents remained intact.
 
-### 27.2 实施方式和重要选择
+### 27.2 Implementation and key choices
 
-_pragma_spans 的定位和范围不变，只在分号前遇花括号/EOF 时用专门的 F: unterminated pragma directive。pragma_interval 将表达式切片的来源从 raw 改为 code_only(raw)，保持同一字节区间与 Latin-1 无损解码，再调用未修改的 _expression_interval。pragma_patches 仍截取原始字节；对两个新注释夹具也与 CP2.3 的完整 Patch 相同。生产两函数共 +5/-4 行（含 docstring），其他函数不改。
+_pragma_spans retained its locator and range logic, using the dedicated F: unterminated pragma directive only when a brace or EOF precedes the semicolon. pragma_interval now takes its expression slice from code_only(raw) in place of raw, using the same byte range and lossless Latin-1 decoding before calling the unchanged _expression_interval. pragma_patches still slices original bytes. Even for the two new comment fixtures, the full Patch matches CP2.3. The two production functions changed by +5/-4 lines including the docstring. Other functions were unchanged.
 
-本轮等价对象是 CP2.3 实现，参照快照由起始工作树原文件复制，SHA256=f0d4f4b9274532c0b3760d67341f37dba7f2f81430d9aad091f42644483429e0，测试先校验再加载。846 输入按 cp0_v2 已封存 SHA 验证；版本表为 96 个可信版本，其中 92 个属于支持范围。MANDO 按既有 metadata known version 和 mando 配置，夹具按一般入口，升降序各比较完整 EnvironmentPlan 八字段。没有编译回归语料，符合 §4.4e 的明确验收安排。
+The CP2.3 implementation served as the equivalence reference. The snapshot copied from the original file in the initial worktree has SHA256=f0d4f4b9274532c0b3760d67341f37dba7f2f81430d9aad091f42644483429e0. Tests verify it before loading. All 846 inputs were verified against sealed cp0_v2 SHA digests. The version table contains 96 trusted versions, of which 92 are supported. MANDO used the existing metadata known version and mando configuration, while fixtures used the general entry point. All eight EnvironmentPlan fields were compared in both ascending and descending order. The regression corpus was left uncompiled as explicitly required for acceptance in §4.4e.
 
-新增测试同时覆盖注释中的伪分号/花括号、CRLF、Latin-1、原始补丁字节和无工具调用的拒绝路径。新注释夹具在冻结 interval 路径上会抛异常，本来就不属于“原实现可读取输入”；旧冻结测试的例外按这两份文件精确登记并断言旧异常，新测试证明修复行为，未删除旧比较。三个新夹具与审查字节相同，来源见 fixture_sources.json。
+New tests also cover spurious semicolons and braces in comments, CRLF, Latin-1, original patch bytes and rejection without tool calls. The frozen interval path raises exceptions for the new comment fixtures, excluding them from inputs readable by the original implementation. The old frozen test registers exactly these two exceptions and asserts the original errors. New tests demonstrate corrected behavior. All old comparisons remain in place. The three new fixtures match the reviewed bytes. See fixture_sources.json for provenance.
 
-运行器由 CP2.3 证据驱动复制到新批次改写，reuse_sources.json 保存来源 SHA；未导入审查脚本。已成功的 CLI 只读审计、打包，不为写报告重复运行。Windows rg 的 UNC 读取报拒绝访问，改用 WSL Python/git 读取；无自动审批拒绝，无权限或代理设置变化。没有实现失败或验收失败；全部处理见 development_issues.json。
+Runners were copied and adapted from CP2.3 evidence drivers in the new batch. reuse_sources.json records source SHA digests. No review scripts were imported. Successful CLI results were audited read-only and packaged without rerunning them to write the report. Windows rg encountered access denied on a UNC read. WSL Python/git was used to read the files. There was no automatic approval rejection or change in permission or proxy settings. Implementation and acceptance had no failures. See development_issues.json for details.
 
-### 27.3 实测与数据结论
+### 27.3 Measurements and conclusions
 
-| 项目 | 结果 | 证据（cp2_4_v1） |
+| Item | Result | Evidence (cp2_4_v1) |
 |---|---|---|
-| 修改前复现 | 块/行注释 solc 0.8.0/0.5.17 rc0、D3；旧模块拒绝。缺分号为 solc 解析错误；旧 CLI 四例同报 unsupported pragma expression | reproduction.json、reproduction_invocations.jsonl |
-| CP2.3 等价 | 每环境 846 MANDO + 35 可读取夹具，interval/Patch/完整 plan 全同；每环境升降序共 1,762 份 plan；两环境明细全同 | equivalence.json、test_evidence_*.json.gz |
-| 排除旧失败输入 | 4 个明确列出：新注释两份、未结束 pragma、旧 union；其当前行为均单独验收 | equivalence.json、pytest 日志 |
-| 生产 CLI | 两注释选 0.8.0 / 0.5.0，D3 成立，零源码改动；缺分号/union 两个错误区分，二者均无工具调用 | cli_acceptance.json |
-| 调用与归档 | 新 CLI 2 次 solc + 2 次 Slither；归档 21 成员回读一致，SHA 见 CP2_REPORT | cli_acceptance_store.tar.gz |
-| production | 622 passed / 6 skipped，80.43 秒 | pytest_production |
-| mando | 181 passed / 447 skipped，21.12 秒 | pytest_mando |
-| DFG v2 | 2653 passed / 9 既有 warnings，155.25 秒 | pytest_dfg |
-| 代码 | 生产 14 文件，只改 environment.py 两函数，+5/-4 行 | code_change_summary.json |
+| Pre-change reproduction | Block/line comments passed solc 0.8.0/0.5.17 respectively with rc0 and D3. The old module rejected them. Missing semicolons caused a solc parse error. The old CLI reported unsupported pragma expression for all four cases | reproduction.json, reproduction_invocations.jsonl |
+| CP2.3 equivalence | All intervals, Patch objects and complete plans matched for 846 MANDO inputs + 35 readable fixtures in each environment. Each produced 1,762 plans across both orders. Details matched across environments | equivalence.json, test_evidence_*.json.gz |
+| Previously failing inputs excluded | All 4 listed explicitly, comprising two new comment cases, an unterminated pragma and the previous union. Current behavior tested separately for each | equivalence.json, pytest logs |
+| Production CLI | Comment cases selected 0.8.0 / 0.5.0, met D3 and required no source changes. Missing semicolon and union had distinct errors without tool calls | cli_acceptance.json |
+| Calls and archive | New CLI made 2 solc + 2 Slither calls. All 21 archive members matched on readback. See CP2_REPORT for SHA | cli_acceptance_store.tar.gz |
+| production | 622 passed / 6 skipped, 80.43 seconds | pytest_production |
+| mando | 181 passed / 447 skipped, 21.12 seconds | pytest_mando |
+| DFG v2 | 2653 passed / 9 existing warnings, 155.25 seconds | pytest_dfg |
+| Code | 14 production files, only two functions in environment.py changed, +5/-4 lines | code_change_summary.json |
 
-结果均为首轮执行，具体命令、退出码、运行时间和临时目录保存在 pytest_*.json。上述 pragma 注释直接工具复现耗时与调用记录见 reproduction_invocation.json；完整生产验收复用测试所运行的 CLI。runtime.json 现场确认两个环境与固定 profile，未改变任何包或编译器。有限输入验收不等于所有未来源码已穷举；未重跑全量、6c 或训练，未重新声称历史图比较为本轮测量。
+All results came from first runs. Exact commands, exit codes, elapsed times and temporary directories are in pytest_*.json. See reproduction_invocation.json for direct tool reproduction times and invocation records for the pragma comments. Full production acceptance reused the test CLI runs. runtime.json verified both environments and fixed profiles in situ. Packages and compilers remained intact. Finite acceptance inputs cannot establish exhaustive coverage of future sources. There was no full rerun, 6c replay or training. Historical graph comparisons were not reported as current measurements.
 
-### 27.4 用户批准、原文差异与待确认设计
+### 27.4 User approval, deviations from the original text and pending design questions
 
-用户 2026-11-17 的 CP2.4 请求授权本轮 r2.12 既定修改，没有新的方案或下载授权。与冻结实现的有意差异正是 §4.4e 指定的两项：接受 pragma 内注释；未结束指令仍为 unsupported_version_constraints，但 error_first_line 单列。按要求写入 DECISIONS 历史，不修改既有决定表或 D3/D5/key5。没有计划外替代方案或判据变更，因而没有额外咨询请求。
+The user's CP2.4 request of 2026-11-17 authorized the planned r2.12 changes. It introduced no new design or download authorization. The two deliberate departures from the frozen implementation were those specified by §4.4e. Comments inside pragmas are now accepted. Unterminated directives retain unsupported_version_constraints with a distinct error_first_line. As requested, the DECISIONS history records these changes. The decision table and D3/D5/key5 remain unchanged. No unplanned alternatives or changes to criteria required further consultation.
 
-只登记既有缺口：六个测试模块的本机绝对路径依赖，在 CI/迁移阶段处理；并集 pragma 和 Slither 无超时按 CP3 分类，当前不实现。D19 建议、D9/D10 待确认和 D12/D13 待定保持。
+Existing gaps were recorded only. Local absolute path dependencies in six test modules remain for CI/migration. Union pragmas and the absence of a Slither timeout remain for CP3 classification, without implementation here. D19 remains proposed, D9/D10 await confirmation and D12/D13 remain pending.
 
-### 27.5 验收、资源、未执行事项与停止
+### 27.5 Acceptance, resources, exclusions and stopping point
 
-PROMPTS §4.4e 的修改前复现、明确修复、原可读取输入的区间/补丁/全字段计划等价、两正两负 CLI、两个环境模块与 DFG 测试均通过。分层测试通过，生产文件数保持 14。最终完整性审计见 frozen_audit.json：保护旧跟踪/封存内容、环境、solc、DFG _code_refs、非目标函数及文档历史。doc_check 检查六份文档，初次通过后在本节补记，再复检最终字节并保存哈希；执行结果以 doc_check_v*_invocation.json 为准。
+All PROMPTS §4.4e requirements passed, covering pre-change reproduction, the specified fixes, interval/patch/full-plan equivalence for previously readable inputs, two positive and two negative CLI cases, module tests across both environments and DFG tests. Layering tests passed and production retained 14 files. The final integrity audit in frozen_audit.json protects earlier tracked and sealed content, environments, solc, DFG _code_refs, functions outside scope and document histories. doc_check covers six documents. After the initial pass, append a note here, recheck final bytes and save hashes. See doc_check_v*_invocation.json for execution results.
 
-文档追加前字节数：CP2_REPORT 55034、PROGRESS 41137、CHANGE_LOG 189391；HANDOVER、DECISIONS 与新 README 全文检查。实际测试命令为各环境 python -B -m pytest -q -ra -x -p no:cacheprovider，目标分别为 compile_repair/tests、scripts/DFG/dfg_v2/tests，并使用独立 --basetemp；完整命令见 pytest_*.json。所有运行在 CPU，OMP/MKL=2，费用 0，峰值未测。
+Pre-append byte counts were CP2_REPORT 55034, PROGRESS 41137 and CHANGE_LOG 189391. HANDOVER, DECISIONS and the new README were checked in full. Each environment ran python -B -m pytest -q -ra -x -p no:cacheprovider with the relevant target compile_repair/tests or scripts/DFG/dfg_v2/tests and an isolated --basetemp. Full commands appear in pytest_*.json. All runs used CPU, OMP/MKL=2, cost 0. Peak usage was unmeasured.
 
-未安装、下载、LLM 调用、HGT 训练或读写 GPU 锁；未改变全局 solc、网络配置或旧产物。846 全量编译未运行，按文档以 make_plan 全同验收；6c 未重放；CP3 未开始。全部记录和检查通过后本地提交，提交信息以 CP2.4 开头，提交号见 git log，不自动 push。停止于 CP2.4 本机验收完成、等待独立审查。
+No installations, downloads, LLM calls, HGT training or GPU lock reads or writes occurred. Global solc, network settings and legacy artifacts remained intact. The full 846-input compilation was omitted in accordance with the documented make_plan equality criterion. There was no 6c replay. CP3 has not started. Local commit follows completion of all records and successful checks. The commit message begins with CP2.4. See git log for the ID. No automatic push. Work stopped after CP2.4 local acceptance pending independent review.
 """
 append("compile_repair/docs/CHANGE_LOG.md", change.replace("__HEAD__", head))
 
-progress = """## 2026-11-17 CP2.4 完成：pragma 注释与未结束指令（修改 AI：Codex）
+progress = """## 2026-11-17 CP2.4 complete — comments in pragmas and unterminated directives (modified by Codex)
 
-按 PROMPTS r2.12 §4.4e，起点 compile-repair@__HEAD__，pull 为 Already up to date。生产只改 rules/environment.py 两函数（+5/-4 行，生产文件 14），从遮盖后的字节读取版本表达式，并区分未结束 pragma。新增 test_pragma_comments.py、三个 pragma_comments 夹具，旧 test_pragma_bytes.py 显式登记两个新夹具的冻结拒绝边界；测试参照为经 SHA 校验的 CP2.3 原文件。pipeline、D3、D5、key5、settings、原始补丁区间及字节不变。
+Execution followed PROMPTS r2.12 §4.4e, starting at compile-repair@__HEAD__. The pull returned Already up to date. Only two production functions in rules/environment.py changed (+5/-4 lines, 14 production files). They now read version expressions from masked bytes and distinguish unterminated pragmas. Additions included test_pragma_comments.py and three pragma_comments fixtures. The existing test_pragma_bytes.py explicitly records the frozen rejection conditions for two new fixtures. The reference was the SHA-verified original CP2.3 file. pipeline, D3, D5, key5, settings, original patch ranges and bytes remained intact.
 
-新批次 cp2_4_v1，修改前复现符合审查；两环境各 846 MANDO + 35 可读取夹具的 interval、Patch、EnvironmentPlan 八字段全同，升降序各一份，合计每环境 1,762 份计划。两个新注释 CLI 成功（0.8.0 / 0.5.0），源码不变；缺分号和 union 分别记录 unterminated pragma directive / unsupported pragma expression，均不调用编译器。验收证据为 equivalence.json、cli_acceptance.json、cli_acceptance_store.tar.gz。
+Pre-change reproduction in new batch cp2_4_v1 matched the review. Both environments yielded matching intervals, Patch objects and all eight EnvironmentPlan fields for 846 MANDO inputs and 35 readable fixtures each, in ascending and descending order, totaling 1,762 plans per environment. Both new CLI comment cases succeeded (0.8.0 / 0.5.0) with sources unchanged. Missing semicolon and union recorded unterminated pragma directive / unsupported pragma expression respectively without compiler calls. See equivalence.json, cli_acceptance.json and cli_acceptance_store.tar.gz for acceptance evidence.
 
-production 622 passed/6 skipped，mando 181 passed/447 skipped，DFG v2 2653 passed/9 warnings。命令均为指定环境 python -B -m pytest -q -ra -x -p no:cacheprovider，目标和独立临时目录见 pytest_*.json；没有失败后重跑。完整性与 doc_check 见 frozen_audit.json、doc_check_v*。CP2_REPORT 已追加 CP2.4；CHANGE_LOG §27、HANDOVER 与 DECISIONS 已同步，完整文件清单见 delivery_inventory.json。
+Results were production 622 passed/6 skipped, mando 181 passed/447 skipped and DFG v2 2653 passed/9 warnings. All commands ran python -B -m pytest -q -ra -x -p no:cacheprovider in the designated environment. See pytest_*.json for targets and isolated temporary directories. No reruns after failure occurred. See frozen_audit.json and doc_check_v* for integrity and document checks. CP2.4 was appended to CP2_REPORT. CHANGE_LOG §27, HANDOVER and DECISIONS were synchronized. The full inventory is in delivery_inventory.json.
 
-与冻结实现的两项有意偏离由 r2.12 明确要求，未提出新的替代方案或放宽判据。UNC 文件访问问题通过 WSL 读取解决；旧冻结测试的两个新夹具例外明确断言并单独验收，详见 development_issues.json。既有测试可移植性、union 和 Slither 超时仍登记在后续边界。本轮不重跑全量生产或 6c，不安装/下载/LLM/训练，不切全局 solc；本地提交后待独立审查，未自动 push，CP3 未开始。
+Both deliberate departures from the frozen implementation were explicitly required by r2.12. No new alternative or relaxation of criteria was proposed. Reading through WSL resolved the UNC file access issue. The two new fixture exceptions in the old frozen test were explicitly asserted and separately verified. See development_issues.json. Existing test portability, union and Slither timeout issues remain scheduled for later work. No full production or 6c rerun, installations, downloads, LLM calls, training or global solc switch occurred. Independent review follows local commit. No automatic push. CP3 has not started.
 """
 append("compile_repair/PROGRESS.md", progress.replace("__HEAD__", head))
 
-decision = """### CP2.4 执行：冻结拒绝行为的有意偏离（2026-11-17，修改 AI：Codex）
+decision = """### CP2.4 execution — deliberate departures from frozen rejection behavior (2026-11-17, modified by Codex)
 
-用户明确要求执行更新后的 CP2.4；按 PROMPTS r2.12 §4.4e 和上方审查历史实施。pragma 的约束表达式从 code_only 等长遮盖字节读取，因此旧冻结实现拒绝、而 solc 接受的块/行注释输入现在通过；已识别指令在分号前遇花括号或 EOF 仍被拒绝，error_first_line 改为 F: unterminated pragma directive。标志仍为 unsupported_version_constraints，union/无法解析/空交集的原消息不变，pragma_patches 原始区间和字节保持。
+The user explicitly requested the updated CP2.4. Implementation followed PROMPTS r2.12 §4.4e and the review history above. Pragma constraints are read from bytes masked by code_only without changing length. Block and line comments accepted by solc but rejected by the old frozen implementation now pass. Recognized directives encountering a brace or EOF before a semicolon remain rejected, with error_first_line now F: unterminated pragma directive. The flag remains unsupported_version_constraints. Original messages for unions, unparseable expressions and empty intersections and original pragma_patches ranges and bytes remain intact.
 
-此为已要求的有意偏离，不是新的策略决定：两个环境各 846 MANDO 与 35 个 CP2.3 可读取夹具，区间、完整补丁、EnvironmentPlan 八字段在升降序下全部相同。两个注释 CLI 成功且无源码改动；缺分号和 union 在编译前分别记录预期错误。证据：cp2_4_v1/equivalence.json、cli_acceptance.json；CP2_REPORT 的 CP2.4、CHANGE_LOG §27。生产仅 environment.py 两函数修改，其他决定表与历史保持，未提出额外替代方案；本机验收完成，等待独立审查，CP3 未开始。
+This was a required deliberate deviation within the existing policy. In both environments, intervals, complete patches and all eight EnvironmentPlan fields matched in ascending and descending order for 846 MANDO inputs and 35 fixtures readable by CP2.3. Both CLI comment cases succeeded without source changes. Missing semicolon and union recorded the respective expected errors before compilation. See cp2_4_v1/equivalence.json, cli_acceptance.json, CP2.4 in CP2_REPORT and CHANGE_LOG §27. Only two production functions in environment.py changed. Other decision tables and history were retained. No additional alternative was proposed. Local acceptance is complete, independent review is pending and CP3 has not started.
 """
 append("compile_repair/docs/DECISIONS.md", decision)
 
-handover = """# CompileRepair 交接文档
+handover = """# CompileRepair handover
 
-> 新接手先读本文第 0–5 节、PROMPTS r2.12（§1.15、§4.4e CP2.4、§4.5 CP3）、CP2_REPORT 的 CP2.4、CHANGE_LOG §27、DECISIONS 和 artifacts/cp2_4_v1/README.md。第 6 节历史只追加，记录规则见 README.md。
+> Read §§0–5 here, PROMPTS r2.12 (§1.15, §4.4e CP2.4, §4.5 CP3), CP2.4 in CP2_REPORT, CHANGE_LOG §27, DECISIONS and artifacts/cp2_4_v1/README.md first. The history in §6 is append-only. See README.md for record requirements.
 
-## 0. 一句话
+## 0. Summary
 
-CP2.4 已完成本机验收并待独立审查：pragma 内块/行注释可以读取，未结束指令单列错误；两环境 846 MANDO 与 35 可读取夹具的完整计划保持，CLI 两正两负通过。顺序：CP2.4 审查通过后再进入 CP3。
+CP2.4 passed local acceptance and awaits independent review. Block and line comments inside pragmas are readable, and unterminated directives have a distinct error. Both environments preserved complete plans for 846 MANDO inputs and 35 readable fixtures. Two positive and two negative CLI cases passed. CP3 follows successful review of CP2.4.
 
-## 1. 当前状态
+## 1. Current status
 
-| 项 | 状态 | 依据 |
+| Item | Status | Evidence |
 |---|---|---|
-| 方案与决定 | PROMPTS r2.12；既有决定状态保持；新增有意偏离执行记录 | PROMPTS、DECISIONS |
-| CP0–CP2.3 | 已审查通过；6c 239/239 已结束，不重放 | 各审查目录 |
-| CP2.4 实现 | 仅 environment.py 两函数，表达式遮盖读取、未结束 pragma 独立消息；生产 14 文件 | code_change_summary.json |
-| 等价 | production/mando 各 846 MANDO + 35 可读取夹具，interval/Patch/完整 EnvironmentPlan 全同；每环境 1,762 份升降序计划 | cp2_4_v1/equivalence.json |
-| 生产 CLI | 两种注释成功且零改动，缺分号/union 两错误区分且不编译 | cli_acceptance.json |
-| 测试 | production 622/6，mando 181/447（通过/跳过）；DFG 2653 通过、9 warnings | test_acceptance.json |
-| 测试可移植性 | 6 个模块在用户本机之外收集失败（既有）；CI/迁移时处理，本轮不扩范围 | r2.12、development_issues.json |
-| 分支 | 继续 compile-repair；5080 主线导入改动在迁移时合并 | PROMPTS r2.11 |
-| 下一步 | CP2.4 独立审查；CP3 未开始 | §4.4e 与本轮停止边界 |
+| Plan and decisions | PROMPTS r2.12. Existing decisions retain their status. Deliberate deviations are recorded | PROMPTS, DECISIONS |
+| CP0–CP2.3 | Review passed. The 6c work is complete at 239/239 with no replay | Review directories |
+| CP2.4 implementation | Only two functions in environment.py for masked expression reading and distinct unterminated pragma messages. 14 production files | code_change_summary.json |
+| Equivalence | In each of production/mando all intervals, patches and complete EnvironmentPlan objects matched for 846 MANDO inputs and 35 readable fixtures, with 1,762 ascending and descending plans per environment | cp2_4_v1/equivalence.json |
+| Production CLI | Both comment cases succeeded without changes. Missing semicolon and union yielded different errors without compilation | cli_acceptance.json |
+| Tests | production 622/6, mando 181/447 (passed/skipped), DFG 2653 passed, 9 warnings | test_acceptance.json |
+| Test portability | 6 modules fail collection outside the user's machine (existing issue). Address during CI/migration, outside current scope | r2.12, development_issues.json |
+| Branch | Continue on compile-repair. Merge 5080 mainline import changes at migration | PROMPTS r2.11 |
+| Next | Independent CP2.4 review. CP3 has not begun | §4.4e and stopping point for this run |
 
-## 2. 分支与工作树
+## 2. Branch and worktree
 
-工作树 /home/zhao/SmartContract/ge-sc-llm-compile，分支 compile-repair。CP2.4 pull --ff-only 返回 Already up to date，起始 HEAD=__HEAD__。本轮完成记录与检查后本地提交；提交号见 git log，不自动 push。
+Worktree /home/zhao/SmartContract/ge-sc-llm-compile, branch compile-repair. CP2.4 pull --ff-only returned Already up to date, starting HEAD=__HEAD__. Local commit follows records and checks. See git log for its ID. No automatic push.
 
-新批次仅 cp2_4_v1。CP0–CP2.3 旧产物保持，不重跑 v5 或 6c，不覆盖旧记录。按 delivery_inventory 精确暂存；历史未跟踪文件和原测试临时产物保留，不递归 force-add 旧树。当前没有执行 5080 主线迁移。
+The only new batch is cp2_4_v1. Preserve CP0–CP2.3 artifacts. No v5 or 6c reruns or overwriting old records. Stage only the delivery_inventory entries. Retain historical untracked files and original temporary test artifacts. Avoid recursive force-add of earlier trees. The 5080 mainline migration has not taken place.
 
-## 3. 环境
+## 3. Environment
 
-production=/home/zhao/miniconda3/envs/compile-repair-production，Python 3.10.21、Slither 0.11.6、crytic-compile 0.4.2；mando Python 3.7.12、Slither 0.8.0、crytic-compile 0.2.4。本轮 runtime.json 现场核对；可信 solc 96 个，其中 92 个支持版本，没有安装、下载或切全局版本。
+production=/home/zhao/miniconda3/envs/compile-repair-production with Python 3.10.21, Slither 0.11.6 and crytic-compile 0.4.2. mando uses Python 3.7.12, Slither 0.8.0 and crytic-compile 0.2.4. Verified in situ in runtime.json. Of 96 trusted solc versions, 92 are supported. No installation, download or global version switch occurred.
 
-从仓库根运行，PYTHONDONTWRITEBYTECODE=1、PYTHONNOUSERSITE=1、OMP_NUM_THREADS=2、MKL_NUM_THREADS=2、TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64。全部 CPU，费用 0；无 HGT/LLM/GPU 锁操作，无网络配置变化。
+Run from the repository root with PYTHONDONTWRITEBYTECODE=1, PYTHONNOUSERSITE=1, OMP_NUM_THREADS=2, MKL_NUM_THREADS=2 and TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64. CPU only, cost 0. No HGT/LLM/GPU lock operations or network configuration changes.
 
-## 4. 必读事项（当前边界）
+## 4. Required reading (current scope)
 
-1. 目标是未来检测时任意合约；MANDO 846 仅回归，不根据标签选版。
-2. CP2.4 表达式从 code_only 后的同一区间读取；_pragma_spans 仍是 interval/patches 共用的顶层定位。pragma_patches 保留原始字节、CRLF 与偏移。
-3. 未结束 pragma 的 error_first_line 是 F: unterminated pragma directive，flags 仍为 unsupported_version_constraints。CP3 据此细分解析错误；本轮不补分号、不修原文。
-4. union、非法表达式与空交集消息保持；pipeline、known version、D3、D5、key5、settings_retry、图格式不改。
-5. 本轮等价参照为经 SHA 校验的 environment_cp23.py，只在测试中载入；冻结 interval 等价测试保留所有旧比较，新注释两夹具明确证明旧拒绝并另验新行为。
-6. 当前 39 夹具中原 CP2.3 可读取 35；两个注释、缺分号和旧 union 不计作原可读取输入，全部单独测试，不能把排除写成原实现通过。
-7. 每环境 846 个回归输入的完整 make_plan 相同，依 §4.4e 不重跑全量编译。CP2.3 的 v5 843 成功/3 旧失败、843 图同是历史结论。
-8. 6c 已完成 D20/D20a；不重放、不新增采样、不变更其历史判据。
-9. 旧 cp0_1_compilers_v1 首次 seal 被 seal_v2 替代的说明保持。新 baseline 沿用已核对的旧 seal 集合并加入 v5，未重解释旧证据。
-10. 所有旧跟踪/封存文件、两环境和 solc、DFG _code_refs、非目标函数按 baseline/frozen_audit 校验。新 CLI seal 的 14 文件指纹必须与当前实现相同。
-11. docs/CHANGE_LOG 是本模块的训练改变/运行记录，根目录两份文档不改；HANDOVER §6 和旧报告仅追加。
-12. CP2.4 本机验收完成尚不等于独立审查；审查前不进入 CP3。任何方案外调整先咨询用户并记录，测试可移植性和 Slither 超时等既有事项按既定后续范围处理。
+1. The target is any contract encountered in future detection. MANDO 846 is for regression only. Labels do not determine version selection.
+2. CP2.4 reads expressions from the same range after code_only. _pragma_spans remains the shared top-level locator for interval/patches. pragma_patches preserves original bytes, CRLF and offsets.
+3. For unterminated pragmas, error_first_line is F: unterminated pragma directive and flags remain unsupported_version_constraints. CP3 will use this distinction for finer parse error classification. No semicolon insertion or source repair here.
+4. Messages for unions, invalid expressions and empty intersections remain intact, as do pipeline, known version, D3, D5, key5, settings_retry and graph format.
+5. The SHA-verified equivalence reference environment_cp23.py loads only in tests. Frozen interval equivalence tests retain all old comparisons. Two new comment fixtures explicitly demonstrate earlier rejection and separately verify the new behavior.
+6. Of the current 39 fixtures, 35 were readable by CP2.3. The two comment cases, missing semicolon and old union are excluded and individually tested. Exclusion does not count as a pass under the old implementation.
+7. Full make_plan results match for all 846 regression inputs per environment. Under §4.4e the full compilation was not repeated. The CP2.3 v5 results of 843 successes/3 prior failures and 843 identical graphs are historical.
+8. D20/D20a for 6c are complete. No replays, additional samples or changes to historical criteria.
+9. Retain the note on seal_v2 superseding the initial cp0_1_compilers_v1 seal. The new baseline reuses the verified earlier set of seals and adds v5 without reinterpreting old evidence.
+10. Check all previous tracked and sealed files, both environments, solc, DFG _code_refs and functions outside scope against baseline/frozen_audit. Fingerprints of the 14 files in the new CLI seal must match the current implementation.
+11. docs/CHANGE_LOG records training changes and runs for this module. Leave both root documents intact. HANDOVER §6 and earlier reports are append-only.
+12. Local acceptance of CP2.4 still requires independent review before CP3. Consult the user and document any change outside the plan in advance. Existing issues such as test portability and Slither timeouts remain scheduled for later work.
 
-## 5. 关键路径
+## 5. Key paths
 
-| 内容（compile_repair 下） | 路径 |
+| Contents under compile_repair | Path |
 |---|---|
-| 本轮报告与详细记录 | CP2_REPORT.md 的 CP2.4；docs/CHANGE_LOG.md §27 |
-| 证据总览 | artifacts/cp2_4_v1/README.md |
-| 旧实现复现 | cp2_4_v1/reproduction.json、reproduction_invocations.jsonl、reproduction_cli/ |
-| 参照与来源 | cp2_4_v1/environment_cp23.py、fixture_sources.json、baseline.json |
-| 等价明细 | cp2_4_v1/equivalence.json、test_evidence_production.json.gz、test_evidence_mando.json.gz |
-| CLI 验收 | cp2_4_v1/cli_acceptance.json、cli_acceptance_store.tar.gz |
-| 测试、问题与完整性 | cp2_4_v1/pytest_*、test_acceptance.json、development_issues.json、frozen_audit.json |
-| 文档与交付 | cp2_4_v1/doc_check_v*、evidence_seal.json、delivery_inventory.json |
-| 审查依据（只读） | artifacts/cp2_3_review_v1/README.md、edge_cases/ |
-| 历史生产存储（未重跑） | artifacts/cr_store_mando_v5/store.tar.gz、cr_store_mando_v3/store.tar.gz |
+| Report and detailed record | CP2.4 in CP2_REPORT.md, docs/CHANGE_LOG.md §27 |
+| Evidence overview | artifacts/cp2_4_v1/README.md |
+| Reproduction with previous implementation | cp2_4_v1/reproduction.json, reproduction_invocations.jsonl, reproduction_cli/ |
+| Reference and sources | cp2_4_v1/environment_cp23.py, fixture_sources.json, baseline.json |
+| Equivalence details | cp2_4_v1/equivalence.json, test_evidence_production.json.gz, test_evidence_mando.json.gz |
+| CLI acceptance | cp2_4_v1/cli_acceptance.json, cli_acceptance_store.tar.gz |
+| Tests, issues and integrity | cp2_4_v1/pytest_*, test_acceptance.json, development_issues.json, frozen_audit.json |
+| Documents and delivery | cp2_4_v1/doc_check_v*, evidence_seal.json, delivery_inventory.json |
+| Review basis (read-only) | artifacts/cp2_3_review_v1/README.md, edge_cases/ |
+| Historical production stores (no rerun) | artifacts/cr_store_mando_v5/store.tar.gz, cr_store_mando_v3/store.tar.gz |
 
 ---
 
@@ -222,40 +222,40 @@ p = ROOT / "compile_repair/docs/HANDOVER.md"
 assert p.stat().st_size == baseline["docs"]["compile_repair/docs/HANDOVER.md"]
 original = p.read_text()
 history = original[original.index("## 6. "):]
-entry = """### 2026-11-17 CompileRepair CP2.4 完成（修改 AI：Codex）
+entry = """### 2026-11-17 CompileRepair CP2.4 complete (modified by Codex)
 
-在 compile-repair@__HEAD__ 开始，pull --ff-only 为 Already up to date，先读共享上下文和 PROMPTS r2.12 全文、HANDOVER §0–5、DECISIONS、CHANGE_LOG §25/26 与审查 README/edge_cases。生产只改 environment.py 两函数，共 +5/-4 行，生产文件仍为 14；新增三个 pragma_comments 夹具与 test_pragma_comments.py，旧 test_pragma_bytes.py 精确登记新注释夹具的冻结异常边界。所有新证据写 cp2_4_v1，旧产物/语料/scripts 不变。本轮更新本文开头、第 0 节摘要、第 1 节状态、第 2 节起点与批次、第 3 节环境依据、第 4 节当前边界、第 5 节关键路径；此前第 6 节原字节保留。
+Starting at compile-repair@__HEAD__, pull --ff-only returned Already up to date. Reading began with shared context and all of PROMPTS r2.12, HANDOVER §§0–5, DECISIONS, CHANGE_LOG §§25/26 and review README/edge_cases. Only two production functions in environment.py changed, +5/-4 lines, leaving 14 production files. Additions included three pragma_comments fixtures and test_pragma_comments.py. The old test_pragma_bytes.py precisely recorded frozen exceptions for the new comment fixtures. All new evidence went into cp2_4_v1, leaving earlier artifacts, corpora and scripts intact. Updates covered the introduction, §0 summary, §1 status, §2 starting point and batch, §3 environment evidence, §4 scope and §5 key paths. The existing bytes in §6 were preserved.
 
-旧模块拒绝两类 solc/Slither 可接受注释输入、且缺分号与 union 消息相同，均已复现。修改后两注释生产 CLI 成功（0.8.0/0.5.0）并保持源码原字节；两种拒绝消息正确且不调用编译器。两环境各 846 MANDO 与 35 个 CP2.3 可读取夹具的区间、完整补丁与 EnvironmentPlan 八字段全部相同，升降序共每环境 1,762 份计划；四个旧拒绝输入明确单列。证据见 equivalence.json、cli_acceptance.json，CLI 归档 21 成员回读一致。
+Reproduction confirmed that the old module rejected two kinds of comment inputs accepted by solc/Slither and gave identical messages for missing semicolon and union. After the change, both comment cases passed the production CLI (0.8.0/0.5.0) with original source bytes intact. Both rejection messages were correct with no compiler calls. In both environments, intervals, complete patches and all eight EnvironmentPlan fields matched for 846 MANDO inputs and 35 fixtures readable by CP2.3, totaling 1,762 ascending and descending plans per environment. The four previously rejected inputs are listed separately. See equivalence.json and cli_acceptance.json. All 21 CLI archive members matched on readback.
 
-r2.12 明确要求的有意偏离已记入 DECISIONS；既有决定状态、失败标志和策略不改。没有新的替代方案或验收偏差；开发文件访问处理与测试例外说明已记录于 development_issues.json、CHANGE_LOG §27。六模块测试可移植性、union 和 Slither 超时仍是既有后续事项，不提前实现。停止于本机验收完成、待独立审查；CP3 尚未开始。
+DECISIONS records the deliberate deviations explicitly required by r2.12. Existing decision status, failure flags and policy remain unchanged. No new alternatives or departures from acceptance criteria arose. development_issues.json and CHANGE_LOG §27 document file access handling and test exceptions. Test portability across six modules, union and Slither timeouts remain for later work. Execution stopped after local acceptance pending independent review. CP3 has not begun.
 
-production 622 passed/6 skipped，mando 181 passed/447 skipped，DFG 2653 passed/9 warnings；完整命令和耗时见 pytest_*.json。六份文档按 doc_check 核验，最终结果及完整性记录见 doc_check_v*、frozen_audit.json；强制记录通过后本地提交，提交号见 git log，不自动 push。无下载、安装、LLM、训练、GPU 锁或全局 solc/网络改动。按 §4.4e 不重跑全量生产，6c 已完成且不重放。
+Results were production 622 passed/6 skipped, mando 181 passed/447 skipped and DFG 2653 passed/9 warnings. See pytest_*.json for full commands and elapsed times. doc_check covered six documents. Final results and integrity records appear in doc_check_v* and frozen_audit.json. Local commit follows successful mandatory records. See git log for its ID. No automatic push, downloads, installations, LLM calls, training, GPU lock activity or global solc/network changes. The full production run was omitted under §4.4e. The 6c work is complete and was not replayed.
 """
 p.write_text(handover.replace("__HEAD__", head) + history + "\n\n" + entry.replace("__HEAD__", head).strip() + "\n", encoding="utf8")
 
-readme = """# cp2_4_v1：pragma 注释与未结束指令验收（修改 AI：Codex）
+readme = """# cp2_4_v1 — acceptance of pragma comments and unterminated directive handling (modified by Codex)
 
-本批次按 PROMPTS r2.12 §4.4e 执行。旧批次只读；生产只改 environment.py，使用已有 production/mando 环境和 92 个支持版本，不安装或下载。完整说明在 CP2_REPORT 的 CP2.4、CHANGE_LOG §27，当前状态为本机验收通过、待独立审查。
+This batch followed PROMPTS r2.12 §4.4e. Previous batches were read-only. Only `environment.py` changed in production. The existing production and mando environments and 92 supported versions were used without installations or downloads. See CP2.4 in CP2_REPORT and CHANGE_LOG §27 for details. Local acceptance passed, pending independent review.
 
-| 文件 | 用途 |
+| File | Purpose |
 |---|---|
-| baseline.json、environment_cp23.py | 起始跟踪/封存/环境哈希；测试专用 CP2.3 原实现快照 |
-| fixture_sources.json、reuse_sources.json | 三个原样夹具与复用驱动的来源 SHA |
-| reproduce.py、reproduction.json、reproduction_invocations.jsonl、reproduction_cli/ | 修改前复现；两注释直接工具成功、旧 CLI 拒绝，缺分号与 union 旧消息相同 |
-| run_checks.py、pytest_*.json / .log.gz、test_evidence_*.json.gz | 两环境模块与 DFG 测试命令、日志和明细 |
-| equivalence.json | 每环境 846 MANDO + 35 可读取夹具，1,762 份完整计划全同；4 个原拒绝输入明列 |
-| cli_acceptance.json、cli_acceptance_store.tar.gz | 原测试 CLI 的两正两负结果；21 成员逐个回读，无重复运行 |
-| runtime.json、development_issues.json | 现场版本、开发处理与既有待处理问题 |
-| audit_results.py、audit_frozen.py、code_change_summary.json、frozen_audit.json | 只读验收与保护检查，生产文件数及函数改动 |
-| write_documents.py、check_docs.py、doc_check_v* | UTF-8 文档写入与检查；旧记录按字节前缀保护 |
-| evidence_seal.json、delivery_inventory.json | 本轮证据与精确交付清单（不包含这些文件自身的循环哈希） |
+| `baseline.json`, `environment_cp23.py` | Initial tracked-file, seal and environment hashes and a test-only snapshot of the original CP2.3 implementation |
+| `fixture_sources.json`, `reuse_sources.json` | Source SHA digests for the three unmodified fixtures and reused drivers |
+| `reproduce.py`, `reproduction.json`, `reproduction_invocations.jsonl`, `reproduction_cli/` | Pre-change reproduction. The two comment cases succeeded with direct tool use but were rejected by the previous CLI. Missing semicolons and unions produced identical messages. |
+| `run_checks.py`, `pytest_*.json` / `.log.gz`, `test_evidence_*.json.gz` | Module and DFG test commands, logs and details for the two environments |
+| `equivalence.json` | For each environment, 846 MANDO inputs and 35 readable fixtures yielded 1,762 identical complete plans. All 4 previously rejected inputs are listed. |
+| `cli_acceptance.json`, `cli_acceptance_store.tar.gz` | Two positive and two negative cases from the original CLI tests. All 21 members were read back separately without rerunning the tests. |
+| `runtime.json`, `development_issues.json` | Actual versions, issues handled during development and existing open issues |
+| `audit_results.py`, `audit_frozen.py`, `code_change_summary.json`, `frozen_audit.json` | Read-only acceptance and integrity checks, production file counts and function changes |
+| `write_documents.py`, `check_docs.py`, `doc_check_v*` | UTF-8 documentation generation and verification, with byte-prefix checks for earlier records |
+| `evidence_seal.json`, `delivery_inventory.json` | Evidence and exact delivery inventory for this revision, excluding circular self-hashes |
 
-测试：production 622 passed/6 skipped，mando 181 passed/447 skipped，DFG 2653 passed/9 warnings。两注释 CLI 分别选 0.8.0、0.5.0，D3 成立，源码不变；缺分号和 union 保留同一 flags、不同 error_first_line，工具调用为零。原始临时目录与调用参数见 pytest_*.json，旧 846 全量生产与 6c 本轮未运行。
+Production recorded 622 passed/6 skipped, mando 181 passed/447 skipped and DFG 2653 passed with 9 warnings. The two CLI comment cases selected 0.8.0 and 0.5.0, respectively. Both met D3 without source changes. Missing semicolons and unions retained identical flags but distinct `error_first_line` values, with no tool calls. See `pytest_*.json` for original temporary directories and arguments. Neither full production compilation of the 846 earlier inputs nor 6c was executed this time.
 
-复现测试命令见 CP2_REPORT；从仓库根设置 PYTHONDONTWRITEBYTECODE=1、PYTHONNOUSERSITE=1、OMP_NUM_THREADS=2、MKL_NUM_THREADS=2 和既有 TREE_SITTER_LIB_DIR。各驱动输出拒绝覆盖，后续需新建批次；reproduce.py 必须在未修改的 CP2.3 实现上运行，当前实现不能通过其旧代码哈希检查。原文件和临时结果保留，未清理历史未跟踪内容。
+See CP2_REPORT for the test reproduction commands. From the repository root set `PYTHONDONTWRITEBYTECODE=1`, `PYTHONNOUSERSITE=1`, `OMP_NUM_THREADS=2`, `MKL_NUM_THREADS=2` and the existing `TREE_SITTER_LIB_DIR`. Drivers refuse to overwrite outputs. Further runs require a new batch. The script `reproduce.py` requires the unmodified CP2.3 implementation. The current implementation fails its old-code hash check. Original files, temporary results and historical untracked files were retained.
 
-成本 0；无 LLM、下载、安装、训练、GPU 锁或全局 solc 选择。两项语义偏离由 CP2.4 明确授权，详见 DECISIONS；没有方案外调整。
+Cost was 0. There were no LLM calls, downloads, installations, training, GPU lock operations or global solc selections. CP2.4 explicitly authorized the two semantic deviations documented in DECISIONS. No adjustments were made outside the plan.
 """
 with (OUT / "README.md").open("x", encoding="utf8") as f:
     f.write(readme.strip() + "\n")

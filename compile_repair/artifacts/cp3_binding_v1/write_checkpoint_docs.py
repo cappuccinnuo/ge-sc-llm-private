@@ -13,86 +13,86 @@ stamp=datetime.now(timezone(timedelta(hours=-5))).isoformat(timespec="seconds")
 facts=json.loads((B/"failure_summary.json").read_text())["measurement_facts"]
 assert facts.get("d3_true_but_binding_rejected_calls",0)==0
 note=("""
-本批次收尾检查（修改 AI：Codex；时间：%s，America/New_York/EST）：完整31,071单元观察与两个新运行seal全部核验，复验批次2,385文件、续跑批次193,136文件，运行实现SHA与当前16模块一致。三套最终无缓存回归均通过：production723passed/6skipped（%.3f秒）、mando271passed/458skipped（%.3f秒）、DFG2653passed/9既有warnings（%.3f秒），数据见pytest_*_final_v1.json。定向32passed沿用本轮既有收据，没有再次重跑。
+Final checks for this batch (modified by Codex, %s, America/New_York/EST). All 31,071 observations and both new run seals were verified, covering 2,385 files in the revalidation batch and 193,136 in the continuation batch. Run implementation SHA digests matched the current 16 modules. All three final uncached regression suites passed. Production recorded 723 passed/6 skipped (%.3f seconds), mando 271 passed/458 skipped (%.3f seconds) and DFG 2653 passed/9 existing warnings (%.3f seconds). See pytest_*_final_v1.json. The 32 targeted passes use the existing receipt from this run without further execution.
 
-doc_check_v1检查7份正文，全部UTF-8/CJK通过；本次补记完成后以doc_check_v2.json复查最终字节。frozen_audit通过：28,908份受保护跟踪文件、25,828份旧封存文件、753份上一检查点受保护成员、29,611份外部语料文件和10份资料无变化；96个solc相关文件、两环境145/118份元数据、354条DFG引用及原生Slither类型解析器SHA保持。文档历史前缀全部保留。这些是分别定义的检查范围，可能重叠，不能相加作为独立文件总数。
+All 7 document bodies passed the UTF-8/CJK checks in doc_check_v1. Recheck final bytes with doc_check_v2.json after appending this note. frozen_audit passed. Unchanged items included 28,908 protected tracked files, 25,828 earlier sealed files, 753 protected members of the previous checkpoint, 29,611 external corpus files and 10 reference materials. The 96 solc-related files, 145/118 metadata files across both environments, 354 DFG references and native Slither type parser SHA were preserved. All historical document prefixes were retained. These independently defined scopes may overlap and cannot be summed as a count of distinct files.
 
-全量中34,973条直接合约类型声明被核对；D3为true但新增绑定检查拒绝的调用为0。139次未获绑定认证的项目调用全部属于Slither未构造成功，不能表述为139次错绑；手写alias用例独立证明已知错绑会拒绝图。原D3事实、源码和安装包均保持。
+The full run checked 34,973 direct contract type declarations. The number of calls with D3 true but rejected by the new binding check was 0. In all 139 uncertified project calls Slither construction failed. Reporting 139 incorrect bindings would be inaccurate. The handwritten alias case independently demonstrated that the known incorrect binding causes graph rejection. Original D3 facts, sources and installed packages remain unchanged.
 
-CP3最终验收仍暂停：11个连字符入口被误当solc选项（315次调用），修正请求见leading_dash_review_request.json，尚未批准、未修改project.py、未重验。当前统计为修正前完整观察，不能宣称CP3已完成。按PROMPTS的中途停止记录要求整理本地检查点；提交身份以包含本条记录的CP3提交为准，未push。无安装、下载、LLM、训练、GPU锁、全局solc或网络修改。所有原始数据与本轮新运行证据保留，后续修正须使用新批次。
+Final CP3 acceptance is still suspended. The 11 entries beginning with a hyphen were misinterpreted as solc options (315 calls). See leading_dash_review_request.json for the proposed correction. Approval is pending. No project.py changes or revalidation have occurred. The current statistics describe complete observations before correction and cannot establish CP3 completion. This local checkpoint follows the interim stop requirements in PROMPTS. The CP3 commit containing this entry identifies the checkpoint. No push, installations, downloads, LLM calls, training, GPU lock operations, global solc or network changes occurred. All original data and new run evidence are retained. Any subsequent correction requires a new batch.
 """ % (stamp,tests["production"]["elapsed_seconds"],tests["mando"]["elapsed_seconds"],tests["dfg"]["elapsed_seconds"]))
-for path,heading in [(M/"CP3_REPORT.md","\n\n### 收尾检查与待确认事项\n\n"),
-                     (M/"PROGRESS.md","\n\n本批次收尾补记：\n\n"),
-                     (M/"docs/CHANGE_LOG.md","\n\n#### 32.5.1 完整观测检查与待确认暂停（2026-11-18，修改 AI：Codex）\n\n")]:
+for path,heading in [(M/"CP3_REPORT.md","\n\n### Final checks and pending questions\n\n"),
+                     (M/"PROGRESS.md","\n\nFinal note for this batch\n\n"),
+                     (M/"docs/CHANGE_LOG.md","\n\n#### 32.5.1 Full observation checks and pause pending confirmation (2026-11-18, modified by Codex)\n\n")]:
  with path.open("a",encoding="utf8") as f:f.write(heading+note)
 p=M/"docs/HANDOVER.md";old=p.read_text();history=old[old.index("## 6. "):]
-head="""# CompileRepair 交接文档
+head="""# CompileRepair handover
 
-> 新接手先读本文0–5、PROMPTS r2.13 §4.1/§4.5、CP3_REPORT最新续节、artifacts/cp3_binding_v1/README与leading_dash_review_request、DECISIONS、CHANGE_LOG §32。第6节历史只追加。
+> Read §§0–5 here, PROMPTS r2.13 §4.1/§4.5, the latest continuation of CP3_REPORT, artifacts/cp3_binding_v1/README and leading_dash_review_request, DECISIONS and CHANGE_LOG §32 first. The history in §6 is append-only.
 
-## 0. 一句话
+## 0. Summary
 
-项目图绑定检查已按批准实现；31,071单元全量观察完成，最终回归与保护审计通过。最终复核发现11个连字符入口参数错误，CP3尚未完成，修正与重验等待用户决定。
+The approved project graph binding check was implemented. All 31,071 units were observed, and final regression and integrity audits passed. Final review identified argument errors in 11 entries beginning with hyphens. CP3 remains incomplete pending the user's decision on correction and revalidation.
 
-## 1. 当前状态
+## 1. Current status
 
-| 项 | 状态 | 依据 |
+| Item | Status | Evidence |
 |---|---|---|
-| 当前实现 | 项目保留D3，再核对直接合约类型绑定；错绑/无法核验不存成功图 | slither.py、pipeline.py、report.py |
-| 完整观察 | 31,071单元：21,150成功、9,921剩余失败；236非Solidity单列 | failure_summary、result_provenance |
-| 当前阻塞 | 11个入口以-开头，被solc当选项；315次调用；不可计作源码错误 | leading_dash_review_request |
-| 已定授权 | 897输入、文件名+key5、项目绑定检查均已批准 | 各authorization |
-| 待确认 | 仅以-开头入口统一加./；四版本探针通过后新批次重验11单元 | 请求已发，不重复索取已有授权 |
-| 测试 | 定向32；production723/6；mando271/458；DFG2653/9既有warnings | pytest_*收据 |
-| 检查 | doc_check_v1七份通过；frozen_audit通过；补记后查v2 | doc_check_v*、frozen_audit |
-| 交付边界 | 本地检查点，CP3未通过最终验收；未push | 本记录所在CP3提交与工作清单 |
+| Current implementation | Projects retain D3 and additionally check direct contract type bindings. No successful graph is stored for incorrect or unverifiable bindings | slither.py, pipeline.py, report.py |
+| Full observations | 31,071 units, 21,150 successes, 9,921 remaining failures. The 236 non-Solidity cases are counted separately | failure_summary, result_provenance |
+| Current blocker | solc treated 11 entries beginning with - as options in 315 calls. These cannot count as source errors | leading_dash_review_request |
+| Confirmed authorization | 897 inputs, filename + key5 and project binding check approved | Respective authorization records |
+| Pending confirmation | Prefix only entries beginning with - with ./, then revalidate 11 units in a new batch after probes pass on four versions | Request sent. Do not seek existing approvals again |
+| Tests | 32 targeted, production 723/6, mando 271/458, DFG 2653/9 existing warnings | pytest_* receipts |
+| Checks | All seven passed doc_check_v1. frozen_audit passed. Check v2 after this note | doc_check_v*, frozen_audit |
+| Delivery scope | Local checkpoint. Final CP3 acceptance pending. No push | CP3 commit containing this record and work inventory |
 
-## 2. 分支与工作树
+## 2. Branch and worktree
 
-工作树/home/zhao/SmartContract/ge-sc-llm-compile，分支compile-repair。本任务起点dc6c5fb44041e1023daef1bfd7d9760f534c7f0a；当前交付身份由包含本记录的CP3提交确定，运行实现另有16模块SHA。此前同一任务已pull，未在带修改的树上再次pull。
+Worktree /home/zhao/SmartContract/ge-sc-llm-compile, branch compile-repair. The task began at dc6c5fb44041e1023daef1bfd7d9760f534c7f0a. The CP3 commit containing this record identifies the delivery, with separate implementation SHA digests for 16 modules. A pull was already performed earlier in this task. No further pull occurred in the modified worktree.
 
-本批次artifacts/cp3_binding_v1保存授权、完整观察、测试、待确认请求与封存清单。旧cp3_continue_v1及更早产物只读保持。原语料与批量输出位于仓库外/home/zhao/SmartContract/corpora与compile-repair-local；未跟踪的旧临时产物不清理、不混入交付。
+This batch stores authorization, full observations, tests, pending requests and the sealed inventory under artifacts/cp3_binding_v1. cp3_continue_v1 and earlier artifacts remain read-only. Original corpora and batch outputs are outside the repository in /home/zhao/SmartContract/corpora and compile-repair-local. Earlier untracked temporary artifacts remain in place and outside this delivery.
 
-## 3. 环境
+## 3. Environment
 
-production为Python3.10.21、Slither0.11.6、crytic-compile0.4.2；mando为Python3.7.12、Slither0.8.0、crytic-compile0.2.4。92支持版本来自既有工具链，96个solc相关文件核验未变；未安装、升级或切换全局solc。
+Production used Python 3.10.21, Slither 0.11.6 and crytic-compile 0.4.2. mando used Python 3.7.12, Slither 0.8.0 and crytic-compile 0.2.4. The existing toolchain supplied 92 supported versions. All 96 solc-related files were verified unchanged. No installation, upgrade or global solc switch occurred.
 
-从仓库根运行，PYTHONDONTWRITEBYTECODE=1、PYTHONNOUSERSITE=1、OMP_NUM_THREADS=2、MKL_NUM_THREADS=2，TREE_SITTER_LIB_DIR沿用既有linux-x86_64路径。CPU、0美元，无LLM、HGT或GPU锁。WSL曾短暂返回0x8007274c，后只读最小探测恢复；没有重启或更改网络。
+Run from the repository root with PYTHONDONTWRITEBYTECODE=1, PYTHONNOUSERSITE=1, OMP_NUM_THREADS=2 and MKL_NUM_THREADS=2. TREE_SITTER_LIB_DIR retains the existing linux-x86_64 path. CPU, USD 0, no LLM, HGT or GPU lock activity. WSL briefly returned 0x8007274c. A minimal read-only check later confirmed recovery without a restart or network change.
 
-## 4. 必读与下一步
+## 4. Required reading and next steps
 
-1. 面向未来任意合约，语料仅评估；29类和125条breaking changes保留，频率只排实现先后。
-2. 绑定检查原话“批准项目图绑定检查（推荐）”已实施，不再次询问。新增入口参数修正仍待答复。
-3. 11入口的命令、源码/结果SHA及精确范围见leading_dash_review_request；仅./前缀建议尚未实施。批准后才修正、运行四版本探针和新批次11单元重验；异常即停。
-4. 现有全量观察每单元计一次：529单文件复用，343项目新验证，30,199续跑。旧被替换观察和原中断9次编译不覆盖。
-5. 当前21,150/9,921是修正前观察；11项属于调用组装失败，不能当源码损坏。新结果须另建汇总并逐项标明替换来源。
-6. 项目graph_usable额外检查直接合约类型绑定；D3事实保留。检查不覆盖全部嵌套类型、表达式、继承或IR语义，成功不是全图语义证明。
-7. 全量未发现D3true而新增绑定拒绝；139次未获认证均为Slither未构造，不等于139次错绑。手写alias精确拒绝证据保留。
-8. || pragma并集和Slither进程内无超时仍留后续CP；当前不补依赖、不改写tuple或实现CP4基准。
-9. 不执行语料脚本、不再分发外部源码；外部输入只读。源码、Slither安装和全局solc保持。
-10. 原scripts、模型、根交接/训练文档、EdgeSem工作树和旧产物禁止修改；Python3.7、分层与30模块上限保持，目前16模块。
-11. 修正方案及所有问题处理均写本模块CHANGE_LOG/HANDOVER/PROGRESS/CP3_REPORT；原历史只追加。
-12. 当前CP3尚未最终完成；不能因常规测试通过就忽略未覆盖的入口参数问题。
+1. The target is arbitrary future contracts. Corpora are for evaluation only. Retain 29 categories and 125 breaking changes. Frequency determines implementation order only.
+2. The user’s instruction “Approve the project graph binding check (recommended)” (translated) has been implemented. Do not ask again. The new entry argument correction awaits a response.
+3. See leading_dash_review_request for commands, source/result SHA digests and exact scope for the 11 entries. The proposed ./ prefix alone has not been implemented. Only after approval, apply the correction, run four-version probes and revalidate the 11 units in a new batch. Stop on any anomaly.
+4. Current full observations count each unit once. They include 529 reused single-file cases, 343 newly validated projects and 30,199 continued cases. Preserve the superseded observations and original 9 interrupted compilations.
+5. Current figures of 21,150/9,921 precede correction. The 11 cases are invocation assembly failures and cannot count as source corruption. Aggregate new results separately and identify the original observation behind each replacement.
+6. Project graph_usable adds a direct contract type binding check. D3 facts are retained. The check does not cover all nested types, expressions, inheritance or IR semantics. Success cannot establish correctness of the entire graph.
+7. No full-run call had D3 true with a rejection by the new binding check. Slither construction failed in all 139 uncertified calls. These cannot be counted as 139 incorrect bindings. Retain the precise rejection evidence for the handwritten alias case.
+8. Union handling for || pragmas and the lack of an in-process Slither timeout remain for later CPs. No dependency additions, tuple rewrites or CP4 benchmark implementation here.
+9. Do not run corpus scripts or redistribute external source code. External inputs are read-only. Preserve sources, the Slither installation and global solc.
+10. Leave the original scripts, models, root handover/training documents, EdgeSem worktree and earlier artifacts intact. Retain Python 3.7, layering and the 30-module limit. There are currently 16 modules.
+11. Record the correction plan and all issue handling in this module's CHANGE_LOG/HANDOVER/PROGRESS/CP3_REPORT. Previous history is append-only.
+12. CP3 is still incomplete. Passing routine tests cannot resolve the entry argument issue they did not cover.
 
-## 5. 关键路径
+## 5. Key paths
 
-| 内容（compile_repair下） | 路径 |
+| Contents under compile_repair | Path |
 |---|---|
-| 当前授权与原请求 | artifacts/cp3_binding_v1/authorization.json；cp3_continue_v1/alias_binding_review_request.json |
-| 当前待确认 | cp3_binding_v1/leading_dash_review_request.json、acceptance_status.json |
-| 完整观察与来源 | cp3_binding_v1/failure_summary.json、result_provenance.json |
-| D6与CP4清单 | cp3_binding_v1/d6_cp4_final.json |
-| 原生错绑拒绝与正例 | cp3_binding_v1/binding_rejection_acceptance、pytest_targeted_v1 |
-| 测试与保护检查 | cp3_binding_v1/pytest_*_final_v1、doc_check_v*、frozen_audit |
-| 输入与分类表 | cp3_continue_v1/unit_inventory.jsonl、taxonomy_verified.json |
-| 报告与交接 | CP3_REPORT、PROGRESS、docs/CHANGE_LOG §32、DECISIONS |
+| Current authorization and original request | artifacts/cp3_binding_v1/authorization.json, cp3_continue_v1/alias_binding_review_request.json |
+| Pending confirmation | cp3_binding_v1/leading_dash_review_request.json, acceptance_status.json |
+| Full observations and provenance | cp3_binding_v1/failure_summary.json, result_provenance.json |
+| D6 and CP4 inventories | cp3_binding_v1/d6_cp4_final.json |
+| Native binding error rejection and positive cases | cp3_binding_v1/binding_rejection_acceptance, pytest_targeted_v1 |
+| Tests and integrity checks | cp3_binding_v1/pytest_*_final_v1, doc_check_v*, frozen_audit |
+| Inputs and taxonomy | cp3_continue_v1/unit_inventory.jsonl, taxonomy_verified.json |
+| Report and handover | CP3_REPORT, PROGRESS, docs/CHANGE_LOG §32, DECISIONS |
 
 ---
 
 """
-history+="\n\n### 2026-11-18 CP3 完整观察与入口参数问题暂停（修改 AI：Codex）\n\n"+note+"\n更新本文0–5为实际完整观察、测试/审计结果、未完成状态与待确认修正范围；第6节既有历史字节保持。\n"
+history+="\n\n### 2026-11-18 CP3 full observations and pause over entry arguments (modified by Codex)\n\n"+note+"\nSections 0–5 now reflect the actual full observations, test and audit results, incomplete status and scope of the pending correction. The existing history in §6 remains byte-identical.\n"
 p.write_text(head+history,encoding="utf8")
-with (B/"README.md").open("a",encoding="utf8") as f:f.write("\n\n## 本批次收尾状态\n\n"+note)
+with (B/"README.md").open("a",encoding="utf8") as f:f.write("\n\n## Closing status of this batch\n\n"+note)
 with (B/"closure_record.json").open("x") as f:
  json.dump({"recorded_at_est":stamp,"status":"awaiting_leading_dash_entry_decision","cp3_complete":False,"tests_passed":True,"frozen_audit_passed":True,"doc_check_v1_passed":True,"doc_check_after_append":"v2 pending","native_binding_rejections_with_d3_true":0,"no_experimental_retry":True,"push_performed":False},f,indent=2);f.write("\n")
 print(json.dumps({"records_written":5,"recorded_at_est":stamp,"cp3_complete":False}))

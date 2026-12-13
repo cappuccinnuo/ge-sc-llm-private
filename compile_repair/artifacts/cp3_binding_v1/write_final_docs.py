@@ -16,99 +16,99 @@ total = sum(summary["total"].values())
 success = sum(summary["success"].values())
 failed = sum(summary["remaining_failures"].values())
 assert total == 31071 and success + failed == total
-corpus_table = "| 语料 | 单元 | 成功 | 剩余失败 |\n|---|---:|---:|---:|\n"
+corpus_table = "| Corpus | Units | Successes | Remaining failures |\n|---|---:|---:|---:|\n"
 for name, count in sorted(summary["total"].items()):
     corpus_table += "| {} | {} | {} | {} |\n".format(
         name, count, summary["success"].get(name, 0), summary["remaining_failures"].get(name, 0))
-category_table = "| 类别 | 单元数 | 占剩余失败 |\n|---|---:|---:|\n"
+category_table = "| Category | Unit count | Share of remaining failures |\n|---|---:|---:|\n"
 for row in summary["category_unit_counts"]:
     category_table += "| {} | {} | {:.3%} |\n".format(row["category"], row["units"], row["fraction_remaining_failures"])
-route_table = "| 类别 | D6 路由 | 改动等级 | 修复方式 |\n|---|---|---|---|\n"
+route_table = "| Category | D6 route | Change level | Repair method |\n|---|---|---|---|\n"
 for row in decisions["categories"]:
     route_table += "| {} | {} | {} | {} |\n".format(
         row["category"], row["route"], row["change_level"], row["repair"])
 zero = [r["category"] for r in summary["category_unit_counts"] if not r["units"]]
-paragraph = ("完整清单31,307条，其中SOChecker236条无Solidity声明证据单列；"
-             "进入固定完整序列31,071条，成功{}、剩余失败{}。529个单文件观察复用，"
-             "343个旧项目以新批次结果替换，再完成30,199条续跑；每单元只计一次，无抽样。").format(success, failed)
-metrics = ("有效结果对应solc调用{}次、Slither调用{}次；原中断9次编译与被替换的旧项目335次编译/230次Slither不计入有效结果调用数，原始记录保留。"
-           "旧整文件parse失败而新pragma读取成功{}个单元；unsupported_disjunction为{}个。"
-           "项目Slither调用{}次，直接合约类型绑定核对{}条；D3为true但绑定检查拒绝的调用{}次。").format(
+paragraph = ("The full inventory comprised 31,307 entries. The 236 SOChecker entries without evidence of Solidity declarations were counted separately. "
+             "The fixed full sequence contained 31,071 entries, with {} successes and {} remaining failures. Observations for 529 single-file units were reused. "
+             "New batch results replaced those for 343 earlier projects, and the remaining 30,199 cases were completed. Each unit was counted once, without sampling.").format(success, failed)
+metrics = ("The retained results represent {} solc calls and {} Slither calls. Counts exclude the original 9 interrupted compilations and the 335 compiler calls/230 Slither calls for superseded project results. Original records are retained. "
+           "Whole-file parsing previously failed but the new pragma reader succeeded for {} units. The unsupported_disjunction count was {}. "
+           "There were {} project Slither calls and {} direct contract type bindings checked. Calls with D3 true but rejected by the binding check totaled {}.").format(
                facts["compiler_calls"], facts["slither_calls"],
                facts["old_parse_failed_new_read_succeeded"], facts["unsupported_disjunction_units"],
                facts.get("project_slither_calls",0), facts.get("direct_contract_bindings_examined",0),
                facts.get("d3_true_but_binding_rejected_calls",0))
 report = """
-## CP3 绑定检查获批后的完整分类（修改 AI：Codex）
+## CP3 full classification after binding check approval (modified by Codex)
 
-### 范围、批准与方法
+### Scope, approval and method
 
-2026-11-17用户批准“批准项目图绑定检查（推荐）”；authorization.json绑定原request SHA。先验证旧检查点762成员及seal；所有新证据写cp3_binding_v1。此前source差异与文件名+key5批准仍有效。原D3(a/b)、单文件和6c路径保持；项目graph_usable必须额外通过直接合约类型绑定检查。检查使用编译单元内AST引用ID与原生对象文件/偏移，不按同名猜测目标；无法核验即拒绝该次图。没有修改安装包、合法源文件或版本策略。
+On 2026-11-17 the user selected “Approve the project graph binding check (recommended)” (translated). authorization.json links to the original request SHA. The previous checkpoint's 762 members and seal were verified first. All new evidence went to cp3_binding_v1. Prior approvals for source discrepancies and filename + key5 remained valid. The original D3(a/b), single-file and 6c paths were retained. Project graph_usable also requires a direct contract type binding check. The check uses AST reference IDs within the compilation unit and the file and offset of native objects. It never infers targets from identical names. Unverifiable bindings cause graph rejection for that call. No installed packages, valid sources or version policies were changed.
 
-### 全量结果
+### Full results
 
 """+paragraph+"\n\n"+corpus_table+"\n"+metrics+"""
 
-原始语料、工作副本、stderr、AST相关事实和图保存在仓库外。本批次result_provenance逐单元绑定原/新result SHA与批次seal，final_aggregate先逐成员验证再汇总。单位是每个.sol入口及其闭包，闭包可以重叠；成功指满足当前全部接受条件，不表示合约安全，也不是所有Slither语义正确性的证明。
+Original corpora, working copies, stderr, AST-related facts and graphs are stored outside the repository. In this batch result_provenance links original and new result SHA digests and batch seals per unit. final_aggregate verifies every member before aggregation. A unit comprises each .sol entry and its closure. Closures can overlap. Success means all current acceptance conditions were met. It establishes neither contract safety nor the correctness of all Slither semantics.
 
-### 剩余失败分类
+### Classification of remaining failures
 
-分母为全部剩余失败单元；同一单元可有多个类别，比例之和可能超过100%。每类分语料计数与最多三个完整SHA示例在failure_summary.category_unit_counts，少于三个时仅列已有例，不编造。unit_examples另给最多三个完整单元的unit_id、入口SHA和结果SHA；同字节入口可能属于不同项目闭包，结果SHA绑定各自完整记录。零观察类别保留："""+", ".join(zero)+".\n\n"+category_table+"""
+The denominator is all remaining failed units. A unit may belong to multiple categories, so percentages may sum to more than 100%. See failure_summary.category_unit_counts for per-corpus counts and up to three full SHA examples per category. Where fewer than three exist, only available examples are shown. unit_examples also supplies unit_id, entry SHA and result SHA for up to three complete units. Byte-identical entries can belong to distinct project closures, and each result SHA binds the corresponding complete record. The following categories retain zero observations — """+", ".join(zero)+".\n\n"+category_table+"""
 
-最终D6清单由语料独立草案与完整频率表关联，保留原草案及SHA；频率只决定实现顺序。保护审计另核对已定位的Slither类型解析器源文件SHA，确认原生安装包没有变化。
+The final D6 inventory joins the corpus-independent draft to the full frequency table and preserves the draft and its SHA. Frequency determines only implementation order. The integrity audit also verified the SHA of the identified Slither type parser source file, confirming that the native installation was unchanged.
 
-所有other模板逐条列在failure_summary.other_templates及other_template_unit_counts，包含对应单元数和SHA示例。包名/路径与相对文件候选见unresolved_packages、unresolved_import_paths、relative_basename_candidates；前者按单元内导入位置计数。distinct_source_import_statistics另给跨重叠闭包按原始位置计数的结果，便于库索引规划。
+All other templates are listed individually in failure_summary.other_templates and other_template_unit_counts with unit counts and example SHA digests. See unresolved_packages, unresolved_import_paths and relative_basename_candidates for package names, paths and relative file candidates. Package and path counts use import positions within units. For library index planning, distinct_source_import_statistics also gives counts by original position across overlapping closures.
 
-发现原聚合器的包/路径字段来自项目组装，单文件CLI诊断缺少这些字段。最终只读统计据保存的工作源码SHA与诊断字节位置补计，12个当时已观察到的单元验证通过；原分类/结果与生产实现不变。无法唯一恢复的导入明确计入missing_import_identity_records，不按basename猜测。相对文件候选搜索只在声明的项目内进行，单文件不扩展目录搜索。
+The original aggregator obtained package and path fields from project assembly. Single-file CLI diagnostics lacked these fields. Final read-only statistics supplemented the counts using saved working source SHA digests and diagnostic byte positions. Validation passed for the 12 units observed at the time. Original classifications, results and production implementation were unchanged. Imports without a unique recoverable identity are explicitly counted in missing_import_identity_records. No guesses are made from basenames. Searches for relative file candidates stay within the declared project. Single-file cases do not trigger broader directory searches.
 
-### D6与CP4清单
+### D6 and CP4 inventories
 
 """+route_table+"""
 
-各类完整机械检查、兜底路由、CP4破坏算子和没有源码算子的原因在d6_cp4_final；29类和125条breaking-change记录全部保留。源码算子从可编译/D3成立的基础单元删除或修改，实际触发目标诊断后才纳入类别。纯Warning、运行语义、调用方JSON和无法一般构造的工具崩溃不伪造源码算子。频率只排实现先后，不删除低频/零频规则候选。
+See d6_cp4_final for complete mechanical checks by category, fallback routes, CP4 corruption operators and reasons for omitting source operators. All 29 categories and 125 breaking-change records are retained. Source operators delete or modify code in compilable base units satisfying D3. A case enters a category only after triggering its target diagnostic. No artificial source operators are supplied for Warning-only cases, runtime semantics, caller JSON or tool crashes without a general construction. Frequency determines implementation priority only. Rare and unobserved rule candidates are retained.
 
-规则前提包括D3、D7原字节/偏移/节点标记、改写限错误行，以及批准的项目绑定门槛；等价性、签名或依赖身份不能唯一确定时交代理分析。合法源码的Slither原生错绑归工具限制；不会让代理“修”合法源码。0.4.x tuple-call只列已验证候选，实际改写仍留CP6。本轮不实现CP4基准或其他依赖/结构/类型修复规则。
+Rule prerequisites include D3, D7 checks for original bytes, offsets and node markers, edits confined to error lines and the approved project binding criterion. Cases with ambiguous equivalence, signatures or dependency identities go to an agent for analysis. Native Slither binding errors on valid source are tool limitations. Agents will not be asked to “repair” valid source. Only verified candidates are listed for 0.4.x tuple-call syntax. Actual rewriting remains for CP6. This run did not implement the CP4 benchmark or other dependency, structural or type repair rules.
 
-### 已知缺口与前提实测
+### Known gaps and empirical checks of assumptions
 
-|| pragma频率见上；后续并集求值与版本升序尝试仍未实现。Slither仍为进程内调用，无强制超时；全部选定调用已完成不证明未来不会挂起，最大已完成Slither耗时见failure_summary。后续建议子进程隔离/明确截止时间。D19下限涉及的原区间（允许0.4.11但不允许0.4.12）逐单元列于d19_intervals_allowing_0411_but_not_0412，当前0.4.12下限未调整。
+The || pragma frequency appears above. Union evaluation and ascending version trials remain unimplemented. Slither still runs in-process without an enforced timeout. Completion of all selected invocations does not rule out future hangs. See failure_summary for the maximum completed Slither runtime. Subsequent work should isolate calls in subprocesses and set explicit deadlines. Original intervals relevant to the D19 lower bound (allowing 0.4.11 but excluding 0.4.12) are listed per unit in d19_intervals_allowing_0411_but_not_0412. The current lower bound of 0.4.12 remains unchanged.
 
-沿用前批次已封存前提：92版诊断格式切换0.6.0；重复SPDX同形探针从0.8.8拒绝，相同Solidity pragma不因此失败；tuple-call等价形态探针通过；AST-only不足以使原生Slither避开所测codegen失败，0.8.38的via-ir+optimizer组合在手写探针通过。没有重跑或修改这些旧证据。
+Previously sealed findings were retained. Across 92 versions, diagnostic format changed at 0.6.0. The duplicate SPDX probe was rejected from 0.8.8 onward, while identical Solidity pragmas did not cause this failure. The equivalent tuple-call form passed its probe. AST-only output was insufficient for native Slither to avoid the tested codegen failure. The via-ir+optimizer combination in 0.8.38 passed the handwritten probe. This earlier evidence was neither rerun nor modified.
 
-### 测试、交付与限制
+### Tests, delivery and limitations
 
-定向32passed；production723passed/6skipped，mando271passed/458skipped，DFG2653passed/9既有warnings；命令、环境、退出码与耗时见pytest_*收据。精确alias拒绝证据由既有测试产物导出，原D3(a/b)true、b预期B.sol而原生A.sol、没有graph.json。四版本正常项目核对七条直接类型声明及A/B调用位置。
+Targeted tests recorded 32 passed, production 723 passed/6 skipped, mando 271 passed/458 skipped and DFG 2653 passed/9 existing warnings. See pytest_* receipts for commands, environments, exit codes and elapsed times. Precise alias rejection evidence was derived from existing test artifacts. Original D3(a/b) was true. For b, B.sol was expected while the native result was A.sol. No graph.json was written. The normal project across four versions verified seven direct type declarations and A/B call locations.
 
-生产仍16个模块，本次批准后只改slither.py、pipeline.py、evaluation/report.py及项目测试；之前CP3改动一并交付，精确清单见最终inventory。无安装/下载/LLM/训练/GPU锁/全局solc更改，0美元。最终doc_check、保护审计、空白检查与本地提交在后续补记；未自动push。
+Production still contains 16 modules. Following this approval, only slither.py, pipeline.py, evaluation/report.py and project tests changed. Earlier CP3 changes are delivered together. See the final inventory for exact scope. No installations, downloads, LLM calls, training, GPU lock activity or global solc changes occurred. Cost was USD 0. Final doc_check, integrity audit, whitespace checks and local commit will be documented in a subsequent note. No automatic push.
 """
 progress = """
-## CP3 项目绑定检查与全量分类续做（2026-11-17，修改 AI：Codex）
+## CP3 project binding check and full classification continued (2026-11-17, modified by Codex)
 
-用户批准绑定检查后新增cp3_binding_v1，原762成员检查点/旧运行现场保持。生产修改限slither.py与对应pipeline/report处理，项目测试更新；新增证据脚本、回归收据、逐单元复用/重验清单、统计和D6/CP4清单。DECISIONS更新已定授权，CHANGE_LOG §32记录实现、问题解决与资源；HANDOVER0–5同步，第6节追加。
+After user approval of the binding check, cp3_binding_v1 was added, preserving the previous 762-member checkpoint and earlier run state. Production changes were limited to slither.py and corresponding pipeline/report handling. Project tests were updated. New materials include evidence scripts, regression receipts, per-unit reuse/revalidation inventories, statistics and D6/CP4 inventories. DECISIONS records settled authorizations. CHANGE_LOG §32 documents implementation, issue resolution and resources. HANDOVER §§0–5 were synchronized and §6 was extended.
 
 """+paragraph+"\n\n"+metrics+"""
 
-测试：production命令为既有生产Python -B -m pytest -q -p no:cacheprovider compile_repair/tests（723/6）；mando同目录271/458；mando DFGv2目录2653passed/9warnings；定向32passed。完整命令/基线及耗时见pytest_*。新绑定检查是用户批准的D3之外接受条件，原D3事实未改；旧停止记录不回写。包/路径统计补计单文件诊断的方式和证据见import_statistics_validation。
+The existing production Python ran -B -m pytest -q -p no:cacheprovider compile_repair/tests (723/6). mando used the same directory (271/458). The mando DFG v2 directory yielded 2653 passed/9 warnings. Targeted tests yielded 32 passed. See pytest_* for full commands, baselines and durations. The new binding check is a user-approved acceptance condition in addition to D3. Original D3 facts and previous stop records were preserved. See import_statistics_validation for methods and evidence on supplementing package and path counts from single-file diagnostics.
 
-后续仍包括依赖与规则修复、并集pragma、Slither子进程截止时间以及CP4基准实现；本次清单不代表已实现。完成后先独立审查CP3，再按后续Prompt推进。最终doc_check/保护检查与提交状态见本节后补记，不自动push。
+Dependency and rule-based repairs, union pragmas, Slither subprocess deadlines and CP4 benchmark implementation remain future work. The inventories describe planned work only. Once complete, independently review CP3 before proceeding to subsequent prompts. See later notes here for final doc_check, integrity checks and commit status. No automatic push.
 """
-change = "\n\n32.3/32.5 全量补记（修改 AI：Codex）："+paragraph+"\n\n"+metrics+"""
+change = "\n\n32.3/32.5 Full-run addendum (modified by Codex). "+paragraph+"\n\n"+metrics+"""
 
-343项目复验230成功/113未修复，状态、选版、设置与flags全部与原记录相同，230个成功项目均通过新增绑定门槛。三套完整回归通过：production723/6、mando271/458、DFG2653/9既有warnings；定向32通过。单文件导入缺字段仅在最终只读统计补计，12个已保存实例核对通过；生产/原结果未改。复核脚本一度把slither=null当dict，已修正读法，失败的启动前置检查没有创建运行；无实验重试，见development_issues。
+Revalidation of 343 projects yielded 230 successes/113 unrepaired cases. Status, selected versions, settings and flags matched the original records in every case. All 230 successful projects passed the new binding criterion. Three complete regression suites passed, with production 723/6, mando 271/458 and DFG 2653/9 existing warnings. Targeted tests yielded 32 passes. Missing single-file import fields were supplemented only in final read-only statistics, validated on 12 saved cases. Production and original results were unchanged. A review script briefly treated slither=null as a dict. Its reader was corrected. The failed startup precheck created no run. There were no experimental retries. See development_issues.
 
-D6与CP4逐类清单完成，29类/125变化保留；最终统计与SHA来源在failure_summary、result_provenance、d6_cp4_final。强制doc_check与frozen_audit待随后补记，不提前写为通过；本地提交须在全部记录与检查通过后，未push。
+Category-level D6 and CP4 inventories are complete. All 29 categories/125 changes are retained. See failure_summary, result_provenance and d6_cp4_final for final statistics and SHA provenance. Mandatory doc_check and frozen_audit are pending subsequent documentation. No pass is claimed in advance. Local commit requires completion of all records and successful checks. No push.
 """
-handover_note = "\n\n### 2026-11-17 CP3 项目绑定检查与完整分类（修改 AI：Codex）\n\n"+paragraph+"""
+handover_note = "\n\n### 2026-11-17 CP3 project binding check and complete classification (modified by Codex)\n\n"+paragraph+"""
 
-本轮按用户授权增加项目直接合约类型检查，保留D3并增加graph_usable；错绑/无法核验不存成功图。定向32、production723/6、mando271/458、DFG2653passed；旧检查点与中断现场保持。单文件包统计缺字段通过最终只读、位置与SHA核验补计。更新本文0–5的当前状态、已定授权、运行完成状态、测试、下一步与证据入口；第6节既有历史保留。报告、CHANGE_LOG §32、PROGRESS与DECISIONS同步；最终文档/保护检查后本地提交，未push。没有安装、下载、LLM、训练或全局solc改动。
+The user-authorized project check for direct contract types was added, retaining D3 and adding graph_usable. Incorrect or unverifiable bindings prevent successful graph storage. Results were 32 targeted, production 723/6, mando 271/458 and DFG 2653 passed. The previous checkpoint and interrupted run state were retained. Final read-only statistics supplement missing single-file package fields after position and SHA verification. Sections 0–5 now reflect current status, confirmed authorizations, run completion, tests, next steps and evidence locations. Prior §6 history remains intact. The report, CHANGE_LOG §32, PROGRESS and DECISIONS are synchronized. Local commit follows final documentation and integrity checks. No push, installations, downloads, LLM calls, training or global solc changes.
 """
 completed_at = datetime.now(timezone(timedelta(hours=-5))).isoformat(timespec="seconds")
-completion_note = "\n\n完整分类文档记录时间：" + completed_at + "（America/New_York，EST；依据本次脚本系统时间）。授权日期仍为2026-11-17。\n"
+completion_note = "\n\nComplete classification recorded at " + completed_at + " (America/New_York, EST, using the system time of this script). The authorization date remains 2026-11-17.\n"
 report += completion_note
-progress = progress.replace("续做（2026-11-17，修改 AI", "续做（" + completed_at[:10] + "，修改 AI") + completion_note
+progress = progress.replace("continued (2026-11-17, modified by", "continued (" + completed_at[:10] + ", modified by") + completion_note
 change += completion_note
 handover_note = handover_note.replace("### 2026-11-17 CP3", "### " + completed_at[:10] + " CP3") + completion_note
-blocker_note = '\n\n最终复核暂停（2026-11-18，修改 AI：Codex）：完整观测统计已生成，但CP3最终验收尚未通过。11个DAppSCAN项目入口以连字符开头，project_command与slither_arguments原样传入入口；315次solc调用将路径当选项拒绝。该问题属于参数组装，不属于源码损坏，原9,921个剩余失败包含这11项，当前统计仅为修正前观察。具体清单、命令与SHA、限定./前缀方案及新批次11单元重验请求见leading_dash_review_request.json；已向用户询问，尚未修改参数或重跑。当前批次、所有旧产物及其统计保持，修正后应另建批次、仅替换这11条观察，不把现有数字写成最终接受结果。\n\n三套最终无缓存回归均通过，但它们未覆盖本次发现的连字符入口问题，不能据此放行CP3。读取完成收据的自动审批一度超时，按工具允许仅重试一次只读检查后成功；随后WSL新命令暂报Wsl/Service/0x8007274c，使用只读UNC检查并在最小连接探测恢复后继续，没有重启WSL或修改网络。诊断提取首次漏读reason字段，随后只遍历续跑批次得10项；补入项目复验批次后确认共11项。这些是只读提取修正，没有重试编译。\n'
+blocker_note = '\n\nFinal review paused (2026-11-18, modified by Codex). Full observation statistics have been generated, but CP3 has yet to pass final acceptance. In 11 DAppSCAN projects, entry paths began with hyphens. project_command and slither_arguments passed these entries unchanged. In 315 calls solc interpreted the paths as options and rejected them. This is an argument assembly issue unrelated to source corruption. The original 9,921 remaining failures include these 11 cases. Current figures are pre-correction observations only. See leading_dash_review_request.json for the exact inventory, commands, SHA digests, limited ./ prefix proposal and request to revalidate 11 units in a new batch. The user has been asked. No arguments have been changed and no rerun has occurred. Preserve this batch, all earlier artifacts and their statistics. After correction, create a separate batch replacing only these 11 observations. Do not report current figures as final accepted results.\n\nAll three final uncached regression suites passed but did not cover the newly identified leading-hyphen issue. They cannot justify CP3 acceptance. Automatic approval for reading the completion receipt timed out once. A single read-only retry permitted by the tool succeeded. New WSL commands then briefly reported Wsl/Service/0x8007274c. A read-only UNC check was used and work continued after a minimal connectivity probe confirmed recovery. WSL was not restarted and network settings were unchanged. The first diagnostic extraction omitted the reason field. A subsequent pass covered only the continuation batch and found 10 cases. Adding the project revalidation batch confirmed 11 in total. These were read-only extraction corrections. Compilation was never retried.\n'
 report += blocker_note
 progress += blocker_note
 change += blocker_note
@@ -123,18 +123,18 @@ for path, text in updates.items():
     with path.open("a") as f:
         f.write(text)
 p=M/"docs/HANDOVER.md"
-s=p.read_text().replace("正按新批次恢复完整分类。CP3最终统计及验收尚未完成。",
-                       "完整分类及D6/CP4清单已完成；最终文档/保护检查后本地提交。")
-s=s.replace("DFG进行中", "DFG2653passed/9既有warnings")
-s=s.replace("30,199单元待继续", "30,199单元续跑完成")
-s=s.replace("30,199单元正在续跑", "30,199单元续跑完成")
-s=s.replace("全量和最终检查后本地提交", "最终检查后本地提交")
-s=s.replace("完整分类及D6/CP4清单已完成；最终文档/保护检查后本地提交。", "全量观测与D6/CP4清单已完成，但发现11个入口参数错误；CP3最终验收暂停，等待修正授权。")
-s=s.replace("尚未提交、未push；最终检查后本地提交", "尚未提交、未push；等待11个入口参数问题的修正授权")
+s=p.read_text().replace("Full classification is resuming in a new batch. Final CP3 statistics and acceptance are pending.",
+                       "Full classification and the D6/CP4 inventories are complete. Local commit follows final document and integrity checks.")
+s=s.replace("DFG in progress", "DFG 2653 passed/9 existing warnings")
+s=s.replace("30,199 units awaiting continuation", "Continuation complete for 30,199 units")
+s=s.replace("30,199 units in progress", "Continuation complete for 30,199 units")
+s=s.replace("Local commit after the full run and final checks", "Local commit after final checks")
+s=s.replace("Full classification and the D6/CP4 inventories are complete. Local commit follows final document and integrity checks.", "Full observations and the D6/CP4 inventories are complete, but 11 entry argument errors were found. Final CP3 acceptance is paused pending authorization to correct them.")
+s=s.replace("No commit or push yet. Local commit after final checks", "No commit or push yet. Awaiting authorization to correct 11 entry argument errors")
 p.write_text(s)
 p=B/"README.md"
 with p.open("a") as f:
-    f.write("\n完整运行补记（Codex）："+paragraph+"\n\n"+metrics+
-            "\n\nfailure_summary、result_provenance及d6_cp4_final为最终统计入口；final_aggregate和write_final_docs可复核过程，拒绝覆盖结果。最终审计与文档收据见后续记录。\n")
+    f.write("\nFull-run addendum (Codex). "+paragraph+"\n\n"+metrics+
+            "\n\nfailure_summary, result_provenance and d6_cp4_final provide the final statistics. Use final_aggregate and write_final_docs to review the procedure. They refuse to overwrite results. See subsequent records for final audit and documentation receipts.\n")
 with (B/"README.md").open("a") as f:f.write(blocker_note)
 print(json.dumps({"written_documents":len(updates)+1,"total":total,"success":success,"failed":failed}))

@@ -1,22 +1,22 @@
 {
-  "after_approval": "先将用户原话、日期、批准范围和本请求 SHA256 写入新批次 authorization.json，再获取；文件对象与字节数不符、内容核验计数不符或需要扩张范围时保留现场并停止。",
+  "after_approval": "Before retrieval, record the user's exact words, date, approved scope and SHA256 of this request in authorization.json for the new batch. Preserve the current state and stop if file objects or byte counts differ, content verification counts disagree or the scope must expand.",
   "author": "Codex",
   "authorization": null,
-  "basis": "PROMPTS.md §4.1、§4.5 第 0、1 节明确要求：下载前列出版本、路径、大小并停下等授权。",
+  "basis": "PROMPTS.md §4.1 and §4.5, sections 0 and 1, explicitly require listing versions, paths and sizes and awaiting authorization before downloading.",
   "corpora": [
     {
       "bytes": 109776516,
       "commit": "66a56619c44770e05c2db600fa6468115ff0dcd5",
       "destination": "/home/zhao/SmartContract/corpora/DAppSCAN@66a56619c44770e05c2db600fa6468115ff0dcd5",
       "files": 21495,
-      "license_status": "固定提交的根目录元数据未列出 LICENSE；不据此推断嵌入源码的许可。历史 cr_pre_v2 亦记录无仓库 LICENSE。",
+      "license_status": "The root metadata at the pinned commit lists no LICENSE. This gives no basis for inferring the license of embedded source code. The historical cr_pre_v2 record also notes the absence of a repository LICENSE.",
       "metadata_complete": true,
       "metadata_tree": "bc51c4232d3a4fc6a2208111b3b2fa4f7aad7043",
       "name": "DAppSCAN",
       "prefix": "DAppSCAN-source/contracts/",
       "projects": 608,
       "repository": "InPlusLab/DAppSCAN",
-      "requested_use": "仅本地研究、只读编译分类；不提交或再分发原语料。",
+      "requested_use": "Limit use to local research and read-only compilation classification. Do not commit or redistribute the original corpus.",
       "sol_files": 21457,
       "source": "https://github.com/InPlusLab/DAppSCAN"
     },
@@ -27,13 +27,13 @@
       "files": 4,
       "inputs_count_not_yet_verified": true,
       "inputs_expected": 897,
-      "license_status": "固定提交的根目录元数据未列出 LICENSE；不据此推断嵌入源码的许可。历史 cr_pre_v2 亦记录无仓库 LICENSE。",
+      "license_status": "The root metadata at the pinned commit lists no LICENSE. This gives no basis for inferring the license of embedded source code. The historical cr_pre_v2 record also notes the absence of a repository LICENSE.",
       "metadata_complete": true,
       "name": "SOChecker",
       "prefix": "evaluation/RQ1/*.json",
-      "read_scope": "仅 input 字段参与后续分类。以 cr_pre_v2 的 ours.json 897 条为核对目标；其余三个仅核对 input 集合一致性，存在不同则先报告，不自行合并或去重。",
+      "read_scope": "Only the input field enters subsequent classification. Check against the 897 entries in ours.json from cr_pre_v2. For the other three files, compare only the sets of input values. Report any discrepancies before proceeding and do not merge or deduplicate them independently.",
       "repository": "BugmakerCC/SOChecker",
-      "requested_use": "仅本地研究、只读编译分类；不提交或再分发原语料。",
+      "requested_use": "Limit use to local research and read-only compilation classification. Do not commit or redistribute the original corpus.",
       "selected_files": [
         {
           "bytes": 959128,
@@ -68,13 +68,13 @@
       "commit": "4260215b5330293db7739d9fadeecf014ef97816",
       "destination": "/home/zhao/SmartContract/corpora/Trace@4260215b5330293db7739d9fadeecf014ef97816",
       "files": 8112,
-      "license_status": "固定提交的根目录元数据未列出 LICENSE；不据此推断嵌入源码的许可。历史 cr_pre_v2 亦记录无仓库 LICENSE。",
+      "license_status": "The root metadata at the pinned commit lists no LICENSE. This gives no basis for inferring the license of embedded source code. The historical cr_pre_v2 record also notes the absence of a repository LICENSE.",
       "metadata_complete": true,
       "name": "Trace",
       "prefix": "datasets/",
       "repo_projects": 83,
       "repository": "BugmakerCC/Trace",
-      "requested_use": "仅本地研究、只读编译分类；不提交或再分发原语料。",
+      "requested_use": "Limit use to local research and read-only compilation classification. Do not commit or redistribute the original corpus.",
       "sol_files": 8107,
       "source": "https://github.com/BugmakerCC/Trace"
     }
@@ -176,17 +176,17 @@
   ],
   "docs_bytes": 188817,
   "exclusions": [
-    "安装或升级包、库与编译器",
-    "下载子模块或缺失依赖",
-    "LLM API 或收费服务",
-    "修改全局 solc",
-    "提交外部源码"
+    "Installing or upgrading packages, libraries or compilers",
+    "Downloading submodules or missing dependencies",
+    "LLM APIs or paid services",
+    "Modifying the global solc installation",
+    "Committing external source code"
   ],
-  "execution": "使用现有 Git 的按固定提交的部分获取与精确 sparse-checkout，或逐文件读取固定 commit 原始文件；不获取目录外内容、不递归子模块、不执行语料脚本。若服务器不支持限定获取则停下，不退化为整仓下载。",
+  "execution": "Use the existing Git installation for a partial fetch at a pinned commit with precise sparse-checkout, or read individual raw files at that commit. Do not retrieve content outside the directory, recurse into submodules or execute corpus scripts. Stop if the server cannot restrict retrieval. Do not download the entire repository as a fallback.",
   "prompt": "r2.13 section 4.5 CP3",
-  "runtime_limit": "本请求不设置或虚构全量 CP3 运行时长授权；先完成资料核验与规定探针，批量运行估时若需要用户上限则另列具体请求。",
+  "runtime_limit": "This request neither sets nor assumes an authorized duration for a full CP3 run. Verify the materials and complete the required probes first. If the batch estimate requires a time limit from the user, submit a separate, specific request.",
   "schema": 1,
-  "scope": "只获取下列十份官方文档及三套固定提交的指定子目录；核对身份并逐文件 SHA256。",
-  "size_basis": "GitHub Git tree 元数据的未压缩 blob 大小之和，不是实测网络流量。Git 元数据、文件系统块及传输开销另计。",
+  "scope": "Retrieve only the ten official documents and the designated subdirectories of the three pinned revisions listed below. Verify identity and compute SHA256 for each file.",
+  "size_basis": "The size is the sum of uncompressed blob sizes from GitHub Git tree metadata. Actual network traffic was not measured. Git metadata, filesystem blocks and transfer overhead are additional.",
   "status": "pending_user_authorization"
 }
