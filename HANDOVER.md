@@ -3084,3 +3084,24 @@ EP9 监控修复已完成真实任务闭环验证：原名重入节点 fold1/G4R
 最终七类实验将在显存充足的服务器另建批次；当前限制仅因本机，不自动启动服务器阶段。已批准的交付调整：大于等于1MiB的JSON以确定性gzip副本交付，原文件、SHA、恢复入口完整保留；本地训练继续读取原JSON，plan/seal与计算不变。Windows长命令写入改用base64标准输入，仅为文件传输方式。
 
 采样恢复修订见 ep9_v1/recovery_sampling_v2：原计划不变，已完成4次结果复用，第5次从封存初值重跑；查询失败保存原异常，最多3次查询，持续失败停止；修订后三套回归在 recovery_sampling_v2/cpu_tests。实际恢复命令：python -B -m scripts.edge_sem.recon.ep9_run run --recovery scripts/edge_sem/artifacts/ep9_v1/recovery_sampling_v2；初值 prepare，登记 register，验收 accept，封存 seal，授权 authorize，各在独立记录中。
+
+
+## 2026-12-13 | English translation and terminology review
+
+Modified by Codex. This revision translates the following files or updates their references. The original text and historical file hashes remain available in the parent commit. No training was performed. The model architecture, split definitions, labels and reported metrics are unchanged.
+
+- `docs/github_archive_prompt8a_2026-10-27.md`
+- `docs/github_archive_prompt8b_2026-10-28.md`
+- `docs/github_archive_prompt8d_2026-10-29.md`
+- `docs/github_archive_prompt8e_2026-10-29.md`
+- `docs/github_archive_prompt8f_2026-10-29.md`
+- `docs/github_archive_prompt8g_2026-10-30.md`
+- `scripts/DFG/DDG_INTEGRATION_ANALYSIS_2026-10-11.md`
+- `scripts/DFG/MANDO_LLM_DDG_Code_Design_Guide.md`
+- `scripts/DFG/MANDO_LLM_Phase_I_Statement_Level_Data_Dependencies.md`
+- `scripts/DFG/dfg_v2/PROMPTS.md`
+- `scripts/DFG/experiments/stage_i_diagnostics/modifier_scope.md`
+- `scripts/encode_tokenizer_features.py`
+- `scripts/filter_buggy_contracts.py`
+
+The Phase I proposal now has an English filename. The proposal describes intended behavior. Its hypotheses are distinct from subsequent implementation and evaluation results.
