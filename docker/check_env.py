@@ -42,14 +42,20 @@ def versions(hgt_only=False):
         print("      %-28s %s" % (name, version))
 
 
-def gpu():
+def gpu(rtx4090=False):
     import torch
     if not torch.cuda.is_available():
         raise RuntimeError("torch.cuda.is_available() is False (driver, --gpus all, WSL GPU support?)")
     major, minor = torch.cuda.get_device_capability(0)
     arch = "sm_%d%d" % (major, minor)
     built = torch.cuda.get_arch_list()
-    if arch not in built and "compute_%d%d" % (major, minor) not in built:
+    if rtx4090:
+        # Some PyTorch wheels run Ada via compatible binaries without listing sm_89.
+        # Check the actual device, then execute the FP32 and DGL comparisons below.
+        name = torch.cuda.get_device_name(0)
+        if arch != "sm_89" or "RTX 4090" not in name or "Laptop" in name:
+            raise RuntimeError(f"expected a desktop RTX 4090 at cuda:0, found {name} ({arch})")
+    elif arch not in built and "compute_%d%d" % (major, minor) not in built:
         raise RuntimeError("PyTorch built for %s, not for this GPU (%s)" % (built, arch))
     for name in ("NVIDIA_TF32_OVERRIDE", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE"):
         print("      %-28s %s" % (name, os.environ.get(name, "(unset)")))
@@ -116,9 +122,10 @@ if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hgt-only", action="store_true", help="check the GPU and DGL kernels for HGT")
+    parser.add_argument("--rtx4090", action="store_true", help="validate the AutoDL RTX 4090 at runtime")
     args = parser.parse_args()
     versions(args.hgt_only)
-    check("GPU", gpu)
+    check("GPU", lambda: gpu(args.rtx4090))
     check("DGL GPU kernels", dgl_kernels)
     if not args.hgt_only:
         check("tree-sitter grammar", grammar)

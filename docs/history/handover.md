@@ -3282,3 +3282,9 @@ Updated by Codex on 2026-12-09. Run `REPEATS=1 WORKERS=2 BATCH=16 bash docker/se
 ## 2026-12-10 — B2R contract-level RTX 5080 launcher (modified by Codex)
 
 The independent `train/b2r-contract-kfold5` branch runs V0 and V3 with differentiable pooling, seed 1 and five paired file folds across seven categories (70 fits). Contract classification uses all 3,818 category/file rows on the published B2R global origin map. Acceptance measures two concurrent 16-file workers against a single worker at 16 and 32 files on the same two heavy V3 folds. The fastest passing pair is saved for formal training. Explicit settings also support one worker and a full-fold batch. Verified results are published from a separate worktree. The [contract training notes](training_changes_b2r_contract_kfold5.md) give the commands, model parameters, selection policy, restart behavior and result layout.
+
+## 2026-12-12 — B2R contract training on AutoDL RTX 4090
+
+Modified by Codex. The branch `train/b2r-contract-4090` starts at `c855b5f0efbfb5e88a8861b3f8f5f6cebe2ed92d` from `train/b2r-contract-kfold5`. It runs the existing 70-fit protocol in separate CPU and GPU environments. CPU-only PyG extensions require CUDA to be hidden during graph construction. The training process retains access to the RTX 4090.
+
+Use [the AutoDL training notes](training_changes_b2r_contract_4090.md) to switch the initial single-branch clone, verify the runtime, run acceptance and resume training. The launcher writes to `runs/b2r-contract-4090`. Only the explicit publication step creates a `results/b2r-contract-4090-*` branch after validating all folds. The CPU checks and local Git tests do not establish completion on the rented GPU.

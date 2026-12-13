@@ -23,7 +23,10 @@ host_python() {
 publish_b2r_results() (
     local level=$1 module=$2
     shift 2
-    local tmp branch digest existing staging
+    local tmp branch digest existing staging device=5080
+    if [[ $level == contract && $out == runs/b2r-contract-4090 ]]; then
+        device=4090
+    fi
     # Stage only portable evidence for this protocol. Raw graphs and the probe run trees stay local.
     tmp=$(mktemp -d "${TMPDIR:-/tmp}/b2r-${level}-publish-XXXXXX")
     local bundle="$work/bundles"
@@ -40,13 +43,13 @@ publish_b2r_results() (
     cp -R "$staging/." "$tmp/"
     git -C "$tmp" add --sparse -f "$work/runs" "$work/splits/B2R/file_kfold5" "$out"
     digest=$(git -C "$tmp" write-tree)
-    branch="results/b2r-${level}-5080-${commit:0:8}-${digest:0:10}"
+    branch="results/b2r-${level}-${device}-${commit:0:8}-${digest:0:10}"
     existing=$(git ls-remote origin "refs/heads/$branch")
     if [[ -n $existing ]]; then
         git -C "$tmp" fetch --quiet origin "refs/heads/$branch"
         [[ $(git -C "$tmp" rev-parse 'FETCH_HEAD^{tree}') == "$digest" ]] || { echo "Conflicting results branch $branch" >&2; return 1; }
     else
-        git -C "$tmp" commit -q -m "results: five-fold B2R $level evaluation on RTX 5080"
+        git -C "$tmp" commit -q -m "results: five-fold B2R $level evaluation on RTX $device"
         git -C "$tmp" push origin "HEAD:refs/heads/$branch"
     fi
     echo "Results available on $branch"
