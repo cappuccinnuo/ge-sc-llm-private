@@ -1,134 +1,125 @@
-# DDG 第一阶段实施记录（Codex，2026-10-12）
+# DDG Phase I implementation record (Codex, 2026-10-12)
 
-本轮在 scripts/DFG/ 实现函数内、语句级、正向 Definition–Use DDG。使用用户确认的 [接入报告](DDG_INTEGRATION_ANALYSIS_2026-10-11.md)，以本轮十阶段要求为准：没有实现 REV_DATA_DEF_USE。
+This iteration implemented an intraprocedural, statement-level, forward definition–use DDG under `scripts/DFG/`. It followed the user-approved [integration report](DDG_INTEGRATION_ANALYSIS_2026-10-11.md), subject to the ten phases specified for this iteration. `REV_DATA_DEF_USE` was deferred.
 
-实现者：**Codex**。日期按 America/New_York。2026-10-12 02:03 EDT / 06:03 UTC 核验时，既有代码仅 sco_models/graph_utils.py 改变；之后按授权追加训练改动文档与 HANDOVER。当前工作树包含更早修改，本轮未重置它们。
+Implemented by **Codex**. Dates use America/New_York time. Verification at 02:03 EDT / 06:03 UTC on 2026-10-12 found changes to only one existing source file, `sco_models/graph_utils.py`. The training change log and HANDOVER were subsequently updated as authorized. Earlier changes in the working tree were retained.
 
-## 交付边界
+## Scope
 
-- 函数内显式标量、参数、命名返回值；原始/兼容双 AST；声明身份与作用域；有序读写事件；独立语义 CFG；固定点到达定义；严格原节点投影。
-- 输出保留原节点、节点顺序、类型、代码、token、漏洞标签、源码位置、文件归属、原边类型/端点/key/重数。只附加 DATA_DEF_USE。
-- 原 HGT 核心、tokenizer、分类头、合约池化、早停、学习率、两阶段任务逻辑未改。
-- 本轮完成单元/集成测试、真实图单文件审计、最小示例的两类模型单步更新和重载；**没有运行正式 K 折训练，没有新 F1 结果，也没有实现完整消融实验 runner**。
-- 2026-10-11 报告中的完整实验、共同参数逐折初始化、REV、任意源码 cascade 是后续范围；不能把报告的计划当作本轮已实现功能。
+- The analysis covers explicit intraprocedural scalars, parameters and named return variables. It uses original and compatibility ASTs, declaration identity and scope, ordered read and write events, an independent semantic CFG, fixed-point reaching definitions and strict projection onto original nodes.
+- Output preserves the original nodes, node order, types, code, tokens, vulnerability labels, source positions and file assignments, as well as original edge types, endpoints, keys and multiplicities. Only `DATA_DEF_USE` edges are added.
+- The HGT core, tokenizer, classification heads, contract pooling, early stopping, learning rate and two-stage task logic are unchanged.
+- Unit and integration tests, a single-file audit of real graphs and one update and reload for each of the two models on a minimal example were completed. **Formal K-fold training was not run. There are no new F1 results. The complete ablation runner remains unimplemented.**
+- The full experiments, per-fold alignment of shared parameter initialization, REV and the cascade for arbitrary source inputs proposed in the report of 2026-10-11 remain future work. These proposals should be distinguished from the functionality implemented here.
 
-## Phase 1：基础结构
+## Phase 1. Core data structures
 
-- 新建：__init__.py、models.py、tests/test_models.py。
-- 修改既有代码：无。
-- 原因/逻辑：定义不可变 Span、Symbol、Event、Definition、Fact；Block/FunctionIR 只服务分析，绝不变成模型变量节点。跨度为 UTF-8 半开字节区间。
-- 测试：2 passed，日志 audit/phase01.log。
-- 剩余问题：基础结构不承担 Solidity 语义。
+- Added `__init__.py`, `models.py` and `tests/test_models.py`. No existing code changed.
+- `Span`, `Symbol`, `Event`, `Definition` and `Fact` are immutable. `Block` and `FunctionIR` serve only the analysis and never become variable nodes in the model. Spans are half-open intervals of UTF-8 byte offsets.
+- 2 tests passed (`audit/phase01.log`).
+- These data structures alone do not implement Solidity semantics.
 
-## Phase 2：前端与 SymbolTable
+## Phase 2. Front end and SymbolTable
 
-- 新建：frontend.py、symbol_table.py、tests/test_frontend.py、tests/test_symbols.py。
-- 修改既有代码：无。
-- 原因/逻辑：原源码 AST 负责语义；严格重现既有预处理得到兼容 AST。按 token 范围、AST 类型建立两视图映射；入口不编译合约，也不新建 grammar。使用现成 Linux .so。声明 ID 包含文件/函数/声明位置；0.4 legacy 全函数作用域，modern 块/for 作用域。legacy 默认定义在入口，modern 局部默认定义在声明。
-- 测试：本阶段累计 26 passed，audit/phase02.log；后续加了字符串正文、多 pragma 护栏测试。
-- 剩余问题：多条/跨边界/不支持版本约束、复杂类型、modern 初始化中的同名引用暂回退。编译器证据表明 modern RHS 在新声明激活前解析，但本版仍选择保守覆盖范围，不强行扩展。显式 scope_mode 仅用于没有已确定 pragma 的输入，不能覆盖矛盾版本。
-- 参考：[Solidity v0.5.17 ReferencesResolver.cpp](https://github.com/ethereum/solidity/blob/v0.5.17/libsolidity/analysis/ReferencesResolver.cpp#L87)。
+- Added `frontend.py`, `symbol_table.py`, `tests/test_frontend.py` and `tests/test_symbols.py`. No existing code changed.
+- The AST of the original source determines semantics. The compatibility AST reproduces the existing preprocessing exactly. The two views are aligned by token range and AST type. The entry point uses the existing Linux `.so` without compiling the contract or generating a grammar. Declaration IDs incorporate the file, function and declaration position. Legacy 0.4 scoping applies throughout a function. Modern scoping follows block and `for` boundaries. Default definitions occur at function entry in legacy mode and at local declarations in modern mode.
+- A cumulative 26 tests passed (`audit/phase02.log`). Later tests checked string contents and safeguards for multiple pragmas.
+- Multiple version constraints, constraints spanning a scope boundary, unsupported constraints, complex types and same-name references in modern initializers currently trigger fallback. Compiler evidence indicates that modern right-hand sides are resolved before the new declaration becomes active. This version retains a conservative scope of analysis. An explicit `scope_mode` applies only when no pragma has established the mode and cannot override conflicting versions.
+- Reference [Solidity v0.5.17 ReferencesResolver.cpp](https://github.com/ethereum/solidity/blob/v0.5.17/libsolidity/analysis/ReferencesResolver.cpp#L87).
 
-## Phase 3：DEF/USE
+## Phase 3. DEF/USE
 
-- 新建：access_extractor.py、tests/test_access.py。
-- 修改既有代码：无。
-- 原因/逻辑：每事件先读后写；普通/复合赋值、递增减、delete、tuple、参数、命名返回值。只跟踪可识别局部标量；未知 storage 不伪造定义。x=unknownState 仍产生 x 新定义，不能把旧 x 错误保留。
-- 测试：累计 46 passed，audit/phase03.log。
-- 剩余问题：嵌套副作用和不确定求值顺序回退；引用、storage/mapping 内容依赖、跨函数返回摘要未实现。诊断中的未知名称不计入已识别标量 use 分母。
+- Added `access_extractor.py` and `tests/test_access.py`. No existing code changed.
+- Each event processes reads before writes. The extractor handles simple and compound assignments, increments and decrements, `delete`, tuples, parameters and named return variables. It tracks only identifiable local scalars and never invents definitions for unknown storage. An assignment such as `x=unknownState` still creates a new definition of `x` and kills its previous definition.
+- A cumulative 46 tests passed (`audit/phase03.log`).
+- Nested side effects and uncertain evaluation order trigger fallback. References, dependencies on storage or mapping contents and interprocedural return summaries remain unsupported. Unknown names reported in diagnostics are excluded from the denominator for identified scalar uses.
 
-## Phase 4：语义 CFG 与 Reaching Definitions
+## Phase 4. Semantic CFG and reaching definitions
 
-- 新建：semantic_cfg.py、reaching_definitions.py 及两份对应测试。
-- 修改既有代码：无。
-- 原因/逻辑：原 HCG 的 return 路径存在问题，因此单独建立分析 CFG；处理分支、while/for/do、break/continue、return/throw/revert。静态 def_id 固定，worklist 真正收敛后重放事件取得直接依赖；不可达块不传播，资源超限回退。
-- 测试：阶段累计 70 passed，audit/phase04_cfg.log，RD 独立 16 项。
-- 剩余问题：不解析 modifier/assembly/try 的完整语义；终止内建可能被同名声明、导入、继承遮蔽时回退。原训练用 CFG/CG 缺陷未在本轮顺带修改。
-- 补修：注释不改变裸 return/throw 语义，for 条件里的注释被正确忽略；revert 参数按真实 AST 读取。
+- Added `semantic_cfg.py`, `reaching_definitions.py` and their two test files. No existing code changed.
+- Defects in the original HCG's return paths motivated an independent CFG for analysis. This CFG handles branches, `while`, `for`, `do`, `break`, `continue`, `return`, `throw` and `revert`. Each static `def_id` remains fixed. Events are replayed to obtain direct dependencies only after the worklist has converged. Unreachable blocks do not propagate facts. Exceeding resource limits triggers fallback.
+- A cumulative 70 tests passed (`audit/phase04_cfg.log`). The separate reaching-definitions suite contained 16 tests.
+- Full semantics for modifiers, assembly and `try` remain unsupported. Possible shadowing of a terminating built-in by a declaration of the same name, an import or inheritance triggers fallback. Defects in the CFG and CG used for training were left unchanged.
+- A subsequent correction ensures that comments leave bare `return` and `throw` semantics unchanged and are ignored in `for` conditions. The extractor reads `revert` arguments according to their actual AST structure.
 
-## Phase 5：DDGBuilder
+## Phase 5. DDGBuilder
 
-- 新建：ddg_builder.py、tests/test_ddg_builder.py。
-- 修改既有代码：无。
-- 原因/逻辑：汇总每函数的直接 facts，默认不做传递闭包；投影后同 (src,dst,DATA_DEF_USE) 合并为一条模型边，多变量事实保留在侧表。自环 facts 单独统计，不输出模型自环。
-- 测试：累计 79 passed，audit/phase05.log。
-- 剩余问题：不能把 direct def-use 当污点闭包或可利用性证明。
+- Added `ddg_builder.py` and `tests/test_ddg_builder.py`. No existing code changed.
+- Direct facts are collected per function without computing a transitive closure by default. After projection, facts sharing the same `(src,dst,DATA_DEF_USE)` tuple yield one model edge. A separate table retains the evidence for multiple variables. Self-loop facts are counted separately and produce no model self-loops.
+- A cumulative 79 tests passed (`audit/phase05.log`).
+- Direct definition–use relationships establish neither a transitive taint closure nor exploitability.
 
-## Phase 6：映射回原 HCG
+## Phase 6. Projection onto the original HCG
 
-- 新建：projection.py、tests/test_projection.py。
-- 修改既有代码：无。
-- 原因/逻辑：匹配 source_file、兼容 AST ID、语法角色、代码文本、预处理起止坐标；作者式 DOT 外层序列化只做明确解码。图全局 ID 可重编号；不用漏洞标签、行范围重叠或最近行猜测。缺失节点跳过对应 facts，源内容过期/重复锚点使该文件回退。
-- 测试：累计 88 passed，audit/phase06.log。
-- 剩余问题：当前 HCG 的部分 emit、do-while 条件没有节点，不能在“不新增节点”约束下完整投影。
-- 后续复核发现 for update 本有独立节点，而初版错误归属 for 头；已暂停后续验收，改成 update 自身 span，增加真实 HCG 的 i++→y=i 测试。修复后含原图工具累计 103 passed，audit/phase07_projection_fix.log。for 初始化没有独立节点时仍归循环头，明确属于节点粒度限制。
+- Added `projection.py` and `tests/test_projection.py`. No existing code changed.
+- Matching uses `source_file`, the compatibility AST ID, syntactic role, code text and preprocessed start and end coordinates. Only explicitly recognized outer DOT serialization in the authors' format is decoded. Global graph IDs may be renumbered. Matching never relies on vulnerability labels, overlapping line ranges or nearest-line estimates. Missing nodes cause the associated facts to be skipped. Stale source content or duplicate anchors trigger file-level fallback.
+- A cumulative 88 tests passed (`audit/phase06.log`).
+- Some `emit` statements and `do-while` conditions have no node in the current HCG. Complete projection is therefore impossible under the constraint prohibiting new nodes.
+- Subsequent review showed that the update expression of a `for` loop had its own node, although the first implementation mapped it to the entire loop header. Acceptance testing was paused. The corrected projection uses the update expression's own span. A real-HCG test was added for `i++` → `y=i`. After this correction, 103 tests passed, including the original graph utilities (`audit/phase07_projection_fix.log`). A `for` initializer without a separate node still maps to the loop header. This is a limitation of node granularity.
 
-## Phase 7：附边与元关系接入
+## Phase 7. Edge insertion and meta-relation integration
 
-- 新建：pipeline.py、graph_audit.py、tests/test_pipeline.py、tests/test_model_integration.py 的第一部分。
-- 修改既有代码：**仅 sco_models/graph_utils.py::reflect_graph()**。
-- 原因/逻辑：旁路深拷贝原图后附边；精确核对原图不变量。原 generate_hetero_graph_data 自动按 (src_type,DATA_DEF_USE,dst_type) 分类，无须改元关系提取器。新增一个精确关系名分支，禁止该关系被同名反射，其他旧逻辑逐行保留。
-- 测试：累计 102 passed（含既有 graph_utils 测试），audit/phase07.log；for update 补修后 103。
-- 剩余问题：只认证当前 inside_token 接口，未认证 HAN/metapath2vec；它们对对称关系有其他假设。
+- Added `pipeline.py`, `graph_audit.py`, `tests/test_pipeline.py` and the first part of `tests/test_model_integration.py`.
+- The **only change to existing code** was in `sco_models/graph_utils.py::reflect_graph()`.
+- The separate augmentation pipeline adds edges to a deep copy of the original graph and checks the original graph invariants exactly. The existing `generate_hetero_graph_data` automatically classifies edges by `(src_type,DATA_DEF_USE,dst_type)`, so the meta-relation extractor needs no changes. A branch matching the exact relation name prevents reflection under that same name. All other existing logic is preserved line for line.
+- A cumulative 102 tests passed, including the original `graph_utils` tests (`audit/phase07.log`). The count reached 103 after the `for` update correction.
+- Only the current `inside_token` interface has been validated. HAN and metapath2vec make other assumptions about symmetric relations and remain unverified.
 
-原接入修改：
+The integration change was as follows.
 
 ~~~python
 # DDG FORWARD FIX (Codex, 2026-10-12)
 if metapath[1] == "DATA_DEF_USE":
     symmetrical_data[metapath] = value
     continue
-# 原反射代码保持原样
+# The original reflection code remains unchanged.
 ~~~
 
-旧代码没有被删掉，因此无需把整段旧反射复制成注释。原行为、移除分支的回退方式已在代码旁注明；完整修改前文本保存在 audit/graph_utils_before_2026-10-12.py.txt。
+The existing code remains in place, so the previous reflection logic was not duplicated in comments. Adjacent comments explain the original behavior and how to restore it by removing the branch. The complete original text is in `audit/graph_utils_before_2026-10-12.py.txt`.
 
-## Phase 8：HGT 验收与 checkpoint
+## Phase 8. HGT acceptance testing and checkpoints
 
-- 新建：model_validation.py；扩展 tests/test_model_integration.py。
-- 修改既有代码：无新增修改。
-- 原因/逻辑：绑定实际输入、节点类型编号、有序 canonical relation 编号、DGL 边方向、冻结 inp、监督与文件归属；重载 state_dict 前校验。外部合约标签/折清单可由 external_inputs 绑定摘要。
-- 实际结构差异：合约模型不保存 node_feature 属性。只在旁路辅助程序核验实际 inp 与 NX token，不给原模型增加属性。
-- 测试：集成 20 项通过，阶段累计 115 passed，audit/phase08.log。两类模型有非零 DDG relation_msg 梯度并实际更新；重载 logits 逐位一致；孤立节点类型保留。E0 与快照中的旧 reflect 在相同 seed 下权重、eval 输出逐位一致。
-- 剩余问题：原正式训练入口不会自动调用新 checkpoint validator。本轮没有接管训练循环/权重保存；增强图权重仍必须配套相同输入图。未来完整消融需在每折构造时对齐共同初始化，单独“同 seed”不够。
+- Added `model_validation.py` and extended `tests/test_model_integration.py`. No further changes to existing project code were made.
+- Validation binds a checkpoint to the actual inputs, node type IDs, ordered canonical relation IDs, DGL edge directions, frozen `inp`, supervision and file assignments. These are checked before reloading `state_dict`. Digests of external contract labels and fold manifests can be bound using `external_inputs`.
+- The contract model does not retain a `node_feature` attribute. A separate utility checks the actual `inp` against NetworkX (NX) tokens without adding an attribute to the model.
+- All 20 integration tests passed, bringing the cumulative total to 115 (`audit/phase08.log`). Both models produced nonzero gradients for DDG `relation_msg` and updated the corresponding parameters. Reloaded logits were bitwise identical. Isolated node types were retained. With the same seed, E0 reproduced the weights and evaluation outputs of the archived reflection implementation bit for bit.
+- The original training entry point does not invoke the new checkpoint validator automatically. Neither the training loop nor weight saving was replaced. Weights for an augmented graph still require the matching input graph. A full ablation must align the initialization of shared parameters during model construction for each fold. A common seed alone is insufficient.
 
-## Phase 9：use_ddg 配置和 CLI
+## Phase 9. The use_ddg setting and CLI
 
-- 新建：configuration.py、cli.py、tests/test_configuration.py；加强 models.py 资源上限类型检查。
-- 修改既有代码：无。
-- 原因/逻辑：默认 false 原样深拷贝；true 调用附边。两种模式都要求原始未增强 HCG，拒绝用已增强图伪装 off。输出必须是 scripts/DFG 下不存在的新目录，不覆盖输入。记录图、源码、grammar SHA；检查源码清单 SHA 及运行期间输入变更，保存后受限重读校验。
-- 测试：累计 121 passed，audit/phase09.log。
-- 剩余问题：不会自动生成 token 或更改合约标签；缺失源码保留样本并报告回退。源码清单 identity 必须与 source_file 完全对应。
+- Added `configuration.py`, `cli.py` and `tests/test_configuration.py`. Strengthened type checks on resource limits in `models.py`. No existing project code changed.
+- The default value, `false`, returns an unchanged deep copy. Setting it to `true` enables augmentation. Both modes require the original unaugmented HCG, preventing an augmented graph from being passed off as a disabled control. Output must go to a new directory under `scripts/DFG` without overwriting inputs. SHA digests are recorded for the graph, source and grammar. The program checks the source manifest SHA and detects changes to inputs during execution. After saving, it reads back the output under restrictions and validates it.
+- A cumulative 121 tests passed (`audit/phase09.log`).
+- The program neither generates missing tokens nor changes contract labels. Samples without source code are retained and fallback is reported. Source manifest identities must match `source_file` exactly.
 
-## Phase 10：端到端验证
+## Phase 10. End-to-end verification
 
-- 新建：demo.py、tests/fixtures/minimal.sol、tests/test_end_to_end.py。
-- 修改既有代码：无。
-- 原因/逻辑：实际调用原构图器；离线使用 Salesforce/codet5p-770m tokenizer 和原 encode_ids 生成 512 维 token；之后 DDG 阶段不再重编码。样例节点标签全部为 clean，仅用于接口测试。
-- 测试：DDG 121 项 + 原测试 19 项，**合计 140 passed**；audit/phase10_unit.log。依赖仅原有弃用 warning。工具宿主时钟有跳变，pytest 日志个别耗时为负或跳跃，不能用于性能统计。
-- 独立真实 tokenizer 示例：audit/phase10_demo.log；产物 artifacts/minimal_20261012_v1/。
-- 原图 11 节点/12 边；增强图同 11 节点/19 边；只增加 7 条 DATA_DEF_USE。
-- 节点输出 [11,2]、合约输出 [1,2]；DDG 梯度 L1 分别 3.91129184 / 5.12457860；两类更新和重载通过。该数值只是接口检查，不是论文实验结果。
-- 剩余问题：未做全数据集附边、正式 K 折、F1 对比和任意新源码 cascade。
+- Added `demo.py`, `tests/fixtures/minimal.sol` and `tests/test_end_to_end.py`. No existing code changed.
+- The example runs the original graph builder. The offline `Salesforce/codet5p-770m` tokenizer and original `encode_ids` generate 512-dimensional token vectors. The DDG stage does not re-encode them. All example nodes are labeled clean solely for interface testing.
+- **140 tests passed**, comprising 121 DDG tests and 19 original tests (`audit/phase10_unit.log`). Dependencies emitted only existing deprecation warnings. The host clock jumped, producing negative or discontinuous durations in some pytest logs. These times are unsuitable for performance statistics.
+- The independent example with the actual tokenizer is logged in `audit/phase10_demo.log`. Its artifacts are under `artifacts/minimal_20261012_v1/`.
+- The original graph had 11 nodes and 12 edges. The augmented graph had the same 11 nodes and 19 edges. Only 7 `DATA_DEF_USE` edges were added.
+- Node and contract output shapes were `[11,2]` and `[1,2]`, respectively. The corresponding DDG gradient L1 norms were 3.91129184 and 5.12457860. Both models passed the update and reload checks. These values are interface checks only and provide no experimental evidence of detection performance.
+- Full-dataset augmentation, formal K-fold training, F1 comparisons and a cascade for arbitrary source inputs remain outstanding.
 
-## 真实图补充审计
+## Supplementary audit of real graphs
 
-见 [real_projection_probe.json](audit/real_projection_probe.json)。只在内存中处理两类 buggy_18.sol 的作者与本地 narrow 子图，没有重写数据集。
+See [real_projection_probe.json](audit/real_projection_probe.json). Only the authors' and local narrow subgraphs for `buggy_18.sol` in the two categories were processed in memory. The dataset was left intact.
 
-| 类别 | 输入版本 | 普通/合成节点 | 支持函数 | facts/已投影 | 新增边 |
+| Category | Input versions | Ordinary/synthetic nodes | Supported functions | Facts/projected facts | Added edges |
 |---|---|---:|---:|---:|---:|
-| 重入 | 作者与本地分别检查，均一致 | 383/41 | 45/69 | 96/86 | 74 |
-| 访问控制 | 作者与本地分别检查，均一致 | 273/11 | 60/67 | 156/146 | 114 |
+| Reentrancy | Authors' and local versions checked separately, with matching results | 383/41 | 45/69 | 96/86 | 74 |
+| Access control | Authors' and local versions checked separately, with matching results | 273/11 | 60/67 | 156/146 | 114 |
 
-每组 10 个未投影 facts 对应 5 个无 HCG 节点的 emit。两版本新增边按原源码 span 对齐后相同。facts_projected 的分母仅包含当前支持并已分析的标量事实，**不是全部 Solidity 数据依赖覆盖率**。合约保留不等于其所有函数均成功分析。
+For each category, the 10 unprojected facts corresponded to 5 `emit` statements without HCG nodes. Added edges matched across versions after alignment by original source span. The denominator for `facts_projected` includes only supported scalar facts analyzed here. **It does not measure coverage of all Solidity data dependencies.** Retaining a contract does not imply successful analysis of every function.
 
-## 变更核验、回退和后续
+## Verification, rollback and future work
 
-- 本轮前摘要：audit/implementation_before_2026-10-12.json。
-- 最终摘要/授权范围检查：audit/implementation_after_2026-10-12.json。
-- graph_utils.py 修改前 SHA256：1bdedc8f72ae3e1abd7cfa26cd5c5c071f590ea3456af225064e13ad850bcc48。
-- 修改后 SHA256：5da9afc69f4528b63e4acf9595588b20b06d15cf3d508a49d56f10e33116015d。
-- 最简单回退：使用原 HCG 或 --no_ddg，不必回退原反射函数；E0 等价已验证。不要给原图加载增强关系模型的权重。
-- 如确需撤回原代码接入，只移除 DDG FORWARD FIX 的精确分支；先核对文件摘要，不用 git restore 覆盖更早修改。
-- 尚未解决：state/mapping/ref、跨函数、modifier、复杂副作用、全部版本的精确语义、缺失节点的完整定位、正式实验协议和 DDG 的实际收益。
-- 标签保持不变只保证可做相对控制，不能证明标签绝对正确；99 F1 与本轮工程验收无直接关系。
+- Pre-implementation digests are in `audit/implementation_before_2026-10-12.json`.
+- Final digests and checks against the authorized scope are in `audit/implementation_after_2026-10-12.json`.
+- SHA256 of `graph_utils.py` before modification was `1bdedc8f72ae3e1abd7cfa26cd5c5c071f590ea3456af225064e13ad850bcc48`.
+- SHA256 after modification was `5da9afc69f4528b63e4acf9595588b20b06d15cf3d508a49d56f10e33116015d`.
+- For the simplest rollback, use the original HCG or `--no_ddg`. The reflection function can remain in place because E0 equivalence was verified. Do not load weights for augmented relations into a model built on the original graph.
+- If removal of the integration is necessary, verify the file digest and remove only the exact `DDG FORWARD FIX` branch. Avoid overwriting earlier changes with `git restore`.
+- Outstanding issues include state, mapping and reference dependencies, interprocedural analysis, modifiers, complex side effects, precise semantics across all versions, complete localization when nodes are missing, the formal experimental protocol and the empirical benefit of the DDG.
+- Preserving labels controls a variable in relative comparisons. It provides no proof of absolute label correctness. An F1 score of 99 has no direct bearing on these engineering acceptance tests.

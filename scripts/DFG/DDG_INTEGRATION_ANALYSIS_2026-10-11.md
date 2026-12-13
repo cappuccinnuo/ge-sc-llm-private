@@ -1,69 +1,69 @@
-# DDG 接入分析报告
+# DDG integration analysis
 
-- 分析日期：2026-10-11。
-- 分析与编写 AI：Codex。
-- 状态：**接入设计已分析，等待用户确认后实施。本文不是已实现功能说明。**
-- 本轮范围：读取附件、两份方案、当前实现、历史实验记录与外部一手资料；只新增本报告和审查清单，不修改原算法、训练代码、标签、图或权重。
-- 工作目录：/home/zhao/SmartContract/ge-sc-llm。
-- 目录约定：采用已经存在的 scripts/DFG/，不另建仓库根目录 DFG/。
-- 基线：当前工作树，而非干净的 upstream。当前已有构图、分类器等本地修改，实施时必须在其上做增量修改，不覆盖或回退既有工作。
-- 当前 Git HEAD、阅读时关键文件 SHA256 见 [审查清单](audit/review_manifest_2026-10-11.json)。
+- Analysis date 2026-10-11.
+- Analysis and report by Codex.
+- **Status. The integration design has been analyzed. Implementation awaits user confirmation. This report describes proposed functionality.**
+- Scope. The review covered the attachment, two design documents, the current implementation, historical experimental records and external primary sources. Only this report and the review manifest were added. The existing algorithm, training code, labels, graphs and weights were unchanged.
+- Working directory `/home/zhao/SmartContract/ge-sc-llm`.
+- Directory convention. Use the existing `scripts/DFG/` directory without creating a separate `DFG/` at the repository root.
+- Baseline. The current working tree already contains local changes to graph construction, classifiers and other components. Implement incremental changes on top of this tree. Do not overwrite or revert prior work by starting from a clean upstream checkout.
+- The [review manifest](audit/review_manifest_2026-10-11.json) records Git HEAD and the SHA256 digests of key files at the time of review.
 
-## 1. 结论与用户要求的对应关系
+## 1. Conclusions and correspondence with the user's requirements
 
-本方案技术上可行。目标是向现有 HCG 增加函数内、语句级的直接定义—使用关系，不建立新变量图、不增加第二个 GNN、不更换 tokenizer、HGT 或标签体系。
+The design is technically feasible. Its aim is to augment the existing HCG with direct, intraprocedural, statement-level definition–use relationships. It requires neither a separate variable graph nor a second GNN. The tokenizer, HGT and labeling scheme remain in place.
 
 ~~~text
-基础输入 G0 = (V, Ebase, X, Y)
-增强输入 G1 = (V, Ebase ∪ Edata, X, Y)
+Baseline input G0 = (V, Ebase, X, Y)
+Augmented input G1 = (V, Ebase ∪ Edata, X, Y)
 ~~~
 
-严格固定 V 的身份、顺序、节点类型、文件归属、源码位置、特征和标签；Ebase 的边类型、端点、平行边重数也保留。唯一算法变量是额外的 Edata。增加 canonical relation 会增加 HGT 关系参数，不能声称模型参数量完全不变。
+Preserve the identity, order, node types, file assignments, source positions, features and labels of V exactly. Preserve the edge types, endpoints and parallel edge multiplicities of Ebase. The only algorithmic change is the addition of Edata. Additional canonical relations require additional HGT relation parameters, so the total model parameter count can change.
 
-建议采用以下接入：
+The recommended integration consists of five steps.
 
-1. scripts/DFG/ 中实现独立的源码分析、语义 CFG、到达定义、节点投影和附边工具。
-2. 对已有冻结图附边，保留全部节点、特征和标签。新图写入 DFG 自己的产物目录，不覆盖原图。
-3. 原项目**预计只需修改 sco_models/graph_utils.py 的 reflect_graph 一个函数**：两个保留的 DDG 关系不再被同名反射。其他原关系保持逐项原行为。
-4. 第一阶段完成固定图上的合约分类、节点分类和 checkpoint 复评接入。任意新合约的端到端级联预测存在额外接口限制，不能顺便宣称已支持。
-5. 首先验证依赖正确性、节点投影和加载后方向，再运行训练；不以提高或降低 F1 代替正确性验收。
+1. Implement independent source analysis, a semantic CFG, reaching definitions, node projection and edge insertion under `scripts/DFG/`.
+2. Augment existing frozen graphs while retaining all nodes, features and labels. Write new graphs to the DFG artifact directory without overwriting the originals.
+3. **Only one function in the original project is expected to require modification, `reflect_graph` in `sco_models/graph_utils.py`.** Exempt the two reserved DDG relations from reflection under their own names. Preserve the current behavior of each existing relation.
+4. In Phase I, integrate contract classification, node classification and checkpoint re-evaluation on fixed graphs. End-to-end cascaded prediction on arbitrary new contracts has additional interface constraints and remains outside this claim of support.
+5. Verify dependency correctness, node projection and direction after loading before training. A change in F1 in either direction cannot establish correctness.
 
 This analysis draws on the [original design guide](MANDO_LLM_DDG_Code_Design_Guide.md), the [Phase I proposal](MANDO_LLM_Phase_I_Statement_Level_Data_Dependencies.md) and the accompanying specification. Section 20 of that specification requires confirmation before implementation. All modules, interfaces and tests described here are therefore proposals.
 
-## 2. 当前项目的实际调用链（A）
+## 2. Actual call chain in the current project (A)
 
-### 2.1 不应把所有名为 CFG 的文件当作纯 CFG
+### 2.1 Files named CFG may contain more than control flow
 
-当前 tree-sitter 路线在 CFGGraph_solidity 内同时增加控制流连接和部分调用相关连接（L476 扫描函数，L501–503 附加 dummy/call 边）。它没有完整照搬前身“独立生成 CG、再与 CFG 融合”的调用链。文件夹名 cfg 不能直接判定图里没有调用关系。
+The current tree-sitter pipeline adds control-flow edges and some call-related connections within `CFGGraph_solidity`. Line 476 scans functions and lines 501–503 add dummy and call edges. This differs from the predecessor's separate generation of the CG followed by fusion with the CFG. The name of the `cfg` directory alone cannot establish the absence of call relationships.
 
-论文描述 AST→CFG/CG→融合图，是方法层面的描述；当前代码怎样实现，要看实际入口和边属性。论文的构图说明见 [MANDO-LLM §5.1](https://daoyuan14.github.io/papers/TOSEM25_MANDO-LLM.pdf)。
+The paper describes AST → CFG/CG → fused graph at the methodological level. The actual entry points and edge attributes determine how the current code implements this pipeline. See [MANDO-LLM §5.1](https://daoyuan14.github.io/papers/TOSEM25_MANDO-LLM.pdf) for the paper's graph construction procedure.
 
-| 环节 | 当前真实位置 | 与 DDG 有关的实际行为 |
+| Stage | Current location | Behavior relevant to the DDG |
 |---|---|---|
-| 批量源码入口 | [gen_reentrancy_cfg.py](../gen_reentrancy_cfg.py)，main，L69 起 | 遍历 .sol，调用 generate_cfg_from_file，再写单文件 DOT/gpickle |
-| 文件／字符串入口 | [generator.py](../../process_graphs/tree_sitter_codeviews/generator.py)，generate_cfg_from_source / generate_cfg_from_file，L41、50 | 通过现有 CFG driver 构图，并补 source_file、code、edge_type 等字段 |
-| 预处理 | [parser_driver.py](../../process_graphs/tree_sitter_codeviews/tree_parser/parser_driver.py)，L25；[preprocessor.py](../../process_graphs/tree_sitter_codeviews/utils/preprocessor.py) | 去空行、去注释会改变字符、字节和行坐标；现有节点位置首先属于预处理文本 |
-| 语法树与 AST ID | [custom_parser.py](../../process_graphs/tree_sitter_codeviews/tree_parser/custom_parser.py)，L97–114 | tree-sitter 解析 UTF-8；named node 遍历从 5 开始编号；索引键是 start_point、end_point、AST type |
-| Solidity 节点内容 | [solidity_nodes.py](../../process_graphs/tree_sitter_codeviews/utils/solidity_nodes.py) | 生成声明、函数、语句等不同类型；函数节点 code 可能包含整个函数体 |
-| 控制流与调用相关边 | [CFG_solidity.py](../../process_graphs/tree_sitter_codeviews/codeviews/CFG/CFG_solidity.py) | 函数内分支／循环与 add_dummy_edges、add_function_call_edges 位于同一构图器；函数入口附近也有非真实调用的归属连接 |
-| NetworkX 图 | [CFG.py](../../process_graphs/tree_sitter_codeviews/codeviews/CFG/CFG.py) 及 generator | 中间图使用 MultiDiGraph；允许同端点不同关系以及平行边 |
-| 节点字段和边字段规范化 | [generator.py](../../process_graphs/tree_sitter_codeviews/generator.py)，_annotate_cfg_graph，L17 | 图上使用 node_type、source_file、code、node_source_code_lines；边最终必须有 edge_type |
-| 加标签、汇总多个文件 | [build_labeled_graph.py](../build_labeled_graph.py)，main，L168 起 | 读取单文件图，按策略映射标签，多文件不相交合并会再次编号；不是增加 DDG 的地方 |
-| 后续标签版本 | [labeling_v2/build.py](../labeling_v2/build.py)，L72–106；[label_pipeline/build_dataset.py](../../Test_code/label_pipeline/build_dataset.py)，L140–212 | 读取已有图改标签；后者明确 graph_was_regenerated=False，并另存 line_node_ids.json；前者采用 original_node_id，适配时不能混为同一格式 |
-| token 特征 | [encode_tokenizer_features.py](../encode_tokenizer_features.py)，L98–135 | 读取节点 code，生成 token 数组写回同一个 node_id；当前常用 CodeT5p-770m 的 512 长度 token ID |
-| 行级输入 | [make_linelevel_graphs.sh](../make_linelevel_graphs.sh) → [filter_buggy_contracts.py](../filter_buggy_contracts.py) | 取漏洞文件对应子图；与合约级图的样本范围不同，需要各自冻结身份和顺序 |
+| Batch source entry point | [gen_reentrancy_cfg.py](../gen_reentrancy_cfg.py), `main`, line 69 onward | Iterates over `.sol` files, calls `generate_cfg_from_file` and writes a DOT/gpickle graph for each file |
+| File and string entry points | [generator.py](../../process_graphs/tree_sitter_codeviews/generator.py), `generate_cfg_from_source` / `generate_cfg_from_file`, lines 41 and 50 | Uses the existing CFG driver to construct the graph and adds fields including `source_file`, `code` and `edge_type` |
+| Preprocessing | [parser_driver.py](../../process_graphs/tree_sitter_codeviews/tree_parser/parser_driver.py), line 25, and [preprocessor.py](../../process_graphs/tree_sitter_codeviews/utils/preprocessor.py) | Removing blank lines and comments changes character, byte and line coordinates. Existing node locations initially refer to the preprocessed text |
+| Syntax tree and AST IDs | [custom_parser.py](../../process_graphs/tree_sitter_codeviews/tree_parser/custom_parser.py), lines 97–114 | tree-sitter parses UTF-8. Enumeration of named nodes begins at 5. Index keys consist of `start_point`, `end_point` and AST type |
+| Solidity node content | [solidity_nodes.py](../../process_graphs/tree_sitter_codeviews/utils/solidity_nodes.py) | Generates distinct types for declarations, functions, statements and other constructs. The `code` of a function node may include its entire body |
+| Control-flow and call-related edges | [CFG_solidity.py](../../process_graphs/tree_sitter_codeviews/codeviews/CFG/CFG_solidity.py) | One builder handles intraprocedural branches and loops along with `add_dummy_edges` and `add_function_call_edges`. Some links near function entries express membership without representing actual calls |
+| NetworkX graph | [CFG.py](../../process_graphs/tree_sitter_codeviews/codeviews/CFG/CFG.py) and the generator | The intermediate `MultiDiGraph` allows different relations between the same endpoints and parallel edges |
+| Normalization of node and edge fields | [generator.py](../../process_graphs/tree_sitter_codeviews/generator.py), `_annotate_cfg_graph`, line 17 | Nodes use `node_type`, `source_file`, `code` and `node_source_code_lines`. Every final edge requires `edge_type` |
+| Labeling and aggregation across files | [build_labeled_graph.py](../build_labeled_graph.py), `main`, line 168 onward | Reads each graph, maps labels according to the chosen policy and renumbers nodes during disjoint union. DDG insertion should occur elsewhere |
+| Subsequent label versions | [labeling_v2/build.py](../labeling_v2/build.py), lines 72–106, and [label_pipeline/build_dataset.py](../../Test_code/label_pipeline/build_dataset.py), lines 140–212 | Both relabel existing graphs. The latter explicitly records `graph_was_regenerated=False` and writes `line_node_ids.json` separately. The former uses `original_node_id`. Integration must distinguish these formats |
+| Token features | [encode_tokenizer_features.py](../encode_tokenizer_features.py), lines 98–135 | Reads node `code` and writes a token array back to the same `node_id`. The common current setting uses a sequence of 512 CodeT5p-770m token IDs |
+| Line-level input | [make_linelevel_graphs.sh](../make_linelevel_graphs.sh) → [filter_buggy_contracts.py](../filter_buggy_contracts.py) | Extracts the subgraph for vulnerable files. Its sample set differs from that of the contract-level graph. Freeze identity and order separately for each |
 
-训练用的“大图”通常包含多个源文件的互不相交图。一个 source_file 还可能声明多个 Solidity contract，所以“文件样本”和“语言中的合约声明”必须分开记录。
+The aggregate training graph usually consists of disjoint graphs from multiple source files. A single `source_file` may also declare multiple Solidity contracts. Record file-level samples separately from contract declarations in the language.
 
-前身 Slither 路线实存在同级 ge-sc-transformer 的 control_flow_graph_generator.py、call_graph_generator.py、combination_call_graph_and_control_flow_graph_helper.py。当前 ge-sc-llm 的 slither_reader.py 不能当成这整套构图流程。第一阶段不切换到前身构图器。
+The predecessor's Slither implementation resides in `control_flow_graph_generator.py`, `call_graph_generator.py` and `combination_call_graph_and_control_flow_graph_helper.py` in the sibling `ge-sc-transformer` project. The current `slither_reader.py` in `ge-sc-llm` does not constitute that full pipeline. Phase I retains the current graph builder.
 
-### 2.2 ID 至少存在三层，不是一个整数通用到底
+### 2.2 At least three levels of identifiers
 
-1. 单文件 AST ID：对预处理后的语法树遍历得到；只在相同源码、预处理器和语法版本下可复现。
-2. 汇总图的 NetworkX ID：多个文件合并后可以重编号，不等于 AST ID。
-3. 训练加载后的全局整数 ID、每类型局部 ID：load_hetero_nx_graph 再次编号，add_hetero_ids 建立节点类型内 ID。
+1. The per-file AST ID comes from traversing the preprocessed syntax tree. Reproduction requires identical source, preprocessing and grammar versions.
+2. NetworkX IDs in the aggregate graph may be renumbered when files are combined and can differ from AST IDs.
+3. Training uses global integer IDs and type-local IDs. `load_hetero_nx_graph` renumbers nodes again and `add_hetero_ids` assigns IDs within each node type.
 
-因此侧表必须明确记录：
+The accompanying mapping table must record the following correspondences explicitly.
 
 ~~~text
 file identity + raw source digest
@@ -73,48 +73,48 @@ file identity + raw source digest
   ↔ model global ID + type-local ID
 ~~~
 
-不能把“同样叫 31 的节点”跨文件、跨图版本直接视为同一节点。不能把节点 ID 当源码行号。
+Nodes numbered 31 in different files or graph versions cannot be assumed to represent the same entity. Node IDs cannot be interpreted as source line numbers.
 
-### 2.3 图进入模型的链路
+### 2.3 From graph to model
 
-| 环节 | 当前位置 | 接入要求 |
+| Stage | Current location | Integration requirement |
 |---|---|---|
-| 加载及重编号 | [graph_utils.py](../../sco_models/graph_utils.py)，read_gpickle / load_hetero_nx_graph，L335、342 | 保留既有节点迭代顺序；不在增强器中再随意 relabel |
-| 类型内 ID | 同文件 add_hetero_ids，L13 | 特征、标签、输出散回都依赖这套映射 |
-| 元关系构建 | 同文件 generate_hetero_graph_data，L361 | 每条边按 (src.node_type, edge_type, dst.node_type) 分类 |
-| 补反向边 | 同文件 reflect_graph，L426 | 当前所有关系都同名补反向，必须对 DDG 适配 |
-| 节点模型 | [model_hgt.py](../../sco_models/model_hgt.py)，HGTVulNodeClassifier，L217 起 | L238 反射，L241 构 DGL 图，L258 建关系字典，L320 读 inside_token |
-| 合约模型 | 同文件 HGTVulGraphClassifier，L435 起 | L459 反射，L462 构 DGL 图，L484 建关系字典，L533 读 inside_token |
-| 关系参数 | 同文件 HGTLayer，L45–70 | 按 canonical triple 数量分配参数，而不是只按 edge_type 字符串个数 |
-| 节点输出顺序 | 同文件 forward，L420 | 按 node_ids_dict 散回全局节点顺序 |
-| 合约输出 | 同文件 forward，L590 | 按 source_file 集合汇聚节点并分类 |
-| 节点监督 | [graph_utils.py](../../sco_models/graph_utils.py)，get_node_label，L174 | 读取 node_info_vulnerabilities；现有实现对 None 和非 None 的区分必须保持，不能私自把空列表与 None 互换 |
-| 合约监督 | [dataloader.py](../../sco_models/dataloader.py)，L36 起 | 单独 JSON 中 contract_name / targets，DDG 不改该文件 |
+| Loading and renumbering | [graph_utils.py](../../sco_models/graph_utils.py), `read_gpickle` / `load_hetero_nx_graph`, lines 335 and 342 | Retain the original node iteration order. Avoid arbitrary relabeling in the augmentation tool |
+| Type-local IDs | Same file, `add_hetero_ids`, line 13 | Feature indexing, label indexing and scattering outputs back to their original positions depend on this mapping |
+| Meta-relation construction | Same file, `generate_hetero_graph_data`, line 361 | Classify every edge by `(src.node_type, edge_type, dst.node_type)` |
+| Reverse edge insertion | Same file, `reflect_graph`, line 426 | Currently inserts reverse edges with identical relation names for every relation. The DDG requires an exception |
+| Node model | [model_hgt.py](../../sco_models/model_hgt.py), `HGTVulNodeClassifier`, line 217 onward | Reflection at line 238, DGL graph construction at 241, relation dictionary construction at 258 and `inside_token` input at 320 |
+| Contract model | Same file, `HGTVulGraphClassifier`, line 435 onward | Reflection at line 459, DGL graph construction at 462, relation dictionary construction at 484 and `inside_token` input at 533 |
+| Relation parameters | Same file, `HGTLayer`, lines 45–70 | Allocation depends on the number of canonical triples. Counting distinct `edge_type` strings alone is insufficient |
+| Node output order | Same file, `forward`, line 420 | Scatter outputs into global node order using `node_ids_dict` |
+| Contract output | Same file, `forward`, line 590 | Pool nodes grouped by `source_file` and classify |
+| Node supervision | [graph_utils.py](../../sco_models/graph_utils.py), `get_node_label`, line 174 | Reads `node_info_vulnerabilities`. Preserve the existing distinction between `None` and other values. Never interchange `None` and an empty list |
+| Contract supervision | [dataloader.py](../../sco_models/dataloader.py), line 36 onward | Uses `contract_name` / `targets` from a separate JSON file. DDG augmentation leaves this file unchanged |
 
-inside_token 分支实际按输入 tensor 最后一维读取维度，不能只看残留的 embedding_dim=512 就断言代码强制了 512。DDG 的前置审计应显式要求当前实验 token.shape=(512,)，并验证内容、dtype 不变。DDG 阶段不重新执行 tokenizer。
+The `inside_token` branch reads the dimension from the last axis of the input tensor. The remaining `embedding_dim=512` setting alone does not establish that the code enforces a dimension of 512. The DDG preflight audit should explicitly require `token.shape=(512,)` for the current experiments and verify that content and dtype are unchanged. Do not rerun the tokenizer during DDG augmentation.
 
-### 2.4 序列化和信任边界
+### 2.4 Serialization and trust boundaries
 
-原批量入口使用 nx.write_gpickle；原训练加载器仍有普通 pickle 路径。DFG 产物建议复用 [safe_graph.py](../labeling_v2/safe_graph.py) 的受限 read_graph 和 protocol 4 write_graph：
+The original batch entry point uses `nx.write_gpickle`. The training loader still includes a conventional pickle path. For DFG artifacts, reuse the restricted `read_graph` and protocol 4 `write_graph` from [safe_graph.py](../labeling_v2/safe_graph.py).
 
-- 输入必须通过图类型、字段和特征审计。
-- 输出保留 MultiDiGraph，不转为会覆盖同端点关系的 DiGraph。
-- write_graph 使用 xb，默认拒绝覆盖原文件。
-- 图内新元数据只用基础 dict/list/string/number。
-- 自定义 Definition/Use 对象、AST 对象不写进图 pickle；写成独立 JSON/JSONL 侧表。
-- 安全加载不是本轮 DDG 的创新点；不因此大规模重写原 loader。
+- Audit input graph types, fields and features.
+- Preserve `MultiDiGraph` in output. Conversion to `DiGraph` could overwrite relations sharing the same endpoints.
+- The `xb` mode in `write_graph` prevents overwriting existing files by default.
+- Limit new graph metadata to basic dictionaries, lists, strings and numbers.
+- Serialize custom Definition/Use and AST objects to separate JSON/JSONL tables outside the graph pickle.
+- Safe loading is an existing capability. The DDG work does not justify a broad rewrite of the original loader.
 
-## 3. 本轮已核实的关键风险（D）
+## 3. Key risks verified during this review (D)
 
-### 3.1 原 DFG 不是目标算法的完成实现
+### 3.1 The existing DFG does not fully implement the target algorithm
 
-[DFG_solidity.py](../../process_graphs/tree_sitter_codeviews/codeviews/DFG/DFG_solidity.py) 中仍调用 DFG_java，存在 Java 声明节点名和按变量文本管理状态的逻辑；部分循环固定遍历两次。[DFG.py](../../process_graphs/tree_sitter_codeviews/codeviews/DFG/DFG.py) 还有按首行选 nodes[0] 的投影。
+[DFG_solidity.py](../../process_graphs/tree_sitter_codeviews/codeviews/DFG/DFG_solidity.py) still calls `DFG_java`, uses Java declaration node names and maintains state by variable text. It traverses some loops exactly twice. [DFG.py](../../process_graphs/tree_sitter_codeviews/codeviews/DFG/DFG.py) also contains projection logic that selects `nodes[0]` by the first line.
 
-它可以提供历史实现参考，但不能直接更改关系名后作为具备作用域、覆盖定义和固定点保证的 Solidity DDG。本次拟新建模块，保留旧实现不动。
+The historical implementation is a useful reference. Renaming its relations alone would provide no guarantee of Solidity scoping, correct handling of overwritten definitions or fixed-point convergence. The proposal introduces a separate module and retains the existing implementation unchanged.
 
-### 3.2 原训练 HCG 不能直接充当到达定义的语义 CFG：已在内存验证
+### 3.2 In-memory verification of the limitations of the training HCG as a semantic CFG for reaching definitions
 
-本轮没有写图或训练，只调用现有 generate_cfg_from_source 处理以下小例：
+The review ran the existing `generate_cfg_from_source` on the following small example without writing graphs or training a model.
 
 ~~~solidity
 pragma solidity ^0.4.25;
@@ -129,383 +129,383 @@ contract C {
 }
 ~~~
 
-当前输出包含：
+The current output contains the following path.
 
 ~~~text
 return x;  --next-->  end_if  --next-->  x = 2;
 ~~~
 
-本次样例的相关节点 ID 为 32→64→34。它把已经返回的分支接入后继语句，不能解释为真实执行路径。另有声明归属连接被命名为 recursive_method_call，也不能直接当函数调用 CFG 边使用。
+The relevant node IDs are 32 → 64 → 34. The path incorrectly connects a branch that has already returned to a subsequent statement. Some declaration membership links are also named `recursive_method_call`, so they cannot automatically be treated as CFG edges for function calls.
 
-**处理方案：在 DFG 模块内建立经测试的函数内语义／事件 CFG，使用原 AST 和既有节点身份作为来源；不直接在已融合、已反射的训练大图上计算 RD。** 不在 DDG 对照中顺便修复原 HCG 的旧边，否则无法隔离新增 DDG 的贡献。内部分析允许辅助节点和出口；最终模型图仍不新增节点。
+**Build a tested intraprocedural semantic event CFG inside the DFG module, using the original AST and existing node identities. Avoid computing reaching definitions (RD) directly on the fused and reflected aggregate training graph.** Leave existing HCG edge defects unchanged in the DDG comparison to isolate the contribution of the added dependencies. The internal analysis may use auxiliary nodes and exits, while the final model graph retains its original node set.
 
-### 3.3 方向必须在 DGL 加载后验收
+### 3.3 Direction must be verified after DGL loading
 
-如果只向 gpickle 添加 DATA_DEF_USE，现有 reflect_graph 会产生同名反向边，E1 实际变成双向。添加 REV_DATA_DEF_USE 也不能解决，因为两类又会分别被反射。
+Adding only `DATA_DEF_USE` to the gpickle would cause the existing `reflect_graph` to insert reverse edges with the same name. E1 would become bidirectional in practice. Adding `REV_DATA_DEF_USE` alone would leave the problem unresolved because each relation would be reflected independently.
 
-验收必须检查进入模型的 canonical relations 和边 tensor，而不仅检查保存前的 NetworkX 图。
+Acceptance testing must inspect canonical relations and edge tensors as supplied to the model. Checking only the NetworkX graph before serialization is insufficient.
 
-### 3.4 源码预处理不是坐标恒等变换
+### 3.4 Preprocessing changes source coordinates
 
-去注释、空行会改变行号及 UTF-8 byte offset。标签中的 node_source_code_lines 还可能是全范围、端点或经过本地窄化的版本，不能用它独自建立语义节点身份。
+Removing comments and blank lines changes line numbers and UTF-8 byte offsets. The `node_source_code_lines` associated with labels may also contain full ranges, endpoints or locally narrowed positions. This field alone cannot establish semantic node identity.
 
-建议区分两个视图：
+Two separate views are recommended.
 
-- 原源码视图：确定 pragma、声明绑定、读写事件和实际字节范围。
-- 兼容视图：按基线生成器和 grammar 重现预处理 AST，用于恢复现有图的 AST anchor、类型与文本对应。
+- Use the original source to establish pragmas, declaration bindings, read and write events and actual byte intervals.
+- Reproduce the preprocessed AST with the baseline generator and grammar in the compatibility view. Use it to recover correspondence with AST anchors, types and text in the existing graph.
 
-两者必须由可核验的 token／区间映射连接。[现有 coordinates.py](../../Test_code/label_pipeline/coordinates.py) L94–138 只提供预处理文本及行来源映射，不能冒充完整的 UTF-8 字节对应表。转换需要处理 Unicode、多行注释、字符串中的注释样式、CRLF。同一行可能有多个语句；只按行号或最近位置匹配必须拒绝。预处理改变了可执行 token、解析有 ERROR/MISSING 或匹配歧义时，保留原图并报告失败，不猜测。
+A verifiable token or interval mapping must connect the views. Lines 94–138 of [coordinates.py](../../Test_code/label_pipeline/coordinates.py) supply only preprocessed text and line provenance. A complete mapping of UTF-8 bytes must also handle Unicode, multiline comments, comment-like text in strings and CRLF. Multiple statements may share one line. Reject matches based solely on line numbers or proximity. If preprocessing changes executable tokens, parsing produces ERROR/MISSING nodes or matching is ambiguous, retain the original graph and report the failure without guessing.
 
-### 3.5 现有源码库的版本语义不能忽略
+### 3.5 Solidity version semantics matter for the current source corpus
 
-Solidity 0.4 普通模式与 0.5 之后的局部作用域不同。0.4 还可能通过 experimental v0.5.0 改变语义。版本信息不仅是编译问题，也是 symbol table 和默认定义位置的依据。
+Local scoping in ordinary Solidity 0.4 differs from that in 0.5 and later versions. The `experimental v0.5.0` pragma can also change semantics in 0.4. Version information affects compilation, the symbol table and the location of default definitions.
 
-不能机械实施“所有局部变量声明处默认初始化、所有大括号独立作用域”。具体适配见第 5 节。
+It would be incorrect to assume that every local variable receives its default definition at its declaration and every brace-delimited block introduces a separate scope. Section 5 specifies the required adjustments.
 
-### 3.6 作者图已有投影可行性证据，但不是全七类验收
+### 3.6 Evidence for projection onto the authors' graphs is limited to two categories
 
-本轮只读核验了作者融合图与本地 narrow 图的身份对齐：
+This read-only review checked identity alignment between the authors' fused graphs and the local narrow graphs.
 
-- 重入：18,312 个节点可以按文件、节点类型、规范化文本、AST anchor 对齐。
-- 访问控制：13,432 个节点可以按同一规则对齐。
-- 上述对齐同时检查无类型边端点和重数；不表示原始边类型相同。
-- 对 buggy_18.sol 额外重解析：重入的 383 个普通 AST 节点、访问控制的 273 个普通节点，与作者图中的 AST ID、文本、端点相符。
-- 同一文件还有 41／11 个合成节点，不能要求存在普通 AST anchor，也不应复制所属语句的全部 DEF/USE 给它们。
+- For reentrancy, 18,312 nodes aligned by file, node type, normalized text and AST anchor.
+- For access control, 13,432 nodes aligned under the same rule.
+- The alignment checks also compared edge endpoints and multiplicities while ignoring types. They do not establish that original edge types match.
+- An additional parse of `buggy_18.sol` found that AST IDs, text and endpoints for 383 ordinary reentrancy AST nodes and 273 ordinary access-control nodes matched the authors' graphs.
+- The same file also contained 41 and 11 synthetic nodes, respectively. These nodes need not have ordinary AST anchors. Do not copy all DEF/USE events of the enclosing statement to them.
 
-对齐使用 [label_rules.align_graphs](../labeling_v2/label_rules.py) L68–95 的明确身份规则。一个实际例子是重入 buggy_18.sol 的 c = a + b;：AST anchor=31，作者图 ID=2646，本地 narrow ID=8227，预处理 byte [117,127)，原源码第 24 行。作者节点 code 有 DOT 外层引号，行字段为 [[4,4]]；本地图 code 没有外层引号，行字段为 [4]。投影可以在侧表规范化比较，但不能因此改写原节点属性。
+Alignment followed the explicit identity rules in [label_rules.align_graphs](../labeling_v2/label_rules.py), lines 68–95. For example, the statement `c = a + b;` in the reentrancy file `buggy_18.sol` has AST anchor 31, ID 2646 in the authors' graph and ID 8227 in the local narrow graph. It spans preprocessed bytes `[117,127)` and occurs on original source line 24. The authors' node `code` has outer DOT quotation marks and its line field is `[[4,4]]`. The local `code` lacks the outer quotes and its line field is `[4]`. A separate projection table may normalize these values for comparison. The original node attributes must remain intact.
 
-这证明可以设计“作者图保持原标签，仅附边”的路径；尚未对全部文件、全部七类做重解析，不承诺所有节点都可唯一投影。
+The evidence supports a design that adds edges while retaining the authors' original labels. Files in all seven categories have yet to be reparsed in full. Unique projection of every node cannot be guaranteed.
 
-函数／合约容器节点的 code 包含内部全文，不能递归扫描其 code 再把整个函数体的读写算到容器上。函数入口只承接相应入口定义，条件节点只承接条件表达式事件；end_if/end_loop 等合成节点通常没有语义变量访问。
+The `code` of function and contract container nodes contains their entire bodies. Recursively scanning it would wrongly attribute all enclosed reads and writes to the container. Function entries should receive only the corresponding entry definitions. Condition nodes should receive only events from their conditional expressions. Synthetic nodes such as `end_if` and `end_loop` generally have no semantic variable accesses.
 
-### 3.7 环境前置条件已查清，不应重复修编译问题
+### 3.7 Environment prerequisites have been established
 
-当前 mando 环境是 Python 3.7.12。已有：
+The current `mando` environment uses Python 3.7.12. Two parser libraries already exist.
 
-- process_graphs/tree_sitter_codeviews/build/my-languages.so：Mach-O，不能作为 Linux ELF 加载。
-- build/linux-x86_64/my-languages.so：现成 Linux ELF，可用于本次内存验证。
+- `process_graphs/tree_sitter_codeviews/build/my-languages.so` is a Mach-O binary and cannot be loaded as Linux ELF.
+- `build/linux-x86_64/my-languages.so` is an existing Linux ELF library suitable for the in-memory checks.
 
-因此未来入口应检查并设置 TREE_SITTER_LIB_DIR 指向现有 Linux 库，记录库和 grammar 摘要；不默认覆盖仓库库文件。新模块必须兼容 Python 3.7，不能直接复制指南中 str | None 或 list[str] 等新版本语法。
+The future entry point should check and set `TREE_SITTER_LIB_DIR` to the existing Linux library directory and record library and grammar digests. Leave the repository library intact by default. The module must support Python 3.7. Newer syntax used in the guide, such as `str | None` or `list[str]`, requires adaptation.
 
-## 4. 完整数据流（C）
+## 4. Complete data flow (C)
 
 ~~~mermaid
 flowchart TD
-    A[冻结的源码与现有 HCG] --> B[源码版本和摘要核验]
-    B --> C[原源码 AST 与作用域]
-    B --> P[兼容预处理 AST 与原节点对应表]
-    C --> D[定义和使用事件]
-    D --> E[函数内语义事件 CFG]
-    E --> F[到达定义固定点]
-    F --> G[直接 def-use facts]
-    G --> H[唯一投影到原 HCG 节点]
+    A[Frozen source and existing HCG] --> B[Verify source version and digest]
+    B --> C[Original AST and scopes]
+    B --> P[Map preprocessed AST to original nodes]
+    C --> D[Definition and use events]
+    D --> E[Intraprocedural semantic event CFG]
+    E --> F[Reaching definitions at the fixed point]
+    F --> G[Direct def-use facts]
+    G --> H[Project uniquely onto original HCG nodes]
     P --> H
-    H --> I[合并同关系同端点事实]
-    I --> J[仅附加 DATA_DEF_USE]
-    J --> K[可选显式 REV_DATA_DEF_USE]
-    K --> L[增强 MultiDiGraph 与审计侧表]
-    L --> M[原 meta-relation 提取]
-    M --> N[基础边反射 DDG 保持方向]
-    N --> O[原 HGT 与原分类器]
+    H --> I[Merge facts with identical relations and endpoints]
+    I --> J[Add only DATA_DEF_USE]
+    J --> K[Optional explicit REV_DATA_DEF_USE]
+    K --> L[Augmented MultiDiGraph and audit tables]
+    L --> M[Original meta-relation extraction]
+    M --> N[Reflect base edges and preserve DDG direction]
+    N --> O[Original HGT and classifiers]
 ~~~
 
-标签、token 和基础边从冻结图直接保留，不参与 DEF/USE 或边生成。meta-relation 提取发生在附边之后。内部分析 CFG、模型中的 HCG、HGT 反向消息边是三种不同对象。
+Retain labels, tokens and base edges directly from the frozen graph. Exclude them from DEF/USE analysis and edge generation. Extract meta-relations after inserting edges. Distinguish the internal analysis CFG, the model's HCG and reverse message-passing edges in the HGT.
 
-首阶段推荐以已有、已经带 token 的图为输入做离线增强，这样不需要重跑标注和编码。在增强后的合约级图派生行级输入时，必须保持既有行级文件清单及顺序；对历史单独编号的行级图，通过显式节点映射转移 DDG，不能盲目再调用会重编号的过滤脚本。节点正例数为零、但独立合约标签为漏洞的文件也必须保留，不能用“是否含正节点”擅自重定义文件样本集合。
+For Phase I, offline augmentation of existing tokenized graphs avoids repeating labeling and encoding. When deriving line-level inputs from an augmented contract-level graph, preserve the existing line-level file list and order. For historical line-level graphs with independent numbering, transfer DDG edges using an explicit node mapping. Rerunning a filtering script that renumbers nodes without checking the mapping is unsafe. Retain files with zero positive nodes if their independent contract labels indicate a vulnerability. The presence of positive nodes must never be used to redefine the file sample set.
 
-## 5. 第一阶段语义范围与必要调整
+## 5. Semantic scope and necessary adjustments for Phase I
 
-### 5.1 支持范围
+### 5.1 Supported constructs
 
-| 项目 | 第一版要求 |
+| Construct | First-version requirement |
 |---|---|
-| 标量局部变量、参数、命名返回变量 | 用声明身份解析，不按同名字符串合并 |
-| 普通赋值与纯二元表达式 | 读取 RHS 的旧定义，然后生成 LHS 新定义 |
-| 复合赋值、独立 ++/-- | 读取旧值，再建立新定义 |
-| if/else 合流 | 对可能前驱求并集；只有部分路径覆盖时保留旧定义 |
-| while/for/do-while | 明确初始化、条件、更新、零次／至少一次路径，工作队列至固定点 |
-| break/continue | 分别连接循环出口、更新或条件位置，区别 for 与 while |
-| require/assert、return | 提取条件或返回值读取，区分正常继续与异常／返回终止 |
-| tuple | 先支持无副作用的值类型赋值及声明；保留位置对应和省略项 |
-| 短路和三元表达式 | 纯读取可分析；带写入时建立内部分支，否则明确回退，不顺序展开假定全部执行 |
-| 状态、mapping、数组和引用 | 记录未知访问，不冒用局部标量的 KILL；不宣称支持完整别名分析 |
-| assembly、未知控制结构、版本歧义、复杂副作用 | 该函数回退原图，不输出未经确认的部分依赖 |
-| modifier、继承造成的绑定／控制影响 | 需要明确适配；首版无法可靠解析时回退，不忽略其存在 |
+| Scalar locals, parameters and named return variables | Resolve by declaration identity. Keep distinct declarations separate even if their names coincide |
+| Simple assignments and pure binary expressions | Read the prior definitions on the RHS before generating the new definition on the LHS |
+| Compound assignments and standalone `++`/`--` | Read the previous value before creating a new definition |
+| `if/else` joins | Take the union over possible predecessors. Retain prior definitions when only some paths overwrite them |
+| `while`, `for` and `do-while` loops | Model initialization, condition, update and the distinction between zero and at least one iteration explicitly. Process the worklist to a fixed point |
+| `break` and `continue` | Connect `break` to the loop exit and `continue` to the update or condition as appropriate for `for` and `while` |
+| `require`, `assert` and `return` | Extract reads from conditions and returned values. Distinguish normal continuation from exceptional termination or return |
+| Tuples | Initially support side-effect-free assignments and declarations of value types. Preserve positional correspondence and omitted elements |
+| Short-circuit and ternary expressions | Analyze pure reads. For expressions with writes, model internal branches or explicitly fall back. Sequential expansion would wrongly assume that every operand executes |
+| State, mappings, arrays and references | Record unknown accesses. Do not apply local scalar KILL semantics to them or claim full alias analysis |
+| Assembly, unknown control structures, version ambiguity and complex side effects | Fall back to the original graph for the affected function without emitting unverified partial dependencies |
+| Binding or control-flow effects of modifiers and inheritance | Handle explicitly. Use fallback in the first version if reliable resolution is unavailable |
 
-对于 a = stateValue，虽然状态变量的来源暂未解析，a 的这次确定赋值仍然创建新定义并覆盖旧 a；可以不生成 stateValue 的来源边，但不能漏掉对 a 的覆盖，否则后续会错误连接旧定义。
+For `a = stateValue`, the origin of the state value may remain unresolved, yet the definite assignment to `a` creates a new definition and kills its old one. The edge from the origin of `stateValue` may be omitted. Ignoring the overwrite of `a` would incorrectly connect subsequent uses to the previous definition.
 
-函数调用只分析调用点的已知实参读取和正常返回后的局部写入，不凭名称生成跨函数依赖。msg.sender 等环境值、owner 等状态读可以记录为外部／未支持访问，但不伪造它们的函数内定义。
+For function calls, analyze only known argument reads at the call site and local writes after normal return. A function name alone cannot establish interprocedural dependencies. Environment values such as `msg.sender` and state reads such as `owner` may be recorded as external or unsupported accesses. Do not fabricate intraprocedural definitions for them.
 
-### 5.2 版本敏感的作用域与默认初始化
+### 5.2 Version-sensitive scoping and default initialization
 
-| 版本模式 | 处理方式 |
+| Version mode | Treatment |
 |---|---|
-| 普通 Solidity <0.5 | 局部声明具有函数级作用域；预扫描声明并建立入口默认定义；显式初始化仍在声明语句执行时发生 |
-| Solidity >=0.5 | 声明后到所属块末可见；for 初始化声明的作用域包括循环本身 |
-| 0.4 experimental v0.5.0 | 识别 pragma，按相应作用域模式处理 |
-| 缺失／跨版本 pragma | 优先使用冻结的版本清单或显式配置；不能确认则标记 version_semantics_ambiguous 并回退 |
+| Ordinary Solidity <0.5 | Local declarations have function scope. Prescan declarations and establish default definitions at function entry. Explicit initialization still occurs when the declaration statement executes |
+| Solidity >=0.5 | A declaration is visible from its declaration onward to the end of the enclosing block. A declaration in a `for` initializer is in scope throughout the loop |
+| 0.4 with `experimental v0.5.0` | Detect the pragma and apply the corresponding scoping mode |
+| Missing pragma or a range spanning different version semantics | Prefer the frozen version manifest or explicit configuration. If unresolved, report `version_semantics_ambiguous` and fall back |
 
-参数以函数入口为定义；命名返回变量有入口默认值。显式 return; 会读取命名返回值。隐式结束返回可在内部 CFG 建模，但如果没有对应的原图出口节点，应记录 unprojectable，不能为了画边新增模型节点或把出口强映射到入口。
+Parameters are defined at function entry. Named return variables receive default values there. An explicit `return;` reads the named return values. The internal CFG can model an implicit return at function end. If the original graph has no corresponding exit node, mark the event `unprojectable`. Avoid adding a model node or forcing the exit to map to the entry merely to draw an edge.
 
-上述调整依据 Solidity 官方 [0.4.26 作用域说明](https://docs.soliditylang.org/en/v0.4.26/control-structures.html#scoping-and-declarations) 和 [0.5.17 控制结构说明](https://docs.soliditylang.org/en/v0.5.17/control-structures.html)。这不是额外追求功能，而是避免对本数据集里的旧合约产生错误依赖。
+These adjustments follow Solidity's official [0.4.26 scoping documentation](https://docs.soliditylang.org/en/v0.4.26/control-structures.html#scoping-and-declarations) and [0.5.17 control structure documentation](https://docs.soliditylang.org/en/v0.5.17/control-structures.html). They prevent incorrect dependencies in older contracts in this dataset.
 
-### 5.3 内部模型与固定点
+### 5.3 Internal representation and fixed point
 
-拟使用 Python 3.7 可表示的记录：
+The proposed records can be represented in Python 3.7.
 
-- SourceIdentity：相对路径、源码 SHA256、版本模式、语法版本。
-- Symbol：声明身份、作用域、类型／种类、原始字节区间。
-- Definition：预先分配的 def_id、symbol_id、event_id、定义种类、可选 hcg_node_id。
-- Use：use_id、symbol_id、event_id、读取位置。
-- AnalysisBlock：事件顺序、语义前驱和后继；不接受模型反向边。
-- DependencyFact：def_id、use_id、symbol_id、投影状态、两个冻结图节点 ID。
+- `SourceIdentity` contains the relative path, source SHA256, version mode and grammar version.
+- `Symbol` contains declaration identity, scope, type or kind and the original byte interval.
+- `Definition` contains a preallocated `def_id`, `symbol_id`, `event_id`, definition kind and optional `hcg_node_id`.
+- `Use` contains `use_id`, `symbol_id`, `event_id` and the read position.
+- `AnalysisBlock` records event order and semantic predecessors and successors. It excludes reverse model edges.
+- `DependencyFact` contains `def_id`, `use_id`, `symbol_id`, projection status and the two node IDs in the frozen graph.
 
-symbol_id 至少含文件身份、合约／函数声明身份、作用域和声明 span。重载函数不能仅用函数名区分；用声明 span 或完整签名身份。
+At a minimum, `symbol_id` incorporates file identity, contract and function declaration identities, scope and declaration span. Overloaded functions require a declaration span or full signature to distinguish them by identity.
 
 ~~~text
 IN[b]  = union(OUT[p] for p in semantic_predecessors[b])
 OUT[b] = GEN[b] union (IN[b] - KILL[b])
 ~~~
 
-内部事件的每次静态写入在分析前固定 def_id；不能每次循环迭代重新造 ID。仅从函数入口传播到可达块，不让不可达块的 GEN 污染结果。同一块按事件顺序处理，每次 use 查看当时的定义集合。循环至状态不再变化；若设置资源上限，超限必须报告并回退，不能把未收敛结果当成功。
+Assign each static write in the internal events a fixed `def_id` before analysis. Reuse that ID across loop iterations. Propagate only from function entry to reachable blocks to prevent GEN sets of unreachable blocks from contaminating results. Process events within each block in order. Each use consults the definitions available at that instant. Iterate until the state is stable. If a resource limit is exceeded, report the condition and fall back. Unconverged results must never count as successful analysis.
 
-这里得到的是 CFG 上可能到达的直接依赖，不是路径可行性或漏洞可利用性的证明。第一版不做传递闭包、不做 taint closure、不把控制依赖混成数据依赖。
+This procedure identifies direct dependencies that may reach a use along the CFG. It establishes neither path feasibility nor vulnerability exploitability. The first version computes neither transitive closure nor taint closure and keeps control dependencies separate from data dependencies.
 
-Solidity 一般表达式的子项求值顺序并非全部保证从左到右。对于 f(x++, x) 等相互影响的副作用，不得照 AST children 顺序杜撰唯一执行语义。规则依据 [Solidity 表达式求值顺序](https://docs.soliditylang.org/en/v0.5.17/control-structures.html#order-of-evaluation-of-expressions)。
+Solidity does not guarantee left-to-right evaluation of all subexpressions. For interacting side effects such as `f(x++, x)`, the order of AST children cannot justify a unique execution order. See [Solidity expression evaluation order](https://docs.soliditylang.org/en/v0.5.17/control-structures.html#order-of-evaluation-of-expressions).
 
-## 6. 节点投影、附边与审计规则
+## 6. Node projection, edge insertion and audit rules
 
-1. 每次分析都核对原始源码摘要，不能只用 basename 查文件。相同文件名不同路径要有稳定 source identity。
-2. 先解析原源码语义，再重现兼容 AST anchor。优先匹配明确 AST 身份，否则用函数、语法角色、精确区间和规范化文本联合确认。
-3. 普通语句只归属最具体的执行节点；函数容器、if 条件、loop 更新表达式分别处理。
-4. 只给两个端点都唯一匹配、处于同一文件和同一函数的 facts 生成模型边。
-5. 以 (src, DATA_DEF_USE, dst) 去重；多个 symbol facts 留在侧表。
-6. 不改变已有 CFG/CG 同端点边，不清理其平行边或 self-loop。
-7. 首版不输出投影后 DDG self-loop；同语句内部 facts 保留并单独计数。
-8. E2 由构建器显式产生 (dst, REV_DATA_DEF_USE, src)，该边不返回分析 CFG。
-9. source_file、node_type、code、token、node_info_vulnerabilities、所有源码位置字段及迭代顺序逐项不变。
-10. 改变／删除漏洞标签后的相同源码分析，应产生完全相同 DDG；可作为防止标签泄漏的测试。
-11. 新图已经含 DDG 时默认拒绝重复增强；只有明确的重建模式才删除旧模块边并根据来源摘要重算。
-12. sidecar 与增强图绑定输入图摘要、源码摘要、模块版本和配置，不只靠文件名识别。
+1. Verify the original source digest for every analysis. Basenames alone are insufficient. Use stable source identities for identically named files in different paths.
+2. Resolve semantics from the original source and then reproduce the compatibility AST anchor. Prefer explicit AST identity. Otherwise, jointly verify function, syntactic role, exact interval and normalized text.
+3. Assign ordinary statements only to their most specific execution nodes. Handle function containers, `if` conditions and loop updates separately.
+4. Generate a model edge only for a fact with two uniquely matched endpoints in the same file and function.
+5. Deduplicate by `(src, DATA_DEF_USE, dst)`. Retain distinct symbol facts in a separate table.
+6. Leave existing CFG and CG edges with the same endpoints intact, including parallel edges and self-loops.
+7. In the first version, omit projected DDG self-loops. Retain and count facts within a single statement separately.
+8. For E2, the builder explicitly creates `(dst, REV_DATA_DEF_USE, src)`. This edge must never feed back into the analysis CFG.
+9. Preserve `source_file`, `node_type`, `code`, `token`, `node_info_vulnerabilities`, every source position field and the iteration order exactly.
+10. Modifying or deleting vulnerability labels while retaining the same source should yield an identical DDG. Use this as a test for label leakage.
+11. By default, reject repeated augmentation of graphs already containing a DDG. Only an explicit rebuild mode may remove edges from the earlier module and recompute them using provenance digests.
+12. Bind the sidecar and augmented graph to the input graph digest, source digest, module version and configuration. Filenames alone do not identify artifacts reliably.
 
-stats 至少包括：原节点／边数、按原 edge_type 的计数、新增 DDG 边数、canonical relation 数、函数总数／支持数／回退数、定义与使用数、已解决使用比例、投影成功比例、函数／文件覆盖率、未解析符号、未知存储访问、内部自环 facts、重复 facts、耗时。
+At a minimum, report original node and edge counts, counts by original `edge_type`, added DDG edges, canonical relations, total functions, supported functions, functions requiring fallback, definitions, uses, the proportion of resolved uses, projection success rate, function and file coverage, unresolved symbols, unknown storage accesses, internal self-loop facts, duplicate facts and elapsed time.
 
-当前图的若干边类型存在归属或调用语义混用，不能可靠归类的基础边应列为 ambiguous/other；不要把它们强行计入“精确 CFG 数／CG 数”，也不要用 0 表示无法确定。DDG coverage 必须给分子、分母，不能只报一个不明含义的百分比。
+Several existing edge types conflate membership and call semantics. Classify ambiguous base edges as `ambiguous/other`. Do not assign them arbitrarily to exact CFG or CG counts or use 0 to denote an indeterminate count. Report both numerator and denominator for DDG coverage.
 
-## 7. 拟新增文件与最小原文件修改（B）
+## 7. Proposed files and minimal changes to existing files (B)
 
-以下为建议组织，不要求逐个文件先建空壳。实现时可在保持职责清晰的前提下合并相邻小模块。
+The following layout is a recommendation. Empty placeholders need not be created in advance. Adjacent small modules may be combined if their responsibilities remain clear.
 
 ~~~text
 scripts/DFG/
-  MANDO_LLM_DDG_Code_Design_Guide.md                 # 保留
+  MANDO_LLM_DDG_Code_Design_Guide.md                     # Retain this guide
   MANDO_LLM_Phase_I_Statement_Level_Data_Dependencies.md  # Retain this proposal
-  DDG_INTEGRATION_ANALYSIS_2026-10-11.md              # 本报告
-  audit/review_manifest_2026-10-11.json               # 本轮只读清单
-  __init__.py                                       # 待实现
-  models.py                                         # 身份、事件、fact、诊断
-  frontend.py                                       # parser/版本/双视图/稳定坐标
-  symbol_table.py                                   # 声明绑定与作用域
-  access_extractor.py                               # 读取和定义事件
-  semantic_cfg.py                                   # 函数内执行路径
-  reaching_definitions.py                           # 固定点求解
-  projection.py                                    # facts 到冻结 HCG 节点
-  ddg_builder.py                                   # 附边、去重、可选反向
-  graph_audit.py                                   # 不变量、模式、schema核验
-  cli.py                                           # 离线增强与调试导出
-  run_experiment.py                                # 显式配置、预检、复用原训练器
+  DDG_INTEGRATION_ANALYSIS_2026-10-11.md                  # This report
+  audit/review_manifest_2026-10-11.json                   # Manifest for the read-only review
+  __init__.py                                            # Planned
+  models.py                                              # Identities, events, facts and diagnostics
+  frontend.py                                            # Parser, versions, dual views and stable coordinates
+  symbol_table.py                                        # Declaration binding and scopes
+  access_extractor.py                                    # Read and definition events
+  semantic_cfg.py                                        # Intraprocedural execution paths
+  reaching_definitions.py                                # Fixed-point solver
+  projection.py                                          # Map facts to frozen HCG nodes
+  ddg_builder.py                                         # Edge insertion, deduplication and optional reverse edges
+  graph_audit.py                                         # Check invariants, mode and schema
+  cli.py                                                 # Offline augmentation and debugging exports
+  run_experiment.py                                      # Explicit configuration, preflight checks and trainer reuse
   tests/
-    fixtures/                                      # 人工可解释 Solidity 小例
+    fixtures/                                            # Small, manually interpretable Solidity examples
     test_symbols_and_versions.py
     test_def_use.py
     test_semantic_cfg.py
     test_reaching_definitions.py
     test_projection_and_invariants.py
     test_model_integration.py
-  artifacts/<run_id>/                               # 新图、侧表、配置、统计
-  training_runs/<run_id>/                           # 后续日志、权重、评分
-  IMPLEMENTATION_NOTES.md                           # 实施时再建，记录真实修改
+  artifacts/<run_id>/                                    # New graphs, side tables, configuration and statistics
+  training_runs/<run_id>/                                # Subsequent logs, weights and scores
+  IMPLEMENTATION_NOTES.md                                # Create during implementation to record actual changes
 ~~~
 
-### 7.1 推荐：只改一个原函数
+### 7.1 Recommended change to a single existing function
 
-**文件：sco_models/graph_utils.py，reflect_graph。**
+**Modify `reflect_graph` in `sco_models/graph_utils.py`.**
 
-目的：当 canonical relation 中的 edge_type 精确等于 DATA_DEF_USE 或 REV_DATA_DEF_USE 时原样保留方向；其他关系执行原逻辑。
+Preserve the input direction whenever the `edge_type` in a canonical relation exactly matches `DATA_DEF_USE` or `REV_DATA_DEF_USE`. Apply the original logic to all other relations.
 
 ~~~text
-保留关系 → 保持输入方向
-其他关系 → 原有 reflect_graph 行为，逐项不变
+Reserved relation → retain input direction
+Other relation    → preserve the existing reflect_graph behavior for each relation
 ~~~
 
-可以采用可选 directed_relations 参数，但现有调用不传参，因此默认必须包含所约定的保留关系，或者显式从统一配置接入。不要只增加一个无人传入的参数就认为已经适配。
+An optional `directed_relations` parameter is possible, but existing callers supply no such argument. Its default must therefore include the agreed reserved relations, or it must explicitly receive them from a common configuration. Adding a parameter without ensuring that callers use the intended values is insufficient.
 
-由 DFG 构建器决定是否生成 REV；reflect_graph 不替它创建。节点构造、合约构造和 extend_forward 三处已有调用可保持不变。将来实施时用明确 Codex 日期标记和原片段注释记录改动，避免引入训练算法修改。
+The DFG builder decides whether to generate REV. `reflect_graph` must not generate it on the builder's behalf. The existing calls during node and contract model construction and in `extend_forward` can remain unchanged. During implementation, mark the change with a dated Codex comment and document the original code fragment in comments. Avoid changes to the training algorithm.
 
-增强图的 graph 元数据本身不会被现有模型自动读取，因此只写 ddg_mode=forward 不能保护方向。DFG 的预检入口必须验证有效适配版本及实际加载后边。
+The current model does not automatically read the graph metadata of the augmented graph. Setting `ddg_mode=forward` alone cannot enforce directionality. The DFG preflight entry point must verify the active integration version and the edges actually loaded.
 
-### 7.2 明确不需要修改的文件或功能
+### 7.2 Files and functionality that require no changes
 
-- 原 CFG_solidity.py、solidity_nodes.py、generator.py：第一阶段通过旁路分析、侧表投影附边，不重新设计原基础图。
-- 原 DFG_solidity.py、DFG.py：保留，新增模块不依赖其近似算法的正确性。
-- HGTLayer、HGT、分类头和 pooling：不重写。
-- 原 tokenizer 编码器、模型名称、512 长度输入：不修改。
-- 原标签构建器、CSV、vulnerabilities.json、合约 JSON：不修改。
-- 当前早停、学习率、best/last 保存、梯度修复：本轮不调整。
-- 现有训练图、作者图、权重、训练日志：不覆盖。
-- HANDOVER.md、原两份设计文档和已有训练改动文档：本轮不修改；新增 DFG 分析和后续实施记录放本目录。
+- Retain `CFG_solidity.py`, `solidity_nodes.py` and `generator.py`. In Phase I, separate analysis and projection tables allow edge insertion without redesigning the base graph.
+- Keep `DFG_solidity.py` and `DFG.py`. The new module does not rely on the correctness of their approximations.
+- Preserve `HGTLayer`, HGT, classification heads and pooling.
+- Preserve the original tokenizer encoder, model name and input length of 512.
+- Preserve the label builder, CSV files, `vulnerabilities.json` and contract JSON files.
+- Leave early stopping, learning rate, best/last checkpoint saving and the gradient fix unchanged in this iteration.
+- Retain existing training graphs, the authors' graphs, weights and training logs without overwriting them.
+- Leave `HANDOVER.md`, the two original design documents and the existing training change log unchanged during this review. Store the new DFG analysis and subsequent implementation record in this directory.
 
-### 7.3 零修改原文件的备选及其限制
+### 7.3 Alternative with no changes to existing files and its limitations
 
-专用 DFG runner 可以在进程中替换 model_hgt 已导入的 reflect_graph，然后调用原训练器。但直接运行旧脚本或独立评估脚本会漏掉适配，默默改变方向。
+A dedicated DFG runner could replace the `reflect_graph` reference already imported by `model_hgt` within the process before invoking the original trainer. Running an older script or a standalone evaluation script directly would bypass this adjustment and silently change edge directions.
 
-因此它只作为确实要求零修改原文件时的备选，不作为推荐长期实现。相比之下，中央一个函数的精确分支更容易让训练、加载和复评保持一致。
+Reserve this alternative for cases that explicitly prohibit changes to existing files. A precise conditional branch in one central function makes consistent training, loading and re-evaluation easier to maintain over time.
 
-## 8. 与训练、权重及推理的边界
+## 8. Scope of training, weights and inference
 
-### 8.1 当前训练配置要显式继承，不依赖入口默认值
+### 8.1 Inherit the current training configuration explicitly
 
-scripts/train_contractlevel.sh 与 train_linelevel.sh 当前显式设置 50 epochs、patience=7、seed=1，分别为 5 折和 10 折；CLI 本身的 epoch 默认不相同。两脚本还存在重入路径默认值。
+The current `scripts/train_contractlevel.sh` and `train_linelevel.sh` scripts explicitly specify 50 epochs, `patience=7` and `seed=1`, using 5 and 10 folds, respectively. The CLI itself has a different default epoch setting. Both scripts also contain default paths for reentrancy.
 
-新 runner 应显式记录任务、漏洞类别、输入图、source manifest、contract label JSON、token 模式、折清单、epoch、patience、delta、LR 调度、best/last 策略及输出路径，复用现有训练逻辑，不硬编码重入数据目录。所有新输出放 DFG 下，保持实时 stdout/log 信息。
+The new runner should explicitly record the task, vulnerability category, input graph, source manifest, contract label JSON, token mode, fold manifest, epochs, patience, delta, learning-rate schedule, best/last selection policy and output paths. Reuse the existing training logic without hard-coding the reentrancy directory. Place all new outputs under DFG and maintain real-time stdout and log reporting.
 
-### 8.2 相同 seed 不等于共同参数初值相同
+### 8.2 A common seed alone does not ensure identical initialization of shared parameters
 
-新增 canonical relations 会改变参数张量数量和随机数消耗。E0/E1/E2 应按语义三元组对齐共同关系参数，并对其他共同参数复制同一初始化、检查 hash；新增关系单独初始化。
+Additional canonical relations change the number of parameter tensors and the consumption of random numbers. Align shared relation parameters in E0/E1/E2 by semantic triple. Copy the same initial values for other shared parameters and verify their hashes. Initialize new relations independently.
 
-可借鉴 [现有固定折实验初始化对齐](../reentrancy_ablation/run_experiment.py) 的方式，但不硬耦合其中的 A_author 路径或旧训练配置。记录关系数、参数量、共同参数初始摘要。
+The [existing initialization alignment for fixed-fold experiments](../reentrancy_ablation/run_experiment.py) provides a reference. Avoid hard dependencies on its `A_author` path or historical training configuration. Record relation counts, parameter counts and initial digests of shared parameters.
 
-共同初始化必须在**每折模型构造时**执行：node_classifier.py L256、graph_classifier.py L191 都会每折重新创建模型，仅在调用原 main() 前初始化一次无效。DFG runner 需要通过模型构造适配或独立的每折控制完成参数复制，并确保 checkpoint 复评时不会再次初始化而覆盖已加载权重。
+Align initial values **when constructing each fold's model**. Both `node_classifier.py` at line 256 and `graph_classifier.py` at line 191 recreate models for each fold. Initialization only once before invoking the original `main()` is ineffective. The DFG runner must copy parameters using an adapter for model construction or an independent per-fold controller. Ensure that checkpoint re-evaluation never overwrites loaded weights through reinitialization.
 
-### 8.3 checkpoint 必须绑定 schema
+### 8.3 Bind each checkpoint to its schema
 
-当前 state_dict 不等于完整的节点／关系字典。关系数量相同但顺序或语义改变时，加载成功也可能使用错误参数。
+The current `state_dict` does not contain the complete node and relation dictionaries. When relation counts match but relation order or semantics change, weights may load successfully and still be applied incorrectly.
 
-DFG 产物需另存：
+Store the following metadata separately with the DFG artifacts.
 
-- ntypes_dict 与 ordered canonical etypes_dict；
-- 原图／增强图、token、标签、fold 的摘要；
-- DDG 算法与反向适配版本；
-- 模式 E0/E1/E2、语义范围和 tokenizer 配置；
-- checkpoint 对应的训练配置。
+- `ntypes_dict` and the ordered canonical `etypes_dict`.
+- Digests of the original and augmented graphs, tokens, labels and folds.
+- Versions of the DDG algorithm and reverse-edge handling.
+- The E0/E1/E2 mode, semantic scope and tokenizer configuration.
+- The training configuration corresponding to the checkpoint.
 
-旧图 checkpoint 不能直接视作增强模型。实验中的共同初始化不等于在新图上使用旧训练结果。
+A checkpoint for the original graph cannot be treated directly as an augmented model. Aligning initializations in a controlled experiment differs from transferring previously trained weights to the new graph.
 
-### 8.4 第一阶段不承诺任意新合约级联推理
+### 8.4 Cascaded inference on arbitrary new contracts remains outside Phase I
 
-当前 HGTVulNodeClassifier.extend_forward 在新图特征方面主要实现 nodetype 分支，并会拒绝未见节点类型／canonical relation。inside_token 的任意新图路径不是本轮可以默认使用的完整接口。
+For new graph features, the current `HGTVulNodeClassifier.extend_forward` primarily implements the `nodetype` branch and rejects unseen node types or canonical relations. A complete `inside_token` interface for arbitrary new graphs cannot be assumed available.
 
-本轮计划验收“固定增强图上的训练与 checkpoint 复评”。如果后续扩展源码级 cascade，需统一 tokenizer、原图节点规则、schema 和未知关系策略，单独列出范围。测试时临时增加未经训练的新关系参数不可接受。
+The proposed acceptance scope covers training and checkpoint re-evaluation on fixed augmented graphs. A subsequent source-level cascade would require consistent tokenization, base graph node rules, schemas and policies for unknown relations. Specify that scope separately. Adding untrained relation parameters at test time is unacceptable.
 
-固定图 K 折使用全图预先确定关系 schema 属于现有协议的一部分，需要如实记录；这不自动等同于对未知项目的归纳推理。更严格的训练集限定 schema 应作为另列实验，不能只对 E1 改协议。
+Using the complete graph to determine the relation schema before fixed-graph K-fold evaluation is part of the existing protocol and must be documented explicitly. It does not establish inductive performance on unseen projects. A stricter training-only schema should be evaluated separately under consistent protocols across variants. Changing the protocol for E1 alone would invalidate the comparison.
 
-## 9. 验证计划与验收门槛
+## 9. Verification plan and acceptance criteria
 
-### 9.1 算法测试：预先手写预期关系
+### 9.1 Algorithm tests with expected relations specified manually in advance
 
-必须包含附件提出的普通赋值、覆盖、分支、循环、复合赋值、自增减、参数、返回、shadowing、作用域、边去重、多关系共存、反向隔离和不支持语法回退。
+Include the cases requested in the attachment for simple assignment, overwrites, branches, loops, compound assignment, increments and decrements, parameters, returns, shadowing, scope, edge deduplication, concurrent relations, isolation of reverse edges and fallback for unsupported syntax.
 
-额外补充下列实际需要：
+The following additional cases address practical requirements.
 
-| 小例 | 要验证的关键行为 |
+| Example | Key behavior to verify |
 |---|---|
-| x=1; x=2; use(x); | 第一份定义被 kill，只连第二份 |
-| 仅 if 真分支覆盖 | 合流后旧、新定义都可能到达 |
-| if 两分支均覆盖 | 合流后不再保留进入 if 前旧定义 |
-| 分支 return 后再赋值 | 返回分支不通往后续语句 |
-| 循环需多轮传播的 CFG | 真正收敛；不固定迭代两次 |
-| for 中 continue | 经过更新表达式再回条件 |
-| do-while | 区别 while 的零次迭代路径 |
-| 两个函数／重载同名变量 | 不跨声明、跨文件连边 |
-| 0.4 先使用、后声明 | 绑定函数入口默认定义，不连向未来初始化 |
-| 0.4 experimental v0.5.0 | 识别作用域模式差异 |
-| (x,y)=(y,x) | RHS 使用更新前的定义，不顺序串改 |
-| return; 与命名返回变量 | 读取相应最新定义 |
-| f(x++,x) | 不强制无依据的从左至右求值 |
-| Unicode、CRLF、字符串注释样式 | 字节坐标与投影准确 |
-| 同行多个语句 | 不按第一个行号匹配 |
-| 标签删除／打乱 | DDG facts 和边不变 |
-| 同端点 CFG、DDG、多个变量 facts | CFG 保留，DDG 模型边仅一条，facts 均可追踪 |
-| unsupported 函数 | 原节点、原边、原标签和样本集合完整保留 |
+| `x=1; x=2; use(x);` | Kill the first definition. Only the second reaches the use |
+| Only the true branch of an `if` overwrites a variable | Both previous and new definitions can reach the join |
+| Both branches overwrite the variable | No definition from before the `if` remains after the join |
+| Assignment following a branch that returns | The returning branch has no path to subsequent statements |
+| Loop CFG requiring multiple propagation rounds | Iterate to actual convergence without a fixed limit of two passes |
+| `continue` in a `for` loop | Visit the update expression before returning to the condition |
+| `do-while` | Distinguish mandatory first execution from the zero-iteration path of `while` |
+| Variables with the same name in two functions or overloads | Never cross declaration or file boundaries |
+| Use before declaration in 0.4 | Bind to the default definition at function entry. Do not connect to a future initializer |
+| `experimental v0.5.0` in 0.4 | Recognize the different scoping mode |
+| `(x,y)=(y,x)` | Use both prior definitions on the RHS without sequentially modifying the operands |
+| `return;` with named return variables | Read the corresponding latest definitions |
+| `f(x++,x)` | Avoid an unjustified assumption of left-to-right evaluation |
+| Unicode, CRLF and comment-like text in strings | Preserve accurate byte coordinates and projection |
+| Multiple statements on one line | Avoid picking the first match by line number |
+| Deleted or shuffled labels | DDG facts and edges remain unchanged |
+| CFG and DDG edges with the same endpoints and facts for multiple variables | Preserve the CFG edge, emit one DDG model edge and retain traceability for all facts |
+| Unsupported function | Preserve all original nodes, edges, labels and the sample set |
 
-### 9.2 构图和模型集成验收
+### 9.2 Acceptance criteria for graph construction and model integration
 
-- 单元测试通过后才做数据集附边和训练。
-- E0 经过新增工具与接入 hook 后，节点、边 multiset、类型字典、特征、标签和相同初始权重下的 eval logits 与原入口一致。
-- E1 加载到 DGL 后，只有定义→使用的 DATA_DEF_USE；E2 的相反方向单独属于 REV_DATA_DEF_USE。
-- 不新增跨文件、跨函数依赖，不打通原本隔离的训练／验证文件。
-- 分别验证节点模型和合约模型的前向、loss backward、关系参数梯度和保存／重载结果。
-- 验证无 DDG 的文件、孤立节点、仅有未知存储访问的函数仍能完整训练。
-- 先少量真实合约，再重入和访问控制两类，最后推广其他类别；分析器不写漏洞类型特例。
-- 人工抽查已投影边，并报告分析覆盖率；Slither 对照只在共同可编译样本上做，不把编译失败样本从主实验悄悄删除。
+- Require passing unit tests before dataset augmentation and training.
+- After applying the new utilities and integration hook to E0, verify that nodes, edge multisets, type dictionaries, features and labels match the original entry point. Evaluation logits must also match under identical initial weights.
+- Once loaded in DGL, E1 must contain only definition-to-use `DATA_DEF_USE` edges for the DDG. In E2 the opposite direction belongs to the separate `REV_DATA_DEF_USE` relation.
+- Add no interfile or interprocedural dependencies. Preserve the separation of previously isolated training and validation files.
+- For each of the node and contract models, verify forward propagation, backpropagation of the loss, relation parameter gradients and results after saving and reloading.
+- Verify that training completes for files without DDG edges, isolated nodes and functions with only unknown storage accesses.
+- Begin with a few real contracts, proceed to reentrancy and access control and then extend to the other categories. Keep vulnerability-specific exceptions out of the analyzer.
+- Inspect a sample of projected edges manually and report analysis coverage. Compare against Slither only on samples compilable in the common evaluation subset. Keep compilation failures in the main experiment and disclose them.
 
-### 9.3 训练消融与评分
+### 9.3 Training ablations and scoring
 
-主实验 E0／E1／E2 采用同一冻结图及标签体系、文件清单、折清单、token 和训练设置。用当前 best 选轮规则作为预先确定主结果，last 另列，不按更高分切换。
+For E0/E1/E2, use the same frozen base graph and labeling scheme, file list, fold manifest, tokens and training settings. Prespecify the current `best` epoch-selection rule for the primary result. Report `last` separately without switching to the higher score.
 
-作者图标签与本地标签可分别构成两套明确的对照，不能混合不同标签的分数后声称增益。先保持原节点 Buggy-F1／Macro-F1 计分口径；源码物理行去重指标如以后增加，应单独命名和报告，不能替换原指标后直接对比论文表格。
+The authors' graph labels and local labels can support two distinct controlled comparisons. Do not infer gains by combining scores from different label sets. Initially retain the original node-level Buggy-F1 and Macro-F1 conventions. If metrics deduplicated by physical source line are added later, name and report them separately. Substituting them for the original metrics would prevent direct comparison with the paper's tables.
 
-附带报告：
+Also report the following.
 
-- 按 SolidiFI／真实漏洞来源拆分的结果；
-- 每折配对变化、多随机种子稳定性、TP/FP/FN；
-- DDG 覆盖率、边准确性抽查、时间和参数开销；
-- 与 DDG 关系配置、边量及端点类型尽量匹配的随机边对照；
-- 若测试泛化，另列完整合约的克隆／模板家族隔离协议，不能把本地 snippet 划分直接等同于无模板重合。
+- Results disaggregated by SolidiFI and real-world vulnerability sources.
+- Paired changes by fold, stability over multiple random seeds and TP/FP/FN counts.
+- DDG coverage, manual checks of edge accuracy, time overhead and parameter overhead.
+- A random-edge control matched as closely as possible to the DDG relation configuration, edge counts and endpoint types.
+- For generalization tests, a separate protocol that isolates clone and template families of complete contracts. A local snippet split alone cannot establish the absence of overlapping templates.
 
-总体 99 分不能作为标签正确的证据，也不能为制造提升空间反向改标签。当前标签未完全恢复不阻碍固定作者标签的相对对照，但不能因此证明作者标签语义正确。
+An overall score of 99 cannot establish label correctness. Avoid changing labels retrospectively to create room for improvement. Incomplete reconstruction of the current labels still permits a relative comparison using fixed author labels, but such a comparison cannot establish the semantic correctness of those labels.
 
-Dataset B 可作为后续更广评估，目前不能当成已经对齐、可直接训练的输入。此次新发现作者 [DASP-DAppSCAN-datasets](https://github.com/MANDO-Project/DASP-DAppSCAN-datasets) 含映射和整理标签，完整混合清单、图及 Table 2 对齐仍应单独审计，不扩大本轮 DDG 实施范围。
+Dataset B may support broader evaluation later. Its alignment and readiness for training remain unverified. This review found mappings and curated labels in the authors' [DASP-DAppSCAN-datasets](https://github.com/MANDO-Project/DASP-DAppSCAN-datasets). The complete mixed-source manifest, graphs and alignment with Table 2 require a separate audit outside this DDG implementation.
 
-## 10. 外部方案与代码参考：借鉴点和不能照搬之处
+## 10. External methods and code references
 
-| 一手资料 | 本次借鉴点 | 不作的推断 |
+| Primary source | Applicable insight | Limits on interpretation |
 |---|---|---|
-| [MANDO-LLM 论文](https://daoyuan14.github.io/papers/TOSEM25_MANDO-LLM.pdf) 与 [HGT 实现](https://github.com/MANDO-Project/ge-sc-llm/blob/TOSEM-release/sco_models/model_hgt.py) | 保留 CFG/CG、元关系、原特征及两种分类任务 | 论文没有实现本方案 DDG，也不证明新增边必然提高 F1 |
-| [MANDO 原论文结论](https://hoanghnguyen.com/assets/pdf/nguyen2022dsaa.pdf) | 作者把数据依赖列为未来可增加的语义信息 | 这支持研究方向，不等于本方案自动具备充分创新性 |
-| [GraphCodeBERT 论文](https://arxiv.org/abs/2009.08366) | 数据流能作为代码表示的结构信息；其评测针对自身任务 | 不将其结果直接套用到 Solidity 漏洞定位 |
-| [GraphCodeBERT DFG.py](https://github.com/microsoft/CodeBERT/blob/master/GraphCodeBERT/codesearch/parser/DFG.py) | token／源码位置对齐与结构提取方式 | 其名字状态、部分两遍循环以及变量出现节点不等于本方案语句级固定点 RD |
-| [SlithIR 文档](https://github.com/crytic/slither/wiki/SlithIR) | 操作读取、lvalue、临时变量、引用变量的区分；可编译小例的交叉核验 | 不把 Slither 当默认依赖，也不把它称为本任务绝对真值或效果上限 |
-| [Slither data_dependency.py](https://github.com/crytic/slither/blob/master/slither/analyses/data_dependency/data_dependency.py) | 核实变量依赖 API 的真实语义与传递闭包 | 不直接将 transitive dependencies 重命名为直接语句 DATA_DEF_USE |
-| [Solidity 0.4.26](https://docs.soliditylang.org/en/v0.4.26/control-structures.html) 与 [0.5.17](https://docs.soliditylang.org/en/v0.5.17/control-structures.html) | 版本敏感作用域、默认值、tuple、终止及求值顺序 | tree-sitter 解析成功不代表版本语义已确定 |
+| [MANDO-LLM paper](https://daoyuan14.github.io/papers/TOSEM25_MANDO-LLM.pdf) and [HGT implementation](https://github.com/MANDO-Project/ge-sc-llm/blob/TOSEM-release/sco_models/model_hgt.py) | Preserve the CFG/CG, meta-relations, original features and both classification tasks | The paper neither implements this DDG nor establishes that additional edges will increase F1 |
+| [Conclusions of the original MANDO paper](https://hoanghnguyen.com/assets/pdf/nguyen2022dsaa.pdf) | The authors identify data dependencies as semantic information that could be added in future work | This motivates the research direction without establishing sufficient novelty for this proposal |
+| [GraphCodeBERT paper](https://arxiv.org/abs/2009.08366) | Data flow can supply structural information for code representation. Evaluation covers the paper's own tasks | The results do not transfer directly to Solidity vulnerability localization |
+| [GraphCodeBERT DFG.py](https://github.com/microsoft/CodeBERT/blob/master/GraphCodeBERT/codesearch/parser/DFG.py) | Token and source position alignment and structure extraction | State indexed by name, two-pass handling of some loops and variable-occurrence nodes differ from the proposed statement-level fixed-point RD |
+| [SlithIR documentation](https://github.com/crytic/slither/wiki/SlithIR) | Distinguish operation reads, lvalues, temporaries and reference variables. Cross-check small compilable examples | Slither is neither a default dependency nor an absolute ground truth or performance ceiling for this task |
+| [Slither data_dependency.py](https://github.com/crytic/slither/blob/master/slither/analyses/data_dependency/data_dependency.py) | Check the actual semantics and transitive closure of the variable dependency API | Transitive dependencies cannot simply be relabeled as direct statement-level `DATA_DEF_USE` |
+| [Solidity 0.4.26](https://docs.soliditylang.org/en/v0.4.26/control-structures.html) and [0.5.17](https://docs.soliditylang.org/en/v0.5.17/control-structures.html) | Version-sensitive scoping, defaults, tuples, termination and evaluation order | Successful tree-sitter parsing alone does not establish version semantics |
 
-函数内局部 DDG 本身不是完整的重入机制建模：storage、跨函数状态、回调与权限控制依赖仍有边界。第一阶段的研究问题是“这些经过验证的额外直接依赖是否有帮助”，不能预先承诺七类都提升。
+An intraprocedural DDG of local variables alone cannot model the full reentrancy mechanism. Storage, interprocedural state, callbacks and authorization-related control dependencies remain limited. Phase I asks whether the additional verified direct dependencies are useful. Improvements across all seven categories cannot be assumed in advance.
 
-## 11. 两份原设计文档的调整清单
+## 11. Adjustments to the two original design documents
 
-本轮只在报告中说明，不改动原文：
+This report records the following adjustments without editing the originals.
 
-1. 统一第一阶段范围：采用附件及短文档的函数内标量、参数、命名返回值范围；长文档中状态／mapping“第一阶段必做”与后文“后续支持”的冲突按此收敛。
-2. 将“节点数基本一致”提高为节点身份、顺序、属性、特征、标签完全一致。
-3. 将整节点 GEN/USE 伪码落实为有序事件，防止同语句读旧写新的歧义。
-4. 加入 Solidity 版本语义，修正“一律声明处默认定义”的不足。
-5. 将“取原 CFG”具体化为独立验证的语义 CFG；已有 return 路径问题已复现。
-6. 将“加边后 HGT 自适应”具体化为反射 hook、canonical schema 与 checkpoint 兼容校验。
-7. 补齐作者图／本地图的节点侧表，不重做漏洞标签来解决投影。
-8. 区分固定图训练可用与任意源码级联预测可用。
-9. 将推理未知关系默认处理写为明确拒绝和诊断；未来如果要忽略关系，应单独记录降级策略，不临时增加随机参数。
-10. 以实际 Python 3.7 与已存在 Linux parser 库实现，避免设计示例的版本不兼容。
-11. 短文档末尾链接的“第一阶段 DFG 融合代码设计说明”文件当前不存在；实际详细依据是同目录 MANDO_LLM_DDG_Code_Design_Guide.md。
+1. Unify the Phase I scope around intraprocedural scalars, parameters and named return variables, as specified in the attachment and shorter document. This resolves the longer document's conflicting descriptions of state and mapping support as mandatory in Phase I and deferred to later work.
+2. Strengthen approximate equality of node counts to exact preservation of node identities, order, attributes, features and labels.
+3. Implement node-level GEN/USE pseudocode as ordered events to distinguish reads of old values from writes of new values in the same statement.
+4. Incorporate Solidity version semantics to correct the assumption that all default definitions occur at declaration.
+5. Replace the general instruction to use the original CFG with an independently verified semantic CFG. The existing return-path issue has been reproduced.
+6. Specify the reflection hook, canonical schema and checkpoint compatibility checks needed for HGT adaptation after edge insertion.
+7. Complete node mapping tables for the authors' and local graphs. Resolve projection without regenerating vulnerability labels.
+8. Distinguish support for fixed-graph training from support for cascaded prediction on arbitrary source code.
+9. Reject unknown relations at inference by default and provide diagnostics. Any future policy for ignoring relations should document the reduced functionality separately. Avoid introducing random parameters at inference.
+10. Target the actual Python 3.7 environment and existing Linux parser library to avoid version incompatibilities in the design examples.
+11. The file linked at the end of the shorter document as the “Phase I DFG Integration Code Design Specification” was absent at the time of review. The detailed reference is `MANDO_LLM_DDG_Code_Design_Guide.md` in the same directory.
 
-## 12. 实施顺序和本轮交付边界
+## 12. Implementation sequence and scope of this review
 
-确认报告后建议按以下顺序实施：
+After confirmation of the report, the recommended sequence is as follows.
 
-1. 前置审计：冻结输入／源码／版本／特征／标签／折清单，验证 grammar 与 Python 环境。
-2. 人工小例：symbol table、事件 CFG、RD 和手写预期依赖测试。
-3. 单文件投影：作者与本地图各抽样，不加训练先核验边和全部不变量。
-4. 批量附边：重入、访问控制 E0/E1/E2，输出覆盖率和侧表，保留所有输入样本。
-5. 最小反射接入：一个原函数；验证两个模型的方向、元关系、梯度及 checkpoint schema。
-6. 短训练与复评：先确认数据正确进入模型，再运行固定折完整消融。
-7. 如实汇报结果、无收益或失败原因，再决定 storage/mapping、跨函数或新数据集扩展。
+1. Conduct a preflight audit. Freeze inputs, sources, versions, features, labels and fold manifests. Verify the grammar and Python environment.
+2. Test the symbol table, event CFG, RD and manually specified dependencies on small hand-crafted examples.
+3. Sample individual files from the authors' and local graphs. Verify projected edges and all invariants before training.
+4. Augment reentrancy and access-control graphs in batches for E0/E1/E2. Report coverage, export side tables and retain all input samples.
+5. Integrate the minimal reflection change in one existing function. Verify direction, meta-relations, gradients and checkpoint schemas for both models.
+6. Conduct short training and re-evaluation runs. Verify that inputs reach the models correctly before running the full fixed-fold ablation.
+7. Report results candidly, including any absence of gains or reasons for failure, before deciding whether to extend support to storage, mappings, interprocedural analysis or new datasets.
 
-**本轮没有实现上述模块，也没有生成增强图、训练模型或更改原流程。** 交付的是已经结合实际代码调整的接入分析；这满足附件第 20 节的先分析后确认安排。
+**This review implemented none of the proposed modules, generated no augmented graphs, trained no models and left the original workflow unchanged.** The deliverable is an integration analysis informed by the actual code, following the analysis and confirmation sequence required in Section 20 of the attachment.
 
-## 13. 本轮核验记录
+## 13. Verification record for this review
 
-- 阅读：附件全文、两份 DFG 设计文档、当前构图／标注／加载／特征／HGT 相关入口及外部参考。
-- 环境检查：Python 3.7.12；默认库为 Mach-O；现有 Linux ELF 可正常调用原生成器。
-- 行为检查：在内存中复现 if 分支 return 被接回后继语句，无文件图输出。
-- 对齐检查：两类作者图与本地 narrow 节点身份比对；buggy_18 的普通 AST anchor 重解析抽查。
-- 未进行：新 DDG 算法单元测试、训练、全七类逐节点源码投影、Slither 全语料比较。这些属于后续实施与验收，本文不把计划写成结果。
-- 原文件保护：审查清单记录 62 个相关既有代码／文档文件；写入后再次比较摘要。本轮新增文件仅在 scripts/DFG/ 内。
+- The review covered the complete attachment, both DFG design documents, current entry points for graph construction, labeling, loading, features and HGT, and external references.
+- The environment used Python 3.7.12. The default library was Mach-O. The existing Linux ELF library successfully ran the original generator.
+- An in-memory check reproduced the path connecting a `return` inside an `if` branch to a subsequent statement. The check wrote no graph files.
+- Alignment checks compared node identities between the authors' and local narrow graphs for two categories. Reparsing `buggy_18` provided a spot check of ordinary AST anchors.
+- Unit tests of the new DDG algorithm, training, source projection for every node in all seven categories and a corpus-wide Slither comparison remain future implementation and acceptance work.
+- The review manifest records 62 relevant existing code and documentation files. Digests were compared again after writing. All new files for this review were under `scripts/DFG/`.
