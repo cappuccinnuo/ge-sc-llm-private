@@ -13,44 +13,44 @@ assert report["passed"] and report["combined_fits"]==360
 assert read(R/"diagnostics/complete.json")["count"]==90
 assert read(R/"completion_status.json")["state"]=="analysis_complete_pending_documentation"
 tasks=["reentrancy_contract","access_control_contract","reentrancy_node","access_control_node"]
-cn=dict(zip(tasks,["重入合约","访问控制合约","重入节点","访问控制节点"]))
+cn=dict(zip(tasks,["Reentrancy contracts","Access control contracts","Reentrancy nodes","Access control nodes"]))
 configs=["G3R/S2","G3R/S3","G3R/S4","G3R/S4g","G3R/S4m","G0/S4-noG"]
 agg={(v["task_id"],v["profile"],v["checkpoint"],v["metric"]):v for v in report["aggregates"]}
-lines=["\n\n## 2026-11-05 NS-P6 正式执行与汇报完成（Codex）","",
-"本节为准备报告之后的完成记录，原记录保留。用户后续已明确授权训练；本轮“完成汇报”没有新增fit。N-B120/120正式结果验收，按封存收据引用N-A240个历史结果，共360个正式结果、720组best/last指标。另完成90次只读best前向，其中30次提供S4g门控，没有参数更新。",
+lines=["\n\n## 2026-11-05 NS-P6 formal execution and reporting complete (Codex)","",
+"This completion record follows the preparation report, which remains intact. The user subsequently authorized training explicitly. The reporting step added no fits. Acceptance covered 120/120 formal N-B results. Sealed receipts reference 240 historical N-A results, yielding 360 formal results and 720 sets of best/last metrics. A further 90 read-only forward passes at the best checkpoint included 30 with S4g gates. No parameters were updated.",
 "",
-"### 1. 协议与配置","",
-"主视图original，L-audit标签，8D固定分组折，seed=1。合约5折、节点10折；inner_train更新参数，inner_val早停并以严格最低loss选best，outer_test仅在训练结束评分。这里是完整图传导式grouped outer evaluation，不是早期paper_kfold的同一验证集评分，也不是独立外部测试。节点指标按HCG节点计算。Adam/OneCycle、各任务实际学习率、最多50轮、patience7/delta0.001和默认TF32保持；best为主、last单列。",
+"### 1. Protocol and configurations","",
+"The protocol uses the original primary view, L-audit labels, fixed 8D grouped folds and seed=1. Contracts use 5 folds and nodes use 10. Parameter updates use inner_train. Early stopping and best-checkpoint selection at the strict loss minimum use inner_val. Scoring on outer_test occurs only after training. This is transductive grouped outer evaluation on the full graph. It differs from earlier paper_kfold scoring on the same validation set and does not constitute independent external testing. Node metrics use HCG nodes. Adam/OneCycle, actual task-specific learning rates, the maximum of 50 epochs, patience 7, delta 0.001 and default TF32 remain unchanged. The best checkpoint is primary and last is reported separately.",
 "",
-"S2=CODE；S3=CODE+CTX；S4=CODE+CTX+STATIC拼接融合；S4g为门控融合；S4m仅遮蔽CTX名称，CODE原名保留；S4-noG使用G0且0层，但保留DFG派生CTX/STATIC。STATIC为冻结245维。S4-noG不是完全无依赖信息基线。",
+"S2=CODE. S3=CODE+CTX. S4=CODE+CTX+STATIC fused by concatenation. S4g uses gated fusion. S4m masks only CTX names, preserving original names in CODE. S4-noG uses G0 with 0 layers but retains DFG-derived CTX/STATIC. STATIC has 245 frozen dimensions. S4-noG therefore retains dependency information.",
 "",
-"### 2. best折均Buggy-F1（%，±样本标准差）","",
-"|任务|S2|S3|S4|S4g|S4m|S4-noG|","|---|---:|---:|---:|---:|---:|---:|"]
+"### 2. Mean best-checkpoint Buggy-F1 across folds (%, ± sample standard deviation)","",
+"|Task|S2|S3|S4|S4g|S4m|S4-noG|","|---|---:|---:|---:|---:|---:|---:|"]
 for t in tasks:
     cells=[agg[(t,c,"best","buggy_f1")] for c in configs]
     lines.append("|"+cn[t]+"|"+"|".join("{:.4f} ± {:.4f}".format(v["mean"],v["sample_sd"]) for v in cells)+"|")
-lines+=["","逐折BF1/Macro-F1/Precision/Recall及混淆矩阵见reports/fold_counts.csv；全部G0对照也保留。等权折均与pooled OOF另表，不混用。","",
-"### 3. 配对差值：best/last分开","",
-"|任务|左减右|best均差pp|升/平/降|last均差pp|","|---|---|---:|---|---:|"]
+lines+=["","See reports/fold_counts.csv for per-fold BF1, Macro-F1, precision, recall and confusion matrices. All G0 controls are retained. Equally weighted fold means and pooled OOF results appear in separate tables.","",
+"### 3. Paired differences by checkpoint","",
+"|Task|Left minus right|Mean best difference (pp)|Improved/tied/declined|Mean last difference (pp)|","|---|---|---:|---|---:|"]
 pairs=[("G3R/S3","G3R/S2"),("G3R/S4","G3R/S3"),("G3R/S4g","G3R/S4"),("G3R/S4","G3R/S4m"),("G3R/S4","G0/S4-noG")]
 for t in tasks:
     for a,b in pairs:
         values=[next(x for x in report["paired"] if x["task_id"]==t and x["left"]==a and x["right"]==b and x["checkpoint"]==ck and x["metric"]=="buggy_f1") for ck in ("best","last")]
         v,last=values
         lines.append("|{}|{}−{}|{:+.5f}|{}/{}/{}|{:+.5f}|".format(cn[t],a,b,v["mean_delta_pp"],v["improved"],v["tied"],v["declined"],last["mean_delta_pp"]))
-lines+=["","N-B全部只作描述，不做显著性检验或Holm。S3−S2整体保留历史登记身份，r19新增分层/逐节点分析为事后，只计算一次。折间SD不是独立seed方差。","",
-"### 4. 非SolidiFI节点子集","",
-"|任务|配置|TP|FP|FN|pooled BF1 %|","|---|---|---:|---:|---:|---:|"]
+lines+=["","All N-B results are descriptive, with no significance tests or Holm adjustment. The overall S3−S2 contrast retains its historical registration status. Stratified and per-node analyses added in r19 are post hoc and computed only once. Across-fold SD does not measure variance over independent seeds.","",
+"### 4. Non-SolidiFI node subset","",
+"|Task|Configuration|TP|FP|FN|Pooled BF1 %|","|---|---|---:|---:|---:|---:|"]
 for t in tasks:
     if not t.endswith("_node"):continue
     for c in configs:
         v=next(x for x in report["pooled_oof"] if x["task_id"]==t and x["profile"]==c and x["checkpoint"]=="best" and x["cohort"]=="nonSolidiFI")
         lines.append("|{}|{}|{}|{}|{}|{:.4f}|".format(cn[t],c,v["tp"],v["fp"],v["fn"],v["buggy_f1"]))
-lines+=["","固定正例重入32、访问控制20个按task/fold/file/source SHA/node身份对齐，概率见nonSolidifi_positive_nodes.csv；误报也单列。这些是正例节点数，不是独立漏洞数。Wilson仅P/R，BF1只报点估计；L-audit不宣称金标准。","",
-"### 5. 门控和注意力","",
-"90/90 G3R best只读前向、0 optimizer step、权重摘要前后相同。S4g30个模型按节点类型和模态统计可用行均值、标准差、分位数及权重≥0.9比例；不把缺失行混入均值。S2没有可学习门控，不编造CODE门控值；S4-noG没有注意力，标为不适用。",
+lines+=["","The fixed positives, 32 for reentrancy and 20 for access control, are aligned by task, fold, file, source SHA and node identity. See nonSolidifi_positive_nodes.csv for probabilities. False positives are listed separately. These counts represent positive nodes, which may correspond to fewer distinct vulnerabilities. Wilson intervals apply only to P/R. BF1 is reported as a point estimate. L-audit has no claimed gold-standard status.","",
+"### 5. Gates and attention","",
+"All 90/90 read-only G3R forward passes at the best checkpoint used 0 optimizer steps and left weight digests unchanged. For the 30 S4g models, summaries by node type and modality report means, standard deviations, quantiles and fractions with weight ≥0.9 over available rows. Missing rows are excluded from means. S2 has no trainable gates, so no CODE gate values are imputed. S4-noG has no attention, which is marked inapplicable.",
 "",
-"|任务|CODE平均权重|CTX平均权重|STATIC平均权重|CODE≥0.9占比|","|---|---:|---:|---:|---:|"]
+"|Task|Mean CODE weight|Mean CTX weight|Mean STATIC weight|Fraction with CODE≥0.9|","|---|---:|---:|---:|---:|"]
 gates=rows(R/"reports/gates.csv");gate_summary=[]
 for t in tasks:
     values={}
@@ -62,20 +62,20 @@ for t in tasks:
         values[m]=dict(available_node_model_observations=n,mean=avg,fraction_ge_0_9=frac)
     gate_summary.append(dict(task=t,modalities=values))
     lines.append("|{}|{:.4f}|{:.4f}|{:.4f}|{:.2%}|".format(cn[t],values["code"]["mean"],values["ctx"]["mean"],values["static"]["mean"],values["code"]["fraction_ge_0_9"]))
-lines+=["","以上为可用节点×模型观测加权汇总，同一节点在不同折模型重复出现，不作为独立样本。逐类型分布见gates.csv。注意力沿用已验证的首层观察器，单邻居权重1是结构结果，多邻居目标单列；门控/注意力不等于因果贡献。","",
-"### 6. 完整性、恢复与复现限制","",
-"N-B120份成功收据与全部产物SHA通过，240个best/last文件当前可验证；训练期checkpoint重载/预测一致性通过。诊断加载前核对best SHA，再核对state digest和binding。原plan/seal、图、特征、标签、折、初值和训练代码不改。",
+lines+=["","These summaries are weighted by available node × model observations. A node can recur in models from different folds, so observations are not independent. See gates.csv for distributions by type. Attention uses the validated first-layer observer. A single neighbor necessarily receives weight 1 by construction. Targets with multiple neighbors are reported separately. Gates and attention cannot establish causal contributions.","",
+"### 6. Integrity, recovery and limits on reproducibility","",
+"All 120 successful N-B receipts and all artifact SHA values passed verification. The 240 best/last files are currently verifiable. Checkpoint reload and prediction consistency checks passed during training. Diagnostics check the best checkpoint SHA before loading, then verify the state digest and binding. The original plan/seal, graphs, features, labels, folds, initial states and training code remain unchanged.",
 "",
-"唯一正式失败：访问控制节点S4m fold8 attempt_001的显存采样读数失败（15轮记录，cuda_oom=false），不是OOM、数值错误或指标下降。用户独立授权“从中断启动后面的”，manual_resume_20261105_v1封存授权；attempt_002从同一零步初值重跑，之前115项成功复用，失败现场保留。恢复worker计算主体AST与原worker相同，不称新seed或epoch续训。",
+"The only formal failure was a GPU memory sampling read failure in access control nodes, S4m fold 8, attempt_001 (15 epochs recorded, cuda_oom=false). It was unrelated to OOM, numerical errors or declining metrics. The user separately authorized resuming the remaining work from the interruption. The authorization was sealed in manual_resume_20261105_v1. The rerun in attempt_002 used the same initial state at step zero. The preceding 115 successful results were reused and failure evidence was preserved. The recovery worker's computation had the same AST as the original worker. This was neither a new seed nor resumption at an intermediate epoch.",
 "",
-"本轮额外深验N-A当前checkpoint失败：240个best与240个last均不在原路径，原因未查明。N-A收据、预测、配置、资源及全部非checkpoint产物SHA通过，按NS-P6的receipt SHA历史引用要求独立复算指标；不能声称现在可重载N-A。此前cleanup_NA_cpu_weights_20261105只删除12个非正式CPU权重，其结束记录曾确认正式480个权重仍在，不能据此认定本次缺失由该清理造成。本轮没有删除权重，也不重训补造。首次失败analysis_checks/audit.*保留，historical_weight_availability.json列明全部缺失引用。",
+"An additional in-depth check of current N-A checkpoints failed. All 240 best and 240 last checkpoints were missing from the original paths for unknown reasons. N-A receipts, predictions, configurations, resources and all non-checkpoint artifact SHA values passed verification. We independently recomputed metrics under the NS-P6 requirement to reference historical results by receipt SHA. The ability to reload N-A now remains unverified. The earlier cleanup_NA_cpu_weights_20261105 removed only 12 informal CPU weights. Its completion record confirmed that all 480 formal weights were still present, providing no basis to attribute the current absence to that cleanup. No weights were deleted or reconstructed through retraining this round. The initial failure records in analysis_checks/audit.* remain intact. The file historical_weight_availability.json lists every missing reference.",
 "",
-"### 7. 实现、验证和命令","",
-"新增nb_diagnostics.py（冻结观察器与门控）、nb_reporting.py（复用冻结指标和标签对齐）、nb_finalize.py（独立分析封存与串行调度）、tests/test_nb_analysis.py。训练核心和旧验收入口不改；analysis_revision.json单独绑定新分析源码。",
+"### 7. Implementation, verification and commands","",
+"Additions include nb_diagnostics.py (frozen observer and gates), nb_reporting.py (reuse of frozen metrics and label alignment), nb_finalize.py (separate analysis sealing and serial scheduling) and tests/test_nb_analysis.py. The training core and previous acceptance entry points remain unchanged. The analysis_revision.json file separately binds the new analysis source code.",
 "",
-"CPU回归：NodeSem961、DFGv2 2653、原DDG/graph_utils223，共3837通过，0失败/跳过、42条既有DGL/distutils与NetworkX弃用警告。36项定向包含于961，不重复累计。额外N-A权重审计失败单列，不把所有尝试写成零失败。8H load170项、354冻结源码与生效修订完全一致。",
+"CPU regression testing yielded 961 NodeSem, 2653 DFG v2 and 223 original DDG/graph_utils passes, totaling 3837, with 0 failures or skips and 42 pre-existing DGL/distutils and NetworkX deprecation warnings. The 36 targeted tests are included in the 961 and counted once. The additional N-A weight audit failure is listed separately, preventing a claim of zero failures across all attempts. All 170 8H load items and 354 frozen source files matched the effective revision exactly.",
 "",
-"在既有mando环境和共享上下文变量下实际执行（CPU测试带CUDA_VISIBLE_DEVICES=''）：",
+"The following commands ran in the existing mando environment with shared context variables and CUDA_VISIBLE_DEVICES='' for CPU tests.",
 "",
 "    python -B -m pytest -q -p no:cacheprovider scripts/node_sem/tests/test_nb_analysis.py",
 "    python -B -m pytest -q -p no:cacheprovider scripts/node_sem/tests",
@@ -86,21 +86,21 @@ lines+=["","以上为可用节点×模型观测加权汇总，同一节点在不
 "    python -B -m scripts.node_sem.nb_finalize run",
 "    python -B -m scripts.node_sem.nb_diagnostics --root scripts/node_sem/artifacts/batch_NB_v1 --verify",
 "",
-"已有seal/report拒绝覆盖，不应重跑audit/seal/build生成命令；verify只读核对已有诊断。PT/NPZ留WSL，不上传权重或写入C盘副本。",
+"Existing seals and reports cannot be overwritten. Do not repeat audit/seal/build generation commands. The verify command checks existing diagnostics in read-only mode. PT/NPZ files remain in WSL without uploads of weights or copies on drive C.",
 "",
-"### 8. 结论与停止位置","",
-"CTX相对CODE当前收益很小且不稳定；加入STATIC后S4四任务best均低于S3，完整拼接没有超越强CODE基线的证据。门控也未一致改善。重入节点S4相对零层版提高1.5981pp、10折均升，说明当前配置需要图消息传递，但不能单独归因为新增DFG边。",
+"### 8. Conclusions and stopping point","",
+"CTX produces only small, inconsistent gains over CODE. After adding STATIC, S4 scored below S3 at the best checkpoint on all four tasks. There is no evidence that full concatenation outperforms the strong CODE baseline. Gating also failed to improve results consistently. On reentrancy nodes, S4 gained 1.5981 pp over the zero-layer variant and improved in all 10 folds. This suggests that the current configuration needs graph message passing. The gain cannot be attributed solely to the additional DFG edges.",
 "",
-"S4m两个节点任务微升、两个合约任务下降；CODE仍原名，不能写成全量匿名化更好或排除命名捷径。非SolidiFI访问控制仍大量漏检，总体99%不能遮盖。best/last方向有不一致，按预定best报告，不择优替换。",
+"S4m produced slight improvements on both node tasks and declines on both contract tasks. CODE retained original names, so these findings neither establish the superiority of full anonymization nor exclude naming shortcuts. Overall scores of 99% must not obscure the many missed non-SolidiFI access control cases. Where best and last differ in direction, we report the prespecified best result without selecting the more favorable checkpoint.",
 "",
-"边界：S2 modality_dropout=0而S3/S4=0.1；新增adapter种子含spec.digest，共同HGT/分类器相同不保证adapter跨配置相同。这是系统配置比较，不是纯语义因果消融。S4−S3仅回答已有CTX时STATIC的条件增量。保留此前inner_val选出的S2参考，不依据本批outer结果重新选型；下一阶段先明确必要机制证据，不机械新增更多配置。",
+"Limitations include modality_dropout=0 for S2 versus 0.1 for S3/S4. The new adapter seeds include spec.digest. Identical shared HGT and classifier parameters cannot ensure identical adapters across configurations. This system-level configuration comparison cannot isolate the causal effects of semantics. S4−S3 measures only the incremental contribution of STATIC conditional on CTX. We retain the S2 reference previously selected on inner_val without reselecting based on this batch's outer results. The next stage should identify the mechanistic evidence needed before adding further configurations.",
 "",
-"最终实验按用户安排将在显存充足服务器开展，当前RTX3050 4GiB仅本机限制；服务器尚未实测，另建批次且不混合择优。本轮不进入NS-P7、新seed、新关系或服务器训练。",""]
+"The user plans to conduct the final experiments on a server with sufficient GPU memory. The current RTX3050 4 GiB limit applies locally only. The server remains untested. Its separate batch will be neither pooled with local results nor selected for superior performance. This round excludes NS-P7, new seeds, new relations and server training.",""]
 resource_summary={};resources=rows(R/"reports/resources.csv")
 nb=[x for x in resources if x["name"] in ("S3","S4g","S4m","S4-noG")]
 assert len(nb)==120
-lines+=["","### 9. 正式运行资源","",
-"|任务|fit数|拟合小时|进程累计小时|峰值allocated MiB|峰值reserved MiB|整卡最低free MiB|","|---|---:|---:|---:|---:|---:|---:|"]
+lines+=["","### 9. Resource use in formal runs","",
+"|Task|Fits|Fit hours|Cumulative process hours|Peak allocated MiB|Peak reserved MiB|Minimum free MiB on device|","|---|---:|---:|---:|---:|---:|---:|"]
 for t in tasks:
  z=[x for x in nb if x["task_id"]==t]
  v=dict(fits=len(z),fit_hours=sum(float(x["fit_seconds"]) for x in z)/3600,
@@ -110,33 +110,33 @@ for t in tasks:
      minimum_free_mib=min(float(x["minimum_free_mib"]) for x in z))
  resource_summary[t]=v
  lines.append("|{}|{}|{:.3f}|{:.3f}|{:.1f}|{:.1f}|{:.1f}|".format(cn[t],v["fits"],v["fit_hours"],v["pipeline_hours"],v["peak_allocated_mib"],v["peak_reserved_mib"],v["minimum_free_mib"]))
-lines+=["","仅统计120成功结果，失败attempt、准备、排队和90次诊断单列；累计进程时间不是自然墙钟训练时长。参数量/epoch逐折见resources.csv，支持与梯度见relation_support_gradients.json。",""]
-lines+=["","### 10. 关系训练支持复核","",
-"90个G3R模型的已有梯度日志中，按轮次×canonical relation计：134870条有训练支持且非零梯度，6516条没有训练支持，1730条有支持但当轮零梯度。全部梯度数值有限。这些是重复观测计数，不是独立关系/样本数；不把零梯度单项自动当作错误，也不把非零梯度当作有效性的证明。",
+lines+=["","Only the 120 successful results are included. The failed attempt, preparation, queuing and 90 diagnostics are accounted for separately. Cumulative process time differs from elapsed training time. See resources.csv for parameter counts and epochs by fold, and relation_support_gradients.json for support and gradients.",""]
+lines+=["","### 10. Review of training support by relation","",
+"Existing gradient logs for the 90 G3R models contain 134870 epoch × canonical relation observations with training support and nonzero gradients, 6516 without training support and 1730 with support but zero gradient in the corresponding epoch. All gradients were finite. These repeated observations do not count independent relations or samples. Individual zero gradients need not indicate errors, and nonzero gradients cannot establish effectiveness.",
 "",
-"每折v2训练边（含既有正反关系）范围：重入合约21594–22650、访问控制合约14912–15942、重入节点16858–17664、访问控制节点10722–11586。已注册但无train支持的canonical关系保留；不删折、删边或评分时建参。完整逐折证据见analysis_checks/support_summary.json及reports/relation_support_gradients.json。",""]
-lines+=["","### 11. 概率变化与离散错误变化","",
-"访问控制合约S3−S2：114个样本的best概率全部改变，但离散预测0改变，所以F1逐折完全相同。重入合约该比较142个概率改变、4个分类改变（纠正2、新增错误2）。这不是重复使用同一预测文件。",
+"Per-fold v2 training edge counts, including existing forward and reverse relations, ranged from 21594–22650 for reentrancy contracts, 14912–15942 for access control contracts, 16858–17664 for reentrancy nodes and 10722–11586 for access control nodes. Registered canonical relations without training support remain in place. No folds or edges were removed and no parameters were created during scoring. See analysis_checks/support_summary.json and reports/relation_support_gradients.json for complete evidence by fold.",""]
+lines+=["","### 11. Changes in probabilities and discrete errors","",
+"For access control contracts, S3−S2 changed best-checkpoint probabilities for all 114 samples but changed 0 discrete predictions, yielding identical F1 in every fold. For reentrancy contracts, the same comparison changed 142 probabilities and 4 classifications (2 errors corrected and 2 introduced). These results did not arise from reuse of the same prediction file.",
 "",
-"重入节点S3−S2：11806个概率改变，12个分类改变（纠正6、新增错误6）；访问控制节点7289个概率改变，13个分类改变（纠正7、新增错误6）。S4−S3的重入节点纠正6、新增错误14；访问控制节点纠正4、新增错误8。高分背景下少量节点就可改变差值方向。完整各文件/source SHA分布和其他比较见prediction_change_summary.csv、file_error_changes.csv和prediction_changes.jsonl。",""]
+"For reentrancy nodes, S3−S2 changed 11806 probabilities and 12 classifications (6 errors corrected and 6 introduced). For access control nodes it changed 7289 probabilities and 13 classifications (7 corrected and 6 introduced). S4−S3 corrected 6 errors and introduced 14 on reentrancy nodes, and corrected 4 and introduced 8 on access control nodes. With scores this high, a few nodes can reverse the direction of a difference. See prediction_change_summary.csv, file_error_changes.csv and prediction_changes.jsonl for full distributions by file/source SHA and other comparisons.",""]
 content="\n".join(lines)
 summary="""
 
-## 2026-11-05 NS-P6 N-B完成汇报（修改 AI：Codex）
+## 2026-11-05 NS-P6 N-B completion report (edited by Codex)
 
-N-B120/120正式结果验收，引用N-A240项，共360结果；新增90次只读best诊断（含30份S4g门控），本轮新增训练0。3837项回归通过，8H354冻结源码不变。详细结果、命令和限制见scripts/node_sem/NS_P6_REPORT.md及batch_NB_v1/reports/。
+Acceptance covered 120/120 formal N-B results, supplemented by 240 N-A references for 360 results in total. This round added 90 read-only best-checkpoint diagnostics (including 30 S4g gate records) and 0 training runs. All 3837 regression tests passed. The 354 frozen 8H source files were unchanged. See scripts/node_sem/NS_P6_REPORT.md and batch_NB_v1/reports/ for detailed results, commands and limitations.
 
-S3相对S2收益很小；S4相对S3四任务best均下降；门控不一致改善；重入节点S4相对零层版提高1.5981pp，10折均升。S4m节点微升、合约下降，不代表全量匿名更优。best/last、非SolidiFI子集单列，不按outer分数重新选型。保留dropout与adapter种子混杂边界，暂停扩展。
+S3 yielded little improvement over S2. S4 scored below S3 at the best checkpoint on all four tasks. Gating produced inconsistent improvements. On reentrancy nodes, S4 outperformed the zero-layer version by 1.5981 pp and improved in all 10 folds. S4m improved slightly on nodes and declined on contracts, leaving the advantage of full anonymization unproven. Best, last and the non-SolidiFI subset are reported separately. No model reselection used outer scores. The limitations due to confounding by dropout and adapter seeds remain explicit. Expansion is paused.
 
-正式唯一失败为访问控制节点S4m fold8显存采样失败，经单独授权同初值重跑一次成功，旧attempt与115项前序成功保留。当前N-A480个正式best/last权重缺失、原因未查明；收据及非权重产物SHA通过，指标据封存预测复算，不能宣称当前可重载N-A。此前12个CPU测试权重清理记录不能解释此缺失。N-B240正式checkpoint核验通过。
+The only formal failure involved GPU memory sampling for access control nodes on S4m fold 8. With separate authorization, one rerun from the same initial state succeeded. The previous attempt and 115 preceding successes remain intact. All 480 formal N-A best/last weight files are currently missing for unknown reasons. Receipts and non-weight artifact SHA values passed checks. Metrics were recomputed from sealed predictions. Current N-A reloadability remains unverified. The earlier record of removing 12 CPU test weights cannot explain this absence. All 240 formal N-B checkpoints passed verification.
 
-原计划/输入/训练计算不改，新增分析单独封存。最终服务器显存充足安排保留，但另建批次、不混合本机结果；本轮不进入NS-P7或新训练，不自动push。
+The original plan, inputs and training computations remain unchanged. New analyses were sealed separately. The final experiments will still use a server with sufficient GPU memory in a separate batch without pooling with local results. There is no transition to NS-P7, new training or automatic push this round.
 """
 paths={ROOT/"scripts/node_sem/NS_P6_REPORT.md":content,
- ROOT/"docs/training_changes_2026-10-07.md":"\n\n## 87. 2026-11-05 NS-P6执行验收和完整汇报（Codex）\n"+content,
+ ROOT/"docs/training_changes_2026-10-07.md":"\n\n## 87. 2026-11-05 NS-P6 execution, acceptance and full report (Codex)\n"+content,
  ROOT/"HANDOVER.md":summary,
- ROOT/"scripts/node_sem/PROGRESS.md":summary+"\n新增nb_finalize.py、nb_diagnostics.py、nb_reporting.py、tests/test_nb_analysis.py。额外历史权重审计失败后，按§5.9原有receipt SHA引用边界完成报告，未改变旧verify或伪造缺失文件；原失败保留。\n",
- ROOT/"scripts/node_sem/NS_P6_README.md":"\n\n## 2026-11-05执行完成后的复核\n\n后续已单独授权并完成120次训练与本轮只读诊断，上述准备期未授权叙述为历史状态。当前结果和限制以NS_P6_REPORT完成节为准。使用nb_diagnostics --verify核对90次诊断，不覆盖已有plan/seal/报告。N-A权重当前缺失，原p6_prepare verify深度核验可能失败，不宣称完整可重载。\n"}
+ ROOT/"scripts/node_sem/PROGRESS.md":summary+"\nNew files include nb_finalize.py, nb_diagnostics.py, nb_reporting.py and tests/test_nb_analysis.py. After the additional historical weight audit failed, reporting followed the original receipt SHA reference limits in §5.9. The previous verify procedure remained unchanged, no missing files were fabricated and the initial failure record was retained.\n",
+ ROOT/"scripts/node_sem/NS_P6_README.md":"\n\n## Review following execution on 2026-11-05\n\nThe user subsequently granted separate authorization, and 120 training runs and the current read-only diagnostics were completed. The earlier statement about pending authorization describes the preparation stage. See the completion section of NS_P6_REPORT for current results and limitations. Use nb_diagnostics --verify to check all 90 diagnostics without overwriting the existing plan, seal or report. N-A weights are currently missing. Deep checks by the earlier p6_prepare verify command may fail, so full reloadability remains unverified.\n"}
 manifest=[]
 for path,text in paths.items():
  old=path.read_bytes()

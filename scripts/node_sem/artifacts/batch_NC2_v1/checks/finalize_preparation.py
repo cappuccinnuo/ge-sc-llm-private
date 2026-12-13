@@ -16,91 +16,91 @@ for suite in reg['suites']:
  text=(root/'checks'/(suite['suite']+'.log')).read_text()
  counts[suite['suite']]=int(re.findall(r'(\d+) passed',text)[-1])
 total=sum(counts.values())
-labels={'reentrancy_node':'重入节点','access_control_node':'访问控制节点','access_control_contract':'访问控制合约','reentrancy_contract':'重入合约'}
-table='|任务|折数|每折导出节点|学生 outer 余弦均值±样本SD|原岭回归均值|运行轮数范围|\n|---|---:|---:|---:|---:|---:|\n'
+labels={'reentrancy_node':'Reentrancy nodes','access_control_node':'Access control nodes','access_control_contract':'Access control contracts','reentrancy_contract':'Reentrancy contracts'}
+table='|Task|Folds|Nodes exported per fold|Student outer cosine similarity, mean ± sample SD|Original ridge regression mean|Epoch range|\n|---|---:|---:|---:|---:|---:|\n'
 for g in summary['groups']:
  table+='|{}|{}|{}|{:.6f} ± {:.6f}|{:.6f}|{}–{}|\n'.format(labels[g['task_id']],g['folds'],g['all_nodes'],
  g['student_outer_cosine_mean'],g['student_outer_cosine_sample_sd'],g['ridge_outer_cosine_mean'],*g['epochs_range'])
 cost=summary['cost']
-report=f"""# NS-P8b：按折学生蒸馏与 N-C2 准备报告
+report=f"""# NS-P8b — Student distillation by fold and N-C2 preparation report
 
-2026-11-09，修改与执行：Codex。依据 PROMPTS.md r28 §4.8、§5.1、§5.11b。
+Edited and executed by Codex on 2026-11-09 under PROMPTS.md r28 §§4.8, 5.1 and 5.11b.
 
-**30/30 个 CPU 学生已经训练、导出并验收；30项S5与30项条件S8已准备载体和零步初值，计划已封存。正式 HGT 训练为0次，等待本批独立授权。** 这里的“准备完成”不等于S5/S8的检测实验已经完成。
+**All 30/30 CPU students were trained, exported and accepted. Carriers and initial states at step zero are ready for 30 S5 and 30 conditional S8 jobs. The plan is sealed. Formal HGT training runs total 0, pending separate authorization for this batch.** Preparation is complete. The S5/S8 detection experiments are still pending.
 
-## 1. 为什么继续以及本轮实际范围
+## 1. Rationale for proceeding and scope of this round
 
-N-C1的预登记继续条件(b)满足：重入节点非SolidiFI pooled BF1增加0.6629pp；整体best折均差反为−0.0490pp，主比较p=0.9592。沿用该资源决策，不能将微弱的继续依据写成教师已经稳定有效。
+N-C1 met preregistered continuation criterion (b). Pooled BF1 for non-SolidiFI reentrancy nodes increased by 0.6629 pp, although the overall mean difference across folds at the best checkpoint was −0.0490 pp, with p=0.9592 for the primary comparison. We retain this resource allocation decision. The limited evidence for continuing cannot establish that the teacher is consistently effective.
 
-本轮主输入保持原名。图仍为冻结G3R（作者HCG上的CG/CFG与DFG增量），不重新构图、增加关系、改标签或折。沿用既有256维CTX和245维STATIC，共501维学生输入；245维来自已封存模态，本轮没有新增静态位。HGT的S5为S4+384维STUDENT及一个存在位，载体760→1145维；S8只对该STUDENT做固定置换。未重新生成LLM描述或教师向量。
+The primary input retains original names. The graph remains the frozen G3R (CG/CFG and incremental DFG information on the authors' HCG). No graphs were rebuilt, relations added, or labels or folds changed. The existing 256-dimensional CTX and 245-dimensional STATIC yield 501 student input dimensions. All 245 dimensions come from the sealed modality, with no new static bits. For HGT, S5 adds a 384-dimensional STUDENT vector and one presence bit to S4, increasing carrier width from 760 to 1145. S8 applies a fixed permutation to STUDENT alone. Neither LLM descriptions nor teacher vectors were regenerated.
 
-每个任务/外层折独立CPU学生：CTX逐维标准化后拼接STATIC，501→512→384，GELU、Dropout0.1；AdamW lr=0.001、weight_decay=0.0001，batch1024，最多30轮，patience5，严格最低inner_val余弦损失保存最佳学生。仅使用1−cos损失，不使用role头、分类标签或漏洞预测。
+Each task and outer fold has a separate CPU student. Dimension-wise standardized CTX is concatenated with STATIC. The network uses 501→512→384 dimensions, GELU and Dropout 0.1. AdamW uses lr=0.001, weight_decay=0.0001, batch size 1024, at most 30 epochs and patience 5. The best student is saved at the strict minimum of inner_val cosine loss. The sole loss is 1−cos. No role head, class labels or vulnerability predictions are used.
 
-训练与早停均只使用各自文件分区内teacher存在的节点；CTX均值、总体方差只从这些inner_train节点估计并保存，零方差scale取1。学生导出所有节点，包括辅助节点和teacher缺失节点，STUDENT存在位全部为1。outer_test教师仅在最佳学生已经选定、向量导出后计算诊断，绝不用于拟合、早停或选超参。
+Training and early stopping use only nodes with teacher vectors in their respective file partitions. CTX means and population variances are estimated and saved using only eligible inner_train nodes, with scale set to 1 for zero variance. The student exports every node, including auxiliary nodes and nodes without teachers. All STUDENT presence bits are 1. The outer_test teacher vectors are used exclusively for diagnostics after best-student selection and vector export. They never inform fitting, early stopping or hyperparameter selection.
 
-## 2. 学生诊断：并非漏洞检测分数
+## 2. Student diagnostics and their distinction from vulnerability detection scores
 
 {table}
-上表为等权外层折均值与样本标准差。原岭回归与学生的inner_train/inner_val/outer_test节点身份逐折摘要完全相同；没有另跑岭回归或重新挑选其alpha。这些有效节点数指有教师向量的节点，不是漏洞正例数。逐折训练/早停/外层教师节点数、best epoch、余弦和耗时见student_diagnostics.csv及各fold的diagnostics.json。
+The table reports equally weighted means and sample standard deviations across outer folds. The original ridge regression and student have identical node identity digests for inner_train, inner_val and outer_test in each fold. Ridge regression was neither rerun nor retuned for alpha. Eligible node counts refer to nodes with teacher vectors and do not measure positive vulnerability cases. For teacher node counts in training, early stopping and outer evaluation, best epochs, cosine similarities and timings by fold, see student_diagnostics.csv and each fold's diagnostics.json.
 
-四任务学生比岭回归更接近教师，幅度约0.010–0.014余弦；嵌入本身与同类型均值的余弦也很高，不能由0.89推导“保留89%的漏洞知识”。这不是BF1、准确率或独立测试集上的检测收益。
+Students approximated the teacher more closely than ridge regression across all four tasks, gaining about 0.010–0.014 in cosine similarity. The embeddings also have high cosine similarity to their same-type means. A value of 0.89 cannot imply retention of 89% of vulnerability knowledge. This measure represents neither BF1 nor accuracy nor a detection gain on an independent test set.
 
-教师向量只覆盖其描述有效的节点，而学生覆盖全部节点；因此后续S5−S6还包含覆盖差异，不能作为纯压缩损失。S6只是经验参照，并非数学性能上限。仅在S6−S4为正时给出描述性保留比值；为零或负时该比值不作解释，直接报告百分点差。
+Teacher vectors cover only nodes with valid descriptions, whereas student vectors cover all nodes. The subsequent S5−S6 contrast therefore includes differences in coverage and cannot isolate compression loss. S6 provides an empirical reference without defining a mathematical performance ceiling. We report a descriptive retention ratio only if S6−S4 is positive. For zero or negative differences, we report the percentage-point difference directly without interpreting the ratio.
 
-## 3. 初值、对照与执行规则
+## 3. Initialization, controls and execution rules
 
-30份N-A S4零步初值仍可核验，S4共同参数逐位复制；缺失时的确定性重建及原digest门槛仍保留，不允许用训练后的S4或S6启动。S5仅新增STUDENT投影/归一化参数，按语义种子生成。S8复制同折S5的全部零步参数；两个payload各自绑定真实spec，张量摘要完全相同。
+All 30 N-A S4 initial states at step zero remain verifiable. Shared S4 parameters are copied bit for bit. Deterministic reconstruction and the original digest criterion remain in place for missing states. Initialization from trained S4 or S6 is prohibited. S5 adds only STUDENT projection and normalization parameters generated from semantic seeds. S8 copies all initial parameters at step zero from the same fold of S5. Each payload binds its actual spec, and the tensor digests are identical.
 
-S5/S8的fit种子与模态dropout随机身份一致。冻结run_core每次都会重新设置dropout，故N-C2只在S8构造后将适配层的随机身份设为同折S5；实际S8 spec、向量、载体、checkpoint身份不变。相关前向重复与随机流一致性测试通过。S5与历史S4的模态数及随机流仍不同，因此S5−S4不是纯教师语义的因果贡献。
+S5/S8 share fit seeds and modality dropout randomization identifiers. The frozen run_core resets dropout on each invocation. Thus, after constructing S8, N-C2 sets only the adapter randomization identifier to that of S5 in the same fold. The actual S8 spec, vectors, carrier and checkpoint identity remain unchanged. Repeat forward passes and random-stream consistency tests passed. S5 and historical S4 still differ in modality count and random streams, so S5−S4 cannot isolate the causal contribution of teacher semantics.
 
-S8置换限定在同一任务、同一折、同节点类型内，可跨该折文件分区；这保持了模板的置换定义，不使用标签。每折保存完整映射，不重新采样有利置换。
+The S8 permutation stays within task, fold and node type but can cross file partitions within the fold. This preserves the template definition without using labels. A full mapping is saved per fold, with no resampling to obtain favorable permutations.
 
-固定顺序为重入节点10折、访问控制节点10折、访问控制合约5折、重入合约5折。先验收全部30项S5，再仅根据重入节点best外层BF1的S5−S4等权折均差决定：严格大于0才跑完整30项S8，否则全部跳过。不是按某个有利fold或非SolidiFI子集启动S8。执行控制器和直接worker均有门槛，不自动无限重试。
+The fixed order is reentrancy nodes (10 folds), access control nodes (10 folds), access control contracts (5 folds) and reentrancy contracts (5 folds). Once all 30 S5 jobs pass acceptance, the sole decision criterion is the equally weighted mean across folds of S5−S4 in outer BF1 at the best checkpoint for reentrancy nodes. Run all 30 S8 jobs only if this value strictly exceeds 0. Otherwise skip all of them. Neither a favorable fold nor the non-SolidiFI subset can trigger S8. Both the controller and direct worker enforce this criterion, with no unlimited automatic retries.
 
-主比较双侧Wilcoxon为重入节点S5−S4；若执行S8，S5−S8与S5−S4共同做Holm校正。按结果触发S8仍属探索性选择，Holm不能消除该选择过程。best/last、原标签/L-audit、折均/pooled、两个漏洞及两种粒度分别报告；32/20非SolidiFI正例逐节点对齐要求不变。
+The primary two-sided Wilcoxon comparison is S5−S4 for reentrancy nodes. If S8 runs, apply Holm adjustment jointly to S5−S8 and S5−S4. Triggering S8 based on results remains exploratory selection, which Holm adjustment cannot remove. Report best and last, original labels and L-audit, fold means and pooled results, both vulnerabilities and both granularities separately. The requirement to align the 32/20 non-SolidiFI positives node by node remains unchanged.
 
-## 4. 用户批准的三项调整
+## 4. Three user-approved adjustments
 
-1. 模板的2文件不足以构成互不相交且非空的三路分区。已批准使用3文件、2个玩具外层折，保留全部节点导出、防泄漏和逐位确定性测试。
-2. 特征manifest参与原初始化种子；S8置换后若照常独立初始化，会同时改变参数。已批准S8复制S5完整零步初值及训练随机起点，使该对照仅改变学生向量排列。
-3. 已批准复用封存S4载体和未训练模型结构以减少重复解析。四任务分别对S5/S8完整装配与快路径做8次逐位核验；每任务fold1新建模型与复用结构的初值做4次逐位核验。每fold仍独立保存spec、载体、初值和proof，正式fit仍独立进程。
+1. The template's 2 files cannot form three disjoint, nonempty partitions. Approval covered 3 files and 2 toy outer folds while retaining tests of all-node export, leakage prevention and bitwise determinism.
+2. The feature manifest contributes to the original initialization seed. Independent initialization after permuting S8 would also change its parameters. The approved approach copies the full initial state at step zero and starting random state for training from S5 to S8, so only the ordering of student vectors changes in this control.
+3. The user approved reuse of sealed S4 carriers and untrained model structures to reduce repeated parsing. Across four tasks, 8 bitwise checks compared full S5/S8 assembly with the fast path. In fold 1 of each task, 4 bitwise checks in total compared initial states of fresh models and reused structures. Each fold retains its own spec, carrier, initial state and proof. Each formal fit still uses a separate process.
 
-原student_plan与decisions不回写；第三项记录在独立preparation_decisions.json。来源与选择全部保留，不覆盖旧N-A/N-C1或8H计划。
+The original student_plan and decisions remain unchanged. A separate preparation_decisions.json records the third adjustment. All sources and choices are retained without overwriting earlier N-A/N-C1 or 8H plans.
 
-## 5. 成本与资源
+## 5. Costs and resources
 
-|项目|本轮是否新增|已记录成本|
+|Item|New this round?|Recorded cost|
 |---|---|---:|
-|NS-P7c 3B生成：4485单元，4197成功、4解析失败、284无函数体跳过|否，沿用既有结果|{cost['LLM_generation_seconds']/3600:.4f}小时|
-|BGE教师编码：7960唯一文本，两次逐位一致核验|否|{cost['teacher_encoding_seconds']:.2f}秒|
-|30个CPU学生拟合、导出前诊断|是|累计{cost['student_fit_diagnostic_seconds']:.2f}秒|
-|S5/S8正式HGT拟合|尚未授权|0次|
+|NS-P7c 3B generation across 4485 units, with 4197 successes, 4 parse failures and 284 skips for missing function bodies|No, existing results reused|{cost['LLM_generation_seconds']/3600:.4f} hours|
+|BGE teacher encoding of 7960 distinct texts with bitwise agreement verified across two passes|No|{cost['teacher_encoding_seconds']:.2f} seconds|
+|Fitting 30 CPU students and diagnostics before export|Yes|{cost['student_fit_diagnostic_seconds']:.2f} seconds in total|
+|Formal S5/S8 HGT fits|Pending authorization|0 runs|
 
-学生累计秒数不包含大部分输入SHA读取、载体装配与HGT初值封存，不能当作本轮总墙钟。历史LLM成本不会因复用而消失，但本轮LLM调用与教师重新编码均为0。
+Cumulative student time excludes most input SHA reads, carrier assembly and sealing of HGT initial states. It therefore understates total elapsed time for this round. Reuse does not erase historical LLM costs. This round incurred 0 LLM calls and teacher re-encodings.
 
-HGT设备族沿用本机RTX3050及N-A/N-C1的TF32配置，local_dev_v1和OOM停止规则不变。最终实验会在显存充足服务器另建批次；当前4GiB限制仅来自本机开发，不混合设备结果、不自动单边迁移。
+HGT retains the local RTX3050 device family and the N-A/N-C1 TF32 settings. Rules for local_dev_v1 and stopping on OOM remain unchanged. Final experiments will use a separate batch on a server with sufficient GPU memory. The current 4 GiB limit applies only to local development. Results across devices will remain separate, with no automatic migration of just one side of a comparison.
 
-## 6. 验收与停止位置
+## 6. Acceptance and stopping point
 
-定向测试57项通过；完整回归NodeSem {counts['nodesem']}、DFG v2 {counts['dfg_v2']}、旧模块 {counts['legacy']}，共{total}项通过。8H只读装载及有效修订354份源码一致；N-C1原375份运行源码不变。学生不读取标签的输入白名单、outer教师/特征扰动不改变训练参数、outer节点注入拒绝、同seed逐位重复、类型内置换和S8唯一门槛测试通过。
+All 57 targeted tests passed. The full regression suite yielded {counts['nodesem']} NodeSem, {counts['dfg_v2']} DFG v2 and {counts['legacy']} legacy module passes, totaling {total}. Read-only 8H loading succeeded and 354 source files matched the effective revision. The original 375 N-C1 runtime source files remained unchanged. Tests passed for the label-free student input allowlist, invariance of training parameters under outer teacher/feature perturbations, rejection of outer-node injection, bitwise repeatability at the same seed, within-type permutations and the sole S8 criterion.
 
-另以独立读取核验30对S5/S8 NPZ与置换映射，确认全部节点身份、存在位不变，向量严格为类型内排列。60份预备HGT初值严格加载与tensor digest核验、30对S4共有参数及S5/S8完整参数一致性通过。固定输入、schema、支持量与S4一致，原图保持不变。prepare/学生失败0、自动重试0；没有正式HGT fit或GPU初始化。
+A separate read of 30 S5/S8 NPZ pairs and permutation maps confirmed unchanged node identities and presence bits throughout and strictly within-type vector permutations. All 60 prepared HGT initial states passed strict loading and tensor digest checks. Consistency checks passed for shared S4 parameters and full S5/S8 parameters across 30 pairs. Fixed inputs, schema and support counts matched S4. The original graph remained unchanged. Preparation/student failures totaled 0 and automatic retries totaled 0. There were no formal HGT fits or GPU initialization.
 
-新plan SHA256：{reference(root/'plan.json')['sha256']}。运行源码绑定{len(plan['runtime'])}个文件。授权模板仍为false；没有execution_revision或authorization。按§5.11b“先计划与封存，写授权模板并停下”，当前停在这里。S5是否改善检测、S8是否需要运行、S5−S6实际差距尚无新结果，不能提前给结论。
+The new plan has SHA256 {reference(root/'plan.json')['sha256']}. Runtime source bindings cover {len(plan['runtime'])} files. The authorization template remains false. Neither execution_revision nor authorization exists. Work stopped here as required by §5.11b after planning, sealing and writing the authorization template. No new results yet establish whether S5 improves detection, whether S8 must run or how large the S5−S6 difference is.
 
-命令见NS_P8B_README.md；完整权重、向量、载体与证据保存在WSL。Git只提交代码、测试、文档、紧凑诊断、计划及SHA索引，不提交大型权重或特征缓存。详细实施记录同步到HANDOVER.md、training_changes_2026-10-07.md和PROGRESS.md。
+See NS_P8B_README.md for commands. Full weights, vectors, carriers and evidence remain in WSL. Git includes only code, tests, documentation, compact diagnostics, plans and SHA indices, excluding large weights and feature caches. Detailed implementation records were synchronized with HANDOVER.md, training_changes_2026-10-07.md and PROGRESS.md.
 """
 Path('scripts/node_sem/NS_P8B_REPORT.md').write_text(report,encoding='utf8')
 brief=f"""
-## 2026-11-09 NS-P8b N-C2学生与计划准备完成（修改 AI：Codex）
+## 2026-11-09 NS-P8b N-C2 student and plan preparation complete (edited by Codex)
 
-30/30个CPU学生蒸馏、全节点导出和诊断已完成；30项S5＋30项条件S8的逐折载体、零步初值和plan/seal已封存。正式HGT训练0次，授权模板false，按PROMPTS §5.11b等待本批独立训练授权。原名视图、S4/G3R、冻结标签/划分/配置保持。
+Distillation, all-node export and diagnostics are complete for 30/30 CPU students. Per-fold carriers, initial states at step zero and the plan/seal are sealed for 30 S5 and 30 conditional S8 jobs. Formal HGT training runs total 0. The authorization template is false, pending separate training authorization under PROMPTS §5.11b. The original-name view, S4/G3R and frozen labels, splits and configurations remain unchanged.
 
-学生outer教师余弦均值：重入节点0.895862、访问控制节点0.890985、访问控制合约0.890789、重入合约0.888804，均略高于原岭回归；这是向量拟合诊断，不是漏洞检测提升。学生全部节点存在，教师仅有效描述节点存在，后续S5/S6差异含覆盖变化。
+Mean outer cosine similarities between student and teacher were 0.895862 for reentrancy nodes, 0.890985 for access control nodes, 0.890789 for access control contracts and 0.888804 for reentrancy contracts. Each slightly exceeded the original ridge regression value. These diagnostics measure vector fit and cannot establish a detection gain. Student vectors cover all nodes, whereas teacher vectors cover only nodes with valid descriptions. Subsequent S5/S6 differences include this change in coverage.
 
-用户批准3文件两折防泄漏测试、S5/S8共享全部初值与随机起点、完整验收后复用冻结S4载体与未训练结构。{total}项回归通过，8H354与N-C1原375份源码不变；失败0/重试0。S8只在重入节点best的S5−S4等权折均差>0时全体运行，否则全体跳过。详情见scripts/node_sem/NS_P8B_REPORT.md、NS_P8B_README.md及batch_NC2_v1。
+The user approved the 3-file, two-fold leakage test, identical initialization and starting random states for S5/S8, and reuse of frozen S4 carriers and untrained structures after full acceptance. Regression tests yielded {total} passes. All 354 frozen 8H and 375 original N-C1 source files remain unchanged, with 0 failures and 0 retries. All S8 jobs run only if the equally weighted mean S5−S4 difference across folds for reentrancy nodes at the best checkpoint is >0. Otherwise all are skipped. See scripts/node_sem/NS_P8B_REPORT.md, NS_P8B_README.md and batch_NC2_v1.
 
-最终服务器实验另建显存充足批次；本机RTX3050 4GiB仅开发限制。本轮不启动下一阶段、不自动推送。
+The final server experiment will use a separate batch with sufficient GPU memory. The local RTX3050 4 GiB limit applies only to development. This round does not start the next stage or push automatically.
 """
 before=load(root/'checks/documentation_before.json')
 for name in ['HANDOVER.md','scripts/node_sem/PROGRESS.md']:
@@ -109,19 +109,19 @@ for name in ['HANDOVER.md','scripts/node_sem/PROGRESS.md']:
  with p.open('a',encoding='utf8') as f:
   f.write('\n'+brief)
   if name.endswith('PROGRESS.md'):
-   f.write('\n新增文件：student.py、student_artifacts.py、p8b_students.py、nc2_init.py、nc2_carrier.py、batch_nc2.py、p8b_prepare.py、batch_nc2_worker.py、batch_nc2_controller.py、nc2_gate.py，以及test_student.py/test_batch_nc2.py、NS_P8B报告与README。测试命令为mando CPU下python -B -m pytest -q -p no:cacheprovider，分别指定scripts/node_sem/tests、scripts/DFG/dfg_v2/tests、scripts/DFG/tests tests/test_graph_utils.py；日志在batch_NC2_v1/checks。\n')
+   f.write('\nNew files include student.py, student_artifacts.py, p8b_students.py, nc2_init.py, nc2_carrier.py, batch_nc2.py, p8b_prepare.py, batch_nc2_worker.py, batch_nc2_controller.py, nc2_gate.py, test_student.py/test_batch_nc2.py and the NS_P8B report and README. CPU tests in mando used python -B -m pytest -q -p no:cacheprovider with scripts/node_sem/tests, scripts/DFG/dfg_v2/tests and scripts/DFG/tests tests/test_graph_utils.py in separate invocations. Logs are in batch_NC2_v1/checks.\n')
 p=Path('docs/training_changes_2026-10-07.md');raw=p.read_bytes()
 assert len(raw)==before[str(p)]['bytes'] and hashlib.sha256(raw).hexdigest()==before[str(p)]['sha256']
 with p.open('a',encoding='utf8') as f:
- f.write('\n\n## 95. NS-P8b按折学生与N-C2准备（2026-11-09，Codex）\n\n'+report)
+ f.write('\n\n## 95. NS-P8b students by fold and N-C2 preparation (2026-11-09, Codex)\n\n'+report)
  f.write("""
-详细实现清单：student.py为纯CPU、无标签MLP及严格split检查；student_artifacts.py按已封存CTX/STATIC/TEACHER身份加载并输出state/scaler/manifest；p8b_students.py封存30项学生计划；nc2_carrier.py复用S4矩阵并与完整carry比较；nc2_init.py严格复制共同参数且绑定S5/S8随机身份；batch_nc2.py校验独立计划、旧收据与输入；p8b_prepare.py独立保存60项载体和零步初值；batch_nc2_worker/controller复用冻结训练核心，nc2_gate.py从已验收预测与冻结标签重算唯一S8终点。没有复制训练算法或修改旧运行入口。
+Implementation details follow. The student.py module provides a label-free CPU-only MLP and strict split checks. The student_artifacts.py module loads sealed CTX/STATIC/TEACHER identities and exports state/scaler/manifest. The p8b_students.py module seals the plan for 30 students. The nc2_carrier.py module reuses S4 matrices and compares them with full carry. The nc2_init.py module strictly copies shared parameters and binds S5/S8 randomization identifiers. The batch_nc2.py module verifies the separate plan, previous receipts and inputs. The p8b_prepare.py module saves carriers and initial states at step zero separately for 60 jobs. The batch_nc2_worker/controller reuse the frozen training core. The nc2_gate.py module recomputes the sole S8 endpoint from accepted predictions and frozen labels. The training algorithm was never duplicated and the existing runtime entry points were unchanged.
 
-CPU学生通过后，逐任务图仅作为HGT装配与完整性核验输入；学生核心只接收向量、teacher存在位、文件分区和派生种子，不接收标签或预测。完整图装配仍按冻结实现检查标签元数据，此点不应误写成整个准备流程完全没有接触标签。新增代码都位于node_sem，原产物和已封存学生计划只读。
+Once the CPU students passed acceptance, task graphs served only as inputs to HGT assembly and integrity checks. The student core receives only vectors, teacher presence bits, file partitions and derived seeds, excluding labels and predictions. Full-graph assembly still checks label metadata under the frozen implementation, so the entire preparation process cannot be described as label-free. All new code resides in node_sem. The original artifacts and sealed student plan remain read-only.
 
-代码中的S8 spec_digest随机身份适配只在构造阶段改变适配层用于reset_dropout的身份；model.nodesem_spec、nodesem_spec_sha256及载体内容仍为实际S8。S5正常路径原样调用冻结construct/run_core；compute body与已验收worker除purpose外一致的测试通过，且S5/S8相同输入及权重时随机前向逐位相同。真正正式HGT执行与checkpoint往返验收仍待授权后完成，准备验收不能代替正式fit成功。
+The S8 spec_digest adjustment changes only the adapter identifier used by reset_dropout during construction. The model.nodesem_spec, nodesem_spec_sha256 and carrier contents still correspond to the actual S8. The regular S5 path calls the frozen construct/run_core unchanged. Tests confirmed that the computation matched the accepted worker except for purpose and that stochastic forward passes for S5/S8 were bitwise identical given identical inputs and weights. Formal HGT runs and checkpoint round-trip checks remain pending authorization. Preparation checks cannot establish successful formal fitting.
 
-30个学生使用相同原fold不同派生种子，属于一套固定seed的交叉验证，不是30次独立seed重复。S8每类型固定置换保存映射；不按指标重选或删困难节点。大权重和NPZ留在WSL，不删除历史模型。
+The 30 students use the original folds with distinct derived seeds in a single fixed-seed cross-validation design. They do not represent 30 independent seed replications. S8 saves each fixed within-type permutation map, with no metric-based reselection or removal of difficult nodes. Large weights and NPZ files remain in WSL. Historical models are retained.
 """)
 (root/'preparation_summary.json').write_text(json.dumps(dict(passed=True,stage='prepared_waiting_HGT_authorization',
  students=30,HGT_fits=0,S5_jobs=30,conditional_S8_jobs=30,tests=counts,total_tests=total,

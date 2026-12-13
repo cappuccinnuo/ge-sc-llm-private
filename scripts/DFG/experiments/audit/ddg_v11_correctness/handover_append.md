@@ -1,51 +1,51 @@
 
 
-#### 2026-10-13：DDG 诊断补记与 v1.1 正确性修复完成（修改 AI：Codex）
+#### 2026-10-13 DDG diagnostic addendum and completed v1.1 correctness fixes (modified by Codex)
 
-本条接续原封存实验及诊断归档记录，不改写此前结果。详细修改、原因、验证及限制见
-docs/training_changes_2026-10-07.md 第16、17节。
+This entry follows the sealed experiment and diagnostic archive records. Earlier results remain unchanged. For detailed changes, rationale, validation and limitations, see
+Sections 16 and 17 of docs/training_changes_2026-10-07.md.
 
-- 上一轮冻结权重诊断已经完成：97项测试通过；30个配对折best及7个试点initial/last。
-  DDG消息置零使四任务分类翻转分别为1、0、13、1，说明DDG确实参与计算，
-  但不能据此推断已获得稳定净收益。重复片段及标注上下文、标量范围和图信息冗余均需区分。
-  旧诊断目录、历史input_audit/final_drift与归档数据保留，未为当前HEAD改写。
-- 本轮从359a7f1创建隔离工作树 /home/zhao/SmartContract/ge-sc-llm-ddg-v11，
-  修改只位于该工作树的 scripts/DFG/projection.py、semantic_cfg.py、__init__.py，
-  新增定向测试及审计代码。原业务源码未升级；没有提交、推送或覆盖原图/权重/plan/seal。
-  原仓库仅追加本交接文档与training_changes，旧正文的字节前缀保留。
-- v1.1修复DOT源码序列化精确比较，以及if/else直接子节点comment误选为body。
-  保留严格AST身份、分支、GEN/KILL及回退；额外拒绝序列化物理多行字符串歧义。
-  没有更改HGT、tokenizer、标签、训练配置或标量DDG支持范围。
-- 修复后的四套图独立保存为E2，旧E0/E1仍封存：
+- The previous frozen-weight diagnostics were complete, with 97 tests passed, best checkpoints for 30 paired folds and initial/last states for 7 pilots.
+  Zeroing DDG messages flipped 1, 0, 13 and 1 classifications across the four tasks, confirming that DDG messages contribute to the computation.
+  These findings cannot establish a consistent net gain. Repeated snippets and annotation context, scalar coverage and redundancy in graph information require separate consideration.
+  The old diagnostic directory, historical input_audit/final_drift records and archived data were preserved without rewriting them to match the current HEAD.
+- This phase created an isolated working tree at `/home/zhao/SmartContract/ge-sc-llm-ddg-v11` from 359a7f1.
+  Changes to existing files were confined to scripts/DFG/projection.py, semantic_cfg.py and __init__.py in that working tree,
+  supplemented by targeted tests and audit code. The original application source was unchanged. No commits, pushes or overwrites of the original graphs, weights, plan or seal occurred.
+  In the original repository only this handover and training_changes received append-only updates preserving the original byte prefixes.
+- Version v1.1 corrected exact comparison of DOT-serialized source and the erroneous selection of direct comment children as if/else bodies.
+  Strict AST identity, branching, GEN/KILL and fallback behavior were preserved. Ambiguous serialized strings spanning physical lines are also rejected.
+  HGT, the tokenizer, labels, training configuration and the scope of scalar DDG support remained unchanged.
+- The four corrected graph sets were saved separately as E2. The original E0/E1 sets remain sealed.
 
-| 任务 | 原E1 DDG边 | E2 DDG边 | 恢复边 | 新canonical |
+| Task | Original E1 DDG edges | E2 DDG edges | Recovered edges | New canonical relations |
 |---|---:|---:|---:|---:|
-| 重入/合约 | 3363 | 3561 | 198 | 0 |
-| 重入/节点 | 1711 | 1894 | 183 | 2 |
-| 访问控制/合约 | 3765 | 4032 | 267 | 0 |
-| 访问控制/节点 | 2632 | 2836 | 204 | 1 |
+| Reentrancy / contract | 3363 | 3561 | 198 | 0 |
+| Reentrancy / node | 1711 | 1894 | 183 | 2 |
+| Access control / contract | 3765 | 4032 | 267 | 0 |
+| Access control / node | 2632 | 2836 | 204 | 1 |
 
-- 原节点、ID、类型、标签、token、源码映射及CFG/CG多重边完全不变；
-  旧DDG端点、canonical及语义事实全部保留。投影回退恢复与新增语义事实分开统计。
-  两个clean函数因注释修复恢复，节点任务主要为原事实恢复投影；未把恢复边数写成F1提升。
-- D2核验12案例、480个train重复来源：447个完整函数精确回映，33个明确因多pragma未回映；
-  918项源码字节跨度核验和121项原输入SHA核验通过，标签、预测与图身份明确绑定。
-  R buggy_18节点2706作者为负、公共CSV覆盖、37个训练同文本为正，仍不能唯一确定作者规则。
-  AC owner_txorigin部分是参数且已有DDG；纯算术误判也已有DDG，不能全归因于缺状态依赖。
-  mapping_write的map是数组；权限guard→敏感操作属于控制依赖，不冒充Def–Use。
-- D3仅交付状态位置、读写事件、别名、入口未知、调用HAVOC、强弱更新及投影接口设计。
-  9个真实函数候选Oracle与5个合成规格已写明；独立人工批准与solc编译验证均为0。
-  入口读余额→调用→清零可能没有具体函数内state Def–Use，应先核验表达价值，
-  再决定状态/控制/访问顺序等独立关系。没有实施状态模块或开始E2/E3训练。
-- 本轮累计399个不同测试通过。首次18个环境/绝对资源路径失败日志保留；
-  使用原已有语法库SHA一致副本，原绝对路径测试在原目录执行，未放宽断言。
-  原正式归档只读reporter核验四任务完成/零待办。6217项原资产及新增文件检查、
-  两文档授权追加记录见新目录protected_before/after及documentation_update。
-- 新目录（在隔离工作树内）：
-  scripts/DFG/experiments/audit/ddg_v11_correctness/。
-  README为入口；D1_FIX_REPORT与覆盖CSV、D2_CONTEXT_REVIEW/CASE_AUDIT、
-  D3_STATE_AWARE_DDG_DESIGN/ORACLE_SPEC/IMPLEMENTATION_PLAN均已交付。
-  新图在after/reentrancy_author/与after/access_control_author/的E2_contract/E2_node.gpickle。
-- 当前仍有未支持语义回退、标签历史不明、独立人工Oracle未批准、无编译验证等限制；
-  新节点canonical也可能增加参数。后续先验收小型状态原型与真实投影信息，再另建训练计划。
-  本轮停止于正确性修复、审计与设计，不宣称完整Solidity DDG或检测性能提升。
+- Original nodes, IDs, types, labels, tokens, source mappings and CFG/CG multiedges were identical.
+  All original DDG endpoints, canonical relations and semantic facts were retained. Recovery from projection fallback and newly extracted semantic facts were counted separately.
+  The comment fix recovered two clean functions. In the node tasks, most of the recovery restored projection of existing facts. Recovered edge counts cannot establish an F1 increase.
+- D2 checked 12 cases and 480 sources of training duplicates. Exact mapping to complete functions succeeded for 447. Multiple pragmas explicitly prevented mapping for 33.
+  All 918 source byte-span checks and 121 original input SHA checks passed, with explicit bindings among labels, predictions and graph identities.
+  In reentrancy (R), the authors labeled buggy_18 node 2706 negative, the public CSV covered it, and all 37 identical training snippets were positive. The authors' rule remains underdetermined.
+  In access control (AC), some owner_txorigin cases involve parameters already covered by the DDG. Pure arithmetic misclassifications also have DDG coverage. Missing state dependencies cannot explain all of them.
+  The variable map in mapping_write is an array. The link from a permission guard to a sensitive operation represents control dependence and must be distinguished from def–use.
+- D3 delivered only a design covering state locations, read/write events, aliases, unknown entry state, call HAVOC, strong and weak updates, and projection interfaces.
+  It specified 9 real-function oracle candidates and 5 synthetic cases. Independent human approvals and solc compilation validations both totaled 0.
+  A balance read at entry followed by a call and a reset to zero may lack a concrete intraprocedural state def–use relation. Assess its representational value first,
+  then decide how to model state, control and access order as separate relations. No state module was implemented and E2/E3 training had not begun.
+- In total, 399 distinct tests passed. Logs of the first 18 environment or absolute resource path failures were retained.
+  A copy of the existing grammar library with a matching SHA was used. Tests with absolute paths ran in the original directory without relaxing any assertions.
+  The original formal archive's read-only reporter confirmed four completed tasks and none pending. For checks of 6217 original assets and new files,
+  and the authorized append-only updates to two documents, see protected_before/after and documentation_update in the new directory.
+- The new directory in the isolated working tree is
+  `scripts/DFG/experiments/audit/ddg_v11_correctness/`.
+  Start with the README. Deliverables include D1_FIX_REPORT and the coverage CSV, D2_CONTEXT_REVIEW/CASE_AUDIT,
+  and D3_STATE_AWARE_DDG_DESIGN/ORACLE_SPEC/IMPLEMENTATION_PLAN.
+  New graphs are stored as E2_contract/E2_node.gpickle under after/reentrancy_author/ and after/access_control_author/.
+- Remaining limitations include fallback for unsupported semantics, incomplete label history, pending independent human approval of the oracles and no compilation validation.
+  New canonical relations in the node tasks may also increase parameter counts. Validate a small state prototype and actual projection evidence before developing a separate training plan.
+  This phase ended with correctness fixes, audits and design. No claim is made of a complete Solidity DDG or improved detection performance.

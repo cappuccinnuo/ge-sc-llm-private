@@ -1,121 +1,121 @@
-# NS-P8b N-C2：学生蒸馏与完整对照结果
+# NS-P8b N-C2 — Student distillation and full control results
 
-2026-11-09，执行、汇总与修改：Codex。原名视图，本机RTX3050、单seed，冻结G3R图与L-audit协议。
+Executed, summarized and edited by Codex on 2026-11-09. Experiments used the original-name view, a local RTX3050, one seed, the frozen G3R graph and the L-audit protocol.
 
-**60/60次正式拟合及验收完成：S5 30次、S8 30次，失败0、重试0。结论：没有证据证明学生增强在主任务上稳定改善；访问控制节点存在误报减少的局部收益，合约级best未改善。**
+**All 60/60 formal fits passed acceptance, comprising 30 S5 and 30 S8 fits, with 0 failures and 0 retries. The evidence does not establish consistent improvement from student augmentation on the primary task. Access control nodes showed a localized reduction in false positives. Contract-level results at the best checkpoint did not improve.**
 
-主终点是重入节点G3R、best外层Buggy-F1。S5−S4折均差+0.008145个百分点，满足严格大于0的资源执行条件，因此完整执行S8；这只是继续对照的规则，不是效果成立的门槛。S5−S4原始/校正p=0.645603，S5−S8原始p=0.136838、Holm后0.273677。
+The primary endpoint was outer Buggy-F1 at the best checkpoint for reentrancy nodes on G3R. The mean S5−S4 difference across folds was +0.008145 percentage points, satisfying the strict resource criterion of a difference greater than 0. Consequently, all S8 jobs ran. This rule governs continuation of the control experiment without establishing effectiveness. For S5−S4, raw and adjusted p=0.645603. For S5−S8, raw p=0.136838 and Holm-adjusted p=0.273677.
 
-## 1. 配置与评估口径
+## 1. Configuration and evaluation protocol
 
-- S4 = CODE 256维 + CTX 256维 + STATIC 245维及各模态存在位；S5在其上增加384维STUDENT及存在位。拼接载体760→1145维，再经原适配/HGT计算。
-- S6为历史N-C1教师向量配置；S8为本次学生向量按同任务、同折、同节点类型固定置换的对照。S5/S8全部零步参数和训练随机起点一致。
-- G3R仍为作者CG/CFG融合HCG加已经封存的DFG增量。图、标签、原折、模型核心、训练配置、TF32和best规则未变。学生、教师阶段未在本轮重跑。
-- best按最低inner_val loss选择，outer_test只作训练后评分；这是分组交叉验证的外层评估，不是外部独立测试。节点按HCG节点计数，不是去重源码行。L-audit仍是诊断标签视图，不是已证明的金标准。
-- S4旧best/last共60份已按历史授权删除；本轮只读核对原收据和预测，不声称当前重载S4。S6的60份及本轮120份checkpoint文件均按收据核验。
+- S4 combines 256-dimensional CODE, 256-dimensional CTX and 245-dimensional STATIC with a presence bit for each modality. S5 adds a 384-dimensional STUDENT vector and its presence bit. The concatenated carrier expands from 760 to 1145 dimensions before the original adapter and HGT computations.
+- S6 is the historical N-C1 teacher-vector configuration. S8 is a control with a fixed permutation of student vectors within each task, fold and node type. S5/S8 have identical parameter values at step zero and identical starting random states for training.
+- G3R remains the authors' HCG integrating CG/CFG with the sealed DFG additions. The graph, labels, original folds, model core, training configuration, TF32 and best-checkpoint rule remain unchanged. Neither the student nor the teacher stage was repeated this round.
+- The minimum inner_val loss determines the best checkpoint. Scoring on outer_test occurs only after training. This constitutes outer evaluation in grouped cross-validation and provides no independent external test. Node counts refer to HCG nodes, which can share source lines. L-audit remains a diagnostic label view without established gold-standard status.
+- All 60 historical S4 best/last files were deleted under previous authorization. This round verified the original receipts and predictions in read-only mode without claiming current S4 reloadability. All 60 S6 checkpoint files and the 120 files from this round were verified against receipts.
 
-## 2. Best主结果：等权折均值±样本标准差
+## 2. Primary best-checkpoint results, equally weighted fold means ± sample standard deviations
 
-BF1均值为百分数；折间标准差不是独立seed方差。全部四项指标及混淆矩阵见fold_counts.csv，逐折差值见paired_folds.csv。
+BF1 means are percentages. Across-fold standard deviations do not measure variance over independent seeds. See fold_counts.csv for all four metrics and confusion matrices and paired_folds.csv for per-fold differences.
 
-|任务|S4 BF1|S5 BF1|S6 BF1|S8 BF1|S5−S4 pp|S5−S8 pp|
+|Task|S4 BF1|S5 BF1|S6 BF1|S8 BF1|S5−S4 pp|S5−S8 pp|
 |---|---:|---:|---:|---:|---:|---:|
-|重入节点|99.7721 ± 0.1885|99.7803 ± 0.1538|99.7231 ± 0.2728|99.7198 ± 0.2151|+0.0081|+0.0605|
-|访问控制节点|99.5074 ± 0.3519|99.6853 ± 0.2322|99.6691 ± 0.2264|99.5541 ± 0.3250|+0.1778|+0.1312|
-|访问控制合约|92.2245 ± 3.3468|91.2759 ± 2.7517|92.1607 ± 1.9882|90.6303 ± 1.5184|-0.9486|+0.6456|
-|重入合约|96.5977 ± 2.3579|96.5517 ± 0.0000|97.2414 ± 1.5421|95.8588 ± 2.8939|-0.0460|+0.6929|
+|Reentrancy nodes|99.7721 ± 0.1885|99.7803 ± 0.1538|99.7231 ± 0.2728|99.7198 ± 0.2151|+0.0081|+0.0605|
+|Access control nodes|99.5074 ± 0.3519|99.6853 ± 0.2322|99.6691 ± 0.2264|99.5541 ± 0.3250|+0.1778|+0.1312|
+|Access control contracts|92.2245 ± 3.3468|91.2759 ± 2.7517|92.1607 ± 1.9882|90.6303 ± 1.5184|-0.9486|+0.6456|
+|Reentrancy contracts|96.5977 ± 2.3579|96.5517 ± 0.0000|97.2414 ± 1.5421|95.8588 ± 2.8939|-0.0460|+0.6929|
 
-|任务|对照|差值均值±SD（pp）|提升/持平/下降折数|
+|Task|Contrast|Mean difference ± SD (pp)|Folds improved/tied/declined|
 |---|---|---:|---|
-|重入节点|S5-S4|+0.008145 ± 0.063747|4/3/3|
-|重入节点|S5-S6|+0.057153 ± 0.206636|2/5/3|
-|重入节点|S5-S8|+0.060519 ± 0.109856|5/4/1|
-|访问控制节点|S5-S4|+0.177842 ± 0.207037|5/5/0|
-|访问控制节点|S5-S6|+0.016163 ± 0.092199|2/6/2|
-|访问控制节点|S5-S8|+0.131156 ± 0.228555|3/7/0|
-|访问控制合约|S5-S4|-0.948617 ± 2.121171|0/4/1|
-|访问控制合约|S5-S6|-0.884848 ± 3.711376|1/1/3|
-|访问控制合约|S5-S8|+0.645586 ± 2.321679|1/2/2|
-|重入合约|S5-S4|-0.045977 ± 2.357863|1/3/1|
-|重入合约|S5-S6|-0.689655 ± 1.542116|0/4/1|
-|重入合约|S5-S8|+0.692939 ± 2.893862|2/2/1|
+|Reentrancy nodes|S5-S4|+0.008145 ± 0.063747|4/3/3|
+|Reentrancy nodes|S5-S6|+0.057153 ± 0.206636|2/5/3|
+|Reentrancy nodes|S5-S8|+0.060519 ± 0.109856|5/4/1|
+|Access control nodes|S5-S4|+0.177842 ± 0.207037|5/5/0|
+|Access control nodes|S5-S6|+0.016163 ± 0.092199|2/6/2|
+|Access control nodes|S5-S8|+0.131156 ± 0.228555|3/7/0|
+|Access control contracts|S5-S4|-0.948617 ± 2.121171|0/4/1|
+|Access control contracts|S5-S6|-0.884848 ± 3.711376|1/1/3|
+|Access control contracts|S5-S8|+0.645586 ± 2.321679|1/2/2|
+|Reentrancy contracts|S5-S4|-0.045977 ± 2.357863|1/3/1|
+|Reentrancy contracts|S5-S6|-0.689655 ± 1.542116|0/4/1|
+|Reentrancy contracts|S5-S8|+0.692939 ± 2.893862|2/2/1|
 
-## 3. Last辅助结果
+## 3. Supplementary last-checkpoint results
 
-|任务|S4 BF1|S5 BF1|S6 BF1|S8 BF1|S5−S4 pp|S5−S8 pp|
+|Task|S4 BF1|S5 BF1|S6 BF1|S8 BF1|S5−S4 pp|S5−S8 pp|
 |---|---:|---:|---:|---:|---:|---:|
-|重入节点|99.7562 ± 0.1872|99.7795 ± 0.1712|99.7348 ± 0.1868|99.7941 ± 0.1590|+0.0233|-0.0146|
-|访问控制节点|99.5859 ± 0.2732|99.6858 ± 0.2319|99.6338 ± 0.3044|99.5539 ± 0.2502|+0.0998|+0.1319|
-|访问控制合约|91.8361 ± 4.0156|90.1910 ± 5.0778|89.7512 ± 6.5032|89.2424 ± 4.1632|-1.6450|+0.9486|
-|重入合约|94.4335 ± 3.1136|96.5025 ± 2.5263|95.8588 ± 2.8939|97.8799 ± 1.9381|+2.0690|-1.3775|
+|Reentrancy nodes|99.7562 ± 0.1872|99.7795 ± 0.1712|99.7348 ± 0.1868|99.7941 ± 0.1590|+0.0233|-0.0146|
+|Access control nodes|99.5859 ± 0.2732|99.6858 ± 0.2319|99.6338 ± 0.3044|99.5539 ± 0.2502|+0.0998|+0.1319|
+|Access control contracts|91.8361 ± 4.0156|90.1910 ± 5.0778|89.7512 ± 6.5032|89.2424 ± 4.1632|-1.6450|+0.9486|
+|Reentrancy contracts|94.4335 ± 3.1136|96.5025 ± 2.5263|95.8588 ± 2.8939|97.8799 ± 1.9381|+2.0690|-1.3775|
 
-重入节点S5−S8由best的正差转为last的−0.014596pp；重入合约S5−S4由best的−0.045977pp转为last的+2.068966pp。方向依赖checkpoint，不能用last替换已登记的best主结果。访问控制节点S5−S4在两者均为正，访问控制合约均为负。
+For reentrancy nodes, S5−S8 changed from a positive difference at best to −0.014596 pp at last. For reentrancy contracts, S5−S4 changed from −0.045977 pp at best to +2.068966 pp at last. The direction depends on checkpoint choice. The registered primary result at best cannot be replaced by last. S5−S4 was positive at both checkpoints for access control nodes and negative at both for access control contracts.
 
-## 4. 非SolidiFI节点：pooled OOF单列
+## 4. Separate pooled OOF results for non-SolidiFI nodes
 
-这是文件来源分层，不等于已经验证的真实世界泛化。池化指标不与等权折均值混用。
+This stratification by file source cannot establish real-world generalization. Pooled metrics remain separate from equally weighted fold means.
 
-|任务|Checkpoint|配置|TP|FP|FN|BF1 %|
+|Task|Checkpoint|Configuration|TP|FP|FN|BF1 %|
 |---|---|---|---:|---:|---:|---:|
-|重入节点|best|S4|25|7|7|78.1250|
-|重入节点|best|S5|25|9|7|75.7576|
-|重入节点|best|S6|26|8|6|78.7879|
-|重入节点|best|S8|25|9|7|75.7576|
-|重入节点|last|S4|25|6|7|79.3651|
-|重入节点|last|S5|25|6|7|79.3651|
-|重入节点|last|S6|25|8|7|76.9231|
-|重入节点|last|S8|24|6|8|77.4194|
-|访问控制节点|best|S4|2|10|18|12.5000|
-|访问控制节点|best|S5|2|0|18|18.1818|
-|访问控制节点|best|S6|5|4|15|34.4828|
-|访问控制节点|best|S8|1|7|19|7.1429|
-|访问控制节点|last|S4|2|6|18|14.2857|
-|访问控制节点|last|S5|3|0|17|26.0870|
-|访问控制节点|last|S6|6|4|14|40.0000|
-|访问控制节点|last|S8|1|7|19|7.1429|
+|Reentrancy nodes|best|S4|25|7|7|78.1250|
+|Reentrancy nodes|best|S5|25|9|7|75.7576|
+|Reentrancy nodes|best|S6|26|8|6|78.7879|
+|Reentrancy nodes|best|S8|25|9|7|75.7576|
+|Reentrancy nodes|last|S4|25|6|7|79.3651|
+|Reentrancy nodes|last|S5|25|6|7|79.3651|
+|Reentrancy nodes|last|S6|25|8|7|76.9231|
+|Reentrancy nodes|last|S8|24|6|8|77.4194|
+|Access control nodes|best|S4|2|10|18|12.5000|
+|Access control nodes|best|S5|2|0|18|18.1818|
+|Access control nodes|best|S6|5|4|15|34.4828|
+|Access control nodes|best|S8|1|7|19|7.1429|
+|Access control nodes|last|S4|2|6|18|14.2857|
+|Access control nodes|last|S5|3|0|17|26.0870|
+|Access control nodes|last|S6|6|4|14|40.0000|
+|Access control nodes|last|S8|1|7|19|7.1429|
 
-重入非SolidiFI best：S4→S5的TP仍25、FN仍7，FP从7增至9，BF1从78.125%降至75.758%；没有保留S6新增的那一个净TP。访问控制非SolidiFI best：S4→S5的TP仍2/20、FN仍18，FP从10降至0，BF1从12.50%增至18.18%。它主要是误报改善，不能写成发现更多真实漏洞；S6为TP5、FP4、FN15，学生未保留该召回收益。逐个32/20正例及概率对照见nonSolidiFI_positive_pairs.csv。
+At the best checkpoint for non-SolidiFI reentrancy nodes, S4→S5 left TP at 25 and FN at 7, increased FP from 7 to 9 and reduced BF1 from 78.125% to 75.758%. The net gain of one TP under S6 was lost. At the best checkpoint for non-SolidiFI access control nodes, S4→S5 left TP at 2/20 and FN at 18, reduced FP from 10 to 0 and raised BF1 from 12.50% to 18.18%. The improvement largely reflects fewer false positives, without detection of additional true vulnerabilities. S6 yielded TP 5, FP 4 and FN 15. The student failed to retain this recall gain. See nonSolidiFI_positive_pairs.csv for individual comparisons and probabilities for the 32/20 positives.
 
-## 5. 预测变化与统计边界
+## 5. Prediction changes and limits of statistical inference
 
-|任务|S5−S4 best：纠正错误|新增错误|离散预测变化|仅概率变化|
+|Task|Errors corrected at best, S5−S4|New errors|Discrete prediction changes|Probability-only changes|
 |---|---:|---:|---:|---:|
-|重入节点|6|5|11|11791|
-|访问控制节点|11|0|11|7278|
-|访问控制合约|0|1|1|113|
-|重入合约|2|2|4|138|
+|Reentrancy nodes|6|5|11|11791|
+|Access control nodes|11|0|11|7278|
+|Access control contracts|0|1|1|113|
+|Reentrancy contracts|2|2|4|138|
 
-主比较仅重入节点best BF1；S8执行后仅S5−S4和S5−S8构成两项Holm族。其余任务/指标/last/S5−S6全部描述性，不额外开展检验。折间共享训练数据；含零差/并列秩，SciPy使用正态近似并保留原警告。S5−S8配对bootstrap区间虽为正，但Wilcoxon及校正后未支持明确差异，不能挑选更有利的统计量得出显著结论。按outer结果触发S8带有探索性，Holm不能消除这一选择。
-本轮S5相对S4共同参数一致，但模态与优化轨迹仍改变，不能把全部差异解释为纯语义因果贡献。S5覆盖全部节点而S6仅覆盖有有效教师描述的节点，S5/S6还包含覆盖差异。S6不是数学上限；teacher_gap.csv只在S6−S4>0时给描述性比值，否则置空。
+The primary comparison covers only best-checkpoint BF1 for reentrancy nodes. With S8 executed, only S5−S4 and S5−S8 form the two-comparison Holm family. All remaining tasks, metrics, last-checkpoint results and S5−S6 comparisons are descriptive without additional tests. Training data overlap across folds. With zero differences and tied ranks, SciPy used a normal approximation. The original warning was retained. Although the paired bootstrap interval for S5−S8 was positive, the Wilcoxon test and adjusted result provided no clear evidence of a difference. Selecting the more favorable statistic cannot justify a significance claim. Triggering S8 on outer results entails exploratory selection that Holm adjustment cannot eliminate.
+S5 and S4 shared identical common parameters this round, but modalities and optimization trajectories changed. The full difference cannot be interpreted as a purely causal effect of semantics. S5 covers all nodes, while S6 covers only nodes with valid teacher descriptions, so S5/S6 also differ in coverage. S6 provides no mathematical upper bound. The file teacher_gap.csv reports a descriptive ratio only when S6−S4>0 and leaves it blank otherwise.
 
-## 6. 学生诊断与成本
+## 6. Student diagnostics and costs
 
-每任务每外层折一个CPU学生，30个学生已经在准备阶段完成，CTX+STATIC共501维→512→384，损失1−cos。拟合/标准化只用inner_train教师存在节点，早停只用inner_val；导出全部节点，outer教师只作导出后的诊断。
+The preparation stage completed 30 CPU students, one per task and outer fold. The network maps 501 CTX+STATIC dimensions through 512 to 384 using loss 1−cos. Fitting and standardization use only inner_train nodes with teacher vectors. Early stopping uses only inner_val. Students export all nodes. Outer teacher vectors serve only for diagnostics after export.
 
-|任务|学生outer教师余弦均值±SD|原岭回归均值|
+|Task|Outer student–teacher cosine similarity, mean ± SD|Original ridge regression mean|
 |---|---:|---:|
-|重入节点|0.895862 ± 0.018435|0.885437|
-|访问控制节点|0.890985 ± 0.015278|0.877167|
-|访问控制合约|0.890789 ± 0.007542|0.878952|
-|重入合约|0.888804 ± 0.009710|0.878424|
+|Reentrancy nodes|0.895862 ± 0.018435|0.885437|
+|Access control nodes|0.890985 ± 0.015278|0.877167|
+|Access control contracts|0.890789 ± 0.007542|0.878952|
+|Reentrancy contracts|0.888804 ± 0.009710|0.878424|
 
-上述余弦只表示向量接近程度，不是保留了89%的漏洞知识；逐折精确值见student_diagnostics.csv，标准差以该CSV重算为准。
+These cosine similarities measure vector proximity. They do not imply retention of 89% of vulnerability knowledge. See student_diagnostics.csv for exact per-fold values. Standard deviations recomputed from this CSV take precedence.
 
-|成本项目|实测/历史成本|
+|Cost item|Measured or historical cost|
 |---|---:|
-|历史3B LLM生成（本轮复用，零新增调用）|7.4479小时；4485单元，4197成功、4解析失败、284无体跳过|
-|历史教师编码|30.69秒，7960唯一文本|
-|准备阶段30个CPU学生拟合及诊断累计|289.23秒，未包含主要输入IO/载体准备|
-|S5 30次正式fit进程累计|1.6838小时|
-|S8 30次正式fit进程累计|1.7787小时|
-|本轮后台启动至60份整批验收墙钟|3.5753小时（约3小时35分钟）|
+|Historical 3B LLM generation (reused with no new calls)|7.4479 hours for 4485 units, with 4197 successes, 4 parse failures and 284 skips for absent function bodies|
+|Historical teacher encoding|30.69 seconds for 7960 distinct texts|
+|Cumulative fitting and diagnostics for 30 CPU students during preparation|289.23 seconds, excluding major input I/O and carrier preparation|
+|Cumulative process time for 30 formal S5 fits|1.6838 hours|
+|Cumulative process time for 30 formal S8 fits|1.7787 hours|
+|Elapsed time from background launch to batch acceptance of all 60 runs|3.5753 hours (about 3 hours 35 minutes)|
 
-资源分折详见resources.csv。S5最小整卡空闲53MiB，S8为34MiB；两者最大PyTorch allocated约2031.81MiB、reserved2368MiB。local_dev_v1只记录低空闲，不因低于100MiB停机；没有OOM、降维、删边、CPU替代或自动重试。参数量按任务6510180–6698964；allocated不等于整卡占用。关系支持量和梯度见relation_support_gradients.json，原有未见关系保留，未要求其必须非零梯度。
+See resources.csv for resources by fold. Minimum device-wide free memory was 53 MiB for S5 and 34 MiB for S8. Both reached approximately 2031.81 MiB peak PyTorch allocated memory and 2368 MiB reserved memory. The local_dev_v1 policy logs low free memory without stopping below 100 MiB. There was no OOM, dimension reduction, edge deletion, CPU substitution or automatic retry. Parameter counts ranged from 6510180–6698964 by task. Allocated memory differs from device-wide usage. See relation_support_gradients.json for relation support and gradients. Existing unseen relations were retained without requiring nonzero gradients.
 
-## 7. 验收、交付与研究结论
+## 7. Acceptance, delivery and research conclusions
 
-60份新收据及120个best/last文件SHA核验通过；历史S6 30份收据及60个文件核验通过；S4 30份预测/收据只读引用。主标签与原标签分开重算，按任务、折、文件、源码SHA、HCG节点身份对齐；全部OOF身份无重复。训练设备与TF32一致。21项新增报告测试通过；完整回归NodeSem1341、DFG v2 2653、legacy223，共4217项通过，42条既有警告。冻结8H354份、N-C1 375份、N-C2 388份源码保持不变。
+SHA checks passed for 60 new receipts and 120 best/last files. Verification also passed for 30 historical S6 receipts and 60 files. S4 predictions/receipts for 30 jobs were referenced read-only. Metrics were recomputed separately for primary and original labels, aligned by task, fold, file, source SHA and HCG node identity. All OOF identities were unique. Training devices and TF32 settings matched. All 21 new reporting tests passed. Full regression testing yielded 1341 NodeSem, 2653 DFG v2 and 223 legacy passes for 4217 in total, with 42 pre-existing warnings. The 354 frozen 8H, 375 N-C1 and 388 N-C2 source files remain unchanged.
 
-本轮有局部收益，但不足以确立可普遍推广的学生增强：主任务差异很小且未获统计支持；访问控制节点主要减少误报，真实正例召回仍低；合约best无提升。保留S4为既有基线，完整保存S5/S6/S8作为研究对照。后续应优先围绕真实样本召回和跨数据来源验证研究；本轮不自动增加seed、模型、漏洞类别或继续NS-P9。最终服务器实验将在显存充足设备另建批次，本机4GiB仅开发限制，两批不混合或择优。
+Localized gains this round fall short of establishing broadly generalizable student augmentation. The primary-task difference was small and lacked statistical support. Access control nodes mainly showed fewer false positives, with low recall for genuine positives. Contract-level results at best did not improve. Retain S4 as the established baseline and preserve full S5/S6/S8 results as research controls. Future work should prioritize recall on real samples and validation across data sources. This round does not automatically add seeds, models or vulnerability categories or proceed to NS-P9. The final server experiments will run in a separate batch with sufficient GPU memory. The local 4 GiB limit applies only to development. Results will remain separate without selection of the better batch.
 
-机器可复核文件均位于artifacts/batch_NC2_v1/reports/：report.json、fold_metrics.json、fold_counts.csv、paired_folds.csv、best/last_fold_means.csv、orig_all_fold_means.csv、pooled_oof.csv、prediction_changes.jsonl、nonSolidiFI_positive_pairs.csv、file_error_changes.csv、resources.csv、teacher_gap.csv、relation_support_gradients.json、integrity.json及收据。只读汇总命令：mando CPU python -B -m scripts.node_sem.nc2_reporting；已存在reports时拒绝覆盖。
+Machine-verifiable files under artifacts/batch_NC2_v1/reports/ include report.json, fold_metrics.json, fold_counts.csv, paired_folds.csv, best/last_fold_means.csv, orig_all_fold_means.csv, pooled_oof.csv, prediction_changes.jsonl, nonSolidiFI_positive_pairs.csv, file_error_changes.csv, resources.csv, teacher_gap.csv, relation_support_gradients.json, integrity.json and receipts. The read-only aggregation command in mando on CPU is `python -B -m scripts.node_sem.nc2_reporting`. It refuses to overwrite an existing reports directory.

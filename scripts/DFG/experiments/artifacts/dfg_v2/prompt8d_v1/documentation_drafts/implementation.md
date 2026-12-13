@@ -1,63 +1,63 @@
-# Prompt 8D 实施记录草稿（最终推断汇总完成前不作为完成报告）
+# Prompt 8D draft implementation record (pending the final inference summary before use as a completion report)
 
-日期：2026-10-29；实施与核验：Codex。起点 dfg-v2 @ dd70fb966b64df43ac9e75a6f94f0b675fcaa593。读取更新后的 §4.1/Prompt8D，git pull --ff-only 已同步；未切换、重置或迁移历史实验。
+Date 2026-10-29. Codex implemented and verified the work. Starting point dfg-v2 @ dd70fb966b64df43ac9e75a6f94f0b675fcaa593. The updated §4.1/Prompt8D was read and git pull --ff-only confirmed synchronization. No branch switch, reset or migration of historical experiments occurred.
 
-## 范围和保留项
+## Scope and preserved components
 
-新增分析位于 diagnostics8d/，新分组基准准备位于 benchmark_v2/，测试位于现有 v2/tests。旧DDG、HGT、tokenizer、原训练器与冻结150项实验均不改。8D产物在独立 prompt8d_v1/，旧8C和失败开发尝试保留。没有新增依赖安装、编译器下载、外部数据上传。
+New analyses reside in diagnostics8d/, new grouped benchmark preparation in benchmark_v2/ and tests in the existing v2/tests directory. The existing DDG, HGT, tokenizer, original trainer and 150 frozen experiments remain unchanged. The 8D artifacts have a separate prompt8d_v1/ directory. Earlier 8C artifacts and failed development attempts were retained. No dependencies were installed, compilers downloaded or data uploaded externally.
 
-diagnostics8d：__init__.py、renaming.py、prepared.py、inference.py、inference_batch.py、inference_summary.py、stratification.py、line_provenance.py、keyword_baselines.py、README.md。
-benchmark_v2：__init__.py、feature_view.py、grouping.py、prepare.py、equivalence.py、README.md。
-新增7组test_prompt8d_*测试：readonly、renaming、inference、summary、grouping_plan、benchmark_feature、equivalence。
+The diagnostics8d directory contains `__init__.py`, renaming.py, prepared.py, inference.py, inference_batch.py, inference_summary.py, stratification.py, line_provenance.py, keyword_baselines.py and README.md.
+The benchmark_v2 directory contains `__init__.py`, feature_view.py, grouping.py, prepare.py, equivalence.py and README.md.
+The 7 new `test_prompt8d_*` groups cover readonly, renaming, inference, summary, grouping_plan, benchmark_feature and equivalence.
 
-inference.py只复制调整原8C前向的输入视图装配，头部绑定原文件SHA；继续调用原make_model、restore_checkpoint、DfgV2Supervision、eval/no_grad。原模型数学与512维inside_token配方不变。当前特征是浮点存储的tokenizer ID序列，不是CodeT5隐藏状态。
+Only assembly of the input view for the original 8C forward pass was copied and adapted in inference.py. Its header binds the original file SHA. It continues to call the original make_model, restore_checkpoint, DfgV2Supervision and eval/no_grad. The model mathematics and 512-dimensional inside_token procedure remain unchanged. Current features are tokenizer ID sequences stored as floating-point values. They do not represent CodeT5 hidden states.
 
-## 用户批准的调整与依据
+## User-approved adjustments and rationale
 
-原C要求普通名称与全部标记名称等量、同token长度；80个SolidiFI文件实例均无法满足。用户批准保留B_full100次，另做B_matched100和C_matched100，共300次推断。匹配按文件内唯一名称数量和孤立名称token长度直方图；不把出现频率、修改节点数量说成已匹配。10个AC文件无可匹配名称，仍以恒等映射保留。
+The original C design required matching ordinary names to all marker names in both count and token length. None of the 80 SolidiFI file instances met that requirement. The user approved retaining 100 B_full runs and adding 100 B_matched and 100 C_matched runs, for 300 inference runs in total. Matching uses the per-file count of unique names and the histogram of token lengths for names in isolation. Occurrence frequencies and counts of modified nodes remain unmatched. The 10 AC files with no matchable names were retained through identity mappings.
 
-未增加新模型、关系、标签修正或正式训练。F仍停在用户选择标签策略、seed集合和本机/服务器的位置。用户先前最终服务器显存充足的安排已记录；本机RTX3050 4GiB只是当前开发限制，尚未核验服务器环境，禁止混合两地成绩。
+No new models, relations, label corrections or formal training were introduced. F remains pending the user's selection of label strategy, seed set and local or server execution. The user's prior plan to use a server with sufficient GPU memory for the final run was recorded. The local RTX3050 with 4 GiB is a current development constraint only. The server environment has yet to be verified. Results from the two environments must remain separate.
 
-## 逐节点改名验收
+## Per-node renaming checks
 
-候选词表固定、确定性生成；检查原源码全部名称碰撞。普通对照名称要求AST可识别的用户声明并排除关键字、内建/全局名及标记名称。字符串和注释不改。
-除了孤立标识符token数，还核验每个完整节点文本的未截断长度、每个编辑位置的token区间，以及编辑区间外全部token ID。之后按冻结规则截断/填充512。prepared视图封存源码SHA、文件/节点身份、原/新code和向量摘要、位置证据；每次worker重新核对映射及预期改名节点集合。
+The candidate vocabulary is fixed and generated deterministically. Collision checks cover every name in the original source. Ordinary control names require user declarations identifiable in the AST. Keywords, built-in and global names and marker names are excluded. String literals and comments remain unchanged.
+In addition to isolated identifier token counts, checks cover the untruncated length of each full node text, the token span at each edit and all token IDs outside the edited spans. The frozen rules then truncate or pad to 512. Prepared views seal source SHA, file and node identities, digests of original and modified code and vectors, and positional evidence. Each worker rechecks the mapping and expected set of renamed nodes on every run.
 
-80文件共18082个SolidiFI节点。全量标记名称R2585、AC2222；匹配每侧R100、AC146。B_full修改代码节点R5678/AC2328；B_matched310/224；C_matched845/393。两侧修改节点和词法出现数量不同，必须与分数一起解释。
-独立CPU审计重新编码6视图的9778条修改文本记录，所有未截断位置与512向量完全一致。部分修改在512之后：R三视图分别1/8/15条、AC1/1/11条文本改变但向量不变，计入代码修改、不计入特征修改。
+The 80 files contain 18082 SolidiFI nodes. Full marker counts were 2585 for R and 2222 for AC. Each matched side contained 100 for R and 146 for AC. For R/AC, code changes affected 5678/2328 nodes in B_full, 310/224 in B_matched and 845/393 in C_matched. Counts of modified nodes and lexical occurrences differ between the two sides and must inform interpretation of the scores.
+An independent CPU audit re-encoded 9778 modified text records across 6 views. All untruncated positions and 512-dimensional vectors matched exactly. Some edits occurred beyond position 512. Across the three views, 1/8/15 records for R and 1/1/11 for AC changed text without changing their vectors. These count as code changes only and are excluded from feature changes.
 
-## 执行、绑定和失败策略
+## Execution, provenance and failure handling
 
-新执行plan/seal绑定原计划、原150结果验收、原8C门槛、本次GPU恒等门槛、准备视图、用户批准和4个worker源码SHA。固定300任务，单GPU进程串行，每个任务独立进程，错误停止、不自动重试、不切CPU；失败日志不能当作成功复用。
+The new execution plan and seal bind the original plan, acceptance of the original 150 results, the original 8C gate, the current GPU identity gate, prepared views, user approval and the source SHA digests for 4 workers. The plan fixes 300 tasks for sequential execution on a single GPU, each in its own process. An error stops execution without automatic retries or a switch to CPU. Failure logs cannot be reused as evidence of success.
 
-每个worker只替换outer_test文件的输入行，其他特征、原NX属性、全部基础/新增边和模型权重保持。保存原/新概率与argmax，身份按task/fold/file/source SHA/original node ID。最终汇总拒绝缺失、重复、错位、错误收据、过期代码、错图/初值/标签/特征；额外核验当前环境门槛与实际checkpoint/state。该校验只强化证据，不重新跑模型。
+Each worker replaces only input rows for outer_test files. Other features, original NX attributes, all base and added edges and model weights remain unchanged. Original and modified probabilities and argmax values are stored with identities defined by task, fold, file, source SHA and original node ID. Final aggregation rejects missing, duplicate or misaligned records, invalid receipts, stale code and mismatches in graphs, initialization, labels or features. Additional checks verify the current environment gate and actual checkpoint and state. These checks strengthen the evidence without rerunning models.
 
-原8C的idN、B_full和两匹配子集使用同一已训练best checkpoint；不是中性输入重新训练后的成绩。B_full与idN同时改变替代词token值及位移，不能把差值全部定量归于位移。匹配对照也不能消除词频、语义角色和修改节点暴露的差异。
+The original 8C idN condition, B_full and both matched subsets use the same trained best checkpoint. Their scores do not represent retraining with neutral inputs. B_full and idN differ in both replacement token values and displacement, so the full difference cannot be attributed quantitatively to displacement. Matched controls also leave differences in word frequency, semantic roles and exposure of modified nodes.
 
-## F：只准备分组基准
+## F | Grouped benchmark preparation only
 
-256源码身份合并为227个已知近重复/精确重复连通组，保留单例与全部文件。
-R合约142文件124组/5折，R节点71文件57组/10折；
-AC合约114文件107组/5折，AC节点57文件52组/10折。
-30个外层折及各自inner train/val均按组隔离；每文件恰好一次outer，合约各部分均有两个类。分组优先于精确分层，不换seed挑结果。已知文本克隆隔离不等于消除了所有注入模板或语义重复；完整固定任务图前向仍是transductive。
+The 256 source identities form 227 connected groups of known near-duplicates and exact duplicates, retaining all singletons and files.
+R contracts cover 142 files in 124 groups across 5 folds. R nodes cover 71 files in 57 groups across 10 folds.
+AC contracts cover 114 files in 107 groups across 5 folds. AC nodes cover 57 files in 52 groups across 10 folds.
+All 30 outer folds and their inner train/val partitions maintain group separation. Each file occurs exactly once in the outer evaluation set. Every contract partition contains both classes. Group integrity takes priority over exact stratification. Seeds remain fixed to prevent result selection. Isolation of known text clones cannot eliminate all repeated injection templates or semantic duplication. Forward passes over complete fixed task graphs remain transductive.
 
-新idN特征视图覆盖全部训练/验证/测试原HCG节点，51490行全部独立重新编码一致；env_source和非SolidiFI保持原输入。40次原/中性视图模型装配核验保持节点/顺序/边/非token属性。原磁盘图不改，只在深复制的图上绑定独立token视图。
+The new idN feature view covers all original HCG nodes in training, validation and testing. Independent re-encoding matched all 51490 rows. The env_source and non-SolidiFI inputs remain unchanged. Across 40 model assembly checks with original and neutral views, nodes, order, edges and non-token attributes were preserved. Original on-disk graphs remain unchanged. Separate token views are attached only to deep copies of the graphs.
 
-L-orig使用冻结作者target。L-audit使用C1 target并将C2排除节点从loss和主评分掩蔽，不删除图节点，不把排除项改成负例。两策略都另报全体原HCG节点的orig辅助分数；合约标签不变。C1/C2仍为诊断假设，不应宣称为确证真值。
+L-orig uses the frozen author targets. L-audit uses C1 targets and masks C2-excluded nodes from loss and primary scoring. Graph nodes are retained and excluded items are never relabeled as negative. Both strategies also report supplementary orig scores over all original HCG nodes. Contract labels remain unchanged. C1/C2 remain diagnostic hypotheses without confirmed ground-truth status.
 
-170任务=5剖面×30折+G0P×20节点折，默认建议seed1；execution_authorized=false，实际label/seed/location均null。初值须在后续授权执行计划中重新封存，不能复用旧训练权重。配置逐任务沿用实际LR/Adam/OneCycle/50轮/patience7/delta0.001/最低inner_val loss选best，last独立。G0P采用原8C零边分母设计，不新增env_source。
-既有训练CLI尚未支持这个完整新计划；未来需要明确feature/label/split/G0P接入测试，不能现在声称已有可执行170训练命令。
+The 170 tasks comprise 5 profiles × 30 folds + G0P × 20 node folds. The default recommendation is seed 1. The setting remains execution_authorized=false, with actual label/seed/location all null. Initial parameters must be sealed anew under a subsequently authorized execution plan. Previously trained weights cannot be reused. Each task retains its effective LR, Adam, OneCycle, 50 epochs, patience 7, delta 0.001 and best selection by minimum inner_val loss. Last is reported separately. G0P uses the original 8C zero-edge denominator design without adding env_source.
+The existing training CLI does not yet support this complete new plan. Future work requires explicit feature/label/split/G0P integration tests. An executable command for all 170 training runs cannot yet be claimed.
 
-## 数值等价性与开发记录
+## Numerical equivalence and development record
 
-F特征接入验收使用原G0和恒等视图各1个CPU epoch，共2个optimizer更新、0正式fit。前向、loss、参数、Adam、scheduler数值与best/last评分逐位相同。train loss=0.6978223323822021，inner val loss=0.6693451404571533。
-第一次报告只因反序列化scheduler bound-method实例地址不同判失败；原报告保留。新checker核对实际__func__身份及全部数值字段，用保存checkpoint复核通过，额外更新0，未放宽数值容差、未重训。
+The feature integration check for F ran the original G0 and the identity view for 1 CPU epoch each, with 2 optimizer updates and 0 formal fits. Forward outputs, loss, parameters, Adam and scheduler values and best/last scores were bitwise identical. Training loss was 0.6978223323822021 and inner validation loss was 0.6693451404571533.
+The initial report recorded a failure solely because the deserialized scheduler bound-method instances had different memory addresses. That report was retained. The new checker verified actual `__func__` identity and every numerical field. Rechecking with saved checkpoints passed with 0 additional updates, unchanged numerical tolerances and no retraining.
 
-A初次有38个synthetic else-if节点归属未解析；复用原CFG的return_if_root构造规则补齐准确AST身份，不按最近行猜映射。最终19746节点全部归属可解释。
-renaming预检v1-v5均保留：缺少下划线候选；遗漏transfer排除测试；空格前缀token签名；任务feature描述字典差异；长文候选检查性能问题。固定候选库/明确排除/按实际tokenizer配方/安全前缀签名缓存修正后v6全80通过；最终节点全文校验从未放宽，没有正式GPU失败重试。
-最终summary额外绑定当前GPU恒等门槛，17项针对篡改的回归通过。2643唯一测试通过（2420v2+223旧），0失败/错误/跳过，8/29条既有DGL/NetworkX弃用警告。第一次2403v2通过记录保留，不重复累计。
+Initially, A could not resolve the assignment of 38 synthetic else-if nodes. Reusing the original CFG return_if_root construction rule established precise AST identities without guessing from the nearest line. All 19746 node assignments were ultimately accounted for.
+The renaming preflight records for v1–v5 were retained. Issues included missing underscore candidates, an omitted transfer exclusion test, space-prefixed token signatures, differences in task feature description dictionaries and performance of candidate checks on long texts. After fixing the candidate vocabulary, making exclusions explicit, following the actual tokenizer procedure and safely caching prefix signatures, v6 passed all 80 cases. Final full-node text checks were never relaxed. No formal GPU failures were retried.
+The final summary additionally binds the current GPU identity gate. All 17 tampering regression checks passed. In total, 2643 distinct tests passed (2420 v2 + 223 legacy), with 0 failures, errors or skips and 8/29 existing DGL/NetworkX deprecation warnings. The initial record of 2403 v2 passes was retained without double counting.
 
-## 资源和未执行事项
+## Resources and work excluded from this phase
 
-历史本机任务中位耗时对应新170任务约8.2791小时，仅计划参考，另需编排、验收和早停变化余量。服务器硬件未指定，1x/2x/4x只是8.279/4.140/2.070小时的条件情景，并非实测预测。
-不执行170正式fit、不加seed、不扩展其余5类、不新增关系、不改标签、不运行新的solc验证，不声称完整DDG语义或真实泛化已证明。既有512/111条人工依赖审查未在本轮补齐。
+The median duration of historical local tasks implies approximately 8.2791 hours for the 170 new tasks. This planning estimate requires additional allowances for orchestration, acceptance checks and differences in early stopping. Server hardware remains unspecified. The 1x/2x/4x scenarios imply 8.279/4.140/2.070 hours conditionally and have no empirical validation.
+The phase excludes the 170 formal fits, additional seeds, expansion to the remaining 5 categories, new relations, label changes and new solc verification. Complete DDG semantics and real-world generalization remain unproven. This phase did not complete the existing manual review of 512/111 dependences.

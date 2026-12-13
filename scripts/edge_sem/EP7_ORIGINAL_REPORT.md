@@ -1,180 +1,180 @@
-# EP7 原名主视图修订
+# EP7 revision adopting original names for the primary view
 
-日期：2026-11-11。原实现与匿名准备提交：d81e7c1d。用户选择“先调整主视图，再封存执行方案”，并明确授权8个GPU探针、1个范数试点和20个正式G3R拟合。结合用户此前“后面的实验使用原来的，不在匿名化上开展”的明确要求，本轮主视图改为原名S0；匿名接口保留供以后对比，本轮不训练匿名视图。
+Date 2026-11-11. The original implementation and anonymized preparation were committed as `d81e7c1d`. The user chose to “adjust the primary view first, then seal the execution plan” and explicitly authorized 8 GPU probes, 1 norm pilot and 20 formal G3R fits. In line with the user's earlier instruction to “use the original names in subsequent experiments and avoid conducting them on anonymized inputs,” this iteration adopts S0 with original names as the primary view. The anonymized interface remains available for future comparisons. No training used the anonymized view in this iteration.
 
-## 方案与授权
+## Design and authorization
 
-- D1：原名S0为主视图。原匿名计划仅作历史封存，不执行，也不与原名结果混合。
-- D2：保留P2，50轮、按严格最低inner_val loss选best、使用新鲜G3R锚初值。
-- D3：保留原请求中EP9后冻结关系/属性/超参数并用于七类的规则，不按类别调参。
-- 执行顺序：8次单轮显存探针 → 1次50轮G4R-A仅训练范数试点 → 20次G3R正式拟合。沿用3.5GiB探针门槛，错误停止，不自动重试。
-- 原始答复及解释单列于 `artifacts/ep7_original_v1/user_decision.json`，未将用户选择改写成“同意匿名主视图”。
+- D1. Use S0 with original names as the primary view. Retain the previous anonymized plan solely as a historical archive. Leave it unexecuted and keep it separate from the original-name results.
+- D2. Retain P2, run 50 epochs, select `best` by the strictly lowest `inner_val` loss and use a freshly initialized G3R anchor.
+- D3. Retain the original requirement to freeze relations, attributes and hyperparameters after EP9 and apply them across all seven categories without category-specific tuning.
+- Execute 8 single-epoch GPU memory probes → 1 training-only G4R-A norm pilot over 50 epochs → 20 formal G3R fits. Retain the 3.5 GiB probe threshold. Stop on errors without automatic retries.
+- The original response and its interpretation are recorded separately in `artifacts/ep7_original_v1/user_decision.json`. The record preserves the user's choice without misrepresenting it as approval of an anonymized primary view.
 
-新批次：`scripts/edge_sem/artifacts/ep7_original_v1/`。旧 `ep7_v1/`、旧protocol_p2登记、初值、计划和seal均原字节保留。新登记位于新批次 `protocol_p2/registration.json`；提交后另建decisions和执行授权。
+The new batch resides in `scripts/edge_sem/artifacts/ep7_original_v1/`. The earlier `ep7_v1/`, previous protocol_p2 registration, initial states, plan and seal were preserved byte for byte. The new registration is in `protocol_p2/registration.json` in the new batch. Separate decision and execution authorization records are to be created after the commit.
 
-## 实际改变与不变项
+## Changes and invariants
 
-只切换原名token特征引用，并重新绑定特征/初始化来源和运行版本。原图、节点顺序、标签、划分、边、边属性、P2配置、种子、模型结构及初始张量不变。没有添加NodeSem CODE/CTX/STATIC或LLM模态。
+The only changes were to switch the token feature reference to the original-name view and renew the bindings to feature provenance, initialization provenance and the run version. Original graphs, node order, labels, splits, edges, edge attributes, P2 configuration, seeds, model architecture and initial tensors remain unchanged. No NodeSem CODE/CTX/STATIC or LLM modalities were added.
 
-原名特征路径取自已封存的 `8H.source_preparation.tasks[task].feature_view.original`，未凭文件名猜测，也未重新编码。继续调用冻结 `spelling_features.assemble`；该函数已经同时支持original和anonymous。
+The original-name feature paths came from the sealed `8H.source_preparation.tasks[task].feature_view.original` record. No filenames were guessed and no features were re-encoded. The frozen `spelling_features.assemble` function remains in use. It already supports both original and anonymous views.
 
-| 任务 | 原始节点数 | 匿名→原名向量变化节点 |
+| Task | Original node count | Nodes whose vectors changed from anonymized to original names |
 |---|---:|---:|
 | reentrancy_node | 12036 | 11224 |
 | access_control_node | 7710 | 7436 |
 
-每行仍为float32[512]；两视图的节点身份和顺序完全一致。原名装配后的整图指纹与原图完全相同，辅助节点特征未变。
+Each row remains `float32[512]`. The two views have identical node identities and order. After assembly with original names, the full graph fingerprint matched the original graph exactly. Auxiliary node features remained unchanged.
 
-## 验收
+## Acceptance checks
 
-26个准备配置全部完成。逐个验证：原名新构造的参数与旧封存零步张量逐位相同，严格reload相同，原图token精确恢复，support与edge binding相同。直接引用原26份零步文件，新增权重文件为0，避免复制550093510字节。
+All 26 preparation configurations were completed. Each was checked for bitwise equality between newly constructed parameters in the original-name view and previously sealed zero-step tensors, identical results after strict reloading, exact restoration of the original graph tokens, and identical support and edge bindings. Directly referencing the original 26 zero-step files required 0 new weight files and avoided copying 550093510 bytes.
 
-新增原名/匿名选择、错任务、错NPZ、混合计划、登记视图、决策不匹配和源SHA篡改拒绝测试；连同原训练数值等价/执行策略，**26项定向测试通过**。此前4318项完整回归作为历史验收保留，不把它们写成本次全部重新执行。
+New tests covered selection of original or anonymized names and rejection of incorrect tasks, incorrect NPZ files, mixed plans, mismatched registered views or decisions, and tampered source SHA digests. Together with the existing numerical equivalence and execution policy tests for training, **26 targeted tests passed**. The earlier complete regression suite of 4318 tests remains historical acceptance evidence. It was not rerun in full during this revision.
 
-新plan封存后再次从各自初值构造真实重入fold0 G3R及G4R-A，完整绑定和监督接入通过。CPU验收未初始化CUDA，optimizer_steps=0。原三个匿名计划仍可只读核验；299份旧EP7文件、750份冻结源码及1134份更早产物全部不变。
+After sealing the new plan, the actual G3R and G4R-A models for reentrancy fold0 were reconstructed from their respective initial states. Full binding and supervision integration checks passed. CPU acceptance did not initialize CUDA, and `optimizer_steps=0`. The three earlier anonymized plans remain available for read-only verification. All 299 previous EP7 files, 750 frozen source files and 1134 earlier artifacts remained unchanged.
 
-证据：
-- `cpu_acceptance.json`、`sealed_plan_cpu.json`
-- `preparation/index.json`及seal、26项proof
+The following records provide supporting evidence.
+- `cpu_acceptance.json` and `sealed_plan_cpu.json`
+- `preparation/index.json`, its seal and 26 proofs
 - `feature_difference.json`
-- `targeted_revision2/result.json`、原始日志和JUnit
+- `targeted_revision2/result.json`, raw logs and JUnit records
 - `archive_revision_checks.json`
 
-只读语法探针首次误向Python3.7的ast.parse传入较新版本的feature_version参数，在读取计划之前停止；改用Python3.7原生ast.parse后通过。未涉及训练或输入修改，诊断保留于development_syntax_check.json。
+The initial read-only syntax probe incorrectly supplied the newer `feature_version` argument to Python 3.7's `ast.parse` and stopped before reading the plan. It passed after switching to the native Python 3.7 `ast.parse` interface. No training or input modification occurred. See `development_syntax_check.json` for the diagnostic record.
 
-## 代码与历史比较边界
+## Code changes and limits of historical comparisons
 
-新增 `feature_views.py` 和 `recon/ep7_original.py`，扩展execution的显式视图分派、protocol_p2的视图决策和analysis_ep7的报告身份。正式trainer、优化器、调度、监督、评分算法未改。新运行清单为28个EdgeSem模块加354个冻结引用，共382项。
+Added `feature_views.py` and `recon/ep7_original.py`. Extended explicit view dispatch in execution, view decisions in protocol_p2 and report identity in analysis_ep7. The formal trainer, optimizer, schedule, supervision and scoring algorithm were unchanged. The new run manifest comprises 28 EdgeSem modules and 354 frozen references, totaling 382 entries.
 
-和历史8H的比较仍只作描述：除了P2与新鲜锚初值，现在还存在匿名/原名token视图差异，不能将分数差异解释为单一因素收益。EP8/EP9如继续，须沿用本轮原名G3R基线和同一主视图；本轮授权不自动涵盖这两个阶段。
+Comparisons with the historical 8H runs remain descriptive. Alongside P2 and the fresh anchor initialization, the token views now differ in whether names are anonymized or original. Score differences cannot be attributed to a single factor. If EP8/EP9 proceed, they must use the original-name G3R baseline from this iteration and the same primary view. The present authorization does not automatically extend to those stages.
 
-最终实验计划在显存充足的服务器运行，当前4GiB限制仅属于本机。
+The final experiments are planned for a server with sufficient GPU memory. The current 4 GiB constraint applies only to the local machine.
 
-## 实际执行命令
+## Commands executed
 
 ```bash
-# mando，WSL工作树；CPU阶段 CUDA_VISIBLE_DEVICES 为空
+# In the mando environment and WSL working tree, leave CUDA_VISIBLE_DEVICES empty during the CPU stage.
 python -B -m scripts.edge_sem.recon.ep7_original prepare
 python -B -m scripts.edge_sem.recon.ep7_original seal
 python -B -m scripts.edge_sem.recon.ep7_original frozen
 
-# 提交新登记并生成独立授权后，GPU阶段取消空 CUDA_VISIBLE_DEVICES
-python -B -m scripts.edge_sem.recon.ep7_original authorize --registration-commit <真实提交SHA>
+# After committing the new registration and creating separate authorization, unset the empty CUDA_VISIBLE_DEVICES for the GPU stage.
+python -B -m scripts.edge_sem.recon.ep7_original authorize --registration-commit <actual-commit-SHA>
 python -u -B -m scripts.edge_sem.recon.ep7_run --root scripts/edge_sem/artifacts/ep7_original_v1
 ```
 
-准备与验收已完成；训练执行情况以下方追加记录与批次内complete/failure收据为准。禁止覆盖已存在输出目录。
+Preparation and acceptance checks are complete. For the training status, refer to the appended record below and the batch's complete/failure receipts. Existing output directories must never be overwritten.
 
-## 实际执行完成与结果
+## Execution and results
 
-记录时间（UTC）：2026-11-12T00:56:08.352360+00:00。原名主视图批次完成，pipeline_complete.json 的 passed=true。训练提交为 6f634746ca655d6ba7e2a6d31a503e4d466faea9。
+Recorded at 2026-11-12T00:56:08.352360+00:00 (UTC). The batch using original names as the primary view completed with `passed=true` in `pipeline_complete.json`. Training used commit `6f634746ca655d6ba7e2a6d31a503e4d466faea9`.
 
-8/8 GPU单轮探针、1/1 G4R-A范数试点、20/20正式G3R拟合均通过原执行器验收。试点及所有正式fit各50轮，共1000个正式epoch。无训练失败、OOM、自动重试或降配。后台控制器已正常退出。
+All 8/8 single-epoch GPU probes, 1/1 G4R-A norm pilot and 20/20 formal G3R fits passed the original executor's acceptance checks. The pilot and each formal fit ran for 50 epochs, totaling 1000 formal training epochs. No training failures, out-of-memory errors, automatic retries or reductions in configuration occurred. The background controller exited normally.
 
-### 主结果与 last 对照
+### Primary results and comparison with the last checkpoint
 
-分数单位为百分比，±为10折样本标准差；折等权。best严格按最低inner_val loss选择，last为第50轮。last较高也不替换预登记best主结果。
+Scores are percentages. The term following ± is the sample standard deviation across 10 equally weighted folds. The `best` checkpoint was selected strictly by minimum `inner_val` loss. The `last` checkpoint corresponds to epoch 50. Even a higher `last` score does not supersede the preregistered `best` primary result.
 
-| 任务 | checkpoint | Buggy-F1均值 ± SD | Macro-F1均值 ± SD | Precision均值 ± SD | Recall均值 ± SD |
+| Task | Checkpoint | Buggy-F1 mean ± SD | Macro-F1 mean ± SD | Precision mean ± SD | Recall mean ± SD |
 |---|---|---:|---:|---:|---:|
-| 重入节点 | best | 99.729 ± 0.206 | 99.676 ± 0.245 | 99.611 ± 0.349 | 99.849 ± 0.153 |
-| 重入节点 | last | 99.788 ± 0.171 | 99.752 ± 0.188 | 99.745 ± 0.278 | 99.832 ± 0.200 |
-| 访问控制节点 | best | 99.203 ± 1.080 | 99.294 ± 0.957 | 99.028 ± 1.887 | 99.391 ± 0.388 |
-| 访问控制节点 | last | 99.568 ± 0.269 | 99.626 ± 0.233 | 99.654 ± 0.333 | 99.484 ± 0.434 |
+| Reentrancy (node level) | best | 99.729 ± 0.206 | 99.676 ± 0.245 | 99.611 ± 0.349 | 99.849 ± 0.153 |
+| Reentrancy (node level) | last | 99.788 ± 0.171 | 99.752 ± 0.188 | 99.745 ± 0.278 | 99.832 ± 0.200 |
+| Access control (node level) | best | 99.203 ± 1.080 | 99.294 ± 0.957 | 99.028 ± 1.887 | 99.391 ± 0.388 |
+| Access control (node level) | last | 99.568 ± 0.269 | 99.626 ± 0.233 | 99.654 ± 0.333 | 99.484 ± 0.434 |
 
-### pooled OOF（与等权折均值分开）
+### Pooled out-of-fold results, reported separately from equally weighted fold means
 
-按task/file/original_graph_node_id对齐，跨折身份无重复。OOF不是独立测试集；检测单位是HCG节点，不等同于源码行数或独立漏洞实例。
+Predictions were aligned by `task/file/original_graph_node_id` with no duplicate identities across folds. Out-of-fold (OOF) predictions do not constitute an independent test set. The unit of detection is an HCG node. Counts of these nodes cannot be equated with counts of source lines or distinct vulnerability instances.
 
-| 任务 | checkpoint | n / 正例 | BF1 | Macro-F1 | Precision | Recall | TN / FP / FN / TP |
+| Task | Checkpoint | n / positives | BF1 | Macro-F1 | Precision | Recall | TN / FP / FN / TP |
 |---|---|---:|---:|---:|---:|---:|---|
-| 重入节点 | best | 11806 / 6783 | 99.735 | 99.688 | 99.618 | 99.853 | 4997 / 26 / 10 / 6773 |
-| 重入节点 | last | 11806 / 6783 | 99.794 | 99.757 | 99.750 | 99.838 | 5006 / 17 / 11 / 6772 |
-| 访问控制节点 | best | 7289 / 3073 | 99.172 | 99.283 | 98.963 | 99.382 | 4184 / 32 / 19 / 3054 |
-| 访问控制节点 | last | 7289 / 3073 | 99.560 | 99.620 | 99.641 | 99.479 | 4205 / 11 / 16 / 3057 |
+| Reentrancy (node level) | best | 11806 / 6783 | 99.735 | 99.688 | 99.618 | 99.853 | 4997 / 26 / 10 / 6773 |
+| Reentrancy (node level) | last | 11806 / 6783 | 99.794 | 99.757 | 99.750 | 99.838 | 5006 / 17 / 11 / 6772 |
+| Access control (node level) | best | 7289 / 3073 | 99.172 | 99.283 | 98.963 | 99.382 | 4184 / 32 / 19 / 3054 |
+| Access control (node level) | last | 7289 / 3073 | 99.560 | 99.620 | 99.641 | 99.479 | 4205 / 11 / 16 / 3057 |
 
-### 逐折 BF1、best轮数与资源
+### Per-fold BF1, best epoch and resource use
 
-轮数从1开始，秒数为fit内部耗时；显存为PyTorch分配器峰值reserved。完整best/last指标及混淆矩阵见 artifacts/ep7_original_v1/results/folds.csv。
+Epoch numbering starts at 1. Durations in seconds measure time inside `fit`. GPU memory is the peak amount reserved by the PyTorch allocator. See `artifacts/ep7_original_v1/results/folds.csv` for complete best/last metrics and confusion matrices.
 
-| 任务 | fold | best BF1 | last BF1 | best epoch | fit秒 | 峰值reserved MiB |
+| Task | Fold | Best BF1 | Last BF1 | Best epoch | Fit time (s) | Peak reserved (MiB) |
 |---|---:|---:|---:|---:|---:|---:|
-| 重入节点 | 0 | 99.776 | 99.776 | 31 | 215.73 | 1436.0 |
-| 重入节点 | 1 | 99.491 | 99.490 | 25 | 220.74 | 1482.0 |
-| 重入节点 | 2 | 100.000 | 100.000 | 50 | 227.35 | 1436.0 |
-| 重入节点 | 3 | 99.605 | 99.842 | 14 | 210.90 | 1444.0 |
-| 重入节点 | 4 | 99.847 | 99.847 | 14 | 211.40 | 1436.0 |
-| 重入节点 | 5 | 100.000 | 99.932 | 20 | 216.02 | 1436.0 |
-| 重入节点 | 6 | 99.480 | 99.545 | 21 | 215.15 | 1436.0 |
-| 重入节点 | 7 | 99.930 | 99.930 | 50 | 226.43 | 1436.0 |
-| 重入节点 | 8 | 99.572 | 99.657 | 14 | 211.14 | 1436.0 |
-| 重入节点 | 9 | 99.595 | 99.864 | 14 | 211.00 | 1436.0 |
-| 访问控制节点 | 0 | 99.511 | 99.512 | 14 | 215.34 | 946.0 |
-| 访问控制节点 | 1 | 96.206 | 99.218 | 13 | 218.98 | 946.0 |
-| 访问控制节点 | 2 | 99.526 | 99.526 | 43 | 211.51 | 946.0 |
-| 访问控制节点 | 3 | 99.157 | 99.157 | 40 | 228.27 | 946.0 |
-| 访问控制节点 | 4 | 99.518 | 99.520 | 13 | 206.52 | 946.0 |
-| 访问控制节点 | 5 | 99.844 | 99.844 | 40 | 220.43 | 946.0 |
-| 访问控制节点 | 6 | 99.771 | 100.000 | 13 | 207.67 | 946.0 |
-| 访问控制节点 | 7 | 99.851 | 99.851 | 12 | 205.03 | 946.0 |
-| 访问控制节点 | 8 | 99.469 | 99.469 | 35 | 208.66 | 946.0 |
-| 访问控制节点 | 9 | 99.174 | 99.586 | 21 | 202.02 | 946.0 |
+| Reentrancy (node level) | 0 | 99.776 | 99.776 | 31 | 215.73 | 1436.0 |
+| Reentrancy (node level) | 1 | 99.491 | 99.490 | 25 | 220.74 | 1482.0 |
+| Reentrancy (node level) | 2 | 100.000 | 100.000 | 50 | 227.35 | 1436.0 |
+| Reentrancy (node level) | 3 | 99.605 | 99.842 | 14 | 210.90 | 1444.0 |
+| Reentrancy (node level) | 4 | 99.847 | 99.847 | 14 | 211.40 | 1436.0 |
+| Reentrancy (node level) | 5 | 100.000 | 99.932 | 20 | 216.02 | 1436.0 |
+| Reentrancy (node level) | 6 | 99.480 | 99.545 | 21 | 215.15 | 1436.0 |
+| Reentrancy (node level) | 7 | 99.930 | 99.930 | 50 | 226.43 | 1436.0 |
+| Reentrancy (node level) | 8 | 99.572 | 99.657 | 14 | 211.14 | 1436.0 |
+| Reentrancy (node level) | 9 | 99.595 | 99.864 | 14 | 211.00 | 1436.0 |
+| Access control (node level) | 0 | 99.511 | 99.512 | 14 | 215.34 | 946.0 |
+| Access control (node level) | 1 | 96.206 | 99.218 | 13 | 218.98 | 946.0 |
+| Access control (node level) | 2 | 99.526 | 99.526 | 43 | 211.51 | 946.0 |
+| Access control (node level) | 3 | 99.157 | 99.157 | 40 | 228.27 | 946.0 |
+| Access control (node level) | 4 | 99.518 | 99.520 | 13 | 206.52 | 946.0 |
+| Access control (node level) | 5 | 99.844 | 99.844 | 40 | 220.43 | 946.0 |
+| Access control (node level) | 6 | 99.771 | 100.000 | 13 | 207.67 | 946.0 |
+| Access control (node level) | 7 | 99.851 | 99.851 | 12 | 205.03 | 946.0 |
+| Access control (node level) | 8 | 99.469 | 99.469 | 35 | 208.66 | 946.0 |
+| Access control (node level) | 9 | 99.174 | 99.586 | 21 | 202.02 | 946.0 |
 
-重入节点的best分布：14轮×4、20轮×1、21轮×1、25轮×1、31轮×1、50轮×2。
+For reentrancy nodes, the distribution of best epochs was 14 × 4, 20 × 1, 21 × 1, 25 × 1, 31 × 1 and 50 × 2.
 
-访问控制节点的best分布：12轮×1、13轮×3、14轮×1、21轮×1、35轮×1、40轮×2、43轮×1。
+For access control nodes, the distribution of best epochs was 12 × 1, 13 × 3, 14 × 1, 21 × 1, 35 × 1, 40 × 2 and 43 × 1.
 
-### 历史8H描述性对照
+### Descriptive comparison with historical 8H results
 
-8H使用匿名token和历史配对初值；本批使用原名token、新鲜G3R锚初值、P2跑满50轮。以下包含三种差异，不能解释成任一因素的独立收益。按封存身份核对了图、折和评分标签。
+The 8H runs used anonymized tokens and the historical paired initialization. This batch used original-name tokens, a fresh G3R anchor initialization and the full 50 epochs under P2. The comparison combines these three differences and cannot isolate the benefit of any one factor. Graphs, folds and scoring labels were checked against their sealed identities.
 
-| 任务 | checkpoint | 8H BF1均值 | 本批均值 | 差值均值 ± SD（百分点） | 提升 / 持平 / 下降折 |
+| Task | Checkpoint | 8H mean BF1 | Current mean | Mean difference ± SD (percentage points) | Folds improved / tied / declined |
 |---|---|---:|---:|---:|---|
-| 重入节点 | best | 99.125 | 99.729 | +0.605 ± 0.391 | 10 / 0 / 0 |
-| 重入节点 | last | 99.301 | 99.788 | +0.487 ± 0.522 | 10 / 0 / 0 |
-| 访问控制节点 | best | 98.354 | 99.203 | +0.849 ± 3.294 | 3 / 3 / 4 |
-| 访问控制节点 | last | 98.400 | 99.568 | +1.168 ± 3.122 | 7 / 1 / 2 |
+| Reentrancy (node level) | best | 99.125 | 99.729 | +0.605 ± 0.391 | 10 / 0 / 0 |
+| Reentrancy (node level) | last | 99.301 | 99.788 | +0.487 ± 0.522 | 10 / 0 / 0 |
+| Access control (node level) | best | 98.354 | 99.203 | +0.849 ± 3.294 | 3 / 3 / 4 |
+| Access control (node level) | last | 98.400 | 99.568 | +1.168 ± 3.122 | 7 / 1 / 2 |
 
-访问控制fold1的best BF1为96.206%，last为99.218%；不能据此改选last。best遵循该折最低inner_val loss。均值改善不代表每折改善。折间标准差不是独立seed重复实验的方差。
+For access control fold1, BF1 was 96.206% at `best` and 99.218% at `last`. This difference does not justify switching to `last`. The `best` checkpoint follows the minimum `inner_val` loss in that fold. An increase in the mean does not imply improvement in every fold. The standard deviation across folds cannot be interpreted as the variance across independent runs with different seeds.
 
-### 显存探针与范数试点
+### GPU memory probes and norm pilot
 
-| 任务 | 剖面 | 峰值allocated MiB | 峰值reserved MiB | 整卡最小空闲 MiB |
+| Task | Profile | Peak allocated (MiB) | Peak reserved (MiB) | Minimum free memory on the entire GPU (MiB) |
 |---|---|---:|---:|---:|
-| 访问控制节点 | G3R | 788.7 | 904.0 | 996.0 |
-| 访问控制节点 | G3R-T | 831.8 | 948.0 | 983.0 |
-| 访问控制节点 | G4R | 1042.0 | 1188.0 | 632.0 |
-| 访问控制节点 | G4R-A | 1038.6 | 1154.0 | 670.0 |
-| 重入节点 | G3R | 1193.6 | 1324.0 | 505.0 |
-| 重入节点 | G3R-T | 1261.4 | 1406.0 | 398.0 |
-| 重入节点 | G4R | 1555.4 | 1696.0 | 191.0 |
-| 重入节点 | G4R-A | 1536.6 | 1676.0 | 245.0 |
+| Access control (node level) | G3R | 788.7 | 904.0 | 996.0 |
+| Access control (node level) | G3R-T | 831.8 | 948.0 | 983.0 |
+| Access control (node level) | G4R | 1042.0 | 1188.0 | 632.0 |
+| Access control (node level) | G4R-A | 1038.6 | 1154.0 | 670.0 |
+| Reentrancy (node level) | G3R | 1193.6 | 1324.0 | 505.0 |
+| Reentrancy (node level) | G3R-T | 1261.4 | 1406.0 | 398.0 |
+| Reentrancy (node level) | G4R | 1555.4 | 1696.0 | 191.0 |
+| Reentrancy (node level) | G4R-A | 1536.6 | 1676.0 | 245.0 |
 
-八个探针均低于3584MiB门槛。范数试点首次参数更新后，编码器梯度L1=0.000921278304304（有限且非零）；未构造验证/测试监督、未评分、未选best，不进入分类比较。
+All eight probes remained below the 3584 MiB threshold. After the first parameter update in the norm pilot, the encoder gradient L1 norm was 0.000921278304304, finite and nonzero. The pilot constructed no validation or test supervision, computed no scores and selected no best checkpoint. It is excluded from classification comparisons.
 
-| 层（从0开始） | u Frobenius | U_call | U_control | U_data | U_guard | U_structure |
+| Layer (starting at 0) | u Frobenius | U_call | U_control | U_data | U_guard | U_structure |
 |---|---:|---:|---:|---:|---:|---:|
 | 0 | 0.032153 | 0.832356 | 1.236071 | 0.766849 | 0.991941 | 0.364930 |
 | 1 | 0.846326 | 1.338454 | 1.261067 | 1.213279 | 1.213128 | 0.560214 |
 
-完整50轮轨迹见 completion_attempt2/norms_by_epoch.csv。非零范数说明参数获得更新，不证明分类收益。
+See `completion_attempt2/norms_by_epoch.csv` for the complete 50-epoch trajectory. Nonzero norms indicate parameter updates but do not establish classification gains.
 
-正式fit内部耗时合计4290.29秒（1.19小时）；从后台启动到完成收据落盘约6648.32秒（1.85小时），后者还含探针、试点、构造、验收。正式fit最大reserved为1482.0MiB，整卡最小空闲291.0MiB；memory_tight标记0折，possible_memory_spill耗时提示0折。耗时提示不能证明发生显存换页。
+The formal fits took 4290.29 seconds (1.19 hours) in total inside `fit`. Approximately 6648.32 seconds (1.85 hours) elapsed between background launch and writing the completion receipt to disk. This duration includes the probes, pilot, construction and acceptance checks. Across formal fits, peak reserved memory reached 1482.0 MiB and minimum free memory on the entire GPU was 291.0 MiB. The `memory_tight` flag occurred in 0 folds and the `possible_memory_spill` timing warning in 0 folds. A timing warning alone cannot demonstrate GPU memory paging.
 
-范数试点峰值reserved1820MiB、整卡最低空闲52MiB，按继承local_dev_v1只记录memory_tight；无OOM。整卡占用与PyTorch占用口径不同，差值不能全部归给其他程序。最终实验将使用显存充足的服务器，本机4GiB限制仅属本地试验。
+The norm pilot reached 1820 MiB of peak reserved memory and 52 MiB of minimum free memory on the entire GPU. Under the inherited `local_dev_v1` policy, this triggered only a `memory_tight` flag. No OOM occurred. Device-wide memory usage and PyTorch memory usage are measured differently. The entire difference cannot be attributed to other processes. The final experiments will use a server with sufficient GPU memory. The 4 GiB limit applies only to local trials.
 
-### 完整性与报告字段修正
+### Integrity checks and correction of a reporting field
 
-原执行器核验全部20个正式fit及其历史8H收据。补充核验503个文件哈希（含40份best/last权重），从导出预测独立重算逐折/pooled OOF指标，检查50轮、最低验证损失、checkpoint回读、OOF身份无重复，全部通过。
+The original executor verified all 20 formal fits and their historical 8H receipts. Supplementary checks covered 503 file hashes, including 40 best/last checkpoint weight files. Per-fold and pooled OOF metrics were independently recomputed from exported predictions. The checks also confirmed 50 epochs, minimum validation loss, successful checkpoint reloading and the absence of duplicate OOF identities. All checks passed.
 
-旧EP7的299份文件、750份冻结源码、1134份更早产物未变。完整回归4318项及原名修订26项定向测试的原收据继续有效，本次补结果验收，未声称重新执行全部测试。
+The 299 earlier EP7 files, 750 frozen source files and 1134 earlier artifacts remained unchanged. Original receipts for the complete regression suite of 4318 tests and the 26 targeted tests of the original-name revision remain valid. This iteration added results verification without rerunning the entire suite.
 
-报告检查首次误将正式receipt.status判作success，真实执行器使用complete；在报告字段处停止。completion/保留首次脚本及失败。按真实接口修正后在completion_attempt2/通过，没有改变正式验收器、plan/seal、结果或训练计算，也没有重训。
+The first report check incorrectly expected the formal `receipt.status` to be `success`. The actual executor uses `complete`. Processing stopped at this field check. The initial script and failure are preserved in `completion/`. After correction to match the actual interface, verification passed under `completion_attempt2/`. The formal acceptance checker, plan/seal, results and training computations remained unchanged. No retraining took place.
 
-证据：completion_attempt2/verification.json及seal，formal_resources.csv、gpu_probe_resources.csv、norms_by_epoch.csv；正式汇总results/summary.json及seal、results/folds.csv。
+Supporting evidence includes `completion_attempt2/verification.json` and its seal, `formal_resources.csv`, `gpu_probe_resources.csv` and `norms_by_epoch.csv`. The formal summaries are in `results/summary.json` with its seal and `results/folds.csv`.
 
-### 结束位置
+### Stopping point
 
-EP7原名G3R基线与工程接入完成。EP8/EP9正式边增强对照尚未运行；99%以上分数是当前数据、标签协议下的基线表现，不能声称EdgeSem已经提升分类或已验证七类漏洞。后续对照需沿用本批原名主视图、P2、G3R基线。
+The EP7 original-name G3R baseline and engineering integration are complete. The formal EP8/EP9 comparisons of edge augmentation have yet to run. Scores above 99% describe baseline performance on the current data under the current labeling protocol. They provide no basis for claiming that EdgeSem has improved classification or that all seven vulnerability categories have been validated. Subsequent comparisons must retain this batch's original-name primary view, P2 and G3R baseline.
 
-本地保留全部产物，本轮不推送GitHub。
+All artifacts were retained locally. This iteration did not push to GitHub.
