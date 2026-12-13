@@ -1,27 +1,27 @@
-# NodeSem 本机阶段汇总与持续漏报分析（NS-P9，Codex）
+# NodeSem results on the local machine and analysis of persistent false negatives (NS-P9, Codex)
 
-本轮完成只读汇总：N-A/N-B/N-C1/N-C2共450次已有正式拟合、900条best/last逐折记录，660条历史重复引用逐位一致；四项指标的等权折均值及样本标准差也与来源逐位一致。新增训练、模型eval、LLM调用、特征均为0。S3m未运行；S4-noG保留真实G0、零HGT层身份。
+This read-only synthesis covers 450 existing formal fits and 900 per-fold best/last records across N-A/N-B/N-C1/N-C2. The 660 repeated references to historical results matched bit for bit. Equally weighted fold means and sample standard deviations for all four metrics also matched their sources bit for bit. Counts of new training runs, model evaluations, LLM calls and features were all 0. S3m was not run. S4-noG retains its actual G0 identity with zero HGT layers.
 
-**当前证据支持保留多个基线候选，不支持把全部持续漏报归结为缺边。** 主终点为重入节点G3R、best、L-audit外层折BF1。S2相对S0o的原预登记Holm p=0.03906；S4相对S0o校正p=0.07422，S4相对S2没有改善；S5相对S4差+0.00814pp、校正p=0.64560。访问控制节点S5去掉10个非SolidiFI误报，却仍漏18/20个正例；S6识别5/20。报告不替用户决定下一基线。
+**The evidence supports retaining several candidate baselines. Missing edges alone cannot account for all persistent false negatives on the available evidence.** The primary endpoint is outer-fold BF1 for node-level reentrancy using G3R, the best checkpoint and L-audit. The original preregistered comparison of S2 with S0o yielded Holm-adjusted p=0.03906. For S4 versus S0o, adjusted p=0.07422. S4 showed no improvement over S2. S5 differed from S4 by +0.00814 pp, adjusted p=0.64560. For access control nodes, S5 eliminated 10 non-SolidiFI false positives but still missed 18/20 positive cases. S6 identified 5/20. The user will choose the next baseline.
 
-S0o/S2/S4/S6/S5/S8均漏报：重入6个、访问控制15个HCG节点。这不等于21个独立漏洞实例；函数与语句节点、同一行可能覆盖同一漏洞位置。21例均沿用作者原标签，没有通过本轮确立新的金标准。
+S0o/S2/S4/S6/S5/S8 all missed the same 6 reentrancy and 15 access control HCG nodes. The 21 nodes need not represent independent vulnerabilities. Function and statement nodes or nodes on the same line may cover a single vulnerability site. All 21 cases retain the original authors’ labels. This analysis establishes no new gold standard.
 
-## 1. 范围、来源与协议
+## 1. Scope, sources and protocol
 
-- 依据PROMPTS r29 §5.1/§5.12和EXPERIMENT_POLICY，起始HEAD a5702240；原名original主视图，匿名N-D取消。
-- 分组嵌套CV：inner_train训练，inner_val选best，outer_test仅评分。这里是CV外层留出折，不是外部独立测试集。节点按HCG节点、合约按文件计分。
-- 合约5折、节点10折、seed=1。四任务分开汇总；best是预定主结果，last辅助且不得择优替换。pooled OOF与等权折均值分表。
-- N-A 240、N-B 120、N-C1 30、N-C2 60个正式结果；NS-P6c/6c2/7c诊断只读引用。逐来源SHA见source_inventory.json及各阶段收据。
-- N-A的480份best/last权重此前由用户删除。本轮只引用封存预测/收据，未重载或补训，不能声称重新验收了这些已删除权重。
-- 用户批准S3m标为未运行、不补训不替代；S4-noG保留G0身份。后者HGT层数0，不同于N-A的G0/S4。
+- The analysis follows PROMPTS r29 §5.1/§5.12 and EXPERIMENT_POLICY, starting at HEAD a5702240. The primary view retains the original names (original). The anonymized N-D run was canceled.
+- Grouped nested CV uses inner_train for fitting, inner_val for best-checkpoint selection and outer_test only for scoring. The held-out outer folds belong to cross-validation and do not constitute an independent external test set. Scoring units are HCG nodes for node tasks and files for contract tasks.
+- Contracts use 5 folds and nodes use 10, with seed=1. The four tasks are summarized separately. The prespecified primary result is best. The secondary last result cannot replace it on the basis of performance. Separate tables report pooled OOF scores and equally weighted fold means.
+- Formal results comprise 240 for N-A, 120 for N-B, 30 for N-C1 and 60 for N-C2. The NS-P6c/6c2/7c diagnostics are read-only references. See source_inventory.json and the receipts for each stage for source-specific SHA digests.
+- The user previously deleted the 480 N-A best/last weight files. This analysis cites only sealed predictions and receipts. It neither reloaded weights nor retrained models, so renewed verification of the deleted weights cannot be claimed.
+- The user approved marking S3m as not run, without retraining or substitution. S4-noG retains its G0 identity. It uses 0 HGT layers and differs from G0/S4 in N-A.
 
-## 2. best主表：等权折均值 ± 样本标准差（%）
+## 2. Primary best-checkpoint results, equally weighted fold means ± sample standard deviations (%)
 
-S0o=原512维token ID直接Linear；S1o=可训练token嵌入与池化；S2=CodeT5+ CODE；S3=CODE+CTX；S4=CODE+CTX+STATIC（本批封存245维）；S4g为门控融合；S4m为masked CTX，源码仍为原名；S6增加教师向量；S5增加折内学生向量；S8为同初值同训练随机起点的学生向量置换对照。
+S0o applies Linear directly to the original 512-dimensional token ID vector. S1o uses trainable token embeddings and pooling. S2 uses CodeT5+ CODE. S3 uses CODE+CTX. S4 uses CODE+CTX+STATIC (245 dimensions sealed in this batch). S4g uses gated fusion. S4m masks CTX while retaining original names in the source code. S6 adds teacher vectors. S5 adds within-fold student vectors. S8 is a permutation control for student vectors with identical initialization and the same random state at the start of training.
 
-### 重入合约
+### Contract-level reentrancy
 
-|图/配置|Buggy-F1|Macro-F1|Precision|Recall|
+|Graph/configuration|Buggy-F1|Macro-F1|Precision|Recall|
 |---|---:|---:|---:|---:|
 |G0/S0o|95.1016 ± 5.2643|95.1271 ± 5.2475|95.9615 ± 5.7852|94.3810 ± 5.9514|
 |G0/S1o|95.9080 ± 1.4393|95.7838 ± 1.5040|93.3333 ± 0.0000|98.6667 ± 2.9814|
@@ -38,11 +38,11 @@ S0o=原512维token ID直接Linear；S1o=可训练token嵌入与池化；S2=CodeT
 |G3R/S5|96.5517 ± 0.0000|96.4751 ± 0.0700|94.6667 ± 2.9814|98.6667 ± 2.9814|
 |G3R/S6|97.2414 ± 1.5421|97.1903 ± 1.5720|96.0000 ± 3.6515|98.6667 ± 2.9814|
 |G3R/S8|95.8588 ± 2.8939|95.7562 ± 3.0124|94.7381 ± 5.3216|97.2381 ± 3.7856|
-|G3R/S3m|未运行|未运行|未运行|未运行|
+|G3R/S3m|Not run|Not run|Not run|Not run|
 
-### 访问控制合约
+### Contract-level access control
 
-|图/配置|Buggy-F1|Macro-F1|Precision|Recall|
+|Graph/configuration|Buggy-F1|Macro-F1|Precision|Recall|
 |---|---:|---:|---:|---:|
 |G0/S0o|90.1781 ± 6.3092|91.1132 ± 5.4434|100.0000 ± 0.0000|82.5758 ± 10.0789|
 |G0/S1o|91.1359 ± 2.9445|91.2121 ± 3.0673|93.1818 ± 7.0255|89.5455 ± 3.4881|
@@ -59,11 +59,11 @@ S0o=原512维token ID直接Linear；S1o=可训练token嵌入与池化；S2=CodeT
 |G3R/S5|91.2759 ± 2.7517|91.2332 ± 3.0372|91.6200 ± 5.4841|91.3636 ± 5.9071|
 |G3R/S6|92.1607 ± 1.9882|92.0850 ± 2.0009|91.3636 ± 0.4149|93.0303 ± 3.9145|
 |G3R/S8|90.6303 ± 1.5184|90.3260 ± 1.9461|88.5431 ± 3.5988|93.0303 ± 3.9145|
-|G3R/S3m|未运行|未运行|未运行|未运行|
+|G3R/S3m|Not run|Not run|Not run|Not run|
 
-### 重入节点
+### Node-level reentrancy
 
-|图/配置|Buggy-F1|Macro-F1|Precision|Recall|
+|Graph/configuration|Buggy-F1|Macro-F1|Precision|Recall|
 |---|---:|---:|---:|---:|
 |G0/S0o|99.4203 ± 0.3418|99.3342 ± 0.3273|99.2127 ± 0.4749|99.6296 ± 0.3263|
 |G0/S1o|99.3952 ± 0.4974|99.2953 ± 0.5684|99.0948 ± 0.7777|99.6992 ± 0.2989|
@@ -80,11 +80,11 @@ S0o=原512维token ID直接Linear；S1o=可训练token嵌入与池化；S2=CodeT
 |G3R/S5|99.7803 ± 0.1538|99.7419 ± 0.1866|99.6683 ± 0.2954|99.8931 ± 0.1701|
 |G3R/S6|99.7231 ± 0.2728|99.6823 ± 0.2984|99.5419 ± 0.5521|99.9067 ± 0.1608|
 |G3R/S8|99.7198 ± 0.2151|99.6644 ± 0.2774|99.5480 ± 0.4214|99.8931 ± 0.1701|
-|G3R/S3m|未运行|未运行|未运行|未运行|
+|G3R/S3m|Not run|Not run|Not run|Not run|
 
-### 访问控制节点
+### Node-level access control
 
-|图/配置|Buggy-F1|Macro-F1|Precision|Recall|
+|Graph/configuration|Buggy-F1|Macro-F1|Precision|Recall|
 |---|---:|---:|---:|---:|
 |G0/S0o|99.3753 ± 0.3460|99.4567 ± 0.3182|99.3880 ± 0.4766|99.3637 ± 0.3715|
 |G0/S1o|99.5401 ± 0.2716|99.6078 ± 0.2199|99.6511 ± 0.5009|99.4316 ± 0.3898|
@@ -101,13 +101,13 @@ S0o=原512维token ID直接Linear；S1o=可训练token嵌入与池化；S2=CodeT
 |G3R/S5|99.6853 ± 0.2322|99.7277 ± 0.2019|99.9408 ± 0.1252|99.4316 ± 0.3898|
 |G3R/S6|99.6691 ± 0.2264|99.7118 ± 0.1985|99.8210 ± 0.2731|99.5191 ± 0.4308|
 |G3R/S8|99.5541 ± 0.3250|99.6134 ± 0.2812|99.7106 ± 0.4168|99.3990 ± 0.3808|
-|G3R/S3m|未运行|未运行|未运行|未运行|
+|G3R/S3m|Not run|Not run|Not run|Not run|
 
-## 3. last辅助结果与原预登记统计
+## 3. Secondary last-checkpoint results and original preregistered statistics
 
-last完整四指标见last_fold_means.csv；下表为BF1。原标签辅助四指标单列orig_all_fold_metrics.json，不与L-audit混算。
+See last_fold_means.csv for all four last-checkpoint metrics. The table below reports BF1. The four secondary metrics based on original labels appear separately in orig_all_fold_metrics.json and remain separate from L-audit.
 
-|图/配置|重入合约|访问控制合约|重入节点|访问控制节点|
+|Graph/configuration|Contract-level reentrancy|Contract-level access control|Node-level reentrancy|Node-level access control|
 |---|---:|---:|---:|---:|
 |G0/S0o|94.6986 ± 4.2541|85.3723 ± 5.3678|99.3382 ± 0.3662|99.2137 ± 0.5094|
 |G0/S1o|95.9540 ± 2.7758|92.9446 ± 2.4756|99.5554 ± 0.3500|99.4885 ± 0.2883|
@@ -125,44 +125,44 @@ last完整四指标见last_fold_means.csv；下表为BF1。原标签辅助四指
 |G3R/S6|95.8588 ± 2.8939|89.7512 ± 6.5032|99.7348 ± 0.1868|99.6338 ± 0.3044|
 |G3R/S8|97.8799 ± 1.9381|89.2424 ± 4.1632|99.7941 ± 0.1590|99.5539 ± 0.2502|
 
-仅原样引用已有主终点检验，来源SciPy均为1.7.3。N-A四项与N-C2两项各自保留Holm家族；N-C1为单一预登记检验，不并入其他家族；N-B只有描述分析。本轮不计算新p值、不合并家族。
+The primary endpoint tests are reproduced as originally reported. All sources used SciPy 1.7.3. The four N-A tests and two N-C2 tests retain separate Holm families. The single preregistered N-C1 test remains separate from both families. N-B provides descriptive results only. This analysis calculates no new p-values and combines no test families.
 
-|批次|对照|折均差 pp|原p|Holm p|
+|Batch|Comparison|Mean fold difference (pp)|Raw p|Holm p|
 |---|---|---:|---:|---:|
 |NA|S4-S0o|+0.147412|0.03710938|0.07421875|
 |NA|S1o-S0o|+0.164628|0.01443282|0.04329847|
 |NA|S2-S0o|+0.201793|0.00976562|0.03906250|
 |NA|S4-S2|-0.054381|0.22127182|0.22127182|
-|NC1|S6-S4|-0.049008|0.95924774|单一检验|
+|NC1|S6-S4|-0.049008|0.95924774|Single test|
 |NC2|S5-S4|+0.008145|0.64560342|0.64560342|
 |NC2|S5-S8|+0.060519|0.13683831|0.27367662|
 
-折共享训练样本，标准差不是独立seed的方差；不把p值解释为纯语义贡献。访问控制上的事后改善不能替代预登记主终点。
+Folds share training samples. The standard deviation across folds does not estimate variance across independent seeds. The p-values do not isolate a purely semantic contribution. Post hoc gains in access control cannot replace the preregistered primary endpoint.
 
-## 4. 非SolidiFI逐节点表与错误变化
+## 4. Non-SolidiFI node-level results and changes in errors
 
-positive_nodes_best/last.csv包含重入32、访问控制20个正例×六配置的预测、概率、source SHA/source_id、HCG ID和fold，共104条宽表。与N-C1 104条、N-C2 312条既有配对记录逐身份和概率浮点值一致。
+positive_nodes_best/last.csv contains predictions and probabilities for 32 reentrancy and 20 access control positives across six configurations, together with source SHA/source_id, HCG ID and fold, in 104 wide-format rows. Each identity and floating-point probability matches the corresponding entries in 104 existing paired N-C1 records and 312 N-C2 records.
 
-以下为pooled OOF，不是等权折均值，也不是外部独立测试。
+The following pooled OOF results differ in interpretation from equally weighted fold means and independent external test results.
 
-|任务|配置|TP|FP|FN|BF1 %|
+|Task|Configuration|TP|FP|FN|BF1 %|
 |---|---|---:|---:|---:|---:|
-|访问控制节点|S0o|0|3|20|0.0000|
-|访问控制节点|S2|2|9|18|12.9032|
-|访问控制节点|S4|2|10|18|12.5000|
-|访问控制节点|S5|2|0|18|18.1818|
-|访问控制节点|S6|5|4|15|34.4828|
-|访问控制节点|S8|1|7|19|7.1429|
-|重入节点|S0o|20|11|12|63.4921|
-|重入节点|S2|25|5|7|80.6452|
-|重入节点|S4|25|7|7|78.1250|
-|重入节点|S5|25|9|7|75.7576|
-|重入节点|S6|26|8|6|78.7879|
-|重入节点|S8|25|9|7|75.7576|
+|Node-level access control|S0o|0|3|20|0.0000|
+|Node-level access control|S2|2|9|18|12.9032|
+|Node-level access control|S4|2|10|18|12.5000|
+|Node-level access control|S5|2|0|18|18.1818|
+|Node-level access control|S6|5|4|15|34.4828|
+|Node-level access control|S8|1|7|19|7.1429|
+|Node-level reentrancy|S0o|20|11|12|63.4921|
+|Node-level reentrancy|S2|25|5|7|80.6452|
+|Node-level reentrancy|S4|25|7|7|78.1250|
+|Node-level reentrancy|S5|25|9|7|75.7576|
+|Node-level reentrancy|S6|26|8|6|78.7879|
+|Node-level reentrancy|S8|25|9|7|75.7576|
 
-S5相对S4去掉的10个访问控制误报如下。纠错相对于冻结标签，不等于重新人工证明这些语句绝对安全。
+The following 10 access control false positives under S4 were eliminated by S5. Corrections are relative to the frozen labels. They provide no new manual proof of the absolute safety of these statements.
 
-|文件 / HCG ID|函数|原源码行|节点类型|S4概率→S5概率|
+|File / HCG ID|Function|Original source line|Node type|S4 probability → S5 probability|
 |---|---|---|---|---|
 |incorrect_constructor_name3.sol / 8500|function withdraw()         public         onlyowner|[29, 29]|expression_statement|0.580176→0.046098|
 |multiowned_vulnerable.sol / 3183|function withdrawAll() onlyOwner|[56, 58]|function_definition|0.620863→0.072906|
@@ -175,99 +175,99 @@ S5相对S4去掉的10个访问控制误报如下。纠错相对于冻结标签�
 |rubixi.sol / 11419|function changeMultiplier(uint _mult) onlyowner|[115, 115]|expression_statement|0.596511→0.003005|
 |wallet_02_refund_nosub.sol / 11916|function migrateTo(address to) public|[43, 43]|expression_statement|0.812309→0.012684|
 
-## 5. 持续漏报逐例证据
+## 5. Case-level evidence for persistent false negatives
 
-源码行来自冻结ProjectionView+Projector的精确AST身份映射，raw_lines与作者图预处理后的graph_stored_lines分别保存。G3R消息方向通过冻结materialize检查，REV_*不能当反向执行依赖。两份完整图的跨文件边均为0，因此逐文件路径未遗漏经其他文件的连接。
-路径存在不保证执行可行、授权保护或被模型利用；路径大于2跳也不证明完全无相关信息，CODE/CTX或共享声明可能提供其他线索。以下四类仅为附证据的初步判断，多因素可并存。
-标签链为8G source_preparation→8C node_label_audit/node_views→8D label_views。21例均非SolidiFI，rule_target=null、C1=orig=1、C2_include=true。这是标签来源核验，不是漏洞真值复核。
+Source lines follow exact AST identity mappings from the frozen ProjectionView+Projector. The raw_lines and graph_stored_lines after graph preprocessing by the original authors are stored separately. G3R message direction was verified using the frozen materialize implementation. REV_* does not imply reverse execution dependencies. Both full graphs had 0 cross-file edges, so per-file searches omitted no paths through other files.
+A path alone establishes neither execution feasibility, authorization protection nor model use. Paths longer than 2 hops do not rule out relevant information from CODE/CTX or shared declarations. The following four evidence-based categories are preliminary. Multiple factors may coexist.
+The label provenance chain runs from 8G source_preparation through 8C node_label_audit/node_views to 8D label_views. All 21 cases are non-SolidiFI, with rule_target=null, C1=orig=1 and C2_include=true. This verifies label provenance only. Vulnerability ground truth remains unverified.
 
-### 访问控制节点：FibonacciBalance.sol / 10581
+### Node-level access control: FibonacciBalance.sol / 10581
 
-源码SHA：d54dc819f08b71f66ac36b5b5a97edbd66953f60576b14d3ebac115aa6da6c00。类型：expression_statement。函数：function withdraw()。
-原源码行[31, 31]；图坐标[[13, 13]]；orig=1，L-audit=1。
-初步分类(b)特定语义关系缺口：STATIC已识别delegatecall、state目标和返回值require检查。调用者与同文件FibonacciLib的setFibonacci之间无图路径，库写入对调用者storage上下文的关系也不存在；已有调用→付款一跳CFG。
-候选：候选是受限delegatecall目标/存储上下文效果表达；动态目标无法唯一绑定时仍需unknown。
-每折inner_train同类型非SolidiFI正例数（fold0–9）：[9, 8, 7, 9, 9, 8, 9, 8, 8, 9]。这是节点类型计数，不是完全相同漏洞模式的样本量。
-STATIC/facts：external={"data_class": "other", "kinds": ["delegatecall"], "return_handling": "checked_in_require", "target_classes": ["state"], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"}；state={"array_size_change": false, "reads": [{"auth": false, "shape": "address", "var": "fibonacciLibrary"}, {"auth": false, "shape": "integer", "var": "withdrawalCounter"}], "status": "supported", "writes": []}；order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false}；guard_status=none；fn_summary={}。
-全部激活STATIC位：external.kinds=delegatecall, external.target_classes=state, external.value_class=none, external.data_class=other, state.write_count=zero, state.read_count=many, guards.kinds=none, condition.present=true, self_condition.operand_classes=state, self_condition.operand_classes=external_result, external.return_handling=checked_in_require, loop.bound=none, function_ctx.visibility=default, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable。
+Source SHA d54dc819f08b71f66ac36b5b5a97edbd66953f60576b14d3ebac115aa6da6c00. Type expression_statement. Function function withdraw().
+Original source lines [31, 31], graph coordinates [[13, 13]], orig=1, L-audit=1.
+Preliminary classification (b) Gap in a specific semantic relation — STATIC identified delegatecall, a state target and a return value checked by require. No graph path connects the caller to setFibonacci in FibonacciLib in the same file. Nor is there a relation between library writes and the caller’s storage context. A one-hop CFG path connects the call to payment.
+Candidate — Consider a restricted representation of delegatecall targets and storage-context effects. Retain unknown when a dynamic target cannot be bound uniquely.
+Non-SolidiFI positives of the same type in inner_train by fold (folds 0–9) — [9, 8, 7, 9, 9, 8, 9, 8, 8, 9]. These are counts by node type. The number of examples with an identical vulnerability pattern may differ.
+STATIC/facts: external={"data_class": "other", "kinds": ["delegatecall"], "return_handling": "checked_in_require", "target_classes": ["state"], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"} / state={"array_size_change": false, "reads": [{"auth": false, "shape": "address", "var": "fibonacciLibrary"}, {"auth": false, "shape": "integer", "var": "withdrawalCounter"}], "status": "supported", "writes": []} / order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false} / guard_status=none / fn_summary={}.
+All active STATIC bits — external.kinds=delegatecall, external.target_classes=state, external.value_class=none, external.data_class=other, state.write_count=zero, state.read_count=many, guards.kinds=none, condition.present=true, self_condition.operand_classes=state, self_condition.operand_classes=external_result, external.return_handling=checked_in_require, loop.bound=none, function_ctx.visibility=default, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable.
 
-- fallback delegatecall to library setter（10583→10587）：原始正向不可达；G3R消息路径None，关系[]。
-- withdraw delegatecall to library function（10581→10589）：原始正向不可达；G3R消息路径None，关系[]。
-- library write to caller storage address（10588→10572）：原始正向不可达；G3R消息路径None，关系[]。
-- delegatecall to payout（10581→10582）：原始正向1跳；G3R消息路径[10581, 10582]，关系[['next_line']]。
+- fallback delegatecall to library setter (10583→10587) — original forward direction unreachable, G3R message path None, relations [].
+- withdraw delegatecall to library function (10581→10589) — original forward direction unreachable, G3R message path None, relations [].
+- library write to caller storage address (10588→10572) — original forward direction unreachable, G3R message path None, relations [].
+- delegatecall to payout (10581→10582) — original forward direction 1 hop(s), G3R message path [10581, 10582], relations [['next_line']].
 
-原语句/函数：
+Original statement/function
 
     require(fibonacciLibrary.delegatecall(fibSig, withdrawalCounter));
 
-### 访问控制节点：FibonacciBalance.sol / 10583
+### Node-level access control: FibonacciBalance.sol / 10583
 
-源码SHA：d54dc819f08b71f66ac36b5b5a97edbd66953f60576b14d3ebac115aa6da6c00。类型：expression_statement。函数：function() public。
-原源码行[38, 38]；图坐标[[17, 17]]；orig=1，L-audit=1。
-初步分类(b)特定语义关系缺口：fallback中的delegatecall(msg.data)已被STATIC识别。到同文件库setStart及其写入没有图路径，不能把库中普通状态变量边当成对调用者storage的写入关系。
-候选：候选是委托调用的存储上下文，不能无依据把同文件库直接绑定为实际目标。
-每折inner_train同类型非SolidiFI正例数（fold0–9）：[9, 8, 7, 9, 9, 8, 9, 8, 8, 9]。这是节点类型计数，不是完全相同漏洞模式的样本量。
-STATIC/facts：external={"data_class": "msg.data", "kinds": ["delegatecall"], "return_handling": "checked_in_require", "target_classes": ["state"], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"}；state={"array_size_change": false, "reads": [{"auth": false, "shape": "address", "var": "fibonacciLibrary"}], "status": "supported", "writes": []}；order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false}；guard_status=none；fn_summary={}。
-全部激活STATIC位：external.kinds=delegatecall, external.target_classes=state, external.value_class=none, external.data_class=msg.data, state.write_count=zero, state.read_count=one, guards.kinds=none, condition.present=true, self_condition.operand_classes=state, self_condition.operand_classes=external_result, env.merged=msg.data_sig, env.uses=guard, external.return_handling=checked_in_require, loop.bound=none, function_ctx.visibility=public, function_ctx.is_fallback=true, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable。
+Source SHA d54dc819f08b71f66ac36b5b5a97edbd66953f60576b14d3ebac115aa6da6c00. Type expression_statement. Function function() public.
+Original source lines [38, 38], graph coordinates [[17, 17]], orig=1, L-audit=1.
+Preliminary classification (b) Gap in a specific semantic relation — STATIC identified delegatecall(msg.data) in the fallback. No path leads to setStart in the library in the same file or to its write. Ordinary state-variable edges in the library cannot be interpreted as writes to the caller’s storage.
+Candidate — Consider the storage context of delegated calls. Do not bind a library in the same file as the actual target without supporting evidence.
+Non-SolidiFI positives of the same type in inner_train by fold (folds 0–9) — [9, 8, 7, 9, 9, 8, 9, 8, 8, 9]. These are counts by node type. The number of examples with an identical vulnerability pattern may differ.
+STATIC/facts: external={"data_class": "msg.data", "kinds": ["delegatecall"], "return_handling": "checked_in_require", "target_classes": ["state"], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"} / state={"array_size_change": false, "reads": [{"auth": false, "shape": "address", "var": "fibonacciLibrary"}], "status": "supported", "writes": []} / order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false} / guard_status=none / fn_summary={}.
+All active STATIC bits — external.kinds=delegatecall, external.target_classes=state, external.value_class=none, external.data_class=msg.data, state.write_count=zero, state.read_count=one, guards.kinds=none, condition.present=true, self_condition.operand_classes=state, self_condition.operand_classes=external_result, env.merged=msg.data_sig, env.uses=guard, external.return_handling=checked_in_require, loop.bound=none, function_ctx.visibility=public, function_ctx.is_fallback=true, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable.
 
-- fallback delegatecall to library setter（10583→10587）：原始正向不可达；G3R消息路径None，关系[]。
-- withdraw delegatecall to library function（10581→10589）：原始正向不可达；G3R消息路径None，关系[]。
-- library write to caller storage address（10588→10572）：原始正向不可达；G3R消息路径None，关系[]。
-- delegatecall to payout（10581→10582）：原始正向1跳；G3R消息路径[10581, 10582]，关系[['next_line']]。
+- fallback delegatecall to library setter (10583→10587) — original forward direction unreachable, G3R message path None, relations [].
+- withdraw delegatecall to library function (10581→10589) — original forward direction unreachable, G3R message path None, relations [].
+- library write to caller storage address (10588→10572) — original forward direction unreachable, G3R message path None, relations [].
+- delegatecall to payout (10581→10582) — original forward direction 1 hop(s), G3R message path [10581, 10582], relations [['next_line']].
 
-原语句/函数：
+Original statement/function
 
     require(fibonacciLibrary.delegatecall(msg.data));
 
-### 访问控制节点：arbitrary_location_write_simple.sol / 11472
+### Node-level access control: arbitrary_location_write_simple.sol / 11472
 
-源码SHA：bbbdb5367463fd3d1e11b2c569695d8b4734e3f88fcf937a34469a23121b01ab。类型：expression_statement。函数：function PopBonusCode() public。
-原源码行[27, 27]；图坐标[[15, 15]]；orig=1，L-audit=1。
-初步分类(d)当前证据无法定位：标注位于 require(0 <= bonusCodes.length)，之后紧邻length--。CFG与状态读写存在，STATIC记录条件的state/literal类别，但没有表示该比较的恒真性、下溢和跨调用存储影响。局部文本仍包含运算符，因此不能称信息从全部输入消失。
-候选：候选为数值约束与存储副作用核验；先证实所需语义，再决定边或节点表示。
-每折inner_train同类型非SolidiFI正例数（fold0–9）：[9, 8, 7, 9, 9, 8, 9, 8, 8, 9]。这是节点类型计数，不是完全相同漏洞模式的样本量。
-STATIC/facts：external={"data_class": "none", "kinds": [], "return_handling": "not_applicable", "target_classes": [], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"}；state={"array_size_change": false, "reads": [{"auth": false, "shape": "array", "var": "bonusCodes"}], "status": "supported", "writes": []}；order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false}；guard_status=none；fn_summary={}。
-全部激活STATIC位：external.value_class=none, external.data_class=none, state.write_count=zero, state.read_count=one, state.read_indexed=true, guards.kinds=none, condition.present=true, self_condition.operand_classes=state, self_condition.operand_classes=literal, external.return_handling=not_applicable, loop.bound=none, function_ctx.visibility=public, syntax=literal, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable。
+Source SHA bbbdb5367463fd3d1e11b2c569695d8b4734e3f88fcf937a34469a23121b01ab. Type expression_statement. Function function PopBonusCode() public.
+Original source lines [27, 27], graph coordinates [[15, 15]], orig=1, L-audit=1.
+Preliminary classification (d) Insufficient evidence to localize the cause — The label falls on require(0 <= bonusCodes.length), immediately followed by length--. CFG and state read/write relations exist. STATIC records the state/literal operand classes but omits the tautological nature of the comparison, underflow and storage effects across calls. Operators remain visible in the local text, so the information cannot be considered absent from all inputs.
+Candidate — Consider verifying numeric constraints and storage side effects. Establish the required semantics before deciding on an edge or node representation.
+Non-SolidiFI positives of the same type in inner_train by fold (folds 0–9) — [9, 8, 7, 9, 9, 8, 9, 8, 8, 9]. These are counts by node type. The number of examples with an identical vulnerability pattern may differ.
+STATIC/facts: external={"data_class": "none", "kinds": [], "return_handling": "not_applicable", "target_classes": [], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"} / state={"array_size_change": false, "reads": [{"auth": false, "shape": "array", "var": "bonusCodes"}], "status": "supported", "writes": []} / order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false} / guard_status=none / fn_summary={}.
+All active STATIC bits — external.value_class=none, external.data_class=none, state.write_count=zero, state.read_count=one, state.read_indexed=true, guards.kinds=none, condition.present=true, self_condition.operand_classes=state, self_condition.operand_classes=literal, external.return_handling=not_applicable, loop.bound=none, function_ctx.visibility=public, syntax=literal, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable.
 
-- bound check to decrement（11472→11473）：原始正向1跳；G3R消息路径[11472, 11473]，关系[['next_line']]。
-- indexed write to owner storage declaration（11477→11465）：原始正向2跳；G3R消息路径[11477, 11464, 11465]，关系[['WRITES_STATE'], ['next_line']]。
+- bound check to decrement (11472→11473) — original forward direction 1 hop(s), G3R message path [11472, 11473], relations [['next_line']].
+- indexed write to owner storage declaration (11477→11465) — original forward direction 2 hop(s), G3R message path [11477, 11464, 11465], relations [['WRITES_STATE'], ['next_line']].
 
-原语句/函数：
+Original statement/function
 
     require(0 <= bonusCodes.length);
 
-### 访问控制节点：mapping_write.sol / 12959
+### Node-level access control: mapping_write.sol / 12959
 
-源码SHA：a4c6ab0924feb97c929511f65e9f86a82ca5efa307aa29dcae69a21d2fc0fbd6。类型：expression_statement。函数：function set(uint256 key, uint256 value) public。
-原源码行[20, 20]；图坐标[[9, 9]]；orig=1，L-audit=1。
-初步分类(b)特定语义关系缺口：无守卫的数组下标写已经识别，图可经数组声明和普通next_line到owner声明，但没有数组索引写入可能影响owner存储的别名关系。该普通拓扑连接不等于storage alias证明。
-候选：候选为受限存储别名/写入效果；不猜测具体EVM槽位，不把普通相邻边当成别名边。
-每折inner_train同类型非SolidiFI正例数（fold0–9）：[9, 8, 7, 9, 9, 8, 9, 8, 8, 9]。这是节点类型计数，不是完全相同漏洞模式的样本量。
-STATIC/facts：external={"data_class": "none", "kinds": [], "return_handling": "not_applicable", "target_classes": [], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"}；state={"array_size_change": false, "reads": [], "status": "supported", "writes": [{"auth": false, "shape": "array", "var": "map"}]}；order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false}；guard_status=none；fn_summary={}。
-全部激活STATIC位：external.value_class=none, external.data_class=none, state.write_count=one, state.read_count=zero, state.write_indexed=true, guards.kinds=none, external.return_handling=not_applicable, loop.bound=none, function_ctx.visibility=public, syntax=assign, syntax=index, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable。
+Source SHA a4c6ab0924feb97c929511f65e9f86a82ca5efa307aa29dcae69a21d2fc0fbd6. Type expression_statement. Function function set(uint256 key, uint256 value) public.
+Original source lines [20, 20], graph coordinates [[9, 9]], orig=1, L-audit=1.
+Preliminary classification (b) Gap in a specific semantic relation — The unguarded array index write was identified. The graph reaches the owner declaration through the array declaration and an ordinary next_line edge, but it lacks an alias relation expressing how an indexed write might affect owner storage. Ordinary connectivity does not prove storage aliasing.
+Candidate — Consider a restricted representation of storage aliasing and write effects. Avoid guessing specific EVM slots or treating ordinary adjacency as aliasing.
+Non-SolidiFI positives of the same type in inner_train by fold (folds 0–9) — [9, 8, 7, 9, 9, 8, 9, 8, 8, 9]. These are counts by node type. The number of examples with an identical vulnerability pattern may differ.
+STATIC/facts: external={"data_class": "none", "kinds": [], "return_handling": "not_applicable", "target_classes": [], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"} / state={"array_size_change": false, "reads": [], "status": "supported", "writes": [{"auth": false, "shape": "array", "var": "map"}]} / order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false} / guard_status=none / fn_summary={}.
+All active STATIC bits — external.value_class=none, external.data_class=none, state.write_count=one, state.read_count=zero, state.write_indexed=true, guards.kinds=none, external.return_handling=not_applicable, loop.bound=none, function_ctx.visibility=public, syntax=assign, syntax=index, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable.
 
-- array write to owner declaration（12959→12953）：原始正向不可达；G3R消息路径[12959, 12954, 12953]，关系[['WRITES_STATE'], ['next_line']]。
-- array write to withdrawal owner guard（12959→12963）：原始正向不可达；G3R消息路径[12959, 12954, 12953, 12963]，关系[['WRITES_STATE'], ['next_line'], ['READS_STATE']]。
+- array write to owner declaration (12959→12953) — original forward direction unreachable, G3R message path [12959, 12954, 12953], relations [['WRITES_STATE'], ['next_line']].
+- array write to withdrawal owner guard (12959→12963) — original forward direction unreachable, G3R message path [12959, 12954, 12953, 12963], relations [['WRITES_STATE'], ['next_line'], ['READS_STATE']].
 
-原语句/函数：
+Original statement/function
 
     map[key] = value;
 
-### 访问控制节点：multiowned_vulnerable.sol / 3174
+### Node-level access control: multiowned_vulnerable.sol / 3174
 
-源码SHA：ee0df823e630dd8fc538222bfb82ad97fd563b9f1185e3eba3d02dfefd812fc6。类型：function_definition。函数：function newOwner(address _owner) external returns (bool)。
-原源码行[38, 42]；图坐标[[13, 17]]；orig=1，L-audit=1。
-初步分类(c)相关输入存在、同类型正例少：函数摘要已经给出external、auth_write=true、state_write=true、sender_guard=false。到写owners节点有DATA_DEF_USE，写入到modifier检查有状态中转两跳路径；withdrawAll到onlyOwner则没有直接modifier应用边。当前正例的无保护授权写信息并非完全缺失。
-候选：先区分函数摘要学习不足与modifier执行缺口；同类型训练正例5–7个不足以单独确定原因。
-每折inner_train同类型非SolidiFI正例数（fold0–9）：[6, 5, 7, 6, 6, 7, 6, 7, 7, 5]。这是节点类型计数，不是完全相同漏洞模式的样本量。
-STATIC/facts：external={}；state={}；order={}；guard_status=none；fn_summary={"auth_write": true, "call_then_write": false, "delegatecall": false, "ext_call_in_loop": false, "external_call": false, "loop": false, "selfdestruct": false, "sender_guard": false, "state_write": true, "status": "supported", "timestamp": false, "tx_origin": false, "unknown_fields": [], "write_then_call": false}。
-全部激活STATIC位：external.value_class=not_applicable, external.data_class=not_applicable, state.write_count=not_applicable, state.read_count=not_applicable, external.return_handling=not_applicable, loop.bound=not_applicable, function_ctx.visibility=external, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, fn_summary.state_write=true, fn_summary.auth_write=true, contract_summary.kind=not_applicable。
+Source SHA ee0df823e630dd8fc538222bfb82ad97fd563b9f1185e3eba3d02dfefd812fc6. Type function_definition. Function function newOwner(address _owner) external returns (bool).
+Original source lines [38, 42], graph coordinates [[13, 17]], orig=1, L-audit=1.
+Preliminary classification (c) Relevant inputs present but few positive examples of the same type — The function summary already records external, auth_write=true, state_write=true and sender_guard=false. A DATA_DEF_USE edge reaches the owners write, and a two-hop path via state links the write to the modifier check. There is no direct modifier application edge from withdrawAll to onlyOwner. Information about the unprotected authorization write is at least partially present for this positive case.
+Candidate — Distinguish inadequate learning from function summaries from a gap in modifier execution semantics. The 5–7 positive training examples of the same type cannot establish the cause on their own.
+Non-SolidiFI positives of the same type in inner_train by fold (folds 0–9) — [6, 5, 7, 6, 6, 7, 6, 7, 7, 5]. These are counts by node type. The number of examples with an identical vulnerability pattern may differ.
+STATIC/facts: external={} / state={} / order={} / guard_status=none / fn_summary={"auth_write": true, "call_then_write": false, "delegatecall": false, "ext_call_in_loop": false, "external_call": false, "loop": false, "selfdestruct": false, "sender_guard": false, "state_write": true, "status": "supported", "timestamp": false, "tx_origin": false, "unknown_fields": [], "write_then_call": false}.
+All active STATIC bits — external.value_class=not_applicable, external.data_class=not_applicable, state.write_count=not_applicable, state.read_count=not_applicable, external.return_handling=not_applicable, loop.bound=not_applicable, function_ctx.visibility=external, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, fn_summary.state_write=true, fn_summary.auth_write=true, contract_summary.kind=not_applicable.
 
-- unprotected entry to owner mapping write（3174→3176）：原始正向1跳；G3R消息路径[3174, 3176]，关系[['DATA_DEF_USE']]。
-- owner write to modifier check（3176→3172）：原始正向2跳；G3R消息路径[3176, 3167, 3172]，关系[['WRITES_STATE'], ['READS_STATE']]。
-- withdraw entry to modifier（3183→3171）：原始正向不可达；G3R消息路径[3183, 3184, 13272, 3172, 3171]，关系[['next_line'], ['REV_ENV_FLOW'], ['ENV_FLOW'], ['next_line']]。
+- unprotected entry to owner mapping write (3174→3176) — original forward direction 1 hop(s), G3R message path [3174, 3176], relations [['DATA_DEF_USE']].
+- owner write to modifier check (3176→3172) — original forward direction 2 hop(s), G3R message path [3176, 3167, 3172], relations [['WRITES_STATE'], ['READS_STATE']].
+- withdraw entry to modifier (3183→3171) — original forward direction unreachable, G3R message path [3183, 3184, 13272, 3172, 3171], relations [['next_line'], ['REV_ENV_FLOW'], ['ENV_FLOW'], ['next_line']].
 
-原语句/函数：
+Original statement/function
 
     function newOwner(address _owner) external returns (bool) {
         require(_owner != 0);
@@ -275,108 +275,108 @@ STATIC/facts：external={}；state={}；order={}；guard_status=none；fn_summar
         return true;
       }
 
-### 访问控制节点：proxy.sol / 8854
+### Node-level access control: proxy.sol / 8854
 
-源码SHA：3016dcfca8050200ae9e64d9bfced9bfb6cb106268c10d714aa13d386c1d1e11。类型：expression_statement。函数：function forward(address callee, bytes _data) public。
-原源码行[19, 19]；图坐标[[8, 8]]；orig=1，L-audit=1。
-初步分类(c)相关输入存在、同类型正例少：已有param目标的delegatecall、param数据及无守卫事实，public入口到调用为一跳。实际动态callee的执行体未知，不能把未知目标虚构为已绑定函数。
-候选：局部敏感调用信息已存在；稀有样本与动态效果均是候选因素，尚不能作因果归因。
-每折inner_train同类型非SolidiFI正例数（fold0–9）：[9, 8, 7, 9, 9, 8, 9, 8, 8, 9]。这是节点类型计数，不是完全相同漏洞模式的样本量。
-STATIC/facts：external={"data_class": "param", "kinds": ["delegatecall"], "return_handling": "checked_in_require", "target_classes": ["param"], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"}；state={"array_size_change": false, "reads": [], "status": "supported", "writes": []}；order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false}；guard_status=none；fn_summary={}。
-全部激活STATIC位：external.kinds=delegatecall, external.target_classes=param, external.value_class=none, external.data_class=param, state.write_count=zero, state.read_count=zero, guards.kinds=none, condition.present=true, self_condition.operand_classes=param, self_condition.operand_classes=external_result, external.return_handling=checked_in_require, loop.bound=none, function_ctx.visibility=public, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable。
+Source SHA 3016dcfca8050200ae9e64d9bfced9bfb6cb106268c10d714aa13d386c1d1e11. Type expression_statement. Function function forward(address callee, bytes _data) public.
+Original source lines [19, 19], graph coordinates [[8, 8]], orig=1, L-audit=1.
+Preliminary classification (c) Relevant inputs present but few positive examples of the same type — The facts already include a delegatecall with param target and param data and the absence of a guard. The public entry point is one hop from the call. The actual dynamic callee’s body is unknown. An unknown target cannot be represented as a bound function without evidence.
+Candidate — Information about the local sensitive call is already present. Sample scarcity and dynamic effects are both possible factors, but causal attribution remains unresolved.
+Non-SolidiFI positives of the same type in inner_train by fold (folds 0–9) — [9, 8, 7, 9, 9, 8, 9, 8, 8, 9]. These are counts by node type. The number of examples with an identical vulnerability pattern may differ.
+STATIC/facts: external={"data_class": "param", "kinds": ["delegatecall"], "return_handling": "checked_in_require", "target_classes": ["param"], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"} / state={"array_size_change": false, "reads": [], "status": "supported", "writes": []} / order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false} / guard_status=none / fn_summary={}.
+All active STATIC bits — external.kinds=delegatecall, external.target_classes=param, external.value_class=none, external.data_class=param, state.write_count=zero, state.read_count=zero, guards.kinds=none, condition.present=true, self_condition.operand_classes=param, self_condition.operand_classes=external_result, external.return_handling=checked_in_require, loop.bound=none, function_ctx.visibility=public, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable.
 
-- public entry to delegatecall（8853→8854）：原始正向1跳；G3R消息路径[8853, 8854]，关系[['DATA_DEF_USE', 'next_line']]。
+- public entry to delegatecall (8853→8854) — original forward direction 1 hop(s), G3R message path [8853, 8854], relations [['DATA_DEF_USE', 'next_line']].
 
-原语句/函数：
+Original statement/function
 
     require(callee.delegatecall(_data));
 
-### 访问控制节点：rubixi.sol / 11356
+### Node-level access control: rubixi.sol / 11356
 
-源码SHA：a4c33aa1b035feff8e114e5afab6a15e524636d4ea4660459d3b5909272eabed。类型：function_definition。函数：function DynamicPyramid()。
-原源码行[23, 25]；图坐标[[9, 11]]；orig=1，L-audit=1。
-初步分类(c)相关输入存在、同类型正例少：DynamicPyramid是rubixi里的普通函数，摘要已记录可写授权状态、无sender_guard，且is_constructor=false。入口到creator赋值一跳，creator赋值到onlyowner检查两跳。
-候选：不把源码函数名当唯一判据；现有授权写摘要与样本不足分别分析。
-每折inner_train同类型非SolidiFI正例数（fold0–9）：[6, 5, 7, 6, 6, 7, 6, 7, 7, 5]。这是节点类型计数，不是完全相同漏洞模式的样本量。
-STATIC/facts：external={}；state={}；order={}；guard_status=none；fn_summary={"auth_write": true, "call_then_write": false, "delegatecall": false, "ext_call_in_loop": false, "external_call": false, "loop": false, "selfdestruct": false, "sender_guard": false, "state_write": true, "status": "supported", "timestamp": false, "tx_origin": false, "unknown_fields": [], "write_then_call": false}。
-全部激活STATIC位：external.value_class=not_applicable, external.data_class=not_applicable, state.write_count=not_applicable, state.read_count=not_applicable, external.return_handling=not_applicable, loop.bound=not_applicable, function_ctx.visibility=default, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, fn_summary.state_write=true, fn_summary.auth_write=true, contract_summary.kind=not_applicable。
+Source SHA a4c33aa1b035feff8e114e5afab6a15e524636d4ea4660459d3b5909272eabed. Type function_definition. Function function DynamicPyramid().
+Original source lines [23, 25], graph coordinates [[9, 11]], orig=1, L-audit=1.
+Preliminary classification (c) Relevant inputs present but few positive examples of the same type — DynamicPyramid is an ordinary function in rubixi. The summary records writable authorization state, no sender_guard and is_constructor=false. The creator assignment is one hop from entry and two hops from the onlyowner check.
+Candidate — Do not use the function name in the source as the sole criterion. Analyze the existing authorization-write summary and sample scarcity separately.
+Non-SolidiFI positives of the same type in inner_train by fold (folds 0–9) — [6, 5, 7, 6, 6, 7, 6, 7, 7, 5]. These are counts by node type. The number of examples with an identical vulnerability pattern may differ.
+STATIC/facts: external={} / state={} / order={} / guard_status=none / fn_summary={"auth_write": true, "call_then_write": false, "delegatecall": false, "ext_call_in_loop": false, "external_call": false, "loop": false, "selfdestruct": false, "sender_guard": false, "state_write": true, "status": "supported", "timestamp": false, "tx_origin": false, "unknown_fields": [], "write_then_call": false}.
+All active STATIC bits — external.value_class=not_applicable, external.data_class=not_applicable, state.write_count=not_applicable, state.read_count=not_applicable, external.return_handling=not_applicable, loop.bound=not_applicable, function_ctx.visibility=default, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, fn_summary.state_write=true, fn_summary.auth_write=true, contract_summary.kind=not_applicable.
 
-- public initializer to creator write（11356→11357）：原始正向1跳；G3R消息路径[11356, 11357]，关系[['next_line']]。
-- creator write to onlyowner check（11357→11359）：原始正向2跳；G3R消息路径[11357, 11355, 11359]，关系[['WRITES_STATE'], ['READS_STATE']]。
-- protected function to modifier（11390→11358）：原始正向不可达；G3R消息路径[11390, 11349, 11358]，关系[['recursive_method_call'], ['recursive_method_call']]。
+- public initializer to creator write (11356→11357) — original forward direction 1 hop(s), G3R message path [11356, 11357], relations [['next_line']].
+- creator write to onlyowner check (11357→11359) — original forward direction 2 hop(s), G3R message path [11357, 11355, 11359], relations [['WRITES_STATE'], ['READS_STATE']].
+- protected function to modifier (11390→11358) — original forward direction unreachable, G3R message path [11390, 11349, 11358], relations [['recursive_method_call'], ['recursive_method_call']].
 
-原语句/函数：
+Original statement/function
 
     function DynamicPyramid() {
                      creator = msg.sender; //anyone can call this
              }
 
-### 访问控制节点：rubixi.sol / 11357
+### Node-level access control: rubixi.sol / 11357
 
-源码SHA：a4c33aa1b035feff8e114e5afab6a15e524636d4ea4660459d3b5909272eabed。类型：expression_statement。函数：function DynamicPyramid()。
-原源码行[24, 24]；图坐标[[10, 10]]；orig=1，L-audit=1。
-初步分类(c)相关输入存在、同类型正例少：creator=msg.sender已标记auth=true的状态写，既没有modifier也没有sender_guard；到onlyowner读取两跳。
-候选：相关局部事实已存在，同类型训练正例7–9个；模型未利用或被其他信号掩盖尚无法区分。
-每折inner_train同类型非SolidiFI正例数（fold0–9）：[9, 8, 7, 9, 9, 8, 9, 8, 8, 9]。这是节点类型计数，不是完全相同漏洞模式的样本量。
-STATIC/facts：external={"data_class": "none", "kinds": [], "return_handling": "not_applicable", "target_classes": [], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"}；state={"array_size_change": false, "reads": [], "status": "supported", "writes": [{"auth": true, "shape": "address", "var": "creator"}]}；order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false}；guard_status=none；fn_summary={}。
-全部激活STATIC位：external.value_class=none, external.data_class=none, state.write_count=one, state.read_count=zero, state.write_scalar=true, state.write_auth=true, guards.kinds=none, env.merged=msg.sender, env.uses=state, external.return_handling=not_applicable, loop.bound=none, function_ctx.visibility=default, syntax=assign, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable。
+Source SHA a4c33aa1b035feff8e114e5afab6a15e524636d4ea4660459d3b5909272eabed. Type expression_statement. Function function DynamicPyramid().
+Original source lines [24, 24], graph coordinates [[10, 10]], orig=1, L-audit=1.
+Preliminary classification (c) Relevant inputs present but few positive examples of the same type — The creator=msg.sender assignment is marked as a state write with auth=true. It has neither a modifier nor a sender_guard. The onlyowner read is two hops away.
+Candidate — Relevant local facts already exist, with 7–9 positive training examples of the same type. The evidence does not distinguish model failure to use them from masking by other signals.
+Non-SolidiFI positives of the same type in inner_train by fold (folds 0–9) — [9, 8, 7, 9, 9, 8, 9, 8, 8, 9]. These are counts by node type. The number of examples with an identical vulnerability pattern may differ.
+STATIC/facts: external={"data_class": "none", "kinds": [], "return_handling": "not_applicable", "target_classes": [], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"} / state={"array_size_change": false, "reads": [], "status": "supported", "writes": [{"auth": true, "shape": "address", "var": "creator"}]} / order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false} / guard_status=none / fn_summary={}.
+All active STATIC bits — external.value_class=none, external.data_class=none, state.write_count=one, state.read_count=zero, state.write_scalar=true, state.write_auth=true, guards.kinds=none, env.merged=msg.sender, env.uses=state, external.return_handling=not_applicable, loop.bound=none, function_ctx.visibility=default, syntax=assign, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable.
 
-- public initializer to creator write（11356→11357）：原始正向1跳；G3R消息路径[11356, 11357]，关系[['next_line']]。
-- creator write to onlyowner check（11357→11359）：原始正向2跳；G3R消息路径[11357, 11355, 11359]，关系[['WRITES_STATE'], ['READS_STATE']]。
-- protected function to modifier（11390→11358）：原始正向不可达；G3R消息路径[11390, 11349, 11358]，关系[['recursive_method_call'], ['recursive_method_call']]。
+- public initializer to creator write (11356→11357) — original forward direction 1 hop(s), G3R message path [11356, 11357], relations [['next_line']].
+- creator write to onlyowner check (11357→11359) — original forward direction 2 hop(s), G3R message path [11357, 11355, 11359], relations [['WRITES_STATE'], ['READS_STATE']].
+- protected function to modifier (11390→11358) — original forward direction unreachable, G3R message path [11390, 11349, 11358], relations [['recursive_method_call'], ['recursive_method_call']].
 
-原语句/函数：
+Original statement/function
 
     creator = msg.sender;
 
-### 访问控制节点：simple_suicide.sol / 12756
+### Node-level access control: simple_suicide.sol / 12756
 
-源码SHA：07ab4f0b502c4d91859f2446f4dd3edf8330000c9e21ddb9940bb70580526300。类型：function_definition。函数：function sudicideAnyone()。
-原源码行[12, 14]；图坐标[[3, 5]]；orig=1，L-audit=1。
-初步分类(c)相关输入存在、同类型正例少：函数摘要有selfdestruct=true、external_call=true、sender_guard=false，函数到selfdestruct一跳；不需要额外跨函数路径才能看见这一局部模式。
-候选：检查稀有危险操作与无保护模式的表示；不能默认更多边能解决。
-每折inner_train同类型非SolidiFI正例数（fold0–9）：[6, 5, 7, 6, 6, 7, 6, 7, 7, 5]。这是节点类型计数，不是完全相同漏洞模式的样本量。
-STATIC/facts：external={}；state={}；order={}；guard_status=none；fn_summary={"auth_write": false, "call_then_write": false, "delegatecall": false, "ext_call_in_loop": false, "external_call": true, "loop": false, "selfdestruct": true, "sender_guard": false, "state_write": false, "status": "supported", "timestamp": false, "tx_origin": false, "unknown_fields": [], "write_then_call": false}。
-全部激活STATIC位：external.value_class=not_applicable, external.data_class=not_applicable, state.write_count=not_applicable, state.read_count=not_applicable, external.return_handling=not_applicable, loop.bound=not_applicable, function_ctx.visibility=default, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, fn_summary.external_call=true, fn_summary.selfdestruct=true, contract_summary.kind=not_applicable。
+Source SHA 07ab4f0b502c4d91859f2446f4dd3edf8330000c9e21ddb9940bb70580526300. Type function_definition. Function function sudicideAnyone().
+Original source lines [12, 14], graph coordinates [[3, 5]], orig=1, L-audit=1.
+Preliminary classification (c) Relevant inputs present but few positive examples of the same type — The function summary includes selfdestruct=true, external_call=true and sender_guard=false. The function is one hop from selfdestruct. The local pattern is visible without an additional interprocedural path.
+Candidate — Examine how rare sensitive operations and unprotected patterns are represented. Additional edges cannot be assumed to resolve the issue.
+Non-SolidiFI positives of the same type in inner_train by fold (folds 0–9) — [6, 5, 7, 6, 6, 7, 6, 7, 7, 5]. These are counts by node type. The number of examples with an identical vulnerability pattern may differ.
+STATIC/facts: external={} / state={} / order={} / guard_status=none / fn_summary={"auth_write": false, "call_then_write": false, "delegatecall": false, "ext_call_in_loop": false, "external_call": true, "loop": false, "selfdestruct": true, "sender_guard": false, "state_write": false, "status": "supported", "timestamp": false, "tx_origin": false, "unknown_fields": [], "write_then_call": false}.
+All active STATIC bits — external.value_class=not_applicable, external.data_class=not_applicable, state.write_count=not_applicable, state.read_count=not_applicable, external.return_handling=not_applicable, loop.bound=not_applicable, function_ctx.visibility=default, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, fn_summary.external_call=true, fn_summary.selfdestruct=true, contract_summary.kind=not_applicable.
 
-- public entry to selfdestruct（12756→12757）：原始正向1跳；G3R消息路径[12756, 12757]，关系[['next_line']]。
+- public entry to selfdestruct (12756→12757) — original forward direction 1 hop(s), G3R message path [12756, 12757], relations [['next_line']].
 
-原语句/函数：
+Original statement/function
 
     function sudicideAnyone() {
         selfdestruct(msg.sender);
       }
 
-### 访问控制节点：simple_suicide.sol / 12757
+### Node-level access control: simple_suicide.sol / 12757
 
-源码SHA：07ab4f0b502c4d91859f2446f4dd3edf8330000c9e21ddb9940bb70580526300。类型：expression_statement。函数：function sudicideAnyone()。
-原源码行[13, 13]；图坐标[[4, 4]]；orig=1，L-audit=1。
-初步分类(c)相关输入存在、同类型正例少：selfdestruct(msg.sender)及无守卫已在STATIC中，入口CFG与msg.sender环境边存在。
-候选：目前没有证据把该漏报归因于缺失跨函数语义。
-每折inner_train同类型非SolidiFI正例数（fold0–9）：[9, 8, 7, 9, 9, 8, 9, 8, 8, 9]。这是节点类型计数，不是完全相同漏洞模式的样本量。
-STATIC/facts：external={"data_class": "none", "kinds": ["selfdestruct"], "return_handling": "ignored", "target_classes": ["msg.sender"], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"}；state={"array_size_change": false, "reads": [], "status": "supported", "writes": []}；order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false}；guard_status=none；fn_summary={}。
-全部激活STATIC位：external.kinds=selfdestruct, external.target_classes=msg.sender, external.value_class=none, external.data_class=none, state.write_count=zero, state.read_count=zero, guards.kinds=none, env.merged=msg.sender, env.uses=call, external.return_handling=ignored, loop.bound=none, function_ctx.visibility=default, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable。
+Source SHA 07ab4f0b502c4d91859f2446f4dd3edf8330000c9e21ddb9940bb70580526300. Type expression_statement. Function function sudicideAnyone().
+Original source lines [13, 13], graph coordinates [[4, 4]], orig=1, L-audit=1.
+Preliminary classification (c) Relevant inputs present but few positive examples of the same type — STATIC already records selfdestruct(msg.sender) and the absence of a guard. The entry CFG and msg.sender environment edge are present.
+Candidate — The available evidence does not attribute this false negative to missing interprocedural semantics.
+Non-SolidiFI positives of the same type in inner_train by fold (folds 0–9) — [9, 8, 7, 9, 9, 8, 9, 8, 8, 9]. These are counts by node type. The number of examples with an identical vulnerability pattern may differ.
+STATIC/facts: external={"data_class": "none", "kinds": ["selfdestruct"], "return_handling": "ignored", "target_classes": ["msg.sender"], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"} / state={"array_size_change": false, "reads": [], "status": "supported", "writes": []} / order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false} / guard_status=none / fn_summary={}.
+All active STATIC bits — external.kinds=selfdestruct, external.target_classes=msg.sender, external.value_class=none, external.data_class=none, state.write_count=zero, state.read_count=zero, guards.kinds=none, env.merged=msg.sender, env.uses=call, external.return_handling=ignored, loop.bound=none, function_ctx.visibility=default, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable.
 
-- public entry to selfdestruct（12756→12757）：原始正向1跳；G3R消息路径[12756, 12757]，关系[['next_line']]。
+- public entry to selfdestruct (12756→12757) — original forward direction 1 hop(s), G3R message path [12756, 12757], relations [['next_line']].
 
-原语句/函数：
+Original statement/function
 
     selfdestruct(msg.sender);
 
-### 访问控制节点：unprotected0.sol / 10847
+### Node-level access control: unprotected0.sol / 10847
 
-源码SHA：8cfc8702a1a0afe407c2ea83e0c48e97909f66af1955ee5e1321f1dc2818a045。类型：function_definition。函数：function changeOwner(address _newOwner)          public。
-原源码行[25, 29]；图坐标[[13, 17]]；orig=1，L-audit=1。
-初步分类(c)相关输入存在、同类型正例少：changeOwner没有使用源码中已定义的onlyowner，摘要auth_write=true且has_modifier=false。入口到owner赋值一跳；与未使用modifier共享合约形成两跳连接，但这种连接不表示它受modifier保护。
-候选：需要区分普通连接与实际保护关系；当前摘要已具有无保护写信息。
-每折inner_train同类型非SolidiFI正例数（fold0–9）：[6, 5, 7, 6, 6, 7, 6, 7, 7, 5]。这是节点类型计数，不是完全相同漏洞模式的样本量。
-STATIC/facts：external={}；state={}；order={}；guard_status=none；fn_summary={"auth_write": true, "call_then_write": false, "delegatecall": false, "ext_call_in_loop": false, "external_call": false, "loop": false, "selfdestruct": false, "sender_guard": false, "state_write": true, "status": "supported", "timestamp": false, "tx_origin": false, "unknown_fields": [], "write_then_call": false}。
-全部激活STATIC位：external.value_class=not_applicable, external.data_class=not_applicable, state.write_count=not_applicable, state.read_count=not_applicable, external.return_handling=not_applicable, loop.bound=not_applicable, function_ctx.visibility=public, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, fn_summary.state_write=true, fn_summary.auth_write=true, contract_summary.kind=not_applicable。
+Source SHA 8cfc8702a1a0afe407c2ea83e0c48e97909f66af1955ee5e1321f1dc2818a045. Type function_definition. Function function changeOwner(address _newOwner)          public.
+Original source lines [25, 29], graph coordinates [[13, 17]], orig=1, L-audit=1.
+Preliminary classification (c) Relevant inputs present but few positive examples of the same type — changeOwner omits the onlyowner modifier defined in the source. Its summary includes auth_write=true and has_modifier=false. The owner assignment is one hop from entry. Sharing a contract with the unused modifier creates a two-hop connection that does not imply protection by the modifier.
+Candidate — Distinguish ordinary connectivity from actual protection. The current summary already records the unprotected write.
+Non-SolidiFI positives of the same type in inner_train by fold (folds 0–9) — [6, 5, 7, 6, 6, 7, 6, 7, 7, 5]. These are counts by node type. The number of examples with an identical vulnerability pattern may differ.
+STATIC/facts: external={} / state={} / order={} / guard_status=none / fn_summary={"auth_write": true, "call_then_write": false, "delegatecall": false, "ext_call_in_loop": false, "external_call": false, "loop": false, "selfdestruct": false, "sender_guard": false, "state_write": true, "status": "supported", "timestamp": false, "tx_origin": false, "unknown_fields": [], "write_then_call": false}.
+All active STATIC bits — external.value_class=not_applicable, external.data_class=not_applicable, state.write_count=not_applicable, state.read_count=not_applicable, external.return_handling=not_applicable, loop.bound=not_applicable, function_ctx.visibility=public, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, fn_summary.state_write=true, fn_summary.auth_write=true, contract_summary.kind=not_applicable.
 
-- public entry to owner write（10847→10848）：原始正向1跳；G3R消息路径[10847, 10848]，关系[['DATA_DEF_USE', 'next_line']]。
-- unprotected function to unused modifier（10847→10842）：原始正向不可达；G3R消息路径[10847, 10840, 10842]，关系[['recursive_method_call'], ['recursive_method_call']]。
+- public entry to owner write (10847→10848) — original forward direction 1 hop(s), G3R message path [10847, 10848], relations [['DATA_DEF_USE', 'next_line']].
+- unprotected function to unused modifier (10847→10842) — original forward direction unreachable, G3R message path [10847, 10840, 10842], relations [['recursive_method_call'], ['recursive_method_call']].
 
-原语句/函数：
+Original statement/function
 
     function changeOwner(address _newOwner)
              public
@@ -384,233 +384,233 @@ STATIC/facts：external={}；state={}；order={}；guard_status=none；fn_summar
             owner = _newOwner;
          }
 
-### 访问控制节点：wallet_02_refund_nosub.sol / 11913
+### Node-level access control: wallet_02_refund_nosub.sol / 11913
 
-源码SHA：3bf849eea5a234dcf2755aa526f934b3edfa560ee7eac3d70385887e3bc6ff79。类型：expression_statement。函数：function refund() public。
-原源码行[36, 36]；图坐标[[18, 18]]；orig=1，L-audit=1。
-初步分类(d)当前证据无法定位：refund转出balances且函数内没有对应扣减，STATIC识别state金额transfer。到deposit和另一个withdraw内的写入均有共享声明两跳路径；这不能表达refund必须扣减余额的跨交易不变量，也不能据此将它判为安全。
-候选：候选为状态更新完整性与多次调用语义；不能把缺失更新转成一条虚构写入边。
-每折inner_train同类型非SolidiFI正例数（fold0–9）：[9, 8, 7, 9, 9, 8, 9, 8, 8, 9]。这是节点类型计数，不是完全相同漏洞模式的样本量。
-STATIC/facts：external={"data_class": "none", "kinds": ["transfer"], "return_handling": "ignored", "target_classes": ["msg.sender"], "uninvoked_call_value": false, "value_attached": true, "value_class": "state"}；state={"array_size_change": false, "reads": [{"auth": false, "shape": "mapping", "var": "balances"}], "status": "supported", "writes": []}；order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false}；guard_status=none；fn_summary={}。
-全部激活STATIC位：external.kinds=transfer, external.value_attached=true, external.target_classes=msg.sender, external.value_class=state, external.data_class=none, state.write_count=zero, state.read_count=one, state.read_indexed=true, guards.kinds=none, env.merged=msg.sender, env.uses=call, external.return_handling=ignored, loop.bound=none, function_ctx.visibility=public, syntax=index, syntax=deep_member, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable。
+Source SHA 3bf849eea5a234dcf2755aa526f934b3edfa560ee7eac3d70385887e3bc6ff79. Type expression_statement. Function function refund() public.
+Original source lines [36, 36], graph coordinates [[18, 18]], orig=1, L-audit=1.
+Preliminary classification (d) Insufficient evidence to localize the cause — refund transfers funds from balances without a corresponding deduction in the function. STATIC identifies a transfer with an amount derived from state. Two-hop paths through shared declarations lead to writes in deposit and another function, withdraw. These paths cannot express the cross-transaction invariant requiring refund to deduct the balance or establish safety.
+Candidate — Consider state-update completeness and repeated-call semantics. A missing update cannot be represented by a fictitious write edge.
+Non-SolidiFI positives of the same type in inner_train by fold (folds 0–9) — [9, 8, 7, 9, 9, 8, 9, 8, 8, 9]. These are counts by node type. The number of examples with an identical vulnerability pattern may differ.
+STATIC/facts: external={"data_class": "none", "kinds": ["transfer"], "return_handling": "ignored", "target_classes": ["msg.sender"], "uninvoked_call_value": false, "value_attached": true, "value_class": "state"} / state={"array_size_change": false, "reads": [{"auth": false, "shape": "mapping", "var": "balances"}], "status": "supported", "writes": []} / order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false} / guard_status=none / fn_summary={}.
+All active STATIC bits — external.kinds=transfer, external.value_attached=true, external.target_classes=msg.sender, external.value_class=state, external.data_class=none, state.write_count=zero, state.read_count=one, state.read_indexed=true, guards.kinds=none, env.merged=msg.sender, env.uses=call, external.return_handling=ignored, loop.bound=none, function_ctx.visibility=public, syntax=index, syntax=deep_member, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable.
 
-- refund to deposit write through shared state（11913→11907）：原始正向不可达；G3R消息路径[11913, 11902, 11907]，关系[['REV_READS_STATE'], ['READS_STATE', 'REV_WRITES_STATE']]。
-- refund to different function balance debit（11913→11911）：原始正向不可达；G3R消息路径[11913, 11902, 11911]，关系[['REV_READS_STATE'], ['READS_STATE', 'REV_WRITES_STATE']]。
+- refund to deposit write through shared state (11913→11907) — original forward direction unreachable, G3R message path [11913, 11902, 11907], relations [['REV_READS_STATE'], ['READS_STATE', 'REV_WRITES_STATE']].
+- refund to different function balance debit (11913→11911) — original forward direction unreachable, G3R message path [11913, 11902, 11911], relations [['REV_READS_STATE'], ['READS_STATE', 'REV_WRITES_STATE']].
 
-原语句/函数：
+Original statement/function
 
     msg.sender.transfer(balances[msg.sender]);
 
-### 访问控制节点：wallet_03_wrong_constructor.sol / 7893
+### Node-level access control: wallet_03_wrong_constructor.sol / 7893
 
-源码SHA：6f5e18f2dbfb404c4bece60b475d17bd49d66ad3da34cffee8a47f7326ae0aa9。类型：function_definition。函数：function initWallet() public。
-原源码行[19, 21]；图坐标[[5, 7]]；orig=1，L-audit=1。
-初步分类(c)相关输入存在、同类型正例少：initWallet是public普通函数，is_constructor=false，摘要auth_write=true、sender_guard=false，入口到creator赋值一跳。
-候选：函数是否可重复调用的局部线索已在输入；需与样本稀缺分开评估。
-每折inner_train同类型非SolidiFI正例数（fold0–9）：[6, 5, 7, 6, 6, 7, 6, 7, 7, 5]。这是节点类型计数，不是完全相同漏洞模式的样本量。
-STATIC/facts：external={}；state={}；order={}；guard_status=none；fn_summary={"auth_write": true, "call_then_write": false, "delegatecall": false, "ext_call_in_loop": false, "external_call": false, "loop": false, "selfdestruct": false, "sender_guard": false, "state_write": true, "status": "supported", "timestamp": false, "tx_origin": false, "unknown_fields": [], "write_then_call": false}。
-全部激活STATIC位：external.value_class=not_applicable, external.data_class=not_applicable, state.write_count=not_applicable, state.read_count=not_applicable, external.return_handling=not_applicable, loop.bound=not_applicable, function_ctx.visibility=public, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, fn_summary.state_write=true, fn_summary.auth_write=true, contract_summary.kind=not_applicable。
+Source SHA 6f5e18f2dbfb404c4bece60b475d17bd49d66ad3da34cffee8a47f7326ae0aa9. Type function_definition. Function function initWallet() public.
+Original source lines [19, 21], graph coordinates [[5, 7]], orig=1, L-audit=1.
+Preliminary classification (c) Relevant inputs present but few positive examples of the same type — initWallet is an ordinary public function with is_constructor=false. The summary records auth_write=true and sender_guard=false. The creator assignment is one hop from entry.
+Candidate — Local clues about repeated invocation are present in the input. Assess these separately from sample scarcity.
+Non-SolidiFI positives of the same type in inner_train by fold (folds 0–9) — [6, 5, 7, 6, 6, 7, 6, 7, 7, 5]. These are counts by node type. The number of examples with an identical vulnerability pattern may differ.
+STATIC/facts: external={} / state={} / order={} / guard_status=none / fn_summary={"auth_write": true, "call_then_write": false, "delegatecall": false, "ext_call_in_loop": false, "external_call": false, "loop": false, "selfdestruct": false, "sender_guard": false, "state_write": true, "status": "supported", "timestamp": false, "tx_origin": false, "unknown_fields": [], "write_then_call": false}.
+All active STATIC bits — external.value_class=not_applicable, external.data_class=not_applicable, state.write_count=not_applicable, state.read_count=not_applicable, external.return_handling=not_applicable, loop.bound=not_applicable, function_ctx.visibility=public, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, fn_summary.state_write=true, fn_summary.auth_write=true, contract_summary.kind=not_applicable.
 
-- public initializer to creator write（7893→7894）：原始正向1跳；G3R消息路径[7893, 7894]，关系[['next_line']]。
-- creator write to migration guard（7894→7903）：原始正向2跳；G3R消息路径[7894, 7891, 7903]，关系[['WRITES_STATE'], ['READS_STATE']]。
+- public initializer to creator write (7893→7894) — original forward direction 1 hop(s), G3R message path [7893, 7894], relations [['next_line']].
+- creator write to migration guard (7894→7903) — original forward direction 2 hop(s), G3R message path [7894, 7891, 7903], relations [['WRITES_STATE'], ['READS_STATE']].
 
-原语句/函数：
+Original statement/function
 
     function initWallet() public {
              creator = msg.sender;
          }
 
-### 访问控制节点：wallet_03_wrong_constructor.sol / 7894
+### Node-level access control: wallet_03_wrong_constructor.sol / 7894
 
-源码SHA：6f5e18f2dbfb404c4bece60b475d17bd49d66ad3da34cffee8a47f7326ae0aa9。类型：expression_statement。函数：function initWallet() public。
-原源码行[20, 20]；图坐标[[6, 6]]；orig=1，L-audit=1。
-初步分类(c)相关输入存在、同类型正例少：creator=msg.sender已识别授权状态写且无守卫；到migrateTo授权检查两跳状态关系。
-候选：不是所有持续漏报都需要新边；本例已有相关状态与权限事实。
-每折inner_train同类型非SolidiFI正例数（fold0–9）：[9, 8, 7, 9, 9, 8, 9, 8, 8, 9]。这是节点类型计数，不是完全相同漏洞模式的样本量。
-STATIC/facts：external={"data_class": "none", "kinds": [], "return_handling": "not_applicable", "target_classes": [], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"}；state={"array_size_change": false, "reads": [], "status": "supported", "writes": [{"auth": true, "shape": "address", "var": "creator"}]}；order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false}；guard_status=none；fn_summary={}。
-全部激活STATIC位：external.value_class=none, external.data_class=none, state.write_count=one, state.read_count=zero, state.write_scalar=true, state.write_auth=true, guards.kinds=none, env.merged=msg.sender, env.uses=state, external.return_handling=not_applicable, loop.bound=none, function_ctx.visibility=public, syntax=assign, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable。
+Source SHA 6f5e18f2dbfb404c4bece60b475d17bd49d66ad3da34cffee8a47f7326ae0aa9. Type expression_statement. Function function initWallet() public.
+Original source lines [20, 20], graph coordinates [[6, 6]], orig=1, L-audit=1.
+Preliminary classification (c) Relevant inputs present but few positive examples of the same type — The creator=msg.sender assignment was identified as an unguarded write to authorization state. A two-hop state relation connects it to the authorization check in migrateTo.
+Candidate — New edges are unnecessary for some persistent false negatives. The relevant state and permission facts already exist in this case.
+Non-SolidiFI positives of the same type in inner_train by fold (folds 0–9) — [9, 8, 7, 9, 9, 8, 9, 8, 8, 9]. These are counts by node type. The number of examples with an identical vulnerability pattern may differ.
+STATIC/facts: external={"data_class": "none", "kinds": [], "return_handling": "not_applicable", "target_classes": [], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"} / state={"array_size_change": false, "reads": [], "status": "supported", "writes": [{"auth": true, "shape": "address", "var": "creator"}]} / order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false} / guard_status=none / fn_summary={}.
+All active STATIC bits — external.value_class=none, external.data_class=none, state.write_count=one, state.read_count=zero, state.write_scalar=true, state.write_auth=true, guards.kinds=none, env.merged=msg.sender, env.uses=state, external.return_handling=not_applicable, loop.bound=none, function_ctx.visibility=public, syntax=assign, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable.
 
-- public initializer to creator write（7893→7894）：原始正向1跳；G3R消息路径[7893, 7894]，关系[['next_line']]。
-- creator write to migration guard（7894→7903）：原始正向2跳；G3R消息路径[7894, 7891, 7903]，关系[['WRITES_STATE'], ['READS_STATE']]。
+- public initializer to creator write (7893→7894) — original forward direction 1 hop(s), G3R message path [7893, 7894], relations [['next_line']].
+- creator write to migration guard (7894→7903) — original forward direction 2 hop(s), G3R message path [7894, 7891, 7903], relations [['WRITES_STATE'], ['READS_STATE']].
 
-原语句/函数：
+Original statement/function
 
     creator = msg.sender;
 
-### 访问控制节点：wallet_04_confused_sign.sol / 9865
+### Node-level access control: wallet_04_confused_sign.sol / 9865
 
-源码SHA：5ec3d85c76b1f1a15ec1295085087f1d969742bdc2aaf9c6fb1a79bfffa8735d。类型：expression_statement。函数：function withdraw(uint256 amount) public。
-原源码行[30, 30]；图坐标[[13, 13]]；orig=1，L-audit=1。
-初步分类(d)当前证据无法定位：源码使用amount >= balances[msg.sender]，与付款和扣减节点分别相距一、两跳。STATIC只保留条件存在及参与者类别，没有专门比较方向位；CODE/CTX文本仍包含>=。
-候选：可能需要精细数值条件表示，也可能是学习问题；现有证据不能区分，不修改本批特征。
-每折inner_train同类型非SolidiFI正例数（fold0–9）：[9, 8, 7, 9, 9, 8, 9, 8, 8, 9]。这是节点类型计数，不是完全相同漏洞模式的样本量。
-STATIC/facts：external={"data_class": "none", "kinds": [], "return_handling": "not_applicable", "target_classes": [], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"}；state={"array_size_change": false, "reads": [{"auth": false, "shape": "mapping", "var": "balances"}], "status": "supported", "writes": []}；order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false}；guard_status=none；fn_summary={}。
-全部激活STATIC位：external.value_class=none, external.data_class=none, state.write_count=zero, state.read_count=one, state.read_indexed=true, guards.kinds=none, condition.present=true, self_condition.operand_classes=msg.sender, self_condition.operand_classes=state, self_condition.operand_classes=param, env.merged=msg.sender, env.uses=guard, external.return_handling=not_applicable, loop.bound=none, function_ctx.visibility=public, syntax=index, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable。
+Source SHA 5ec3d85c76b1f1a15ec1295085087f1d969742bdc2aaf9c6fb1a79bfffa8735d. Type expression_statement. Function function withdraw(uint256 amount) public.
+Original source lines [30, 30], graph coordinates [[13, 13]], orig=1, L-audit=1.
+Preliminary classification (d) Insufficient evidence to localize the cause — The source uses amount >= balances[msg.sender], one hop from payment and two from deduction. STATIC retains only the presence of a condition and the operand classes, with no dedicated bit for comparison direction. CODE/CTX still contains >=.
+Candidate — The issue could involve fine-grained representation of numeric conditions or learning. Current evidence cannot distinguish them. Leave this batch’s features unchanged.
+Non-SolidiFI positives of the same type in inner_train by fold (folds 0–9) — [9, 8, 7, 9, 9, 8, 9, 8, 8, 9]. These are counts by node type. The number of examples with an identical vulnerability pattern may differ.
+STATIC/facts: external={"data_class": "none", "kinds": [], "return_handling": "not_applicable", "target_classes": [], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"} / state={"array_size_change": false, "reads": [{"auth": false, "shape": "mapping", "var": "balances"}], "status": "supported", "writes": []} / order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false} / guard_status=none / fn_summary={}.
+All active STATIC bits — external.value_class=none, external.data_class=none, state.write_count=zero, state.read_count=one, state.read_indexed=true, guards.kinds=none, condition.present=true, self_condition.operand_classes=msg.sender, self_condition.operand_classes=state, self_condition.operand_classes=param, env.merged=msg.sender, env.uses=guard, external.return_handling=not_applicable, loop.bound=none, function_ctx.visibility=public, syntax=index, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable.
 
-- comparison to payout（9865→9866）：原始正向1跳；G3R消息路径[9865, 9866]，关系[['next_line']]。
-- comparison to balance debit（9865→9867）：原始正向2跳；G3R消息路径[9865, 9866, 9867]，关系[['next_line'], ['next_line']]。
+- comparison to payout (9865→9866) — original forward direction 1 hop(s), G3R message path [9865, 9866], relations [['next_line']].
+- comparison to balance debit (9865→9867) — original forward direction 2 hop(s), G3R message path [9865, 9866, 9867], relations [['next_line'], ['next_line']].
 
-原语句/函数：
+Original statement/function
 
     require(amount >= balances[msg.sender]);
 
-### 重入节点：etherbank.sol / 15759
+### Node-level reentrancy: etherbank.sol / 15759
 
-源码SHA：63d14a7dd1a1f2f6f5cdc04be0c509606012af3742dff18a671519c56a63ec36。类型：expression_statement。函数：function withdrawBalance()。
-原源码行[21, 21]；图坐标[[12, 12]]；orig=1，L-audit=1。
-初步分类(a)标签位置/范围待审：标签继承作者行级投影。调用和 throw 同在原源码第21行，正例同时落到内层 throw；该节点本身不是外部调用。可见调用条件→throw 的 CFG 边，不能把其漏报直接等同于漏掉一次独立攻击，也不能据此擅改标签。order.status 为 unknown。
-候选：先复核语句级评价位置；不需要据此直接增加关系。
-每折inner_train同类型非SolidiFI正例数（fold0–9）：[3, 2, 4, 2, 3, 5, 3, 2, 2, 2]。这是节点类型计数，不是完全相同漏洞模式的样本量。
-STATIC/facts：external={"data_class": "none", "kinds": [], "return_handling": "not_applicable", "target_classes": [], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"}；state={"array_size_change": false, "reads": [], "status": "supported", "writes": []}；order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "unknown", "write_then_call": false}；guard_status=present；fn_summary={}。
-全部激活STATIC位：external.value_class=none, external.data_class=none, state.write_count=zero, state.read_count=zero, guards.kinds=if_branch, guards.operands=msg.sender, guards.operands=local, guards.operands=external_result, external.return_handling=not_applicable, loop.bound=none, function_ctx.visibility=default, syntax=exit, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable, unknown.order=true。
+Source SHA 63d14a7dd1a1f2f6f5cdc04be0c509606012af3742dff18a671519c56a63ec36. Type expression_statement. Function function withdrawBalance().
+Original source lines [21, 21], graph coordinates [[12, 12]], orig=1, L-audit=1.
+Preliminary classification (a) Label location or scope requires review — The label follows the original authors’ line-level projection. The call and throw both occur on original source line 21, so the nested throw also receives a positive label despite not being an external call itself. A CFG edge connects the call condition to throw. Missing this node cannot be equated directly with missing a separate attack or used to justify an unauthorized label change. The order.status value is unknown.
+Candidate — Review the statement-level evaluation location first. This finding alone does not necessitate adding a relation.
+Non-SolidiFI positives of the same type in inner_train by fold (folds 0–9) — [3, 2, 4, 2, 3, 5, 3, 2, 2, 2]. These are counts by node type. The number of examples with an identical vulnerability pattern may differ.
+STATIC/facts: external={"data_class": "none", "kinds": [], "return_handling": "not_applicable", "target_classes": [], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"} / state={"array_size_change": false, "reads": [], "status": "supported", "writes": []} / order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "unknown", "write_then_call": false} / guard_status=present / fn_summary={}.
+All active STATIC bits — external.value_class=none, external.data_class=none, state.write_count=zero, state.read_count=zero, guards.kinds=if_branch, guards.operands=msg.sender, guards.operands=local, guards.operands=external_result, external.return_handling=not_applicable, loop.bound=none, function_ctx.visibility=default, syntax=exit, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable, unknown.order=true.
 
-- call condition to throw（15757→15759）：原始正向1跳；G3R消息路径[15757, 15759]，关系[['pos_next']]。
-- call condition to later balance clear（15757→15760）：原始正向2跳；G3R消息路径[15757, 15758, 15760]，关系[['neg_next'], ['next_line']]。
+- call condition to throw (15757→15759) — original forward direction 1 hop(s), G3R message path [15757, 15759], relations [['pos_next']].
+- call condition to later balance clear (15757→15760) — original forward direction 2 hop(s), G3R message path [15757, 15758, 15760], relations [['neg_next'], ['next_line']].
 
-原语句/函数：
+Original statement/function
 
     throw;
 
-### 重入节点：modifier_reentrancy.sol / 8498
+### Node-level reentrancy: modifier_reentrancy.sol / 8498
 
-源码SHA：5675bc25a679e6e3cae0252605b00ab569a66757e91fbcf8873b5994960cbef7。类型：function_definition。函数：function airDrop() hasNoBalance supportsToken  public。
-原源码行[15, 17]；图坐标[[5, 7]]；orig=1，L-audit=1。
-初步分类(b)特定语义关系缺口：airDrop 的头部有两个 modifier；支持检查包含外部调用，攻击合约中也有回调。图里存在函数级调用边和经 ENV_SOURCE 的两跳连接，但没有 airDrop→modifier 的显式应用/执行顺序关系。函数摘要 external_call=false，说明摘要没有合成 modifier 的外部调用效果。相同函数类型正例在 inner_train 只有0–1个。
-候选：候选是受限 modifier 应用与调用效果摘要；不能称节点在图中完全不连通。
-每折inner_train同类型非SolidiFI正例数（fold0–9）：[0, 0, 1, 1, 1, 0, 1, 1, 1, 1]。这是节点类型计数，不是完全相同漏洞模式的样本量。
-STATIC/facts：external={}；state={}；order={}；guard_status=none；fn_summary={"auth_write": false, "call_then_write": false, "delegatecall": false, "ext_call_in_loop": false, "external_call": false, "loop": false, "selfdestruct": false, "sender_guard": true, "state_write": true, "status": "supported", "timestamp": false, "tx_origin": false, "unknown_fields": [], "write_then_call": false}。
-全部激活STATIC位：external.value_class=not_applicable, external.data_class=not_applicable, state.write_count=not_applicable, state.read_count=not_applicable, external.return_handling=not_applicable, loop.bound=not_applicable, function_ctx.visibility=public, function_ctx.has_modifier=true, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, fn_summary.state_write=true, fn_summary.sender_guard=true, contract_summary.kind=not_applicable。
+Source SHA 5675bc25a679e6e3cae0252605b00ab569a66757e91fbcf8873b5994960cbef7. Type function_definition. Function function airDrop() hasNoBalance supportsToken  public.
+Original source lines [15, 17], graph coordinates [[5, 7]], orig=1, L-audit=1.
+Preliminary classification (b) Gap in a specific semantic relation — The airDrop header contains two modifiers. The support check includes an external call, and the attack contract contains a callback. The graph includes function-level call edges and a two-hop path via ENV_SOURCE but lacks explicit airDrop-to-modifier application and execution-order relations. The function summary records external_call=false, indicating that the modifier’s external call effect was not incorporated. There are only 0–1 positives of the same function type in inner_train.
+Candidate — Consider restricted modifier application and call-effect summaries. The node cannot be described as completely disconnected.
+Non-SolidiFI positives of the same type in inner_train by fold (folds 0–9) — [0, 0, 1, 1, 1, 0, 1, 1, 1, 1]. These are counts by node type. The number of examples with an identical vulnerability pattern may differ.
+STATIC/facts: external={} / state={} / order={} / guard_status=none / fn_summary={"auth_write": false, "call_then_write": false, "delegatecall": false, "ext_call_in_loop": false, "external_call": false, "loop": false, "selfdestruct": false, "sender_guard": true, "state_write": true, "status": "supported", "timestamp": false, "tx_origin": false, "unknown_fields": [], "write_then_call": false}.
+All active STATIC bits — external.value_class=not_applicable, external.data_class=not_applicable, state.write_count=not_applicable, state.read_count=not_applicable, external.return_handling=not_applicable, loop.bound=not_applicable, function_ctx.visibility=public, function_ctx.has_modifier=true, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, fn_summary.state_write=true, fn_summary.sender_guard=true, contract_summary.kind=not_applicable.
 
-- airDrop to supportsToken modifier（8498→8500）：原始正向不可达；G3R消息路径[8498, 8511, 8500]，关系[['external_call'], ['internal_call']]。
-- modifier check to body write（8501→8499）：原始正向不可达；G3R消息路径[8501, 18485, 8499]，关系[['REV_ENV_FLOW'], ['ENV_FLOW']]。
-- callback callsite to airDrop（8515→8498）：原始正向不可达；G3R消息路径[8515, 18485, 8499, 8498]，关系[['REV_ENV_FLOW'], ['ENV_FLOW'], ['next_line']]。
-- callback function to airDrop（8511→8498）：原始正向1跳；G3R消息路径[8511, 8498]，关系[['external_call']]。
+- airDrop to supportsToken modifier (8498→8500) — original forward direction unreachable, G3R message path [8498, 8511, 8500], relations [['external_call'], ['internal_call']].
+- modifier check to body write (8501→8499) — original forward direction unreachable, G3R message path [8501, 18485, 8499], relations [['REV_ENV_FLOW'], ['ENV_FLOW']].
+- callback callsite to airDrop (8515→8498) — original forward direction unreachable, G3R message path [8515, 18485, 8499, 8498], relations [['REV_ENV_FLOW'], ['ENV_FLOW'], ['next_line']].
+- callback function to airDrop (8511→8498) — original forward direction 1 hop(s), G3R message path [8511, 8498], relations [['external_call']].
 
-原语句/函数：
+Original statement/function
 
     function airDrop() hasNoBalance supportsToken  public{
         tokenBalance[msg.sender] += 20;
       }
 
-### 重入节点：reentrancy_bonus.sol / 12
+### Node-level reentrancy: reentrancy_bonus.sol / 12
 
-源码SHA：628f60b16c878d8dfe5a271a26f6a83574fbeaae27a62a059467dab8974db332。类型：expression_statement。函数：function getFirstWithdrawalBonus(address recipient) public。
-原源码行[28, 28]；图坐标[[15, 15]]；orig=1，L-audit=1。
-初步分类(b)特定语义关系缺口：withdrawReward 内有外部调用，调用者随后写 claimedBonus。已有 caller 9→callee 4 的 internal_call；调用点12到callee4为两跳，callee外部调用7到后续写13为三跳。节点12的 external.kinds 为空、call_then_write=false；缺少调用效果及跨函数返回后顺序的显式表达。
-候选：候选是调用点绑定及受限被调函数效果/返回后依赖；三跳只是当前两层消息传递的路径限制，不证明加边必然提升。
-每折inner_train同类型非SolidiFI正例数（fold0–9）：[3, 2, 4, 2, 3, 5, 3, 2, 2, 2]。这是节点类型计数，不是完全相同漏洞模式的样本量。
-STATIC/facts：external={"data_class": "none", "kinds": [], "return_handling": "not_applicable", "target_classes": [], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"}；state={"array_size_change": false, "reads": [], "status": "supported", "writes": []}；order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false}；guard_status=present；fn_summary={}。
-全部激活STATIC位：external.value_class=none, external.data_class=none, state.write_count=zero, state.read_count=zero, guards.kinds=require, guards.operands=state, guards.operands=param, external.return_handling=not_applicable, loop.bound=none, function_ctx.visibility=public, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable。
+Source SHA 628f60b16c878d8dfe5a271a26f6a83574fbeaae27a62a059467dab8974db332. Type expression_statement. Function function getFirstWithdrawalBonus(address recipient) public.
+Original source lines [28, 28], graph coordinates [[15, 15]], orig=1, L-audit=1.
+Preliminary classification (b) Gap in a specific semantic relation — withdrawReward contains an external call, after which the caller writes claimedBonus. An internal_call connects caller 9 to callee 4. Call site 12 is two hops from callee 4. External call 7 in the callee is three hops from subsequent write 13. Node 12 has empty external.kinds and call_then_write=false. Call effects and interprocedural order after return lack explicit representations.
+Candidate — Consider call-site binding, restricted callee effects and post-return dependencies. The three-hop path reflects a limitation of the current two-layer message passing. It cannot establish that additional edges will improve results.
+Non-SolidiFI positives of the same type in inner_train by fold (folds 0–9) — [3, 2, 4, 2, 3, 5, 3, 2, 2, 2]. These are counts by node type. The number of examples with an identical vulnerability pattern may differ.
+STATIC/facts: external={"data_class": "none", "kinds": [], "return_handling": "not_applicable", "target_classes": [], "uninvoked_call_value": false, "value_attached": false, "value_class": "none"} / state={"array_size_change": false, "reads": [], "status": "supported", "writes": []} / order={"call_then_write": false, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false} / guard_status=present / fn_summary={}.
+All active STATIC bits — external.value_class=none, external.data_class=none, state.write_count=zero, state.read_count=zero, guards.kinds=require, guards.operands=state, guards.operands=param, external.return_handling=not_applicable, loop.bound=none, function_ctx.visibility=public, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable.
 
-- callsite to callee（12→4）：原始正向不可达；G3R消息路径[12, 9, 4]，关系[['REV_DATA_DEF_USE'], ['internal_call']]。
-- caller function to callee（9→4）：原始正向1跳；G3R消息路径[9, 4]，关系[['internal_call']]。
-- callee external call to caller post-call write（7→13）：原始正向不可达；G3R消息路径[7, 4, 9, 13]，关系[['REV_DATA_DEF_USE'], ['internal_call'], ['DATA_DEF_USE']]。
+- callsite to callee (12→4) — original forward direction unreachable, G3R message path [12, 9, 4], relations [['REV_DATA_DEF_USE'], ['internal_call']].
+- caller function to callee (9→4) — original forward direction 1 hop(s), G3R message path [9, 4], relations [['internal_call']].
+- callee external call to caller post-call write (7→13) — original forward direction unreachable, G3R message path [7, 4, 9, 13], relations [['REV_DATA_DEF_USE'], ['internal_call'], ['DATA_DEF_USE']].
 
-原语句/函数：
+Original statement/function
 
     withdrawReward(recipient);
 
-### 重入节点：reentrancy_dao.sol / 8315
+### Node-level reentrancy: reentrancy_dao.sol / 8315
 
-源码SHA：e507ae792671a38307734b38b8d35abf062a7e78889e0178f8647838a2527dd2。类型：new_variable。函数：function withdrawAll() public。
-原源码行[18, 18]；图坐标[[9, 9]]；orig=1，L-audit=1。
-初步分类(c)相关输入存在、同类型正例少：调用本身已被识别，金额来自local，assigned_checked、call_then_write=true；到清零节点8317有两跳CFG/DATA_DEF_USE路径。各折同类型非SolidiFI正例仅1–4个。这不支持把漏报直接归因于缺少局部调用后写信息。
-候选：检查稀有模式与表示学习；小样本只是描述证据，不能确认为训练不足的因果解释。
-每折inner_train同类型非SolidiFI正例数（fold0–9）：[3, 2, 3, 3, 3, 3, 2, 3, 4, 1]。这是节点类型计数，不是完全相同漏洞模式的样本量。
-STATIC/facts：external={"data_class": "none", "kinds": ["call"], "return_handling": "assigned_checked", "target_classes": ["msg.sender"], "uninvoked_call_value": false, "value_attached": true, "value_class": "local"}；state={"array_size_change": false, "reads": [], "status": "supported", "writes": []}；order={"call_then_write": true, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false}；guard_status=present；fn_summary={}。
-全部激活STATIC位：external.kinds=call, external.value_attached=true, external.target_classes=msg.sender, external.value_class=local, external.data_class=none, state.write_count=zero, state.read_count=zero, order.call_then_write=true, guards.kinds=if_branch, guards.operands=local, guards.operands=literal, env.merged=msg.sender, env.uses=call, external.return_handling=assigned_checked, loop.bound=none, function_ctx.visibility=public, syntax=deep_member, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable。
+Source SHA e507ae792671a38307734b38b8d35abf062a7e78889e0178f8647838a2527dd2. Type new_variable. Function function withdrawAll() public.
+Original source lines [18, 18], graph coordinates [[9, 9]], orig=1, L-audit=1.
+Preliminary classification (c) Relevant inputs present but few positive examples of the same type — The call was identified, with a local amount, assigned_checked and call_then_write=true. A two-hop CFG/DATA_DEF_USE path reaches zeroing node 8317. Only 1–4 non-SolidiFI positives of the same type occur per fold. This evidence does not directly attribute the false negative to missing local information about a write after a call.
+Candidate — Examine rare patterns and representation learning. The small sample is descriptive evidence only and cannot establish inadequate training as the cause.
+Non-SolidiFI positives of the same type in inner_train by fold (folds 0–9) — [3, 2, 3, 3, 3, 3, 2, 3, 4, 1]. These are counts by node type. The number of examples with an identical vulnerability pattern may differ.
+STATIC/facts: external={"data_class": "none", "kinds": ["call"], "return_handling": "assigned_checked", "target_classes": ["msg.sender"], "uninvoked_call_value": false, "value_attached": true, "value_class": "local"} / state={"array_size_change": false, "reads": [], "status": "supported", "writes": []} / order={"call_then_write": true, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false} / guard_status=present / fn_summary={}.
+All active STATIC bits — external.kinds=call, external.value_attached=true, external.target_classes=msg.sender, external.value_class=local, external.data_class=none, state.write_count=zero, state.read_count=zero, order.call_then_write=true, guards.kinds=if_branch, guards.operands=local, guards.operands=literal, env.merged=msg.sender, env.uses=call, external.return_handling=assigned_checked, loop.bound=none, function_ctx.visibility=public, syntax=deep_member, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable.
 
-- external call to balance clear（8315→8317）：原始正向2跳；G3R消息路径[8315, 8316, 8317]，关系[['DATA_DEF_USE', 'next_line'], ['next_line']]。
+- external call to balance clear (8315→8317) — original forward direction 2 hop(s), G3R message path [8315, 8316, 8317], relations [['DATA_DEF_USE', 'next_line'], ['next_line']].
 
-原语句/函数：
+Original statement/function
 
     bool callResult = msg.sender.call.value(oCredit)();
 
-### 重入节点：spank_chain_payment.sol / 12958
+### Node-level reentrancy: spank_chain_payment.sol / 12958
 
-源码SHA：15724a9aecd227749e4e3441bf408892ead6639d7c2830b116014183fb537d09。类型：expression_statement。函数：function LCOpenTimeout(bytes32 _lcID) public。
-原源码行[426, 426]；图坐标[[293, 293]]；orig=1，L-audit=1。
-初步分类(d)当前证据无法定位：ETH transfer 与后续 delete 均在原源码，STATIC已标记 call_then_write。到delete12962的两跳最短消息路径经函数参数DATA_DEF_USE形成，并非专门顺序边。需结合回调可执行性与调用类型判断，现有证据不足以定位失败原因。
-候选：保留投影/状态诊断 unknown 与原标签；本轮不判断实际可利用性。
-每折inner_train同类型非SolidiFI正例数（fold0–9）：[3, 2, 4, 2, 3, 5, 3, 2, 2, 2]。这是节点类型计数，不是完全相同漏洞模式的样本量。
-STATIC/facts：external={"data_class": "none", "kinds": ["transfer"], "return_handling": "ignored", "target_classes": ["literal", "param", "state"], "uninvoked_call_value": false, "value_attached": true, "value_class": "state"}；state={"array_size_change": false, "reads": [{"auth": false, "shape": "mapping", "var": "Channels"}], "status": "supported", "writes": []}；order={"call_then_write": true, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false}；guard_status=present；fn_summary={}。
-全部激活STATIC位：external.kinds=transfer, external.value_attached=true, external.target_classes=param, external.target_classes=state, external.target_classes=literal, external.value_class=state, external.data_class=none, state.write_count=zero, state.read_count=one, state.read_indexed=true, order.call_then_write=true, guards.kinds=require, guards.kinds=if_branch, guards.operands=msg.sender, guards.operands=state, guards.operands=param, guards.operands=literal, guards.operands=timestamp, external.return_handling=ignored, loop.bound=none, function_ctx.visibility=public, syntax=index, syntax=literal, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable, unknown.projection=true。
+Source SHA 15724a9aecd227749e4e3441bf408892ead6639d7c2830b116014183fb537d09. Type expression_statement. Function function LCOpenTimeout(bytes32 _lcID) public.
+Original source lines [426, 426], graph coordinates [[293, 293]], orig=1, L-audit=1.
+Preliminary classification (d) Insufficient evidence to localize the cause — The ETH transfer and subsequent delete appear in the source. STATIC records call_then_write. The shortest two-hop message path to delete node 12962 passes through DATA_DEF_USE for a function parameter, without a dedicated ordering edge. Interpretation depends on callback feasibility and call type. Current evidence is insufficient to localize the cause.
+Candidate — Retain the unknown projection/state diagnostics and the original label. This round does not assess actual exploitability.
+Non-SolidiFI positives of the same type in inner_train by fold (folds 0–9) — [3, 2, 4, 2, 3, 5, 3, 2, 2, 2]. These are counts by node type. The number of examples with an identical vulnerability pattern may differ.
+STATIC/facts: external={"data_class": "none", "kinds": ["transfer"], "return_handling": "ignored", "target_classes": ["literal", "param", "state"], "uninvoked_call_value": false, "value_attached": true, "value_class": "state"} / state={"array_size_change": false, "reads": [{"auth": false, "shape": "mapping", "var": "Channels"}], "status": "supported", "writes": []} / order={"call_then_write": true, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": null, "reachable_from_ext_call": false, "status": "supported", "write_then_call": false} / guard_status=present / fn_summary={}.
+All active STATIC bits — external.kinds=transfer, external.value_attached=true, external.target_classes=param, external.target_classes=state, external.target_classes=literal, external.value_class=state, external.data_class=none, state.write_count=zero, state.read_count=one, state.read_indexed=true, order.call_then_write=true, guards.kinds=require, guards.kinds=if_branch, guards.operands=msg.sender, guards.operands=state, guards.operands=param, guards.operands=literal, guards.operands=timestamp, external.return_handling=ignored, loop.bound=none, function_ctx.visibility=public, syntax=index, syntax=literal, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable, unknown.projection=true.
 
-- caller to stored token transfer target（12953→12891）：原始正向1跳；G3R消息路径[12953, 12891]，关系[['external_call']]。
-- token callsite to stored transfer function（12961→12891）：原始正向不可达；G3R消息路径[12961, 12953, 12891]，关系[['REV_DATA_DEF_USE'], ['external_call']]。
-- ETH transfer to channel deletion（12958→12962）：原始正向不可达；G3R消息路径[12958, 12953, 12962]，关系[['REV_DATA_DEF_USE'], ['DATA_DEF_USE']]。
-- token transfer to channel deletion（12961→12962）：原始正向不可达；G3R消息路径[12961, 12953, 12962]，关系[['REV_DATA_DEF_USE'], ['DATA_DEF_USE']]。
+- caller to stored token transfer target (12953→12891) — original forward direction 1 hop(s), G3R message path [12953, 12891], relations [['external_call']].
+- token callsite to stored transfer function (12961→12891) — original forward direction unreachable, G3R message path [12961, 12953, 12891], relations [['REV_DATA_DEF_USE'], ['external_call']].
+- ETH transfer to channel deletion (12958→12962) — original forward direction unreachable, G3R message path [12958, 12953, 12962], relations [['REV_DATA_DEF_USE'], ['DATA_DEF_USE']].
+- token transfer to channel deletion (12961→12962) — original forward direction unreachable, G3R message path [12961, 12953, 12962], relations [['REV_DATA_DEF_USE'], ['DATA_DEF_USE']].
 
-原语句/函数：
+Original statement/function
 
     Channels[_lcID].partyAddresses[0].transfer(Channels[_lcID].ethBalances[0]);
 
-### 重入节点：spank_chain_payment.sol / 12961
+### Node-level reentrancy: spank_chain_payment.sol / 12961
 
-源码SHA：15724a9aecd227749e4e3441bf408892ead6639d7c2830b116014183fb537d09。类型：expression_statement。函数：function LCOpenTimeout(bytes32 _lcID) public。
-原源码行[430, 430]；图坐标[[296, 296]]；orig=1，L-audit=1。
-初步分类(d)当前证据无法定位：这是 token.transfer 调用，存在函数级 external_call 到12891，也有到delete的两跳消息路径。已有 facts 将它归入 transfer 且 value_attached=true，与12958原生金额转账共用粗类别；两类调用语义不可仅凭同名方法等同。发送者身份比较在结构成员访问上未识别为 sender_guard，且有投影诊断。
-候选：候选是调用接收者类型和受限结构成员守卫的正确性核验；当前无法证明它们造成漏报，不能立即改本批输入。
-每折inner_train同类型非SolidiFI正例数（fold0–9）：[3, 2, 4, 2, 3, 5, 3, 2, 2, 2]。这是节点类型计数，不是完全相同漏洞模式的样本量。
-STATIC/facts：external={"data_class": "none", "kinds": ["transfer"], "return_handling": "checked_in_require", "target_classes": ["param", "state"], "uninvoked_call_value": false, "value_attached": true, "value_class": "state"}；state={"array_size_change": false, "reads": [{"auth": false, "shape": "mapping", "var": "Channels"}], "status": "supported", "writes": []}；order={"call_then_write": true, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": {"node": 12958, "offset": -2}, "reachable_from_ext_call": true, "status": "supported", "write_then_call": false}；guard_status=present；fn_summary={}。
-全部激活STATIC位：external.kinds=transfer, external.value_attached=true, external.target_classes=param, external.target_classes=state, external.value_class=state, external.data_class=none, state.write_count=zero, state.read_count=one, state.read_indexed=true, order.reachable_from_ext_call=true, order.call_then_write=true, guards.kinds=require, guards.kinds=if_branch, guards.operands=msg.sender, guards.operands=state, guards.operands=param, guards.operands=literal, guards.operands=timestamp, condition.present=true, self_condition.operand_classes=state, self_condition.operand_classes=param, self_condition.operand_classes=literal, self_condition.operand_classes=external_result, external.return_handling=checked_in_require, loop.bound=none, function_ctx.visibility=public, syntax=index, syntax=deep_member, syntax=literal, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable, unknown.projection=true。
+Source SHA 15724a9aecd227749e4e3441bf408892ead6639d7c2830b116014183fb537d09. Type expression_statement. Function function LCOpenTimeout(bytes32 _lcID) public.
+Original source lines [430, 430], graph coordinates [[296, 296]], orig=1, L-audit=1.
+Preliminary classification (d) Insufficient evidence to localize the cause — The token.transfer call has a function-level external_call to 12891 and a two-hop message path to delete. Existing facts classify it as transfer with value_attached=true, the same broad category as the native currency transfer at 12958. A shared method name does not establish equivalent call semantics. The sender identity comparison involving struct member access went unrecognized as a sender_guard, and a projection diagnostic is present.
+Candidate — Consider checking the accuracy of call receiver types and restricted struct-member guards. Current evidence cannot establish that these caused the false negative. Do not change this batch’s inputs on that basis.
+Non-SolidiFI positives of the same type in inner_train by fold (folds 0–9) — [3, 2, 4, 2, 3, 5, 3, 2, 2, 2]. These are counts by node type. The number of examples with an identical vulnerability pattern may differ.
+STATIC/facts: external={"data_class": "none", "kinds": ["transfer"], "return_handling": "checked_in_require", "target_classes": ["param", "state"], "uninvoked_call_value": false, "value_attached": true, "value_class": "state"} / state={"array_size_change": false, "reads": [{"auth": false, "shape": "mapping", "var": "Channels"}], "status": "supported", "writes": []} / order={"call_then_write": true, "dominated_by_ext_call": false, "ext_call_in_loop": false, "pre_ext_call": {"node": 12958, "offset": -2}, "reachable_from_ext_call": true, "status": "supported", "write_then_call": false} / guard_status=present / fn_summary={}.
+All active STATIC bits — external.kinds=transfer, external.value_attached=true, external.target_classes=param, external.target_classes=state, external.value_class=state, external.data_class=none, state.write_count=zero, state.read_count=one, state.read_indexed=true, order.reachable_from_ext_call=true, order.call_then_write=true, guards.kinds=require, guards.kinds=if_branch, guards.operands=msg.sender, guards.operands=state, guards.operands=param, guards.operands=literal, guards.operands=timestamp, condition.present=true, self_condition.operand_classes=state, self_condition.operand_classes=param, self_condition.operand_classes=literal, self_condition.operand_classes=external_result, external.return_handling=checked_in_require, loop.bound=none, function_ctx.visibility=public, syntax=index, syntax=deep_member, syntax=literal, state_decl.shape=not_applicable, state_decl.write_functions=not_applicable, contract_summary.kind=not_applicable, unknown.projection=true.
 
-- caller to stored token transfer target（12953→12891）：原始正向1跳；G3R消息路径[12953, 12891]，关系[['external_call']]。
-- token callsite to stored transfer function（12961→12891）：原始正向不可达；G3R消息路径[12961, 12953, 12891]，关系[['REV_DATA_DEF_USE'], ['external_call']]。
-- ETH transfer to channel deletion（12958→12962）：原始正向不可达；G3R消息路径[12958, 12953, 12962]，关系[['REV_DATA_DEF_USE'], ['DATA_DEF_USE']]。
-- token transfer to channel deletion（12961→12962）：原始正向不可达；G3R消息路径[12961, 12953, 12962]，关系[['REV_DATA_DEF_USE'], ['DATA_DEF_USE']]。
+- caller to stored token transfer target (12953→12891) — original forward direction 1 hop(s), G3R message path [12953, 12891], relations [['external_call']].
+- token callsite to stored transfer function (12961→12891) — original forward direction unreachable, G3R message path [12961, 12953, 12891], relations [['REV_DATA_DEF_USE'], ['external_call']].
+- ETH transfer to channel deletion (12958→12962) — original forward direction unreachable, G3R message path [12958, 12953, 12962], relations [['REV_DATA_DEF_USE'], ['DATA_DEF_USE']].
+- token transfer to channel deletion (12961→12962) — original forward direction unreachable, G3R message path [12961, 12953, 12962], relations [['REV_DATA_DEF_USE'], ['DATA_DEF_USE']].
 
-原语句/函数：
+Original statement/function
 
     require(Channels[_lcID].token.transfer(Channels[_lcID].partyAddresses[0], Channels[_lcID].erc20Balances[0]),"CreateChannel: token transfer failure");
 
-分类计数：{"b": 5, "d": 5, "c": 10, "a": 1}。(c)不等于已证明小样本导致漏报，(b)不等于新增关系必然有效。
+Counts by category — {"b": 5, "d": 5, "c": 10, "a": 1}. Category (c) does not establish that a small sample caused the false negatives. Category (b) does not guarantee that adding relations will help.
 
-## 6. 既有诊断与解释边界
+## 6. Existing diagnostics and limits of interpretation
 
-- NS-P6c只评估30个S4g，不用它替代已缺失权重的S4。移除CTX/STATIC会改变预测，说明对该干预敏感，不直接证明独立语义贡献。
-- NS-P6c2限定字段适用节点后，CODE能线性预测部分STATIC；CTX来自同套facts，CTX高可预测性属于编码保真度，不是独立新信息。低AUC也不证明CODE不含该信息。
-- NS-P7c教师仅用summary/函数意图，排除role。节点类型均值的余弦本身较高；教师重构残差可能包含信息、噪声和非线性部分，不能把不可重构成分全称为有效新语义。summary仍可能有错误。
-- HGT的S6/S5结果才回答教师/学生是否转化为检测收益。S5访问控制收益主要体现为误报下降，非SolidiFI漏报仍18/20；S6正例覆盖更高，但主终点没有显著改善。
+- NS-P6c evaluated only 30 S4g fits. They cannot substitute for S4 with its missing weights. Removing CTX/STATIC changes predictions, demonstrating sensitivity to the intervention. An independent semantic contribution remains unproven.
+- After NS-P6c2 restricted each field to applicable nodes, CODE could linearly predict some STATIC fields. CTX derives from the same facts, so high predictability from CTX measures encoding fidelity and does not establish independent new information. Low AUC also cannot establish the absence of information in CODE.
+- The NS-P7c teacher used only the summary and function intent, excluding role. Cosine similarities between node-type means are already high. Teacher reconstruction residuals may contain information, noise and nonlinear components. The unreconstructible component cannot all be ascribed to useful new semantics. The summary may still contain errors.
+- The S6/S5 HGT results address whether the teacher and student improve detection. Access control gains with S5 came primarily from fewer false positives. It still missed 18/20 non-SolidiFI positives. S6 covered more positives without a significant improvement on the primary endpoint.
 
-## 7. 已有成本与资源
+## 7. Historical costs and resources
 
-fit小时从来源resources.csv的fit_seconds求和；成功进程小时是收据total_seconds之和，含装配等开销。两列不能相加，不是GPU利用率积分，未计失败attempt、诊断和控制器等待。
+Fit hours sum fit_seconds from the source resources.csv files. Successful process hours sum total_seconds from receipts and include assembly and other overheads. The two columns overlap and must not be added. Neither measures integrated GPU utilization. Both exclude failed attempts, diagnostics and controller wait time.
 
-|批次|正式拟合|fit小时|成功进程小时|最小整卡空闲MiB|峰值allocated/reserved MiB|
+|Batch|Formal fits|Fit hours|Successful process hours|Minimum free memory on entire GPU (MiB)|Peak allocated/reserved (MiB)|
 |---|---:|---:|---:|---:|---:|
 |NA|240|7.6805|10.4816|34|1958.70/2386|
 |NB|120|4.5967|6.5309|40|2044.68/2386|
 |NC1|30|1.1355|1.7129|42|2031.81/2422|
 |NC2|60|2.3011|3.4624|34|2031.81/2368|
 
-LLM生成26812.33秒（7.4479小时），教师句向量编码30.69秒；30个学生CPU拟合和诊断289.23秒，后者不含大部分SHA/最终导出准备。S8复用S5学生。共享成本不按任务重复累加，原引用见preprocessing_costs.json。NS-P9 GPU运行为0。
+LLM generation took 26812.33 seconds (7.4479 hours). Teacher sentence-vector encoding took 30.69 seconds. The 30 CPU student fits and diagnostics took 289.23 seconds, excluding most SHA and final export preparation. S8 reused the S5 students. Shared costs are counted once across tasks. See preprocessing_costs.json for the original references. NS-P9 performed 0 GPU runs.
 
-## 8. 下一阶段基线候选（由用户决定）
+## 8. Candidate baselines for the next stage (user decision)
 
-|候选|重入节点主终点BF1、已有检验|非SolidiFI 重入 / 访问控制 TP,FP,FN|依赖|平均fit秒（重入合约/访问控制合约/重入节点/访问控制节点）|
+|Candidate|Primary node-level reentrancy BF1 and existing tests|Non-SolidiFI reentrancy / access control TP,FP,FN|Dependencies|Mean fit seconds (contract reentrancy / contract access control / node reentrancy / node access control)|
 |---|---|---|---|---|
-|S0o|99.6247%；参照，无自身检验|20,11,12 / 0,3,20|原tokenizer/512 token ID + HGT；不需要新增CODE/CTX/教师|106.4 / 98.5 / 140.2 / 120.3|
-|S2|99.8265%；对S0o Holm p=0.03906|25,5,7 / 2,9,18|CodeT5+ CODE + HGT|119.9 / 101.3 / 119.9 / 119.6|
-|S4|99.7721%；对S0o Holm p=0.07422；对S2 p=0.22127|25,7,7 / 2,10,18|CodeT5+ CODE/CTX + facts/STATIC + HGT|139.7 / 116.8 / 130.2 / 145.6|
-|S5|99.7803%；对S4 Holm p=0.64560；对S8 p=0.27368|25,9,7 / 2,0,18|S4 + 折内CPU学生；学生训练需要教师，部署不需在线LLM|135.3 / 115.4 / 130.9 / 143.2|
-|S6|99.7231%；对S4单一p=0.95925|26,8,6 / 5,4,15|S4 + LLM描述/BGE教师编码，可离线缓存|140.2 / 120.4 / 129.7 / 148.8|
+|S0o|99.6247% / Reference, no self-comparison|20,11,12 / 0,3,20|Original tokenizer/512 token IDs + HGT. No additional CODE, CTX or teacher required|106.4 / 98.5 / 140.2 / 120.3|
+|S2|99.8265% / Holm p=0.03906 vs S0o|25,5,7 / 2,9,18|CodeT5+ CODE + HGT|119.9 / 101.3 / 119.9 / 119.6|
+|S4|99.7721% / Holm p=0.07422 vs S0o, p=0.22127 vs S2|25,7,7 / 2,10,18|CodeT5+ CODE/CTX + facts/STATIC + HGT|139.7 / 116.8 / 130.2 / 145.6|
+|S5|99.7803% / Holm p=0.64560 vs S4, p=0.27368 vs S8|25,9,7 / 2,0,18|S4 + within-fold CPU student. Student training requires the teacher. Deployment requires no online LLM|135.3 / 115.4 / 130.9 / 143.2|
+|S6|99.7231% / Single test p=0.95925 vs S4|26,8,6 / 5,4,15|S4 + LLM descriptions/BGE teacher encoding, cacheable offline|140.2 / 120.4 / 129.7 / 148.8|
 
-完整候选四任务指标和时间范围见baseline_candidates.csv。不按当前最高分自动选择，也不把不同粒度合成总F1。
+See baseline_candidates.csv for the complete metrics and timing ranges across all four tasks for each candidate. The highest current score does not determine selection automatically. Different levels of granularity remain separate, without a combined F1.
 
-## 9. 局限与模板事实修正
+## 9. Limitations and factual corrections to the template
 
-- 单seed、本机RTX3050；fold标准差是描述统计，不是seed重复方差。当前分组嵌套CV与早期paper_kfold不同，不能直接用差值宣称超越论文。
-- SolidiFI占主导，但不能统一声称所有FN为0：本次六配置节点表中，S0o重入best/last各4个SolidiFI FN，S6重入last有2个，其余所列条件为0。完整分母见cohort_scores.csv。高总F1与真实案例低召回可以同时存在。
-- 重入合约142文件、每折28–29；访问控制114文件、每折22–23。单文件改变accuracy约100/n个百分点，不是BF1固定改变3.4个百分点。实际折大小见contract_fold_sizes.json。
-- 3B本地LLM描述与过滤无法保证全部语义正确；不可核验教师保留unverified。排除role不代表summary无同类错误。
-- L-audit不是金标准；图、标签、折、特征、初值及历史产物均不修改。保留每个争议节点，不删困难文件。
-- 原名是主视图；G3R中的REV_*用于消息流，不等于反向依赖。路径、语义正确性、可行执行与模型实际利用分别讨论。
-- **最终实验计划迁往具备充足显存的服务器；当前显存限制只是本地电脑条件。** 服务器实验另建批次，不与本机成绩混成配对结论。
-- 本轮停止于只读汇总；不增加seed、漏洞类别、独立测试或新的模型/边扩展。下一基线和研究方向由用户选择。
+- A single seed was used on the local RTX3050. The fold standard deviation describes variability across folds and cannot estimate variance across repeated seeds. The current grouped nested CV differs from the earlier paper_kfold protocol. Score differences alone cannot establish superiority over the paper.
+- SolidiFI predominates, but FN counts are not uniformly 0. In the node table for the six configurations, S0o had 4 SolidiFI reentrancy FNs each at best and last. S6 had 2 at last. All other listed conditions had 0. See cohort_scores.csv for the full denominators. High overall F1 can coexist with low recall on real cases.
+- Reentrancy covers 142 contract files, 28–29 per fold. Access control covers 114 files, 22–23 per fold. One file changes accuracy by approximately 100/n percentage points. BF1 does not change by a fixed 3.4 percentage points. See contract_fold_sizes.json for actual fold sizes.
+- Descriptions and filtering by a local 3B LLM cannot guarantee semantic correctness. Unverifiable teacher outputs retain the unverified designation. Excluding role cannot rule out similar errors in the summary.
+- L-audit is not a gold standard. Graphs, labels, folds, features, initial values and historical artifacts remain unchanged. Every disputed node is retained, and difficult files remain in the analysis.
+- The primary view retains original names. REV_* in G3R supports message flow and does not imply a reverse dependency. Paths, semantic validity, feasible execution and actual model use are considered separately.
+- **The final experiment is planned for a server with sufficient GPU memory. The current memory limit applies to the local machine only.** Server runs will form a separate batch. Local and server results will remain separate in paired analyses.
+- This round ends with a read-only synthesis. It adds no seeds, vulnerability categories, independent tests, models or edge extensions. The user will choose the next baseline and research direction.
 
-## 10. 验收与复现
+## 10. Acceptance and reproducibility
 
-900条指标及其来源聚合逐位一致；缺失/SHA不符拒绝；输出排他创建；逐正例表与N-C1/N-C2一致。21个持续漏报和10个误报的AST、STATIC、图路径及标签链可复核。冻结8H load只读通过，354份计算源码与runtime_resume_v2一致。
-开发期保留三处新汇总器接入失败：原标签辅助行附加字段、重复n字段、辅助环境节点row_key。只修正本轮汇总器，旧产物无修改；有效收集为collection_attempt3、案例采集为cases_attempt2。验证命令和结果见README与verification。没有把这些开发失败记为模型训练失败。
-机器入口：fold_metrics.json、aggregates.json、registered_inference.json、positive_nodes_best/last.csv、reviewed_cases.json、paths_and_labels.json、baseline_candidates.csv；所有统计都可追到来源SHA。
+All 900 metric records and their source aggregates agree bit for bit. Missing inputs or SHA mismatches trigger rejection. Outputs use exclusive creation. Per-positive tables agree with N-C1/N-C2. ASTs, STATIC fields, graph paths and label provenance can be checked for 21 persistent false negatives and 10 false positives. The read-only frozen 8H load check passed. All 354 computational source files match runtime_resume_v2.
+Three integration failures during development of the new aggregator remain documented. They involved extra fields in secondary original-label rows, a duplicate n field and row_key for auxiliary environment nodes. Only the current aggregator was corrected. Existing artifacts remain unchanged. The valid collection is collection_attempt3 and the case collection is cases_attempt2. See README and verification for verification commands and results. These development failures were excluded from model training failure counts.
+Machine-readable entry points include fold_metrics.json, aggregates.json, registered_inference.json, positive_nodes_best/last.csv, reviewed_cases.json, paths_and_labels.json and baseline_candidates.csv. Every statistic is traceable to a source SHA.
