@@ -109,7 +109,7 @@ def repair_unit(unit, compilers, store, journal, order="ascending",
     if record.status != "success" and record.attempts and record.reason != "solc_timeout":
         record.reason = "slither_side_failure" if any_solc_success else "all_solc_candidates_failed"
         if any_solc_success:
-            record.flags.append("Slither 侧失败")
+            record.flags.append("Slither failed")
     verify_provenance(source.content, path.read_bytes(), provenance)
     store.write_json(prefix + "result.json", record)
     return record
@@ -148,7 +148,7 @@ def repair(paths, output, snippets=(), known_version=None, order="ascending", re
         raise ValueError("Duplicate input path")
     for path, kind in supplied:
         if path.is_dir():
-            raise ValueError("目录输入暂不支持；项目组装在 CP3 实现")
+            raise ValueError("Directory input is not yet supported. Project assembly is implemented in CP3.")
         if not path.is_file() or kind == "file" and path.suffix != ".sol":
             raise ValueError("Expected an existing .sol file or explicit --snippet text file")
     store = ArtifactStore(output)
