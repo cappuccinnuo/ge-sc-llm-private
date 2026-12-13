@@ -3272,3 +3272,29 @@ EP9 监控修复已完成真实任务闭环验证：原名重入节点 fold1/G4R
 - B2 uses its own manifests, graph/work/split/run namespaces and mandatory grouped splits. Preserve identical source/project/clone groups within a partition; all compared graph variants share the recorded splits. New CLI identifier `B2`; no HGT, loss, pooling, optimizer, or graph-algorithm change. See `hcg/datasets/DATASET_B2_DESIGN.md`.
 - Initial run [48020563361](https://github.com/cappuccinnuo/ge-sc-llm-private/actions/runs/48020563361) failed in dependency resolution because GH_TOKEN was absent. Fixed with the read-only token (d28eba5e); second run compose succeeded. At this snapshot six category validations passed and arithmetic was still running. Final release requires both levels, V0–V3/P, grouped split checks, and the pinned publish job. Do not treat the composition artifact as a fully published dataset or as training evidence.
 - Time manipulation has a large LLMAV clone family. The user later authorized a time-only derivative on `dataset-b-v2-time-dedup` (B2R); this does not change the original B2 composition or any other category. Keep both versions. Before GPU training, rebuild on the faithful host stack, check graph and split digests, and re-measure resource settings. FORGE remains Dataset C. No new GPU training or metrics were generated.
+
+
+## 2026-12-13 | English translation and terminology review
+
+Modified by Codex. This revision translates the following files or updates their references. The original text and historical file hashes remain available in the parent commit. No training was performed. The model architecture, split definitions, labels and reported metrics are unchanged.
+
+- `compile_repair/REPORT_TEMPLATE.md`
+- `compile_repair/artifacts/cp2_6c_v1/README.md`
+- `compile_repair/artifacts/cp2_6c_v2/README.md`
+- `compile_repair/artifacts/cp2_6c_v3/README.md`
+- `compile_repair/artifacts/cp2_desc_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v2/README.md`
+- `compile_repair/artifacts/cr_store_mando_v3/README.md`
+- `compile_repair/artifacts/cr_store_mando_v4/README.md`
+- `compile_repair/docs/README.md`
+- `compile_repair/pipeline.py`
+- `compile_repair/tests/test_core.py`
+- `compile_repair/tests/test_environment.py`
+- `compile_repair/tests/test_pipeline.py`
+- `docs/history/github_archive_prompt8a_2026-10-27.md`
+- `docs/history/github_archive_prompt8b_2026-10-28.md`
+- `docs/history/github_archive_prompt8d_2026-10-29.md`
+- `docs/history/github_archive_prompt8e_2026-10-29.md`
+- `docs/history/github_archive_prompt8f_2026-10-29.md`
+- `docs/history/github_archive_prompt8g_2026-10-30.md`

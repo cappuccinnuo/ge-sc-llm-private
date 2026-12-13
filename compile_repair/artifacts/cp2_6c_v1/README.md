@@ -1,11 +1,14 @@
-# cp2_6c_v1 运行归档（修改 AI：Codex）
+# cp2_6c_v1 run archive
 
-6c 精确重放已停止：87/239 已运行，86 相同、1 不同；剩余 152 未运行。
+Modified by Codex.
 
-本目录的 store.tar.gz 无损保存原始运行输出 93 个成员（含原 seal.json），逐成员 SHA256 回读一致。原始散文件仅留本地且未改动；tar 和本 README 属于交付包装，不在原运行 seal 中。完整成员清单见 ../cp2_development_v1/cp2_6c_v1_archive_audit.json；报告见 ../../CP2_REPORT.md。
+Exact replay of 6c stopped after 87 of 239 cases. Of these, 86 matched and one differed. The remaining 152 cases were not run.
 
-归档 SHA256：a4a90b5c76aab316a734bce3de682fc7b501c45086c789f78cb4be002673dea1。
+The file `store.tar.gz` preserves all 93 original output files, including the original `seal.json`. The SHA256 digest of each member matched on readback. The unpacked files remain unchanged on the local machine. The tar archive and this README form the distribution package and fall outside the original run seal. See `../cp2_development_v1/cp2_6c_v1_archive_audit.json` for the complete inventory and `../../CP2_REPORT.md` for the report.
 
-原 seal SHA256：28fbe6fe70787536f0becba9976c6f273101d237ee456324bf246020ba906132。
+| Object | SHA256 |
+|---|---|
+| Archive | `a4a90b5c76aab316a734bce3de682fc7b501c45086c789f78cb4be002673dea1` |
+| Original seal | `28fbe6fe70787536f0becba9976c6f273101d237ee456324bf246020ba906132` |
 
-CP2 整体验收未通过；差异现场在 cp2_6c_v1，原因边界在 replay_discrepancy_analysis.json。当前不得自动重跑，不覆盖旧输出。可用 tar -tzf 查看清单，用 tar -xOzf 读取具体成员，不需要编译或安装。
+CP2 did not pass overall acceptance. The discrepancy is preserved in `cp2_6c_v1`. Consult `replay_discrepancy_analysis.json` for the limits of the causal analysis. Do not rerun automatically or overwrite earlier outputs. Use `tar -tzf` to list the contents or `tar -xOzf` to inspect a member. Neither operation requires compilation or installation.
