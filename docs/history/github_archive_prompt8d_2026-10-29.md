@@ -1,17 +1,21 @@
-# Prompt 8D GitHub 结果归档
+# Prompt 8D on GitHub. Results and supporting records
 
-日期：2026-10-29；归档AI：Codex；目标：cappuccinnuo/ge-sc-llm-private 的 dfg-v2。
+Archived by Codex on 29 October 2026 in `cappuccinnuo/ge-sc-llm-private`, branch `dfg-v2`.
 
-代码、测试、主报告与三份记录文档已在 5f31a66 中提交。本轮按用户“推送github”请求，追加归档 Prompt 8D 的结果证据；不训练、不修改旧图/标签/计划/seal或推断结果。
+Commit `5f31a66` already contained the code, tests, main report and three record documents. At the user's request, this archive adds the evidence for Prompt 8D. No training was performed. Prior graphs, labels, plans, seals and inference results are unchanged.
 
-共1176个结果/证据文件，452461387字节（约431.50 MiB）；实际字节数以[逐文件SHA清单](github_archive_prompt8d_2026-10-29.json)为准。包括300份推断结果与状态/日志、完整指标CSV/JSON、A/D/E审计、F候选计划/特征元数据/分组划分、命名风险证据、独立复核、测试记录和开发期预检证据。全部文本保持原字节；单文件均小于90 MiB，不需要转换或压缩副本。
+The [file manifest](github_archive_prompt8d_2026-10-29.json) records 1,176 files totaling 452,461,387 bytes (approximately 431.50 MiB). It includes 300 inference results with status records and logs, all metric tables in CSV and JSON, audits A, D and E, the candidate plan, feature metadata and group splits for F, evidence of naming risks, independent review, tests and preflight checks. All text retained its original bytes. Each file was below 90 MiB, so no conversion or compression was necessary.
 
-18个二进制资产（4个CPU等价性验收checkpoint、14个特征NPZ）保留本地。原作者图、历史大权重等资产不因本次归档重新上传。克隆仓库可审阅代码与结果，完整重载仍需要对应二进制输入。旧8C产物不在本次8D归档范围内。
+The 18 local binaries comprise four CPU equivalence checkpoints and 14 feature NPZ files. The authors’ graphs and earlier large weights were not uploaded again. A clone supports inspection of code and results. Complete reloading requires the corresponding binary inputs. Earlier 8C artifacts fall outside this archive.
 
-工程验证：2643测试已在实施阶段通过，本次仅做归档SHA、UTF-8、格式、凭据模式与Git范围检查，不重复模型训练或推断。暂存blob必须与清单摘要一致；三份文档只追加，历史正文不改。既有CSV/日志可能带CRLF、行尾空白或末尾空行，为保持原SHA不修剪；新写文档独立检查格式。
+Implementation had passed 2,643 tests. Archiving checked digests, UTF-8, formatting, credential patterns and Git scope without repeating training or inference. Staged blobs must match the manifest. Three documents received append-only updates. Original CRLF, trailing spaces and terminal blank lines in CSVs or logs were preserved for hash integrity. New documentation underwent separate checks.
 
-本次WSL Git已能直接访问GitHub，使用正常非force推送；不改全局DNS、代理或凭据配置。最终是否完成以远端dfg-v2 SHA与本地HEAD一致为准。
+WSL Git could reach GitHub directly and used a normal push. Global DNS, proxy and credential settings remained unchanged. Completion requires identical remote `dfg-v2` and local HEAD hashes.
 
-F的170次正式拟合仍未授权；选择性idN命名保留注入标记的限制不因归档而解决。最终实验将按用户安排在显存充足服务器运行，当前4GiB只是本机开发限制，不混合两地结果。
+The 170 formal fits for F remained unauthorized. The archive did not resolve the risk that selective `idN` naming retains injection markers. The final experiment was scheduled for a server with adequate GPU memory. The local 4 GiB constraint applies only to development. Report the two environments separately.
 
-入口：[Prompt 8D报告](../scripts/DFG/dfg_v2/PROMPT8D_REPORT.md)、[300结果汇总](../scripts/DFG/experiments/artifacts/dfg_v2/prompt8d_v1/BC_run/summary/summary.json)、[命名风险](../scripts/DFG/experiments/artifacts/dfg_v2/prompt8d_v1/F_naming_risk/CAVEAT.md)。
+## Reports and data
+
+- [Prompt 8D report](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/1447c271a930edb26350f004ba8c63be70f1d2b7/scripts/DFG/dfg_v2/PROMPT8D_REPORT.md)
+- [Summary of 300 results](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/1447c271a930edb26350f004ba8c63be70f1d2b7/scripts/DFG/experiments/artifacts/dfg_v2/prompt8d_v1/BC_run/summary/summary.json)
+- [Naming risk](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/1447c271a930edb26350f004ba8c63be70f1d2b7/scripts/DFG/experiments/artifacts/dfg_v2/prompt8d_v1/F_naming_risk/CAVEAT.md)
