@@ -1,254 +1,232 @@
-# CompileRepair 决策记录
+# CompileRepair decision log
 
-决策的完整内容在 `../PROMPTS.md` 第 2 节；本文件记录每个决策的当前状态与变化历史，避免不同修订号之间编号含义混淆。第 1 节在状态变化时更新；第 2、3 节只追加。
+Section 2 of `../PROMPTS.md` gives the full decisions. This file records their current status and history to distinguish identifiers whose meanings changed between revisions. Section 1 is updated when a status changes. Sections 2 and 3 are append-only.
 
-状态：已定（用户）＝用户明确决定；已定（证据）＝由证据确定，用户未反对；建议＝待用户确认；待定＝尚未讨论到；撤销。
+“Decided (user)” indicates an explicit user decision. “Decided (evidence)” indicates a determination based on evidence without user objection. “Proposed” means that user confirmation is pending. “Undecided” means that discussion has yet to take place. “Revoked” marks a withdrawn decision.
 
-## 1. 当前决策（PROMPTS r2.10）
+## 1. Current decisions (PROMPTS r2.10)
 
-| 编号 | 内容（摘要） | 状态 | 最近变化 |
+| ID | Summary | Status | Last change |
 |---|---|---|---|
-| D1 | 一条流水线处理所有输入，不分训练/检测模式；改动记录并标记 | 已定（用户） | 2026-11-11 |
-| D2 | DAppSCAN 为主要评估语料；SOChecker、Trace 与破坏-修复基准为辅；MANDO 846 为与 6c 对照的回归基线；语料只用于测试与评估，不决定覆盖范围 | 已定（用户） | 2026-11-12 |
-| D3 | 成功判据：solc 退出码 0、Slither 构造成功、所有声明函数/修饰器与顶层函数的节点有属于编译单元的文件名与起始偏移、Slither 合约集合与 solc AST 合约定义相同 | 已定（证据；CP0.1 A 本机 846/846 验证通过） | 2026-11-12 |
-| D4 | 节点身份用 key5（key4 + 同一函数内相同类型与起始偏移的序号）；不去重；source length 只记录 | 已定（证据：key5 本机 678/678 稳定，含重复 key4 的 31/31） | 2026-11-12 |
-| D5 | 版本策略细节（区间内升序；已知版本为可选输入；无 pragma 时按有文档出处的版本特征推断区间；pragma 覆盖只在区间内无可用编译器时、下界小版本系列内） | 已定（用户）；CP1 已通过独立审查；CP1.1 仅修正路径与运行健壮性，选版策略不变 | 2026-11-14 |
-| D6 | 确定性方法先于代理；覆盖范围由与语料无关的失败分类表决定，有可确定性实施并能机械验证的修复就实现，频率只排顺序 | 原则已定（用户）；分类表方式由 Claude 提出，用户可调整 | 2026-11-12 |
-| D7 | 允许新增与改写；改写只在编译错误定位行；记录改动等级并标记节点 | 已定 | 2026-11-11 |
-| D8 | 第一阶段单代理 + RAG；第二阶段多代理（失败分析、上下文扩展、异构模型独立提议、工具裁决、至多一轮交流） | 已定（用户） | 2026-11-11 |
-| D9 | 审查代理不进主流程，只作消融 | 建议 | 2026-11-11 |
-| D10 | LLM 视图中路径与文件名匿名化、注释遮蔽 | 建议 | 2026-11-11 |
-| D11 | 代码结构规范（PROMPTS 3.10 节） | 已定（用户） | 2026-11-11 |
-| D12 | LLM 模型、API 与费用上限 | 待定（CP8 前） | 2026-11-11 |
-| D13 | 哪个创新点使用这些图、是否存数据依赖 | 待定（CP10 后） | 2026-11-11 |
-| D14 | 记录只写在 `compile_repair/docs/`，不修改仓库根目录 `HANDOVER.md` 与 `docs/training_changes_2026-10-07.md` | 已定（Claude 提出，用户可撤销） | 2026-11-12 |
-| D15 | 6c 固定报告/seal/可信清单只读；用户另批准两个冻结 contract sources.json 及其 metadata 引用源码/CSV，先校验哈希 | 已定（用户；精确范围见 metadata_read_authorization.json） | 2026-11-12 |
-| D16 | 生产工具链：Slither 0.11.6 + crytic-compile 0.4.2，独立环境（Python 3.10.x、solc-select 1.0.4、tree-sitter 0.20.4），不改 mando；Slither 0.8.0（mando）只做 6c 精确重放；0.4.x 元组 call 写法按 3.2 节第 10 行处理 | 已定（用户）；CP0.1 已审查；CP1 样本 92/95，余 3 个为预期 Slither 侧失败 | 2026-11-14 |
-| D17 | 按两次明确批准安装 0.4.17 及十个系列探针版本；独立追加信任、双哈希，不切换全局版本（原本地 D16） | 已定（用户），11 版已安装并校验 | 2026-11-12 |
-| D18 | 编译器获取：补齐 0.4.12–0.8.38 其余 59 个官方正式版本（Codex 请求清单），双哈希、独立追加信任清单；检测时不自动下载 | 已定（用户）；安装与 C 续已审查，支持快照 92/92；CP1 无新安装 | 2026-11-14 |
-| D19 | Slither 下限维持 0.4.12（CP1 测得 0.4.11 在生产工具链两种工作目录 5/5 通过、0.4.0–0.4.10 缺文件名；扩展会改变大量 `^0.4.x` 文件的选定版本，受益只有精确 0.4.11 pragma） | 建议（可由用户改）；CP3 按语料频率复议 | 2026-11-14 |
-| D20 | 6c 重放判据：Slither 0.8.0 的局部写集合不确定，逐条相同不可达。改为对主运行不同的文件另取 10 个同进程样本，稳定事实（11 个样本重数相同）必须与 6c 报告相同，不稳定事实的 6c 重数必须落在样本范围内；不满足即停 | 已定（用户，2026-11-14；原话“同意 D20”） | 2026-11-14 |
-| D20a | D20 补充：11 个样本判定后仍不满足的键，在新进程中对该文件追加最多 100 次同进程抽取；观察到 6c 报告的重数即判为不稳定并通过，100 次仍未观察到则停下。D20 的其他部分与键不变 | 已定（用户，2026-11-14；原话“同意 D20a”） | 2026-11-14 |
+| D1 | Use a single pipeline for all inputs without separate training and detection modes. Record and flag changes | Decided (user) | 2026-11-11 |
+| D2 | Use DAppSCAN as the primary evaluation corpus, supplemented by SOChecker, Trace and a break-and-repair benchmark. MANDO 846 is the regression baseline for comparison with 6c. Corpora serve only for testing and evaluation. They do not determine coverage | Decided (user) | 2026-11-12 |
+| D3 | Success requires solc exit code 0, successful Slither construction, a filename belonging to the compilation unit and a start offset for every node of all declared functions, modifiers and top-level functions, and equality between the Slither contract set and solc AST contract definitions | Decided (evidence, CP0.1 A passed local validation on 846/846) | 2026-11-12 |
+| D4 | Identify nodes by key5 (key4 plus an ordinal among nodes with the same type and start offset within the same function). Preserve multiplicity. Record source length for reference only | Decided (evidence, key5 was stable locally on 678/678, including 31/31 with duplicate key4 values) | 2026-11-12 |
+| D5 | Select versions in ascending order within the interval. A known version is optional. Without a pragma, infer an interval from documented version-specific features. Allow a pragma override only when no compiler is available within the interval and only within the minor series of the lower bound | Decided (user). CP1 passed independent review. CP1.1 addressed only path handling and runtime robustness, preserving the selection policy | 2026-11-14 |
+| D6 | Apply deterministic methods before agents. Use a corpus-independent failure taxonomy to determine coverage. Implement every repair that can be specified deterministically and verified mechanically. Frequency determines only implementation order | Principle decided (user). Claude proposed the taxonomy approach, which the user may adjust | 2026-11-12 |
+| D7 | Permit additions and rewrites. Restrict rewrites to lines identified in compilation errors. Record the change level and flag nodes | Decided | 2026-11-11 |
+| D8 | Phase one uses a single agent with RAG. Phase two uses multiple agents for failure analysis, context expansion, independent proposals by heterogeneous models, tool-based adjudication and at most one round of communication | Decided (user) | 2026-11-11 |
+| D9 | Reserve the review agent for ablation studies and exclude it from the main pipeline | Proposed | 2026-11-11 |
+| D10 | Anonymize paths and filenames and mask comments in the LLM view | Proposed | 2026-11-11 |
+| D11 | Follow the code organization rules in PROMPTS §3.10 | Decided (user) | 2026-11-11 |
+| D12 | LLM, API and spending limit | Undecided (before CP8) | 2026-11-11 |
+| D13 | Which research contribution will use these graphs and whether data dependencies should be stored | Undecided (after CP10) | 2026-11-11 |
+| D14 | Write records only under `compile_repair/docs/`. Leave the repository's `HANDOVER.md` and `docs/training_changes_2026-10-07.md` unchanged | Decided (proposed by Claude, revocable by the user) | 2026-11-12 |
+| D15 | Treat the fixed 6c report, seal and trust manifest as read-only. The user separately approved access to the two frozen contract sources.json files and sources/CSV referenced by their metadata. Verify hashes first | Decided (user, see metadata_read_authorization.json for the exact scope) | 2026-11-12 |
+| D16 | Production uses Slither 0.11.6 + crytic-compile 0.4.2 in an isolated environment with Python 3.10.x, solc-select 1.0.4 and tree-sitter 0.20.4. Preserve mando. Use Slither 0.8.0 in mando only for exact 6c replay. Handle 0.4.x tuple call syntax according to §3.2, row 10 | Decided (user). CP0.1 reviewed. The CP1 sample yielded 92/95 successes. The remaining 3 were expected Slither failures | 2026-11-14 |
+| D17 | Install 0.4.17 and ten series probe versions under two explicit approvals. Use separate trust additions and dual hashes without switching the global version. Previously local D16 | Decided (user). All 11 versions installed and verified | 2026-11-12 |
+| D18 | Obtain the remaining 59 official releases for 0.4.12–0.8.38 from the Codex request list. Use dual hashes and a separate supplemental trust manifest. Disable automatic downloads during detection | Decided (user). Installation and the continuation of C were reviewed. Support snapshot 92/92. No new installations in CP1 | 2026-11-14 |
+| D19 | Retain the 0.4.12 lower bound for Slither. In CP1, 0.4.11 passed 5/5 under both working directories with the production toolchain. Versions 0.4.0–0.4.10 lacked filenames. Extending support would change selections for many `^0.4.x` files while benefiting only exact 0.4.11 pragmas | Proposed (subject to user revision). Reconsider in CP3 based on corpus frequency | 2026-11-14 |
+| D20 | For 6c replay, nondeterminism in the Slither 0.8.0 local write set prevents exact occurrence-by-occurrence agreement. For files differing in the main run, take 10 further samples in one process. Stable facts with equal multiplicity across 11 samples must match the 6c report. For unstable facts, the 6c multiplicity must fall within the observed sample range. Stop on any violation | Decided (user, 2026-11-14, “I agree to D20”) | 2026-11-14 |
+| D20a | Supplement D20. For keys still failing after the 11-sample assessment, start a new process and perform up to 100 additional extractions of the file in that process. Once the multiplicity in the 6c report is observed, classify the key as unstable and accept it. Stop if the multiplicity remains unobserved after 100 attempts. All other D20 provisions and the key remain unchanged | Decided (user, 2026-11-14, “I agree to D20a”) | 2026-11-14 |
 
-## 2. r1 的决策编号（已被 r2 重新编号，只作历史对照）
+## 2. Decision IDs in r1 (renumbered in r2, retained for historical comparison)
 
-| r1 编号 | r1 内容 | 去向 |
+| r1 ID | r1 decision | Disposition |
 |---|---|---|
-| D1 | 范围限于七类 `source_files` 846 个文件 | 被 r2 的 D2 取代（外部语料为主） |
-| D2 | 版本策略：metadata 优先，区间内升序 | 并入 r2 的 D5 |
-| D3 | 成功判据 | r2 的 D3（范围从单文件扩展到编译单元） |
-| D4 | key4 节点身份 | r2 的 D4 |
-| D5 | v1 不改源码、不调用 LLM | 撤销（用户 2026-11-11 要求覆盖更多编译问题） |
-| D6 | 策略只读 pragma、metadata 与运行结果 | 并入 r2 共享上下文不变量与 D10 |
-| D7 | 产物写入新的版本化存储 | 并入 r2 的 3.8 节 |
-| D8 | 下游用途 | r2 的 D13 |
+| D1 | Limit scope to 846 files in `source_files` across seven categories | Superseded by r2 D2, which prioritizes external corpora |
+| D2 | Version policy prioritizing metadata and ascending selection within the interval | Incorporated into r2 D5 |
+| D3 | Success criteria | r2 D3, with scope expanded from individual files to compilation units |
+| D4 | Node identity based on key4 | r2 D4 |
+| D5 | Leave source unchanged and make no LLM calls in v1 | Revoked after the user requested coverage of additional compilation problems on 2026-11-11 |
+| D6 | Limit policy inputs to pragmas, metadata and execution outcomes | Incorporated into the shared context invariants and D10 in r2 |
+| D7 | Write artifacts to new versioned storage | Incorporated into r2 §3.8 |
+| D8 | Downstream uses | r2 D13 |
 
-## 3. 变化历史
+## 3. Change history
 
-| 日期 | 决策 | 变化 | 依据 | 记录者 |
+| Date | Decision | Change | Basis | Recorded by |
 |---|---|---|---|---|
-| 2026-11-11 | r1 D1–D8 | 建立（r1） | 提交 39b78108 | Claude |
-| 2026-11-11 | r1 D5 | 撤销：用户要求修复不只限于版本问题 | 对话；CHANGE_LOG §1.4 | Claude |
-| 2026-11-11 | D1 | 已定（用户）：不设计两种运行模式 | 对话；CHANGE_LOG §2.4 | Claude |
-| 2026-11-11 | D6 | 原则已定（用户）：确定性方法先于代理 | 对话；CHANGE_LOG §2.4 | Claude |
-| 2026-11-11 | D8 | 已定（用户）：采纳第二阶段多代理设计 | 对话；CHANGE_LOG §2.4 | Claude |
-| 2026-11-11 | D11 | 已定（用户）：代码结构四项原则 | 对话；CHANGE_LOG §2.1 | Claude |
-| 2026-11-11 | D1–D13 | 按 r2 重新编号建立 | 提交 bfd23e83 | Claude |
-| 2026-11-12 | D14、D15 | 新增 | CHANGE_LOG §3.2、§3.4 | Claude |
+| 2026-11-11 | r1 D1–D8 | Established in r1 | Commit 39b78108 | Claude |
+| 2026-11-11 | r1 D5 | Revoked. The user requested repairs beyond version-related issues | Discussion, CHANGE_LOG §1.4 | Claude |
+| 2026-11-11 | D1 | Decided (user). Avoid separate operating modes | Discussion, CHANGE_LOG §2.4 | Claude |
+| 2026-11-11 | D6 | Principle decided (user). Deterministic methods precede agents | Discussion, CHANGE_LOG §2.4 | Claude |
+| 2026-11-11 | D8 | Decided (user). Adopt the second-phase multi-agent design | Discussion, CHANGE_LOG §2.4 | Claude |
+| 2026-11-11 | D11 | Decided (user). Four principles govern code organization | Discussion, CHANGE_LOG §2.1 | Claude |
+| 2026-11-11 | D1–D13 | Established with revised numbering in r2 | Commit bfd23e83 | Claude |
+| 2026-11-12 | D14, D15 | Added | CHANGE_LOG §3.2, §3.4 | Claude |
 
-| 日期 | 决策 | 变化 | 依据 | 记录者 |
+| Date | Decision | Change | Basis | Recorded by |
 |---|---|---|---|---|
-| 2026-11-12 | D15 | 用户回复“允许这些必要的只读校验（推荐）”；范围扩至两份冻结 source manifests 及 metadata 引用源码/CSV，不含标签/图/模型 | 对话；CHANGE_LOG §4.4；metadata_read_authorization.json | Codex |
-| 2026-11-12 | D16 | 登记必需 0.4.17 安装请求，尚未批准；不能从 D15 推导安装授权 | cp0_v1/recon.json；compiler_installation_request.json | Codex |
+| 2026-11-12 | D15 | The user replied, “Allow these necessary read-only checks (recommended).” Scope now includes two frozen source manifests and sources/CSV referenced by metadata. Labels, graphs and models remain excluded | Discussion, CHANGE_LOG §4.4, metadata_read_authorization.json | Codex |
+| 2026-11-12 | D16 | Logged a request to install the required 0.4.17 release. Approval is pending. D15 confers no installation authority | cp0_v1/recon.json, compiler_installation_request.json | Codex |
 
+### Upstream history incorporated from r2.2
 
-### 合并 r2.2 的上游历史
-
-| 日期 | 决策 | 变化 | 依据 | 记录者 |
+| Date | Decision | Change | Basis | Recorded by |
 |---|---|---|---|---|
-| 2026-11-12 | D2 | 明确语料只用于测试与评估，MANDO 846 为回归基线 | 用户：方案要修复检测时的任意输入，不只针对当前数据集；CHANGE_LOG §4 | Claude |
-| 2026-11-12 | D5 | 已知版本改为可选输入；无 pragma 按文档出处推断区间（仍为建议） | CHANGE_LOG §4 | Claude |
-| 2026-11-12 | D6 | 取消频率阈值，改为按失败分类表逐类判定（分类表方式由 Claude 提出） | 同 D2 的用户说明；CHANGE_LOG §4 | Claude |
-| 2026-11-12 | D16 | 新增 | CHANGE_LOG §4 | Claude |
+| 2026-11-12 | D2 | Clarified that corpora are only for testing and evaluation. MANDO 846 is the regression baseline | The user required repair of arbitrary detection inputs beyond the current dataset, CHANGE_LOG §4 | Claude |
+| 2026-11-12 | D5 | Make a known version optional. Infer an interval from documentation when the pragma is missing (still proposed) | CHANGE_LOG §4 | Claude |
+| 2026-11-12 | D6 | Remove the frequency threshold and assess each category using a failure taxonomy proposed by Claude | Same user clarification as D2, CHANGE_LOG §4 | Claude |
+| 2026-11-12 | D16 | Added | CHANGE_LOG §4 | Claude |
+| 2026-11-12 | D16 / D17 | Retain r2.2 D16 for Slither compatibility. Reassign the previous local installation request from D16 to D17 without rewriting earlier history. The user's “You may download it” approved only the previous request for 0.4.17. It did not cover all versions | Discussion, cp0_compiler_install_v1/authorization.json | Codex |
 
-| 2026-11-12 | D16 / D17 | 保留 r2.2 的 D16 作为 Slither 兼容性决策；此前本地安装请求 D16 改用 D17，旧历史不回写。用户“可以下载”批准此前单个 0.4.17 请求，未授权下载所有版本 | 对话；cp0_compiler_install_v1/authorization.json | Codex |
+### CP0 follow-up approvals and evidence (modified by Codex)
 
-
-### CP0 续作的批准与证据（修改 AI：Codex）
-
-| 日期 | 决策 | 变化 | 依据 | 记录者 |
+| Date | Decision | Change | Basis | Recorded by |
 |---|---|---|---|---|
-| 2026-11-12 | D17 | 原单个 0.4.17 请求获“可以下载”批准；双哈希与版本输出通过，旧客户端 HTTP 403 现场保留 | cp0_compiler_install_v1/authorization.json、verified_compiler.json | Codex |
-| 2026-11-12 | D17 | 用户“批准这 10 个探针版本（推荐）”：0.4.12、0.4.26、0.5.17、0.6.0、0.6.12、0.7.0、0.7.6、0.8.0、0.8.4、0.8.38；全部安装校验完成，未授权其余补丁或包升级 | cp0_compatibility_install_v1/authorization.json、trusted_compilers_addition.json | Codex |
-| 2026-11-12 | D16 | 39 组探针中两个范围内失败：自定义错误 ErrorDefinition；停在 awaiting_d16，用户未决定升级或限定范围 | cp0_v2/recon.json.compatibility；RECON §10 | Codex |
-| 2026-11-12 | D4 / CP2 | 55 份存在重复 key4，本步保留多重集合；图内唯一主键及 6c 可观察回归契约待审。未修改既有 D4 原则或实现替代标识方案 | cp0_v2/invocations.jsonl；RECON §9 | Codex |
-| 2026-11-12 | D5 | 升降序实测不同 617 份，moved 44，crossed_minor 0；只作调查，通用选择策略及精确 pragma 边界仍待确认 | cp0_v2/recon.json.matrix_summary；CHANGE_LOG §6.4 | Codex |
+| 2026-11-12 | D17 | The original request for 0.4.17 alone was approved with “You may download it.” Both hashes and the version output passed verification. Evidence of the old client's HTTP 403 failure was retained | cp0_compiler_install_v1/authorization.json, verified_compiler.json | Codex |
+| 2026-11-12 | D17 | The user approved “these 10 probe versions (recommended)” covering 0.4.12, 0.4.26, 0.5.17, 0.6.0, 0.6.12, 0.7.0, 0.7.6, 0.8.0, 0.8.4 and 0.8.38. All were installed and verified. No other patches or package upgrades were authorized | cp0_compatibility_install_v1/authorization.json, trusted_compilers_addition.json | Codex |
+| 2026-11-12 | D16 | Among 39 probes, two in-range failures involved custom error ErrorDefinition. Stopped at awaiting_d16 pending the user's choice between an upgrade and narrower scope | cp0_v2/recon.json.compatibility, RECON §10 | Codex |
+| 2026-11-12 | D4 / CP2 | Duplicate key4 values occurred in 55 files. Multisets were retained. A unique graph primary key and the observable regression criteria for 6c await review. The D4 principle was preserved and no alternative identifier was implemented | cp0_v2/invocations.jsonl, RECON §9 | Codex |
+| 2026-11-12 | D5 | Ascending and descending selection differed on 617 files, with moved 44 and crossed_minor 0. These are survey results only. General selection policy and exact pragma boundaries await confirmation | cp0_v2/recon.json.matrix_summary, CHANGE_LOG §6.4 | Codex |
 
+### CP0 review and r2.3 (modified by Claude)
 
-### CP0 审查与 r2.3（修改 AI：Claude）
-
-| 日期 | 决策 | 变化 | 依据 | 记录者 |
+| Date | Decision | Change | Basis | Recorded by |
 |---|---|---|---|---|
-| 2026-11-12 | D3 | 加入顶层函数与合约覆盖（防空通过） | CHANGE_LOG §7.2；cp0_review_v1 结论 8 | Claude |
-| 2026-11-12 | D4 | key4 改为 key5（加序号） | CHANGE_LOG §7.3；cp0_review_v1 结论 6、7 | Claude |
-| 2026-11-12 | D5 | pragma 覆盖边界改写，消除 3.2 第 6 行与 3.3 第 6 条的矛盾；建议确认升序 | CHANGE_LOG §7.2 | Claude |
-| 2026-11-12 | D16 | 补测 4 个 Slither 版本，给出推荐，仍待用户决定 | CHANGE_LOG §7.3；slither_versions_corpus.json | Claude |
-| 2026-11-12 | D18 | 新增（建议） | CHANGE_LOG §7.2 | Claude |
-| 2026-11-12 | 更正 | 上方“合并 r2.2 的上游历史”表中 D2、D5、D6、D16 四行的依据 “CHANGE_LOG §4” 应为 §5（合并时 r2.2 记录由 §4 改编为 §5）；旧行不回改 | CHANGE_LOG §7.4 | Claude |
+| 2026-11-12 | D3 | Added top-level functions and contract coverage to prevent vacuous success | CHANGE_LOG §7.2, cp0_review_v1 finding 8 | Claude |
+| 2026-11-12 | D4 | Replaced key4 with key5 by adding an ordinal | CHANGE_LOG §7.3, cp0_review_v1 findings 6 and 7 | Claude |
+| 2026-11-12 | D5 | Revised pragma override limits to resolve the conflict between §3.2 row 6 and §3.3 item 6. Recommended confirming ascending selection | CHANGE_LOG §7.2 | Claude |
+| 2026-11-12 | D16 | Tested 4 additional Slither versions and made a recommendation. User decision pending | CHANGE_LOG §7.3, slither_versions_corpus.json | Claude |
+| 2026-11-12 | D18 | Added as a proposal | CHANGE_LOG §7.2 | Claude |
+| 2026-11-12 | Correction | In the “Upstream history incorporated from r2.2” table, the D2, D5, D6 and D16 references to CHANGE_LOG §4 should cite §5. The merge renumbered the r2.2 record from §4 to §5. Earlier rows remain unchanged | CHANGE_LOG §7.4 | Claude |
 
-### CP0.1 A 本机验证与后续请求（修改 AI：Codex）
+### CP0.1 A local verification and follow-up requests (modified by Codex)
 
-| 日期 | 决策 | 变化 | 依据 | 记录者 |
+| Date | Decision | Change | Basis | Recorded by |
 |---|---|---|---|---|
-| 2026-11-12 | D3 | A 本机新 D3 846/846，(a)/(b) 失败均 0；包含顶层函数与 AST 名称多重集合检查 | CP0_1_REPORT；cp0_1_v1/revalidation.json | Codex |
-| 2026-11-12 | D4 | key5/有序 IR 678/678 稳定，含重复 key4 的 31/31；1,546 组 201,044 条节点无重复 key5 组 | revalidation_audit.json | Codex |
-| 2026-11-12 | D16 | 独立环境请求已列，0.9.6/0.3.11、Python 3.8.20、tree-sitter 0.20.4；仍待批准，未安装，production 不可运行 | cp0_1_development_v1/environment_installation_request.json | Codex |
-| 2026-11-12 | D18 | 59 版 URL/双哈希已列，0 美元；仍待批准，未安装；B 通过后才执行 | cp0_1_development_v1/compiler_installation_request.json | Codex |
-| 2026-11-12 | 待核对 | B 的 transient 0.8.24 文案与审查 >=0.8.28 高级变量 fixture 需核对语法边界；如调整先咨询用户，未实施变更 | CHANGE_LOG §8.4；f0828_transient.sol | Codex |
+| 2026-11-12 | D3 | Local A verification under the new D3 passed 846/846 with 0 failures for both (a) and (b). Includes top-level functions and the AST name multiset check | CP0_1_REPORT, cp0_1_v1/revalidation.json | Codex |
+| 2026-11-12 | D4 | key5 and ordered IR remained stable for 678/678, including 31/31 with duplicate key4 values. No duplicate key5 groups among 201,044 node records in 1,546 groups | revalidation_audit.json | Codex |
+| 2026-11-12 | D16 | Isolated environment request listed for 0.9.6/0.3.11, Python 3.8.20 and tree-sitter 0.20.4. Approval pending. No installation yet. Production cannot run | cp0_1_development_v1/environment_installation_request.json | Codex |
+| 2026-11-12 | D18 | URLs and both hashes listed for 59 versions at USD 0. Approval pending. No installation yet. Execute only after B passes | cp0_1_development_v1/compiler_installation_request.json | Codex |
+| 2026-11-12 | Verification pending | Check the syntax boundary between the transient 0.8.24 wording for B and the reviewed >=0.8.28 high-level variable fixture. Consult the user before any adjustment. No change implemented | CHANGE_LOG §8.4, f0828_transient.sol | Codex |
 
+### CP0.1 A review and r2.4 (modified by Claude)
 
-### CP0.1 A 审查与 r2.4（修改 AI：Claude）
-
-| 日期 | 决策 | 变化 | 依据 | 记录者 |
+| Date | Decision | Change | Basis | Recorded by |
 |---|---|---|---|---|
-| 2026-11-13 | D3、D4 | CP0.1 A 的本机验证经独立复核成立（key5 + 有序 IR 1,546/1,546 与独立导出相同） | CHANGE_LOG §9.3；verify_cp01.json | Claude |
-| 2026-11-13 | D16 | 推荐由 0.9.6 改为 0.11.6，备选 0.9.6；原推荐依据的 6 个探针不足（19 个探针：0.9.6 通过 13、0.11.6 通过 19） | CHANGE_LOG §9.2、§9.3；extended_probes.jsonl、compare_prod.json | Claude |
-| 2026-11-13 | D18 | 59 个编译器请求与官方 solc-bin 索引逐项一致 | check_install_request.json | Claude |
-| 2026-11-13 | 更正 | Codex 登记的 transient 待核对项成立：r2.3 的“0.8.24 transient”错误；r2.4 拆为 0.8.24 Yul tload/tstore 与 0.8.28 transient 状态变量两个探针 | CHANGE_LOG §9.4 | Claude |
+| 2026-11-13 | D3, D4 | Independent review confirmed CP0.1 A local verification. The key5 and ordered IR outputs matched an independent export for 1,546/1,546 | CHANGE_LOG §9.3, verify_cp01.json | Claude |
+| 2026-11-13 | D16 | Changed the recommendation from 0.9.6 to 0.11.6, retaining 0.9.6 as an alternative. The original 6 probes were inadequate. Of 19 probes, 0.9.6 passed 13 and 0.11.6 passed 19 | CHANGE_LOG §9.2, §9.3, extended_probes.jsonl, compare_prod.json | Claude |
+| 2026-11-13 | D18 | All 59 compiler requests matched the official solc-bin index entry by entry | check_install_request.json | Claude |
+| 2026-11-13 | Correction | Confirmed Codex's concern about transient syntax. The r2.3 description “0.8.24 transient” was incorrect. The r2.4 revision split this into two probes, 0.8.24 Yul tload/tstore and 0.8.28 transient state variables | CHANGE_LOG §9.4 | Claude |
 
+### User decisions on D5, D16 and D18 (recorded by Claude)
 
-### 用户决定 D5、D16、D18（记录者：Claude）
-
-| 日期 | 决策 | 变化 | 依据 | 记录者 |
+| Date | Decision | Change | Basis | Recorded by |
 |---|---|---|---|---|
-| 2026-11-13 | D5 | 已定：区间内升序 | 用户 2026-11-13：“I have followed the approach you recommended.” 对应 r2.4 推荐 | Claude |
-| 2026-11-13 | D16 | 已定：生产 Slither 0.11.6（crytic-compile 0.4.2，Python 3.10）；0.8.0 只做 6c 重放 | 同上 | Claude |
-| 2026-11-13 | D18 | 已定：安装 59 个编译器，B 通过后执行 | 同上 | Claude |
+| 2026-11-13 | D5 | Decided. Select in ascending order within the interval | User on 2026-11-13, “I have followed the approach you recommended.” This corresponds to the r2.4 recommendation | Claude |
+| 2026-11-13 | D16 | Decided. Use Slither 0.11.6 in production with crytic-compile 0.4.2 and Python 3.10. Reserve 0.8.0 for 6c replay | As above | Claude |
+| 2026-11-13 | D18 | Decided. Install 59 compilers after B passes | As above | Claude |
 
+### Local execution and stopping point of CP0.1 B/C (modified by Codex)
 
-### CP0.1 B/C 本机执行与停止（修改 AI：Codex）
-
-| 日期 | 决策 | 变化 | 依据 | 记录者 |
+| Date | Decision | Change | Basis | Recorded by |
 |---|---|---|---|---|
-| 2026-11-13 | D5 | 区间升序沿用已批准决定；本轮只用冻结选定版本，不提前实现 CP1 | 用户明确指令；production_comparison.json | Codex |
-| 2026-11-13 | D16 | 生产 0.11.6/0.4.2、Python 3.10.21 独立环境已建立，全部 B 门槛通过；mando 不变 | cp0_1_env_v1/authorization.json、B_acceptance.json | Codex |
-| 2026-11-13 | D16 旧请求 | 0.9.6/0.3.11 请求作废并保留原字节；由本次 0.11.6 请求与明确授权替代 | environment_installation_request.json、frozen_audit.json | Codex |
-| 2026-11-13 | D18 | B 全通过后，59 个官方 solc 全部下载、双哈希与版本校验通过；独立追加信任，支持快照 92/92 | cp0_1_compilers_v1/trusted_compilers_addition.json、installation_summary.json | Codex |
-| 2026-11-13 | C 停止边界 | 0.8.24+h0824_blob 默认编译 rc1，blobhash 未声明；224 过、1 失败、271 未运行；不改标准、不自动重试 | compatibility.json、final_status.json；用户要求与 PROMPTS §4.1 | Codex |
-| 2026-11-13 | 待审查，未变更方案 | 需审查该 probe 的最低语法版本及 EVM 设置；任何下界/参数调整先咨询用户，在新批次续验；CP1 不开始 | CP0_1_REPORT C.3；CHANGE_LOG §11.4 | Codex |
+| 2026-11-13 | D5 | Retained the approved ascending interval order. Used only frozen selections in this iteration and deferred CP1 implementation | Explicit user instructions, production_comparison.json | Codex |
+| 2026-11-13 | D16 | Set up the isolated production environment with 0.11.6/0.4.2 and Python 3.10.21. All B criteria passed. The mando environment remained unchanged | cp0_1_env_v1/authorization.json, B_acceptance.json | Codex |
+| 2026-11-13 | Superseded D16 request | The 0.9.6/0.3.11 request was invalidated and retained byte for byte. The new 0.11.6 request and explicit authorization superseded it | environment_installation_request.json, frozen_audit.json | Codex |
+| 2026-11-13 | D18 | After B passed in full, downloaded all 59 official solc builds. Both hashes and version checks passed. Added trust entries separately. Support snapshot 92/92 | cp0_1_compilers_v1/trusted_compilers_addition.json, installation_summary.json | Codex |
+| 2026-11-13 | Stopping point for C | Default compilation of 0.8.24+h0824_blob returned rc1 because blobhash was undeclared. Results were 224 passed, 1 failed and 271 unrun. No changes to criteria or automatic retries | compatibility.json, final_status.json, user requirements and PROMPTS §4.1 | Codex |
+| 2026-11-13 | Review pending, plan unchanged | Review minimum syntax version and EVM settings for this probe. Consult the user before changing any lower bound or argument. Resume verification in a new batch. Do not start CP1 | CP0_1_REPORT C.3, CHANGE_LOG §11.4 | Codex |
 
+### CP0.1 B and C review and r2.5 (modified by Claude)
 
-### CP0.1 B、C 审查与 r2.5（修改 AI：Claude）
-
-| 日期 | 决策 | 变化 | 依据 | 记录者 |
+| Date | Decision | Change | Basis | Recorded by |
 |---|---|---|---|---|
-| 2026-11-13 | D16 | 生产环境与 B 验收经独立复核成立；新增要求：IR 文本中的对象内存地址必须规范化 | CHANGE_LOG §12.3；ir_object_repr.json | Claude |
-| 2026-11-13 | D18 | 59 个编译器经复核与官方索引 0 差异，92/92 | CHANGE_LOG §12.3 | Claude |
-| 2026-11-13 | D5 | 版本策略加入编译设置（3.3 节第 3a 条）：同一版本先默认设置，再按有文档依据的设置表重试，然后才换版本；不改源码 | CHANGE_LOG §12.2；floor_matrix.jsonl | Claude |
-| 2026-11-13 | 更正 | r2.4 的特征探针下界未考虑默认编译设置：Cancun 探针默认下界 0.8.25、h0826 默认下界 0.8.27 | CHANGE_LOG §12.4 | Claude |
+| 2026-11-13 | D16 | Independent review confirmed the production environment and B acceptance. A new requirement mandates normalization of object memory addresses in IR text | CHANGE_LOG §12.3, ir_object_repr.json | Claude |
+| 2026-11-13 | D18 | Review of 59 compilers found 0 differences from the official index, 92/92 | CHANGE_LOG §12.3 | Claude |
+| 2026-11-13 | D5 | Added compiler settings to the version policy (§3.3 item 3a). For each version, try default settings first, then retry using the documented settings table before switching versions. Preserve the source | CHANGE_LOG §12.2, floor_matrix.jsonl | Claude |
+| 2026-11-13 | Correction | The feature probe lower bounds in r2.4 overlooked default compiler settings. The default minimum is 0.8.25 for Cancun probes and 0.8.27 for h0826 | CHANGE_LOG §12.4 | Claude |
 
+### Local acceptance of the CP0.1 C continuation (modified by Codex)
 
-### CP0.1 C 续本机验收（修改 AI：Codex）
-
-| 日期 | 决策 | 变化 | 依据 | 记录者 |
+| Date | Decision | Change | Basis | Recorded by |
 |---|---|---|---|---|
-| 2026-11-13 | D5 | 用户明确要求执行 r2.5 §4.2c；settings 白名单/透传及两种设置正负对照通过。自动错误匹配和同版本重试仍留 CP1，未提前实现 | 对话；CHANGE_LOG §13.2/§13.4；compatibility.json | Codex |
-| 2026-11-13 | D16 | 沿用 0.11.6/0.4.2 独立环境；两次生产 843/843 指纹一致，各只规范化审查指定 4 行 IR；20/20 mando 与 A 指纹相同 | production_run1/2.json、regression_sample.json | Codex |
-| 2026-11-13 | D18 | 不安装、不下载；501 组全部符合预期（496 正例、5 负对照），旧 224 组指纹一致；支持快照可信已安装 92/92，矩阵覆盖新增 59 版 | cp0_1_compilers_v2/compatibility.json、coverage.json | Codex |
-| 2026-11-13 | CP1 前提 | C 续已完成本机验收，等待审查；未把已知三份旧合约断言或完整 CFG/CG 语义写成已修复/已穷举 | CP0_1_REPORT C 续；PROMPTS §4.3 | Codex |
+| 2026-11-13 | D5 | The user explicitly requested execution of r2.5 §4.2c. Settings allowlisting and forwarding passed, as did positive and negative controls for both settings. Automatic error matching and same-version retries remain deferred to CP1 | Discussion, CHANGE_LOG §13.2/§13.4, compatibility.json | Codex |
+| 2026-11-13 | D16 | Retained the isolated 0.11.6/0.4.2 environment. Fingerprints matched for 843/843 in two production runs. Each run normalized only the 4 IR lines identified in review. All 20/20 mando fingerprints matched A | production_run1/2.json, regression_sample.json | Codex |
+| 2026-11-13 | D18 | No installations or downloads. All 501 cases met expectations (496 positives and 5 negative controls). The previous 224 fingerprints matched. Trusted installations covered 92/92 in the support snapshot. The matrix covered the 59 added versions | cp0_1_compilers_v2/compatibility.json, coverage.json | Codex |
+| 2026-11-13 | CP1 prerequisite | The continuation of C passed local acceptance and awaits review. The known assertions involving three legacy contracts remain unresolved. Exhaustive CFG/CG semantics have yet to be established | CP0_1_REPORT continuation of C, PROMPTS §4.3 | Codex |
 
+### Review of the CP0.1 C continuation and r2.6 (modified by Claude)
 
-### CP0.1 C 续审查与 r2.6（修改 AI：Claude）
-
-| 日期 | 决策 | 变化 | 依据 | 记录者 |
+| Date | Decision | Change | Basis | Recorded by |
 |---|---|---|---|---|
-| 2026-11-14 | D3 | 0.4.12 下限的依据（缺文件名）只在 Slither 0.8.0 中出现且与工作目录有关；生产工具链下限暂不变，CP1 第 6 节测量 | CHANGE_LOG §14.3；github_0411_cwd.jsonl | Claude |
-| 2026-11-14 | D5 | CP1 选版复现以 cp0_v2 的 37 个编译器为输入；小样本验收改为可归因比较 | CHANGE_LOG §14.2 | Claude |
-| 2026-11-14 | D16 | 生产指纹确定性与设置通路经独立复核成立；CP0.1 完成 | CHANGE_LOG §14.3；verify_c2.json | Claude |
+| 2026-11-14 | D3 | The missing filenames motivating the 0.4.12 lower bound occurred only in Slither 0.8.0 and depended on the working directory. Retain the production lower bound pending measurement in CP1 §6 | CHANGE_LOG §14.3, github_0411_cwd.jsonl | Claude |
+| 2026-11-14 | D5 | Reproduce CP1 version selection using the 37 compilers from cp0_v2 as inputs. Change small-sample acceptance to a comparison in which differences can be attributed | CHANGE_LOG §14.2 | Claude |
+| 2026-11-14 | D16 | Independent review confirmed deterministic production fingerprints and the settings path. CP0.1 complete | CHANGE_LOG §14.3, verify_c2.json | Claude |
 
+### Local CP1 implementation and scope of review (modified by Codex)
 
-### CP1 本机实现与审查边界（修改 AI：Codex）
-
-| 日期 | 决策 | 变化 | 依据 | 记录者 |
+| Date | Decision | Change | Basis | Recorded by |
 |---|---|---|---|---|
-| 2026-11-14 | D5 | 按 r2.6 实现唯一环境策略；固定 CP0 37 版升降序各 846/846；设置自动重试 6/6；95 样本符合预期，仍待审查 | CP1_REPORT；CHANGE_LOG §15 | Codex |
-| 2026-11-14 | D3 下限 | 0.4.11 五个输入两 CWD 均通过；0.4.0/2/9 仍失败。保持 0.4.12，不自行扩展 | cp1_historical_v1/counts.json；用户明确边界 | Codex |
-| 2026-11-14 | D16 / D18 | 同步上表已有审查结论；CP1 沿用 production 0.11.6/0.4.2、92 支持版本，没有环境或编译器变更 | frozen_audit.json；CHANGE_LOG §14/15 | Codex |
-| 2026-11-14 | 待审查问题 | 原 command() 在 cwd=/ 的相对路径错误只登记；建议确认后用路径函数并补边界测试，尚未实施 | cwd_command_inspection.json；CP1_REPORT | Codex |
+| 2026-11-14 | D5 | Implemented the single environment policy under r2.6. With the fixed 37 CP0 versions, both ascending and descending orders yielded 846/846. Automatic settings retries passed 6/6. All 95 samples met expectations. Review pending | CP1_REPORT, CHANGE_LOG §15 | Codex |
+| 2026-11-14 | D3 lower bound | With 0.4.11, five inputs passed in both working directories. Versions 0.4.0/2/9 still failed. Retain 0.4.12 without unilateral extension | cp1_historical_v1/counts.json, explicit user boundary | Codex |
+| 2026-11-14 | D16 / D18 | Synchronized the existing review conclusions above. CP1 retained production 0.11.6/0.4.2 and 92 supported versions. No environment or compiler changes | frozen_audit.json, CHANGE_LOG §14/15 | Codex |
+| 2026-11-14 | Issue awaiting review | Recorded only the relative path error in the original command() at cwd=/. Recommended using a path function and adding boundary tests after confirmation. Implementation pending | cwd_command_inspection.json, CP1_REPORT | Codex |
 
+### CP1 review and r2.7 (modified by Claude)
 
-### CP1 审查与 r2.7（修改 AI：Claude）
-
-| 日期 | 决策 | 变化 | 依据 | 记录者 |
+| Date | Decision | Change | Basis | Recorded by |
 |---|---|---|---|---|
-| 2026-11-14 | D5 | CP1 的版本策略经独立复核成立（重放 846/846；样本 95/95 独立重算相同） | CHANGE_LOG §16.3；verify_cp1_cases.json、indep_select.jsonl | Claude |
-| 2026-11-14 | D19 | 新增（建议）：下限维持 0.4.12 | CHANGE_LOG §16.2；cp1_historical_v1 | Claude |
-| 2026-11-14 | 缺陷 | `command()` 按字符前缀求相对路径，工作目录为 `/` 或字符前缀相同的目录时合法合约判为失败；CP1.1 修复 | CHANGE_LOG §16.3；pipeline_cwd.json | Claude |
+| 2026-11-14 | D5 | Independent review confirmed the CP1 version policy. Replay yielded 846/846 and independent recalculation matched 95/95 sample results | CHANGE_LOG §16.3, verify_cp1_cases.json, indep_select.jsonl | Claude |
+| 2026-11-14 | D19 | Added a proposal to maintain the lower bound at 0.4.12 | CHANGE_LOG §16.2, cp1_historical_v1 | Claude |
+| 2026-11-14 | Defect | `command()` computes relative paths by character prefix, causing valid contracts to fail when the working directory is `/` or shares a character prefix with another directory. Scheduled for CP1.1 | CHANGE_LOG §16.3, pipeline_cwd.json | Claude |
 
+### CP1.1 execution and scope (2026-11-14, modified by Codex)
 
-### CP1.1 执行与边界（2026-11-14，修改 AI：Codex）
-
-| 日期 | 决策 | 变化 | 依据 | 记录者 |
+| Date | Decision | Change | Basis | Recorded by |
 |---|---|---|---|---|
-| 2026-11-14 | CP1.1 | 用户明确要求执行 r2.7 §4.3b；原登记的路径缺陷及超时/无 Git 两项健壮性现已修复并验收，待独立审查；未改变版本策略 | 对话；CP1_REPORT 的 CP1.1；CHANGE_LOG §17 | Codex |
-| 2026-11-14 | D5 当前状态 | 同步上一节已有的 CP1 审查通过结论；当前表原“待审查”仅为状态滞后，历史不改；D16/D18/D19 保持 | CHANGE_LOG §16/17；module_acceptance.json | Codex |
+| 2026-11-14 | CP1.1 | The user explicitly requested execution of r2.7 §4.3b. Corrections for the recorded path defect and two robustness issues involving timeouts and absent Git passed acceptance and await independent review. The version policy is unchanged | Discussion, CP1_REPORT section CP1.1, CHANGE_LOG §17 | Codex |
+| 2026-11-14 | Current D5 status | Synchronized the prior section's conclusion that CP1 passed review. The current table's previous “pending review” status was outdated. Historical entries are unchanged. D16/D18/D19 remain in effect | CHANGE_LOG §16/17, module_acceptance.json | Codex |
 
+### CP1.1 review and r2.8 (modified by Claude)
 
-### CP1.1 审查与 r2.8（修改 AI：Claude）
-
-| 日期 | 决策 | 变化 | 依据 | 记录者 |
+| Date | Decision | Change | Basis | Recorded by |
 |---|---|---|---|---|
-| 2026-11-14 | 缺陷 | `command()` 路径缺陷已修复并经独立复核；仓库根下 argv 1,347/1,347 不变 | CHANGE_LOG §18.3；argv_equality.jsonl、cwd_equivalence.json | Claude |
-| 2026-11-14 | 存储 | CP2 存储格式补充：CFG 边种类、调用按确切类型分类（LibraryCall 先于 HighLevelCall）、其他 Call 子类不丢弃 | CHANGE_LOG §18.2 | Claude |
+| 2026-11-14 | Defect | Independent review confirmed the `command()` path correction. All 1,347/1,347 argv values at the repository root were unchanged | CHANGE_LOG §18.3, argv_equality.jsonl, cwd_equivalence.json | Claude |
+| 2026-11-14 | Storage | Extended the CP2 storage format to include CFG edge kinds and classify calls by exact type (LibraryCall before HighLevelCall). Preserve other Call subclasses | CHANGE_LOG §18.2 | Claude |
 
+### CP2 authorization to attribute a pre-existing lower-bound difference (2026-11-14, modified by Codex)
 
-### CP2 既有下限差异的归因授权（2026-11-14，修改 AI：Codex）
+The user replied, “Allow the pre-existing lower-bound difference to be listed separately, record it and continue.” Only the selected-version comparison between CP2 and 6c may report separately the existing 0.4.11 → 0.4.12 lower-bound difference for SHA256 5ec2ee307684c021492194d5e63593834e164bcf878d1cddb48a0b1e1ad13237. The three attribution categories for CP2 versus cp0_v2, D3 and the 239/239 exact occurrence replay criterion remain unchanged. The original PROMPTS text, version policy and lower bound were preserved. The evidence and authorization are recorded in cp2_development_v1/attribution_review_request.json, attribution_existing_production.json and attribution_authorization.json. The separate compiler_count_clarification.json clarifies the request's compiler count field names as 96 trusted installations, 92 supported versions and 4 historical controls. The formal run began after authorization.
 
-用户回复“允许单列既有下限差异，记录后继续”。只在 CP2 与 6c 的选定版本比较中，单列 SHA256 5ec2ee307684c021492194d5e63593834e164bcf878d1cddb48a0b1e1ad13237 已有的 0.4.11 → 0.4.12 下限差异；CP2 与 cp0_v2 的三类归因、D3 与 239/239 occurrence 精确重放标准不变。没有修改 PROMPTS 原文、版本策略或下限。证据与授权分别在 cp2_development_v1/attribution_review_request.json、attribution_existing_production.json、attribution_authorization.json；该请求的编译器计数字段名称另由 compiler_count_clarification.json 澄清为 96 个可信安装、92 个支持版本、4 个历史对照。正式运行在获得本授权之后开始。
+### CP2 observed stopping point and retention of existing decisions (2026-11-14, modified by Codex)
 
+Each of two production runs yielded 843 successes and 3 expected unresolved cases. All 843 graphs were byte-identical across runs and 842 same-version production archives matched. However, the raw occurrence multiset differed for the 87th file in regression_6c, buggy_43.sol (86 matches / 1 difference), so execution stopped. The remaining 152 files and the descending run were left unprocessed. CP2 did not pass and the prerequisites for CP3 remain unmet. Only independent review is recommended next. Establish a specific scope and consult the user before new probes, replays or design changes. Evidence is in CP2_REPORT, CHANGE_LOG §19, cp2_6c_v1 and replay_discrepancy_analysis.json.
 
-### CP2 实测停止与既有决定保持（2026-11-14，修改 AI：Codex）
+No criteria were added to or relaxed under D3/D5/D16/D18/D19. The current table only updated its outdated r2.7 heading to the actual r2.8 revision. The approval above changes a single version attribution and leaves 239/239 and the lower bound intact. This iteration involved no installation, download, LLM use or global solc change. Earlier decision records were preserved byte for byte.
 
-两次 production 各 843 成功 / 3 预期未修复，843 图字节相同、842 同版生产归档相同；但 regression_6c 第 87 个 buggy_43.sol 的原始 occurrence 多重集合不一致（86 同 / 1 差），已停止。剩余 152 与降序未运行，CP2 未通过，CP3 前提未满足。下一步仅建议独立审查，新探针、重放或方案改变先提出具体范围并咨询用户。证据 CP2_REPORT、CHANGE_LOG §19、cp2_6c_v1、replay_discrepancy_analysis.json。
+### CP2 review and r2.9 (modified by Claude)
 
-没有新增或放宽 D3/D5/D16/D18/D19；当前表仅把滞留的 r2.7 标题同步为实际 r2.8。上面的批准只改单项版本归因，不能据此改变 239/239 或下限。本轮无安装、下载、LLM 或全局 solc 变更；旧决策历史字节保留。
-
-
-### CP2 审查与 r2.9（修改 AI：Claude）
-
-| 日期 | 决策 | 变化 | 依据 | 记录者 |
+| Date | Decision | Change | Basis | Recorded by |
 |---|---|---|---|---|
-| 2026-11-14 | 存储 | 空体 if 的边种类缺陷（86 个节点）；CP2.1 修复：条件节点按 son_true、son_false 各输出一条边 | CHANGE_LOG §20.3；if_edge_kinds.json | Claude |
-| 2026-11-14 | D20 | 新增（建议，待批准）：6c 重放改为稳定事实判据 | CHANGE_LOG §20.2；legacy_repeat_in_process.jsonl | Claude |
+| 2026-11-14 | Storage | Incorrect edge kinds for empty-body if statements affected 86 nodes. CP2.1 should emit one edge each for son_true and son_false from every conditional node | CHANGE_LOG §20.3, if_edge_kinds.json | Claude |
+| 2026-11-14 | D20 | Added a proposal, pending approval, to base 6c replay on stable facts | CHANGE_LOG §20.2, legacy_repeat_in_process.jsonl | Claude |
 
+### CP2.1 authorization for D20 (2026-11-14, modified by Codex)
 
-### CP2.1 D20 授权（2026-11-14，修改 AI：Codex）
+The user explicitly approved D20, saying “I agree to D20.” The original authorization, date and execution limits are stored in artifacts/cp2_1_v1/authorization.json. The main run of 239 files retains CP2 ordering. For each file differing in the main run, launch only one new process and perform 10 consecutive extractions in that process. Together with the main run, the 11 samples determine stable facts and multiplicity ranges for unstable facts. Retain the original occurrence key, original paths, versions and repository root working directory. Stop at the first unmet criterion without further sampling. D3 and all other existing decisions remain in effect. Review established variation in facts across legacy runs but did not isolate its internal cause.
 
-用户明确批准 D20，原话“同意 D20”；授权原文、日期与执行边界保存于 artifacts/cp2_1_v1/authorization.json。239 文件主运行保持 CP2 顺序；每个主运行差异文件只另启一个新进程，在该进程连续提取 10 次，与主运行合计 11 次判定稳定事实及不稳定重数区间。沿用原 occurrence 键、原始路径、版本与仓库根工作目录，任何不满足项即停，不追加采样。D3 与其他既有决定不变。审查证据仅证明旧版运行存在事实波动，没有定位其内部根因。
+### CP2.1 observed stopping point with D20 retained (2026-11-14, modified by Codex)
 
+The graph_facts correction for conditional edges with empty bodies passed two production acceptance runs, each yielding 843/3. All 843 graphs matched byte for byte between runs. Only the specified 86 edges changed. The D20 main run stopped at file 227, reentrancy/buggy_44.sol. There were 223 exact matches, 3 differing files meeting the fixed 11-sample criterion and 1 failing reference_only key. The key represents an out DEF on line 282 in the non-inherited MultiHashWrapper context. Its 6c multiplicity was 1, whereas all 11 observations yielded 0. The key, order, settings and sample count were unchanged. The remaining 12 files and descending comparison were left unprocessed. The CP2.1/CP3 prerequisites remain unmet.
 
-### CP2.1 实测停止，D20 判据保持（2026-11-14，修改 AI：Codex）
+All 9 observed variable keys were L1 DEF, of which 5 were inherited and 4 non-inherited. Read-only recalculation confirmed the original determination without further extraction. D20 retains “Decided (user)” in the current table. This status denotes authorization of the criterion and says nothing about acceptance results. The recommendation is to review only the sealed differences first. Additional experiments or adjustments still require confirmation. No alternative plan was implemented. Evidence is in CP2_REPORT section CP2.1, CHANGE_LOG §21, cp2_1_v1/captured_replay_audit.json and cp2_6c_v2/store.tar.gz.
 
-graph_facts 空体条件边修复通过两轮 production 验收：各 843/3，843 图字节一致，仅指定 86 条边变化。D20 主运行在第 227 份 reentrancy/buggy_44.sol 停止：223 精确同、3 个差异文件满足固定 11 样本判据、1 个 reference_only 键失败。该键为非继承 MultiHashWrapper 上下文的第 282 行 out DEF，6c 重数 1、11 次全 0。没有改变键、顺序、设置或样本数；剩余 12 份及降序未运行，CP2.1/CP3 前提未满足。
+### CP2.1 review and r2.10 (modified by Claude)
 
-观察到的 9 个波动键全部为 L1 DEF，5 个继承、4 个非继承；只读复算确认原判定，无新增提取。D20 当前表保留“已定（用户）”，它是已授权的判据，并非验收通过状态。建议下一步仅先审查已封存差异，任何新增实验或方案调整仍需确认；本轮没有实施替代方案。证据：CP2_REPORT 的 CP2.1、CHANGE_LOG §21、cp2_1_v1/captured_replay_audit.json、cp2_6c_v2/store.tar.gz。
-
-
-### CP2.1 审查与 r2.10（修改 AI：Claude）
-
-| 日期 | 决策 | 变化 | 依据 | 记录者 |
+| Date | Decision | Change | Basis | Recorded by |
 |---|---|---|---|---|
-| 2026-11-14 | 存储 | 条件边修复经独立复核成立（只差 86 条 true → false） | CHANGE_LOG §22.3 | Claude |
-| 2026-11-14 | D20a | 新增（建议，待批准）：对 D20 不满足的键追加最多 100 次采样 | CHANGE_LOG §22.2；legacy_buggy44_repeat40.jsonl | Claude |
+| 2026-11-14 | Storage | Independent review confirmed the conditional edge fix. The only differences were 86 edge changes from true → false | CHANGE_LOG §22.3 | Claude |
+| 2026-11-14 | D20a | Added a proposal, pending approval, for up to 100 additional samples for keys failing D20 | CHANGE_LOG §22.2, legacy_buggy44_repeat40.jsonl | Claude |
 
+### CP2.2 authorization for D20a (2026-11-14, modified by Codex)
 
-### CP2.2 D20a 授权（2026-11-14，修改 AI：Codex）
+The user explicitly approved D20a, saying “I agree to D20a.” The authorization, date, source and spending limit of 0 are stored in artifacts/cp2_2_v1/authorization.json. The fixed 11-sample D20 findings and occurrence key remain unchanged. Only for keys still failing, perform up to 100 additional extractions in a new process, keeping the extractions within that process. Stop early for each key when its reference multiplicity is observed. Address the previous file 227 first and retain the sealed results for the first 226 files. After a pass, resume files 228–239 in a new process and then perform the descending production comparison. Stable facts must still match. No stopping condition for an unmet criterion is relaxed. Leave production code, existing artifacts and the environment intact.
 
-用户明确批准 D20a，原话“同意 D20a”；授权内容、日期、来源与费用上限 0 保存于 artifacts/cp2_2_v1/authorization.json。D20 的固定 11 样本结论和 occurrence 键不变；仅对仍不满足的键在新进程最多追加 100 次同进程抽取，每个键观察到参考重数后提前停止。先处理旧第 227 份，前 226 份沿用封存结果；通过后新进程续跑 228–239，再执行生产降序比较。稳定事实仍须相同，任何未满足停止条件不放宽；生产代码、旧产物和环境均不修改。
+### CP2.2 execution and acceptance of D20a (2026-11-14, modified by Codex)
 
+D20a ran as authorized. For file 227, a separate process observed the reference multiplicity of 1 for out DEF in the MultiHashWrapper declaration context on extraction 1 and stopped immediately. The earlier 11-sample D20 assessment was preserved. The first 226 files were not rerun. After resuming files 228–239, the totals were 234 exact matches, 4 accepted under D20 and 1 under D20a, yielding 239/239 passes. Read-only recalculation confirmed this result. Descending selection yielded 843 successes and 3 expected failures. Both key5 and ordered IR matched for 843/843. Production code remained unchanged.
 
-### CP2.2 D20a 执行与验收（2026-11-14，修改 AI：Codex）
-
-D20a 已按用户授权执行：第 227 份另起进程，第 1 次观察到 MultiHashWrapper 声明上下文 out DEF 的参考重数 1 即停止。旧 D20 的 11 次判定保留；前 226 份不重跑。续跑 228–239 后，合计 234 精确、4 D20、1 D20a，239/239 通过；只读复算确认。降序 843 成功/3 预期失败，843/843 key5 与有序 IR 同，生产代码不改。
-
-证据见 CP2_REPORT 的 CP2.2、CHANGE_LOG §23、cp2_2_v1/captured_replay_audit.json 与 cp2_6c_v3。D20a 当前已定，其他决定保持，无新增判据或类别豁免。有限样本的通过不能证明全局确定性或根因；本机验收完成，仍待独立审查才能进入 CP3。
+Evidence is in CP2_REPORT section CP2.2, CHANGE_LOG §23, cp2_2_v1/captured_replay_audit.json and cp2_6c_v3. D20a is now decided. All other decisions remain unchanged. No new criteria or category-specific exemptions were introduced. Passing a finite sample cannot establish global determinism or the underlying cause. Local acceptance is complete. Independent review is still required before CP3.
