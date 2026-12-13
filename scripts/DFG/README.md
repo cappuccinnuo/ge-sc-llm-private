@@ -1,11 +1,11 @@
-> **2026-10-21 开发树入口（Codex）**：最新完整DDG实现位于同级工作树 `/home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/integration/`，请在该工作树阅读README并执行命令。本编辑树保留原第一阶段代码，未复制或覆盖后续实现；本树HANDOVER和训练变更文档已同步记录进度。
-# 函数内正向 DDG（第一阶段）
+> **Development tree, 21 October 2026 (Codex).** The latest complete DDG implementation at that date was in the sibling worktree at `/home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/integration/`. Consult the README and run the commands there. The present tree retains the original Phase I code. No later implementation was copied into or overwritten by this tree. Its handover and training records reflect the work completed to date.
+# Forward intraprocedural DDG (Phase I)
 
-新增逻辑位于本目录；只附加 DATA_DEF_USE。详见 [逐阶段实施记录](IMPLEMENTATION_NOTES.md) 和 [原接入分析](DDG_INTEGRATION_ANALYSIS_2026-10-11.md)。
+This directory contains the extension. It adds only `DATA_DEF_USE` edges. See the [implementation record](IMPLEMENTATION_NOTES.md) and the [original integration analysis](DDG_INTEGRATION_ANALYSIS_2026-10-11.md).
 
-当前支持局部标量、参数、命名返回值的直接定义—使用依赖。复杂类型、副作用、modifier 等采用保守回退，保留原合约、函数和节点。缺少原 HCG 节点的事实会跳过并报告。没有 REV_DATA_DEF_USE。
+The analysis supports direct definition–use dependencies for local scalars, parameters and named return values. It falls back conservatively for complex types, side effects, modifiers and other unsupported cases, retaining the original contracts, functions and nodes. It skips and reports facts with missing HCG anchors. It does not add `REV_DATA_DEF_USE`.
 
-## 在 WSL 验证
+## Validation under WSL
 
 ~~~bash
 cd /home/zhao/SmartContract/ge-sc-llm
@@ -19,22 +19,22 @@ python -B -m pytest -q -p no:cacheprovider \
   tests/test_classifier_cli.py tests/test_early_stopping.py
 ~~~
 
-本轮结果：140 passed。不会运行完整数据集训练。
+The recorded run passed 140 tests. These commands do not train on the full dataset.
 
-最小示例（输出目录必须未存在；再次运行请换目录名）：
+For a minimal example, choose a new output directory for each invocation. The directory must not already exist.
 
 ~~~bash
 python -B -m scripts.DFG.demo \
   --output scripts/DFG/artifacts/minimal_manual_v1
 ~~~
 
-使用已缓存的 CodeT5p-770m tokenizer、现有 encode_ids、原构图器和两类 HGT。11 节点、12 原边，新增7条直接依赖；模型做一次优化、保存/重载。测试例不是漏洞数据集，不报告 F1。本轮已运行的结果在 artifacts/minimal_20261012_v1/result.json。
+The example uses the cached CodeT5p-770m tokenizer, the existing `encode_ids` routine, the original graph builder and both HGT variants. It adds seven direct dependencies to a graph with 11 nodes and 12 original edges. The example performs one optimization step, saves the model and reloads it. The example contains no vulnerability benchmark, so no F1 score is reported. See `artifacts/minimal_20261012_v1/result.json` for the recorded run.
 
-## 对现有图开关 DDG
+## Enabling and disabling DDG augmentation on an existing graph
 
-输入应是已经含原 token 特征的原始 HCG。两个模式用同一输入，不能给 off 模式传已增强图。
+Start with an unmodified HCG that already contains the original token features. Supply the same input to both modes. Do not pass an augmented graph to the disabled mode.
 
-以下以重入的本地 narrow 全量图为例：
+The following example uses the full local reentrancy graph in the narrow configuration.
 
 ~~~bash
 python -B -m scripts.DFG.cli \
@@ -44,7 +44,7 @@ python -B -m scripts.DFG.cli \
   --use_ddg
 ~~~
 
-保持原图的对照：
+Use the following control to retain the original graph.
 
 ~~~bash
 python -B -m scripts.DFG.cli \
@@ -53,30 +53,30 @@ python -B -m scripts.DFG.cli \
   --no_ddg
 ~~~
 
-默认是 --no_ddg。行级输入可换为原来的 linelevel_narrow.gpickle，单独输出到新的目录；不要把全量图与漏洞文件子图的样本范围混为一谈。作者图、本地图使用同一分析实现；没有 token 的图需先用既有特征流程编码，DDG CLI 不自动补特征或标签。
+The default is `--no_ddg`. For the line-level task, use the original `linelevel_narrow.gpickle` and a separate output directory. The full graph and the subgraph restricted to vulnerable files have different sample populations. The same analysis applies to the authors’ graphs and locally constructed graphs. Encode graphs without token features using the existing feature pipeline first. The DDG CLI supplies neither missing features nor labels.
 
-每次输出：
+Each run produces three files.
 
-- hcg.gpickle：原节点、特征、标签、基础边均保留的新图。
-- audit.json：源码/输入/grammar 摘要、函数支持/回退、事实投影、缺失锚点、不变量与新增边统计。
-- source_manifest.json：本轮使用的精确文件身份、路径、SHA；可作为后续固定输入的清单。
+- `hcg.gpickle` retains all original nodes, features, labels and base edges.
+- `audit.json` records source, input and grammar digests, supported functions and fallbacks, fact projection, missing anchors, invariants and counts of added edges.
+- `source_manifest.json` records exact file identities, paths and SHA digests for the run. It can fix the input set for later runs.
 
-可用 --source_manifest 替代 --source_dir：
+To specify inputs by manifest, substitute `--source_manifest` for `--source_dir`.
 
 ~~~json
 {
   "buggy_18.sol": {
     "path": "/absolute/path/buggy_18.sol",
-    "sha256": "真实文件SHA256"
+    "sha256": "REPLACE_WITH_THE_ACTUAL_FILE_SHA256"
   }
 }
 ~~~
 
-清单 key 必须与图内 source_file 一致；相对 path 相对清单所在目录。可选 scope_mode 仅允许 legacy/modern，不能强行覆盖与 pragma 矛盾的模式。--max_iterations 默认100000，限制单函数 worklist 块求值次数；超限回退，不输出未收敛事实。
+Manifest keys must match `source_file` in the graph. Relative paths resolve against the manifest directory. The optional `scope_mode` accepts only `legacy` or `modern` and cannot override a conflicting pragma. The default `--max_iterations` value of 100000 bounds the number of worklist block evaluations per function. Exceeding the bound triggers fallback and suppresses unconverged facts.
 
-## 训练接入与边界
+## Training interface and scope
 
-生成的新 hcg.gpickle 可以传给原训练脚本的图参数。节点仍按原节点标签监督，合约仍按原 JSON 监督；本模块不改变两阶段任务。
+Pass the generated `hcg.gpickle` as the graph argument to the existing training script. Node supervision still uses the original node labels, and contract supervision still uses the original JSON data. The module preserves both stages of the task.
 
 ~~~bash
 bash scripts/train_contractlevel.sh \
@@ -86,10 +86,10 @@ bash scripts/train_contractlevel.sh \
   --verbose_epochs
 ~~~
 
-这只是输入接入命令，本轮未运行该完整实验。它沿用原训练输出目录和参数。访问控制须显式覆盖 label/dataset/testset，避免原 shell 脚本的重入默认路径。
+This command illustrates the input interface. The full experiment was not run at this stage. It retains the original training output directory and parameters. For access control, explicitly override `label`, `dataset` and `testset` to avoid the shell script’s default reentrancy paths.
 
-正式比较 E0/E1 前仍需固定折清单、标签、特征、best/last、种子，并在每折对齐共同参数初始化；同 seed 不会自动保证新增关系前后的共同权重相同。本轮没有把这些策略插入原训练循环。
+Before formally comparing E0 and E1, fix the fold manifests, labels, features, best-versus-last checkpoint policy and seeds. Align the initialization of shared parameters within each fold. The same seed alone does not guarantee identical initial weights when relations change. The original training loop did not implement these controls at this stage.
 
-model_validation.capture_model_input / assert_model_input 可绑定 checkpoint 的有序类型 schema、实际输入特征和边方向；必须在加载权重前调用。原训练脚本没有自动接入这个旁路校验器。不要把增强图 checkpoint 直接加载到原图，也不要用更高 F1 代替依赖正确性审计。
+Use `model_validation.capture_model_input` and `assert_model_input` to bind a checkpoint to the ordered type schema, actual input features and edge directions. Perform the check before loading weights. The original training scripts do not invoke this auxiliary validator automatically. Do not load an augmented-graph checkpoint directly into the baseline graph. Higher F1 scores cannot establish the correctness of the dependence analysis.
 
-本版认证 inside_token 固定图接口；未宣称完整 storage/mapping 依赖、跨函数依赖、所有特征模式或任意新源码级联推理可用。
+Validation covers the fixed-graph `inside_token` interface. It does not establish complete support for storage or mapping dependencies, interprocedural dependencies, all feature modes or end-to-end inference on arbitrary new source files.

@@ -1798,3 +1798,17 @@ python -B -m scripts.DFG.integration.archive --batch scripts/DFG/experiments/art
 ~~~
 Choose fresh output filenames. These verify recorded source/input/checkpoint
 hashes and receipts without training or changing execution guards.
+
+
+## 2026-12-13 | English translation and terminology review
+
+Modified by Codex. This revision translates the following files or updates their references. The original text and historical file hashes remain available in the parent commit. No training was performed. The model architecture, split definitions, labels and reported metrics are unchanged.
+
+- `scripts/DFG/DDG_INTEGRATION_ANALYSIS_2026-10-11.md`
+- `scripts/DFG/MANDO_LLM_DDG_Code_Design_Guide.md`
+- `scripts/DFG/MANDO_LLM_Phase_I_Statement_Level_Data_Dependencies.md`
+- `scripts/DFG/README.md`
+- `scripts/encode_tokenizer_features.py`
+- `scripts/filter_buggy_contracts.py`
+
+The Phase I proposal now has an English filename. The proposal describes intended behavior. Its hypotheses are distinct from subsequent implementation and evaluation results.
