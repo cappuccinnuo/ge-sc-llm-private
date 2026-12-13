@@ -389,3 +389,17 @@ Modified by Codex. The following files were translated or updated for English ou
 - `compile_repair/docs/HANDOVER.md`
 - `docs/history/training_changes_2026-12-02.md`
 - `docs/migration_5080.md`
+
+
+## 2026-12-13 | English research histories and specifications
+
+Modified by Codex. This revision translates the following files or shared sections, preserving the sequence of proposals, corrections, acceptance checks and reported results. The histories describe the original experiments. Earlier hashes and byte offsets refer to the source versions. The pip metadata examples use fullwidth Latin letters to retain two-cell display widths where applicable. Translated audit commands and local paths describe past runs and require the corresponding source environment for exact replay. No training was rerun for this documentation update.
+
+- `compile_repair/PROMPTS.md`
+- `compile_repair/artifacts/cp0_1_env_v1/pip_install_report.json`
+- `compile_repair/artifacts/cp0_1_env_v1/pip_resolution.json`
+- `compile_repair/artifacts/cp0_1_env_v1/pip_resolution_isolated.json`
+- `compile_repair/artifacts/cp0_1_env_v2/final_audit_command.txt`
+- `compile_repair/docs/CHANGE_LOG.md`
+- `docs/history/handover.md` (shared sections only)
+- `docs/history/training_changes_2026-10-07.md` (shared sections only)
