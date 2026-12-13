@@ -1,76 +1,79 @@
-# CompileRepair 文档目录与记录规则
+# CompileRepair documentation and record-keeping policy
 
-本目录保存 CompileRepair 模块的交接文档、运行与改动记录、决策记录。格式沿用 NodeSem 在仓库根目录 `HANDOVER.md` 与 `docs/training_changes_2026-10-07.md` 中的写法（交接段落 + 编号的五段式详细记录）。区别：本模块的记录只写在本目录，不再追加到仓库根目录的两份文件（理由见“与仓库根目录记录的关系”）。
+This directory contains the CompileRepair handover, execution and change log, and decision history. It follows the NodeSem format in the repository’s `HANDOVER.md` and `docs/training_changes_2026-10-07.md`, with handover paragraphs and numbered five-part records. CompileRepair maintains its own records here to avoid conflicts during parallel development. See the final section.
 
-## 文件与用途
+## Files and responsibilities
 
-| 文件 | 用途 | 写法 | 谁写 |
+| File | Purpose | Update policy | When to update |
 |---|---|---|---|
-| `HANDOVER.md` | 交接文档：新接手的人（或新的 Codex/Claude 会话）先读它。上半部分是当前状态与必读事项，下半部分是按时间追加的交接记录 | 上半部分在状态变化时更新；交接记录只追加 | 每次任务结束 |
-| `CHANGE_LOG.md` | 运行与改动记录：每次任务的详细记录（对应仓库根目录的 `docs/training_changes_2026-10-07.md`）。本模块的“运行”指编译、Slither、LLM 调用与评估，没有 HGT 训练 | 编号小节，只追加 | 每次任务结束 |
-| `DECISIONS.md` | 决策记录：D1–D13 及以后的决策，每次状态变化追加一行历史 | 当前表可更新；历史表只追加 | 决策变化时 |
-| `../PROGRESS.md` | 简要进度：每个 Prompt 一节，列出做了什么、文件、测试、验收数字 | 只追加 | 每个 Prompt 结束 |
-| `../CPn_REPORT.md` | 单个 Prompt 的完整报告，格式见 `../REPORT_TEMPLATE.md` | 新文件 | 每个 Prompt 结束 |
-| `../PROMPTS.md` | 方案与 Prompt 原文，按修订号（r1、r2…）整体修订 | 由 Claude 修订 | 方案变化时 |
+| `HANDOVER.md` | Starting point for a new maintainer or Codex or Claude session. The first part describes the current state and essential reading. The second is a chronological handover log. | Update the first part when the state changes. Append to the log. | End of each task |
+| `CHANGE_LOG.md` | Detailed task records analogous to `docs/training_changes_2026-10-07.md`. Runs here cover compilation, Slither, LLM calls and evaluation. They exclude HGT training. | Append a numbered subsection. | End of each task |
+| `DECISIONS.md` | Decisions D1–D13 and subsequent decisions | Update the current table and append a history row for every status change. | When a decision changes |
+| `../PROGRESS.md` | One section per prompt recording work, files, tests and acceptance figures | Append only. | End of each prompt |
+| `../CPn_REPORT.md` | Full report for one prompt, following `../REPORT_TEMPLATE.md` | Create a new file. | End of each prompt |
+| `../PROMPTS.md` | Design and full prompts, revised as a whole under successive revision numbers (r1, r2, …) | Claude revises the document. | When the design changes |
 
-## 强制规则：每完成一个编码任务都必须记录
+## Required records for each coding task
 
-“编码任务”包括：执行任何一个 CPn Prompt（含其中途停下）、Prompt 之外的修复或补测、方案修订、产生新产物的运行。只读讨论不算。
+A coding task includes executing a CPn prompt, even if execution stops early, applying a fix or running additional tests outside the prompt, revising a proposal, or executing a run that produces new artifacts. Read-only discussions are excluded.
 
-每个编码任务结束时，在提交之前必须完成以下全部内容，缺一项不得提交：
+Complete every applicable item before committing.
 
-1. `CHANGE_LOG.md` 追加一个编号小节，按下方“详细记录模板”五段写全。
-2. `HANDOVER.md` 交接记录部分追加一段，按下方“交接记录模板”；若当前状态、下一步、必读事项发生变化，同时更新上半部分对应条目，并在交接记录中写明改了哪几条。
-3. `PROGRESS.md` 追加一节；执行 CPn 时另写 `CPn_REPORT.md`。
-4. 决策状态有变化时，更新 `DECISIONS.md` 当前表并在历史表追加一行。
-5. 对所有新建或追加的文档运行 `python -B -m scripts.node_sem.doc_check --expect-cjk <文件>:<追加前字节数> ...`（新文件不带字节数），全部通过；结果写进 CHANGE_LOG 第 5 段。
+1. Append a numbered subsection to `CHANGE_LOG.md` with all five parts of the detailed template below.
+2. Append an entry to `HANDOVER.md` using the handover template. If the current state, next steps or essential reading changed, update the corresponding items in the first part and identify those changes in the entry.
+3. Append a section to `PROGRESS.md`. For a CPn prompt, also write `CPn_REPORT.md`.
+4. When a decision changes, update the current table in `DECISIONS.md` and append a history row.
+5. The original protocol requires `python -B -m scripts.node_sem.doc_check --expect-cjk <file>:<byte-count-before-append> ...` for each new or extended document. Omit the byte count for new files. All checks must pass. Report their outcomes in part 5 of the change log.
 
-记录要求：
-- 只追加，不改写旧记录。发现旧记录有错时，追加“更正”小节，写明原文位置、错误内容、正确内容与依据。
-- 每个数字给出来源（命令、产物路径、SHA256、计数文件）。没有运行的事项写“未运行”，不写“通过”。
-- 写明修改者（修改 AI：Codex / Claude；用户亲自修改写“用户”）。
-- 时间使用 America/New_York（11 月起为 EST，UTC−05:00）。需要精确时间时写出依据（命令输出、文件 mtime 或提交时间）。
-- 区分“已经修改”与“建议、尚未实施”。
-- 用户的批准、拒绝与方案外的调整，写明原话要点、日期与影响范围。
-- 不写入 LLM 密钥、个人信息或外部语料的源码全文；外部语料只写路径、提交号、SHA256 与计数。
+> Translation note. The command above records the original Chinese-language acceptance criterion. Its CJK requirement does not validate the language of this English edition.
 
-## 交接记录模板（HANDOVER.md）
+Additional requirements follow.
 
-```text
-### YYYY-MM-DD CompileRepair <任务名，例如 CP0> 完成（修改 AI：Codex）
+- Keep earlier records intact. To correct an error, append a correction that identifies the original location, the error, the corrected statement and its basis.
+- Cite a command, artifact path, SHA256 digest or count file for every number. Mark an unexecuted item as “not run”.
+- Identify the contributor as Codex, Claude or the user, as applicable.
+- Use America/New_York local time. The November records use EST (UTC−05:00). For precise timestamps, state the source, such as command output, file modification time or commit time.
+- Distinguish implemented changes from proposals awaiting implementation.
+- For approvals, rejections and departures from the plan, record the substance of the user's wording, the date and the affected scope.
+- Exclude LLM keys, personal information and full source listings from external corpora. Record only paths, commits, SHA256 digests and counts for external corpora.
 
-<第 1 段：分支、起始 HEAD、读过的文档（PROMPTS 修订号）；新增/修改了哪些文件；明确哪些原有内容未修改。>
-
-<第 2 段：主要结果与数字（带来源）；验收是否通过。>
-
-<第 3 段：与 PROMPTS.md 不一致之处、用户批准、待确认问题；停在哪里，下一步的前提。>
-
-<第 4 段：测试与检查命令的结果；是否本地提交、是否 push；没有做的事（训练、下载、安装、LLM 调用等）。>
-```
-
-段落要求写成完整句子，NodeSem 交接记录的密度为参照：一段 3–6 句，每句都有具体对象或数字。
-
-## 详细记录模板（CHANGE_LOG.md）
+## Handover template for HANDOVER.md
 
 ```text
-## N. YYYY-MM-DD CompileRepair <任务名>：<一句话标题>（修改 AI：Codex）
+### YYYY-MM-DD CompileRepair <task, e.g. CP0> completed (modified by Codex)
 
-### N.1 任务、依据与范围
-用户要求、读过的 PROMPTS 修订号与章节；起始分支与 HEAD（pull 结果）；本轮范围与不在范围内的事项；新增与修改的文件完整清单；明确未修改的冻结内容。
+<Paragraph 1. State the branch, initial HEAD and documents consulted, including the PROMPTS revision. List files added or changed and identify the existing material left unchanged.>
 
-### N.2 实施方式和重要选择
-逐模块说明实现方式；每个非显然的选择写明备选方案与取舍理由；复用了哪些已有函数（路径与 SHA256）；复制冻结函数时的等价测试；遇到的问题和处理（包括被拒绝的操作及改用的方法）。
+<Paragraph 2. Report the main results and figures with sources. State the acceptance outcome.>
 
-### N.3 实测与数据结论
-所有运行的输入身份（语料、版本、SHA256）、数量、结果、耗时与资源；表格优先；结论只写数据能支持的部分，不能支持的写成“未证明”。
+<Paragraph 3. Describe departures from PROMPTS.md, user approvals and unresolved questions. Identify the stopping point and prerequisites for further work.>
 
-### N.4 用户批准、原文差异与待确认设计
-用户批准与拒绝（日期、要点、影响）；与 PROMPTS.md 的差异及处理；只登记、未实施的建议（编号列出）。
-
-### N.5 验收、资源、未执行事项与停止
-逐条验收项：预期、实际、是否通过；测试命令与通过/失败/跳过数；doc_check 结果；未执行事项；提交号与是否 push；停在哪里。
+<Paragraph 4. Report results of test and verification commands. State whether the work was committed locally and pushed. Identify work omitted, including training, downloads, installation and LLM calls.>
 ```
 
-## 与仓库根目录记录的关系
+Use complete sentences at the level of detail found in NodeSem handovers. Each paragraph should contain three to six sentences, each identifying a concrete object or quantity.
 
-NodeSem 与 EdgeSem 把记录追加到仓库根目录的 `HANDOVER.md` 与 `docs/training_changes_2026-10-07.md`。`compile-repair` 分支与 `edge-sem` 分支并行开发，两边都向这两份文件末尾追加会在合并时产生冲突，所以本模块的记录只写在本目录，并禁止修改根目录这两份文件。将来合并到集成分支时（PROMPTS.md 第 5 节），在根目录 `HANDOVER.md` 追加一段指向本目录的说明即可。
+## Detailed record template for CHANGE_LOG.md
+
+```text
+## N. YYYY-MM-DD CompileRepair <task> — <one-sentence title> (modified by Codex)
+
+### N.1 Task, basis and scope
+Record the user request, PROMPTS revision and sections consulted, initial branch and HEAD, and pull outcome. Define inclusions and exclusions. List all new or changed files and identify frozen content left untouched.
+
+### N.2 Implementation and material decisions
+Describe the implementation by module. For each nontrivial decision, explain the alternatives and rationale. Identify reused functions by path and SHA256. Document equivalence tests for copied frozen functions. Record problems and resolutions, including rejected actions and alternatives used.
+
+### N.3 Measurements and conclusions
+For each run, give input identities (corpus, version and SHA256), counts, results, elapsed time and resources. Prefer tables. Limit conclusions to what the data support and mark unsupported claims as unproven.
+
+### N.4 User decisions, departures and open design questions
+Record user approvals and rejections with dates, substance and impact. Explain differences from PROMPTS.md and their resolution. Number proposals recorded without implementation.
+
+### N.5 Acceptance, resources, omitted work and stopping point
+For each criterion give the expected outcome, observation and decision. Include test commands, pass, failure and skip counts, doc_check results, omitted work, commit identifier, push status and stopping point.
+```
+
+## Relationship to the repository-level records
+
+NodeSem and EdgeSem append entries to `HANDOVER.md` and `docs/training_changes_2026-10-07.md` at the repository level. The `compile-repair` and `edge-sem` branches developed in parallel. Appending to the ends of both documents from each branch would cause merge conflicts. CompileRepair therefore records its work only in this directory and leaves those two files unchanged. When merging into the integration branch under Section 5 of `PROMPTS.md`, append a paragraph to the root `HANDOVER.md` pointing readers here.
