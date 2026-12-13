@@ -3122,3 +3122,29 @@ Hand decisions are data in `llmav.py`: `LABEL_VERDICTS` (120 labels read with th
 - Full graph run [48013668838](https://github.com/cappuccinnuo/ge-sc-llm-private/actions/runs/48013668838) verified 1,904 LLMAV records on current SemGraph V0–V3; dedup run [48013890497](https://github.com/cappuccinnuo/ge-sc-llm-private/actions/runs/48013890497) retained 1,901 graph-pool records. Conservative supervision view: 1,661 (1,088 buggy, 573 author-clean); the remainder are not training samples. Exact statement projection is separate. Registry: `hcg/datasets/llmav_semgraph_candidate_pool.json`, report `LLMAV_SEMGRAPH_CANDIDATE_POOL.md`.
 - Earlier audit runs and all commit IDs, repair limits, R2 adjudication details, reproducible workflow paths and artifacts are listed in the dated training log. No model, optimizer, pooling, labels, original A/B manifests, or existing experiment results were modified. No training was performed.
 - Next integration is the separate `dataset-b-v2` branch, using source-family 1:1 category pairing and group isolation; the time-only derivative is separately documented on `dataset-b-v2-time-dedup`. FORGE remains Dataset C. Do not upgrade Slither or use the historical MANDO-LLM pipeline as a B2 admission condition.
+
+
+## 2026-12-13 | English translation and terminology review
+
+Modified by Codex. This revision translates the following files or updates their references. The original text and historical file hashes remain available in the parent commit. No training was performed. The model architecture, split definitions, labels and reported metrics are unchanged.
+
+- `compile_repair/REPORT_TEMPLATE.md`
+- `compile_repair/artifacts/cp2_6c_v1/README.md`
+- `compile_repair/artifacts/cp2_6c_v2/README.md`
+- `compile_repair/artifacts/cp2_6c_v3/README.md`
+- `compile_repair/artifacts/cp2_desc_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v2/README.md`
+- `compile_repair/artifacts/cr_store_mando_v3/README.md`
+- `compile_repair/artifacts/cr_store_mando_v4/README.md`
+- `compile_repair/docs/README.md`
+- `compile_repair/pipeline.py`
+- `compile_repair/tests/test_core.py`
+- `compile_repair/tests/test_environment.py`
+- `compile_repair/tests/test_pipeline.py`
+- `docs/history/github_archive_prompt8a_2026-10-27.md`
+- `docs/history/github_archive_prompt8b_2026-10-28.md`
+- `docs/history/github_archive_prompt8d_2026-10-29.md`
+- `docs/history/github_archive_prompt8e_2026-10-29.md`
+- `docs/history/github_archive_prompt8f_2026-10-29.md`
+- `docs/history/github_archive_prompt8g_2026-10-30.md`
