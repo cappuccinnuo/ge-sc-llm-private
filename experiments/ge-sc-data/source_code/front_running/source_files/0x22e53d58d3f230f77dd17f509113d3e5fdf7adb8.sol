@@ -5,31 +5,31 @@ interface tokenRecipient { function receiveApproval(address _from, uint256 _valu
 
 
 contract SIMAT {
-    /* 公共变量 */
-    string public name; //代币名称
-    string public symbol; //代币符号比如'$'
-    uint8 public decimals = 18;  //代币单位，展示的小数点后面多少个0,和以太币一样后面是是18个0
-    uint256 public totalSupply; //代币总量
+    /* Public variables */
+    string public name; // Token name
+    string public symbol; // Token symbol, e.g., '$'.
+    uint8 public decimals = 18;  // Number of decimal places used to display token amounts. As with ether, the default is 18.
+    uint256 public totalSupply; // Total token supply
 
-    /*记录所有余额的映射*/
+    /* Mapping that records all account balances */
     mapping (address => uint256) public balanceOf;
     mapping (address => mapping (address => uint256)) public allowance;
 
-    /* 在区块链上创建一个事件，用以通知客户端*/
-    event Transfer(address indexed from, address indexed to, uint256 value);  //转帐通知事件
-    event Burn(address indexed from, uint256 value);  //减去用户余额事件
+    /* Define on-chain events to notify clients. */
+    event Transfer(address indexed from, address indexed to, uint256 value);  // Token transfer notification
+    event Burn(address indexed from, uint256 value);  // Event indicating a reduction in the user's balance
 
-    /* 初始化合约，并且把初始的所有代币都给这合约的创建者
-     * @param initialSupply 代币的总数
-     * @param tokenName 代币名称
-     * @param tokenSymbol 代币符号
+    /* Initialize the contract and allocate the entire initial token supply to its creator.
+     * @param initialSupply Total number of tokens.
+     * @param tokenName Token name.
+     * @param tokenSymbol Token symbol.
      */
     function SIMAT(uint256 initialSupply, string tokenName, string tokenSymbol) public {
 
-        //初始化总量
-        totalSupply = initialSupply * 10 ** uint256(decimals);    //以太币是10^18，后面18个0，所以默认decimals是18
+        // Initialize the total supply.
+        totalSupply = initialSupply * 10 ** uint256(decimals);    // One ether equals 10^18 wei, so decimals defaults to 18.
 
-        //给指定帐户初始化代币总量，初始化用于奖励合约创建者
+        // Credit the specified account with the entire initial supply as a reward for creating the contract.
         balanceOf[msg.sender] = totalSupply;
 
         name = tokenName;
@@ -39,60 +39,60 @@ contract SIMAT {
 
 
     /**
-     * 私有方法从一个帐户发送给另一个帐户代币
-     * @param  _from address 发送代币的地址
-     * @param  _to address 接受代币的地址
-     * @param  _value uint256 接受代币的数量
+     * This nonpublic function transfers tokens between accounts.
+     * @param  _from address Address sending the tokens.
+     * @param  _to address Address receiving the tokens.
+     * @param  _value uint256 Number of tokens to receive.
      */
     function _transfer(address _from, address _to, uint256 _value) internal {
 
-      //避免转帐的地址是0x0
+      // Prevent transfers to 0x0.
       require(_to != 0x0);
 
-      //检查发送者是否拥有足够余额
+      // Check that the sender has sufficient funds.
       require(balanceOf[_from] >= _value);
 
-      //检查是否溢出
+      // Check for overflow.
       require(balanceOf[_to] + _value > balanceOf[_to]);
 
-      //保存数据用于后面的判断
+      // Save the combined balance for the subsequent check.
       uint previousBalances = balanceOf[_from] + balanceOf[_to];
 
-      //从发送者减掉发送额
+      // Deduct the transfer amount from the sender's balance.
       balanceOf[_from] -= _value;
 
-      //给接收者加上相同的量
+      // Add the same amount to the recipient's balance.
       balanceOf[_to] += _value;
 
-      //通知任何监听该交易的客户端
+      // Notify all clients monitoring the transaction.
       Transfer(_from, _to, _value);
 
-      //判断买、卖双方的数据是否和转换前一致
+      // Check that the combined balance of both parties is unchanged after the transfer.
       assert(balanceOf[_from] + balanceOf[_to] == previousBalances);
 
     }
 
     /**
-     * 从主帐户合约调用者发送给别人代币
-     * @param  _to address 接受代币的地址
-     * @param  _value uint256 接受代币的数量
+     * Transfer tokens from the caller's account to another account.
+     * @param  _to address Address receiving the tokens.
+     * @param  _value uint256 Number of tokens to receive.
      */
     function transfer(address _to, uint256 _value) public {
         _transfer(msg.sender, _to, _value);
     }
 
     /**
-     * 从某个指定的帐户中，向另一个帐户发送代币
+     * Transfer tokens from a specified account to another account.
      *
-     * 调用过程，会检查设置的允许最大交易额
+     * The call checks the configured spending limit.
      *
-     * @param  _from address 发送者地址
-     * @param  _to address 接受者地址
-     * @param  _value uint256 要转移的代币数量
-     * @return success        是否交易成功
+     * @param  _from address Sender address.
+     * @param  _to address Recipient address.
+     * @param  _value uint256 Number of tokens to transfer.
+     * @return success        Whether the transfer succeeded.
      */
     function transferFrom(address _from, address _to, uint256 _value) public returns (bool success){
-        //检查发送者是否拥有足够余额
+        // Check that the sender has sufficient funds.
         require(_value <= allowance[_from][msg.sender]);   // Check allowance
 
         allowance[_from][msg.sender] -= _value;
@@ -103,12 +103,12 @@ contract SIMAT {
     }
 
     /**
-     * 设置帐户允许支付的最大金额
+     * Set the maximum amount the account may spend.
      *
-     * 一般在智能合约的时候，避免支付过多，造成风险
+     * A spending limit helps mitigate the risk of excessive payments by smart contracts.
      *
-     * @param _spender 帐户地址
-     * @param _value 金额
+     * @param _spender Address of the spending account.
+     * @param _value Amount.
      */
     function approve(address _spender, uint256 _value) public returns (bool success) {
         allowance[msg.sender][_spender] = _value;
@@ -116,13 +116,13 @@ contract SIMAT {
     }
 
     /**
-     * 设置帐户允许支付的最大金额
+     * Set the maximum amount the account may spend.
      *
-     * 一般在智能合约的时候，避免支付过多，造成风险，加入时间参数，可以在 tokenRecipient 中做其他操作
+     * A spending limit helps mitigate the risk of excessive payments. A time parameter can support additional operations in tokenRecipient.
      *
-     * @param _spender 帐户地址
-     * @param _value 金额
-     * @param _extraData 操作的时间
+     * @param _spender Address of the spending account.
+     * @param _value Amount.
+     * @param _extraData Time of the operation.
      */
     function approveAndCall(address _spender, uint256 _value, bytes _extraData) public returns (bool success) {
         tokenRecipient spender = tokenRecipient(_spender);
@@ -133,20 +133,20 @@ contract SIMAT {
     }
 
     /**
-     * 减少代币调用者的余额
+     * Reduce the token balance of the caller.
      *
-     * 操作以后是不可逆的
+     * This operation is irreversible.
      *
-     * @param _value 要删除的数量
+     * @param _value Number of tokens to burn.
      */
     function burn(uint256 _value) public returns (bool success) {
-        //检查帐户余额是否大于要减去的值
+        // Check whether the account balance exceeds the amount to deduct.
         require(balanceOf[msg.sender] >= _value);   // Check if the sender has enough
 
-        //给指定帐户减去余额
+        // Deduct the specified amount from the account balance.
         balanceOf[msg.sender] -= _value;
 
-        //代币问题做相应扣除
+        // Reduce the token supply accordingly.
         totalSupply -= _value;
 
         Burn(msg.sender, _value);
@@ -154,26 +154,26 @@ contract SIMAT {
     }
 
     /**
-     * 删除帐户的余额（含其他帐户）
+     * Burn tokens from an account, which may belong to someone else.
      *
-     * 删除以后是不可逆的
+     * Burning tokens is irreversible.
      *
-     * @param _from 要操作的帐户地址
-     * @param _value 要减去的数量
+     * @param _from Address of the account to debit.
+     * @param _value Number of tokens to deduct.
      */
     function burnFrom(address _from, uint256 _value) public returns (bool success) {
 
-        //检查帐户余额是否大于要减去的值
+        // Check whether the account balance exceeds the amount to deduct.
         require(balanceOf[_from] >= _value);
 
-        //检查 其他帐户 的余额是否够使用
+        // Check whether the other account has a sufficient balance.
         require(_value <= allowance[_from][msg.sender]);
 
-        //减掉代币
+        // Deduct the tokens.
         balanceOf[_from] -= _value;
         allowance[_from][msg.sender] -= _value;
 
-        //更新总量
+        // Update the total supply.
         totalSupply -= _value;
         Burn(_from, _value);
         return true;
