@@ -1,9 +1,11 @@
-# cp2_6c_v2：CP2.1 新批次（修改 AI：Codex）
+# cp2_6c_v2 (new CP2.1 batch)
 
-6c D20 停止现场：227 已测，223 精确同、3 D20 通过、1 reference-only 失败；剩余 12 未运行。
+Modified by Codex.
 
-日期 2026-11-14，起始 HEAD 1ed79a6708f505ecb9aa80b157a43f9e07608c9f，依据 PROMPTS r2.9 §4.4b 与 D20 授权。完整说明见 ../../CP2_REPORT.md 的 CP2.1、../cp2_1_v1/README.md。
+The 6c run stopped under D20. Of 227 cases tested, 223 matched exactly, three passed under D20 and one failed the reference-only check. The remaining 12 cases were not run.
 
-store.tar.gz 包含 309 个原始成员，SHA256 6dee59c464bf066930b55546f2d1c7a704fddefab2f132284797b6374c7beae0；seal.json 位于归档内，逐成员回读全部一致。编译器、路径、命令、源码与实现身份记录在归档内 plan/trust/invocations/seal。本地原始散文件保留，旧 CP0–CP2 批次不改。
+The run started on 14 November 2026 at commit `1ed79a6708f505ecb9aa80b157a43f9e07608c9f` under PROMPTS r2.9 §4.4b and the D20 authorization. See CP2.1 in `../../CP2_REPORT.md` and `../cp2_1_v1/README.md`.
 
-当前 CP2.1 整体因 D20 失败停止；不要覆写本目录或直接重跑，续验需另行明确范围和新批次。归档仅封存实测内容，不代表全部验收通过。
+The archive `store.tar.gz` contains 309 original members, including `seal.json`. Every member matched on readback. The SHA256 digest of the archive is `6dee59c464bf066930b55546f2d1c7a704fddefab2f132284797b6374c7beae0`. The plan, trust records, invocations and seal in the archive identify the compilers, paths, commands, source files and implementation. The unpacked originals remain available locally. Earlier CP0–CP2 batches are unchanged.
+
+CP2.1 stopped because of the D20 failure. Do not overwrite this directory or repeat the run in place. Further verification requires a separately defined scope and a new batch. This archive records observations only. It does not establish that all acceptance criteria were met.
