@@ -48,7 +48,7 @@ class BudgetTests(unittest.TestCase):
         with self.assertRaises(ValueError):truncate({"STMT":["x"],"DEF":["-"],"USE":["-"]},CharacterTokenizer(),1)
 
     def test_unicode_remains_valid(self):
-        text,info=truncate(OrderedDict(STMT=["文字🙂"*300],DEF=["-"],USE=["-"]),CharacterTokenizer(),256)
+        text,info=truncate(OrderedDict(STMT=["text🙂"*300],DEF=["-"],USE=["-"]),CharacterTokenizer(),256)
         self.assertEqual(text.encode().decode(),text)
         self.assertLessEqual(info["final_tokens"],256)
 

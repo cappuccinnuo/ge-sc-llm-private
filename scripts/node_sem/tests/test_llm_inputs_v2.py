@@ -45,7 +45,7 @@ def test_prompt_name_invariance_and_literals_untouched():
 
 
 def test_comment_bytes_and_line_coordinates():
-    source = SOURCE.replace("a comment", "中文注释")
+    source = SOURCE.replace("a comment", "UTF‑8 comment")
     raw, tree = no_comments(source)
     assert len(raw) == len(source.encode("utf8"))
     assert [i for i, b in enumerate(raw) if b == 10] == [i for i, b in enumerate(source.encode("utf8")) if b == 10]

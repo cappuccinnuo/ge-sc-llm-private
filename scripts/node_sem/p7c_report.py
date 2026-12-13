@@ -16,7 +16,7 @@ def mean(values):
 
 
 def fmt(x,percent=False):
-    if x is None:return "不可估"
+    if x is None:return "Not estimable"
     return ("%.4f"%(100*x if percent else x))
 
 
@@ -105,21 +105,21 @@ def finalize(base=BASE):
                     baseline_unseen_rows=ridge.get("baseline_unseen_rows"),
                     **{name+"_"+metric:signals.get(name,{}).get(key)
                        for name in ("static","static_teacher") for metric,key in (("auc","auc"),("bf1","buggy_f1"))}))
-    diagnostics="；".join(t+" 岭回归余弦 "+fmt(s["ridge_mean_cosine"])+" / 同类型均值 "+fmt(s["baseline_mean_cosine"])
+    diagnostics=" / ".join(t+" ridge regression cosine "+fmt(s["ridge_mean_cosine"])+" / same-type mean "+fmt(s["baseline_mean_cosine"])
                            for t,s in summaries.items())
-    signal="；".join(t+" STATIC+TEACHER−STATIC：BF1 "+fmt(s["paired_f1_delta"],True)+"pp，AUC "+fmt(s["paired_auc_delta"])
+    signal=" / ".join(t+" STATIC+TEACHER−STATIC: BF1 "+fmt(s["paired_f1_delta"],True)+"pp, AUC "+fmt(s["paired_auc_delta"])
                     for t,s in summaries.items() if s["signal"])
-    body=["# NS-P7c：当前3B模型全量描述、无role教师向量与必要诊断","",
-        diagnostics+"。"+signal+"。两次50函数试点均未通过；本次全量运行是用户在知情后按PROMPTS r26作出的决定，不改写旧结论。",
-        "","## 1. 范围与实际改动","",
-        "基于node-sem@"+start["HEAD"]+"，读取最新共享上下文及NS-P7c。使用原describe_v2、Qwen2.5-Coder-3B-Instruct Q4_K_M及已封存参数，未更换模型或下载新权重；不运行judge、不训练HGT或学生。本轮CPU岭回归和逻辑回归拟合只用于诊断。",
-        "新增llm_full、offline/llm_full调度，llm_teacher后处理，teacher_vectors、offline/teacher_encode，teacher_diagnostics、p7c_diagnostics、p7c_report和必要测试。旧模板、LLM试点、DFG、HGT、图、标签、特征与划分保持不变。",
-        "","## 2. 全量生成与教师覆盖","",
-        "4,485个唯一提示逐个有收据；无函数体且无语句目标的单元跳过，有函数体但无目标仍生成函数意图。重入节点优先；历史同模板响应按SHA只读复用。后台进程独立于对话与网络，15秒心跳，整体解析失败率按已完成推理单元计算、排除跳过项；超过5%停止。其他执行或输入完整性错误也停止，不自动重试。",
-        "最终单元状态："+json.dumps(posts["generated_statuses"],ensure_ascii=False)+"。本轮生成阶段墙钟 %.2f 小时。"%(done["elapsed_seconds"]/3600),
-        "教师只编码summary与function_intent，不把role字段拼入文本；这只适用于当前3B模型。静态参考未知但描述有效的节点保留并标unverified，已核验忠实性<0.5或黑名单描述仍缺失。unverified不代表已证明正确；自由摘要与函数意图没有被读写集合检查完整验证。",
+    body=["# NS-P7c. Full-scale descriptions from the current 3B model, teacher vectors without role fields and required diagnostics","",
+        diagnostics+". "+signal+". Both 50-function pilots failed their acceptance checks. The user made an informed decision to proceed with the full run under PROMPTS r26. The earlier conclusions stand.",
+        "","## 1. Scope and changes","",
+        "Starting from node-sem commit "+start["HEAD"]+", the latest shared context and NS-P7c were reviewed. The run used the original describe_v2, Qwen2.5-Coder-3B-Instruct Q4_K_M and sealed parameters. There was no model substitution, new weight download, judge execution, HGT training or student training. CPU ridge and logistic regression fits served only as diagnostics.",
+        "Additions include llm_full and offline/llm_full scheduling, llm_teacher postprocessing, teacher_vectors, offline/teacher_encode, teacher_diagnostics, p7c_diagnostics, p7c_report and the required tests. Previous templates, LLM pilots, DFG, HGT, graphs, labels, features and splits remain unchanged.",
+        "","## 2. Full generation and teacher coverage","",
+        "Each of the 4,485 unique prompts has a receipt. Units with neither a function body nor statement targets were skipped. Units with a body but no targets still received a function intent. Reentrancy nodes took priority. Earlier responses using the same template were reused read-only by SHA digest. The background process ran independently of the conversation and network, with a heartbeat every 15 seconds. The overall parse failure rate used completed inference units as the denominator, excluding skipped items. A rate exceeding 5% stopped execution. Other execution or input integrity errors also stopped execution without automatic retries.",
+        "Final unit statuses: "+json.dumps(posts["generated_statuses"],ensure_ascii=False)+". Generation took %.2f hours of wall-clock time."%(done["elapsed_seconds"]/3600),
+        "The teacher encodes only summary and function_intent, without appending the role field. This policy is specific to the current 3B model. Nodes with unknown static references but valid descriptions are retained as unverified. Descriptions scoring below 0.5 on verified faithfulness or appearing on the blacklist remain missing. The unverified label does not certify correctness. Read/write set checks cannot fully verify free-form summaries and function intents.",
         "",
-        "|任务|全部行|教师存在|旧规则存在|unverified语句|可核验语句中≥0.5|",
+        "|Task|All rows|Teacher present|Present under previous rule|Unverified statements|Score ≥0.5 among verifiable statements|",
         "|---|---:|---:|---:|---:|---:|"]
     quality=[]
     for task,ref in posts["tasks"].items():
@@ -127,31 +127,31 @@ def finalize(base=BASE):
         body.append("|%s|%d|%d|%d|%d|%s%%|"%(task,q["rows"],q["present"],q["old_present"],q["unverified_statements"],fmt(q["verifiable_ge_half_fraction"],True)))
         quality.append(dict(task=task,quality=q,cohorts=meta["cohorts"]))
     write(out/"quality.json",quality)
-    body+=["","解析、黑名单、忠实性、unverified与role精确率/召回率的SolidiFI/非SolidiFI分层详见finalization/quality.json；本轮不以role质量作为继续生成的门槛。去掉role字段不能保证自然语言summary不再包含相同的错误判断。",
-        "","## 3. 编码与载体","",
-        "复用已登记BAAI/bge-small-en-v1.5（revision 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a），本地加载、冻结、384维、归一化，两遍编码逐位一致。每任务F3全集按身份和顺序对应，缺失写零向量＋存在位0；G0/G3R共用该模态。TEACHER在原FeatureSpec白名单已存在，本轮验证384＋1布局，不新增训练配置。",
-        "","## 4. 两项诊断与解释边界","",
-        "全部30折逐任务报告；岭回归仅在教师/CTX/STATIC存在的节点拟合，标准化与拟合只用inner_train，inner_val平均余弦选择alpha={0.01,0.1,1,10}，outer_test仅评分。同类型均值只用inner_train；训练未见节点类型单列不可估，同时给出共同可估节点上的岭回归结果。",
-        "非SolidiFI信号只用原语句/条件节点集合，两个特征对照样本一致；教师缺失用零向量及存在位表示，不删除困难节点。C={0.01,0.1,1,10}、seed1及逻辑回归算法沿用NS-P6c2，inner_val选C和阈值；空或单类别划分按原规则不可估。合约任务没有相应节点标签终点，因此仅做可重建性诊断。",
-        "|任务|岭回归余弦|同类型均值余弦|共同可估节点岭回归余弦|未见类型节点|",
+    body+=["","See finalization/quality.json for SolidiFI and non-SolidiFI breakdowns of parsing, blacklist matches, faithfulness, unverified status and role precision/recall. Continuation did not depend on role quality. Removing the role field cannot ensure that natural-language summaries exclude the same erroneous judgments.",
+        "","## 3. Encoding and feature representation","",
+        "The preregistered BAAI/bge-small-en-v1.5 (revision 5c38ec7c405ec4b44b94cc5a9bb96e735b38267a) was loaded locally and frozen. Two encoding passes produced bitwise identical normalized 384-dimensional vectors. Each task preserves identity and ordering across the entire F3 population. Missing entries receive a zero vector and presence bit 0. G0/G3R share this modality. TEACHER was already allowed by FeatureSpec. The 384+1 layout was verified without adding a training configuration.",
+        "","## 4. Two diagnostics and limits of interpretation","",
+        "All 30 folds are reported by task. Ridge regression uses only nodes with TEACHER, CTX and STATIC present. Standardization and fitting use only inner_train. Mean inner_val cosine similarity selects alpha from {0.01,0.1,1,10}. Only scoring uses outer_test. The same-type mean uses only inner_train. Node types unseen during training are listed separately as non-estimable, and ridge results are also reported for nodes estimable by both approaches.",
+        "The non-SolidiFI signal analysis uses only the original set of statement and condition nodes. Both feature contrasts use identical samples. A zero vector and presence bit represent a missing teacher vector, retaining challenging nodes. C={0.01,0.1,1,10}, seed 1 and the logistic regression algorithm follow NS-P6c2. The inner_val split determines C and the threshold. Empty and single-class splits remain non-estimable under the original rules. Contract-level tasks lack the corresponding node-label endpoint, so they address only reconstructability.",
+        "|Task|Ridge cosine|Same-type mean cosine|Ridge cosine on jointly estimable nodes|Nodes of unseen types|",
         "|---|---:|---:|---:|---:|"]
     for t,s in summaries.items():
         body.append("|%s|%s|%s|%s|%d|"%(t,fmt(s["ridge_mean_cosine"]),fmt(s["baseline_mean_cosine"]),fmt(s["ridge_on_baseline_population"]),s["baseline_unseen_rows"]))
-    body+=["","|任务|STATIC BF1|STATIC+TEACHER BF1|差值pp|STATIC AUC|STATIC+TEACHER AUC|BF1/AUC可估折|",
+    body+=["","|Task|STATIC BF1|STATIC+TEACHER BF1|Difference (pp)|STATIC AUC|STATIC+TEACHER AUC|Estimable BF1/AUC folds|",
         "|---|---:|---:|---:|---:|---:|---:|"]
     for t,s in summaries.items():
         if not s["signal"]:continue
         a,b=(s["signal"][k] for k in ("static","static_teacher"))
         body.append("|%s|%s|%s|%s|%s|%s|%d/%d|"%(t,fmt(a["buggy_f1_mean"],True),fmt(b["buggy_f1_mean"],True),fmt(s["paired_f1_delta"],True),fmt(a["auc_mean"]),fmt(b["auc_mean"]),b["f1_estimable"],b["auc_estimable"]))
-    body+=["","以上为等权可估折均值，完整逐折、缺失与配对差值在finalization/results.json、folds.csv。它们是冻结划分上的描述性CPU诊断，不是HGT收益或新增独立数据集的泛化证明。高余弦说明线性可预测程度高，不能严格推出学生不可能改善下游优化；高均值基线也提示嵌入共性方向的影响。",
-        "","## 5. 实施选择、失败与限制","",
-        "用户批准两项接入澄清：(1)旧NS-P6c2没有岭回归网格，本轮预先固定alpha和无泄漏规则；(2)carrier要求每份manifest唯一task_id，故teacher/<task>/teacher.npz逐任务保存并提供总索引，未修改载体。",
-        "封存前第一次准备因构造函数/modifier片段脱离合约上下文解析失败；保留llm_v3_setup_attempt1/failure.json，尚未加载模型或生成响应。只在判断函数体时增加语法容器，真实提示字节不变；1,064个该类函数实例在容器中均可解析，修复后完成准备。",
-        "保留describe_v2第8条this.f()已知边界、external只能布尔导致unknown表达受限、单角色和根变量抽象限制；按本轮明确要求不改模板。函数意图和摘要仍可能错误，移除role并不等于解决全部语义错误。",
-        "最终实验将在显存充足的服务器另建批次；本机RTX3050 4GiB只限制当前开发。本轮不自动更换更大模型、不自动进入NS-P8a。",
-        "","## 6. 测试与实际命令","",
-        "测试："+str(sum(t["passed"] for t in tests))+"通过。各套日志摘要："+json.dumps([t["summary"] for t in tests],ensure_ascii=False)+"。",
-        "旧实验记录SHA核验数量："+str(len(read(base/"old_artifacts.json")))+"；8H只读装载与冻结源码核验通过，详见frozen_audit.json。模型/后端继续按原资产seal核验。",
+    body+=["","The reported means weight estimable folds equally. See finalization/results.json and folds.csv for all folds, missing values and paired differences. These descriptive CPU diagnostics use frozen splits and do not establish HGT gains or generalization to a new independent dataset. High cosine similarity indicates high linear predictability but cannot rule out improved downstream optimization with a student model. A high mean baseline also suggests an effect of shared directions in the embeddings.",
+        "","## 5. Implementation decisions, failures and limitations","",
+        "The user approved two implementation clarifications. (1) Since NS-P6c2 had no ridge regression grid, alpha candidates and leakage prevention rules were fixed in advance. (2) The feature container requires a unique task_id per manifest. Each task therefore stores teacher/<task>/teacher.npz with a shared index and no changes to the container.",
+        "Before sealing, the first preparation attempt failed because constructor/modifier fragments could not be parsed outside a contract. The file llm_v3_setup_attempt1/failure.json is retained. No model had been loaded or responses generated. A syntactic wrapper was added only for function body detection, leaving the actual prompt bytes unchanged. All 1,064 affected function instances parsed inside the wrapper, allowing preparation to finish.",
+        "The known limitation of describe_v2 rule 8 for this.f() remains, as do the limited representation of unknown values by the Boolean external field and the constraints of single-role and root-variable abstractions. The template remained unchanged as explicitly requested. Function intents and summaries may still be wrong. Removing role does not resolve all semantic errors.",
+        "The final experiments will run in a separate batch on a server with sufficient GPU memory. The local RTX 3050 with 4 GiB constrains only current development. This round does not automatically switch to a larger model or advance to NS-P8a.",
+        "","## 6. Tests and commands used","",
+        "Tests: "+str(sum(t["passed"] for t in tests))+" passed. Log summaries by suite: "+json.dumps([t["summary"] for t in tests],ensure_ascii=False)+". ",
+        "SHA-verified historical experiment records: "+str(len(read(base/"old_artifacts.json")))+". Read-only 8H loading and frozen source verification passed. See frozen_audit.json. Model and backend verification continues to use the original asset seal.",
         "",
         "~~~bash",
         "python -B -m scripts.node_sem.llm_full prepare",
@@ -163,13 +163,13 @@ def finalize(base=BASE):
         "python -B -m scripts.node_sem.p7c_diagnostics run",
         "~~~",
         "",
-        "实际解释器、环境、PID和命令见launch.json与后续阶段执行记录；已存在目录拒绝覆盖，以上不是可原地重复执行的命令。Git仅归档代码、计划、报告、紧凑统计和SHA索引；权重、完整响应、向量留在WSL。",""]
+        "See launch.json and subsequent execution records for the actual interpreter, environment, PID and commands. Existing directories cannot be overwritten, so these commands cannot be repeated in place. Git archives only code, plans, reports, compact statistics and SHA indices. Weights, complete responses and vectors remain in WSL.",""]
     text="\n".join(body)
     report=ROOT/"scripts/node_sem/NS_P7C_REPORT.md"
     with report.open("x",encoding="utf8") as f:f.write(text)
     with (base/"REPORT.md").open("x",encoding="utf8") as f:f.write(text)
     date=datetime.datetime.now(datetime.timezone.utc).date().isoformat()
-    short="\n\n## "+date+" NS-P7c 完成（修改 AI：Codex）\n\n"+diagnostics+"。"+signal+"。\n\n两次试点未通过的结论保持；本次按用户r26决定完成3B全量describe_v2、无role教师向量及必要CPU诊断。未训练HGT或学生，未运行judge，不进入NS-P8a。详细记录见scripts/node_sem/NS_P7C_REPORT.md。用户确认岭回归网格和逐任务教师产物布局。最终实验将在显存充足服务器另建批次，本机4GiB只属开发限制。\n"
+    short="\n\n## "+date+" NS-P7c completed (modified by Codex)\n\n"+diagnostics+". "+signal+".\n\nBoth pilot failures stand. Under the user decision in r26, this round completed the full 3B describe_v2 run, teacher vectors without role fields and required CPU diagnostics. No HGT or student was trained and no judge was run. NS-P8a did not begin. See scripts/node_sem/NS_P7C_REPORT.md. The user confirmed the ridge grid and per-task layout of teacher artifacts. Final experiments will run separately on a server with sufficient GPU memory. The local 4 GiB limit applies only to development.\n"
     docchecks=[]
     for name,prior in start["documents"].items():
         p=ROOT/name;raw=p.read_bytes()
@@ -177,9 +177,9 @@ def finalize(base=BASE):
             raise ValueError("Historical document prefix changed")
         offset=len(raw)
         with p.open("a",encoding="utf8") as stream:
-            stream.write("\n\n## 92. "+date+" NS-P7c 实施与选择记录（Codex）\n\n"+text if name.startswith("docs/") else short)
-        docchecks.append(check(p,offset,expect_cjk=True))
-    docchecks += [check(report,expect_cjk=True),check(base/"REPORT.md",expect_cjk=True)]
+            stream.write("\n\n## 92. "+date+" NS-P7c implementation and decision log (Codex)\n\n"+text if name.startswith("docs/") else short)
+        docchecks.append(check(p,offset,expect_cjk=False))
+    docchecks += [check(report,expect_cjk=False),check(base/"REPORT.md",expect_cjk=False)]
     write(out/"doc_check.json",docchecks)
     write(out/"complete.json",dict(passed=True,report=reference(report),results=reference(out/"results.json"),
         tests=sum(t["passed"] for t in tests),HGT_training=0,student_training=0,NS_P8a_started=False))

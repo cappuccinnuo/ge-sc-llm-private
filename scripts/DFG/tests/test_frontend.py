@@ -14,7 +14,7 @@ def test_ambiguous_versions_and_missing():
         with pytest.raises(Unsupported): parse_source(p+" contract C {}")
 
 def test_utf8_crlf_comments_and_exact_anchors():
-    s='pragma solidity ^0.5.17;\r\n// comment\r\ncontract C {\r\nfunction f(uint x) public returns(uint) {\r\n/* unicode: \u4e2d */ uint y=x; y=x+1; return y;\r\n}}\r\n'
+    s='pragma solidity ^0.5.17;\r\n// comment\r\ncontract C {\r\nfunction f(uint x) public returns(uint) {\r\n/* unicode: — */ uint y=x; y=x+1; return y;\r\n}}\r\n'
     v=parse_source(s)
     statements=[n for n in walk(v.tree.root_node)
                 if n.type=="expression_statement"]
