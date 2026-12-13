@@ -1,24 +1,26 @@
-# CP2.1 开发、验收与停止记录（2026-11-14，修改 AI：Codex）
+# CP2.1 development, acceptance checks and stopping record
 
-执行 PROMPTS r2.9 §4.4b，起始 compile-repair@1ed79a6708f505ecb9aa80b157a43f9e07608c9f。用户原话“同意 D20”的授权在 authorization.json，先于实现和运行保存；baseline.json 记录修改前源/代码/环境身份。生产仅修改 toolchain/slither.py 的 graph_facts，非测试文件保持 14 个，新增 18 个条件边测试。
+14 November 2026. Modified by Codex.
 
-两轮 production 各 843 成功/3 已知失败、843 图字节一致，只有 40 文件 86 个 IF 边标记按审查更正。6c 在第 227 份 reentrancy/buggy_44.sol 停止：223 精确同、3 差异文件符合 D20、1 个 reference_only 键失败，12 未运行；降序未运行。四个差异文件各在一个新进程连续取 10 次，合并 main 为 11 次；没有更多采样。完整事实、全部波动键和唯一失败键见 ../../CP2_REPORT.md 的 CP2.1。
+The procedure followed PROMPTS r2.9 §4.4b, starting at `compile-repair@1ed79a6708f505ecb9aa80b157a43f9e07608c9f`. The user’s authorization (“I agree to D20”, translated) was stored in `authorization.json` before implementation and execution. The file `baseline.json` identifies the source inputs, code and environment before modification. The only production change affected `graph_facts` in `toolchain/slither.py`. The number of non-test files remained 14. The revision added 18 tests for conditional edges.
 
-| 文件 | 用途 |
+Each production run yielded 843 successes and 3 known failures. All 843 graphs were byte-identical across runs. Only the 86 IF edge labels identified in 40 files by the review were corrected. Replay of 6c stopped at file 227, `reentrancy/buggy_44.sol`. There were 223 exact matches, 3 files with differences that satisfied D20 and 1 failing `reference_only` key. The remaining 12 files and the descending run were not executed. For each of the four files with differences, a fresh process performed 10 consecutive extractions. Including the main run yielded 11 samples per file. No further sampling took place. See CP2.1 in `../../CP2_REPORT.md` for the complete facts, all variable keys and the sole failing key.
+
+| File | Purpose |
 |---|---|
-| authorization、baseline、evidence_seal | 授权、修改前身份、14 个实际生产文件指纹 |
-| run_corpus、ascending1/2_plan/acceptance/receipt/invocation | 复用 CLI 的完整参数与逐份严格验收；descending 分支未执行 |
-| run_replay、replay_invocation、d20_rule_checks | 原顺序 main 与固定新进程 10 样本；规则边界检查 |
-| run_checks、pytest_*、test_evidence_* | 完整模块与 DFG 测试、日志及测试生成产物 |
-| audit_replay、captured_replay_audit | 只读复算现存原始提取，不执行编译/Slither；审计通过而 criterion_passed=false |
-| summarize、cp2_1_summary | 实测状态、类别、成功选版与图数量；未运行明确标记 |
-| package_store、*_archive_audit | 三个新正式批次的无损归档及逐成员回读 |
-| audit_frozen、frozen_audit | 保护旧产物、环境、代码、历史文档和 occurrence 键 |
-| check_docs、doc_check_v* | 9 份文档检查，追加文档使用原字节偏移 |
-| delivery_inventory、delivery_seal | 最终精确交付路径与字节身份 |
+| `authorization`, `baseline`, `evidence_seal` | Authorization, pre-change identities and fingerprints of the 14 actual production files |
+| `run_corpus`, `ascending1/2_plan/acceptance/receipt/invocation` | Complete arguments to the existing CLI and strict acceptance checks for each input. The descending branch was not executed. |
+| `run_replay`, `replay_invocation`, `d20_rule_checks` | Main run in the original order, 10 samples in a fresh process and boundary checks on the rule |
+| `run_checks`, `pytest_*`, `test_evidence_*` | Full module and DFG tests, logs and test-generated artifacts |
+| `audit_replay`, `captured_replay_audit` | Read-only recalculation from existing raw extractions without compilation or Slither. The audit passed with `criterion_passed=false`. |
+| `summarize`, `cp2_1_summary` | Observed statuses, categories, versions selected for successful inputs and graph counts, with unexecuted work explicitly marked |
+| `package_store`, `*_archive_audit` | Lossless archives of three new formal batches and readback of each member |
+| `audit_frozen`, `frozen_audit` | Integrity checks for earlier artifacts, environment, code, historical documentation and occurrence keys |
+| `check_docs`, `doc_check_v*` | Checks on 9 documents using original byte offsets for append-only documents |
+| `delivery_inventory`, `delivery_seal` | Exact final delivery paths and byte-level identities |
 
-主运行 227 次、追加 40 次提取，波动键 9 个（L1 DEF；5 继承、4 非继承），唯一失败为声明上下文 MultiHashWrapper 的 out DEF：参考重数 1，但 11 次全 0。观察不能定位内部根因。没有通过改键、顺序、设置、seed/GC 或追加样本寻找通过结果。
+There were 227 main extractions and 40 additional extractions. The 9 variable keys were all L1 DEF records, 5 inherited and 4 non-inherited. The sole failure was the DEF of `out` in the declaration context `MultiHashWrapper`. The reference multiplicity was 1, but all 11 samples had multiplicity 0. The observations cannot identify the internal root cause. Keys, order, settings, seed and garbage collection were left intact. No additional samples were taken to obtain a passing result.
 
-测试：production 585 passed/6 skipped，mando 147/444，冻结 DFG 2653 passed/9 既有 warnings；D20 边界 12 通过。全部测试及实际命令、环境、耗时、rc 在对应 receipt 中；日志以原字节 gzip 交付，本地原日志保留。正式 store.tar.gz 分别在 ../cr_store_mando_v3、../cr_store_mando_v4、../cp2_6c_v2，旧批次不修改。
+Test results were 585 passed/6 skipped in production, 147/444 in mando and 2653 passed with 9 existing warnings in the frozen DFG suite. All 12 D20 boundary checks passed. Corresponding receipts record the tests, actual commands, environments, elapsed times and return codes. The distributed gzip logs preserve the original bytes. The original logs remain available locally. The formal `store.tar.gz` archives are in `../cr_store_mando_v3`, `../cr_store_mando_v4` and `../cp2_6c_v2`. Earlier batches remain intact.
 
-整体 CP2.1 未通过；本轮完成生产修复并按门槛封存停止现场，等待独立审查。CP3、剩余 replay、降序均未执行；无安装、下载、LLM、训练或 push。当前脚本输出目录拒绝覆盖，不可直接重跑；任何续验应先确定范围并使用新批次。交接与训练改变记录见 ../../docs/HANDOVER.md、CHANGE_LOG.md §21、DECISIONS.md。
+CP2.1 did not pass overall. The production correction was completed, and evidence was sealed at the prescribed stopping point pending independent review. CP3, the remaining replay cases and the descending run were not executed. No installation, download, LLM use, training or push took place. The scripts refuse to overwrite existing output directories. Define the scope of any continuation first and use a new batch. See `../../docs/HANDOVER.md`, §21 of `CHANGE_LOG.md` and `DECISIONS.md` for handover and training change records.
