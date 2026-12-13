@@ -87,7 +87,7 @@ def register(root):
         choice_source=dict(document=before["prompt"],section="4.10.0; r16 records user choice on 2026-11-11"),
         previous_user_decision=ref(EP7/"user_decision.json"),
         implementation_approval=dict(question_id="call_068df1e5a5b44c43930a9e7fb1018a34",
-            answer="同意显式区分主批与敏感性批（推荐）",
+            answer="\u540c\u610f\u663e\u5f0f\u533a\u5206\u4e3b\u6279\u4e0e\u654f\u611f\u6027\u6279\uff08\u63a8\u8350\uff09",  # Translation: I agree to distinguish the primary and sensitivity batches explicitly (recommended).
             scope="Explicit E-A batch roles; preserve legacy EP7 records and validation"),
         decisions={k:dict(status="confirmed",value=EA_D1 if k=="D1" else v) for k,v in DECISIONS.items()},
         training_execution_authorized=False)

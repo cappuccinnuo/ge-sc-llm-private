@@ -1,9 +1,9 @@
-# EP8 E-A 结果报告
+# EP8 E-A results
 
-原名主批60次、匿名敏感性批80次已完成，另只读复用EP7的20个G3R结果。
-原名是唯一主终点；匿名结果不进入Holm检验族。best为预登记主结果，last单列。
+The original-name primary batch (60 fits) and anonymized sensitivity batch (80 fits) are complete. A further 20 G3R results from EP7 were reused read-only.
+Only original-name results contribute to the primary endpoint. The Holm family excludes anonymized results. The preregistered primary results use the best checkpoint. The last checkpoint is reported separately.
 
-|视图|任务|剖面|checkpoint|BF1均值±样本标准差|
+|View|Task|Profile|Checkpoint|BF1 mean ± sample standard deviation|
 |---|---|---|---|---|
 |original|reentrancy_node|G3R|best|99.7295 ± 0.2056|
 |original|reentrancy_node|G3R|last|99.7882 ± 0.1712|
@@ -38,12 +38,12 @@
 |anonymous|access_control_node|G4R-P|best|98.9573 ± 1.0925|
 |anonymous|access_control_node|G4R-P|last|98.7466 ± 1.6162|
 
-|视图|H1两项均值均为正|H1原始p|max-p后的处理|
+|View|Both H1 means positive|Raw H1 p|Procedure after taking the maximum p-value|
 |---|---|---|---|
 |original|True|0.199677|pending_H2_EP9|
 |anonymous|True|0.160156|outside_Holm_descriptive|
 
-|任务|对照|checkpoint|原名差值(pp)|匿名差值(pp)|原名p|匿名p|原名/匿名零差折|
+|Task|Contrast|Checkpoint|Original-name difference (pp)|Anonymized difference (pp)|Original-name p|Anonymized p|Zero-difference folds, original/anonymized|
 |---|---|---|---|---|---|---|---|
 |reentrancy_node|G4R − G3R-T|best|+0.0188|+0.3083|0.199677|0.0488281|4/0|
 |reentrancy_node|G4R − G4R-P|best|+0.2551|+0.1456|0.0388671|0.160156|5/0|
@@ -58,7 +58,7 @@
 |access_control_node|G4R − G4R-P|last|-0.0420|+0.0149|0.878167|0.683286|3/2|
 |access_control_node|G3R-T − G3R|last|-0.1113|+0.4071|0.17939|0.756684|5/5|
 
-|视图|任务|剖面|语料|best TN/FP/FN/TP|best pooled BF1|
+|View|Task|Profile|Corpus|Best TN/FP/FN/TP|Best pooled BF1|
 |---|---|---|---|---|---|
 |original|reentrancy_node|G3R|all|4997/26/10/6773|99.7349|
 |original|reentrancy_node|G3R|SolidiFI|3987/17/1/6750|99.8668|
@@ -109,15 +109,15 @@
 |anonymous|access_control_node|G4R-P|SolidiFI|3964/8/33/3020|99.3258|
 |anonymous|access_control_node|G4R-P|nonSolidiFI|236/8/16/4|25.0000|
 
-逐折差值与零差折、错误减少率、pooled混淆矩阵、两层语料的Wilson P/R区间、
-名称规则与两条无学习边规则、非SolidiFI节点、持续漏报案例和资源记录见 results 下同名 JSON/CSV。
-分层规则直接复用冻结8C；名称规则沿用原名审核记录，两视图数值相同，不冒称匿名输入上的预测器。
-零错误基线的相对错误减少率记为空；未知守卫等规则输入不当作已知不存在。
+See the corresponding JSON/CSV files in results for per-fold differences and zero-difference folds, error reduction rates, pooled confusion matrices, Wilson intervals for precision and recall in both corpus strata,
+the name rule and two nonlearned edge rules, non-SolidiFI nodes, persistent false negatives and resource records.
+Stratification directly reuses frozen 8C rules. The name rule uses original-name audit records and yields the same values for both views. It does not predict from anonymized inputs.
+Relative error reduction is left blank when baseline error is zero. Unknown rule inputs, such as unknown guards, are not treated as confirmed absences.
 
-折间标准差为描述统计。pooled OOF仍不是独立测试；模型参数和优化轨迹也有变化，
-不能把分数差异全部归因于纯语义作用。最终七类实验将另建服务器批次，显存充足；当前限制仅来自本机。
+The standard deviation across folds is descriptive. Pooled OOF results do not constitute an independent test. Model parameters and optimization trajectories also vary,
+so semantics alone cannot account for the entire score difference. The final seven-category experiments will run separately on a server with sufficient GPU memory. Current limits are specific to the local machine.
 
-运行入口：python -B -m scripts.edge_sem.recon.ep8_run run --root /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/edge_sem/artifacts/ep8_v1
-分析入口：python -B -m scripts.edge_sem.recon.ep8_run analyze --root /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/edge_sem/artifacts/ep8_v1
+Run with python -B -m scripts.edge_sem.recon.ep8_run run --root /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/edge_sem/artifacts/ep8_v1
+Analyze with python -B -m scripts.edge_sem.recon.ep8_run analyze --root /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/edge_sem/artifacts/ep8_v1
 
-本报告对应：/home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/edge_sem/artifacts/ep8_v1/results/summary.json
+Source for this report: /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/edge_sem/artifacts/ep8_v1/results/summary.json
