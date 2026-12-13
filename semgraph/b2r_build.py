@@ -1,4 +1,5 @@
 """Build the requested B2R graphs from one strict parse per source file."""
+from hcg.sources.english_paths import projection_keys
 import contextlib
 import json
 import os
@@ -146,7 +147,7 @@ def source_projection(work, processes):
         rows = b2r_folds.eligible(category)
         annotations = {r["origin"]: set(overlay[r["origin"]]["labels"][category]) for r in rows}
         mapped = {o: sorted(lines & direct[o]) for o, lines in annotations.items()}
-        report[category] = {"files": len(rows), "line_sha256": b2r_folds.digest(mapped),
+        report[category] = {"files": len(rows), "line_sha256": b2r_folds.digest(projection_keys(mapped)),
                             "annotated_file_lines": sum(map(len, annotations.values())),
                             "direct_file_lines": sum(map(len, mapped.values())),
                             "files_without_direct_statement": sorted(r["name"] for r in rows if not mapped[r["origin"]])}
