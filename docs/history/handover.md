@@ -3288,3 +3288,7 @@ The independent `train/b2r-contract-kfold5` branch runs V0 and V3 with different
 Modified by Codex. The branch `train/b2r-contract-4090` starts at `c855b5f0efbfb5e88a8861b3f8f5f6cebe2ed92d` from `train/b2r-contract-kfold5`. It runs the existing 70-fit protocol in separate CPU and GPU environments. CPU-only PyG extensions require CUDA to be hidden during graph construction. The training process retains access to the RTX 4090.
 
 Use [the AutoDL training notes](training_changes_b2r_contract_4090.md) to switch the initial single-branch clone, verify the runtime, run acceptance and resume training. The launcher writes to `runs/b2r-contract-4090`. Only the explicit publication step creates a `results/b2r-contract-4090-*` branch after validating all folds. The CPU checks and local Git tests do not establish completion on the rented GPU.
+
+## 2026-12-13 — Snapshot saved B2R contract results from AutoDL
+
+Modified by Codex. Fetch the [results exporter](../../docker/B2R-export4090.py) from `tools/b2r-4090-export` and run it from the accepted training checkout at `288ab42`. The [export notes](training_changes_b2r_contract_4090.md#export-complete-and-partial-folds) cover the archive, branch isolation and visibility. The tool collects saved folds across both pooling modes without stopping training. No machine data is embedded in the exporter. A local fixture with partial and complete records was verified against a local bare Git remote.

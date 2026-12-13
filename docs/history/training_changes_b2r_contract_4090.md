@@ -59,3 +59,26 @@ The launcher checks the accepted commit, GPU stack, graph hashes, fold assignmen
 ## Verification scope
 
 Codex regenerated the real contract fold map and ran the B2R tests with the CPU test stack. A small HGT probe used real file assignments with synthetic graphs. A temporary bare Git remote and stand-in Python executables exercised the launcher, isolated paths, interrupted results, duplicate publication and a conflicting ref. Hardware acceptance, full training and real result publication remain instance operations.
+
+## Export complete and partial folds
+
+Modified by Codex on 2026-12-13. Use the exporter for snapshots of saved contract results. The original publish stage still requires the complete differentiable experiment. Run the following from a terminal attached to the AutoDL instance. Keep the current training checkout and leave the training job running.
+
+```bash
+(
+set -e
+cd /root/autodl-tmp/b2r4090/semgraph-4090
+f=$(mktemp /root/autodl-tmp/export4090-XXXXXX.py)
+for i in 1 2 3; do
+  git -c http.version=HTTP/1.1 fetch --no-tags origin refs/heads/tools/b2r-4090-export &&
+  git -c http.version=HTTP/1.1 show FETCH_HEAD:docker/B2R-export4090.py > "$f" && break
+  sleep 2
+done
+echo "514483ca839beb7c383f106ccafc78066ddd4eb3ecb4b6221e591675a590063e  $f" | sha256sum -c -
+../train/bin/python "$f"
+)
+```
+
+The exporter creates a ZIP under /root/autodl-tmp before prompting for a destination. Blank input keeps it local. PUBLIC sends the files to the public training repository. To offer PRIVATE as an alternative, set B2R_PRIVATE_REPO to a separately verified private repository under the same account before running the exporter. Confirm its visibility and write permission first. Use a repository-scoped token at the Git password prompt only.
+
+Every upload creates an independent results branch from an isolated Git directory. An empty expected remote ref prevents replacement of existing branches. The tool checks the remote commit after the push. Training files and the original index stay in place. Raw per-fold reports, available summaries, split assignments, graph evidence and saved probe measurements are included. Console logs, credentials, model binaries, graph payloads and environments are excluded. Partial averages in by_category.csv reflect only completed folds. Files written later require another snapshot. If a result changes during collection, rerun the exporter.
