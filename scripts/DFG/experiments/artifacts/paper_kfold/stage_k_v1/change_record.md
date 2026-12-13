@@ -1,127 +1,127 @@
 
-## 25. 2026-10-19 Stage K：版本域修复与整体DDG成对单折验证（Codex）
+## 25. 2026-10-19 Stage K version-domain fix and paired single-fold validation of the integrated DDG (Codex)
 
-**25.1 本轮目标、授权与实现边界**
+**25.1 Objectives, authorization and implementation scope**
 
-用户要求按此前分析修复问题并继续运行，减少对每个小点单独训练的消融。采用“一个整体修复版本＋两个节点任务固定fold0配对训练”：既修复已确认的开放pragma覆盖瓶颈，也将Stage J的继承/modifier恢复一起接入，不为每个恢复点分别训练。新增正式拟合计划为4次，不自动重跑90次或扩展七类。合约级仅生成新候选图，本轮不训练。
+The user requested fixes based on the previous analysis and continued execution with fewer separate ablations for minor changes. The design combines a single integrated revision with paired training on fixed fold 0 of the two node tasks. It addresses the confirmed coverage gap for open-ended pragmas and incorporates Stage J inheritance and modifier recovery without training separately for each change. The plan calls for 4 new formal fits. It does not automatically repeat 90 runs or extend to all seven categories. Only new candidate graphs were generated for the contract tasks, with no contract-level training in this phase.
 
-开发工作树/home/zhao/SmartContract/ge-sc-llm-ddg-v11，起始及运行HEAD为021a6f55ac9e3f94fc70feb441ff48b51b6a92ea；原工作树HEAD f3dfc17908029355c5fc45d6d3932f203068fcf5。新语义版本ddg-stage-k-supported-profile-v1，新实验版本ddg-stage-k-overall-paired-pilot-v1，独立批次scripts/DFG/experiments/artifacts/paper_kfold/stage_k_v1。没有pull/checkout/reset/commit/push；保留原工作树auto_version_solc.py的用户修改。实施、审查、执行与分析AI：Codex。
+The development working tree `/home/zhao/SmartContract/ge-sc-llm-ddg-v11` began and ran at HEAD `021a6f55ac9e3f94fc70feb441ff48b51b6a92ea`. The original working tree retained HEAD `f3dfc17908029355c5fc45d6d3932f203068fcf5`. The new semantics version was ddg-stage-k-supported-profile-v1, the new experiment version was ddg-stage-k-overall-paired-pilot-v1 and the separate batch was `scripts/DFG/experiments/artifacts/paper_kfold/stage_k_v1`. No pull, checkout, reset, commit or push occurred. The user's auto_version_solc.py changes in the original tree were preserved. Implementation, review, execution and analysis by Codex.
 
-**25.2 已确认问题及修复方式**
+**25.2 Confirmed issue and correction**
 
-旧state/stage_f/versioning.py将pragma >=0.5.9表示为[0.5.9,999.0.0)，而内建调用可用性表只声明到0.9.0之前。由此出现“未来无限区间无法保证”的保守回退：revert/selfdestruct终止调用可能使函数回退；普通require/assert有时被保留为UNKNOWN_CALL并触发HAVOC；address调用也可能失去已知外部调用分类；modifier前置guard无法确认。这不是tree-sitter要求编译成功，也不是源文件必须修改版本，而是新增静态分析器的语义域与源码允许版本范围没有分开。
+The previous state/stage_f/versioning.py represented pragma >=0.5.9 as `[0.5.9,999.0.0)`, whereas the availability table for built-in calls covered only versions before 0.9.0. The inability to guarantee semantics throughout an unbounded future interval triggered conservative fallback. Terminating revert/selfdestruct calls could trigger function fallback. Ordinary require/assert calls could remain UNKNOWN_CALL and trigger HAVOC. Address calls could lose their classification as known external calls. Guards in modifier prefixes could remain unverified. The root issue was a failure to distinguish the new static analyzer's semantic domain from the version range permitted by the source. Neither successful compilation for Tree-sitter nor a version change in the source file was required.
 
-新增SupportedSourceView，先执行原Stage F源码/版本/作用域检查，再将分析域显式限定为原分析器已声明支持的[0.4.0,0.9.0)与源码版本区间的交集。证据同时保留原pragma区间、分析交集、被排除未来区间、源SHA和是否存在真实版本元数据；不伪造确定solc版本，不修改源码/pragma，不保证未来版本语义。没有真实编译器元数据时exact_compiler为空。
+The new SupportedSourceView first runs the original Stage F source, version and scope checks. It then explicitly restricts the analysis domain to the intersection of the original analyzer's declared `[0.4.0,0.9.0)` range and the source version interval. Evidence retains the original pragma interval, analysis intersection, excluded future interval, source SHA and whether actual version metadata exists. No exact solc version is fabricated. Source and pragma remain unchanged. Future-version semantics are outside the guarantee. When actual compiler metadata is absent, exact_compiler remains empty.
 
-这不是“每个程序在整个区间都已验证可编译”。跨legacy/modern作用域仍无法确定、无版本证据、元数据矛盾、无支持域交集、同名遮蔽或不支持绑定仍按旧规则回退；suicide的较窄可用版本范围没有被放宽。当前修复针对状态前端，标量DATA_DEF_USE提取规则保持原样。
+This procedure does not demonstrate that every program compiles throughout its interval. Existing fallback rules still apply to unresolved legacy/modern scope boundaries, missing version evidence, contradictory metadata, empty intersections with the supported domain, shadowing and unsupported bindings. The narrower availability interval of suicide is unchanged. The correction targets the state-analysis front end and retains the scalar DATA_DEF_USE extraction rules.
 
-**25.3 新增文件与接入原因**
+**25.3 New files and integration rationale**
 
-新增scripts/DFG/state/stage_k/：
-- __init__.py、profile.py：显式版本域与来源证据，保持原Stage F声明/作用域检查。
-- pipeline.py：复用Stage J prepare_graph函数体，以局部函数globals注入SupportedSourceView及新producer版本；不修改旧模块globals、不改旧Stage F/J源码或旧入口行为。
-- tests/__init__.py、test_profile.py：11项版本、终止调用、同名用户函数、未知回退、图不变量和旧入口隔离测试。
-- README.md：分析域定义、非编译保证、回退边界及入口。
+New files under `scripts/DFG/state/stage_k/`
+- __init__.py and profile.py define the explicit version domain and provenance evidence, retaining Stage F declaration and scope checks.
+- pipeline.py reuses the Stage J prepare_graph function body with SupportedSourceView and the new producer version injected into a function-specific globals dictionary. Previous module globals, Stage F/J source and earlier entry point behavior are preserved.
+- tests/__init__.py and test_profile.py add 11 tests of versions, terminating calls, user functions sharing names with built-ins, unknown-case fallback, graph invariants and isolation of previous entry points.
+- README.md documents the analysis domain, limits on compilation guarantees, fallback conditions and entry points.
 
-新增scripts/DFG/experiments/stage_k_pilot/：
-- common.py、prepare.py：原manifest取路径；校验源/图/配置/划分摘要；四任务生成同一整体B1图，保留Stage J已有typed边集合和原节点/标签/token/CFG/CG；只为两个节点任务保存新B0/B1未训练初值、schema、监督清单和seal。
-- checkpoint.py、training.py：复用原paper_kfold/e23_pilot函数体，只绑定新实验checkpoint格式与B0/B1身份；未重写优化器、loss、scheduler、早停、评分或HGT前向。
-- worker.py、control.py：单GPU单模型串行，正式fit前恢复原fit_seed；验证初值未训练、输入/schema一致，记录best/last及预测；成功有收据可复用，失败保留并要求诊断后显式重试，不自动无限重试、降维或切CPU。
-- report.py：按task/file/original_node_id和冻结标签独立复算指标，拒绝重复/缺失/错误标签或评分角色，导出best/last及预测变化。
-- tests/__init__.py、test_integration.py：8项任务矩阵、旧训练函数体数值路径、checkpoint/schema/初值绑定与错误输入拒绝测试。
-- README.md：实际命令、实时日志、B0定义、单折解释及恢复规则。
+New files under `scripts/DFG/experiments/stage_k_pilot/`
+- common.py and prepare.py obtain paths from the original manifest and verify source, graph, configuration and split digests. The same integrated B1 design generates graphs for all four tasks, retaining Stage J typed edges and original nodes, labels, tokens, CFG and CG. Only the two node tasks receive new untrained B0/B1 initial states, schemas, supervision manifests and seals.
+- checkpoint.py and training.py reuse the original paper_kfold/e23_pilot function bodies. Only the new experimental checkpoint format and B0/B1 identities are bound. Optimizer, loss, scheduler, early stopping, scoring and HGT forward logic remain unchanged.
+- worker.py and control.py run a single model at a time on one GPU and restore the original fit_seed before formal fitting. They verify untrained initial states and matching inputs and schemas, then record best/last checkpoints and predictions. Successful outputs with receipts can be reused. Failed attempts are retained and require explicit retry after diagnosis. No unlimited automatic retry, dimensionality reduction or CPU fallback is permitted.
+- report.py independently recomputes metrics by task/file/original_node_id and frozen labels. It rejects duplicates, missing entries, incorrect labels and incorrect scoring roles, then exports best/last results and prediction changes.
+- tests/__init__.py and test_integration.py add 8 tests covering the task matrix, numerical paths in prior training function bodies, bindings for checkpoints, schemas and initial states, and rejection of invalid inputs.
+- README.md gives actual commands, live logs, the B0 definition, single-fold interpretation and recovery rules.
 
-既有DDG、Stage F/J、HGT、tokenizer和原训练脚本没有被覆盖。新pipeline仍以独立语义CFG分析，再将四类正向关系精确投影到原HCG语句节点；不新增变量节点、反向边或控制依赖。用局部函数绑定复用旧实现是为隔离封存历史，并不改变旧入口的默认语义。
+The existing DDG, Stage F/J, HGT, tokenizer and original training scripts were preserved. The new pipeline still analyzes a separate semantic CFG before projecting four forward relation types exactly onto the original HCG statement nodes. It adds no variable nodes, reverse edges or control dependencies. Local function bindings enable reuse while isolating the sealed historical implementation. Earlier entry points retain their default semantics.
 
-**25.4 对照定义与训练规则**
+**25.4 Control definitions and training rules**
 
-B0=原Stage G/H冻结E3b图，即已有标量DDG和旧状态/顺序关系；B1=冻结E2标量图＋Stage J继承/modifier覆盖恢复＋Stage K版本域修复后的全部状态关系。B0不是无DDG的原MANDO，历史E0/E1继续仅作历史参考。
+B0 is the original frozen Stage G/H E3b graph with the existing scalar DDG and earlier state and order relations. B1 combines the frozen E2 scalar graph with all state relations after Stage J inheritance/modifier coverage recovery and the Stage K version-domain correction. B0 differs from the original MANDO without a DDG. Historical E0/E1 scores remain reference values only.
 
-本轮B0/B1均重新创建未训练模型，共同参数按节点类型及canonical relation语义对齐，新关系独立可复现。构造seed10000、语义配对seed10077、fit_seed1010000，来源于现有任务策略。没有从已训练E2/E3b、smoke、best或last启动。由于本批B0直接新建于E3b schema，不是历史E2→E3a→E3b三级初始化链，不能把历史H1的F1直接冒充本批共同初始化的B0；本批已重新成对训练。
+Both B0 and B1 began as freshly constructed untrained models. Shared parameters were aligned by node type and canonical relation semantics. New relations received independently reproducible initialization. Construction seed 10000, semantic pairing seed 10077 and fit_seed 1010000 follow the existing task policy. No fit started from a trained E2/E3b, smoke, best or last checkpoint. In this batch B0 was constructed directly against the E3b schema, bypassing the historical E2 → E3a → E3b three-stage initialization chain. Historical H1 F1 cannot substitute for a B0 control sharing this batch's initialization. The pair was trained afresh.
 
-两个任务均使用原冻结node fold0。重入63/8 train/val文件，访问控制51/6。完整固定图前向、train节点mask监督，同一val用于早停、best选择和最终评分，结果称CV validation，计分单位HCG节点；不是独立测试或去重源码行F1。
+Both tasks use the original frozen node fold 0. Training/validation file counts were 63/8 for reentrancy and 51/6 for access control. Forward passes used the full fixed graph and supervision used the training node mask. The same validation split served for early stopping, best-checkpoint selection and final scoring. Results are CV validation scores in HCG node units. They provide neither independent test scores nor deduplicated source-line F1.
 
-配置沿用原节点manifest：512维inside_token（CodeT5p-770m tokenizer IDs，未加载LLM encoder权重），hidden128、2层、8头、dropout0.2、use_norm；Adam initial_lr0.0002/max_lr0.005、weight_decay0，OneCycle50步、div_factor25/final_div_factor1；最多50epoch、patience7、delta0.001。best严格取最低val loss，last独立，不因哪个F1更高而换checkpoint。原图标签/特征/文件折清单不改，状态关系由Stage F adapter保持正向。
+The original node manifest specifies 512-dimensional inside_token features (CodeT5p-770m tokenizer IDs, with no LLM encoder weights loaded), hidden dimension 128, 2 layers, 8 heads, dropout 0.2 and use_norm. Adam uses initial_lr 0.0002, max_lr 0.005 and weight_decay 0. OneCycle uses 50 steps, div_factor 25 and final_div_factor 1. Training is limited to 50 epochs with patience 7 and delta 0.001. The best checkpoint strictly minimizes validation loss. The last checkpoint is reported separately. A higher F1 cannot justify switching checkpoints. Original graph labels, features and file-fold manifests remain unchanged. The Stage F adapter preserves forward direction for state relations.
 
-**25.5 构图与覆盖结果**
+**25.5 Graph construction and coverage results**
 
-四份B1候选图已生成，实际DGL canonical边数量及原图不变量通过。以下新增边为相对旧E3b；“本次版本修复新增”是相对Stage J modifiers图。
+Four B1 candidate graphs were generated. Actual DGL canonical edge counts and original graph invariants passed verification. Edge additions are measured against the earlier E3b. Additions attributed to the version fix are measured against the Stage J modifiers graph.
 
-| 任务 | 节点/最终边 | 可分析函数Stage J→K | 相对旧E3b新增边 | 本次版本修复新增 | STATE_DEF_USE/STATE_ACCESS_ORDER/EXTERNAL_CALL_BEFORE_STATE_WRITE |
+| Task | Nodes / final edges | Analyzable functions Stage J → K | Added edges vs. original E3b | Added by version fix | STATE_DEF_USE/STATE_ACCESS_ORDER/EXTERNAL_CALL_BEFORE_STATE_WRITE |
 |---|---:|---:|---:|---:|---:|
-| 重入合约 | 18312/25519 | 2033→2189 | 1291 | 428 | 9/1573/1109 |
-| 访问控制合约 | 13432/19691 | 2045→2058 | 77 | 7 | 14/107/0 |
-| 重入节点 | 12036/16217 | 1372→1528 | 1234 | 428 | 4/1507/1102 |
-| 访问控制节点 | 7710/11743 | 1482→1495 | 47 | 7 | 5/62/0 |
+| Reentrancy / contract | 18312/25519 | 2033→2189 | 1291 | 428 | 9/1573/1109 |
+| Access control / contract | 13432/19691 | 2045→2058 | 77 | 7 | 14/107/0 |
+| Reentrancy / node | 12036/16217 | 1372→1528 | 1234 | 428 | 4/1507/1102 |
+| Access control / node | 7710/11743 | 1482→1495 | 47 | 7 | 5/62/0 |
 
-触发显式分析域裁剪的文件分别9/8/8/8。标量边数仍3561/4032/1894/2836。作者节点ID、类型、源码映射、标签、token和基础CFG/CG未修改，Stage J原有typed边也未丢失；所有回退文件保留。
+The explicit restriction of the analysis domain applied to 9/8/8/8 files, respectively. Scalar edge counts remained 3561/4032/1894/2836. The authors' node IDs, types, source mappings, labels, tokens and base CFG/CG remained unchanged. All existing Stage J typed edges and all fallback files were retained.
 
-仅作为构图后证据，复用旧H2 E3b预测统计：重入425个旧错误中74进入新增边两层局部范围、36有新上游节点（Stage J为39/6）；访问控制196个旧错误仍0/0。重入buggy_18的275旧错误中64进入范围、30获新上下文；buggy_36的58旧错误中8/6。访问控制buggy_18/26仍未覆盖主要旧错误。该审计不向构图提供标签，也不等同于纠错收益。
+The earlier H2 E3b predictions were reused only as post-construction evidence. Of 425 historical reentrancy errors, 74 entered the local two-layer region of new edges and 36 gained new upstream nodes (Stage J had 39/6). The corresponding counts for the 196 previous access control errors remained 0/0. Among the 275 previous errors in reentrancy buggy_18, 64 entered the region and 30 gained new context. For the 58 errors in buggy_36 the counts were 8/6. The major earlier errors in access control buggy_18/26 remained uncovered. The audit supplies no labels to graph construction and cannot establish error correction gains.
 
-这些困难文件不在本批固定fold0的验证集；不换折挑成绩，不以训练集预测宣称困难文件已解决。版本修复主要恢复顺序关系，STATE_DEF_USE数量未增加，不能把其说成完整状态Def–Use覆盖已经实现。
+These difficult files fall outside the validation split of this batch's fixed fold 0. Folds were never changed to obtain better scores. Training predictions cannot establish that errors in difficult files are resolved. The version fix mainly restored order relations. STATE_DEF_USE counts did not increase. Complete state def–use coverage remains unestablished.
 
-**25.6 测试、原实验保护与早期失败记录**
+**25.6 Tests, protection of original experiments and early failure records**
 
-最终联合命令：
+The final combined test command follows.
 ~~~bash
 python -B -m pytest -q -p no:cacheprovider scripts/DFG/tests scripts/DFG/state/tests scripts/DFG/state/stage_f/tests scripts/DFG/state/stage_j/tests scripts/DFG/state/stage_k/tests scripts/DFG/experiments/stage_k_pilot/tests tests
 ~~~
-421通过、0失败/跳过；包含19项新增测试、之前DDG测试和25项原项目回归。31条既有DGL/TensorBoard distutils和NetworkX read_gpickle弃用警告。测试用现有mando环境，不升级依赖。
+The suite recorded 421 passes and 0 failures or skips, including 19 new tests, previous DDG tests and 25 original project regressions. There were 31 existing deprecation warnings from DGL/TensorBoard distutils and NetworkX read_gpickle. Tests used the existing mando environment without upgrading dependencies.
 
-保留早期测试日志：profile_tests_001为1失败/10通过，原因是最初夹具误以为普通require必触发全函数回退；根据实际实现改成确有终止语义的revert分支，保留参数/后继/图不变量断言。targeted_tests_002为1失败/13通过/5错误：诊断字段name应为call_name，另schema单元夹具不应调用要求非空验证划分的监督入口，改为直接验证registration；没有放宽生产划分规则、删除测试或伪造通过。
+Earlier test logs were retained. The profile_tests_001 run recorded 1 failure and 10 passes. The initial fixture incorrectly assumed that ordinary require must trigger whole-function fallback. Following the actual implementation, the fixture was changed to a revert branch with genuine termination semantics, retaining argument, successor and graph invariant assertions. The targeted_tests_002 run recorded 1 failure, 13 passes and 5 errors. The diagnostic field name should have been call_name. The schema unit fixture also needed to test registration directly because the supervision entry point requires a nonempty validation split. No production split rule was relaxed, no test was removed and no passing result was fabricated.
 
-历史H1只读归档验证52新增＋8复用=60；H2为26新增＋4复用=30，均通过。旧plan/seal、输入、初始化、权重和运行源码不变。没有执行solc编译；合成样例仅验证解析和静态语义，不将tree-sitter解析成功称为编译验证。
+Historical read-only archive verification passed for H1 with 52 new + 8 reused = 60 and H2 with 26 new + 4 reused = 30. Original plans, seals, inputs, initial states, weights and runtime source were unchanged. No solc compilation took place. Synthetic cases verified only parsing and static semantics. Successful Tree-sitter parsing cannot count as compilation validation.
 
-**25.7 正式训练、实际结果与资源**
+**25.7 Formal training, observed results and resources**
 
-四次正式拟合均attempt_001成功，0训练失败/重试/OOM；prepare、run、verify、summarize全部返回0。8份best/last checkpoint重载后预测逐值一致，独立冻结标签复算与训练输出指标相同，没有训练/评分时创建参数、非有限loss或标签身份错位。
+All four formal fits succeeded on attempt_001, with 0 training failures, retries or OOM events. All prepare, run, verify and summarize commands returned 0. Reloaded predictions from the 8 best/last checkpoints agreed value by value. Independently recomputed metrics using frozen labels matched training outputs. There was no parameter creation during training or scoring, no nonfinite loss and no label identity misalignment.
 
-主结果（CV validation，fold0；单位%）：
-| 任务 | B0 Buggy-F1 | B1 Buggy-F1 | 差值pp | B0 Macro-F1 | B1 Macro-F1 | 差值pp |
+Primary CV validation results for fold 0 (%)
+| Task | B0 Buggy-F1 | B1 Buggy-F1 | Difference (pp) | B0 Macro-F1 | B1 Macro-F1 | Difference (pp) |
 |---|---:|---:|---:|---:|---:|---:|
-| 重入节点best | 99.648712 | 99.590404 | −0.058308 | 99.519478 | 99.439149 | −0.080329 |
-| 访问控制节点best | 99.111901 | 99.111901 | 0 | 99.163486 | 99.163486 | 0 |
-| 重入节点last | 99.648712 | 99.590404 | −0.058308 | 99.519478 | 99.439149 | −0.080329 |
-| 访问控制节点last | 99.111901 | 99.288256 | +0.176356 | 99.163486 | 99.330648 | +0.167163 |
+| Reentrancy / node, best | 99.648712 | 99.590404 | −0.058308 | 99.519478 | 99.439149 | −0.080329 |
+| Access control / node, best | 99.111901 | 99.111901 | 0 | 99.163486 | 99.163486 | 0 |
+| Reentrancy / node, last | 99.648712 | 99.590404 | −0.058308 | 99.519478 | 99.439149 | −0.080329 |
+| Access control / node, last | 99.111901 | 99.288256 | +0.176356 | 99.163486 | 99.330648 | +0.167163 |
 
-重入best的混淆矩阵[tn,fp,fn,tp]：B0[489,2,4,851]，B1[488,3,4,851]；访问控制best两者均[316,2,3,279]。Precision/Recall详见results.csv。重入best只有buggy_28.sol原node17439由正确转误报；last新增误报在buggy_47.sol node9332。两种checkpoint的F1相同不代表错误节点完全相同。访问控制best没有离散类别变化，last纠正mapping_write.sol node12963的一个误报；不以last替代主best。
+The best-checkpoint reentrancy confusion matrices in [tn,fp,fn,tp] order were B0 [489,2,4,851] and B1 [488,3,4,851]. Both access control best checkpoints yielded [316,2,3,279]. See results.csv for precision and recall. At the reentrancy best checkpoint, only original node 17439 of buggy_28.sol changed from correct to false positive. At the last checkpoint the additional false positive occurred at node 9332 in buggy_47.sol. Equal F1 scores across checkpoint types need not imply identical misclassified nodes. Access control best checkpoints had identical predicted classes. The last checkpoint corrected a false positive at node 12963 of mapping_write.sol, without replacing the primary best checkpoint.
 
-两任务全部1346/600验证节点概率均发生变化（阈值1e-8）；best平均绝对概率差分别0.019149/0.000942，最大0.404510/0.072442。概率改变不等于检测提升，不把新增边范围外的差异强行归为局部语义因果贡献。文件身份带cohort、原nodeID和source SHA，明细在prediction_changes.csv、training_audit.json。
+All 1346/600 validation node probabilities changed in the respective tasks (threshold 1e-8). At the best checkpoints the mean absolute probability differences were 0.019149/0.000942 and maxima were 0.404510/0.072442. Probability changes do not establish better detection. Differences outside the region of new edges cannot be attributed to local semantics by assumption. File identities include cohort, original node ID and source SHA. See prediction_changes.csv and training_audit.json for details.
 
-| 任务/变体 | 实际epoch数 | best/last（0基） | 参数量 | fit耗时s | peak allocated/reserved MiB | 整卡最低free MiB |
+| Task / variant | Actual epochs | Best / last (indexed from 0) | Parameters | Fit time (s) | Peak allocated / reserved (MiB) | Minimum device-wide free memory (MiB) |
 |---|---:|---:|---:|---:|---:|---:|
-| 重入B0 | 31 | 24/30 | 4559794 | 225.171 | 1761.157/1906 | 65 |
-| 重入B1 | 29 | 21/28 | 4559794 | 202.536 | 1761.376/1904 | 85 |
-| 访问控制B0 | 22 | 17/21 | 4592626 | 110.486 | 1151.892/1254 | 742 |
-| 访问控制B1 | 22 | 17/21 | 4600834 | 110.076 | 1162.323/1262 | 732 |
+| Reentrancy / B0 | 31 | 24/30 | 4559794 | 225.171 | 1761.157/1906 | 65 |
+| Reentrancy / B1 | 29 | 21/28 | 4559794 | 202.536 | 1761.376/1904 | 85 |
+| Access control / B0 | 22 | 17/21 | 4592626 | 110.486 | 1151.892/1254 | 742 |
+| Access control / B1 | 22 | 17/21 | 4600834 | 110.076 | 1162.323/1262 | 732 |
 
-四fit耗时合计648.2695秒（约10.80分钟），不含准备/进程启动/外层验收；受显存竞争及不同早停轮数影响，不能据此比较算法速度。启动前GPU可用，实际运行RTX3050 Laptop 4GiB单模型串行，未代关Windows程序或改变配置。重入schema没有新增canonical，参数量不变；访问控制多一个canonical，新增8208参数，需计入解释。
+The four fits took 648.2695 seconds in total (about 10.80 minutes), excluding preparation, process startup and external acceptance checks. GPU memory contention and different stopping epochs preclude a fair comparison of algorithm speed. The GPU was available before launch. Actual runs used an RTX 3050 Laptop with 4 GiB, one model at a time. No Windows applications were closed and no configurations changed. The reentrancy schema added no canonical relations, leaving parameter counts unchanged. Access control gained one canonical relation and 8208 parameters, which must be accounted for in interpretation.
 
-**25.8 关系训练支持与接入核验**
+**25.8 Training support by relation and integration checks**
 
-以下均为该关系所有canonical的train/val实例数：
-| 任务/变体 | DATA_DEF_USE | STATE_DEF_USE | STATE_ACCESS_ORDER | EXTERNAL_CALL_BEFORE_STATE_WRITE |
+Each entry gives training/validation instances summed across all canonical types of the indicated relation.
+| Task / variant | DATA_DEF_USE | STATE_DEF_USE | STATE_ACCESS_ORDER | EXTERNAL_CALL_BEFORE_STATE_WRITE |
 |---|---:|---:|---:|---:|
-| 重入B0 | 1630/264 | 1/2 | 711/118 | 457/90 |
-| 重入B1 | 1630/264 | 2/2 | 1292/215 | 959/143 |
-| 访问控制B0 | 2611/225 | 4/0 | 12/4 | 0/0 |
-| 访问控制B1 | 2611/225 | 5/0 | 58/4 | 0/0 |
+| Reentrancy / B0 | 1630/264 | 1/2 | 711/118 | 457/90 |
+| Reentrancy / B1 | 1630/264 | 2/2 | 1292/215 | 959/143 |
+| Access control / B0 | 2611/225 | 4/0 | 12/4 | 0/0 |
+| Access control / B1 | 2611/225 | 5/0 | 58/4 | 0/0 |
 
-四fit共87个增强canonical记录（包括DATA_DEF_USE），都有训练实例，并在至少一个epoch观察到有限非零message梯度；无训练支持canonical=0。本批能排除“新边只存文件没进入模型”的情况，但不能由此证明语义完整或性能有效。各epoch完整记录在gradient_audit.json，汇总training_support.csv。
+Across the four fits, all 87 augmented canonical relation records (including DATA_DEF_USE) had training instances and showed finite nonzero message gradients in at least one epoch. The number of canonical relations without training support was 0. This rules out the possibility that new edges remained in stored files without entering the model in this batch. It cannot establish complete semantics or effective performance. See gradient_audit.json for all epoch records and training_support.csv for the summary.
 
-访问控制新增47条状态边全部在train，本折val的状态边实例数未增；新增信息与历史主要错误不重合。重入val虽新增150条状态边，主结果仍多1误报。支持当前整体恢复主要改变概率/优化轨迹，而不是该折已证实纠错收益。
+All 47 state edges added for access control were in training. The number of validation state-edge instances in this fold remained unchanged. The new information did not overlap the major historical errors. Reentrancy gained 150 validation state edges but the primary result still included 1 additional false positive. The evidence suggests that the integrated recovery primarily changed probabilities and optimization trajectories. It does not establish error correction gains on this fold.
 
-**25.9 结论、后续建议与未执行事项**
+**25.9 Conclusions, recommendations and work outside this phase**
 
-已完成DDG整体构图、版本域修复、模型接入及一次整体成对验证；没有为了改善分数继续改标签/模型/折或逐小点训练消融。当前不能宣称已得到稳定有效的创新：主结果重入小幅下降、访问控制持平，覆盖改善与分类改善必须分开。单折B0本身已99%以上，不能与旧10折均值约96%直接比较；既有困难文件未进入本折val，不能宣称其问题解决。
+Integrated DDG construction, the version-domain fix, model integration and a paired evaluation of the combined revision were completed. No further changes to labels, models or folds or separate training ablations for minor modifications were undertaken to improve scores. A consistently effective contribution cannot yet be claimed. The primary reentrancy score fell slightly and access control remained unchanged. Coverage improvements must be distinguished from classification improvements. The single-fold B0 score already exceeded 99%, precluding direct comparison with the prior 10-fold mean of about 96%. The earlier difficult files were absent from this validation fold, leaving their errors unresolved.
 
-下一步若评估整体方案，固定当前B0/B1后完成同一批配对的原10折即可，不需要继承、modifier、每个版本条件各跑一套；本批fold0可经输入/代码/初始化身份核验后复用，其他折使用预先固定规则。本轮尚未执行剩余18个配对折或合约级新训练，也没有新seed、七类全量、独立测试或控制依赖实现。
+To evaluate the integrated design next, freeze the current B0/B1 variants and complete the original 10 folds as a paired batch. Separate runs for inheritance, modifiers and each version condition are unnecessary. Fold 0 from this batch can be reused after checks of input, code and initialization identity. Other folds should follow the prespecified rules. This phase omitted the remaining 18 paired-fold runs and additional contract training. It also omitted new seeds, full seven-category evaluation, independent testing and implementation of control dependence.
 
-访问控制真正缺失的“权限检查约束敏感操作”仍属于控制依赖，不可通过增加STATE_DEF_USE/顺序边冒充；复杂storage别名、mapping表达式、外部import、参数modifier及跨函数摘要也未变成完整支持。这些是明确范围，不为追求支持率取消回退。仍未进行新solc编译或独立人工Oracle。
+The missing access control semantics by which a permission check constrains a sensitive operation remain a control dependence problem. Additional STATE_DEF_USE or order edges cannot substitute for that relation. Complex storage aliases, mapping expressions, external imports, parameterized modifiers and interprocedural summaries also remain incompletely supported. These are explicit scope limits. Fallback must remain in place even if it reduces support rates. No new solc compilation or independent human oracle assessment took place.
 
-新增产物级audit_training_results.py仅从封存fit/预测导出training_support.csv、resource_summary.csv、training_audit.json；不修改训练源码、输入或指标规则。主要交付为STAGE_K_RESULT_REPORT.md、change_record.md、plan/seal、四任务prepared图、两个任务成对初值、4次完整fit、results/paired_results/prediction_changes、coverage/graph_summary、测试及H1/H2日志。保护与交付清单见protected_after.json、delivery_manifest.json。
+The new artifact-level audit_training_results.py exports training_support.csv, resource_summary.csv and training_audit.json solely from sealed fits and predictions. Training source, inputs and metric rules are unchanged. Primary deliverables include STAGE_K_RESULT_REPORT.md, change_record.md, plan/seal, prepared graphs for four tasks, paired initial states for two tasks, 4 complete fits, results/paired_results/prediction_changes, coverage/graph_summary, tests and H1/H2 logs. See protected_after.json and delivery_manifest.json for protection and delivery inventories.
 
-**25.10 已执行命令与维护方式**
+**25.10 Commands executed and maintenance procedure**
 
 ~~~bash
 conda activate mando
@@ -136,4 +136,4 @@ python -B -m scripts.DFG.experiments.stage_k_pilot.control summarize
 python -B scripts/DFG/experiments/artifacts/paper_kfold/stage_k_v1/audit_training_results.py
 ~~~
 
-上述prepare和run已完成，现有prepare拒绝覆盖；查看结果只需verify/summarize，不必重训。成功fit有收据后run校验复用；失败必须查明原因再显式整fit重试，不是epoch断点续训。命令的精确HEAD/源码检查仍保留；未来归档提交不能通过修改旧seal绕过。两工作树训练变更文档和HANDOVER均仅追加，旧197项代码/用户文件SHA保持，旧90个正式结果通过归档核验。实施与分析AI：Codex。
+The prepare and run steps above are complete. The existing prepare command rejects overwrites. Use verify/summarize to inspect the results without retraining. The run command verifies and reuses successful fits with receipts. Failures require diagnosis and explicit retry of the entire fit. Recovery does not resume at an epoch boundary. Commands retain exact HEAD and source checks. Future archival commits must never bypass those checks by modifying old seals. The training change logs and HANDOVER documents in both trees received only appended material. The 197 earlier code and user file SHA digests were unchanged. All 90 prior formal results passed archive verification. Implementation and analysis by Codex.

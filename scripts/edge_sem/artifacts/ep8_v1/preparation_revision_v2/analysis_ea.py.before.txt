@@ -360,27 +360,27 @@ def summarize(root, output):
 
 
 def report(root,output,summary,tables):
-    lines=["# EP8 E-A 结果报告","",
-        "原名主批60次、匿名敏感性批80次已完成，另只读复用EP7的20个G3R结果。",
-        "原名是唯一主终点；匿名结果不进入Holm检验族。best为预登记主结果，last单列。",
-        "","|视图|任务|剖面|checkpoint|BF1均值±样本标准差|",
+    lines=["# EP8 E-A results","",
+        "The original-name primary batch (60 fits) and anonymized sensitivity batch (80 fits) are complete. A further 20 G3R results from EP7 were reused read-only.",
+        "Only original-name results contribute to the primary endpoint. The Holm family excludes anonymized results. The preregistered primary results use the best checkpoint. The last checkpoint is reported separately.",
+        "","|View|Task|Profile|Checkpoint|BF1 mean ± sample standard deviation|",
         "|---|---|---|---|---|"]
     for r in tables["fold_means"]:
         if r["metric"]=="buggy_f1":
             lines.append("|{}|{}|{}|{}|{:.4f} ± {:.4f}|".format(
                 r["view"],r["task_id"],r["profile"],r["checkpoint"],r["mean"],r["sample_sd"]))
-    lines.extend(["","|视图|H1两项均值均为正|H1原始p|max-p后的处理|","|---|---|---|---|"])
+    lines.extend(["","|View|Both H1 means positive|Raw H1 p|Procedure after taking the maximum p-value|","|---|---|---|---|"])
     for view,h in summary["hypotheses"].items():
         lines.append("|{}|{}|{:.6g}|{}|".format(view,h["both_mean_differences_positive"],h["H1_raw_p"],h["Holm_status"]))
-    lines.extend(["","逐折差值与零差折、错误减少率、pooled混淆矩阵、两层语料的Wilson P/R区间、",
-        "名称规则与两条无学习边规则、非SolidiFI节点、持续漏报案例和资源记录见 results 下同名 JSON/CSV。",
-        "分层规则直接复用冻结8C；名称规则沿用原名审核记录，两视图数值相同，不冒称匿名输入上的预测器。",
-        "零错误基线的相对错误减少率记为空；未知守卫等规则输入不当作已知不存在。",
-        "","折间标准差为描述统计。pooled OOF仍不是独立测试；模型参数和优化轨迹也有变化，",
-        "不能把分数差异全部归因于纯语义作用。最终七类实验将另建服务器批次，显存充足；当前限制仅来自本机。",
-        "","运行入口：python -B -m scripts.edge_sem.recon.ep8_run run --root "+str(root),
-        "分析入口：python -B -m scripts.edge_sem.recon.ep8_run analyze --root "+str(root),
-        "","本报告对应："+str(output/"summary.json"),""])
+    lines.extend(["","See the corresponding JSON/CSV files in results for per-fold differences and zero-difference folds, error reduction rates, pooled confusion matrices, Wilson intervals for precision and recall in both corpus strata,",
+        "the name rule and two nonlearned edge rules, non-SolidiFI nodes, persistent false negatives and resource records.",
+        "Stratification directly reuses frozen 8C rules. The name rule uses original-name audit records and yields the same values for both views. It does not predict from anonymized inputs.",
+        "Relative error reduction is left blank when baseline error is zero. Unknown rule inputs, such as unknown guards, are not treated as confirmed absences.",
+        "","The standard deviation across folds is descriptive. Pooled OOF results do not constitute an independent test. Model parameters and optimization trajectories also vary,",
+        "so semantics alone cannot account for the entire score difference. The final seven-category experiments will run separately on a server with sufficient GPU memory. Current limits are specific to the local machine.",
+        "","Run with python -B -m scripts.edge_sem.recon.ep8_run run --root "+str(root),
+        "Analyze with python -B -m scripts.edge_sem.recon.ep8_run analyze --root "+str(root),
+        "","Source for this report: "+str(output/"summary.json"),""])
     path=ROOT/"scripts/edge_sem/EP8_REPORT.md"
     with path.open("x",encoding="utf8") as stream:
         stream.write("\n".join(lines))

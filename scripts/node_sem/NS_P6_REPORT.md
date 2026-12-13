@@ -1,31 +1,31 @@
-# NS-P6：N-B 计划与封存验收报告
+# NS-P6 — N-B planning and seal acceptance report
 
-修改 AI：Codex。输入版本：node-sem@a4145f3017471054ed6d0e1bbe4a4249a17c02b2，PROMPTS r19。本报告记录准备阶段；正式训练为 **0 次**，尚无 N-B F1 或收益结论。
+Edited by Codex. Inputs were node-sem@a4145f3017471054ed6d0e1bbe4a4249a17c02b2 and PROMPTS r19. This report records preparation. There were **0 formal training runs**, so N-B F1 scores and conclusions about gains are pending.
 
-## 1. 已完成与停止位置
+## 1. Completed work and stopping point
 
-已完成 120/120 份独立零步初值、16/16 组载体、16/16 组 fresh-vs-reused 未训练结构逐参数一致证明，以及16/16组封存载体快路径与原装配的输入/参数一致证明。CPU严格重载、文件SHA和tensor digest、schema、train支持、划分与标签绑定通过。准备耗时 41.01 分钟，CUDA未初始化。
+Preparation covered 120/120 separate initial states at step zero, 16/16 carrier sets, 16/16 parameter-by-parameter equivalence checks of fresh and reused untrained structures and 16/16 proofs of input and parameter equivalence between the sealed-carrier fast path and original assembly. Checks passed for strict CPU reloading, file SHA values and tensor digests, schema, training support, splits and label bindings. Preparation took 41.01 minutes without initializing CUDA.
 
-N-A 的240个正式收据及所引用产物已逐一只读核验；报告产物引用也核验SHA。N-A图、特征、标签、折、配置、设备/TF32身份与新任务对应项相同。8H仍仅提供已批准的零步锚点及协议来源，匿名8H成绩不充当本批原名基线。
+All 240 formal N-A receipts and their referenced artifacts were individually checked in read-only mode. SHA checks also covered report artifact references. N-A graph, feature, label, fold, configuration, device and TF32 identities matched the corresponding new jobs. The role of 8H remains limited to approved initial anchors at step zero and protocol provenance. Anonymized 8H scores are excluded from this batch's original-name baseline.
 
-本批目录为 `scripts/node_sem/artifacts/batch_NB_v1/`，排他创建。plan SHA256：`df62bc0ab3e1ce6719d0739005edc54a7b629bc693057df82dbae9db6a993c0a`；seal SHA256：`955d13d4803e4740b5f5eab4efc62abbf32a2ae0d44510ad2036667a7c83ce7a`。授权模板为false，没有正式authorization或execution_revision，没有训练、GPU评估、重试或新模型下载。
+The batch directory `scripts/node_sem/artifacts/batch_NB_v1/` was created exclusively. The plan SHA256 is `df62bc0ab3e1ce6719d0739005edc54a7b629bc693057df82dbae9db6a993c0a`. The seal SHA256 is `955d13d4803e4740b5f5eab4efc62abbf32a2ae0d44510ad2036667a7c83ce7a`. The authorization template is false, with neither formal authorization nor execution_revision. No training, GPU evaluation, retries or new model downloads occurred.
 
-PROMPTS §5.9明确要求：“先计划与封存……停下等用户授权，再执行与报告”。本轮到此门槛停止，未进入NS-P7。
+PROMPTS §5.9 explicitly requires planning and sealing first, followed by a pause for user authorization before execution and reporting. This round stopped at that point without proceeding to NS-P7.
 
-## 2. 固定实验矩阵
+## 2. Fixed experimental matrix
 
-| 配置 | 输入与融合 | 图与层数 | 新fit数 |
+| Configuration | Inputs and fusion | Graph and layers | New fits |
 |---|---|---|---:|
-| S3 | 原名CODE256 + 原名CTX256，concat | G3R，原2层 | 30 |
-| S4g | 原名CODE256 + 原名CTX256 + STATIC245，gated | G3R，原2层 | 30 |
-| S4m | 原名CODE256 + masked CTX256 + STATIC245，concat | G3R，原2层 | 30 |
-| S4-noG | 原名CODE256 + 原名CTX256 + STATIC245，concat | G0，显式0层 | 30 |
+| S3 | Original-name CODE256 + original-name CTX256, concat | G3R, original 2 layers | 30 |
+| S4g | Original-name CODE256 + original-name CTX256 + STATIC245, gated | G3R, original 2 layers | 30 |
+| S4m | Original-name CODE256 + masked CTX256 + STATIC245, concat | G3R, original 2 layers | 30 |
+| S4-noG | Original-name CODE256 + original-name CTX256 + STATIC245, concat | G0, explicitly 0 layers | 30 |
 
-四个任务分别是重入/访问控制的合约5折、节点10折，总计120。S3载体514维，其他760维，包含2或3个模态存在位。STATIC采用NS-P3b2已验收的245维，不回退到早期243维。所有特征来自封存的ns_p3/CURRENT快照，不重新编码。
+The four tasks cover reentrancy and access control at contract level (5 folds) and node level (10 folds), for a total of 120 fits. Carriers have 514 dimensions for S3 and 760 otherwise, including 2 or 3 modality presence bits. STATIC uses the 245 dimensions accepted in NS-P3b2 without reverting to the earlier 243. All features come from the sealed ns_p3/CURRENT snapshot with no re-encoding.
 
-主视图为original。S4m只更换CTX，CODE保留原名，不能称为完整匿名实验。S4-noG关闭HGT消息传递，但CTX/STATIC仍含DFG派生事实，不能称完全无依赖信息。零层覆盖通过spec.layers=0明确表达；job.config原值仍与N-A完全相同，没有把所有任务统一改超参。
+The primary view is original. S4m replaces only CTX, leaving original names in CODE, so anonymization is partial. S4-noG disables HGT message passing, but CTX/STATIC retain DFG-derived facts and therefore dependency information. The zero-layer override is explicit in spec.layers=0. Original job.config values remain identical to N-A, without a blanket hyperparameter change across tasks.
 
-逐组参数量与实际层数：
+The table gives parameter counts and actual layer counts by group.
 
 | task | graph | config | carrier dim | layers | parameters |
 |---|---|---|---:|---:|---:|
@@ -47,51 +47,51 @@ PROMPTS §5.9明确要求：“先计划与封存……停下等用户授权，�
 | reentrancy_node | G3R | S4m | 760 | 2 | 5661540 |
 
 
-## 3. 最小接入与用户批准的处理
+## 3. Minimal integration and user-approved decisions
 
-新增batch_nb.py、nb_history.py、p6_prepare.py、batch_nb_worker.py、batch_nb_controller.py及tests/test_batch_nb.py。计划绑定374个运行源码摘要并保存源码副本；输入HEAD与实际逐文件摘要分别记录。
+New files include batch_nb.py, nb_history.py, p6_prepare.py, batch_nb_worker.py, batch_nb_controller.py and tests/test_batch_nb.py. The plan binds digests for 374 runtime source files and archives source copies. The input HEAD and actual per-file digests are recorded separately.
 
-1. 原N-A白名单及授权契约只支持240项，无法原样调用N-B。用户同意新增独立N-B调度适配，直接复用N-A的construct、run_core、formal_config和收据核验，不修改N-A代码、计划或产物，不重写优化器/fit/早停算法。测试确认训练核心是同一个函数对象。
-2. S3−S2在模板中重复出现在预登记和事后清单。用户同意按历史来源处理：整体对照保留原身份；r19新增的分层/逐节点解释标为事后描述，一次计算、明确归类，不做显著性检验。
+1. The original N-A allowlist and authorization contract support only 240 jobs and cannot directly invoke N-B. The user approved a separate N-B scheduling adapter directly reusing N-A construct, run_core, formal_config and receipt checks. This preserves N-A code, plans and artifacts and avoids rewriting the optimizer, fit or early stopping algorithms. Tests confirmed that the training core is the same function object.
+2. The template lists S3−S2 in both preregistered and post hoc comparisons. The user approved classification by historical provenance. The overall comparison retains its original status. Stratified and per-node interpretations added in r19 are explicitly classified as post hoc descriptions and computed once without significance testing.
 
-原始回复和英文决策记录在ns_p6_checks/decisions_verbatim.json、decisions.json。沿用先前已批准的“证明逐位一致后复用未训练结构”；每折仍单独生成、封存和严格重载初值，无已训练权重参与。
+The original responses and English decisions are recorded in ns_p6_checks/decisions_verbatim.json and decisions.json. The earlier approval to reuse untrained structures after proving bitwise equivalence remains in effect. Initial states are independently generated, sealed and strictly reloaded for each fold without trained weights.
 
-HGT/分类器共有参数精确来自相应8H零步锚点；S4-noG只保留分类器共有参数。新增adapter参数沿用nodesem-semantic-initialization-v2，其语义种子包含完整spec身份，因此不同配置的新参数并非逐位相同。参数量、融合和优化轨迹也变化，不能把分差全部归因于纯依赖语义。
+Shared HGT/classifier parameters come exactly from the corresponding 8H initial anchors at step zero. S4-noG retains only shared classifier parameters. New adapter parameters follow nodesem-semantic-initialization-v2. Its semantic seed includes the complete spec identity, so new parameters differ at the bit level across configurations. Parameter counts, fusion and optimization trajectories also vary. Dependency semantics alone cannot explain all score differences.
 
-## 4. 训练和报告约束
+## 4. Training and reporting constraints
 
-沿用当前N-A的dfg-v2-grouped-nested协议，固定文件分组折、L-audit、seed1、完整固定任务图前向。inner_train监督，inner_val选best并早停，outer_test仅训练结束后评分。最大50轮、patience7、delta0.001、Adam/OneCycle与各任务实际配置原样绑定；best/last分开，原标签只作辅助分层。
+The current N-A dfg-v2-grouped-nested protocol retains fixed file-grouped folds, L-audit, seed 1 and forward passes on the full fixed task graph. Supervision uses inner_train. The inner_val set determines best-checkpoint selection and early stopping. Scoring on outer_test occurs only after training. The maximum of 50 epochs, patience 7, delta 0.001, Adam/OneCycle and actual task configurations remain bound unchanged. Best and last are reported separately. Original labels serve only for supplementary stratification.
 
-顺序为重入节点40项优先，再重入合约20、访问控制合约20、访问控制节点40。每fit独立进程、单GPU串行、原GPU锁；成功收据核验后复用。外部中断最多重跑一次必须在新授权中明确同意，OOM/数值/输入/checkpoint错误停止，不自动降配或换CPU。
+The first 40 jobs address reentrancy nodes, followed by 20 reentrancy contract jobs, 20 access control contract jobs and 40 access control node jobs. Each fit runs in a separate process, serially on one GPU under the original GPU lock. Verified successful receipts can be reused. At most one rerun after external interruption requires explicit agreement in the new authorization. OOM, numerical, input or checkpoint errors halt execution without automatic downsizing or CPU fallback.
 
-统计计划已封存：S4−S3、S3−S2、S4g−S4、S4−S4-noG（同时报告G0 S4对照）、S4−S4m；r19新增对照及分层明确标为事后。均只作描述，不做Holm或显著性判断。逐折/均值样本标准差、pooled OOF、best/last、来源分层和非SolidiFI32/20个正例概率分别报告，按节点/文件身份对齐。
+The sealed statistical plan covers S4−S3, S3−S2, S4g−S4, S4−S4-noG (also reporting the G0 S4 control) and S4−S4m. Comparisons and strata added in r19 are explicitly post hoc. All are descriptive, without Holm adjustment or significance judgments. Report fold results, means and sample standard deviations, pooled OOF, best/last, source strata and probabilities of the 32/20 non-SolidiFI positives separately, aligned by node/file identity.
 
-S4g门控只统计有可用模态的行；S2没有可学习门控，不能伪造它的“CODE门控权重”。本轮只封存这些报告要求，N-B专用汇总、门控/注意力提取仍需在执行阶段接入并绑定。控制器即使120个fit齐备，也只标记complete_training_pending_NB_report；这不是完整报告交付。
+S4g gate summaries include only rows where the modality is available. S2 has no trainable gate, so no CODE gate weight may be fabricated. This round seals only these reporting requirements. N-B-specific aggregation and gate/attention extraction still require integration and binding at execution. Even after all 120 fits, the controller sets only complete_training_pending_NB_report, leaving full report delivery outstanding.
 
-## 5. 验证
+## 5. Verification
 
-| CPU套件 | 通过 | 失败 | 跳过 | 警告 |
+| CPU suite | Passed | Failed | Skipped | Warnings |
 |---|---:|---:|---:|---:|
-| NodeSem（含42项N-B定向测试） | 925 | 0 | 0 | 4 |
+| NodeSem (including 42 targeted N-B tests) | 925 | 0 | 0 | 4 |
 | DFG v2 | 2653 | 0 | 0 | 9 |
-| 原DDG与graph_utils | 223 | 0 | 0 | 29 |
-| 合计 | 3801 | 0 | 0 | 42 |
+| Original DDG and graph_utils | 223 | 0 | 0 | 29 |
+| Total | 3801 | 0 | 0 | 42 |
 
-警告均为现有DGL/distutils、NetworkX gpickle弃用提示。中间与定向复跑保留日志，不重复累计。测试覆盖矩阵/优先顺序、masked仅CTX、0层、初值来源、跨批图/标签/折/配置/设备错配拒绝、授权拒绝、历史入口不接受新计划，以及冻结训练核心复用。
+All warnings were existing DGL/distutils and NetworkX gpickle deprecations. Logs of intermediate and targeted reruns remain available without duplicate counting. Tests cover the matrix and priority order, CTX-only masking, 0 layers, initialization provenance, rejection of cross-batch graph/label/fold/configuration/device mismatches, authorization rejection, refusal of the new plan by historical entry points and reuse of the frozen training core.
 
-8H load及已批准runtime_resume_v2只读核验通过；354个DFG/作者冻结源码未变。N-B的374个运行源码与归档逐一相同。三份记录文档只追加，旧前缀SHA保留；UTF-8/中文检查在提交前执行。
+Read-only checks of 8H load and the approved runtime_resume_v2 passed. All 354 frozen DFG/author source files remained unchanged. Each of the 374 N-B runtime source files matched its archive copy. Three records received append-only updates preserving earlier prefix SHA values. UTF-8/Chinese text checks run before the commit.
 
-## 6. 资源与未执行事项
+## 6. Resources and outstanding work
 
-从N-A同任务同图S4的实际总耗时推算，120次fit的0.8–1.5倍情景范围为4.93–9.25小时，不是置信区间或保证时间；不含准备及训练后诊断。早停和Windows GPU争用会改变耗时。历史N-A整卡最小空闲34MiB；local_dev_v1运行低显存只提醒，OOM仍停止。开训前必须重新检查电源/睡眠和显存，旧检查不复用为本次启动事实。
+Extrapolating from actual total N-A S4 time for the same tasks and graphs, a 0.8–1.5 multiplier gives a scenario range of 4.93–9.25 hours for 120 fits. This range provides neither a confidence interval nor a guaranteed duration. It excludes preparation and post-training diagnostics. Early stopping and Windows GPU contention can alter timings. Historical N-A device-wide free memory reached a minimum of 34 MiB. Under local_dev_v1, low GPU memory triggers only a warning, while OOM still halts execution. Power, sleep and GPU memory require fresh checks before training. Earlier observations do not establish current launch conditions.
 
-本批准备产物约2.43GiB，其中PT/NPZ约2.29GiB，保存在WSL；Git仅归档代码和审查元数据，不上传权重/载体。最终实验按用户安排在显存充足服务器开展；当前RTX3050 4GiB仅本机开发限制，服务器尚未实测。服务器另建批次，不把两种设备结果混合或择优替换。
+Preparation artifacts occupy about 2.43 GiB, including approximately 2.29 GiB of PT/NPZ files, stored in WSL. Git archives only code and review metadata, excluding weights and carriers. The user plans to run final experiments on a server with sufficient GPU memory. The current RTX3050 4 GiB limit applies only to local development. The server remains untested. Its batch will be separate, without pooling across devices or selecting the more favorable result.
 
-未执行：120次正式fit、checkpoint训练后验收、N-B评分/门控/注意力汇总、服务器运行、NS-P7。没有新的训练结果可用于判断哪种配置最好。
+Pending work includes 120 formal fits, post-training checkpoint acceptance, N-B score/gate/attention summaries, server runs and NS-P7. No new training results are available to determine the best configuration.
 
-## 7. 实际命令
+## 7. Commands executed
 
-在README所列mando/WSL环境中：
+The following commands ran in the mando/WSL environment described in the README.
 
 ```bash
 CUDA_VISIBLE_DEVICES='' python -B -u -m scripts.node_sem.p6_prepare prepare --decisions scripts/node_sem/artifacts/ns_p6_checks/decisions.json
@@ -100,110 +100,110 @@ CUDA_VISIBLE_DEVICES='' python -B -m pytest -q -p no:cacheprovider scripts/DFG/d
 CUDA_VISIBLE_DEVICES='' python -B -m pytest -q -p no:cacheprovider scripts/DFG/tests tests/test_graph_utils.py
 ```
 
-prepare末尾已执行独立的load(deep=True)，逐一重验全部120项。后续只读复查可运行：
+At the end of prepare, an independent load(deep=True) rechecked all 120 items individually. The following command supports subsequent read-only review.
 
 ```bash
 CUDA_VISIBLE_DEVICES='' python -B -m scripts.node_sem.p6_prepare verify --out scripts/node_sem/artifacts/batch_NB_v1
 ```
 
-详细日志、决策原文、测试记录和只读冻结检查在ns_p6_checks/；执行入口和独立授权流程见NS_P6_README.md。本次仅本地提交，不自动push。
+Detailed logs, verbatim decisions, test records and read-only checks of frozen inputs are in ns_p6_checks/. See NS_P6_README.md for the execution entry point and separate authorization procedure. This round made only a local commit, without an automatic push.
 
 
-## 2026-11-05 NS-P6 正式执行与汇报完成（Codex）
+## 2026-11-05 NS-P6 formal execution and reporting complete (Codex)
 
-本节为准备报告之后的完成记录，原记录保留。用户后续已明确授权训练；本轮“完成汇报”没有新增fit。N-B120/120正式结果验收，按封存收据引用N-A240个历史结果，共360个正式结果、720组best/last指标。另完成90次只读best前向，其中30次提供S4g门控，没有参数更新。
+This completion record follows the preparation report, which remains intact. The user subsequently authorized training explicitly. The reporting step added no fits. Acceptance covered 120/120 formal N-B results. Sealed receipts reference 240 historical N-A results, yielding 360 formal results and 720 sets of best/last metrics. A further 90 read-only forward passes at the best checkpoint included 30 with S4g gates. No parameters were updated.
 
-### 1. 协议与配置
+### 1. Protocol and configurations
 
-主视图original，L-audit标签，8D固定分组折，seed=1。合约5折、节点10折；inner_train更新参数，inner_val早停并以严格最低loss选best，outer_test仅在训练结束评分。这里是完整图传导式grouped outer evaluation，不是早期paper_kfold的同一验证集评分，也不是独立外部测试。节点指标按HCG节点计算。Adam/OneCycle、各任务实际学习率、最多50轮、patience7/delta0.001和默认TF32保持；best为主、last单列。
+The protocol uses the original primary view, L-audit labels, fixed 8D grouped folds and seed=1. Contracts use 5 folds and nodes use 10. Parameter updates use inner_train. Early stopping and best-checkpoint selection at the strict loss minimum use inner_val. Scoring on outer_test occurs only after training. This is transductive grouped outer evaluation on the full graph. It differs from earlier paper_kfold scoring on the same validation set and does not constitute independent external testing. Node metrics use HCG nodes. Adam/OneCycle, actual task-specific learning rates, the maximum of 50 epochs, patience 7, delta 0.001 and default TF32 remain unchanged. The best checkpoint is primary and last is reported separately.
 
-S2=CODE；S3=CODE+CTX；S4=CODE+CTX+STATIC拼接融合；S4g为门控融合；S4m仅遮蔽CTX名称，CODE原名保留；S4-noG使用G0且0层，但保留DFG派生CTX/STATIC。STATIC为冻结245维。S4-noG不是完全无依赖信息基线。
+S2=CODE. S3=CODE+CTX. S4=CODE+CTX+STATIC fused by concatenation. S4g uses gated fusion. S4m masks only CTX names, preserving original names in CODE. S4-noG uses G0 with 0 layers but retains DFG-derived CTX/STATIC. STATIC has 245 frozen dimensions. S4-noG therefore retains dependency information.
 
-### 2. best折均Buggy-F1（%，±样本标准差）
+### 2. Mean best-checkpoint Buggy-F1 across folds (%, ± sample standard deviation)
 
-|任务|S2|S3|S4|S4g|S4m|S4-noG|
+|Task|S2|S3|S4|S4g|S4m|S4-noG|
 |---|---:|---:|---:|---:|---:|---:|
-|重入合约|97.2348 ± 1.5550|97.2414 ± 1.5421|96.5977 ± 2.3579|97.1903 ± 1.5746|96.5517 ± 0.0000|97.2414 ± 1.5421|
-|访问控制合约|92.9578 ± 2.4789|92.9578 ± 2.4789|92.2245 ± 3.3468|90.2767 ± 3.5966|91.0606 ± 0.3388|93.5893 ± 2.4525|
-|重入节点|99.8265 ± 0.1151|99.8308 ± 0.1441|99.7721 ± 0.1885|99.7663 ± 0.1384|99.8437 ± 0.1010|98.1741 ± 0.6996|
-|访问控制节点|99.5595 ± 0.2334|99.5758 ± 0.3270|99.5074 ± 0.3519|99.5715 ± 0.3023|99.5976 ± 0.3168|99.4514 ± 0.5903|
+|Reentrancy contracts|97.2348 ± 1.5550|97.2414 ± 1.5421|96.5977 ± 2.3579|97.1903 ± 1.5746|96.5517 ± 0.0000|97.2414 ± 1.5421|
+|Access control contracts|92.9578 ± 2.4789|92.9578 ± 2.4789|92.2245 ± 3.3468|90.2767 ± 3.5966|91.0606 ± 0.3388|93.5893 ± 2.4525|
+|Reentrancy nodes|99.8265 ± 0.1151|99.8308 ± 0.1441|99.7721 ± 0.1885|99.7663 ± 0.1384|99.8437 ± 0.1010|98.1741 ± 0.6996|
+|Access control nodes|99.5595 ± 0.2334|99.5758 ± 0.3270|99.5074 ± 0.3519|99.5715 ± 0.3023|99.5976 ± 0.3168|99.4514 ± 0.5903|
 
-逐折BF1/Macro-F1/Precision/Recall及混淆矩阵见reports/fold_counts.csv；全部G0对照也保留。等权折均与pooled OOF另表，不混用。
+See reports/fold_counts.csv for per-fold BF1, Macro-F1, precision, recall and confusion matrices. All G0 controls are retained. Equally weighted fold means and pooled OOF results appear in separate tables.
 
-### 3. 配对差值：best/last分开
+### 3. Paired differences by checkpoint
 
-|任务|左减右|best均差pp|升/平/降|last均差pp|
+|Task|Left minus right|Mean best difference (pp)|Improved/tied/declined|Mean last difference (pp)|
 |---|---|---:|---|---:|
-|重入合约|G3R/S3−G3R/S2|+0.00659|1/3/1|+0.00000|
-|重入合约|G3R/S4−G3R/S3|-0.64368|0/4/1|-2.70754|
-|重入合约|G3R/S4g−G3R/S4|+0.59259|1/4/0|+2.70754|
-|重入合约|G3R/S4−G3R/S4m|+0.04598|1/3/1|-2.75862|
-|重入合约|G3R/S4−G0/S4-noG|-0.64368|0/4/1|-3.49754|
-|访问控制合约|G3R/S3−G3R/S2|+0.00000|0/5/0|-0.24845|
-|访问控制合约|G3R/S4−G3R/S3|-0.73333|1/2/2|+0.86580|
-|访问控制合约|G3R/S4g−G3R/S4|-1.94783|0/3/2|-3.60640|
-|访问控制合约|G3R/S4−G3R/S4m|+1.16390|2/2/1|+3.74779|
-|访问控制合约|G3R/S4−G0/S4-noG|-1.36480|2/1/2|+0.62394|
-|重入节点|G3R/S3−G3R/S2|+0.00428|3/5/2|+0.00639|
-|重入节点|G3R/S4−G3R/S3|-0.05866|3/2/5|-0.05801|
-|重入节点|G3R/S4g−G3R/S4|-0.00580|3/3/4|+0.05639|
-|重入节点|G3R/S4−G3R/S4m|-0.07156|2/2/6|-0.09340|
-|重入节点|G3R/S4−G0/S4-noG|+1.59808|10/0/0|+1.57454|
-|访问控制节点|G3R/S3−G3R/S2|+0.01637|3/5/2|-0.01389|
-|访问控制节点|G3R/S4−G3R/S3|-0.06841|2/4/4|-0.01677|
-|访问控制节点|G3R/S4g−G3R/S4|+0.06403|4/3/3|-0.01780|
-|访问控制节点|G3R/S4−G3R/S4m|-0.09018|2/5/3|-0.01304|
-|访问控制节点|G3R/S4−G0/S4-noG|+0.05601|3/4/3|-0.00153|
+|Reentrancy contracts|G3R/S3−G3R/S2|+0.00659|1/3/1|+0.00000|
+|Reentrancy contracts|G3R/S4−G3R/S3|-0.64368|0/4/1|-2.70754|
+|Reentrancy contracts|G3R/S4g−G3R/S4|+0.59259|1/4/0|+2.70754|
+|Reentrancy contracts|G3R/S4−G3R/S4m|+0.04598|1/3/1|-2.75862|
+|Reentrancy contracts|G3R/S4−G0/S4-noG|-0.64368|0/4/1|-3.49754|
+|Access control contracts|G3R/S3−G3R/S2|+0.00000|0/5/0|-0.24845|
+|Access control contracts|G3R/S4−G3R/S3|-0.73333|1/2/2|+0.86580|
+|Access control contracts|G3R/S4g−G3R/S4|-1.94783|0/3/2|-3.60640|
+|Access control contracts|G3R/S4−G3R/S4m|+1.16390|2/2/1|+3.74779|
+|Access control contracts|G3R/S4−G0/S4-noG|-1.36480|2/1/2|+0.62394|
+|Reentrancy nodes|G3R/S3−G3R/S2|+0.00428|3/5/2|+0.00639|
+|Reentrancy nodes|G3R/S4−G3R/S3|-0.05866|3/2/5|-0.05801|
+|Reentrancy nodes|G3R/S4g−G3R/S4|-0.00580|3/3/4|+0.05639|
+|Reentrancy nodes|G3R/S4−G3R/S4m|-0.07156|2/2/6|-0.09340|
+|Reentrancy nodes|G3R/S4−G0/S4-noG|+1.59808|10/0/0|+1.57454|
+|Access control nodes|G3R/S3−G3R/S2|+0.01637|3/5/2|-0.01389|
+|Access control nodes|G3R/S4−G3R/S3|-0.06841|2/4/4|-0.01677|
+|Access control nodes|G3R/S4g−G3R/S4|+0.06403|4/3/3|-0.01780|
+|Access control nodes|G3R/S4−G3R/S4m|-0.09018|2/5/3|-0.01304|
+|Access control nodes|G3R/S4−G0/S4-noG|+0.05601|3/4/3|-0.00153|
 
-N-B全部只作描述，不做显著性检验或Holm。S3−S2整体保留历史登记身份，r19新增分层/逐节点分析为事后，只计算一次。折间SD不是独立seed方差。
+All N-B results are descriptive, with no significance tests or Holm adjustment. The overall S3−S2 contrast retains its historical registration status. Stratified and per-node analyses added in r19 are post hoc and computed only once. Across-fold SD does not measure variance over independent seeds.
 
-### 4. 非SolidiFI节点子集
+### 4. Non-SolidiFI node subset
 
-|任务|配置|TP|FP|FN|pooled BF1 %|
+|Task|Configuration|TP|FP|FN|Pooled BF1 %|
 |---|---|---:|---:|---:|---:|
-|重入节点|G3R/S2|25|5|7|80.6452|
-|重入节点|G3R/S3|24|5|8|78.6885|
-|重入节点|G3R/S4|25|7|7|78.1250|
-|重入节点|G3R/S4g|24|6|8|77.4194|
-|重入节点|G3R/S4m|24|6|8|77.4194|
-|重入节点|G0/S4-noG|25|99|7|32.0513|
-|访问控制节点|G3R/S2|2|9|18|12.9032|
-|访问控制节点|G3R/S3|3|5|17|21.4286|
-|访问控制节点|G3R/S4|2|10|18|12.5000|
-|访问控制节点|G3R/S4g|1|3|19|8.3333|
-|访问控制节点|G3R/S4m|4|4|16|28.5714|
-|访问控制节点|G0/S4-noG|2|3|18|16.0000|
+|Reentrancy nodes|G3R/S2|25|5|7|80.6452|
+|Reentrancy nodes|G3R/S3|24|5|8|78.6885|
+|Reentrancy nodes|G3R/S4|25|7|7|78.1250|
+|Reentrancy nodes|G3R/S4g|24|6|8|77.4194|
+|Reentrancy nodes|G3R/S4m|24|6|8|77.4194|
+|Reentrancy nodes|G0/S4-noG|25|99|7|32.0513|
+|Access control nodes|G3R/S2|2|9|18|12.9032|
+|Access control nodes|G3R/S3|3|5|17|21.4286|
+|Access control nodes|G3R/S4|2|10|18|12.5000|
+|Access control nodes|G3R/S4g|1|3|19|8.3333|
+|Access control nodes|G3R/S4m|4|4|16|28.5714|
+|Access control nodes|G0/S4-noG|2|3|18|16.0000|
 
-固定正例重入32、访问控制20个按task/fold/file/source SHA/node身份对齐，概率见nonSolidifi_positive_nodes.csv；误报也单列。这些是正例节点数，不是独立漏洞数。Wilson仅P/R，BF1只报点估计；L-audit不宣称金标准。
+The fixed positives, 32 for reentrancy and 20 for access control, are aligned by task, fold, file, source SHA and node identity. See nonSolidifi_positive_nodes.csv for probabilities. False positives are listed separately. These counts represent positive nodes, which may correspond to fewer distinct vulnerabilities. Wilson intervals apply only to P/R. BF1 is reported as a point estimate. L-audit has no claimed gold-standard status.
 
-### 5. 门控和注意力
+### 5. Gates and attention
 
-90/90 G3R best只读前向、0 optimizer step、权重摘要前后相同。S4g30个模型按节点类型和模态统计可用行均值、标准差、分位数及权重≥0.9比例；不把缺失行混入均值。S2没有可学习门控，不编造CODE门控值；S4-noG没有注意力，标为不适用。
+All 90/90 read-only G3R forward passes at the best checkpoint used 0 optimizer steps and left weight digests unchanged. For the 30 S4g models, summaries by node type and modality report means, standard deviations, quantiles and fractions with weight ≥0.9 over available rows. Missing rows are excluded from means. S2 has no trainable gates, so no CODE gate values are imputed. S4-noG has no attention, which is marked inapplicable.
 
-|任务|CODE平均权重|CTX平均权重|STATIC平均权重|CODE≥0.9占比|
+|Task|Mean CODE weight|Mean CTX weight|Mean STATIC weight|Fraction with CODE≥0.9|
 |---|---:|---:|---:|---:|
-|重入合约|0.4505|0.3640|0.1855|37.53%|
-|访问控制合约|0.4820|0.2487|0.2693|32.87%|
-|重入节点|0.4954|0.3771|0.1275|39.33%|
-|访问控制节点|0.3570|0.4413|0.2017|24.87%|
+|Reentrancy contracts|0.4505|0.3640|0.1855|37.53%|
+|Access control contracts|0.4820|0.2487|0.2693|32.87%|
+|Reentrancy nodes|0.4954|0.3771|0.1275|39.33%|
+|Access control nodes|0.3570|0.4413|0.2017|24.87%|
 
-以上为可用节点×模型观测加权汇总，同一节点在不同折模型重复出现，不作为独立样本。逐类型分布见gates.csv。注意力沿用已验证的首层观察器，单邻居权重1是结构结果，多邻居目标单列；门控/注意力不等于因果贡献。
+These summaries are weighted by available node × model observations. A node can recur in models from different folds, so observations are not independent. See gates.csv for distributions by type. Attention uses the validated first-layer observer. A single neighbor necessarily receives weight 1 by construction. Targets with multiple neighbors are reported separately. Gates and attention cannot establish causal contributions.
 
-### 6. 完整性、恢复与复现限制
+### 6. Integrity, recovery and limits on reproducibility
 
-N-B120份成功收据与全部产物SHA通过，240个best/last文件当前可验证；训练期checkpoint重载/预测一致性通过。诊断加载前核对best SHA，再核对state digest和binding。原plan/seal、图、特征、标签、折、初值和训练代码不改。
+All 120 successful N-B receipts and all artifact SHA values passed verification. The 240 best/last files are currently verifiable. Checkpoint reload and prediction consistency checks passed during training. Diagnostics check the best checkpoint SHA before loading, then verify the state digest and binding. The original plan/seal, graphs, features, labels, folds, initial states and training code remain unchanged.
 
-唯一正式失败：访问控制节点S4m fold8 attempt_001的显存采样读数失败（15轮记录，cuda_oom=false），不是OOM、数值错误或指标下降。用户独立授权“从中断启动后面的”，manual_resume_20261105_v1封存授权；attempt_002从同一零步初值重跑，之前115项成功复用，失败现场保留。恢复worker计算主体AST与原worker相同，不称新seed或epoch续训。
+The only formal failure was a GPU memory sampling read failure in access control nodes, S4m fold 8, attempt_001 (15 epochs recorded, cuda_oom=false). It was unrelated to OOM, numerical errors or declining metrics. The user separately authorized resuming the remaining work from the interruption. The authorization was sealed in manual_resume_20261105_v1. The rerun in attempt_002 used the same initial state at step zero. The preceding 115 successful results were reused and failure evidence was preserved. The recovery worker's computation had the same AST as the original worker. This was neither a new seed nor resumption at an intermediate epoch.
 
-本轮额外深验N-A当前checkpoint失败：240个best与240个last均不在原路径，原因未查明。N-A收据、预测、配置、资源及全部非checkpoint产物SHA通过，按NS-P6的receipt SHA历史引用要求独立复算指标；不能声称现在可重载N-A。此前cleanup_NA_cpu_weights_20261105只删除12个非正式CPU权重，其结束记录曾确认正式480个权重仍在，不能据此认定本次缺失由该清理造成。本轮没有删除权重，也不重训补造。首次失败analysis_checks/audit.*保留，historical_weight_availability.json列明全部缺失引用。
+An additional in-depth check of current N-A checkpoints failed. All 240 best and 240 last checkpoints were missing from the original paths for unknown reasons. N-A receipts, predictions, configurations, resources and all non-checkpoint artifact SHA values passed verification. We independently recomputed metrics under the NS-P6 requirement to reference historical results by receipt SHA. The ability to reload N-A now remains unverified. The earlier cleanup_NA_cpu_weights_20261105 removed only 12 informal CPU weights. Its completion record confirmed that all 480 formal weights were still present, providing no basis to attribute the current absence to that cleanup. No weights were deleted or reconstructed through retraining this round. The initial failure records in analysis_checks/audit.* remain intact. The file historical_weight_availability.json lists every missing reference.
 
-### 7. 实现、验证和命令
+### 7. Implementation, verification and commands
 
-新增nb_diagnostics.py（冻结观察器与门控）、nb_reporting.py（复用冻结指标和标签对齐）、nb_finalize.py（独立分析封存与串行调度）、tests/test_nb_analysis.py。训练核心和旧验收入口不改；analysis_revision.json单独绑定新分析源码。
+Additions include nb_diagnostics.py (frozen observer and gates), nb_reporting.py (reuse of frozen metrics and label alignment), nb_finalize.py (separate analysis sealing and serial scheduling) and tests/test_nb_analysis.py. The training core and previous acceptance entry points remain unchanged. The analysis_revision.json file separately binds the new analysis source code.
 
-CPU回归：NodeSem961、DFGv2 2653、原DDG/graph_utils223，共3837通过，0失败/跳过、42条既有DGL/distutils与NetworkX弃用警告。36项定向包含于961，不重复累计。额外N-A权重审计失败单列，不把所有尝试写成零失败。8H load170项、354冻结源码与生效修订完全一致。
+CPU regression testing yielded 961 NodeSem, 2653 DFG v2 and 223 original DDG/graph_utils passes, totaling 3837, with 0 failures or skips and 42 pre-existing DGL/distutils and NetworkX deprecation warnings. The 36 targeted tests are included in the 961 and counted once. The additional N-A weight audit failure is listed separately, preventing a claim of zero failures across all attempts. All 170 8H load items and 354 frozen source files matched the effective revision exactly.
 
-在既有mando环境和共享上下文变量下实际执行（CPU测试带CUDA_VISIBLE_DEVICES=''）：
+The following commands ran in the existing mando environment with shared context variables and CUDA_VISIBLE_DEVICES='' for CPU tests.
 
     python -B -m pytest -q -p no:cacheprovider scripts/node_sem/tests/test_nb_analysis.py
     python -B -m pytest -q -p no:cacheprovider scripts/node_sem/tests
@@ -214,63 +214,63 @@ CPU回归：NodeSem961、DFGv2 2653、原DDG/graph_utils223，共3837通过，0�
     python -B -m scripts.node_sem.nb_finalize run
     python -B -m scripts.node_sem.nb_diagnostics --root scripts/node_sem/artifacts/batch_NB_v1 --verify
 
-已有seal/report拒绝覆盖，不应重跑audit/seal/build生成命令；verify只读核对已有诊断。PT/NPZ留WSL，不上传权重或写入C盘副本。
+Existing seals and reports cannot be overwritten. Do not repeat audit/seal/build generation commands. The verify command checks existing diagnostics in read-only mode. PT/NPZ files remain in WSL without uploads of weights or copies on drive C.
 
-### 8. 结论与停止位置
+### 8. Conclusions and stopping point
 
-CTX相对CODE当前收益很小且不稳定；加入STATIC后S4四任务best均低于S3，完整拼接没有超越强CODE基线的证据。门控也未一致改善。重入节点S4相对零层版提高1.5981pp、10折均升，说明当前配置需要图消息传递，但不能单独归因为新增DFG边。
+CTX produces only small, inconsistent gains over CODE. After adding STATIC, S4 scored below S3 at the best checkpoint on all four tasks. There is no evidence that full concatenation outperforms the strong CODE baseline. Gating also failed to improve results consistently. On reentrancy nodes, S4 gained 1.5981 pp over the zero-layer variant and improved in all 10 folds. This suggests that the current configuration needs graph message passing. The gain cannot be attributed solely to the additional DFG edges.
 
-S4m两个节点任务微升、两个合约任务下降；CODE仍原名，不能写成全量匿名化更好或排除命名捷径。非SolidiFI访问控制仍大量漏检，总体99%不能遮盖。best/last方向有不一致，按预定best报告，不择优替换。
+S4m produced slight improvements on both node tasks and declines on both contract tasks. CODE retained original names, so these findings neither establish the superiority of full anonymization nor exclude naming shortcuts. Overall scores of 99% must not obscure the many missed non-SolidiFI access control cases. Where best and last differ in direction, we report the prespecified best result without selecting the more favorable checkpoint.
 
-边界：S2 modality_dropout=0而S3/S4=0.1；新增adapter种子含spec.digest，共同HGT/分类器相同不保证adapter跨配置相同。这是系统配置比较，不是纯语义因果消融。S4−S3仅回答已有CTX时STATIC的条件增量。保留此前inner_val选出的S2参考，不依据本批outer结果重新选型；下一阶段先明确必要机制证据，不机械新增更多配置。
+Limitations include modality_dropout=0 for S2 versus 0.1 for S3/S4. The new adapter seeds include spec.digest. Identical shared HGT and classifier parameters cannot ensure identical adapters across configurations. This system-level configuration comparison cannot isolate the causal effects of semantics. S4−S3 measures only the incremental contribution of STATIC conditional on CTX. We retain the S2 reference previously selected on inner_val without reselecting based on this batch's outer results. The next stage should identify the mechanistic evidence needed before adding further configurations.
 
-最终实验按用户安排将在显存充足服务器开展，当前RTX3050 4GiB仅本机限制；服务器尚未实测，另建批次且不混合择优。本轮不进入NS-P7、新seed、新关系或服务器训练。
+The user plans to conduct the final experiments on a server with sufficient GPU memory. The current RTX3050 4 GiB limit applies locally only. The server remains untested. Its separate batch will be neither pooled with local results nor selected for superior performance. This round excludes NS-P7, new seeds, new relations and server training.
 
 
-### 9. 正式运行资源
+### 9. Resource use in formal runs
 
-|任务|fit数|拟合小时|进程累计小时|峰值allocated MiB|峰值reserved MiB|整卡最低free MiB|
+|Task|Fits|Fit hours|Cumulative process hours|Peak allocated MiB|Peak reserved MiB|Minimum free MiB on device|
 |---|---:|---:|---:|---:|---:|---:|
-|重入合约|20|0.821|1.320|2044.7|2386.0|40.0|
-|访问控制合约|20|0.616|0.978|1514.3|1704.0|92.0|
-|重入节点|40|1.493|2.116|1360.8|1586.0|318.0|
-|访问控制节点|40|1.667|2.117|919.7|1036.0|673.0|
+|Reentrancy contracts|20|0.821|1.320|2044.7|2386.0|40.0|
+|Access control contracts|20|0.616|0.978|1514.3|1704.0|92.0|
+|Reentrancy nodes|40|1.493|2.116|1360.8|1586.0|318.0|
+|Access control nodes|40|1.667|2.117|919.7|1036.0|673.0|
 
-仅统计120成功结果，失败attempt、准备、排队和90次诊断单列；累计进程时间不是自然墙钟训练时长。参数量/epoch逐折见resources.csv，支持与梯度见relation_support_gradients.json。
-
-
-### 10. 关系训练支持复核
-
-90个G3R模型的已有梯度日志中，按轮次×canonical relation计：134870条有训练支持且非零梯度，6516条没有训练支持，1730条有支持但当轮零梯度。全部梯度数值有限。这些是重复观测计数，不是独立关系/样本数；不把零梯度单项自动当作错误，也不把非零梯度当作有效性的证明。
-
-每折v2训练边（含既有正反关系）范围：重入合约21594–22650、访问控制合约14912–15942、重入节点16858–17664、访问控制节点10722–11586。已注册但无train支持的canonical关系保留；不删折、删边或评分时建参。完整逐折证据见analysis_checks/support_summary.json及reports/relation_support_gradients.json。
+Only the 120 successful results are included. The failed attempt, preparation, queuing and 90 diagnostics are accounted for separately. Cumulative process time differs from elapsed training time. See resources.csv for parameter counts and epochs by fold, and relation_support_gradients.json for support and gradients.
 
 
-### 11. 概率变化与离散错误变化
+### 10. Review of training support by relation
 
-访问控制合约S3−S2：114个样本的best概率全部改变，但离散预测0改变，所以F1逐折完全相同。重入合约该比较142个概率改变、4个分类改变（纠正2、新增错误2）。这不是重复使用同一预测文件。
+Existing gradient logs for the 90 G3R models contain 134870 epoch × canonical relation observations with training support and nonzero gradients, 6516 without training support and 1730 with support but zero gradient in the corresponding epoch. All gradients were finite. These repeated observations do not count independent relations or samples. Individual zero gradients need not indicate errors, and nonzero gradients cannot establish effectiveness.
 
-重入节点S3−S2：11806个概率改变，12个分类改变（纠正6、新增错误6）；访问控制节点7289个概率改变，13个分类改变（纠正7、新增错误6）。S4−S3的重入节点纠正6、新增错误14；访问控制节点纠正4、新增错误8。高分背景下少量节点就可改变差值方向。完整各文件/source SHA分布和其他比较见prediction_change_summary.csv、file_error_changes.csv和prediction_changes.jsonl。
+Per-fold v2 training edge counts, including existing forward and reverse relations, ranged from 21594–22650 for reentrancy contracts, 14912–15942 for access control contracts, 16858–17664 for reentrancy nodes and 10722–11586 for access control nodes. Registered canonical relations without training support remain in place. No folds or edges were removed and no parameters were created during scoring. See analysis_checks/support_summary.json and reports/relation_support_gradients.json for complete evidence by fold.
 
 
-### 12. 门控结论与首层注意力汇总
+### 11. Changes in probabilities and discrete errors
 
-S4g没有普遍退化为仅使用CODE：四任务CODE平均门控权重约0.357–0.495，CODE权重≥0.9的观测比例约24.87%–39.33%；CTX和STATIC仍有明显权重。但这没有转化成稳定F1收益，不能把门控数值直接当成有效性证明。
+For access control contracts, S3−S2 changed best-checkpoint probabilities for all 114 samples but changed 0 discrete predictions, yielding identical F1 in every fold. For reentrancy contracts, the same comparison changed 142 probabilities and 4 classifications (2 errors corrected and 2 introduced). These results did not arise from reuse of the same prediction file.
 
-下表仅统计首层、每个canonical relation内入度≥2的目标，给出最大注意力权重≥0.99的“模型×关系×目标×head”观测比例。排除了单邻居必然为1的情况；同一目标可重复出现，不作为独立样本。
+For reentrancy nodes, S3−S2 changed 11806 probabilities and 12 classifications (6 errors corrected and 6 introduced). For access control nodes it changed 7289 probabilities and 13 classifications (7 corrected and 6 introduced). S4−S3 corrected 6 errors and introduced 14 on reentrancy nodes, and corrected 4 and introduced 8 on access control nodes. With scores this high, a few nodes can reverse the direction of a difference. See prediction_change_summary.csv, file_error_changes.csv and prediction_changes.jsonl for full distributions by file/source SHA and other comparisons.
 
-|任务|S2|S3|S4|S4g|S4m|
+
+### 12. Gate findings and first-layer attention summary
+
+S4g did not generally collapse to CODE alone. Across four tasks, mean CODE gate weights were approximately 0.357–0.495, and about 24.87%–39.33% of observations had CODE weights ≥0.9. CTX and STATIC retained substantial weights. This did not translate into consistent F1 gains, so gate values alone cannot establish effectiveness.
+
+The table covers only first-layer targets with in-degree ≥2 within each canonical relation. It reports the proportion of model × relation × target × head observations with maximum attention weight ≥0.99. This excludes single-neighbor cases with obligatory weight 1. Targets may recur and observations are not treated as independent.
+
+|Task|S2|S3|S4|S4g|S4m|
 |---|---:|---:|---:|---:|---:|
-|重入合约|0.7112%|1.1792%|1.0118%|0.1318%|2.1029%|
-|访问控制合约|0.0000%|1.2498%|0.0370%|0.0000%|0.0000%|
-|重入节点|2.8237%|6.7904%|5.0665%|0.8527%|7.2014%|
-|访问控制节点|6.1971%|19.0375%|22.2237%|7.2277%|33.6008%|
+|Reentrancy contracts|0.7112%|1.1792%|1.0118%|0.1318%|2.1029%|
+|Access control contracts|0.0000%|1.2498%|0.0370%|0.0000%|0.0000%|
+|Reentrancy nodes|2.8237%|6.7904%|5.0665%|0.8527%|7.2014%|
+|Access control nodes|6.1971%|19.0375%|22.2237%|7.2277%|33.6008%|
 
-S2/S4使用N-A已封存注意力摘要（逐项SHA核验），没有重载缺失的N-A权重；S3/S4g/S4m来自本轮90次读取。证据见analysis_supplement/attention_summary.json及CSV。注意力饱和比例不是性能/因果指标，不能据此修改当前模型。
+S2/S4 use sealed N-A attention summaries verified individually by SHA, without reloading missing N-A weights. S3/S4g/S4m use 90 reads from this round. See analysis_supplement/attention_summary.json and its CSV for evidence. The attention saturation fraction measures neither performance nor causality and does not justify modifying the current model.
 
-另外独立复核360份history/best/last元数据，全部best等于严格最低inner_val loss所在轮，loss有限、last与日志最后一轮一致；selection_audit.json留证。这里是日志复核，不把它说成当前重载了480份缺失N-A模型。
+An additional independent review of 360 history/best/last metadata sets confirmed that every best checkpoint corresponded to the strict minimum inner_val loss, all losses were finite and last matched the final logged epoch. Evidence is in selection_audit.json. This review used logs and involved no current reload of the 480 missing N-A models.
 
 
-## 2026-11-05 NS-P6c 权重来源更正（修改 AI：Codex）
+## 2026-11-05 NS-P6c correction on weight provenance (edited by Codex)
 
-根据用户提供的 PROMPTS.md r20 §5.9c 中的说明，N-A 的480个正式 best.pt/last.pt 是用户本人为节省空间主动删除的。此前“原因未查明”记录保留为当时检查事实，本条补充后续确认的原因，不追溯修改旧文。删除的具体时刻未提供，不编造时间。N-A的收据、预测和指标仍有SHA绑定，已报告数值不因删除权重而改变；注意力诊断在删除前已完成并封存。当前不能重载N-A模型，服务器批次需重新训练。batch_NB_v1/historical_weight_availability.json保持原样，新说明在artifacts/ns_p6c/na_checkpoint_note.json。
+According to the user's statement in PROMPTS.md r20 §5.9c, the user deliberately deleted all 480 formal N-A best.pt/last.pt files to save space. Earlier entries describing the cause as unknown remain intact as records of what was known at the time. This addendum records the subsequently confirmed cause without rewriting earlier text. The exact deletion time was unspecified and remains unreported. N-A receipts, predictions and metrics retain SHA bindings. Deleting weights does not alter reported values. Attention diagnostics were completed and sealed before deletion. The N-A models cannot currently be reloaded. The server batch requires retraining. The file batch_NB_v1/historical_weight_availability.json remains unchanged. The new explanation is in artifacts/ns_p6c/na_checkpoint_note.json.

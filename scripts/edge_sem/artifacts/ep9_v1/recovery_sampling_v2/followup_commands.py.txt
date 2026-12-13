@@ -33,17 +33,17 @@ try:
     for row in tests["results"]:
         matches=re.findall(r"(\d+) passed",checked(row["log"]).read_text())
         counts[row["suite"]]=int(matches[-1]) if matches else None
-    text=("\n\n## EP9：监控修复验收通过并恢复原批次（2026-11-13）\n\n"
-          "recovery_sampling_v1 的完整回归保留为失败现场：409项通过，唯一失败是旧EP8测试要求监控包装函数也完全不变。"
-          "按本轮已授权的监控修复更新该测试边界，训练块、模型构造与所有旧结果校验继续严格比对；修正后相关31项定向检查通过。"
-          "自动审批曾将第二个CPU验收目录误判为另需授权，补充用户本轮原文和只读证据后已放行，未绕过审批。\n\n"
-          "最终采用 recovery_sampling_v2。完整CPU回归：" + json.dumps(counts,ensure_ascii=False) + "；"
-          "4份成功fit的收据、权重、预测及指标已复核并复用；冻结源码、旧产物和文档前缀核验通过。"
-          "独立 runtime_revision.json / seal 绑定新的监控实现与原120个任务，只有失败的第5项登记 attempt_002，从同一零步初值重跑。"
-          "本地提交后按原名60次→匿名60次执行；不重跑已成功项，不修改模型、初值、图、标签、折或P2训练规则。"
-          "此处是恢复记录，完整完成以 ep9_v1/pipeline_complete.json、EP9_REPORT.md 和 EDGESEM_REPORT.md 为准。\n\n"
-          "实际命令：python -B -m scripts.edge_sem.recon.ep9_run tests --recovery scripts/edge_sem/artifacts/ep9_v1/recovery_sampling_v2；"
-          "seal-recovery 同 --recovery；run 同 --recovery。最终实验仍在显存充足的服务器另建批次，本轮仅本机EP9。\n")
+    text=("\n\n## EP9 Monitoring repair accepted and original batch resumed (2026-11-13)\n\n"
+          "The full regression record from recovery_sampling_v1 preserves the failure. Of the checks, 409 passed. The only failure was an earlier EP8 test that also required the monitoring wrapper to remain unchanged. "
+          "The test was updated within the approved scope of the monitoring repair. The training block, model construction and all prior results remain subject to strict comparison. All 31 targeted checks passed after the correction. "
+          "Automated review initially treated the second CPU acceptance directory as requiring separate authorization. The original request and read-only evidence resolved the issue through the review process.\n\n"
+          "The final revision was recovery_sampling_v2. Full CPU regression results " + json.dumps(counts,ensure_ascii=False) + ". "
+          "The receipts, weights, predictions and metrics from 4 successful fits were verified and reused. Frozen source code, previous artifacts and document prefixes passed verification. "
+          "A separate runtime_revision.json / seal links the revised monitor to the original 120 jobs. Only the failed 5th job was registered as attempt_002 and rerun from the same step-zero state. "
+          "After the local commit, 60 original-name fits precede 60 anonymized fits. Successful runs are reused. The model, initial values, graphs, labels, folds and P2 training rules remain unchanged. "
+          "This entry documents recovery. For completion status, consult ep9_v1/pipeline_complete.json, EP9_REPORT.md and EDGESEM_REPORT.md.\n\n"
+          "Actual command: python -B -m scripts.edge_sem.recon.ep9_run tests --recovery scripts/edge_sem/artifacts/ep9_v1/recovery_sampling_v2. "
+          "Both seal-recovery and run use the same --recovery argument. The final experiment requires a separate batch on a server with sufficient GPU memory. This batch covers local EP9 only.\n")
     offsets=[]
     for name in ("HANDOVER.md","docs/training_changes_2026-10-07.md","scripts/edge_sem/PROGRESS.md"):
         p=ROOT/name
