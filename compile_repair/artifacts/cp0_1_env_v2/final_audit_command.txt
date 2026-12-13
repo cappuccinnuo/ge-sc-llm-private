@@ -19,7 +19,7 @@ refs=_code_refs();checks['code_refs_354_unchanged']=refs==baseline['code_refs'] 
 for name in ('CP0_1_REPORT.md','PROGRESS.md','docs/CHANGE_LOG.md'):
     path='compile_repair/'+name;ref=baseline['documents'][path]
     checks[name+'_historical_prefix_unchanged']=hashlib.sha256((root/path).read_bytes()[:ref['bytes']]).hexdigest()==ref['sha256']
-for name,marker in [('docs/HANDOVER.md','## 6. 交接记录'),('docs/DECISIONS.md','## 2. r1 的决策编号')]:
+for name,marker in [('docs/HANDOVER.md','## 6. Handover history'),('docs/DECISIONS.md','## 2. Decision IDs in r1')]:
     path='compile_repair/'+name
     previous=subprocess.check_output(['git','show',baseline['head']+':'+path]).decode()
     old=previous[previous.index(marker):];current=(root/path).read_text()
