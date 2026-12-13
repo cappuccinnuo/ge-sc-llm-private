@@ -3137,3 +3137,8 @@ Modified by Codex. This revision translates the following files or updates their
 - `docs/history/github_archive_prompt8e_2026-10-29.md`
 - `docs/history/github_archive_prompt8f_2026-10-29.md`
 - `docs/history/github_archive_prompt8g_2026-10-30.md`
+
+
+## 2026-12-13 | English dataset edition en-v1
+
+Modified by Codex. See `DATASET_VERSION.md` and `dataset_translation_en_v1.json` for the changed files, digests and compatibility notes. Labels and fold membership are unchanged. Use fresh caches for this edition. Existing results retain their original provenance. No training was run.
