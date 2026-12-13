@@ -160,19 +160,37 @@ def test_registry_matches_corpus_and_classifier():
     assert set(BUG_TYPES) >= set(CATEGORIES)
 
 
+def english_source_hashes(root):
+    """Bind en-v1 to the 22 exact Dataset A paths and both editions' digests."""
+    import hashlib
+
+    manifest = json.loads((root / "dataset_translation_en_v1.json").read_text(encoding="utf8"))
+    assert manifest["version"] == "en-v1"
+    rows = sorted((item["path"], item["source_sha256"], item["english_sha256"])
+                  for item in manifest["samples"] if item["path"].startswith("experiments/"))
+    encoded = json.dumps(rows, separators=(",", ":")).encode()
+    assert hashlib.sha256(encoded).hexdigest() == "e60850f27f5655e2357715d686725b301f431615e50671b200ddfa33c7cfd667"
+    return {(path, original): english for path, original, english in rows}
+
+
 @pytest.mark.skipif(not os.environ.get("MANDO_DATA_DIR"),
                     reason="needs label sources: MANDO_DATA_DIR + scripts/graph_build/fetch_labels.sh")
 def test_every_injected_contract_has_a_buglog_in_its_solidifi_folder():
     import hashlib
+    translated = english_source_hashes(REPO)
     root = Path(os.environ["MANDO_DATA_DIR"]) / "SolidiFI-benchmark/buggy_contracts"
     for c in CATEGORIES.values():
         folder = root / c.solidifi_dir
-        digests = {hashlib.sha1(p.read_bytes()).hexdigest()
+        digests = {hashlib.sha256(p.read_bytes()).hexdigest()
                    for p in folder.glob("buggy_*.sol")}
         injected = sorted((DATASET / c.name / "source_files").glob("buggy_*.sol"))
         assert injected, c.name
         for p in injected:
-            assert hashlib.sha1(p.read_bytes()).hexdigest() in digests, (c.name, p.name)
+            relative = p.relative_to(REPO).as_posix()
+            expected = {english for (path, original), english in translated.items() if path == relative}
+            if expected:
+                assert any((relative, digest) in translated for digest in digests), (c.name, p.name)
+            assert hashlib.sha256(p.read_bytes()).hexdigest() in (expected or digests), (c.name, p.name)
             assert (folder / f"BugLog_{p.stem.split('_')[-1]}.csv").exists(), (c.name, p.name)
 
 
