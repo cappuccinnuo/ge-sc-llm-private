@@ -3292,3 +3292,29 @@ Use [the AutoDL training notes](training_changes_b2r_contract_4090.md) to switch
 ## 2026-12-13 — B2R contract authors pooling on RTX 4090
 
 Modified by Codex. Fetch the standalone launcher on `tools/b2r-4090-authors` from the accepted `train/b2r-contract-4090` checkout at `288ab42`. Keep that checkout at its accepted revision. Extract the launcher outside the repository and follow the [training notes](training_changes_b2r_contract_4090.md#authors-pooling-on-the-accepted-4090-checkout). The explicit switch stops the differentiable scheduler after validation, retains completed folds and leaves it stopped. Run the original final stage separately when ready to resume differentiable training. The authors experiment has independent results. Local checks used small synthetic graphs on CPU with the project file assignments. Only the AutoDL logs can establish actual GPU capacity or formal results.
+
+
+## 2026-12-13 | English translation and terminology review
+
+Modified by Codex. This revision translates the following files or updates their references. The original text and historical file hashes remain available in the parent commit. No training was performed. The model architecture, split definitions, labels and reported metrics are unchanged.
+
+- `compile_repair/REPORT_TEMPLATE.md`
+- `compile_repair/artifacts/cp2_6c_v1/README.md`
+- `compile_repair/artifacts/cp2_6c_v2/README.md`
+- `compile_repair/artifacts/cp2_6c_v3/README.md`
+- `compile_repair/artifacts/cp2_desc_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v2/README.md`
+- `compile_repair/artifacts/cr_store_mando_v3/README.md`
+- `compile_repair/artifacts/cr_store_mando_v4/README.md`
+- `compile_repair/docs/README.md`
+- `compile_repair/pipeline.py`
+- `compile_repair/tests/test_core.py`
+- `compile_repair/tests/test_environment.py`
+- `compile_repair/tests/test_pipeline.py`
+- `docs/history/github_archive_prompt8a_2026-10-27.md`
+- `docs/history/github_archive_prompt8b_2026-10-28.md`
+- `docs/history/github_archive_prompt8d_2026-10-29.md`
+- `docs/history/github_archive_prompt8e_2026-10-29.md`
+- `docs/history/github_archive_prompt8f_2026-10-29.md`
+- `docs/history/github_archive_prompt8g_2026-10-30.md`
