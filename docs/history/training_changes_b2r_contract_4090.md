@@ -59,3 +59,38 @@ The launcher checks the accepted commit, GPU stack, graph hashes, fold assignmen
 ## Verification scope
 
 Codex regenerated the real contract fold map and ran the B2R tests with the CPU test stack. A small HGT probe used real file assignments with synthetic graphs. A temporary bare Git remote and stand-in Python executables exercised the launcher, isolated paths, interrupted results, duplicate publication and a conflicting ref. Hardware acceptance, full training and real result publication remain instance operations.
+
+## Authors pooling on the accepted 4090 checkout
+
+Modified by Codex on 2026-12-13. The separate branch `tools/b2r-4090-authors` contains an offline launcher. Do not merge it into the active checkout during training. To fetch and verify the launcher without changing the accepted revision, run the following in an AutoDL terminal.
+
+```bash
+(
+set -e
+cd /root/autodl-tmp/b2r4090/semgraph-4090
+helper=$(mktemp /root/autodl-tmp/authors4090-XXXXXX.py)
+for i in 1 2 3; do
+  git -c http.version=HTTP/1.1 fetch --no-tags origin refs/heads/tools/b2r-4090-authors &&
+  git -c http.version=HTTP/1.1 show FETCH_HEAD:docker/B2R-authors4090.py > "$helper" && break
+  sleep 2
+done
+echo "2f9c0aa1c37e76748bc31eba94358c17d435596b6add545c182828c4618ca527  $helper" | sha256sum -c -
+log="${helper%.py}.log"
+echo "$log"
+nohup setsid bash -ec '
+  export PYTHONHASHSEED=0 PYTHONUNBUFFERED=1
+  source docker/b2r-autodl.sh
+  gpu python -u "$1" --now
+' authors "$helper" > "$log" 2>&1 </dev/null &
+sleep 2
+tail -n 25 -f "$log"
+)
+```
+
+Omit `--now` for preflight only. With `--now` the launcher validates the accepted commit, environment, graph files, label files and split evidence before sending SIGTERM to a verified differentiable scheduler. Any unfinished folds must restart from their beginning. The launcher waits for the stage lock and never restarts differentiable training. Use Ctrl+C to leave the log viewer. To resume an interrupted authors experiment, run the same block again.
+
+The authors setting detaches the pooled HGT representations and trains the classifier. Both V0 and V3 use category labels, the existing five file folds for each of seven categories, one training seed (1), 50 epochs and the original contract learning rates. Each worker handles one independent fold. Full batch uses all training files in its fold, with held-out files evaluated separately.
+
+The V3 capacity checks run two epochs on the two largest training splits by node count and on the earlier pressure pair if distinct. Two workers must actually overlap. A recognized CUDA allocation failure during a probe or formal training moves the schedule from two full-batch workers to one full-batch worker and then to two workers with 32 files per batch. Other failures stop the launcher. A batch change creates distinct result IDs. Worker count alone preserves compatible completed folds.
+
+Raw records are under `data/mandohgt-b2r-contract-4090-authors/runs`. Inspect `runs/b2r-contract-4090-authors/status.json` for the current candidate. After 70 verified fits, the launcher writes `fold_metrics.csv` and `summary.csv` under `full/` or `batch32/` in that output directory. The original selection and reports are retained. No results are published automatically. When comparing timing or F1 across pooling modes, record any differences in batch size and concurrency.
