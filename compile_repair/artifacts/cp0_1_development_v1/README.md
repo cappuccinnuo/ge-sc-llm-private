@@ -1,23 +1,23 @@
-# CP0.1 A 开发、测试与待批准清单（修改 AI：Codex）
+# CP0.1 A | Development, tests and requests awaiting approval (modified by Codex)
 
-本目录保存 PROMPTS r2.3 §4.2b 的 A 部分开发证据。正式重验写在相邻的 `cp0_1_v1/`，完整解释见 `../../CP0_1_REPORT.md`。旧 CP0 产物与报告保持只读。
+This directory records development evidence for Part A of PROMPTS r2.3 §4.2b. The adjacent `cp0_1_v1/` directory contains the formal revalidation results. See `../../CP0_1_REPORT.md` for the complete account. Earlier CP0 artifacts and reports remain read-only.
 
-| 文件 | 用途 |
+| File | Purpose |
 |---|---|
-| `baseline.json` | 起始 HEAD、354 个冻结代码引用、旧模块文件 SHA256、文档追加偏移、环境与全局 solc 状态 |
-| `api_probe_solc_*.json`、`api_probe_slither_*.json` | 先于实现的真实 0.4.12/0.8.0 API 检查：旧式/compact AST 和 compilation_units 属性 |
-| `fixture_results.json` | 从最终模块测试临时目录整理的六次真实编译/Slither 结果；含 0.4.11 负对照 |
-| `pytest_toolchain_v1.log/json` | 37 项针对性测试，保留首次运行结果 |
-| `pytest_compile_repair_v1.log/json` | 全部 55 项模块测试的命令、退出码与耗时 |
-| `pytest_dfg_v2_v1.log/json` | 冻结 DFG v2 回归：2653 passed、9 warnings；与 A3 部分重叠运行 |
-| `a3_run.log/json` | `revalidate-cp0` 的完整命令、进度与进程退出码 |
-| `environment_installation_request.json` | D16/B 的具体待批准请求；没有创建新环境，没有下载/安装 |
-| `compiler_installation_request.json` | D18/C 的 59 个精确版本、官方 SHA256/Keccak256 与 URL；没有下载/安装 |
-| `development_notes.json` | WSL 文件编辑工具问题及解决方法；transient 探针版本边界的待核对项 |
-| `final_audit.json` | 完成时的代码、输入、旧证据、运行产物和环境不变量核对 |
-| `doc_check_v*.log/json` | UTF-8/中文检查的逐文件结果；不能只看工具进程退出码 |
-| `artifact_index.json` | 本目录本次显式归档文件及 SHA256；pytest 临时树留在本地、不整体提交 |
+| `baseline.json` | Starting HEAD, 354 frozen code references, SHA-256 hashes of previous module files, documentation append offsets, environment and global solc state |
+| `api_probe_solc_*.json`, `api_probe_slither_*.json` | Pre-implementation checks of the actual 0.4.12/0.8.0 APIs, including legacy and compact ASTs and the compilation_units attribute |
+| `fixture_results.json` | Six actual compilation and Slither results collected from the final module test temporary directory, including the 0.4.11 negative control |
+| `pytest_toolchain_v1.log/json` | First-run results for 37 targeted tests |
+| `pytest_compile_repair_v1.log/json` | Commands, exit codes and elapsed times for all 55 module tests |
+| `pytest_dfg_v2_v1.log/json` | Frozen DFG v2 regression suite with 2653 passed and 9 warnings. Execution partly overlapped with A3. |
+| `a3_run.log/json` | Full command, progress and process exit code for `revalidate-cp0` |
+| `environment_installation_request.json` | Detailed D16/B request awaiting approval. No new environment, download or installation. |
+| `compiler_installation_request.json` | The 59 exact D18/C versions, official SHA-256 and Keccak-256 hashes and URLs. No downloads or installations. |
+| `development_notes.json` | WSL file editing issue and resolution, with an outstanding check on the transient probe's version boundary |
+| `final_audit.json` | Final checks of code, inputs, earlier evidence, run artifacts and environment invariants |
+| `doc_check_v*.log/json` | Per-file UTF-8 and Chinese text checks. The tool's process exit code alone is insufficient. |
+| `artifact_index.json` | Files explicitly archived here and their SHA-256 hashes. The pytest temporary tree was retained locally and excluded from wholesale submission. |
 
-`cp0_1_v1/revalidation.json` 是 A3 逐文件报告；`invocations.jsonl` 保存所有直接 solc 与 Slither 调用；`cross_version.jsonl` 保存全部跨版本差异（包括只作诊断的 length）；`node_facts_v2.jsonl.gz` 保留完整节点记录，供获批后的 B 对照；`seal.json` 绑定这些文件。节点记录仅是验证证据，本轮未写 CP2 图存储。
+`cp0_1_v1/revalidation.json` contains the A3 report by file. The `invocations.jsonl` file records every direct solc and Slither call. The `cross_version.jsonl` file contains all cross-version differences, including length for diagnostics only. Complete node records are stored in `node_facts_v2.jsonl.gz` for comparison in B after approval. The `seal.json` record binds these files. The node records serve only as verification evidence. No data were written to the CP2 graph store in this phase.
 
-所有测试与编译使用现有 mando Python 3.7.12、Slither 0.8.0、crytic-compile 0.2.4，OMP_NUM_THREADS=2、MKL_NUM_THREADS=2。两项待批准请求的费用上限均为 0 美元；批准之前不得把 pending 状态改成 approved。B/C 按 PROMPTS 明确要求暂停，A 的代码与文档检查完成后先作本地提交，不推送。
+All tests and compilations used the existing mando environment with Python 3.7.12, Slither 0.8.0, crytic-compile 0.2.4, OMP_NUM_THREADS=2 and MKL_NUM_THREADS=2. Both requests awaiting approval have a cost limit of USD 0. The pending status must remain unchanged until approval. PROMPTS explicitly requires pausing B and C. Once the code and documentation checks for A are complete, commit locally without pushing.
