@@ -1,295 +1,295 @@
-**MANDO-HGT 复现与失败感知语义层：训练改动记录（2026-11-29 至 2026-12-02）**
+**Training change log for MANDO-HGT reproduction and the failure-aware semantic layer (2026-11-29 to 2026-12-02)**
 
-本文件独立新增，不覆盖既有的 `training_changes_2026-10-07.md` 和 `handover.md`。它记录 Claude 在两个分支上对训练路径所做的全部修改：
-- `mandohgt` 分支（MANDO-HGT 忠实复现）；
-- `semgraph` 分支（失败感知语义层与配对训练）。
+This separate document leaves `training_changes_2026-10-07.md` and `handover.md` intact. It records all of Claude's changes to training on two branches.
+- `mandohgt` covers faithful reproduction of MANDO-HGT.
+- `semgraph` covers the failure-aware semantic layer and paired training.
 
-本文区分三类内容：已修改并验证的、已修改但未在 GPU 上运行的、以及建议但尚未实施的。
+The log distinguishes implemented and verified changes, changes implemented but not yet run on a GPU, and proposals awaiting implementation.
 
-时间一律使用 America/New_York（EST，UTC−05:00），取自提交时间（`git log --date=iso`）。行号以本文记录时 `semgraph` 分支 89d71bc4 的文件内容为准。
+All times use America/New_York (EST, UTC−05:00) and come from commit timestamps (`git log --date=iso`). Line numbers refer to the files at commit 89d71bc4 on the `semgraph` branch when the log was written.
 
-上游代码 `MANDO-Project/ge-sc-transformer`（固定在 f791a855）原样放在 `mandohgt/upstream/` 下，逐文件核对过 git blob id。下面所有改动都在上游代码之外；上游文件一行未改。
+The unmodified upstream code from `MANDO-Project/ge-sc-transformer`, pinned at f791a855, resides in `mandohgt/upstream/`. Each Git blob ID was verified. All changes described below are external to the upstream code. Every line of the upstream files remains unchanged.
 
-**1. 归属与时间**
+**1. Attribution and chronology**
 
-| 事件 | EST 时间 | 提交 | 分支 |
+| Event | Time (EST) | Commit | Branch |
 | --- | --- | --- | --- |
-| 忠实复现：重建源码图、`verify` 135 项全过、上游行级训练脚本原样调用 | 2026-11-29 07:46 | 2f0d3b7b | mandohgt |
-| 按论文协议训练（行级 100 轮；合约级 Adam 0.0005、OneCycle 至 0.01），`report` 对照论文 Table II/III | 2026-11-29 07:59 | c0bd61f2 | mandohgt |
-| `--labels category`（按类别过滤标签）；每个训练配置一个运行目录 | 2026-11-29 08:40 | 8acd6860 | mandohgt |
-| 可移植的稀疏检出（兼容 git 2.34）；复用现有 CUDA 11.1 环境的说明 | 2026-11-29 09:05 | c0ea9cd6 | mandohgt |
-| 默认环境改为克隆 MANDO-LLM 的 `mando` conda 环境 | 2026-11-29 09:33 | 8add3c89 | mandohgt |
-| 修正版合约级模型 `--pooling differentiable`；记录实际生效的学习率曲线 | 2026-11-29 22:46 | 3a7dd07c | mandohgt |
-| 基线决定：新方法用作者的合约级模型（`--pooling authors`）评估 | 2026-11-30 00:58 | 7ce8034c | mandohgt |
-| 语义层 semgraph；配对训练路径（固定划分、按文件分批、方向保留反射）；配对统计 | 2026-12-02 07:38 | 966948ac | semgraph |
-| 3050 运行步骤（README） | 2026-12-02 08:01 | 41c8aa18 | semgraph |
-| 补全过程间 CDG/DFG；实验精简为 V0、V3、P | 2026-12-02 20:57 | 89d71bc4 | semgraph |
-| 局部数据依赖改为到达定义分析，不再依赖 Slither SSA（事实格式 v4）；具名返回值流回调用方 | 2026-12-03 01:40 | 690e6c1c | semgraph |
+| Faithful reproduction, including reconstruction of source-code graphs, all 135 `verify` checks passing and unmodified invocation of the upstream line-level training script | 2026-11-29 07:46 | 2f0d3b7b | mandohgt |
+| Training under the paper's protocol (100 line-level epochs, contract-level Adam 0.0005 and OneCycle up to 0.01), with `report` comparing the results with Tables II and III of the paper | 2026-11-29 07:59 | c0bd61f2 | mandohgt |
+| `--labels category` for category-specific label filtering and one run directory per training configuration | 2026-11-29 08:40 | 8acd6860 | mandohgt |
+| Portable sparse checkout compatible with Git 2.34 and instructions for reusing an existing CUDA 11.1 environment | 2026-11-29 09:05 | c0ea9cd6 | mandohgt |
+| Default environment changed to a clone of the MANDO-LLM conda environment `mando` | 2026-11-29 09:33 | 8add3c89 | mandohgt |
+| Corrected contract-level model with `--pooling differentiable` and logging of the effective learning rate schedule | 2026-11-29 22:46 | 3a7dd07c | mandohgt |
+| Baseline choice to evaluate the proposed method with the authors' contract-level model (`--pooling authors`) | 2026-11-30 00:58 | 7ce8034c | mandohgt |
+| Semgraph semantic layer, paired training (fixed splits, file-based batching and direction-preserving reflection) and paired statistical analysis | 2026-12-02 07:38 | 966948ac | semgraph |
+| Execution instructions for the 3050 (README) | 2026-12-02 08:01 | 41c8aa18 | semgraph |
+| Extension of interprocedural CDG and DFG dependencies and reduction of the experiment to V0, V3 and P | 2026-12-02 20:57 | 89d71bc4 | semgraph |
+| Reaching definitions analysis replaces Slither SSA for local data dependencies (fact format v4). Named return values flow back to the caller. | 2026-12-03 01:40 | 690e6c1c | semgraph |
 
-`mandohgt` 分支此后被快进到 `dataset-b-compile`（ed124a65），加入另一会话的四个 Dataset B 提交。快进不改写历史，上表提交全部保留。`semgraph` 分支从 ed124a65 开出。
+The `mandohgt` branch was subsequently fast-forwarded to `dataset-b-compile` (ed124a65), incorporating four Dataset B commits from another session. The fast-forward preserves history, including every commit in the table. The `semgraph` branch was created from ed124a65.
 
-**2. 论文协议与实际生效的参数（mandohgt，`mandohgt/config.py`）**
+**2. Paper protocol and effective parameters (mandohgt, `mandohgt/config.py`)**
 
-| 项目 | 行级（node） | 合约级（contract） | 依据与说明 |
+| Parameter | Line level (node) | Contract level (contract) | Rationale and notes |
 | --- | --- | --- | --- |
-| 轮数 | 100 | 50 | 论文 §IV.D。上游 README 的行级命令用 50，此处按论文用 100 |
-| Adam 参数 lr | 0.0002 | 0.0005 | 上游 `experiments/graph_classification.py` 复用了行级的 0.0002 → 0.005；论文与上游 `graph_classifier.py` 用 0.0005 → 0.01，此处按论文 |
-| OneCycle max_lr | 0.005 | 0.01 | 同上 |
-| 实际生效的曲线（起 → 峰 → 末） | 0.0002 → 0.005 → 2e-8 | 0.0004 → 0.01 → 4e-8 | OneCycleLR 会覆盖 Adam 的值（div_factor 25，final_div_factor 1e4），用 torch 1.8.1 实测。上游做同样的调用，这就是作者实际运行的曲线；论文的“0.0005 到 0.01”指的是 Adam 参数。`config.effective_schedule`（config.py:156）只做记录，调用未改 |
-| 划分 | 70/30，分层（curated / SolidiFI） | 70/30，上游不设种子的 `train_test_split` | 上游行为 |
-| 重复次数 | 默认 20（config.py:147）；开发阶段 5 | 同左 | 论文 20 次 |
-| 汇报统计 | 全部运行的均值；上游“取较好的一半”单独标注 | 同左 | 上游 `get_avg_results` 只平均较好的一半，论文未说明此做法 |
+| Epochs | 100 | 50 | Section IV.D of the paper. The upstream README command uses 50 for the line level. Here the value is 100, following the paper. |
+| Adam lr | 0.0002 | 0.0005 | Upstream `experiments/graph_classification.py` reused the line-level schedule of 0.0002 → 0.005. This implementation uses 0.0005 → 0.01, following the paper and upstream `graph_classifier.py`. |
+| OneCycle max_lr | 0.005 | 0.01 | Same rationale as above. |
+| Effective schedule (initial → peak → final) | 0.0002 → 0.005 → 2e-8 | 0.0004 → 0.01 → 4e-8 | OneCycleLR overrides the Adam setting (div_factor 25, final_div_factor 1e4), as measured on torch 1.8.1. The identical upstream calls yield the authors' effective schedule. The initial value in the paper's range of 0.0005 to 0.01 refers to the Adam parameter. `config.effective_schedule` (config.py:156) only records this information. Calls are unchanged. |
+| Split | 70/30, stratified (curated / SolidiFI) | 70/30, upstream unseeded `train_test_split` | Upstream behavior |
+| Repetitions | 20 by default (config.py:147), 5 during development | Same as line level | 20 in the paper |
+| Reported statistic | Mean of all runs, with the upstream mean of the better half labeled separately | Same as line level | Upstream `get_avg_results` averages only the better half. The paper does not describe this practice. |
 
-**3. 修改在哪里（mandohgt）**
+**3. Locations of changes in mandohgt**
 
-| 位置 | 当前行为 | 与上游的区别 |
+| Location | Current behavior | Differences from upstream |
 | --- | --- | --- |
-| mandohgt/config.py:86–87 | `LABEL_POLICIES = ("authors", "category")`，默认 `authors` | 上游 `get_vulnerabilities` 取同名的最后一条，且不按类别过滤。实测只影响一个合约 `0x627fa62c…`：两个 reentrancy 集合中 5 个节点误标、6 个节点漏标（共 11,238 个已标注节点）。`category` 只取本类别的全部漏洞；两种标签都通过 `verify` |
-| mandohgt/training.py:56–101 | `run_config` / `run_id`：每个配置一个 `runs/<id>/`。id 包含层级、标签、轮数、学习率、种子和固定协议常量；`run.json` 记录每类图的 SHA-256，图变了就拒绝续跑 | 上游每类只有一个 `test_report.json`，冒烟运行或其他配置的运行会被计入新配置 |
-| mandohgt/config.py:166–167、mandohgt/models.py:17–30 | `--pooling authors`（默认，即作者发布的模型）或 `differentiable` | 上游 `HGTVulGraphClassifier.forward` 经 `.tolist()` 和 `torch.tensor(...)` 池化，切断了梯度：406 个参数张量中 404 个无梯度，只训练最后的线性层（258 / 3,465,222 个参数）。`differentiable` 子类只把池化改成 `torch.stack`；同权重下输出与上游完全相同，梯度到达 306 / 406 个张量 |
-| mandohgt/training.py:232–275 | 合约级循环按源码集合重述，使用上游的 `nodetype()` 与 `train()`，学习率按论文 | 上游发布的 `graph_classification.py` 是为字节码配置的 |
-| mandohgt/setup.sh、requirements-extras.txt | 默认把 `mando` 环境克隆为 `mandohgt`，原环境不动。以当前版本作约束补包（实际只新增 pygraphviz、py-solc）；无法复现作者图的环境会被拒绝 | — |
+| mandohgt/config.py:86–87 | `LABEL_POLICIES = ("authors", "category")`, default `authors` | Upstream `get_vulnerabilities` uses the last matching filename without filtering by category. Only one contract, `0x627fa62c…`, was affected. In the two reentrancy datasets, 5 nodes were mislabeled and 6 missed (11,238 labeled nodes in total). The `category` policy uses every vulnerability in the target category and excludes other categories. Both policies passed `verify`. |
+| mandohgt/training.py:56–101 | `run_config` / `run_id` assign one `runs/<id>/` directory per configuration. The ID encodes level, labels, epochs, learning rates, seed and fixed protocol constants. The `run.json` file records graph SHA-256 digests by category and rejects resumption after graph changes. | The single upstream `test_report.json` per category allows smoke tests or runs with other settings to count toward a new configuration. |
+| mandohgt/config.py:166–167 and mandohgt/models.py:17–30 | `--pooling authors` (default, the published model) or `differentiable` | Upstream `HGTVulGraphClassifier.forward` pools with `.tolist()` and `torch.tensor(...)`, interrupting gradient flow. Of 406 parameter tensors, 404 receive no gradients. Only the final linear layer trains (258 / 3,465,222 parameters). The `differentiable` subclass changes only pooling to `torch.stack`. Outputs match upstream exactly for identical weights, and gradients reach 306 / 406 tensors. |
+| mandohgt/training.py:232–275 | The contract-level loop is reproduced for source-code datasets using upstream `nodetype()` and `train()` with the paper's learning rates. | The published upstream `graph_classification.py` is configured for bytecode. |
+| mandohgt/setup.sh and requirements-extras.txt | By default, clone `mando` into `mandohgt`, leaving the original environment unchanged. Add packages subject to existing version constraints (only pygraphviz and py-solc were added in practice). Reject environments that cannot reproduce the authors' graphs. | — |
 
-基线决定（7ce8034c）：新方法统一用 `--pooling authors` 评估，与论文一致；`differentiable` 保留为可选项。
+The baseline decision at 7ce8034c was to evaluate the proposed method consistently with `--pooling authors`, following the paper. The `differentiable` option remains available.
 
-当时记录的合约级 5 次运行对比（见 mandohgt/README.md）：平均 Buggy-F1 authors 86.26，differentiable 91.93。另有一个不用图结构的基线，只统计节点类型数量，得 86.61。因此行级是主要对比。
+The comparison of five contract-level runs recorded at the time (see `mandohgt/README.md`) gave mean Buggy-F1 values of 86.26 for authors and 91.93 for differentiable. A baseline using only node type counts, without graph structure, scored 86.61. The primary comparison is therefore at the line level.
 
-**4. 配对训练路径（semgraph 分支，在 mandohgt 内实现）**
+**4. Paired training on the semgraph branch, implemented in mandohgt**
 
-比较不同构图需要每个变体在相同的测试文件上评估。上游每次运行重新抽取划分（行级 `torch.randperm`，合约级不设种子），无法配对。
+Comparing graph construction methods requires evaluating each variant on identical test files. The upstream implementation resamples the split for each run (`torch.randperm` at the line level and an unseeded split at the contract level), precluding paired comparisons.
 
-新路径只改划分、分批和反射方式。模型、优化器、学习率曲线和损失都是上游的。
+The new training path changes only splitting, batching and reflection. It retains the upstream model, optimizer, learning rate schedule and loss.
 
-| 位置 | 当前行为 | 说明 |
+| Location | Current behavior | Notes |
 | --- | --- | --- |
-| mandohgt/splits.py:30–32、45、96、129 | `--split fixed\|grouped`。每个（数据集、协议、层级、类别、重复）抽一次，存到 `<work>/splits/`，种子由这些键的 sha256 决定。每条结果记录划分文件的摘要 | `fixed` 沿用上游规则：行级按层 70/30，合约级 70/30。`grouped`（Dataset B）把同一 DAppSCAN 项目、以及内容相同的文件放在同一侧；项目之间共享 65–74% 的节点（引用代码） |
-| mandohgt/batching.py:54–92、113–137、167–186 | `--batch-files N`：按整文件分批训练与评估 | 文件之间没有边，HGT 按节点归一化（`edge_softmax(norm_by='dst')`、逐节点 LayerNorm），`dgl.node_subgraph` 保留所有关系类型，所以分批结果与整图相同。每批损失 = 该批训练节点（或合约）损失之和 / 全部训练节点数，梯度在各批间累加，每轮 Adam 与 OneCycle 各走一步，与上游整图一致 |
-| mandohgt/batching.py:29–51 | `--reflect directional`：反向边存为 `rev_<类型>` | 上游 `reflect_graph` 把反向边存为同名类型；源、目标节点类型相同时两个方向合并，方向丢失。默认仍是上游方式 |
-| mandohgt/batching.py:205 起；mandohgt/training.py:353 | `check-batching`：关掉 dropout，比较整图与分批的 logits 和梯度 | 门槛 1e-4。换新栈（如 5080）必须先通过 |
-| mandohgt/training.py:51–53、88–101 | 新增键 `variant`、`split`、`batch_files`、`reflect`；只在不同于上游时写入 run id。分批、方向反射和图变体必须配合固定划分使用 | 旧运行 id 不变（有测试） |
-| mandohgt/training.py:278–350 | `_paired_model` / `_train_paired`：每次重复的种子 = sha256(种子:重复序号)。REVERT 节点不计入行级指标。结果追加到该配置的 `test_report.json`，带 `repeat`、`split_protocol`、`split_sha256` | 结果数与重复序号不符时报错，不会覆盖 |
-| semgraph/analysis.py:20–90 | `semgraph compare`：逐类别 Wilcoxon 符号秩检验（双侧）加 Holm 校正；全部类别×重复配对的符号翻转置换检验（100,000 次，固定种子）；7 个类别均值的 Wilcoxon | 两次运行的划分摘要不一致时拒绝比较。5 次重复时双侧 Wilcoxon 最小 p 为 0.0625，开发阶段只看方向，结论用 20 次 |
+| mandohgt/splits.py:30–32, 45, 96, 129 | `--split fixed\|grouped` draws one split per (dataset, protocol, level, category, repetition) and saves it under `<work>/splits/`. The SHA-256 of these keys determines the seed. Each result records the split file digest. | `fixed` follows the upstream rules of stratified 70/30 at the line level and 70/30 at the contract level. For Dataset B, `grouped` keeps files from the same DAppSCAN project together and places files with identical content on the same side of the split. Projects share 65–74% of nodes through referenced code. |
+| mandohgt/batching.py:54–92, 113–137, 167–186 | `--batch-files N` batches complete files for training and evaluation. | Files have no inter-file edges, HGT normalizes by node (`edge_softmax(norm_by='dst')`, per-node LayerNorm), and `dgl.node_subgraph` preserves every relation type. Batching therefore agrees with full-graph computation. Batch loss equals the sum of losses for training nodes (or contracts) in the batch divided by the total number of training nodes. Gradients accumulate across batches, with one Adam and one OneCycle step per epoch as in upstream full-graph training. |
+| mandohgt/batching.py:29–51 | `--reflect directional` stores reverse edges as `rev_<type>`. | Upstream `reflect_graph` uses the same type name for reverse edges. When source and target node types coincide, both directions merge and directionality is lost. The upstream approach remains the default. |
+| mandohgt/batching.py:205 onward and mandohgt/training.py:353 | `check-batching` disables dropout and compares full-graph and batched logits and gradients. | The threshold is 1e-4. A new stack, such as the 5080 environment, must pass this check first. |
+| mandohgt/training.py:51–53, 88–101 | The new keys `variant`, `split`, `batch_files` and `reflect` enter the run ID only for departures from upstream behavior. Batching, directional reflection and graph variants require fixed splits. | Legacy run IDs are unchanged, as verified by tests. |
+| mandohgt/training.py:278–350 | `_paired_model` / `_train_paired` derive the seed for each repetition as sha256(seed:repetition_index). Line-level metrics exclude REVERT nodes. Results are appended to the configuration's `test_report.json` with `repeat`, `split_protocol` and `split_sha256`. | A mismatch between result count and repetition index raises an error, preventing overwrites. |
+| semgraph/analysis.py:20–90 | `semgraph compare` performs two-sided Wilcoxon signed-rank tests by category with Holm correction, a sign-flip permutation test over all category × repetition pairs (100,000 permutations with a fixed seed) and a Wilcoxon test on the seven category means. | Different split digests preclude comparison. With 5 repetitions, the minimum two-sided Wilcoxon p-value is 0.0625. Development examines direction only. Conclusions use 20 repetitions. |
 
-**5. 默认值与当前实验配置（semgraph）**
+**5. Defaults and current experimental configuration (semgraph)**
 
-| 项目 | 值 |
+| Item | Value |
 | --- | --- |
-| 变体 | V0（mandohgt 原图）、V3（方法）、P（安慰剂）。V1、V2、V3noDFG 可构建但不运行 |
-| 检验 | V3 vs P（主）；V3 vs V0（次） |
-| 标签 | `--labels category` |
-| 划分 | `--split fixed`（Dataset A）；Dataset B 用 `grouped` |
-| 分批 | 所有变体一律 `--batch-files 16`（compare 要求设置相同） |
-| 反射 | `upstream`（directional 作为独立因素，暂不运行） |
-| 合约级池化 | `authors` |
-| 重复 | 开发 5 次（`semgraph train` 默认），最终 20 次 |
+| Variants | V0 (original mandohgt graph), V3 (proposed method) and P (placebo). V1, V2 and V3noDFG can be built but are excluded from these runs. |
+| Tests | V3 vs. P (primary) and V3 vs. V0 (secondary) |
+| Labels | `--labels category` |
+| Split | `--split fixed` for Dataset A and `grouped` for Dataset B |
+| Batching | `--batch-files 16` for all variants (compare requires matching settings) |
+| Reflection | `upstream` (directional is a separate factor, excluded from the current runs) |
+| Contract-level pooling | `authors` |
+| Repetitions | 5 for development (the `semgraph train` default) and 20 for final runs |
 
-**6. 验证（云端，CPU）**
+**6. Verification in the cloud on CPU**
 
-| 项目 | 结果 |
+| Item | Result |
 | --- | --- |
-| mandohgt `verify` | 7 类 × {行级、合约级} × {cfg, cg, cfg_cg} 的节点嵌入行数，加 denial_of_service 行级图内容逐项比对：135/135 通过；423/423、846/846 个合约可编译 |
-| 分批等价（重建后） | V3 行级 reentrancy：logits 最大差 4.8e-7，梯度差 ≤ 最大梯度的 7.2e-7。V3、P 合约级（50 个文件，148 个关系三元组）：≤ 6e-8 / 4e-7。V0 两层级、两种池化：≤ 5e-7 / 2e-6 |
-| 端到端 | V0 合约级 differentiable，denial_of_service，50 轮，固定划分：96.55（两次重复，测试集不同，各错一个干净合约）。V3 合约级第 0 次：92.86 |
-| 单元测试 | tests/mandohgt + tests/semgraph：38 通过、3 跳过 |
+| mandohgt `verify` | Node embedding row counts for 7 categories × {line level, contract level} × {cfg, cg, cfg_cg} and an item-by-item comparison of the line-level denial_of_service graphs. All 135/135 checks passed. All 423/423 and 846/846 contracts compiled. |
+| Batching equivalence after rebuilding | For V3 line-level reentrancy, the maximum logit difference was 4.8e-7 and the gradient difference was ≤ 7.2e-7 times the maximum gradient. The corresponding bounds for V3 and P at the contract level (50 files, 148 relation triplets) were ≤ 6e-8 / 4e-7. For V0 at both levels with both pooling methods, the bounds were ≤ 5e-7 / 2e-6. |
+| End-to-end | V0 contract-level differentiable pooling on denial_of_service, 50 epochs and fixed splits, yielded 96.55 in two repetitions with different test sets, each misclassifying one clean contract. V3 contract-level repetition 0 yielded 92.86. |
+| Unit tests | tests/mandohgt + tests/semgraph, 38 passed and 3 skipped |
 
-时间估计（CPU 每轮实测，按 3050 自身的忠实运行时间换算：行级每次 82 秒，合约级每次 24 秒）：
+The time estimates below scale measured per-epoch CPU times using the 3050's own faithful reproduction times of 82 seconds per line-level run and 24 seconds per contract-level run.
 
-| 变体 | 行级每次 | 合约级每次 |
+| Variant | Time per line-level run | Time per contract-level run |
 | --- | --- | --- |
-| V0 | 约 1.4 分钟 | 约 0.4 分钟 |
-| V3 | 约 4.6 分钟 | 约 1.4 分钟 |
-| P | 约 4.6 分钟 | 约 1.4 分钟 |
+| V0 | About 1.4 minutes | About 0.4 minutes |
+| V3 | About 4.6 minutes | About 1.4 minutes |
+| P | About 4.6 minutes | About 1.4 minutes |
 
-合计：5 次重复约 8 小时，20 次重复约 33 小时。V3 有 302–384 个关系类型（2026-12-03 重建后；测时用的是此前 328–400 的图），V0 为 104–126。GPU 上可能比估计慢至多 1.5 倍。
+The totals are approximately 8 hours for 5 repetitions and 33 hours for 20 repetitions. V3 has 302–384 relation types after the 2026-12-03 rebuild. Timing used earlier graphs with 328–400 relation types. V0 has 104–126. GPU runtime could reach 1.5 times the estimate.
 
-**7. 建议、尚未实施**
+**7. Recommendations awaiting implementation**
 
-- RTX 5080：需要 CUDA 12.8 及以上和 PyTorch 2.7 及以上，DGL 没有官方 50 系列构建（需 NGC 容器或源码编译）。新栈须复现 Dataset A 忠实结果并通过 `check-batching` 才采用，然后用于 20 次最终运行和 Dataset B。
-- Dataset B 的 semgraph 图尚未构建；`grouped` 划分只在合成数据上测试过。
-- 跨交易的存储依赖未建边（计划中唯一排除的依赖），是否加入待定。
-- `--reflect directional` 已实现，未进入当前实验。
+- The RTX 5080 requires CUDA 12.8 or later and PyTorch 2.7 or later. At the time, DGL had no official 50-series build, requiring an NGC container or a source build. Adoption of the new stack requires reproducing the faithful Dataset A results and passing `check-batching`. It would then be used for the 20 final repetitions and Dataset B.
+- Semgraph graphs for Dataset B have yet to be built. The `grouped` split has been tested only on synthetic data.
+- Storage dependencies across transactions remain the sole dependency excluded by design. Whether to add these edges is undecided.
+- `--reflect directional` is implemented but excluded from the current experiment.
 
-**8. 2026-12-03 补记：图变化对训练的影响**
+**8. 2026-12-03 addendum on the impact of graph changes on training**
 
-局部数据依赖改为不依赖 Slither SSA 后，V3、P（以及 V1、V2、V3noDFG）的 `ddep`、`param`、`retval` 边有变化，V0 不变。`run.json` 记录图内容摘要，所以用旧图跑出的 V3/P 运行在新图上会被 `train` 拒绝续跑；旧结果作废，需在新图上重跑。V0 的运行仍然有效。
+Removing the dependency on Slither SSA for local data dependencies changed the `ddep`, `param` and `retval` edges of V3 and P (as well as V1, V2 and V3noDFG). V0 is unchanged. Since `run.json` records graph content digests, `train` rejects attempts to resume V3/P runs from old graphs on the new ones. These results are invalid and the runs must be repeated on the new graphs. V0 runs remain valid.
 
 
-**9. 2026-12-03 补记：5080 迁移的训练侧改动**
+**9. 2026-12-03 addendum on training changes for the 5080 migration**
 
-| 位置 | 当前行为 | 说明 |
+| Location | Current behavior | Notes |
 | --- | --- | --- |
-| mandohgt/compat.py | `install()` 只在缺失时补接口：networkx 3 的 `read_gpickle` / `write_gpickle`。`applied()` 列出已打的补丁 | 在 `graphs._upstream_cwd` 中调用，旧栈上不做任何事；上游代码不改 |
-| mandohgt/training.py `software_stack` / `bind_stack` | `run.json` 的 `stacks` 按类别记录 Python、PyTorch、DGL、设备、CUDA、compat 补丁；已有重复的类别换栈续跑报错 | 在此之前建立、没有记录的类别，写入当前栈，不中断正在进行的 3050 运行 |
-| mandohgt/batching.py `_gradients` | 没有梯度的参数视为零梯度 | 新栈给全零、旧栈给 None，Adam 下等价 |
-| mandohgt/crosscheck.py | 图摘要（G2）与模型指纹（G3）：按参数名播种的确定性参数；logits 与每个梯度的和、绝对值和、随机方向投影 | 参考在旧栈导出，新栈比较，容差 1e-4 |
-| mandohgt/graphs.py `_relink` | 工作目录链接改为相对路径 | 宿主机与容器（`/work/repo`）解析一致 |
-| semgraph/__main__.py | `crosscheck graphs\|export\|compare`；`compare --baseline-work` | G5 跨工作目录配对比较，划分摘要不同则拒绝 |
-| semgraph/reference/ | graphs-A-category.json（42 个摘要），fingerprint-*.json.gz（4 个用例，共约 150 KB） | 导出不含时间戳与文件名，重复导出逐字节相同 |
+| mandohgt/compat.py | `install()` supplies `read_gpickle` / `write_gpickle` only when absent in NetworkX 3. The `applied()` function lists installed patches. | Called by `graphs._upstream_cwd`. No action on the old stack. Upstream code is unchanged. |
+| mandohgt/training.py `software_stack` / `bind_stack` | The `stacks` field of `run.json` records Python, PyTorch, DGL, device, CUDA and compatibility patches by category. Resuming a category that has repetitions on a different stack raises an error. | For existing categories without records, the current stack is written to avoid interrupting ongoing 3050 runs. |
+| mandohgt/batching.py `_gradients` | Parameters with no gradient are treated as having zero gradients. | The new stack returns all zeros and the old stack returns None. They are equivalent under Adam in this setting. |
+| mandohgt/crosscheck.py | Graph digests (G2) and model fingerprints (G3) use deterministic parameters seeded by name. The fingerprints include logits and, for each gradient, the sum, sum of absolute values and projection onto a random direction. | References are exported on the old stack and compared on the new stack at a tolerance of 1e-4. |
+| mandohgt/graphs.py `_relink` | Working-directory links use relative paths. | Resolution is consistent on the host and in the container (`/work/repo`). |
+| semgraph/__main__.py | `crosscheck graphs\|export\|compare` and `compare --baseline-work` | G5 pairs results across working directories and rejects mismatched split digests. |
+| semgraph/reference/ | graphs-A-category.json (42 digests) and fingerprint-*.json.gz (4 cases totaling about 150 KB) | Exports omit timestamps and filenames. Repeated exports are byte-for-byte identical. |
 
-训练计算本身（模型、优化器、学习率曲线、损失、划分、分批）没有改变。旧栈上全部检查重新通过：分批等价，参考导出逐字节相同。
+The training computation itself (model, optimizer, learning rate schedule, loss, splits and batching) is unchanged. All checks passed again on the old stack, including batching equivalence and byte-for-byte agreement of reference exports.
 
-| 位置 | 当前行为 | 说明 |
+| Location | Current behavior | Notes |
 | --- | --- | --- |
-| mandohgt/crosscheck.py `fingerprint` | 行级 logits 按节点内容排序（`_node_key`），并记录排序摘要 `node_order`；格式 v2 | 上游每次构建编号不同；按编号排序时，重建后的图会让 G3 误报 |
-| docker/semgraph.sh | 宿主机分阶段运行 accept / g5 / final / publish | 替代 5080 上的 Codex；训练计算不变 |
+| mandohgt/crosscheck.py `fingerprint` | Line-level logits are sorted by node content (`_node_key`), and the ordering digest `node_order` is recorded in format v2. | Upstream numbering varies with each build. Sorting by number would cause false G3 failures on rebuilt graphs. |
+| docker/semgraph.sh | Host execution in stages, accept / g5 / final / publish | Replaces Codex on the 5080 without changing training computations. |
 
 
-**10. 2026-12-03 代码审查（迁移相关的全部实验代码）**
+**10. 2026-12-03 code review of all experimental code related to migration**
 
-逐个模块复查了 batching、training 的配对路径、splits、analysis、crosscheck、compat、semgraph CLI 与 docker/semgraph.sh。
+The review covered batching, the paired path in training, splits, analysis, crosscheck, compat, the semgraph CLI and docker/semgraph.sh, one module at a time.
 
-已确认无误：
-- 分批等价的论证与损失加权（与上游整图均值一致）；
-- 每次重复先设种子再建模型；
-- 结果按重复序号追加，不会错位；
-- 上游 `get_classification_report` 自行转到 CPU，可在 GPU 上用；
-- 记录划分在 Python 3.8、3.12、3.13 下逐字节相同，所以 3050 与 5080 的划分可配对；
-- Holm、符号翻转与 Wilcoxon 的实现正确；
-- 5080 镜像已关闭 TF32（Dockerfile 设 `NVIDIA_TF32_OVERRIDE=0`、`TORCH_ALLOW_TF32_CUBLAS_OVERRIDE=0`，G1 拒绝 TF32），与 3050 同为 FP32。
+The review confirmed the following points.
+- The batching equivalence argument and loss weighting are consistent with the upstream full-graph mean.
+- Each repetition sets the seed before constructing the model.
+- Results are appended by repetition index without misalignment.
+- The upstream `get_classification_report` transfers data to the CPU internally and works with GPU training.
+- Recorded splits are byte-for-byte identical across Python 3.8, 3.12 and 3.13. This permits pairing the 3050 and 5080 splits.
+- The Holm, sign-flip and Wilcoxon procedures are implemented correctly.
+- The 5080 image disables TF32. The Dockerfile sets `NVIDIA_TF32_OVERRIDE=0` and `TORCH_ALLOW_TF32_CUBLAS_OVERRIDE=0`, and G1 rejects TF32. The intended precision is FP32, as on the 3050.
 
-发现的问题与修正：
+The review identified and corrected the following issues.
 
-| 问题 | 后果 | 修正 |
+| Issue | Consequence | Correction |
 | --- | --- | --- |
-| `analysis.compare` 只配对双方都有的重复（`min`），缺少结果的类别直接跳过 | 3050 结果分支不完整、或运行中断时，G5 与最终比较仍会用部分数据给出结论 | 默认要求每个类别双方重复数相同，否则 `IncompleteComparison`；`--allow-partial` 仅用于查看进行中的运行 |
-| `splits._curated_names` 找不到 curated 目录时返回空集 | Dataset A 行级划分会静默变成不分层 | 改为报错并提示先 `mandohgt fetch` |
-| `docker/semgraph.sh` 的验收标记不随代码失效 | `git pull` 后 g5 / final 会在未验收的代码上运行 | 标记记录通过时的提交；训练相关代码（不含 `*.md`）有改动或未提交修改时，要求重跑对应阶段 |
-| final 的测时 / 显存检查用 reentrancy | 最大的集合是 front_running（行级）和 unchecked_low_level_calls（合约级），整图可能在运行数小时后才 OOM | 改为在每层最大的集合上做 2 轮试跑 |
-| publish 分支名只到日期 | 同一天第二次发布会推送失败 | 分支名加时分 |
-| 次要：sklearn 报告缺少 buggy 类时，日志行与比较会 KeyError；没有计分节点的批次会调用 `int.backward()` | 罕见情况下中断 | 视为 F1 = 0；跳过空批次 |
-| 次要：run.json 未记录 TF32 状态 | 记录不完整 | GPU 上记录 `tf32`（matmul 标志与两个环境变量） |
+| `analysis.compare` paired only repetitions present on both sides (`min`) and skipped categories with missing results. | G5 and the final comparison could draw conclusions from partial data when the 3050 results branch was incomplete or a run was interrupted. | By default, both sides must have equal repetition counts for each category or `IncompleteComparison` is raised. Use `--allow-partial` only to inspect runs in progress. |
+| `splits._curated_names` returned an empty set if the curated directory was missing. | The Dataset A line-level split silently lost stratification. | The function now raises an error and requests `mandohgt fetch` first. |
+| Acceptance markers in `docker/semgraph.sh` remained valid after code changes. | After `git pull`, g5 / final could execute unverified code. | Each marker records the commit that passed. Changes, including uncommitted edits, to training-related code (excluding `*.md`) require rerunning the relevant stage. |
+| The final stage used reentrancy for timing and GPU memory checks. | The largest datasets are front_running at the line level and unchecked_low_level_calls at the contract level. Full-graph training might run for hours before exhausting memory. | Run a two-epoch trial on the largest dataset at each level. |
+| Publication branch names included the date only. | A second push on the same day would fail. | Branch names now include the hour and minute. |
+| Minor issues included a KeyError in logs and comparisons if sklearn omitted the buggy class, and a call to `int.backward()` for batches with no scored nodes. | Rare interruptions | Treat missing buggy F1 as 0 and skip empty batches. |
+| Minor issue with run.json omitting TF32 status | Incomplete provenance | Record `tf32` (the matmul flag and two environment variables) on the GPU. |
 
-批次方案：5080 上最终运行改为每个图一批（`--batch-files 0`）。CPU 实测一个训练轮次在最大集合上增加的内存：
-- V3 行级 front_running：3.7 GB；分 16 个文件一批时为 2.0 GB；
-- V3 合约级 unchecked_low_level_calls（作者池化）：1.3 GB。
+The 5080 final runs now use one batch per graph (`--batch-files 0`). CPU measurements of additional memory over one training epoch on the largest datasets yielded the following results.
+- V3 line-level front_running required 3.7 GB, or 2.0 GB with batches of 16 files.
+- V3 contract-level unchecked_low_level_calls with the authors' pooling required 1.3 GB.
 
-远低于 16 GB。final 会先在两个最大集合上试跑确认，放不下时退回 16。G5 仍用 16，以便与 3050 同配置配对；两者等价由 G4 保证。
+These figures are well below 16 GB. The final stage first checks both largest datasets in trial runs and falls back to 16 files per batch if necessary. G5 retains batches of 16 for paired comparisons with the same 3050 configuration. G4 establishes equivalence between the two batch settings.
 
-修改后：测试在旧 Python 上 52 通过（4 个需 torch 的跳过），新栈上 56/56 通过；新栈 G3 与分批等价重新通过。
+After the changes, 52 tests passed on the old Python version and 4 requiring torch were skipped. All 56/56 passed on the new stack. G3 and batching equivalence passed again on the new stack.
 
-**11. 2026-12-03 外部审查问题核实与修正（Claude）**
+**11. 2026-12-03 verification and correction of issues raised in external review (Claude)**
 
-针对 061f4e24 提出的三个问题，在 061f4e24 上逐一复现，并在当时的头提交 f090a8e5 上复核，三者均存在（问题 1 在 f090a8e5 上部分修正）。
+The three issues raised for 061f4e24 were reproduced individually on that commit and checked again at the then-current head f090a8e5. All three persisted, although f090a8e5 partially corrected issue 1.
 
-| 问题 | 复现结果 | 影响 | 修正 |
+| Issue | Reproduction | Impact | Correction |
 | --- | --- | --- | --- |
-| G5 可在不完整或错配的结果上通过 | 每层 1 对（reentrancy），3050 `repeat=0`、F1 1.0，5080 `repeat=17`、F1 0.0，双方无 `split_sha256`：061f4e24 上两层均 p = 1.000，G5 通过。f090a8e5 上该例因不完整被拒，但 7 类 × 5 次齐全、5080 重复号为 17–21、无摘要时仍通过 | G5 不能保证配对正确；p ≥ 0.05 只表示未检出差异，1 对时恒为 1，噪声越大越容易通过 | `compare` 检查双方第 r 个结果都是重复 r、都有且相同的划分摘要；G5 改为 `semgraph equivalence`（双单侧检验）：每层 35 对差值与 7 个类别均值差的 90% t 区间都须在 ±`G5_MARGIN` 内，每类恰好 5 对，5080 一侧须记录同一个 GPU 栈 |
-| DFG 把读取 `a.length` 记为写 `a` | 探针与 access_control `buggy_43.sol`（`Post.initialize`）中，`multihash.length != 0` 的 `lwrites` 为 `[['multihash', False]]`，并成为 `_setProofHash` 两条 `param` 边的源及两条 `ddep` 边的起点；对照 `a[i] = n`、0.4.24 存储指针 `a.length = n` 仍为部分写，`who.balance` 不受影响 | Dataset A：1,269 个文件中 210 个、491 条语句；`ddep` 48,011 条中 881 条虚假，`param` 117 条源错误（其中 106 条改为调用语句作源）；`retval` 不变。部分写不删除旧定义，所以只多边、不缺边。只影响含 DFG 的变体（V3、P） | `_locals` 跳过 `Index`、`Member`、`Length`、`Balance`（与 Slither `state_variables_written` 一致），之后对该引用的赋值才是写；`a.push(x)` 由 Slither 展开为这些操作，仍为部分写。局部变量按源码位置编号（Slither 以集合返回，原编号每次不同，只影响缓存内容、不影响边）。事实格式 v5 |
-| 3050 旧结果可在不训练的情况下记到 5080 栈下 | 用 e0a52ff5（软件栈记录之前）在旧栈上训练得到无 `stacks` 的运行，复制后在 061f4e24 新栈上续跑：5 次已有时新训练 0 次、`run.json` 记录新栈；2 次已有时新训练 3 次，5 次结果同记为新栈。对照：新工作目录、旧结果经 `--baseline-work` 读取，正常 | 复制 3050 结果到 5080 工作目录即可冒充 5080 结果，或混合两地结果 | 每个结果记录自己的 `stack`；有不同栈的结果则拒绝续跑；无记录的结果拒绝，只有在训练它们的机器与环境上可用 `train --adopt-stack` 认领（记为 `stack_adopted`）；`compare` 输出双方的栈；不再写 `run.json` 的 `stacks` |
+| G5 could pass on incomplete or mismatched results. | With one pair per level (reentrancy), the 3050 had `repeat=0` and F1 1.0, the 5080 had `repeat=17` and F1 0.0, and both lacked `split_sha256`. At 061f4e24, both levels yielded p = 1.000 and G5 passed. At f090a8e5, this incomplete example was rejected, but all 7 categories × 5 repetitions still passed with 5080 repetition indices 17–21 and no digests. | G5 could not ensure correct pairing. A value of p ≥ 0.05 indicates only that no difference was detected. With one pair p always equals 1, and noisier results make passing easier. | `compare` verifies that both r-th results correspond to repetition r and have matching, nonmissing split digests. G5 now uses `semgraph equivalence` (two one-sided tests). At each level, the 90% t intervals for both the 35 paired differences and the 7 category mean differences must fall within ±`G5_MARGIN`. Each category requires exactly 5 pairs, and the 5080 results must record the same GPU stack. |
+| The DFG recorded reading `a.length` as writing to `a`. | In the probe and in access_control `buggy_43.sol` (`Post.initialize`), `multihash.length != 0` had `lwrites` equal to `[['multihash', False]]`. It became the source of two `param` edges to `_setProofHash` and two `ddep` edges. In controls, `a[i] = n` and the 0.4.24 storage pointer operation `a.length = n` remained partial writes. `who.balance` was unaffected. | This affected 491 statements in 210 of 1,269 Dataset A files. Of 48,011 `ddep` edges, 881 were spurious. Another 117 `param` edges had incorrect sources, of which 106 changed to the call statement. The `retval` edges were unchanged. Partial writes preserve old definitions, so the error added edges without omitting any. Only DFG variants (V3 and P) were affected. | `_locals` skips `Index`, `Member`, `Length` and `Balance`, consistent with Slither's `state_variables_written`. A later assignment through the reference constitutes the write. Slither expands `a.push(x)` into these operations, so it remains a partial write. Local variables are numbered by source location. Slither returns a set, so earlier numbering varied across runs, affecting cache contents only and leaving edges unchanged. The fact format is v5. |
+| Old 3050 results could be attributed to the 5080 stack without training. | Training on the old stack at e0a52ff5 (before stack logging) yielded a run without `stacks`. After copying and resuming it on the new stack at 061f4e24, 5 existing repetitions caused 0 new fits while `run.json` recorded the new stack. With 2 existing repetitions, 3 new fits ran and all 5 results were attributed to the new stack. The control using a fresh working directory with old results read via `--baseline-work` behaved correctly. | Copying 3050 results into the 5080 working directory could misattribute them to the 5080 or mix results from the two machines. | Each result stores its own `stack`. Mismatched stacks prevent resumption. Results without records are rejected and may be adopted via `train --adopt-stack` only on their original training machine and environment, with `stack_adopted` recorded. The `compare` output includes both stacks. The `stacks` field of `run.json` is no longer written. |
 
-其他：`training.report` 在缺少 buggy 类时不再 KeyError（与比较一致，记为 0）。
+In addition, `training.report` no longer raises KeyError when the buggy class is absent. It records 0, consistent with the comparison procedure.
 
-**G5 边界的选择。** `G5_MARGIN` 没有默认值：它是研究认可的最大平台差异（buggy F1 百分点），须由研究者在运行 G5 前确定并与结果一并报告。代码不替研究者选。
+**Choice of G5 margin.** The `G5_MARGIN` parameter has no default. It represents the largest platform difference acceptable for the study, in Buggy-F1 percentage points. The researcher must specify it before running G5 and report it with the results. The code does not choose it automatically.
 
-**重新生成与验证（云端）。**
-- Dataset A 用事实 v5 重建，审计全部通过；V3、P 的 28 个图全部变化，V0 不变；G2 参考已重写（42 个）。
-- V3 的两个 G3 指纹在旧栈（Python 3.8、torch 1.8.1）上重新导出；V0 指纹保留原文件（重新导出只有 1e-8 量级的浮点差，旧参考仍通过）。
-- G3：旧栈 4/4 通过；新栈（Python 3.12、PyTorch 2.2.1、DGL 2.1.0，CPU）logits 差 ≤ 1.7e-6、梯度相对差 ≤ 1.2e-6。
-- V3 行级分批等价（reentrancy，16 个文件一批，CPU）：6.6e-7 / 1.5e-6。
-- 测试：系统 Python 3.13 上 58 通过、4 个需 torch 的跳过；新栈 62/62。`length` 回归测试在修正前提取的事实上失败。
-- 三个问题的原复现脚本在新代码上分别报错或拒绝（错配重复号、无摘要、无栈记录）。
+**Regeneration and verification in the cloud**
+- Dataset A was rebuilt with fact format v5. All audits passed. All 28 V3 and P graphs changed, and V0 remained unchanged. The 42 G2 references were regenerated.
+- The two V3 G3 fingerprints were re-exported on the old stack (Python 3.8 and torch 1.8.1). The V0 fingerprints retained the original files, since re-export produced only floating-point differences on the order of 1e-8 and the previous references still passed.
+- For G3, all 4/4 checks passed on the old stack. On the new CPU stack (Python 3.12, PyTorch 2.2.1 and DGL 2.1.0), logit differences were ≤ 1.7e-6 and relative gradient differences were ≤ 1.2e-6.
+- V3 line-level batching equivalence for reentrancy with 16 files per batch on the CPU yielded 6.6e-7 / 1.5e-6.
+- On system Python 3.13, 58 tests passed and 4 requiring torch were skipped. All 62/62 passed on the new stack. The `length` regression test failed on facts extracted before the correction.
+- The original reproduction scripts for the three issues raised errors or were rejected by the new code for mismatched repetition indices, absent digests or missing stack records.
 
-**对正在进行的 3050 开发运行的影响。** V3、P 结果是在有误的图上训练的，需重建图后重跑（新代码下 `bind_graph` 会因图内容变化拒绝续跑，按提示删除该类的 `test_report.json` 与 `run.json` 中的记录）。V0 不受影响，可作为 G5 的基线；在 3050 上用新代码续跑旧 V0 运行需加 `--adopt-stack`。
+**Implications for ongoing 3050 development runs.** V3 and P results used incorrect graphs and must be rerun after rebuilding. The new `bind_graph` rejects resumption when graph contents change. Follow the prompt to remove that category's `test_report.json` and its record in `run.json`. V0 is unaffected and remains usable as the G5 baseline. Resuming legacy V0 runs with the new code on the 3050 requires `--adopt-stack`.
 
-**12. 2026-12-04 G5 结果与最终重复次数（Claude）**
+**12. 2026-12-04 G5 results and final repetition count (Claude)**
 
-**G5 通过（5080，3beaa0ed，`G5_MARGIN` = 1.0）。** 5080 在 3beaa0ed 上重新验收（G1–G4 通过：G2 42/42，62 个测试，G3 ≤ 2.4e-6，G4 ≤ 1e-6），随后 V0 每类 5 次（16 个文件一批），与 3050（分支 `results/semgraph-dev-3050-20261204-0009`）逐对比较。我从两个分支的原始结果独立重算，结果与脚本一致：
+**G5 passed on the 5080 at 3beaa0ed with `G5_MARGIN` = 1.0.** The 5080 repeated acceptance testing at 3beaa0ed and passed G1–G4 (G2 42/42, 62 tests, G3 ≤ 2.4e-6 and G4 ≤ 1e-6). Five V0 repetitions per category with 16 files per batch were then paired with the 3050 results on branch `results/semgraph-dev-3050-20261204-0009`. Claude's independent recalculation from the raw results on both branches agreed with the script.
 
-| 层级 | 平均差（5080 − 3050，buggy F1） | 35 对的 90% 区间 | 类别均值的 90% 区间 |
+| Level | Mean difference (5080 − 3050, Buggy-F1) | 90% interval for 35 pairs | 90% interval for category means |
 | --- | --- | --- | --- |
-| 行级 | +0.03 | [−0.01, +0.07] | [−0.01, +0.07] |
-| 合约级 | −0.11 | [−0.38, +0.17] | [−0.30, +0.09] |
+| Line | +0.03 | [−0.01, +0.07] | [−0.01, +0.07] |
+| Contract | −0.11 | [−0.38, +0.17] | [−0.30, +0.09] |
 
-- 双方 35 对的重复序号与划分摘要全部一致；5080 结果都记录同一个 GPU 栈（Python 3.12、torch 2.8.0 nv25.05、DGL 2.5、CUDA 12.9、TF32 关）。
-- 3050 结果记录的栈为 Python 3.7、torch 1.8.1+cu111、DGL 0.6.1，且 TF32 矩阵乘法为开（旧版 PyTorch 在 Ampere 上的默认）；G5 表明这一差别没有实际影响。3050 上续跑的 V0 部分结果用 `--adopt-stack` 认领（同机同环境，符合用途）。
-- 行级平均 buggy F1：3050 91.34，5080 91.37。合约级 35 对中 18 对完全相同，个别对差 −3.0 至 +3.7，来自小测试集上一个合约类别的翻转。
-- 用时：5080 上 V0 5 次共 8822 s（行级平均 176 s/次，合约级 74 s/次）。16 个文件一批时 5080 只比 3050 快约 1.3 倍（reentrancy 210–230 s 对 272–292 s），GPU 未被充分利用。
+- All 35 pairs had matching repetition indices and split digests. All 5080 results recorded the same GPU stack (Python 3.12, torch 2.8.0 nv25.05, DGL 2.5, CUDA 12.9 and TF32 disabled).
+- The 3050 results recorded Python 3.7, torch 1.8.1+cu111 and DGL 0.6.1, with TF32 matrix multiplication enabled (the old PyTorch default on Ampere). G5 indicated no practically meaningful effect of this difference under the chosen margin. Some resumed V0 results on the 3050 were adopted with `--adopt-stack` on the same machine and environment, as intended.
+- Mean line-level Buggy-F1 was 91.34 on the 3050 and 91.37 on the 5080. At the contract level, 18 of 35 pairs matched exactly. Individual differences ranged from −3.0 to +3.7, attributable to a single contract changing predicted class in a small test set.
+- Five V0 repetitions on the 5080 took 8822 s in total (mean 176 s per line-level run and 74 s per contract-level run). With batches of 16 files, the 5080 was only about 1.3 times as fast as the 3050 (210–230 s vs. 272–292 s for reentrancy). The GPU was underutilized.
 
-**最终重复次数改为 10（用户决定）。** `docker/semgraph.sh final` 新增 `REPEATS`（默认 10）；之后提高（如 20）再运行 `final` 会保留已训练的重复。依据：
-- 每类双侧 Wilcoxon 的最小 p 为 2/2^n：6 次为 0.031（7 类 Holm 后 0.22，单类永远不可能显著），10 次为 0.002（Holm 后 0.014），20 次约 2e-6。10 次是单类可能显著的最少次数，但需要几乎每次都同向。
-- 预计用时（16 个文件一批）：V0 每轮（7 类 × 2 层）约 29 分钟；V3、P 在 CPU 上为 V0 的 3.1–3.3 倍（reentrancy，3 轮），GPU 上按 2–3 倍估，10 次约 25–34 小时（6 次 15–21 小时，20 次 49–69 小时）。每图一批应更快，`final` 的试运行会给出实际数据。
+**The user selected 10 final repetitions.** The new `REPEATS` setting in `docker/semgraph.sh final` defaults to 10. Increasing it later, for example to 20, and rerunning `final` retains completed repetitions. The decision was based on the following considerations.
+- The minimum two-sided Wilcoxon p-value per category is 2/2^n. For 6 repetitions it is 0.031 (0.22 after Holm correction across 7 categories, precluding significance in any individual category). For 10 it is 0.002 (0.014 after Holm correction), and for 20 it is about 2e-6. The original rationale identified 10 as the minimum repetition count permitting significance for an individual category and noted that almost all differences would have to point in the same direction.
+- With 16 files per batch, one V0 repetition (7 categories × 2 levels) was estimated at 29 minutes. V3 and P took 3.1–3.3 times as long as V0 on CPU (reentrancy, 3 epochs). Assuming a factor of 2–3 on GPU, 10 repetitions would take about 25–34 hours (15–21 hours for 6 and 49–69 for 20). One batch per graph should be faster. Trial runs in `final` will provide measurements.
 
-**阶段标记不再包含 `docker/semgraph.sh`。** 标记记录各门槛验证过的代码（建图与训练），改动后续阶段的驱动脚本（如 `REPEATS`）不改变 accept 与 g5 已验证的内容，因此不必重跑。其余代码自 3beaa0ed 起未变，5080 上的 g5 标记仍有效。
+**Stage markers now exclude `docker/semgraph.sh`.** Markers record the graph construction and training code verified at each stage. Changes to the driver for later stages, such as `REPEATS`, leave the contents verified by accept and g5 unchanged and therefore require no rerun. All other code remains unchanged since 3beaa0ed. The 5080 g5 marker remains valid.
 
-**13. 2026-12-04 任务级并行训练（Claude）**
+**13. 2026-12-04 task-level parallel training (Claude)**
 
-**原因。** 5080 上单个训练进程只占约一个 CPU 核（Docker CPU 95.9%），GPU 利用率约 23%，显存 2.4/16 GB，功耗 38/360 W；V3 行级 access_control 100 轮约 193 s。瓶颈是 Python 与大量小 GPU 核函数启动，不是 GPU。机器：Core Ultra 9 285（24 核：8 P + 16 E），WSL2 可用 24 核、47 GiB 内存，Docker 无 CPU 限制。
+**Motivation.** A single training process on the 5080 used about one CPU core (Docker CPU 95.9%), approximately 23% GPU utilization, 2.4/16 GB GPU memory and 38/360 W. A V3 line-level access_control run of 100 epochs took about 193 s. Python execution and numerous small GPU kernel launches limited throughput. The machine has a Core Ultra 9 285 (24 cores, 8 P + 16 E). WSL2 had access to 24 cores and 47 GiB of memory, and Docker imposed no CPU limit.
 
-**设计（`mandohgt/schedule.py`，`semgraph train --workers N`，`WORKERS`，默认 4）。**
-- 任务 = 每个缺少的（变体、层级、类别、重复）。主进程先完成所有共享步骤（运行目录、图与软件栈绑定、缺失重复的确定），工作进程只训练和写结果。
-- 每个重复训练完立即在文件锁下写入，按重复编号排序；`report`、`compare` 读取的格式不变。
-- 中断后重新运行只补缺失的重复（可能有空缺，如 0、1、3）；正在进行的重复从头重训。不做轮次级检查点：一次运行 1–5 分钟，而轮次级恢复需要完整恢复优化器、学习率调度和所有随机状态，对“结果相同”是额外风险。
-- 结果不变的依据：重复 r 的种子由 (seed, r) 在建模前设定，批次按文件顺序，没有其他随机数；因此重复的执行顺序、同一进程中之前跑过什么、GPU 上同时跑什么都不进入结果。`training.train_repeat` 是顺序与并行共用的唯一实现。
-- 资源：每个工作进程 CPU 线程 = 核数 / N（4 个时各 6 个）；GPU 显存上限 = 80% / N（4 个时各 3.2 GB，其余留给 CUDA 上下文），放不下的运行会立即失败，而不是在邻居恰好达到峰值时随机失败。N = 4 的依据：单进程约 23% GPU，4 个约可占满；显存与 CPU 都有余量。
-- 安全：调度进程结束（Ctrl-C、`kill`、被杀死）时工作进程随之结束（Linux `PR_SET_PDEATHSIG`），不会留下孤儿进程继续写结果；同一工作目录同时只允许一个训练（`runs/.training.lock`）；同一重复重复写入会被拒绝。划分文件改为整文件原子写入。
+**Design (`mandohgt/schedule.py`, `semgraph train --workers N`, `WORKERS`, default 4)**
+- Each missing (variant, level, category, repetition) tuple defines a task. The main process completes all shared steps first, including run directory setup, graph and software stack binding, and identification of missing repetitions. Workers only train and write results.
+- Each repetition is written immediately after training under a file lock. Results are sorted by repetition index. The format read by `report` and `compare` remains unchanged.
+- After an interruption, rerunning fills only the missing repetitions, including gaps in sequences such as 0, 1, 3. In-progress repetitions restart from scratch. Each run takes 1–5 minutes. Epoch-level recovery would require restoring the optimizer, learning rate schedule and all random states, introducing an additional risk to reproducibility. Epoch-level checkpoints are therefore omitted.
+- For repetition r, the seed is set from (seed, r) before model construction. Batches follow file order without further randomization. Thus repetition order, previous tasks in the same process and concurrent GPU tasks are excluded from the computation of a repetition's result. Sequential and parallel execution share the single implementation `training.train_repeat`.
+- CPU threads per worker equal the number of cores divided by N (6 each with 4 workers). The GPU memory limit per worker is 80% / N (3.2 GB each with 4 workers, reserving the remainder for CUDA contexts). Oversized runs fail immediately, avoiding unpredictable failures when other workers reach peak memory use. With one process using about 23% of the GPU, the initial choice of N = 4 aimed for near-full utilization with spare CPU and memory capacity.
+- When the scheduler terminates through Ctrl-C, `kill` or forced termination, workers exit with it via Linux `PR_SET_PDEATHSIG`, preventing orphaned processes from continuing to write results. Only one training job can run in a working directory at a time (`runs/.training.lock`). Duplicate writes for one repetition are rejected. Split files are now written atomically as complete files.
 
-**G6（`semgraph check-parallel`）。** `final` 在首次以 N 个进程训练前，在 5080 上把 V0 行级 reentrancy 的重复 0–3（16 个文件一批）分别顺序、并行各训练一次，并与 G5 自己的顺序结果比较：若顺序重训与 G5 完全一致，并行也必须完全一致；否则并行与顺序重训的差不得大于顺序重训与 G5 的差。每个代码版本和工作进程数通过一次即可。
+**G6 (`semgraph check-parallel`).** Before the first training run with N workers, `final` trains V0 line-level reentrancy repetitions 0–3 (16 files per batch) once sequentially and once in parallel on the 5080, then compares both with the sequential G5 results. If sequential retraining matches G5 exactly, parallel training must also match exactly. Otherwise, the difference between parallel and sequential retraining must not exceed the difference between sequential retraining and G5. One successful check suffices for each code version and worker count.
 
-**`final` 的批大小选择。** 每图一批是否可行，改为在一个工作进程的显存份额内检查（V3 两轮，最大集合）；工作进程数改变时重新检查。若与之前的选择不同（例如此前单进程时选了每图一批），之前已训练的结果保留但不计入。
+**Batch size selection in `final`.** The full-graph feasibility check now uses one worker's GPU memory allowance (V3, two epochs, largest dataset). A change in worker count triggers a new check. If the selection differs from a previous one, such as a full-graph selection made for one process, previous results are retained but excluded from the new analysis.
 
-**云端验证（CPU）。**
-- V0 行级与 V3 合约级（reentrancy，3 轮，4 个重复，2–3 个进程）：并行与顺序结果完全相同（全部报告数值差 0）。
-- V3 合约级 6 个重复：并行运行中途用 SIGTERM 停止（已有重复 0、1），重新运行补齐 2–5，结果与不中断的顺序运行完全相同。
-- 杀死调度进程（SIGKILL）：工作进程随之结束，未写入任何结果。
-- 同一工作目录启动第二个训练：被拒绝。
-- 旧栈（Python 3.8、torch 1.8.1）上并行运行：结果与新栈相同。
-- 测试：新栈 66/66；系统 Python 3.13 上 62 通过、4 个跳过。
+**Cloud verification on CPU**
+- For V0 line-level and V3 contract-level reentrancy (3 epochs, 4 repetitions and 2–3 processes), parallel and sequential results matched exactly. Every reported numerical difference was 0.
+- In a six-repetition V3 contract-level run, SIGTERM interrupted parallel training after repetitions 0 and 1. Restarting completed 2–5, matching uninterrupted sequential training exactly.
+- After SIGKILL terminated the scheduler, the workers exited and no results were written.
+- Launching a second training job in the same working directory was rejected.
+- Parallel execution on the old stack (Python 3.8 and torch 1.8.1) yielded the same results as the new stack.
+- All 66/66 tests passed on the new stack. On system Python 3.13, 62 passed and 4 were skipped.
 
-**对 5080 的影响。** 训练代码改动后，accept 与 g5 需在新提交上重新通过：accept 约 14 分钟；g5 的 V0 结果已存在，不会重训，只重新比较（约 1 分钟）；随后 `final` 先跑 G6（约 20 分钟），再并行训练。预计 10 次重复由约 25–34 小时缩短到约 8–12 小时（以 G6 和实际运行为准）。
+**Implications for the 5080.** After training code changes, accept and g5 must pass again on the new commit. The accept stage takes about 14 minutes. Since V0 results already exist, g5 only repeats the comparison (about 1 minute) without retraining. The `final` stage then runs G6 (about 20 minutes) before parallel training. The estimated runtime for 10 repetitions falls from about 25–34 hours to 8–12 hours, subject to G6 and actual measurements.
 
-**14. 2026-12-05 最终结果核查与补充实验（Claude）**
+**14. 2026-12-05 verification of final results and supplementary experiments (Claude)**
 
-**最终结果（5080，`results/semgraph-final-5080-20261205-1334`，每类 10 次，3 个进程，每图一批）。** 从原始结果独立核对：每个变体每类都有重复 0–9；三个变体每个重复的划分摘要相同；全部结果来自同一个 5080 软件栈（Python 3.12、torch 2.8.0 nv25.05、DGL 2.5、TF32 关），没有认领的结果。G6 在 3 个与 4 个进程下都与顺序训练逐值相同。部分重复在并行训练改动之前训练，部分之后，同属一个运行；G6 表明两版代码结果逐值相同。
+**Final results on the 5080 (`results/semgraph-final-5080-20261205-1334`, 10 repetitions per category, 3 processes, one batch per graph).** Independent checks of the raw results confirmed repetitions 0–9 for every category and variant, with matching split digests across the three variants at each repetition. All results came from the same 5080 stack (Python 3.12, torch 2.8.0 nv25.05, DGL 2.5 and TF32 disabled). None were adopted. G6 yielded exact numerical agreement with sequential training for both 3 and 4 processes. Some repetitions preceded the parallel training changes and others followed them within the same run. G6 showed exact numerical agreement between the two code versions.
 
-| 层级 | V3 − P | P − V0 | V3 − V0 |
+| Level | V3 − P | P − V0 | V3 − V0 |
 | --- | --- | --- | --- |
-| 行级（7 类合并） | +0.85（6 类 10/10 胜，1 类 9/10；各类 Holm p = 0.014） | +4.95 | +5.80 |
-| 合约级 | 70 对全部为 0 | −0.45 | −0.45（符号翻转 p = 0.22） |
+| Line (7 categories combined) | +0.85 (10/10 wins in 6 categories and 9/10 in 1 category, Holm-adjusted p = 0.014 for each category) | +4.95 | +5.80 |
+| Contract | 0 for all 70 pairs | −0.45 | −0.45 (sign-flip p = 0.22) |
 
-**设计与实现的核对。**
-- 一致：14 个图集中 V3、P 都完整包含 V0 的节点、标签与边，另加每个文件一个 REVERT 节点和新增边；P 的失败边条数与 V3 逐类型相同（如 reentrancy 行级 abort 3,935、cdep_abort 6,666），其余新增边完全相同；`cdep` 为经典控制依赖，`cdep_abort` 只含失败建模后才有的依赖；REVERT 节点不计入行级损失与指标；划分记录并共享，行级 100 轮、合约级 50 轮，报告全部运行的均值；统计为各类 Wilcoxon + Holm 及合并符号翻转检验。批大小与计划不同（每图一批而非 16 个文件），G4 与 G6 表明结果相同。
-- 缺口：（1）计划的核心检验是 V3 vs V2，实验精简后没有运行 V2。V3 vs P 只能说明增益不是边数效应；P 是 V2 加随机连接的失败边，若随机边有害，V3 > P 在 V3 = V2 时也会成立。（2）按边类型索引关系参数的消融尚未实现。（3）Dataset B 尚未运行。
+**Comparison of the design with the implementation**
+- Across all 14 graph datasets, V3 and P preserved all V0 nodes, labels and edges, adding one REVERT node per file and new edges. The failure-edge counts in P matched V3 for each type (for example, 3,935 abort and 6,666 cdep_abort edges for line-level reentrancy). All other added edges were identical. The `cdep` relation represents classical control dependence, and `cdep_abort` includes only dependencies introduced by failure modeling. REVERT nodes are excluded from line-level losses and metrics. Splits are recorded and shared. Training uses 100 epochs at the line level and 50 at the contract level. The report uses the mean of all runs. Statistical tests comprise per-category Wilcoxon tests with Holm correction and an aggregate sign-flip test. The batch setting differed from the plan (one batch per graph instead of 16 files per batch). G4 and G6 showed agreement in the results.
+- Three gaps remain. (1) The planned primary test was V3 vs. V2, but V2 was omitted from the reduced experiment. V3 vs. P can only rule out an explanation based on edge count alone. P adds randomly connected failure edges to V2. If random edges are detrimental, V3 > P can hold even when V3 = V2. (2) The ablation indexing relation parameters by edge type remains unimplemented. (3) Dataset B has yet to run.
 
-**合约级为何持平，以及访问控制为何偏低。**
-- 发布的合约级分类器（`authors` 池化）用 `.tolist()` 切断梯度，只训练最后的线性层（3,465,222 个参数中的 258 个），HGT 保持随机初始化。合约表示是随机 HGT 节点嵌入的均值，重连少量失败边几乎不改变它：reentrancy 上 V3 与 P 的合约嵌入最大差 2e-4（嵌入量级 0.4），因此预测完全相同。V0 与 V3 不同只因节点集合不同。计划已写明合约级差异“衡量未训练的 HGT 在各图上区分合约的能力，并照此报告”。
-- 访问控制合约级：最终 V0 74.87；忠实复现（作者标签与划分）74.46；同一设置下可训练池化 89.41；论文 82.86；上游 best-half 统计 78.89。偏低来自发布的分类器本身，而非新图。每个重复的测试集只有 35 个合约（13–20 个有漏洞），一个合约翻转约改变 3 分 F1；每次 64.5–80.0，标准差为各类最大（V0 5.8，V3 7.2）。
+**Reasons for the contract-level tie and the low access control scores**
+- The published contract-level classifier (`authors` pooling) interrupts gradient flow with `.tolist()`. Only the final linear layer trains (258 of 3,465,222 parameters), and the HGT retains its random initialization. The contract representation averages the node embeddings from that randomly initialized HGT. Rewiring a small number of failure edges barely changes it. For reentrancy, the maximum difference between V3 and P contract embeddings was 2e-4 at an embedding magnitude of 0.4, yielding identical predictions. The analysis attributed the V0–V3 difference solely to different node sets. The plan had explicitly defined the contract-level differences as measuring the ability of the untrained HGT to distinguish contracts on each graph and specified that they be reported accordingly.
+- For contract-level access control, the final V0 score was 74.87. The faithful reproduction with the authors' labels and splits yielded 74.46, and trainable pooling under the same settings yielded 89.41. The paper reported 82.86, and the upstream best-half statistic was 78.89. The analysis attributed the low score to the published classifier itself, independently of the new graph. Each repetition had only 35 test contracts (13–20 vulnerable). Changing one contract's prediction moved F1 by about 3 points. Scores ranged from 64.5 to 80.0, with the largest standard deviation across categories (5.8 for V0 and 7.2 for V3).
 
-**补充实验（`docker/semgraph.sh supplement`，`SUPPLEMENT_REPEATS` 默认 6，用户决定）。**
-- V2 行级：使用 final 的批设置与进程数，按重复与 final 的 V3、P 配对（`compare --repeats 6`，比较重复 0–5）。
-- 合约级可训练池化（V0、V3、P）：作为次要分析，发布的分类器仍是基线。云端 CPU 上训练 10 轮后 V3 与 P 的合约嵌入差 0.12、logits 差 0.24，说明此时图层确实在学习。反向传播经过 HGT 需要更多显存，先在一个进程的份额内检查每图一批，否则用 16 个文件一批。
-- 6 次重复时单类不可能达到 Holm 校正后的显著（最小 p 0.031，Holm 后 0.22），结论依赖每层 42 对的合并检验。
+**Supplementary experiments (`docker/semgraph.sh supplement`, user-selected default of 6 for `SUPPLEMENT_REPEATS`)**
+- Line-level V2 uses the batch settings and process count from final. It is paired by repetition with V3 and P from final (`compare --repeats 6`, comparing repetitions 0–5).
+- Contract-level trainable pooling for V0, V3 and P is a secondary analysis. The published classifier remains the baseline. After 10 training epochs on a cloud CPU, V3 and P differed by 0.12 in contract embeddings and 0.24 in logits, indicating that the graph layers were learning. Backpropagating through the HGT requires more GPU memory. First check whether a full graph fits within one worker's allowance. If necessary, use batches of 16 files.
+- Six repetitions preclude Holm-adjusted significance in any individual category (minimum p of 0.031, or 0.22 after Holm correction). Conclusions therefore depend on the pooled test of 42 pairs at each level.
 
-**修正：V1、V2 无法训练。** 运行 V2 时上游 HGT 报 `KeyError: 't'`：V1、V2 每个文件都加了 REVERT 节点，但没有任何边连到它，上游 HGT 对收不到消息的节点类型会失败。此前只训练过 V0、V3、P，所以没有暴露。现在只有带失败边的变体（V3、V3noDFG、P）加 REVERT 节点。REVERT 从不计分，孤立节点不影响其他节点的嵌入，因此各变体计分的节点相同，V2 与 V3 仍只差失败边。V0、V3、P 的图不变（G2 42/42 仍通过），审计全部通过，V2 在 CPU 上可以训练并与 V3 配对。
+**Correction to enable training for V1 and V2.** Running V2 raised `KeyError: 't'` in the upstream HGT. Both V1 and V2 had added one REVERT node per file without any incident edges. The upstream HGT fails on node types that receive no messages. Earlier training covered only V0, V3 and P, leaving the problem undetected. Only variants with failure edges (V3, V3noDFG and P) now add REVERT nodes. REVERT nodes are never scored, and isolated nodes do not affect other nodes' embeddings. The scored nodes therefore remain the same across variants, and the comparison of V2 and V3 still isolates failure edges. The V0, V3 and P graphs remain unchanged (G2 still passes 42/42). All audits passed. V2 trains on CPU and can be paired with V3.
 
-**其他改动。** `semgraph compare --repeats N` 只比较重复 0..N-1，用于重复次数不同的变体。`WORKERS` 默认改为 final 选择批大小时的进程数（`fit_workers`），以免误用 4 个进程使每图一批的选择失效、重训全部结果。
+**Other changes.** For variants with different repetition counts, `semgraph compare --repeats N` compares only repetitions 0..N-1. The default `WORKERS` value now comes from the process count used by final for batch size selection (`fit_workers`). This prevents inadvertently using 4 processes, invalidating the full-graph selection and retraining all results.
 
-**5080 上的顺序。** 代码改动后需重新通过：`accept`（约 14 分钟，会按新规则重建 V1、V2）→ `G5_MARGIN=1.0 g5`（结果已在，约 1 分钟）→ `final`（G6 约 25 分钟，训练全部跳过，只重做报告）→ `supplement` → `publish supplement`。
+**Execution order on the 5080.** After the code changes, repeat the following sequence. Run `accept` (about 14 minutes, including rebuilding V1 and V2 under the new rule) → `G5_MARGIN=1.0 g5` (about 1 minute with existing results) → `final` (about 25 minutes for G6, skipping all training and regenerating reports only) → `supplement` → `publish supplement`.
 
-**15. 2026-12-05 合约级可训练池化的调度（Claude）**
+**15. 2026-12-05 scheduling for contract-level trainable pooling (Claude)**
 
-**问题。** 5080 上 3 个进程、80% 显存策略（每个进程 4.25 GiB）时，最大的 V3 合约级图整图训练在 HGT 前向的 Q 投影处显存不足，而 GPU 仍有 10.31 GiB 空闲。这是每进程上限在起作用。原因：上游 HGTLayer 对每个关系类型都在源类型的全部节点上算 K、V，在目标类型的全部节点上算 Q，训练时都要保留给反向传播；V3 合约级有 354–384 个关系类型（V0 为 126 个）。按实际图估计，前向保留的激活约为：
+**Problem.** With three processes sharing 80% of GPU memory on the 5080 (4.25 GiB per process), full-graph training on the largest V3 contract-level graph ran out of memory at the Q projection in the HGT forward pass. The GPU still had 10.31 GiB free. The per-process limit caused this failure. For each relation type, the upstream HGTLayer computes K and V over all nodes of the source type and Q over all nodes of the target type. Training must retain these activations for backpropagation. The original description reports 354–384 relation types for contract-level V3 (126 for V0). Estimates of retained activations from the actual graphs are given below.
 
-| 图（合约级） | 关系类型 | 前向保留（2 层） |
+| Graph (contract level) | Relation types | Activations retained during the forward pass (2 layers) |
 | --- | --- | --- |
-| V0 unchecked_low_level_calls | 126 | 约 1.1 GiB |
-| V3 front_running | 332 | 约 3.5 GiB |
-| V3 reentrancy | 354 | 约 3.8 GiB |
-| V3 unchecked_low_level_calls | 384 | 约 3.9 GiB |
+| V0 unchecked_low_level_calls | 126 | About 1.1 GiB |
+| V3 front_running | 332 | About 3.5 GiB |
+| V3 reentrancy | 354 | About 3.8 GiB |
+| V3 unchecked_low_level_calls | 384 | About 3.9 GiB |
 
-前向在第二层 Q 投影时约达 3.9 GiB，与出错位置一致；反向峰值更高（估计 5–6.5 GiB，待实测）。
+The forward pass reaches approximately 3.9 GiB at the second-layer Q projection, consistent with the observed error location. The backward pass has a higher estimated peak of 5–6.5 GiB, pending measurement.
 
-**为何不把显存比例提到 90%。** 3 个进程时每个 4.78 GiB，大概率仍低于反向峰值；且 3 × 4.78 GiB 加 4 个 CUDA 上下文约 16 GiB，超过 WSL2 实际可用的约 14.6 GiB，上限不再能保证不越界，可能随机显存不足或被 WDDM 挪到系统内存而大幅变慢。保持 80%。
+**Reason for retaining the 80% memory fraction.** Raising it to 90% would allow 4.78 GiB per process with 3 processes, probably still below the backward-pass peak. Moreover, 3 × 4.78 GiB plus 4 CUDA contexts totals about 16 GiB, exceeding the roughly 14.6 GiB available to WSL2. The limit would no longer prevent overallocation. This could lead to intermittent out-of-memory errors or a substantial slowdown if WDDM moves data to system memory.
 
-**设计（只改 `docker/semgraph.sh` 与文档，训练代码、模型、建图、划分、种子、训练参数均不变）。**
-- `supplement [line|contract]`：两部分可分别运行；已有的重复一律跳过，重跑只重算报告。行级 V2 用 `LINE_REPEATS`（默认 10，与已完成的 10 次一致），沿用 final 的批设置（每图一批）与进程数（3），并以 `compare --repeats` 与 final 的 V3、P 配对。合约级用 `CONTRACT_REPEATS`（默认 6，运行时可设）。
-- 合约级配置实测（`contract_configuration`）：候选默认为“2 个进程、每图一批”（`CONTRACT_WORKERS`）与“3 个进程、16 个文件一批”；也可用 `CONTRACT_BATCH` 固定批设置、只测这一种。每个候选在临时工作目录（`data/stress`）中同时训练与进程数相同份数的最大合约级集合的 V3，各 2 轮，每秒采样 GPU 显存与利用率；记录是否放得下、每份 2 轮用时、折算的每小时 50 轮运行数、峰值显存与平均利用率。在放得下的候选中选每小时运行数最多的。这正是两个最大任务同时运行的显存压力测试。
-- 记录按影响结果的全部因素命名（层级、池化、集合、进程数、批设置、每进程显存比例、代码版本），保存在 `runs/semgraph-5080/fit/`，只有完全匹配才复用；旧的 `batch_files_differentiable`、`fit_workers_differentiable` 不再使用。
-- 若选定的批设置与已有的 50 轮可训练池化结果不同（批设置是运行名的一部分），已有结果保留并在日志中列出，但不计入这次结果；两种批设置的结果相同（G4）。
-- 新的进程数（2）首次使用前跑一次 G6（约 20 分钟）。
+**Design.** Only `docker/semgraph.sh` and the documentation change. Training code, models, graph construction, splits, seeds and training parameters remain unchanged.
+- `supplement [line|contract]` allows separate execution of the two parts. Existing repetitions are always skipped, and rerunning completed experiments only recalculates the reports. Line-level V2 uses `LINE_REPEATS` (default 10, matching the 10 completed repetitions), the final batch setting (one batch per graph) and its process count (3). The `compare --repeats` option pairs it with V3 and P from final. Contract-level training uses `CONTRACT_REPEATS` (default 6, configurable at runtime).
+- The `contract_configuration` benchmark evaluates two default candidates, 2 processes with one batch per graph (`CONTRACT_WORKERS`) and 3 processes with 16 files per batch. Alternatively, `CONTRACT_BATCH` fixes the batch setting and tests only that configuration. For each candidate, a temporary working directory (`data/stress`) hosts concurrent V3 training runs on the largest contract-level dataset, one copy per process, for 2 epochs each. The benchmark samples GPU memory and utilization every second. It records feasibility, time per two-epoch run, projected 50-epoch runs per hour, peak GPU memory use and mean utilization. Among feasible candidates, it selects the one with the most runs per hour. This stress test covers concurrent execution of the two largest tasks.
+- Record names encode all relevant factors (level, pooling, dataset, process count, batch setting, GPU memory fraction per process and code version). Records reside in `runs/semgraph-5080/fit/` and are reused only for exact matches. The old `batch_files_differentiable` and `fit_workers_differentiable` settings are no longer used.
+- If the selected batch setting differs from that of existing 50-epoch trainable pooling results, the earlier results are retained and listed in the log but excluded from the new results. Batch settings form part of the run name. Both settings yield equivalent results under G4.
+- Before first using the new process count (2), run G6 once (about 20 minutes).
 
-**预期。** 整图训练时每轮只有一次前向与反向；16 个文件一批时最大集合每轮约 18 批，每批都要遍历全部关系类型，内核启动与 Python 开销约成比例增加。因此预计 2 个进程整图明显快于 3 个进程分批，但以实测为准，脚本按实测结果选择。
+**Expected performance.** Full-graph training requires a single forward and backward pass per epoch. With 16 files per batch, the largest dataset requires about 18 batches per epoch. Each batch traverses all relation types, increasing kernel launch and Python overhead roughly in proportion to batch count. Two full-graph processes are therefore expected to be substantially faster than three batched processes. The script makes the selection from actual measurements.
 
-**云端验证。** 用替身镜像与替身 `nvidia-smi` 模拟：两个候选各测一次并写入记录，按每小时运行数选择；第二次运行直接复用记录、跳过已通过的 G6；已有的其他批设置结果被列出；`WORKERS`、`CONTRACT_REPEATS`、部分名的错误输入被拒绝。由于只改了驱动脚本（不在门槛代码范围内），accept、g5、final 与 G6（3 个进程）的标记仍然有效。
+**Cloud verification.** Tests used a substitute image and a simulated `nvidia-smi`. Each candidate was benchmarked once, its record was written, and selection used runs per hour. A second invocation reused the records and skipped the previously passed G6. Existing results from other batch settings were listed. Invalid inputs for `WORKERS`, `CONTRACT_REPEATS` and the part name were rejected. Only the driver script changed, outside the code covered by the acceptance checks, so the markers for accept, g5, final and G6 (3 processes) remain valid.
 
 
 ## 2026-12-13 | English translation and terminology review
@@ -321,3 +321,70 @@ Modified by Codex. This revision translates the following files or updates their
 ## 2026-12-13 | English dataset edition en-v1
 
 Modified by Codex. See `DATASET_VERSION.md` and `dataset_translation_en_v1.json` for the changed files, digests and compatibility notes. Labels and fold membership are unchanged. Use fresh caches for this edition. Existing results retain their original provenance. No training was run.
+
+
+## 2026-12-13 | English methods and research records
+
+Modified by Codex. The following files were translated or updated for English output. Results and audit decisions describe their original runs. Historical excerpts, including fields named `verbatim` or `quote`, are translations. They convey no new authorization. For exact wording, original file hashes and byte-for-byte replay, use the source revision [`dfc2c3580828`](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/dfc2c3580828731230d3d231c72d953c2cde3e26). No model was trained during this revision.
+
+- `compile_repair/CP0_1_REPORT.md`
+- `compile_repair/CP0_REPORT.md`
+- `compile_repair/CP1_REPORT.md`
+- `compile_repair/CP2_REPORT.md`
+- `compile_repair/PROGRESS.md`
+- `compile_repair/RECON.md`
+- `compile_repair/artifacts/cp0_1_compilers_v1/README.md`
+- `compile_repair/artifacts/cp0_1_compilers_v1/authorization.json`
+- `compile_repair/artifacts/cp0_1_compilers_v2/README.md`
+- `compile_repair/artifacts/cp0_1_development_v1/README.md`
+- `compile_repair/artifacts/cp0_1_env_v1/README.md`
+- `compile_repair/artifacts/cp0_1_env_v1/authorization.json`
+- `compile_repair/artifacts/cp0_1_env_v1/baseline.json`
+- `compile_repair/artifacts/cp0_1_env_v1/environment_installation_request.json`
+- `compile_repair/artifacts/cp0_1_env_v2/README.md`
+- `compile_repair/artifacts/cp0_1_env_v2/baseline.json`
+- `compile_repair/artifacts/cp0_1_review_v1/README.md`
+- `compile_repair/artifacts/cp0_1bc_review_v1/README.md`
+- `compile_repair/artifacts/cp0_1c2_review_v1/README.md`
+- `compile_repair/artifacts/cp0_compatibility_install_v1/authorization.json`
+- `compile_repair/artifacts/cp0_compiler_install_v1/authorization.json`
+- `compile_repair/artifacts/cp0_continue_v1/README.md`
+- `compile_repair/artifacts/cp0_development_v1/authorization.json`
+- `compile_repair/artifacts/cp0_development_v1/metadata_read_authorization.json`
+- `compile_repair/artifacts/cp0_review_v1/README.md`
+- `compile_repair/artifacts/cp1_1_review_v1/README.md`
+- `compile_repair/artifacts/cp1_1_v1/README.md`
+- `compile_repair/artifacts/cp1_1_v1/baseline.json`
+- `compile_repair/artifacts/cp1_development_v1/README.md`
+- `compile_repair/artifacts/cp1_development_v1/baseline.json`
+- `compile_repair/artifacts/cp1_historical_v1/README.md`
+- `compile_repair/artifacts/cp1_review_v1/README.md`
+- `compile_repair/artifacts/cp1_review_v1/verify_cp1_cases.json`
+- `compile_repair/artifacts/cp1_sample_v1/README.md`
+- `compile_repair/artifacts/cp1_sample_v1/acceptance.jsonl`
+- `compile_repair/artifacts/cp1_sample_v1/acceptance_summary.json`
+- `compile_repair/artifacts/cp2_1_review_v1/README.md`
+- `compile_repair/artifacts/cp2_1_v1/README.md`
+- `compile_repair/artifacts/cp2_1_v1/ascending1_acceptance.jsonl`
+- `compile_repair/artifacts/cp2_1_v1/ascending2_acceptance.jsonl`
+- `compile_repair/artifacts/cp2_1_v1/authorization.json`
+- `compile_repair/artifacts/cp2_1_v1/baseline.json`
+- `compile_repair/artifacts/cp2_2_v1/README.md`
+- `compile_repair/artifacts/cp2_2_v1/authorization.json`
+- `compile_repair/artifacts/cp2_2_v1/baseline.json`
+- `compile_repair/artifacts/cp2_2_v1/descending_acceptance.jsonl`
+- `compile_repair/artifacts/cp2_2_v1/descending_comparison.json`
+- `compile_repair/artifacts/cp2_development_v1/README.md`
+- `compile_repair/artifacts/cp2_development_v1/ascending1_acceptance.jsonl`
+- `compile_repair/artifacts/cp2_development_v1/ascending2_acceptance.jsonl`
+- `compile_repair/artifacts/cp2_development_v1/attribution_authorization.json`
+- `compile_repair/artifacts/cp2_development_v1/baseline.json`
+- `compile_repair/artifacts/cp2_development_v1/cp2_summary.json`
+- `compile_repair/artifacts/cp2_review_v1/README.md`
+- `compile_repair/artifacts/cr_pre_v1/README.md`
+- `compile_repair/artifacts/cr_pre_v2/README.md`
+- `compile_repair/artifacts/cr_pre_v2/dappscan_stats.json`
+- `compile_repair/docs/DECISIONS.md`
+- `compile_repair/docs/HANDOVER.md`
+- `docs/history/training_changes_2026-12-02.md`
+- `docs/migration_5080.md`
