@@ -1,41 +1,44 @@
-# cr_pre_v1：方案 r1 的证据（Claude，2026-11-11）
+# cr_pre_v1 | Evidence for design revision r1 (Claude, 2026-11-11)
 
-本目录是写 `PROMPTS.md` r1 之前收集的证据（r1 时目录为 `scripts/compile_repair/`，r2 起为仓库根目录 `compile_repair/`），全部可复现。不是生产代码，任何 Prompt 都不导入这里的脚本。
+The reproducible evidence in this directory predates revision r1 of `PROMPTS.md`. The directory was `scripts/compile_repair/` in r1 and moved to `compile_repair/` at the repository root in r2. These are research scripts. None of the implementation prompts import them.
 
-## 环境（与用户 `mando` 环境不同，结论须由 CP0 在用户环境复核）
+## Environment
 
-- 语料：本仓库 `experiments/ge-sc-data/source_code/<类别>/source_files/*.sol` 的拷贝，七类共 846 个文件，只读。
-- 编译器：GitHub 发布页 `ethereum/solidity` 的 `solc-static-linux`，0.4.11–0.4.26、0.5.0–0.5.17 共 34 个版本，SHA256 见 `solc_github_static_SHA256SUMS`。0.4.10 及更早版本在 GitHub 发布页没有静态二进制（0.4.10 返回 404），所以这里无法运行 0.4.0–0.4.10。用户 6c 使用的是 solc-select 安装的 binaries.soliditylang.org 版本，来源不同。
-- Slither：slither-analyzer 0.8.0、crytic-compile 0.2.4（与 6c 记录的版本相同），但运行在 Python 3.8.20 上（用户环境为 Python 3.7.12）；另装 setuptools<70 以提供 pkg_resources。
-- 编译方式：`compile_repro.py` 直接调用 `solc <文件>`，按退出码判定；不经 crytic-compile。`slither_probe.py`、`cross_version.py` 经 Slither（内部用 crytic-compile）。
+This environment differs from the user's `mando` environment. CP0 must recheck the findings there.
 
-## 文件
+- The read-only corpus comprised copies of all 846 files in the seven categories under `experiments/ge-sc-data/source_code/<category>/source_files/*.sol`.
+- The 34 `solc-static-linux` versions came from the `ethereum/solidity` GitHub releases, spanning 0.4.11–0.4.26 and 0.5.0–0.5.17. See `solc_github_static_SHA256SUMS` for SHA-256 digests. Static binaries for 0.4.10 and earlier were unavailable on the release pages (0.4.10 returned HTTP 404), precluding runs with 0.4.0–0.4.10. The user's 6c run used binaries from binaries.soliditylang.org installed via solc-select.
+- The versions of slither-analyzer (0.8.0) and crytic-compile (0.2.4) matched the 6c record. Python was 3.8.20 here and 3.7.12 in the user's environment. An additional dependency, `setuptools<70`, supplied `pkg_resources`.
+- `compile_repro.py` invoked `solc <file>` directly and classified outcomes by exit code. Only `slither_probe.py` and `cross_version.py` used Slither, which calls crytic-compile internally.
 
-| 文件 | 内容 |
+## Files
+
+| Files | Contents |
 |---|---|
-| `corpus_stats.py` / `corpus_stats.json` | 各类 `source_files`、`cleaned_buggy_curated` 等目录的文件数、pragma 形式、首个版本号的小版本系列、文件名类型、标签型注释、import 计数 |
-| `compile_repro.py` / `compile_repro.json` | A：按 `auto_version_solc.py` 规则（pragma 中第一个 x.y.z，无 pragma 用 0.4.25）每文件编译一次；B：A 不通过时，尝试合取 pragma 区间内所有可用版本 |
-| `slither_probe.py` / `slither_probe.json` | 对 A 不通过的 39 个文件，用 B 中最低与最高可编译版本各跑一次 Slither |
-| `cross_version.py` / `cross_version.json` | 同两次运行的节点比较：key4 =（合约、函数 full_name、节点类型、起始偏移），key5 = key4 + SlithIR，以及 source length |
-| `probes/*.sol`、`probes/RESULTS.txt` | 三个 solc 行为探针（0.4.25、0.5.11） |
+| `corpus_stats.py` / `corpus_stats.json` | File counts in each category's `source_files`, `cleaned_buggy_curated` and related directories, pragma forms, minor release series of the first version, filename types, label-like comments and import counts |
+| `compile_repro.py` / `compile_repro.json` | A compiles each file once under the `auto_version_solc.py` rule (first x.y.z in the pragma, or 0.4.25 if absent). If A does not succeed, B tries every available release in the intersection of the pragma constraints. |
+| `slither_probe.py` / `slither_probe.json` | For each of the 39 files without a successful A result, run Slither once at each of the lowest and highest versions that compile under B. |
+| `cross_version.py` / `cross_version.json` | Compare nodes across the two runs using key4 (contract, function `full_name`, node type, start offset), key5 (key4 plus SlithIR) and source length. |
+| `probes/*.sol`, `probes/RESULTS.txt` | Three probes of solc behavior (0.4.25 and 0.5.11) |
 
-## 结论（数字均来自上述 JSON/日志）
+## Findings from the JSON files and logs
 
-1. 846 个文件中 0 个含 `import`；首个版本号只有 0.4.x 与 0.5.x；22 个没有 pragma；15 个文件有两条不同的 pragma。
-2. A：807 通过，10 失败，29 个所选版本 ≤ 0.4.10（这里不可用：0.4.0×21、0.4.2×4、0.4.9×2、0.4.10×1、0.4.6×1）。10 个失败是 pragma 下界早于代码实际使用的语法（`^0.4.11` 下的 `view`/`pure`，`^0.4.13`–`^0.4.20` 下在 `(` 处的解析错误），或两条 pragma 时规则取了第一条（2 个文件的规则版本落在文件自身合取区间之外）。
-3. B：39/39 在合取区间内、且与规则版本同一小版本系列中找到可编译版本。按退出码，846/846 可编译，不改源码。
-4. 重入 + 访问控制两类：A 不通过 17 个（6 失败 + 11 不可用），与 6c 报告的 17 个（11 个 solc 失败 + 6 个映射不可比）总数相同；逐文件对应尚未核对（6c 完整报告只在用户本地）。
-5. Slither 0.8.0：39 个文件、78 次运行全部成功。solc 0.4.11 时节点的 `filename_absolute`/`filename_used` 为 None，0.4.12 起正常；6c 的 6 个不可比文件（0.4.0/0.4.2/0.4.9，缺 CFG filename）与此症状一致。
-6. 同一文件两个版本之间：key4 39/39 相同，key5（含 SlithIR）39/39 相同，source length 36/39 相同（3 个文件只有长度不同）。
-7. 规则版本可编译但 ≤ 0.4.11 的文件有 4 个，会在 Slither 中静默丢失文件名。
-8. 探针：等长空格替换 pragma 行后 0.4.25、0.5.11 均编译通过（只有警告），文件字节数不变；基类定义在派生类之后时 0.4.25、0.5.11 都报 “Definition of base has to precede definition of derived contract”；无函数体的内部函数声明在基类先出现时 0.4.25、0.5.11 都可编译。另：`^0.4.24` 原文件在 0.5.11 下报版本错误，空格替换后在 0.5.11 下可编译，说明 pragma 替换会越过作者声明的区间。
+1. None of the 846 files contained an `import`. First version numbers occurred only in the 0.4.x and 0.5.x series. There were 22 files without a pragma and 15 with two distinct pragmas.
+2. Under A, 807 passed, 10 failed and 29 selected versions ≤ 0.4.10 that were unavailable here (0.4.0 × 21, 0.4.2 × 4, 0.4.9 × 2, 0.4.10 × 1, 0.4.6 × 1). Failures arose when the pragma lower bound predated the syntax in use (`view` or `pure` under `^0.4.11`, or a parse error at `(` under `^0.4.13`–`^0.4.20`), or when the rule selected the first of two pragmas. In 2 files, the selected version lay outside the intersection of their constraints.
+3. Under B, 39/39 files compiled with a release satisfying all constraints and in the same minor series as the version selected by the rule. By exit code, 846/846 compiled with no source edits.
+4. For reentrancy and access control together, 17 files lacked a successful A result (6 failures and 11 unavailable versions). The total matches the 17 in 6c (11 solc failures and 6 incomparable mappings). File-level correspondence remains unverified because the full 6c report was available only on the user's machine.
+5. All 78 Slither 0.8.0 runs on the 39 files succeeded. Under solc 0.4.11, node fields `filename_absolute` and `filename_used` were None. They were populated from 0.4.12 onward. This pattern is consistent with the missing CFG filenames in the 6 incomparable 6c files (0.4.0, 0.4.2 and 0.4.9).
+6. Across the two compiler versions per file, key4 matched for 39/39, key5 (including SlithIR) for 39/39 and source length for 36/39. Only length differed in the other 3 files.
+7. The rule selected a version ≤ 0.4.11 that compiled successfully for 4 files. Slither silently loses filenames in these cases.
+8. With the pragma line replaced by the same number of spaces, both 0.4.25 and 0.5.11 compiled the probe with warnings only. File size in bytes was unchanged. When a base class followed a derived class, both 0.4.25 and 0.5.11 reported “Definition of base has to precede definition of derived contract”. With the base class first, both 0.4.25 and 0.5.11 accepted an internal function declaration without a body. The original file declaring `^0.4.24` triggered a version error under 0.5.11 but compiled under 0.5.11 after the space substitution. This substitution can therefore bypass the author's declared range.
 
-## 复现
+## Reproduction
 
 ```bash
 python3 -I corpus_stats.py <repo>/experiments/ge-sc-data/source_code
-python3 -I compile_repro.py <source_code 目录> <solc 目录> compile_repro.json
-python -I slither_probe.py compile_repro.json <source_code 目录> <solc 目录> slither_probe.json      # Slither 0.8.0 环境
-python -I cross_version.py slither_probe.json <source_code 目录> <solc 目录> cross_version.json
+python3 -I compile_repro.py <source_code_dir> <solc_dir> compile_repro.json
+python -I slither_probe.py compile_repro.json <source_code_dir> <solc_dir> slither_probe.json      # Slither 0.8.0 environment
+python -I cross_version.py slither_probe.json <source_code_dir> <solc_dir> cross_version.json
 ```
-`<solc 目录>` 内文件名为 `solc-<版本>`。
+
+Use the filename pattern `solc-<version>` inside `<solc_dir>`.
