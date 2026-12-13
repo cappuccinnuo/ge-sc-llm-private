@@ -13,6 +13,7 @@ Row fields: ``name``, ``source`` (DAppSCAN | SolidiFI | SmartBugs-Wild-clean),
 files: its own and those of identical copies left out) and ``swc`` (the category's SWC
 ids its labels carry).
 """
+from hcg.sources.english_paths import upstream_path
 import hashlib
 import json
 import shutil
@@ -54,7 +55,7 @@ def assemble(document, category, label_root, corpus_dir):
         target = corpus_dir / row["name"]
         if target.is_file() and _sha(target) == row["sha256"]:
             continue
-        origin = Path(label_root) / row["origin"]
+        origin = Path(label_root) / upstream_path(row["origin"])
         if not origin.is_file():
             raise SystemExit("%s is missing; run: python -m hcg fetch --dataset %s"
                              % (origin, document["dataset"]))

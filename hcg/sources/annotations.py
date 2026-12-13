@@ -16,6 +16,7 @@ build_dataset.project_annotations, Codex, 2026-10-10) without changing the rules
   removal as tree-sitter's parser driver does it, keeping for every preprocessed
   line the original lines whose code characters survive.
 """
+from hcg.sources.english_paths import upstream_path
 import csv
 import difflib
 import json
@@ -240,7 +241,7 @@ def load_composed(corpus_dir, category, entries, label_root):
     annotations, sources, provenance = {}, {}, {}
     for entry in sorted(entries, key=lambda e: e["name"]):
         name, local = entry["name"], corpus_dir / entry["name"]
-        canonical = label_root / entry["origin"]
+        canonical = label_root / upstream_path(entry["origin"])
         check = compare_sources(local, canonical)
         if entry["target"] == 0:
             annotations[name], sources[name] = [], canonical
@@ -252,7 +253,7 @@ def load_composed(corpus_dir, category, entries, label_root):
             annotations[name], sources[name] = records, canonical
             provenance[name] = dict(check, dataset="SolidiFI", origin=entry["origin"], buglog_rows=rows)
         elif entry["source"] == "DAppSCAN":
-            records, kinds = dappscan_record([label_root / p for p in entry["labels"]], canonical,
+            records, kinds = dappscan_record([label_root / upstream_path(p) for p in entry["labels"]], canonical,
                                              entry["swc"], category.name)
             if not records:
                 raise ValueError("vulnerable contract has no %s line label: %s" % (category.name, name))
