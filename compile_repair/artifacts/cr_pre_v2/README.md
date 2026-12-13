@@ -1,37 +1,37 @@
-# cr_pre_v2：外部语料结构证据（Claude，2026-11-11）
+# cr_pre_v2 | Structural evidence for external corpora (Claude, 2026-11-11)
 
-方案 r2 选择外部语料与设计确定性层之前的只读统计。只看文件结构与源码文本，没有编译。所有仓库都没有 LICENSE 文件，仅作研究用途；使用前由用户确认。
+This read-only survey preceded corpus selection and design of the deterministic layer in revision r2. It examined file structure and source text without compiling the code. None of the surveyed repositories contained a LICENSE file. The proposed use was limited to research and subject to the user's confirmation.
 
-## 来源与版本
+## Sources and revisions
 
-| 语料 | 仓库 | 提交 |
+| Corpus | Repository | Commit |
 |---|---|---|
-| DAppSCAN | github.com/InPlusLab/DAppSCAN（`DAppSCAN-source/contracts`） | 66a56619c44770e05c2db600fa6468115ff0dcd5 |
-| SOChecker 评估片段 | github.com/BugmakerCC/SOChecker（`evaluation/RQ1/*.json` 的 input 字段） | 5e56d7542ac1f4d81004d05b9375c7042a506b0c |
-| Trace 数据集 | github.com/BugmakerCC/Trace（`datasets/`） | 4260215b5330293db7739d9fadeecf014ef97816 |
+| DAppSCAN | github.com/InPlusLab/DAppSCAN (`DAppSCAN-source/contracts`) | 66a56619c44770e05c2db600fa6468115ff0dcd5 |
+| SOChecker evaluation snippets | github.com/BugmakerCC/SOChecker (`input` field of `evaluation/RQ1/*.json`) | 5e56d7542ac1f4d81004d05b9375c7042a506b0c |
+| Trace dataset | github.com/BugmakerCC/Trace (`datasets/`) | 4260215b5330293db7739d9fadeecf014ef97816 |
 
-## DAppSCAN（`dappscan_stats.py` → `dappscan_stats.json`）
+## DAppSCAN (`dappscan_stats.py` → `dappscan_stats.json`)
 
-- 608 个项目目录，21,457 个 `.sol` 文件（跳过 node_modules；实际没有任何项目带 node_modules）。
-- 473 个项目含 `import`；405 个项目至少有一条无法在仓库内静态解析的 import（包导入，或相对路径指向不存在的文件）。
-- 相对导入：38,122 条可找到，1,094 条目标文件缺失。
-- 包导入前列：`@openzeppelin/contracts` 4,783，`@openzeppelin/contracts-ethereum-package` 1,181，其他裸路径 1,111，`@openzeppelin/contracts-upgradeable` 668，`openzeppelin-solidity` 597，`@0x/contracts-utils` 523，`@0x/contracts-exchange-libs` 341，`@pancakeswap-libs/pancake-swap-core` 328，`@aragon/os` 198，`@0x/contracts-erc20` 165，`zeppelin-solidity` 154，`@uniswap/v2-core` 130，`@uniswap/v3-core` 108 等（完整列表见 JSON）。
-- 构建配置：606/608 个项目没有 hardhat/truffle/foundry 配置、package.json、remappings.txt 或 brownie 配置；只有 1 个 hardhat、1 个 truffle、2 个 package.json。
-- pragma 首个版本号的小版本系列（按文件）：0.5 6,552；0.6 5,464；0.8 4,222；0.4 3,503；0.7 1,542；无 pragma 135；无法解析 35；另有 0.9 与 6.0 各 2 个（疑似书写错误，待 CP3 核对）。
+- The 608 project directories contained 21,457 `.sol` files. The survey excluded `node_modules`, although no project contained such a directory.
+- Of the 473 projects containing `import`, 405 had at least one import that static resolution within the repository could not resolve, either a package import or a relative path to a missing file.
+- Among relative imports, 38,122 resolved and 1,094 had missing targets.
+- The most frequent package imports included `@openzeppelin/contracts` (4,783), `@openzeppelin/contracts-ethereum-package` (1,181), other bare paths (1,111), `@openzeppelin/contracts-upgradeable` (668), `openzeppelin-solidity` (597), `@0x/contracts-utils` (523), `@0x/contracts-exchange-libs` (341), `@pancakeswap-libs/pancake-swap-core` (328), `@aragon/os` (198), `@0x/contracts-erc20` (165), `zeppelin-solidity` (154), `@uniswap/v2-core` (130) and `@uniswap/v3-core` (108). The JSON file contains the complete list.
+- Of the projects, 606/608 lacked Hardhat, Truffle, Foundry or Brownie configuration files, `package.json` and `remappings.txt`. The survey found only 1 Hardhat configuration, 1 Truffle configuration and 2 `package.json` files.
+- Grouping files by the first pragma version yielded 6,552 in 0.5, 5,464 in 0.6, 4,222 in 0.8, 3,503 in 0.4 and 1,542 in 0.7. A further 135 lacked a pragma and 35 could not be parsed. There were 2 files each in 0.9 and 6.0, possibly due to typographical errors pending review in CP3.
 
-## SOChecker 评估片段
+## SOChecker evaluation snippets
 
-- `evaluation/RQ1/ours.json` 等含 897 条 Stack Overflow 片段（input）。其中 656 条文本含 `contract ` 或 `function `；其余包含非 Solidity 内容（例如第一条是 Hardhat 的 JavaScript 配置）。
+The files including `evaluation/RQ1/ours.json` contained 897 Stack Overflow snippets in the `input` field. Of these, 656 contained `contract ` or `function `. The remainder included material in other languages, such as the Hardhat JavaScript configuration in the first entry.
 
-## Trace 数据集
+## Trace dataset
 
-- `on-chain/`：5,000 个单文件（以地址命名）。
-- `repo-level/`：83 个项目，3,092 个 `.sol` 文件；深度 3 以内没有 truffle/hardhat 配置或 package.json。
-- `CVEs/`：15 个单文件。
+- `on-chain/` contained 5,000 individual files named by address.
+- `repo-level/` contained 83 projects and 3,092 `.sol` files. No Truffle or Hardhat configuration or `package.json` was found within a depth of 3.
+- `CVEs/` contained 15 individual files.
 
-## 对方案的含义
+## Implications for the design
 
-- 依赖补全是外部语料的主要工作量；只覆盖 OpenZeppelin（DAI 的范围）不够，需要按导入包频次建立离线库索引。
-- 几乎没有构建配置，项目编译需要模块自己组装输入（导入图、remapping、库源码），不能依赖 crytic-compile 的框架模式。
-- 版本跨 0.4–0.8，版本策略的“0.4/0.5 系列”假设只对 MANDO 语料成立，r2 中改为一般规则。
-- 缺失的相对导入（1,094 条）需要单列：一部分可能在项目内其他位置（缺失文件搜索），其余只能由桩或代理处理。
+- Resolving dependencies accounts for most of the work on external corpora. Restricting coverage to OpenZeppelin, as in DAI, is insufficient. The design calls for an offline library index prioritized by import frequency.
+- With build configurations largely absent, the module must assemble the import graph, remappings and library sources for project compilation itself. It cannot rely on framework mode in crytic-compile.
+- Versions span 0.4–0.8. The original assumption of release series 0.4 and 0.5 applies only to MANDO, so r2 generalizes the version selection rule.
+- The 1,094 missing relative imports require separate reporting. A search may locate some targets elsewhere in the project. The remainder require stubs or an agent.
