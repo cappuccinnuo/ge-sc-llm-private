@@ -1,106 +1,106 @@
-# CompileRepair：智能合约编译修复模块方案与 Codex Prompts
+# CompileRepair — A design for repairing smart contract compilation failures and prompts for Codex
 
-版本：r2.10（2026-11-14；r2.9、r2.8、r2.7、r2.6 同日；r2.5、r2.4 为 2026-11-13；r2.3、r2.2、r2.1 为 2026-11-12，r2 为 2026-11-11）。分支：`compile-repair`，从 `node-sem@306c135b` 切出（与 `edge-sem` 的起点相同；不含进行中的 EdgeSem 代码）。
-模块目录：仓库根目录下的 `compile_repair/`（与 `scripts/` 同级）。
-证据：`compile_repair/artifacts/cr_pre_v1/`（MANDO 语料的编译与 Slither 证据）、`compile_repair/artifacts/cr_pre_v2/`（外部语料结构统计）。每个目录的 README 列出环境、脚本、结果与复现命令。本文与证据不一致时以证据为准，并在 PROGRESS.md 记录。
+Version r2.10 (2026-11-14, the same date as r2.9, r2.8, r2.7 and r2.6. Versions r2.5 and r2.4 date to 2026-11-13, r2.3, r2.2 and r2.1 to 2026-11-12, and r2 to 2026-11-11). The `compile-repair` branch was created from `node-sem@306c135b`, the same starting point as `edge-sem`. It excludes the EdgeSem code under development.
+The module resides in `compile_repair/` at the repository root, alongside `scripts/`.
+Evidence is in `compile_repair/artifacts/cr_pre_v1/` for compilation and Slither results on the MANDO corpus and `compile_repair/artifacts/cr_pre_v2/` for structural statistics on external corpora. The README in each directory lists the environment, scripts, results and reproduction commands. If this document conflicts with the evidence, follow the evidence and record the discrepancy in PROGRESS.md.
 
-使用方式：每次开新会话，先贴第 4.1 节共享上下文，再贴一个 Prompt。顺序：CP0 → CP1 → … → CP10。每个 Prompt 结束后先交审查，通过后再进下一个。CP4 起的 Prompt 在本版只给出范围与验收，CP3 的数据出来后再逐个细化（与 EdgeSem 按审查修订 PROMPTS.md 的方式相同）。
+At the start of each new session, paste the shared context from §4.1 followed by one prompt. Proceed in order from CP0 → CP1 → … → CP10. Submit the results of each prompt for review and obtain a passing review before proceeding. From CP4 onward, this version specifies only scope and acceptance criteria. Refine those prompts individually once CP3 data become available, following the EdgeSem practice of revising PROMPTS.md after review.
 
-**r2 相对 r1 的修改**：
-1. 目录从 `scripts/compile_repair/` 移到仓库根目录 `compile_repair/`；全部路径随之修改。
-2. 目标从“只服务 MANDO 训练语料的版本选择”扩大为“任意合约（单文件或多文件项目）的编译修复”。主要评估语料为 DAppSCAN；MANDO 语料是输入之一。理由：检测与评估阶段面对的是真实合约（证据见 1.4）。
-3. 一条流水线处理所有输入，不区分训练与检测两种模式（用户决定）。所有改动都记录并在图中标记，由下游决定如何使用。
-4. 修复顺序：确定性方法（9 步，3.2 节）先于 LLM；LLM 分两阶段：单代理 + RAG（3.5 节），失败后进入多代理第二阶段（3.6 节）。
-5. 文献核对结论写入设计：被核对的 8 个 LLM 编译修复系统都没有按错误类别设计不同提示模板（1.5 节），所以只用一个修复模板，差异来自检索内容与定位到的代码；多代理第二阶段不采用“提议后讨论投票”，而采用失败分析、上下文扩展、异构模型独立提议、由编译器裁决（1.5 节）。
-6. 新增代码结构规范（3.10 节）：功能内聚、分层目录、适度模块化、非测试代码文件数受控。
-7. Prompt 重新编号：CP0–CP2 沿用 r1 内容（路径更新、按 3.10 节组织代码）；新增 CP3（外部语料获取与失败分类）至 CP10。
+**Changes from r1 to r2**
+1. Moved the module from `scripts/compile_repair/` to `compile_repair/` at the repository root and updated all paths accordingly.
+2. Expanded the objective from version selection solely for the MANDO training corpus to repairing compilation failures in arbitrary contracts, including individual files and multifile projects. DAppSCAN is the primary evaluation corpus. The MANDO corpus is one of several inputs. Detection and evaluation involve real contracts, as documented in §1.4.
+3. Following the user's decision, one pipeline handles all inputs without separate training and detection modes. Every change is recorded and flagged in the graph. Downstream components decide how to use these records.
+4. The repair sequence applies deterministic methods first (9 steps, §3.2). The first LLM stage uses a single agent and RAG (§3.5). If it fails, the second stage uses multiple agents (§3.6).
+5. Incorporated the literature review into the design. None of the 8 LLM compilation repair systems examined used separate prompt templates for different error categories (§1.5). Accordingly, the design uses a single repair template and varies the retrieved material and localized code. The second, multi-agent stage uses failure analysis, context expansion, independent proposals by heterogeneous models and compiler adjudication in place of discussion and voting after proposals (§1.5).
+6. Added code organization requirements (§3.10) for functional cohesion, a layered directory structure, moderate modularity and a controlled number of non-test code files.
+7. Renumbered the prompts. CP0–CP2 retain the r1 content with updated paths and code organization under §3.10. Added CP3 (external corpus acquisition and failure classification) through CP10.
 
-**r2.1 相对 r2 的修改**（设计不变）：
-1. 新增 `compile_repair/docs/`：`README.md`（记录规则与模板）、`HANDOVER.md`（交接文档）、`CHANGE_LOG.md`（运行与改动记录）、`DECISIONS.md`（决策记录）。格式沿用 NodeSem 在仓库根目录 `HANDOVER.md` 与 `docs/training_changes_2026-10-07.md` 中的写法。
-2. 每个编码任务结束时必须按 `docs/README.md` 完成记录；记录只写在 `compile_repair/docs/`，禁止修改仓库根目录 `HANDOVER.md` 与 `docs/training_changes_2026-10-07.md`（与 EdgeSem 并行追加会在合并时冲突；决策 D14）。
-3. 6c 的本地结果被 `.gitignore` 忽略，只存在于 EdgeSem 工作树；CP0/CP2 以绝对路径只读读取（决策 D15）。
+**Changes from r2 to r2.1** (design unchanged)
+1. Added `compile_repair/docs/` containing `README.md` (documentation rules and templates), `HANDOVER.md` (handover document), `CHANGE_LOG.md` (runs and changes) and `DECISIONS.md` (decision log). The format follows NodeSem's practice in the repository's `HANDOVER.md` and `docs/training_changes_2026-10-07.md`.
+2. Complete the records required by `docs/README.md` after each coding task. Write records only under `compile_repair/docs/`. Leave `HANDOVER.md` and `docs/training_changes_2026-10-07.md` at the repository root unchanged because concurrent additions by EdgeSem would cause merge conflicts (decision D14).
+3. The local 6c results are excluded by `.gitignore` and exist only in the EdgeSem working tree. CP0/CP2 read them through absolute paths in read-only mode (decision D15).
 
-**r2.2 相对 r2.1 的修改**（用户 2026-11-12：模块不只修复当前训练数据中的问题，还要修复将来检测时输入的任意损坏合约，不应只针对当前数据集的问题设计）：
-1. 设计目标改为检测时的任意输入；所有语料（MANDO、DAppSCAN、SOChecker、Trace）只用于测试与评估，不决定模块覆盖哪些问题。MANDO 846 个文件降为与 6c 对照的回归基线（0 节“适用范围”、D2）。
-2. D6 改写：确定性方法覆盖的范围由与语料无关的失败分类表决定（solc 文档列出的 13 种错误类型 × 有文档依据的原因），某类失败只要存在可确定性实施且能被机械检查验证的修复就实现，不再以某个语料中的出现频率为门槛；频率只决定实现顺序（3.2 节、CP3）。
-3. 版本策略一般化（3.3 节）：“已知编译器版本”改为可选输入（MANDO 的 SolidiFI metadata 只是其中一种）；无 pragma 时按有文档依据的版本特征语法推断区间，MANDO 的 0.4.25 默认值只在回归运行中使用；支持范围为 0.4.12 至 0.8.x。
-4. 新增 D16：Slither 0.8.0 能否处理较新的 0.8.x 编译器输出尚未验证，由 CP0 探针测出；需要升级 Slither 时须用户决定（升级会使结果与 6c 不可直接对照）。
-5. 输入接口一般化：`cli repair <路径>` 接受单个文件、项目目录或片段文本（3.1 节、CP1）。CP0 增加全版本范围的编译器与 Slither 基线检查；CP2 改称 MANDO 回归运行；CP3 建立分类表；CP4 的破坏算子来自分类表而非只来自已观察到的失败。
+**Changes from r2.1 to r2.2** (user clarification, 2026-11-12. The module must handle arbitrary damaged contracts submitted for future detection in addition to issues in the current training data. Its design must extend beyond problems in the current dataset.)
+1. Target arbitrary inputs at detection time. All corpora (MANDO, DAppSCAN, SOChecker and Trace) serve only for testing and evaluation. They do not determine which problems the module covers. The 846 MANDO files now serve as the regression baseline for comparison with 6c (Section 0, “Scope,” and D2).
+2. Revised D6. A corpus-independent failure taxonomy determines the coverage of deterministic methods by combining the 13 error types in the solc documentation with documented causes. Implement a repair for a failure category whenever the repair is deterministic and mechanically verifiable. Frequency within a specific corpus determines only implementation order. It no longer sets an eligibility threshold (§3.2 and CP3).
+3. Generalized the version policy (§3.3). A known compiler version is now an optional input, with MANDO's SolidiFI metadata identified here as one example. Without a pragma, infer the interval from syntax associated with documented version-specific features. Reserve the MANDO default of 0.4.25 for regression runs. The supported range is 0.4.12 through 0.8.x.
+4. Added D16. CP0 probes must establish whether Slither 0.8.0 can handle output from newer 0.8.x compilers. A Slither upgrade requires a user decision because it would prevent direct comparison with 6c.
+5. Generalized the input interface. `cli repair <path>` accepts a single file, a project directory or snippet text (§3.1 and CP1). CP0 adds baseline checks of compilers and Slither across the full version range. CP2 is now called the MANDO regression run. CP3 builds the taxonomy. CP4 derives its fault injection operators from that taxonomy, extending beyond observed failures.
 
-**r2.3 相对 r2.2 的修改**（CP0 审查；证据 `artifacts/cp0_review_v1/README.md`）：
-1. CP0（提交 ac2b3465）的全部数字已独立复核，可以复现；结论见新增 1.6 节。CP0 本身的调查结论成立，但审查发现方案中有四处错误或缺口，须先由 CP0.1 处理，CP1 才能开始（新增 4.2b 节）。
-2. 更正 1.2 节：43 份 metadata 来自 SmartBugs `versions.csv`，不是 SolidiFI `BugLog_*.csv`（Codex 的更正成立）。
-3. D3 加强：节点覆盖范围加入顶层函数（`compilation_unit.functions_top_level`；0.7.1 起的自由函数不在 `functions_and_modifiers_declared` 中），并要求 Slither 解析出的合约与 solc AST 中输入文件的合约定义一一对应（防止漏解析时“空通过”）。
-4. D4 改为 key5 =（合约名或 `<top-level>`、函数 full_name、节点类型、起始偏移、序号）。key4 在 55 个文件中重复（例如三元表达式拆成共享起始偏移的两个 RETURN 节点）；序号是 Slither 节点顺序中相同（类型、起始偏移）的第几个，678 对跨编译器版本比较中 678/678 稳定。
-5. 修正 3.2 节第 6 行与 3.3 节第 6 条的矛盾：前者写“越过声明区间禁止”，后者恰是在区间内无可用编译器时才使用，必然越过区间（例如精确 pragma）。改为：这是唯一允许离开声明区间的情形，只能在下界所在的小版本系列内，记为 rewrite 并标记。新增 D18（编译器获取范围）。
-6. D16 有了完整测量（1.6 节）：Slither 0.8.0 不能处理 0.8.4 起的多种语法；给出 0.8.3、0.9.6、0.10.4、0.11.6 的对照与推荐方案，等待用户决定。
-7. CP2 的 6c 回归改为“精确重放”：在 `mando` 环境用冻结的 6c 抽取代码在 6c 使用的版本上重跑 239 个文件，与 6c 报告逐文件比较（238/239 的版本与当前选定相同，239 个版本全部已安装）。
-8. CP1 前提增加：CP0.1 通过；D5、D16、D18 已决定。版本策略只实现在 `rules/environment.py`，`evaluation/survey.py` 中 CP0 的选版代码改为调用它；验收为在 846 个文件上复现 `cp0_v2` 的升序选定版本。
+**Changes from r2.2 to r2.3** (CP0 review, evidence in `artifacts/cp0_review_v1/README.md`)
+1. Independent review confirmed the reproducibility of all CP0 figures (commit ac2b3465). See new §1.6 for the findings. The CP0 survey conclusions stand, but the review identified four errors or gaps in the design. CP0.1 must address them before CP1 begins (new §4.2b).
+2. Corrected §1.2. All 43 metadata records came from SmartBugs `versions.csv`. The earlier attribution to SolidiFI `BugLog_*.csv` was incorrect, confirming Codex's correction.
+3. Strengthened D3. Node coverage now includes top-level functions (`compilation_unit.functions_top_level`, since free functions available from 0.7.1 are absent from `functions_and_modifiers_declared`). Contracts parsed by Slither must correspond one to one with contract definitions for the input files in the solc AST. This prevents a vacuous pass when parsing omits contracts.
+4. Changed D4 to key5 = (contract name or `<top-level>`, function full_name, node type, start offset, ordinal). Duplicate key4 values occurred in 55 files. For example, splitting a ternary expression can generate two RETURN nodes sharing a start offset. The ordinal is the position among nodes sharing a type and start offset in Slither node order. It was stable in 678/678 of the 678 cross-compiler comparisons.
+5. Resolved the contradiction between row 6 of §3.2 and item 6 of §3.3. The former prohibited leaving the declared interval, while the latter applied precisely when no compiler was available within the interval, necessarily requiring a version outside it, as with an exact pragma. This is now the sole permitted exception. Stay within the minor series of the lower bound, record the change as a rewrite and flag it. Added D18 on the scope of compiler acquisition.
+6. Measurements for D16 are now available (§1.6). Slither 0.8.0 cannot handle several constructs introduced from 0.8.4 onward. A comparison of 0.8.3, 0.9.6, 0.10.4 and 0.11.6 and a recommendation await the user's decision.
+7. Changed the 6c regression in CP2 to “exact replay.” In the `mando` environment, rerun the frozen 6c extraction code on 239 files using the versions employed in 6c and compare each file with the 6c report. The versions for 238/239 match current selections and all 239 required versions are installed.
+8. Added prerequisites for CP1. CP0.1 must pass and D5, D16 and D18 must be decided. Implement the version policy only in `rules/environment.py`. Modify CP0 selection in `evaluation/survey.py` to invoke it. Acceptance requires reproducing the ascending selections of `cp0_v2` for all 846 files.
 
-**r2.4 相对 r2.3 的修改**（CP0.1 A 审查；证据 `artifacts/cp0_1_review_v1/README.md`）：
-1. CP0.1 A（提交 18940a8a）审查通过：全部验收数字可复现，1,546 组节点的 key5 + 有序 IR 与 Claude 独立导出逐组相同（新增 1.7 节）。Codex 的代码在 Slither 0.9.6 与 0.11.6 下也能正确读取对象形式的 source_mapping 与 AST。
-2. 更正 4.2b 节 B 部分的 transient 探针（Codex 登记的待核对项成立）：0.8.24 只有 Yul 内置函数 `tload`/`tstore`，transient 状态变量 0.8.28 才能生成字节码。B 部分的探针改为 1.7 节的 19 个。
-3. D16 推荐由 0.9.6 改为 0.11.6（r2.3 的推荐依据 6 个探针，范围太窄，是 Claude 的错误）。扩展到 19 个探针后 0.9.6 失败 6 个合法写法（0.8.7 起的 Yul `basefee`、0.8.15 的 event.selector、0.8.22 的文件级 event、0.8.24 的 Yul `tload`/`tstore`/`mcopy`/`blobhash`），0.11.6 全部通过；代价是 3 个 MANDO 0.4.24 文件崩溃与图结构变化（1.7 节）。仍由用户决定。
-4. 3.2 节新增第 10 行“Slither 兼容改写”（只在 D16 选 0.11.6 时适用）；CP3 分类表加入“Slither 侧失败（solc 可编译）”一类。
-5. 4.2b 节 B 部分按 D16 的两种选择分别写出环境、预期与停止条件；CP2 第 2 节的结构差异预期同步更新。
+**Changes from r2.3 to r2.4** (CP0.1 A review, evidence in `artifacts/cp0_1_review_v1/README.md`)
+1. CP0.1 A (commit 18940a8a) passed review. All acceptance figures were reproducible. The key5 and ordered IR outputs for 1,546 node groups matched Claude's independent export group by group (new §1.7). Codex's code also reads object-form source_mapping and AST data correctly under Slither 0.9.6 and 0.11.6.
+2. Corrected the transient probe in part B of §4.2b, confirming the issue raised by Codex. Version 0.8.24 supports only the Yul built-ins `tload`/`tstore` for this feature. Transient state variables first support bytecode generation in 0.8.28. Part B now uses the 19 probes in §1.7.
+3. Changed the D16 recommendation from 0.9.6 to 0.11.6. Claude's r2.3 recommendation was based on only 6 probes, an error in scope. After expansion to 19 probes, 0.9.6 failed on 6 valid constructs involving Yul `basefee` from 0.8.7, event.selector in 0.8.15, file-level events in 0.8.22 and Yul `tload`/`tstore`/`mcopy`/`blobhash` in 0.8.24. Version 0.11.6 passed all probes at the cost of crashes on 3 MANDO 0.4.24 files and changes to graph structure (§1.7). The decision remains with the user.
+4. Added row 10, “Slither compatibility rewrites,” to §3.2. It applies only if D16 selects 0.11.6. The CP3 taxonomy now includes “Slither-side failure after successful solc compilation.”
+5. Part B of §4.2b now specifies the environment, expectations and stopping conditions for each of the two D16 options. Updated the expected structural differences in CP2 Section 2 accordingly.
 
-**r2.5 相对 r2.4 的修改**（CP0.1 B、C 审查；证据 `artifacts/cp0_1bc_review_v1/README.md`）：
-1. CP0.1 B 审查通过，C 的 59 个编译器安装正确（新增 1.8 节）。
-2. C 在 0.8.24 + h0824_blob 停止是方案错误（Claude）：r2.4 给特征探针写的起始版本是语法引入版本，没有考虑默认编译设置。实测默认设置下 4 个 Cancun 探针从 0.8.25 起可编译（0.8.24 需要 `--evm-version cancun`），h0826_require_error 从 0.8.27 起可编译（0.8.26 需要 `--via-ir`）。Codex 停下而不改参数是正确的。
-3. 新发现：Slither 0.11.6 在 4 个文件的 IR 文本中输出 Python 对象内存地址，使 node_facts_v2 指纹不能复现。toolchain 须规范化这种文本。
-4. 版本策略加入“编译设置”一维（3.3 节第 3a 条，3.2 节第 1 行）：只在有文档依据的错误出现时，在同一版本上改用对应设置（`--evm-version`、`--via-ir`），不改源码；Slither 使用相同设置。CP1 实现。
-5. 新增 4.2c 节 CP0.1 C 续：编译设置支持、IR 文本规范化、生产重跑两次验证确定性、按修正后的计划重跑兼容性矩阵。CP1 前提改为 CP0.1 C 续通过审查。
+**Changes from r2.4 to r2.5** (CP0.1 B and C review, evidence in `artifacts/cp0_1bc_review_v1/README.md`)
+1. CP0.1 B passed review. All 59 compilers in C were installed correctly (new §1.8).
+2. The stop in C at 0.8.24 + h0824_blob resulted from a design error by Claude. The r2.4 feature probe lower bounds reflected the versions introducing the syntax and overlooked default compiler settings. Measurements showed that the 4 Cancun probes compile under default settings from 0.8.25 onward (0.8.24 requires `--evm-version cancun`). The h0826_require_error probe compiles from 0.8.27 onward (0.8.26 requires `--via-ir`). Codex correctly halted execution without changing arguments.
+3. A new finding was that Slither 0.11.6 emits Python object memory addresses in IR text for 4 files, preventing reproducible node_facts_v2 fingerprints. The toolchain must normalize this text.
+4. Added compiler settings as a dimension of the version policy (§3.3 item 3a and §3.2 row 1). Only a documented error can trigger a retry with the corresponding settings (`--evm-version` or `--via-ir`) on the same version. Preserve the source and apply the same settings to Slither. Implementation belongs to CP1.
+5. Added §4.2c for the continuation of CP0.1 C. It covers compiler setting support, IR text normalization, two production reruns to verify determinism and a rerun of the compatibility matrix under the corrected plan. CP1 now requires a passing review of the CP0.1 C continuation.
 
-**r2.6 相对 r2.5 的修改**（CP0.1 C 续审查；证据 `artifacts/cp0_1c2_review_v1/README.md`）：
-1. CP0.1 C 续（提交 08337158）审查通过，CP0.1 全部完成（新增 1.9 节）。CP1 可以开始。
-2. CP1 的选版复现测试明确使用 cp0_v2 的 37 个编译器清单与矩阵结果作为输入；第 5 节小样本的验收改为可归因比较：CP1 用生产 Slither 0.11.6 与 92 个编译器，选定版本可能因新装的更低版本或 Slither 版本不同而变化，每个差异必须给出依据。
-3. CP1 的 0.4.11 缺文件名测试改为先实测：审查发现该现象只在 Slither 0.8.0 中、且与工作目录有关，0.11.6 未出现。新增 CP1 第 6 节：在用户环境测量生产工具链在已安装的 ≤ 0.4.11 历史编译器上的 D3，只记录，不改 0.4.12 下限。
-4. pipeline 对“所有候选 solc 通过但生产 Slither 都失败”的输入记为未修复并标注“Slither 侧失败”，供 CP3 分类表与 CP6 第 10 行规则使用。
+**Changes from r2.5 to r2.6** (review of the CP0.1 C continuation, evidence in `artifacts/cp0_1c2_review_v1/README.md`)
+1. The continuation of CP0.1 C (commit 08337158) passed review, completing CP0.1 in full (new §1.9). CP1 may begin.
+2. The CP1 version selection reproduction test explicitly uses the list of 37 compilers and matrix results from cp0_v2. The small-sample acceptance criterion in Section 5 now requires attribution of differences. CP1 uses production Slither 0.11.6 and 92 compilers. Newly installed lower releases or changes in the Slither version may alter selections. Every difference requires evidence.
+3. The CP1 check for missing filenames in 0.4.11 now begins with empirical measurement. The review found this behavior only in Slither 0.8.0 and showed that it depended on the working directory. It did not occur under 0.11.6. New CP1 Section 6 measures D3 on the user's production toolchain with installed historical compilers ≤ 0.4.11. Record the observations while retaining the 0.4.12 lower bound.
+4. If all candidates pass solc but all fail production Slither, the pipeline records the input as unrepaired and flags a “Slither-side failure” for the CP3 taxonomy and the rule in row 10 of CP6.
 
-**r2.7 相对 r2.6 的修改**（CP1 审查；证据 `artifacts/cp1_review_v1/README.md`）：
-1. CP1（提交 3497af24）的实现与验收经独立复核成立（新增 1.10 节）：冻结选版重放 846/846；小样本 95 个文件的候选集合、尝试顺序与结果逐个审计无问题，Claude 用独立工具链重算 95/95 选定版本与尝试序列相同；pragma 覆盖、无 pragma 推断、多 pragma 交集端到端复测正确。
-2. 新发现的缺陷：`toolchain/solc.py::command()` 用字符串前缀截取相对路径。当前工作目录为 `/` 或与输入路径只有字符前缀相同（例如 `…/ou` 与 `…/out2`）时，合法合约被判为 solc 失败、整个输入记为未修复。Codex 在报告中登记了这个问题；Claude 用流水线端到端复现。新增 4.3b 节 CP1.1 修复。
-3. CP1.1 同时处理两处健壮性问题：单个输入的 solc 超时目前会停止整个批次，改为该输入记为未修复（solc_timeout）后继续；不在 git 工作树中运行时 `repair()` 取提交号会抛错，改为记录为空并标记。
-4. D5、D16、D18 的状态改为用户已定（2026-11-13）。≤ 0.4.11 的测量（CP1 第 6 节）：0.4.11 在两种工作目录下 5/5 通过 D3，0.4.0/0.4.2/0.4.9 全部缺文件名；下限维持 0.4.12，新增 D19 记录（建议，可由用户改）。
-5. CP2 提示按当前状态更新：前提为 CP1.1 通过；预期未修复只有 3 个已知 Slither 侧失败；存储格式与确定性要求写明；与 0.8.0 的结构差异已在 1.7、1.8 节确定，CP2 改为与同版本的生产归档逐组相同；跨版本比较使用生产工具链。
-6. CP3 分类表加入两项已知缺口：`||` pragma（冻结区间语义不支持）与 Slither 在进程内运行没有超时。
+**Changes from r2.6 to r2.7** (CP1 review, evidence in `artifacts/cp1_review_v1/README.md`)
+1. Independent review confirmed the CP1 implementation and acceptance findings (commit 3497af24, new §1.10). Frozen selections replayed successfully for 846/846 files. The audit of candidate sets, attempt order and outcomes for each of the 95 sample files found no issues. Claude independently recomputed the selections and attempt sequences with a separate toolchain, matching 95/95. End-to-end retests confirmed pragma overrides, inference without a pragma and intersection of multiple pragmas.
+2. A newly identified defect affects `toolchain/solc.py::command()`, which constructs relative paths by removing a string prefix. If the working directory is `/` or shares only a character prefix with the input path (for example `…/ou` and `…/out2`), the program classifies a valid contract as a solc failure and marks the entire input unrepaired. Codex recorded the issue in the report. Claude reproduced it end to end in the pipeline. New §4.3b assigns the fix to CP1.1.
+3. CP1.1 also addresses two robustness issues. A solc timeout on one input currently stops the entire batch. Mark the affected input as unrepaired (solc_timeout) and continue. Outside a Git working tree, `repair()` raises an exception when retrieving the commit ID. Record an empty value and flag the condition instead.
+4. Updated D5, D16 and D18 to reflect the user's decisions of 2026-11-13. Measurements for versions ≤ 0.4.11 (CP1 Section 6) showed that 0.4.11 passed D3 for 5/5 cases under both working directories. Versions 0.4.0/0.4.2/0.4.9 all lacked filenames. Retain the lower bound at 0.4.12 and record it as new D19 (a proposal subject to user revision).
+5. Updated the CP2 prompt to require a passing CP1.1 result. Only the 3 known Slither-side failures are expected to remain unrepaired. The storage format and determinism requirements are now explicit. Sections 1.7 and 1.8 already establish structural differences from 0.8.0. CP2 now requires group-by-group agreement with production archives of the same version. Use the production toolchain for cross-version comparisons.
+6. Added two known gaps to the CP3 taxonomy. Frozen interval semantics do not support `||` pragmas, and in-process Slither execution lacks a timeout.
 
-**r2.8 相对 r2.7 的修改**（CP1.1 审查；证据 `artifacts/cp1_1_review_v1/README.md`）：
-1. CP1.1（提交 27aa46fe）审查通过（新增 1.11 节）。CP2 可以开始。
-2. CP2 的存储格式写得更具体，以免静默丢失或错分：CFG 边带分支种类（true / false / 顺序）；调用按 SlithIR 操作的确切类型分类，`LibraryCall` 是 `HighLevelCall` 的子类，必须先判断；其他 Call 子类（InternalDynamicCall、Send、Transfer、SolidityCall、EventCall、NewContract）按类名记录，不丢弃。
-3. CP2 第 2 节中“6c 版本与当前升序选定不同的 1 个文件另行重跑”已不适用（生产工具链与 92 个编译器下选定版本可能有更多不同，且生产存储与 6c 的 0.8.0 结果本就不可直接比较）；改为列出并归因，不重跑。给出 CP2 的运行时间估计。
+**Changes from r2.7 to r2.8** (CP1.1 review, evidence in `artifacts/cp1_1_review_v1/README.md`)
+1. CP1.1 (commit 27aa46fe) passed review (new §1.11). CP2 may begin.
+2. Specified the CP2 storage format in greater detail to prevent silent loss or misclassification. CFG edges retain branch kinds (true / false / sequential). Classify calls by exact SlithIR operation type. Check `LibraryCall` before `HighLevelCall` because the former is a subclass of the latter. Retain other Call subclasses (InternalDynamicCall, Send, Transfer, SolidityCall, EventCall and NewContract) by class name.
+3. The instruction in CP2 Section 2 to rerun separately the 1 file whose 6c version differed from the current ascending selection no longer applies. With the production toolchain and 92 compilers, additional selections may differ. Production storage and the 0.8.0 results from 6c also lack direct comparability. List and attribute differences without rerunning. Added a runtime estimate for CP2.
 
-**r2.9 相对 r2.8 的修改**（CP2 审查；证据 `artifacts/cp2_review_v1/README.md`）：
-1. CP2（提交 3dfb347d）的生产部分经独立复核成立（新增 1.12 节）：两次全量 843 成功、3 个已知 Slither 侧失败，843/843 图字节相同，842/842 与同版本生产归档相同，LibraryCall 0 次误分，边与调用无悬空引用。
-2. 新发现的图缺陷：`if` 体为空时 Slither 的 son_true 与 son_false 是同一节点，`graph_facts` 把两条边都标为 true（86 个 IF 节点、40 个文件）。新增 4.4b 节 CP2.1 修复并重跑。
-3. 6c 精确重放停在第 87 个文件。审查证明原因是 Slither 0.8.0 的 L1 局部写集合本身不确定：同一进程内对 buggy_43.sol 连续抽取 10 次，得到 252、253、254 三种结果，争议事实（第 162 行循环条件上的 `out` DEF）在三个继承上下文中时有时无；6c 报告的 252 只是其中一次采样。生产工具链 Slither 0.11.6 对同一文件连续 10 次节点与图完全相同，该循环条件的局部写为空。因此“239/239 逐条相同”对旧工具链不可达；CP2.1 改用“稳定事实必须相同、只允许不稳定事实不同”的判据（需要用户批准，D20）。
-4. 第 3 节降序跨版本比较尚未运行，在 CP2.1 中完成。
+**Changes from r2.8 to r2.9** (CP2 review, evidence in `artifacts/cp2_review_v1/README.md`)
+1. Independent review confirmed the production component of CP2 (commit 3dfb347d, new §1.12). Both complete runs yielded 843 successes and 3 known Slither-side failures. All 843/843 graphs were byte-identical between runs and 842/842 matched production archives for the same version. There were 0 misclassified LibraryCall operations and no dangling references among edges or calls.
+2. A newly identified graph defect affects empty `if` bodies. Slither's son_true and son_false refer to the same node, and `graph_facts` labeled both edges true (86 IF nodes in 40 files). New §4.4b covers correction and rerunning under CP2.1.
+3. Exact 6c replay stopped at file 87. Review traced the cause to nondeterminism in Slither 0.8.0's L1 local write set. Across 10 consecutive extractions of buggy_43.sol in one process, the totals were 252, 253 or 254. The disputed fact (an `out` DEF on the loop condition at line 162) appeared intermittently in three inherited contexts. The 6c report's 252 was a single sample. Production Slither 0.11.6 yielded identical nodes and graphs in 10 consecutive runs on that file, with an empty local write set at the loop condition. Consequently, the legacy toolchain cannot guarantee exact occurrence-level agreement for 239/239 files. CP2.1 requires stable facts to match and permits differences only in unstable facts (subject to user approval under D20).
+4. The descending cross-version comparison in Section 3 has yet to run. Complete it in CP2.1.
 
-**r2.10 相对 r2.9 的修改**（CP2.1 审查；证据 `artifacts/cp2_1_review_v1/README.md`）：
-1. CP2.1 的图修复与两次生产重跑经独立复核成立（新增 1.13 节）：v3/v4 843/843 字节相同；与 v1 相比只有审查指定的 86 条边 true → false，节点与调用 843/843 相同；true 与 false 各 5,507 条。
-2. 6c 重放在第 227 个文件（reentrancy/buggy_44.sol）按 D20 停止：6c 报告中声明上下文 MultiHashWrapper 的 `[282, out, DEF]` 在 Codex 的 11 个样本中都没有出现。Claude 在同一进程连续抽取 40 次，该键出现 18 次（另有 Feed 上下文 30 次），总数在 357–359 之间。它与已判为不稳定的 9 个键属同一类：数组变量在循环体内按下标写入，Slither 0.8.0 把它的 DEF 时有时无地记到循环条件节点上。11 个样本只是没有抽中，不是真实差异。
-3. 新增 D20a（待用户批准）：D20 的 11 样本判据不满足的键，在新进程中对该文件追加最多 100 次同进程抽取，观察到 6c 报告的重数即判为不稳定并通过；100 次仍未观察到则停下。新增 4.4c 节 CP2.2：对第 227 个文件执行 D20a，续跑第 228–239 个文件（同样的 D20 与 D20a），再完成降序跨版本比较。
-
----
-
-## 0. 方案概述
-
-适用范围：模型检测阶段用户提供的任意 Solidity 合约，形式可以是单个文件、扁平化文件、多文件项目（有或没有 Hardhat/Truffle/Foundry 配置）或代码片段，版本 0.4.12 至 0.8.x。训练语料只是输入之一。模块的覆盖范围按与语料无关的失败分类表设计（D6）；各语料用于测试、评估与确定实现顺序。
-
-输入：一个 Solidity 文件，或一个项目中的一个编译单元（一个 `.sol` 文件及其传递导入闭包），或一段片段文本（作为单文件处理）。
-输出：能被 solc 编译且 Slither 0.8.0 能生成完整 CFG/CG/SlithIR 的源码集合（原文件不修改，改动作用在副本上）；逐字节的改动记录；每个文件的改动等级（无改动 / 只增加 / 改写）；Slither 图中来自新增或改写代码的节点标记；一条清单记录。
-
-流程（3.1 节）是一个循环：编译并读取错误 → 先试确定性方法（换编译器、补依赖、规范化、规则桩、结构补全）→ 仍失败时调用第一阶段代理（单模板 + RAG + 多个候选 + 以编译结果择优）→ 预算用尽仍失败时调用第二阶段多代理 → 每接受一个改动都重新进入循环（确定性方法会再跑一遍）→ 成功后用 Slither 判定（D3）并记录。
+**Changes from r2.9 to r2.10** (CP2.1 review, evidence in `artifacts/cp2_1_review_v1/README.md`)
+1. Independent review confirmed the CP2.1 graph correction and two production reruns (new §1.13). Versions v3/v4 were byte-identical for 843/843 graphs. Relative to v1, only the 86 edges identified in review changed from true → false. Nodes and calls matched for 843/843. The true and false edge counts were 5,507 each.
+2. The 6c replay stopped at file 227 (reentrancy/buggy_44.sol) under D20. The key `[282, out, DEF]` in the MultiHashWrapper declaration context of the 6c report was absent from all 11 samples taken by Codex. Claude performed 40 consecutive extractions in one process. The key appeared 18 times (and 30 times in the Feed context), with totals ranging from 357–359. The key belongs to the same category as the 9 previously identified unstable keys. An array element is written by index inside a loop body, and Slither 0.8.0 intermittently attributes its DEF to the loop condition node. The 11 samples happened to miss this event. The apparent discrepancy reflects sampling variability.
+3. Added D20a (pending user approval). For keys failing the 11-sample D20 criterion, start a new process and perform up to 100 further extractions of the file within that process. On observing the multiplicity in the 6c report, classify the key as unstable and accept it. Stop if the reference multiplicity is still absent after 100 attempts. New §4.4c specifies CP2.2. Apply D20a to file 227, resume files 228–239 under the same D20 and D20a criteria, then complete the descending cross-version comparison.
 
 ---
 
-## 1. 现状（2026-11-11 逐项核对代码与数据）
+## 0. Design overview
 
-### 1.1 MANDO 语料（证据：`cr_pre_v1/corpus_stats.json`）
+The design covers arbitrary Solidity contracts supplied by users at detection time, including individual files, flattened files, multifile projects with or without Hardhat/Truffle/Foundry configuration, and code snippets, for versions 0.4.12 through 0.8.x. Training corpora are one input source among several. A corpus-independent failure taxonomy determines module coverage (D6). The corpora support testing, evaluation and prioritization of implementation.
 
-`experiments/ge-sc-data/source_code/<类别>/source_files/*.sol`，七类共 846 个文件：
+Input consists of a Solidity file, a compilation unit from a project (one `.sol` file and its transitive import closure), or snippet text treated as a single file.
+Output comprises a source set that solc can compile and from which Slither 0.8.0 can generate complete CFG/CG/SlithIR, a byte-level change record, a change level for each file (unchanged / additions only / rewritten), flags identifying Slither graph nodes derived from added or rewritten code, and a manifest entry. Changes apply to copies while preserving the original files.
 
-| 类别 | 文件 | 无 pragma | 地址命名 | `buggy_` 前缀 | 其他命名 | SmartBugs 风格标签注释 |
+The workflow in §3.1 is iterative. Compile and inspect the errors → first try deterministic methods (compiler selection, dependency completion, normalization, rule-based stubs and structural completion) → if unsuccessful, invoke the first-stage agent (one template, RAG, multiple candidates and selection by compilation outcome) → if the budget is exhausted without success, invoke the second-stage multi-agent process → re-enter the loop after each accepted change, including another pass through the deterministic methods → after successful compilation, apply the Slither criteria (D3) and record the result.
+
+---
+
+## 1. Current status (code and data checked individually on 2026-11-11)
+
+### 1.1 MANDO corpus (evidence in `cr_pre_v1/corpus_stats.json`)
+
+The pattern `experiments/ge-sc-data/source_code/<category>/source_files/*.sol` covers 846 files in seven categories.
+
+| Category | Files | No pragma | Address-based name | `buggy_` prefix | Other names | SmartBugs-style annotation comments |
 |---|---:|---:|---:|---:|---:|---:|
 | access_control | 114 | 5 | 57 | 40 | 17 | 17 |
 | arithmetic | 120 | 3 | 60 | 45 | 15 | 15 |
@@ -109,807 +109,807 @@
 | reentrancy | 142 | 1 | 91 | 40 | 11 | 31 |
 | time_manipulation | 100 | 4 | 50 | 45 | 5 | 5 |
 | unchecked_low_level_calls | 190 | 7 | 140 | 45 | 5 | 50 |
-| 合计 | 846 | 22 | 488 | 295 | 63 | 128 |
+| Total | 846 | 22 | 488 | 295 | 63 | 128 |
 
-- `import` 语句 0 条。首个版本号的小版本系列只有 0.4 与 0.5。15 个文件含两条不同的 `pragma solidity`。
-- 合取区间上界（824 个有 pragma 的文件）：0.6.0 387，0.5.0 207，0.4.25 99，开放上界（只有 `>=`/`>`）62，0.4.22 21，0.4.24 16，其余较少。
-- “标签注释”指 `<yes> <report>`、`@vulnerable_at_lines`、`@source`、`@author` 等 SmartBugs curated 头注释。
+- The corpus contains 0 `import` statements. The first version number belongs exclusively to series 0.4 or 0.5. There are 15 files containing two different `pragma solidity` directives.
+- For the 824 files with pragmas, the upper bounds of the combined constraint intervals were 0.6.0 in 387 files, 0.5.0 in 207, 0.4.25 in 99, unbounded (only `>=`/`>`) in 62, 0.4.22 in 21 and 0.4.24 in 16. Other bounds were less frequent.
+- “Annotation comments” refers to SmartBugs Curated header comments such as `<yes> <report>`, `@vulnerable_at_lines`, `@source` and `@author`.
 
-### 1.2 DFG v2 Prompt 6c 的版本与 Slither 结果（证据：`scripts/DFG/dfg_v2/PROMPT6BC_REPORT.md`、`scripts/DFG/dfg_v2/PROGRESS.md` 2026-10-25 节）
+### 1.2 Version selection and Slither results for DFG v2 Prompt 6c (evidence in `scripts/DFG/dfg_v2/PROMPT6BC_REPORT.md` and the 2026-10-25 entry in `scripts/DFG/dfg_v2/PROGRESS.md`)
 
-- 范围：重入 142、访问控制 114，共 256 个文件；26 个 solc 版本（solc-select 1.0.4，SHA256 与 Keccak256 双校验）；Slither 0.8.0、crytic-compile 0.2.4。
-- 版本来源：43 metadata（SmartBugs `data/smartbug-dataset/versions.csv` 的 `compiled version` 列，由 `scripts/DFG/state/stage_f/versioning.py::recorded_version` 校验；r2.2 及以前误写为 SolidiFI `BugLog_*.csv`，CP0 更正）、207 pragma_derived（`auto_version_solc` 规则）、6 fallback_default（无 pragma，用户批准沿用 0.4.25）。每文件只试一个版本。
-- 结果：重入 131 可比较 / 8 solc 失败 / 3 映射不可比；访问控制 108 / 3 / 3。11 个 solc 失败全部是 pragma_derived；6 个不可比文件使用 0.4.0/0.4.2/0.4.9，Slither 输出缺 CFG filename（含 simple_dao、parity_wallet_bug_2）。Slither 分析失败 0。
-- 完整报告只在用户本地：`scripts/DFG/experiments/artifacts/dfg_v2/prompt6c_v1/slither_full/report.json`（151,967,233 字节，SHA256 `db56b7066430813540e468c900283414bf49c5e7c1f519cded8a874a760fd2a6`），seal `report.seal.json`（SHA256 `91e054c9cdd2331b7f21bc48e195a394d6034ffe85f878daa8fb013c9431e49c`）。数字来自 `edge-sem` 分支 `scripts/edge_sem/artifacts/ep6_v1/compiler_history.json`。
-- 可信编译器清单：`scripts/DFG/experiments/artifacts/dfg_v2/prompt6c_v1/trusted_compilers_complete.json`（本地）；`validate_slither.py::inspect_environment` 读取 `~/.solc-select/artifacts`。
-- 以上 `report.json`、`report.seal.json`、`trusted_compilers_complete.json` 在 `edge-sem` 分支中都未被跟踪（`.gitignore` 第 24 行 `*.json`），新建的 `compile-repair` 工作树中不存在；只能从 EdgeSem 工作树 `/home/zhao/SmartContract/ge-sc-llm-ddg-v11/` 下的同一相对路径只读读取（D15）。
+- The analysis covered 142 reentrancy files and 114 access-control files, totaling 256 files. It used 26 solc versions (solc-select 1.0.4, checked against both SHA256 and Keccak256), Slither 0.8.0 and crytic-compile 0.2.4.
+- Version origins were 43 metadata (the `compiled version` column in SmartBugs `data/smartbug-dataset/versions.csv`, verified by `scripts/DFG/state/stage_f/versioning.py::recorded_version`. CP0 corrected the erroneous attribution to SolidiFI `BugLog_*.csv` in r2.2 and earlier), 207 pragma_derived (`auto_version_solc` rules), and 6 fallback_default (no pragma, user approval to retain 0.4.25). Only one version was attempted per file.
+- Reentrancy yielded 131 comparable files / 8 solc failures / 3 incomparable mappings. The corresponding access-control counts were 108 / 3 / 3. All 11 solc failures were pragma_derived. The 6 incomparable files used 0.4.0/0.4.2/0.4.9. Slither output lacked CFG filenames, including for simple_dao and parity_wallet_bug_2. There were 0 Slither analysis failures.
+- The complete report exists only on the user's machine at `scripts/DFG/experiments/artifacts/dfg_v2/prompt6c_v1/slither_full/report.json` (151,967,233 bytes, SHA256 `db56b7066430813540e468c900283414bf49c5e7c1f519cded8a874a760fd2a6`). Its seal is `report.seal.json` (SHA256 `91e054c9cdd2331b7f21bc48e195a394d6034ffe85f878daa8fb013c9431e49c`). Figures come from `scripts/edge_sem/artifacts/ep6_v1/compiler_history.json` on the `edge-sem` branch.
+- The local trusted compiler manifest is `scripts/DFG/experiments/artifacts/dfg_v2/prompt6c_v1/trusted_compilers_complete.json`. The function `validate_slither.py::inspect_environment` reads `~/.solc-select/artifacts`.
+- The `edge-sem` branch tracks none of the above `report.json`, `report.seal.json` and `trusted_compilers_complete.json` files (`*.json` on line 24 of `.gitignore`). They are absent from the newly created `compile-repair` working tree. Access them read-only at the same relative paths under the EdgeSem working tree `/home/zhao/SmartContract/ge-sc-llm-ddg-v11/` (D15).
 
-### 1.3 MANDO 语料的编译复现（证据：`cr_pre_v1/`；环境与 6c 不同：GitHub 静态 solc 0.4.11–0.5.17、Python 3.8、直接 `solc <文件>`，须由 CP0 在用户环境复核）
+### 1.3 Reproduction of MANDO corpus compilation (evidence in `cr_pre_v1/`, environment different from 6c, using static GitHub solc 0.4.11–0.5.17, Python 3.8 and direct `solc <file>` calls. CP0 must verify these findings in the user's environment.)
 
-| 编号 | 事实 |
+| ID | Observation |
 |---|---|
-| 证据 1 | 846 个文件 0 个 `import` |
-| 证据 2 | 规则 A（auto_version_solc，一次）：807 通过，10 失败，29 个所选版本 ≤ 0.4.10 在此不可用。10 个失败：pragma 下界早于代码使用的语法（`^0.4.11` 下 `view`/`pure`；`^0.4.13`–`^0.4.20` 下在 `(` 处解析错误），或两条 pragma 时规则取第一条（2 个文件的规则版本不在自身合取区间内） |
-| 证据 3 | 规则 B（合取区间内全部可用版本）：39/39 找到可编译版本，且都与规则版本同一小版本系列；按退出码 846/846 可编译 |
-| 证据 4 | 重入 + 访问控制：A 不通过 17 个，与 6c 的 11 + 6 = 17 总数相同；逐文件对应未核对 |
-| 证据 5 | Slither 0.8.0：39 文件 × 2 版本全部成功；节点缺文件名只出现在 solc 0.4.11；0.4.12 起正常 |
-| 证据 6 | 两个版本之间：key4（合约、函数 full_name、节点类型、起始偏移）39/39 相同；加 SlithIR 39/39 相同；source length 36/39 相同 |
-| 证据 7 | 规则 A 下可编译但版本 ≤ 0.4.11 的文件 4 个（会在 Slither 中静默缺文件名） |
-| 证据 8 | 0.4.25、0.5.11：等长空格替换 pragma 行可编译（警告）且字节数不变；基类后定义报错；先定义的无函数体声明可编译；`^0.4.24` 文件替换 pragma 后能被 0.5.11 编译（越过声明区间） |
+| Evidence 1 | The 846 files contain 0 `import` statements |
+| Evidence 2 | Rule A (auto_version_solc, one attempt) yielded 807 successes, 10 failures and 29 selections ≤ 0.4.10 unavailable here. The 10 failures arose when the pragma lower bound predated syntax in the code (`view`/`pure` under `^0.4.11` or parse errors at `(` under `^0.4.13`–`^0.4.20`), or when the rule selected the first of two pragmas (the chosen versions of 2 files lay outside their own combined constraint intervals) |
+| Evidence 3 | Rule B (all available versions within the combined interval) found a compilable version for 39/39 cases, always within the same minor series as the original selection. By exit code, 846/846 files compiled |
+| Evidence 4 | Reentrancy and access control had 17 nonpassing cases under A, matching the 6c total of 11 + 6 = 17. File-level correspondence remained unchecked |
+| Evidence 5 | Slither 0.8.0 succeeded on all 39 files × 2 versions. Missing node filenames occurred only with solc 0.4.11. They were present from 0.4.12 onward |
+| Evidence 6 | Across the two versions, key4 (contract, function full_name, node type and start offset) matched for 39/39 files. Including SlithIR also yielded 39/39 matches. Source length matched for 36/39 |
+| Evidence 7 | Under rule A, 4 compilable files used versions ≤ 0.4.11, which would silently omit filenames in Slither |
+| Evidence 8 | On 0.4.25 and 0.5.11, replacing a pragma line with the same number of spaces preserved the byte count and allowed compilation with a warning. Defining a base class later produced an error. An earlier declaration without a function body compiled. A `^0.4.24` file compiled with 0.5.11 after pragma replacement, outside the declared interval |
 
-### 1.4 外部语料（证据：`cr_pre_v2/`；只读统计，未编译）
+### 1.4 External corpora (evidence in `cr_pre_v2/`, read-only statistics without compilation)
 
-| 语料 | 规模 | 关键事实 |
+| Corpus | Size | Key observations |
 |---|---|---|
-| DAppSCAN（`DAppSCAN-source/contracts`，提交 66a56619） | 608 个项目，21,457 个 `.sol` | 473 个项目含 import；405 个项目至少有一条仓库内无法静态解析的 import；1,094 条相对导入指向不存在的文件；606/608 个项目没有任何构建配置，没有 node_modules；版本跨 0.4–0.8（按文件：0.5 6,552、0.6 5,464、0.8 4,222、0.4 3,503、0.7 1,542） |
-| SOChecker 评估片段（提交 5e56d754） | 897 条 Stack Overflow 片段 | 656 条含 `contract `/`function `；其余混有非 Solidity 内容 |
-| Trace 数据集（提交 4260215b） | on-chain 5,000 单文件；repo-level 83 个项目 3,092 个 `.sol`；CVEs 15 | repo-level 深度 3 以内没有构建配置 |
+| DAppSCAN (`DAppSCAN-source/contracts`, commit 66a56619) | 608 projects, 21,457 `.sol` files | 473 projects contain imports. In 405 projects at least one import cannot be resolved statically within the repository. There are 1,094 relative imports targeting missing files. Of the projects, 606/608 lack any build configuration. There is no node_modules directory. Versions span 0.4–0.8, with file counts of 6,552 for 0.5, 5,464 for 0.6, 4,222 for 0.8, 3,503 for 0.4 and 1,542 for 0.7 |
+| SOChecker evaluation snippets (commit 5e56d754) | 897 Stack Overflow snippets | Of these, 656 contain `contract `/`function `. The rest include some non-Solidity content |
+| Trace dataset (commit 4260215b) | On-chain subset of 5,000 individual files, repository-level subset of 83 projects with 3,092 `.sol` files, and 15 CVEs | No build configuration was found within depth 3 of the repository-level subset |
 
-含义：外部语料的主要问题是依赖缺失与项目组装，而且版本跨 0.4–0.8。只覆盖 OpenZeppelin（DAI 的范围）不够。三个仓库都没有 LICENSE 文件，仅作研究用途，使用前由用户确认。
+The main challenges in external corpora are missing dependencies and project assembly. Versions range from 0.4–0.8. Coverage limited to OpenZeppelin, as in DAI, is insufficient. None of the three repositories contains a LICENSE file. Restrict use to research and obtain user confirmation before use.
 
-### 1.6 CP0 结果（2026-11-12 审查；证据 `artifacts/cp0_v2/`、`artifacts/cp0_review_v1/`）
+### 1.6 CP0 results (reviewed 2026-11-12, evidence in `artifacts/cp0_v2/` and `artifacts/cp0_review_v1/`)
 
-| 项 | 结果 |
+| Item | Result |
 |---|---|
-| 输入与身份 | 846 个文件，SHA256 与 git 语料 0 差异；43 份 metadata 校验通过，其中 4 份 ≤ 0.4.11 |
-| 编译器 | 37 个可信版本（原 26 + 用户批准新增 11）；0.4.12–0.8.38 官方快照的 92 个正式版本中已安装 33 个 |
-| 规则 A（auto_version_solc） | 821 通过、22 失败、3 未安装；与云端旧证据（cr_pre_v1）的差异逐项对账一致 |
-| 升序选定 | 846/846 满足（r2.2 的）D3；1,692 个升/降序选定版本逐条检查：都有 rc0 编译与 D3 通过记录、在合取区间内、与下界同一小版本系列、≥ 0.4.12；违例 0 |
-| 升序与降序 | 617 个文件选定版本不同；相对规则 A 移动 44 个；0 个跨小版本系列 |
-| 6c 的 17 个异常文件 | 与旧证据集合相同，现在全部在升序选定版本上通过 D3 |
-| 跨版本 | 678 个文件有两个以上 D3 版本：key4 与有序 SlithIR 678/678 相同，source length 650/678；其余 168 个全部是精确 pragma |
-| key4 重复 | 55 个文件；Slither 把三元表达式等拆成共享起始偏移的多个同类节点；序号身份 678/678 稳定（D4） |
-| 6c 版本 | 239 个已比较文件中 238 个的 6c 版本与当前升序选定相同；239 个 6c 版本全部已安装 |
-| 顶层函数 | 不在 `functions_and_modifiers_declared` 中，r2.2 的 D3 与 CP0 指纹都未覆盖（MANDO 语料无此语法，不影响 CP0 数字） |
+| Inputs and identity | 846 files with 0 SHA256 differences from the Git corpus. All 43 metadata records verified, including 4 at versions ≤ 0.4.11 |
+| Compilers | 37 trusted versions (original 26 + 11 additions approved by the user). Of the 92 official releases in the 0.4.12–0.8.38 snapshot, 33 were installed |
+| Rule A (auto_version_solc) | 821 passed, 22 failed and 3 versions were uninstalled. All differences from earlier cloud evidence (cr_pre_v1) were reconciled individually |
+| Ascending selections | 846/846 met D3 as defined in r2.2. Individual checks of 1,692 ascending and descending selections found records of successful compilation with rc0 and passing D3 for every selection. All fell within the combined interval, belonged to the same minor series as the lower bound and were ≥ 0.4.12. There were 0 violations |
+| Ascending versus descending | Selected versions differed for 617 files. There were 44 version changes relative to rule A and 0 changes across minor series |
+| The 17 exceptional files from 6c | The set matched the earlier evidence. All now pass D3 with the ascending selections |
+| Cross-version comparison | For 678 files with at least two D3-passing versions, key4 and ordered SlithIR matched for 678/678 and source length for 650/678. All remaining 168 files had exact pragmas |
+| Duplicate key4 values | In 55 files, Slither split constructs such as ternary expressions into multiple nodes sharing the same type and start offset. Ordinal-based identity was stable for 678/678 (D4) |
+| Versions used in 6c | Among 239 compared files, 238 had the same version in 6c and the current ascending selection. All 239 versions required for 6c were installed |
+| Top-level functions | Absent from `functions_and_modifiers_declared` and therefore omitted from both D3 in r2.2 and the CP0 fingerprints. The MANDO corpus lacks this syntax, leaving CP0 figures unaffected |
 
-Slither 版本对照（743 个不同源文件，同一批编译器；节点类型按各版本枚举名归一；特征探针为 solc 0.8.38 上的 6 个语法：自由函数、自定义错误、UDVT、顶层 using、全局用户定义运算符、transient）：
+The Slither version comparison used 743 distinct source files with the same set of compilers. Node types were normalized by enumeration name in each release. The 6 feature probes used solc 0.8.38 and covered free functions, custom errors, UDVT, top-level using, global user-defined operators and transient.
 
-| Slither | Python 要求 | 结构与 0.8.0 相同 | 结构差异 | 有序 IR 与 0.8.0 相同 | 旧合约失败 | 特征探针 |
+| Slither | Python requirement | Structural matches with 0.8.0 | Structural differences | Ordered IR matches with 0.8.0 | Legacy contract failures | Feature probes |
 |---|---|---:|---|---:|---:|---|
-| 0.8.0（当前） | ≥ 3.6 | — | — | — | 0 | 2/6（自定义错误、UDVT、顶层 using、全局运算符失败） |
-| 0.8.3 | ≥ 3.6 | 743 | 无 | 482 | 0 | 4/6（顶层 using、全局运算符失败） |
-| 0.9.6 | ≥ 3.8 | 721 | 只缺 Slither 合成的 `slitherConstructorConstantVariables()` 的 47 个入口节点 | 62 | 0 | 6/6 |
-| 0.10.4 | ≥ 3.8 | 369 | 多 1,999、少 47 | — | 3 | 6/6 |
-| 0.11.6 | ≥ 3.10 | 369 | 多 1,999、少 50 | 51 | 3 | 6/6 |
+| 0.8.0 (current) | ≥ 3.6 | — | — | — | 0 | 2/6 (custom errors, UDVT, top-level using and global operators failed) |
+| 0.8.3 | ≥ 3.6 | 743 | None | 482 | 0 | 4/6 (top-level using and global operators failed) |
+| 0.9.6 | ≥ 3.8 | 721 | Only 47 entry nodes for the Slither-generated `slitherConstructorConstantVariables()` were missing | 62 | 0 | 6/6 |
+| 0.10.4 | ≥ 3.8 | 369 | 1,999 added, 47 missing | — | 3 | 6/6 |
+| 0.11.6 | ≥ 3.10 | 369 | 1,999 added, 50 missing | 51 | 3 | 6/6 |
 
-- 0.10.4、0.11.6 的 3 个失败是 `(bool success, ) = msg.sender.call.value(x)("")`（solc 0.4.24）在 `expression_to_slithir` 中触发的 `AssertionError`。
-- `transient` 探针在所有版本都构造成功，包括早于该语法的 0.8.0，只说明不崩溃，不说明正确建模。
-- 冻结的 6c 抽取（`validate_slither._mapping`）假定 source_mapping 是 dict；Slither 0.9 起是对象，冻结抽取在新版下会静默丢失映射。因此 6c 回归只能在 Slither 0.8.0 下做。
-- 当前只有 `scripts/DFG/dfg_v2/` 的验证脚本使用 Slither；NodeSem、EdgeSem 模型不读取 Slither 图。版本选择影响的是 6c 回归与本模块存储的未来使用者（D13）。
+- In 0.10.4 and 0.11.6, the 3 failures were `AssertionError` exceptions triggered in `expression_to_slithir` by `(bool success, ) = msg.sender.call.value(x)("")` (solc 0.4.24).
+- All versions successfully constructed the graph for the `transient` probe, including 0.8.0, which predates the syntax. This establishes only that construction did not crash. Correct modeling remains unverified.
+- The frozen 6c extractor (`validate_slither._mapping`) assumes that source_mapping is a dict. From Slither 0.9 onward it is an object, so the frozen extractor silently loses mappings on later releases. The 6c regression therefore requires Slither 0.8.0.
+- Only the validation scripts under `scripts/DFG/dfg_v2/` currently use Slither. The NodeSem and EdgeSem models do not read Slither graphs. Version selection affects the 6c regression and future consumers of this module's stored artifacts (D13).
 
-### 1.7 CP0.1 A 结果与 D16 补测（2026-11-13 审查；证据 `artifacts/cp0_1_v1/`、`artifacts/cp0_1_review_v1/`）
+### 1.7 CP0.1 A results and supplementary D16 tests (reviewed 2026-11-13, evidence in `artifacts/cp0_1_v1/` and `artifacts/cp0_1_review_v1/`)
 
-| 项 | 结果 |
+| Item | Result |
 |---|---|
-| 新 D3（mando，Slither 0.8.0） | 846/846 通过，D3(a)、D3(b) 失败均 0；语料中顶层函数 0；AST compact 1,500 组、legacy 46 组 |
-| CP0 投影 | 1,546/1,546 与 cp0_v2 的节点指纹相同 |
-| key5 | 1,546 组 201,044 个节点；与 Claude 独立导出的 key5 + 有序 IR 1,546/1,546 相同；组内无重复 key5；跨版本 678/678 相同（含重复 key4 的 31/31） |
-| 代码兼容性 | Codex 的 `node_facts`、`contract_coverage` 在 0.8.0/0.8.3/0.9.6/0.11.6 下结果一致；`check_profile` 依赖第三方包 `importlib_metadata` |
+| Revised D3 (mando, Slither 0.8.0) | 846/846 passed. D3(a) and D3(b) each had 0 failures. The corpus had 0 top-level functions. The ASTs comprised 1,500 compact groups and 46 legacy groups |
+| CP0 projection | 1,546/1,546 matched the node fingerprints in cp0_v2 |
+| key5 | 201,044 nodes in 1,546 groups. For 1,546/1,546 groups, key5 and ordered IR matched Claude's independent export. There were no duplicate key5 values within groups. Cross-version agreement was 678/678, including 31/31 with duplicate key4 values |
+| Code compatibility | Codex's `node_facts` and `contract_coverage` produced consistent results on 0.8.0/0.8.3/0.9.6/0.11.6. The `check_profile` function depends on the third-party package `importlib_metadata` |
 
-19 个语法探针（solc 0.8.38 均 rc0；用 Codex 的 D3 代码判定；`extended_probes.jsonl`）：0.8.0 通过 4、0.8.3 通过 9、0.9.6 通过 13、0.10.4 通过 18、0.11.6 通过 19。0.9.6 失败的 6 个：Yul `basefee`（0.8.7）、event.selector（0.8.15）、文件级 event（0.8.22）、Yul `tload`/`tstore`、`mcopy`、`blobhash`/`blobbasefee`（0.8.24）。0.10.4 只失败 event.selector。
+All 19 syntax probes returned rc0 with solc 0.8.38. Using Codex's D3 implementation (`extended_probes.jsonl`), Slither 0.8.0 passed 4, 0.8.3 passed 9, 0.9.6 passed 13, 0.10.4 passed 18 and 0.11.6 passed 19. The 6 failures in 0.9.6 involved Yul `basefee` (0.8.7), event.selector (0.8.15), file-level events (0.8.22), and Yul `tload`/`tstore`, `mcopy` and `blobhash`/`blobbasefee` (0.8.24). Only event.selector failed in 0.10.4.
 
-846 个文件（cp0_v2 升序选定版本，Codex 的 D3 代码；`compare_prod.json`）：
+The following results cover 846 files with the ascending selections from cp0_v2 and Codex's D3 implementation (`compare_prod.json`).
 
-| Slither | D3 通过 | 失败 | 与 0.8.0 的 key5 结构差异 |
+| Slither | D3 passes | Failures | Structural differences in key5 relative to 0.8.0 |
 |---|---:|---|---|
-| 0.9.6 | 846 | 0 | 23 个文件，只少合成的 slitherConstructorConstantVariables()/slitherConstructorVariables() 入口节点 48 个 |
-| 0.11.6 | 843 | 3（0.4.24，`AssertionError`） | 435 个文件：多 2,182 个隐式 RETURN 与 128 个 ENDASSEMBLY，少 48 个合成入口节点与 6 个重数变化的 EXPRESSION |
+| 0.9.6 | 846 | 0 | Differences in 23 files, limited to 48 missing synthetic entry nodes for slitherConstructorConstantVariables()/slitherConstructorVariables() |
+| 0.11.6 | 843 | 3 (0.4.24, `AssertionError`) | Differences in 435 files, with 2,182 additional implicit RETURN nodes, 128 additional ENDASSEMBLY nodes, 48 fewer synthetic entry nodes and 6 fewer EXPRESSION nodes due to multiplicity changes |
 
-- 0.11.6 的 3 个失败都是 0.4.x 的 `(bool success, ) = x.call.value(v)("")`（0.4 中 `.call` 只返回 bool）。改写为 `bool success = x.call.value(v)("");` 后 solc 0.4.24 rc0、0.11.6 D3 通过，但图的节点数也变化（0.8.0 下 11 → 10），只能作为 rewrite 记录与标记。
-- 语料文本统计（上界）：DAppSCAN 15,485 个不同文件中 0.9.6 失败类写法 1 个、0.11.6 失败类写法 6 个（2,189 个 0.4 文件中）；Trace 7,407 个文件中 0.9.6 失败类写法至多 5 个（Yul tload/tstore 2、mcopy 1、文件级 event 2）。
-- PyPI 上 Slither 最新版本为 0.11.6（2026-07-28，要求 Python ≥ 3.10、crytic-compile ≥ 0.4.2、web3 7.x）；0.9.6 不再更新。
+- All 3 failures in 0.11.6 involved `(bool success, ) = x.call.value(v)("")` in 0.4.x (`.call` returns only a bool in 0.4). Rewriting this as `bool success = x.call.value(v)("");` yielded rc0 with solc 0.4.24 and passed D3 under 0.11.6. However, the graph's node count also changed (11 → 10 under 0.8.0), so this change must be recorded and flagged as a rewrite.
+- Textual corpus counts provide upper bounds. Of 15,485 distinct DAppSCAN files, 1 contained a construct associated with 0.9.6 failures and 6 contained constructs associated with 0.11.6 failures (among 2,189 files in the 0.4 series). Of 7,407 Trace files, at most 5 contained constructs associated with 0.9.6 failures (2 Yul tload/tstore, 1 mcopy and 2 file-level events).
+- At the time of review, the latest Slither release on PyPI was 0.11.6 (2026-07-28, requiring Python ≥ 3.10, crytic-compile ≥ 0.4.2 and web3 7.x). Version 0.9.6 no longer receives updates.
 
-### 1.8 CP0.1 B、C 结果（2026-11-13 审查；证据 `artifacts/cp0_1_env_v1/`、`cp0_1_compilers_v1/`、`cp0_1bc_review_v1/`）
+### 1.8 CP0.1 B and C results (reviewed 2026-11-13, evidence in `artifacts/cp0_1_env_v1/`, `cp0_1_compilers_v1/` and `cp0_1bc_review_v1/`)
 
-| 项 | 结果 |
+| Item | Result |
 |---|---|
-| 生产环境 | Python 3.10.21、Slither 0.11.6、crytic-compile 0.4.2、solc-select 1.0.4、tree-sitter 0.20.4；mando 不变 |
-| 区间等价 | 两环境 846 个文件逐条相同 |
-| 生产 D3 | 843/846（3 个 0.4.24 文件 AssertionError）；平台 846/846 为 solc；结构差异 435 个文件，各类计数与 1.7 节相同 |
-| 独立复核 | 843 个成功文件中 839 个 key5 + 有序 IR 与 Claude 的独立运行完全相同；其余 4 个只差 1 行含对象内存地址的 IR 文本 |
-| 编译器 | 新装 59 个，SHA256、Keccak256 与官方索引 0 差异；0.4.12–0.8.38 共 92/92 |
-| C 兼容性 | 计划 496 组，执行 225：224 通过，0.8.24 + h0824_blob 失败后停止 |
+| Production environment | Python 3.10.21, Slither 0.11.6, crytic-compile 0.4.2, solc-select 1.0.4 and tree-sitter 0.20.4. The mando environment was unchanged |
+| Interval equivalence | All 846 files matched individually between environments |
+| Production D3 | 843/846 (AssertionError on 3 files under 0.4.24). The 846/846 platform result refers to solc compilation. Structural differences affected 435 files. Counts by type matched §1.7 |
+| Independent review | Among the 843 successful files, key5 and ordered IR matched Claude's independent run exactly for 839. Each of the remaining 4 differed only in 1 line of IR text containing an object memory address |
+| Compilers | 59 newly installed versions. SHA256 and Keccak256 checks found 0 differences from the official index. Coverage reached 92/92 for 0.4.12–0.8.38 |
+| C compatibility | Of 496 planned cases, 225 ran. Execution stopped after 224 passes when 0.8.24 + h0824_blob failed |
 
-默认编译设置下的探针下界（`floor_matrix.jsonl`、`slither_settings_0116.jsonl`；solc 与 Slither 0.11.6 都已实测）：
+The probe lower bounds under default compiler settings were measured with both solc and Slither 0.11.6 (`floor_matrix.jsonl` and `slither_settings_0116.jsonl`).
 
-| 探针 | 语法引入版本 | 默认设置可编译的最低版本 | 更低版本需要的设置 | 依据 |
+| Probe | Version introducing syntax | Earliest version compiling under default settings | Settings required on earlier versions | Evidence |
 |---|---|---|---|---|
-| h0824_blob、y0824_blob_asm、y0824_mcopy、y0824_tstore_asm | 0.8.24 | 0.8.25 | 0.8.24 加 `--evm-version cancun` | 0.8.25 起默认 EVM 为 cancun（官方 0.8.25 发布说明） |
-| h0826_require_error | 0.8.26 | 0.8.27 | 0.8.26 加 `--via-ir` | 0.8.26 只在 IR 管线支持；0.8.27 起旧管线也支持（官方 0.8.26、0.8.27 发布说明） |
+| h0824_blob, y0824_blob_asm, y0824_mcopy, y0824_tstore_asm | 0.8.24 | 0.8.25 | Add `--evm-version cancun` for 0.8.24 | The default EVM became cancun in 0.8.25 (official 0.8.25 release notes) |
+| h0826_require_error | 0.8.26 | 0.8.27 | Add `--via-ir` for 0.8.26 | Only the IR pipeline supported it in 0.8.26. The legacy pipeline gained support in 0.8.27 (official 0.8.26 and 0.8.27 release notes) |
 
-0.8.24 默认设置下的 solc 错误：`Undeclared identifier. Did you mean "blockhash"?`（blobhash）、`Function "blobbasefee" not found.`、`Function "mcopy" not found.`、`Function "tload" not found.`；0.8.26 默认设置下 rc 2，`std::exception::what: Require with a custom error is only available using the via-ir pipeline.`（第一行是 `Unimplemented feature:`，错误解析必须读取 what 行）。0.8.25、0.8.27 默认设置下所有适用探针 solc rc 0、D3 通过；0.8.28–0.8.37 未在审查中验证。
+With default settings, solc 0.8.24 reported `Undeclared identifier. Did you mean "blockhash"?` (blobhash), `Function "blobbasefee" not found.`, `Function "mcopy" not found.` and `Function "tload" not found.` Under the default settings of 0.8.26, the return code was 2 and the message was `std::exception::what: Require with a custom error is only available using the via-ir pipeline.` The first line is `Unimplemented feature:`, so error parsing must read the what line. Under the default settings of 0.8.25 and 0.8.27, all applicable probes returned solc rc 0 and passed D3. The review did not verify 0.8.28–0.8.37.
 
-### 1.9 CP0.1 C 续结果（2026-11-14 审查；证据 `artifacts/cp0_1_env_v2/`、`cp0_1_compilers_v2/`、`cp0_1c2_review_v1/`）
+### 1.9 Results of the CP0.1 C continuation (reviewed 2026-11-14, evidence in `artifacts/cp0_1_env_v2/`, `cp0_1_compilers_v2/` and `cp0_1c2_review_v1/`)
 
-| 项 | 结果 |
+| Item | Result |
 |---|---|
-| 代码 | settings 白名单（`--evm-version <名称>`、`--via-ir`）、命令与记录、Slither 使用相同设置、regression_6c 拒绝设置；崩溃诊断合并 `std::exception::what:` 行；IR 中对象地址规范化，残留即 D3(a) 失败 |
-| 生产确定性 | 两次完整运行 843/843 指纹相同；对象地址残留 0；与 B 归档只差审查指定的 4 行 |
-| 独立复核 | 与 Claude 独立的 0.11.6 运行（规范化后）740/740 个不同源文件完全相同；mando 回归样本 20/20 与 A 相同 |
-| 兼容性 | 501/501 符合预期：491 默认正例、5 设置正例、5 默认负对照；旧 224 组相同；59 个新版本（含 0.8.28–0.8.37）全部完成 |
-| 测试 | production 506 passed / 6 skipped；mando 83 passed / 429 skipped；DFG v2 2653 passed |
+| Code | An allowlist for settings (`--evm-version <name>`, `--via-ir`), command construction and logging, identical settings for Slither, and rejection of settings in regression_6c. Crash diagnostics incorporate the `std::exception::what:` line. Object addresses are normalized in IR. Any remaining address causes D3(a) failure |
+| Production determinism | Fingerprints matched for 843/843 across two full runs. There were 0 residual object addresses. Only the 4 lines specified in review differed from the B archive |
+| Independent review | After normalization, Claude's independent 0.11.6 run matched on 740/740 distinct source files. The mando regression sample matched A for 20/20 |
+| Compatibility | All 501/501 met expectations, comprising 491 positive cases with default settings, 5 positive cases with explicit settings and 5 negative controls with default settings. The earlier 224 cases matched. Tests completed for all 59 new versions, including 0.8.28–0.8.37 |
+| Tests | Production 506 passed / 6 skipped, mando 83 passed / 429 skipped, DFG v2 2653 passed |
 
-0.4.11 的文件名问题（`github_0411_cwd.jsonl`，GitHub 静态构建）：Slither 0.8.0 在工作目录为仓库根或文件所在目录时 5/5 节点缺文件名，在 `/` 或无关目录时正常；Slither 0.11.6 在 4 种工作目录下都正常。用户环境 CP0 的 0.8.0 记录（官方 solc-bin 构建）中 0.4.11 负对照缺文件名。0.4.12 下限对生产工具链是否仍必要，需在用户环境实测（CP1 第 6 节）。
+The filename issue in 0.4.11 was tested using the static GitHub build (`github_0411_cwd.jsonl`). Slither 0.8.0 omitted filenames on 5/5 nodes when the working directory was the repository root or the source file's directory. Filenames were present when running from `/` or an unrelated directory. Slither 0.11.6 behaved correctly in all 4 working directories. The CP0 records for 0.8.0 in the user's environment (official solc-bin build) showed missing filenames for the 0.4.11 negative control. Whether the production toolchain still requires the lower bound of 0.4.12 must be measured in the user's environment (CP1 Section 6).
 
-### 1.10 CP1 结果（2026-11-14 审查；证据 `artifacts/cp1_development_v1/`、`cp1_sample_v1/`、`cp1_historical_v1/`、`cp1_review_v1/`）
+### 1.10 CP1 results (reviewed 2026-11-14, evidence in `artifacts/cp1_development_v1/`, `cp1_sample_v1/`, `cp1_historical_v1/` and `cp1_review_v1/`)
 
-| 项 | 结果 |
+| Item | Result |
 |---|---|
-| 实现 | core/model、core/provenance、core/store、rules/environment、pipeline、cli；非测试 .py 14 个，均在 3.10 节表内；版本策略只在 rules/environment.py |
-| 冻结选版重放 | 用 cp0_v2 的 37 个编译器与矩阵结果，两环境升序、降序各 846/846 与 cp0_v2 相同 |
-| 设置 | 6 个真实副本默认失败后同版本设置重试通过（含 `^0.8.24` 先用设置、不先换版本） |
-| 小样本（95 个文件，生产 0.11.6、92 个编译器） | 92 成功；3 个重入合约为 Slither 侧失败（0.4.12–0.4.23 solc 失败，0.4.24–0.4.26 AssertionError）；与 cp0_v2 相同 91，另 1 个选 0.5.5（cp0_v2 未装）；11,822 个节点全部 original |
-| 独立复核 | 95 个 case 的 757 个封存文件哈希一致；候选集合 = 区间 ∩ 92 个支持版本；尝试顺序与成功位置无误；Claude 用 GitHub 静态 solc 与自己的 Slither 0.11.6 独立重算，95/95 选定版本与尝试序列相同 |
-| 端到端（Claude 环境） | 精确 `pragma solidity 0.4.10;`（CRLF、同行代码）→ 覆盖后 0.4.12 成功，字节长度不变，节点全部 original；无 pragma 含 throw/var → 推断区间 [0.4.12, 0.5.0)；两条 pragma 交集 [0.5.0, 0.5.3) |
-| 历史编译器 | 0.4.11 在仓库根与 `/` 下各 5/5 通过 D3；0.4.0、0.4.2、0.4.9 全部缺文件名（crytic-compile 对 0.4.0–0.4.10 不加 `--allow-paths`） |
-| 缺陷 | `command()` 相对路径：工作目录为 `/` 或字符前缀相同的目录时合法合约判为 solc 失败（Claude 复现：同一合约在这两种目录下 `all_solc_candidates_failed`，在正常目录下成功） |
+| Implementation | core/model, core/provenance, core/store, rules/environment, pipeline and cli. All 14 non-test .py files are listed in the table in §3.10. The version policy resides only in rules/environment.py |
+| Frozen selection replay | Using the 37 compilers and matrix results from cp0_v2, both environments matched cp0_v2 for 846/846 in each of the ascending and descending orders |
+| Settings | After initial failures with default settings, 6 real input copies passed on retry with explicit settings and the same version. This included `^0.8.24`, where settings were tried before switching versions |
+| Small sample (95 files, production 0.11.6, 92 compilers) | 92 successes. The 3 reentrancy contracts with Slither-side failures failed solc in 0.4.12–0.4.23 and raised AssertionError in 0.4.24–0.4.26. Of the successful selections, 91 matched cp0_v2 and 1 selected 0.5.5, which was unavailable in cp0_v2. All 11,822 nodes were original |
+| Independent review | Hashes matched for 757 sealed files across 95 cases. The candidate set equaled the interval ∩ 92 supported versions. Attempt order and success positions were correct. Claude independently recomputed results with static GitHub solc and a separate Slither 0.11.6 installation. Selections and attempt sequences matched for 95/95 |
+| End to end (Claude environment) | Exact `pragma solidity 0.4.10;` (CRLF, code on the same line) → 0.4.12 succeeded after override with unchanged byte length and all nodes original. No pragma with throw/var → inferred interval [0.4.12, 0.5.0). Two pragmas → intersection [0.5.0, 0.5.3) |
+| Historical compilers | Version 0.4.11 passed D3 on 5/5 both at the repository root and under `/`. Versions 0.4.0, 0.4.2 and 0.4.9 all lacked filenames (crytic-compile omits `--allow-paths` for 0.4.0–0.4.10) |
+| Defect | Relative path handling in `command()` classifies valid contracts as solc failures when the working directory is `/` or shares a character prefix with the input path. Claude reproduced `all_solc_candidates_failed` in both cases and success for the same contract in a normal directory |
 
-### 1.11 CP1.1 结果（2026-11-14 审查；证据 `artifacts/cp1_1_v1/`、`cp1_1_review_v1/`）
+### 1.11 CP1.1 results (reviewed 2026-11-14, evidence in `artifacts/cp1_1_v1/` and `cp1_1_review_v1/`)
 
-| 项 | 结果 |
+| Item | Result |
 |---|---|
-| `command()` | 按路径组件判断（`Path.relative_to`），目录内相对、目录外绝对；Claude 复测 `/`、字符前缀兄弟、包含目录、无关目录在两个环境中 solc 都 rc 0 |
-| argv 不变 | Claude 独立核对 846 个 MANDO 文件 + 501 个兼容性组合（工作目录为仓库根）：新旧 argv 1,347/1,347 相同（两个环境） |
-| 流水线 | Claude 环境：同 3 个输入在正常目录、`/`、字符前缀兄弟目录下状态、选定版本与节点完全相同（此前后两者为 all_solc_candidates_failed）；Codex 的 9 个 CLI case（3 fixture × 3 目录）封存一致、三种目录逐个相同 |
-| regression_6c 防护 | 工作目录为 `/` 或字符前缀相同但不包含输入时，运行前拒绝 |
-| solc 超时 | 该输入记为 unrepaired / solc_timeout，不重试、不试其他候选，批次继续；完整性错误仍停止批次 |
-| 无 git | code_commit 为 null，summary 标记 code_commit_unavailable，实现文件哈希照常封存 |
-| 测试 | production 562 passed / 6 skipped；mando 128 / 440；DFG 2653 passed |
+| `command()` | Determine containment by path components (`Path.relative_to`). Use relative paths inside the directory and absolute paths outside it. Claude retested `/`, a sibling sharing a character prefix, a containing directory and an unrelated directory. All yielded solc rc 0 in both environments |
+| Unchanged argv | Claude independently checked 846 MANDO files + 501 compatibility combinations at the repository root. Old and new argv matched for 1,347/1,347 in both environments |
+| Pipeline | In Claude's environment, the same 3 inputs had identical statuses, selected versions and nodes in a normal directory, `/` and a sibling directory sharing a character prefix. The latter two previously yielded all_solc_candidates_failed. Codex's 9 CLI cases (3 fixtures × 3 directories) matched the sealed records and yielded identical results for each input across the three directories |
+| regression_6c safeguards | Reject before execution when the working directory is `/` or shares a character prefix with the input but does not contain it |
+| solc timeout | Record the input as unrepaired / solc_timeout. Continue the batch without retrying or attempting other candidates for this input. Integrity errors still halt the batch |
+| Git unavailable | Set code_commit to null and flag code_commit_unavailable in the summary. Seal implementation file hashes as usual |
+| Tests | Production 562 passed / 6 skipped, mando 128 / 440, DFG 2653 passed |
 
-### 1.12 CP2 结果（2026-11-14 审查；证据 `artifacts/cr_store_mando_v1/`、`v2/`、`cp2_6c_v1/`、`cp2_development_v1/`、`cp2_review_v1/`）
+### 1.12 CP2 results (reviewed 2026-11-14, evidence in `artifacts/cr_store_mando_v1/`, `v2/`, `cp2_6c_v1/`, `cp2_development_v1/` and `cp2_review_v1/`)
 
-| 项 | 结果 |
+| Item | Result |
 |---|---|
-| 生产全量两次 | 846 个输入，843 成功、3 个已知 Slither 侧失败；846/846 状态与版本相同；843/843 graph.json 字节相同；两次 seal 4,228 个文件哈希一致 |
-| 图 | 110,996 节点（全部 original）、87,645 边（next 76,631、true 5,593、false 5,421）、45,565 调用；LibraryCall 误记为 high-level 0；边与调用的悬空引用 0 |
-| 同版本比较 | 842/842 与 cp0_1_env_v2 生产归档 key5 + IR 相同；1 个选 0.5.5（归因 (a)） |
-| 与 6c 的版本 | 238 相同；1 个 6c 用 0.4.11、现选 0.4.12（用户批准单列） |
-| 图缺陷 | 86 个空体 IF 节点两条边都标 true（`IF:true,true`）；其余 5,145 个 IF、276 个 IFLOOP 都是一 true 一 false |
-| 6c 重放 | 87 个运行，86 相同；buggy_43.sol 少 1 条 L1 DEF |
-| 旧工具链不确定性 | buggy_43.sol 在 Slither 0.8.0 中：新进程首次抽取 5/5 为 254；同一进程连续 10 次为 254、254、252、252、253、254、253、253、252、253；按 6c 顺序在同一进程先跑 86 个文件后为 252（与 6c 报告相同）；Codex 的重放为 251。差异都来自同一事实（`out` 在第 162 行循环条件上的 DEF）出现在 0–3 个继承上下文中 |
-| 生产工具链 | Slither 0.11.6 同一进程连续 10 次，节点与图哈希完全相同；该循环条件的局部写为空 |
+| Two full production runs | Of 846 inputs, 843 succeeded and 3 had known Slither-side failures. Statuses and versions matched for 846/846. The graph.json files were byte-identical for 843/843. The two seals agreed on hashes for 4,228 files |
+| Graphs | 110,996 nodes (all original), 87,645 edges (76,631 next, 5,593 true and 5,421 false) and 45,565 calls. There were 0 LibraryCall operations misclassified as high-level calls and 0 dangling references among edges and calls |
+| Same-version comparison | For 842/842 files, key5 and IR matched the cp0_1_env_v2 production archive. The remaining 1 selected 0.5.5 (attribution (a)) |
+| Versions relative to 6c | 238 matched. In 1 case, 6c used 0.4.11 while the current selection is 0.4.12. The user approved separate reporting |
+| Graph defect | Both edges were labeled true (`IF:true,true`) for 86 IF nodes with empty bodies. Each of the other 5,145 IF and 276 IFLOOP nodes had one true and one false edge |
+| 6c replay | Of 87 files run, 86 matched. File buggy_43.sol lacked 1 L1 DEF |
+| Legacy toolchain nondeterminism | For buggy_43.sol in Slither 0.8.0, first extractions in fresh processes yielded 254 in 5/5 cases. In a single process, 10 consecutive extractions yielded 254, 254, 252, 252, 253, 254, 253, 253, 252, 253. Running 86 files first in 6c order within the same process yielded 252, matching the 6c report. Codex's replay yielded 251. All differences arose from one fact (the DEF of `out` at the loop condition on line 162) appearing in 0–3 inherited contexts |
+| Production toolchain | With Slither 0.11.6, node and graph hashes were identical across 10 consecutive runs in one process. The loop condition had an empty local write set |
 
-### 1.13 CP2.1 结果（2026-11-14 审查；证据 `artifacts/cr_store_mando_v3/`、`v4/`、`cp2_6c_v2/`、`cp2_1_v1/`、`cp2_1_review_v1/`）
+### 1.13 CP2.1 results (reviewed 2026-11-14, evidence in `artifacts/cr_store_mando_v3/`, `v4/`, `cp2_6c_v2/`, `cp2_1_v1/` and `cp2_1_review_v1/`)
 
-| 项 | 结果 |
+| Item | Result |
 |---|---|
-| 图修复 | 条件节点按 son_true、son_false 各消费一次；缺少或多出分支、跨函数端点抛错；18 个分支测试 |
-| 生产重跑 | v3、v4 各 843 成功 + 3 已知失败；seal 各 4,228 个文件一致；843/843 graph.json 字节相同 |
-| 与 v1 | 节点、调用 843/843 相同；边只有审查指定的 86 条 true → false（40 个文件），其他边相同 |
-| 边计数 | next 76,631、true 5,507、false 5,507 |
-| 6c 重放 | 227 个已运行：223 逐条相同；3 个只在不稳定键上不同（D20 通过）；第 227 个停止（1 个 reference-only 键）；228–239 未运行 |
-| 不稳定键 | 10 个（9 个已通过 + 第 227 个的失败键），全是 L1 DEF，变量都是在循环体内按下标写入的数组（`out`、`records`），记在 `for` 循环条件所在行 |
-| 第 227 个文件 | Claude 环境同一进程 40 次：MultiHashWrapper 上下文的 `[282, out, DEF]` 出现 18 次，Feed 上下文 30 次；总数 357 / 358 / 359 各 4 / 24 / 12 次 |
-| 降序比较 | 未运行 |
+| Graph correction | For each conditional node, consume son_true and son_false exactly once each. Raise an error for missing or extra branches or endpoints in different functions. There are 18 branch tests |
+| Production reruns | Each of v3 and v4 yielded 843 successes + 3 known failures. The seals matched for 4,228 files each. All 843/843 graph.json files were byte-identical |
+| Comparison with v1 | Nodes and calls matched for 843/843. Only the 86 edges specified in review changed from true → false (40 files). All other edges matched |
+| Edge counts | 76,631 next, 5,507 true, 5,507 false |
+| 6c replay | Of 227 files run, 223 matched occurrence by occurrence and 3 differed only on unstable keys (passed D20). Execution stopped at file 227 (1 reference-only key). Files 228–239 were not run |
+| Unstable keys | All 10 keys (9 accepted + the failed key from file 227) were L1 DEF. The variables were arrays (`out` and `records`) written by index within the loop body. These definitions were attributed to the line containing the `for` loop condition |
+| File 227 | In Claude's environment, 40 extractions in one process yielded `[282, out, DEF]` 18 times in the MultiHashWrapper context and 30 times in the Feed context. Totals of 357 / 358 / 359 occurred 4 / 24 / 12 times, respectively |
+| Descending comparison | Not run |
 
-### 1.5 文献核对（对话中逐一读论文与发布代码）
+### 1.5 Literature review (papers and released code examined individually during the discussion)
 
-**确定性方法与编译环境**
+**Deterministic methods and compilation environments**
 
-| 来源 | 结论 |
+| Source | Finding |
 |---|---|
-| CompileAgent（ACL 2025，Ch3nYe/AutoCompiler） | 借鉴“先修环境、外部检查器判定成功、代理自报不算”。发布代码不能直接复用（导入失败、C/C++ 专用、无源码保护） |
-| DAppSCAN（TSE 2024）与 solc-DApp | 发布的编译工具只取 pragma 第一个版本、无重试；依赖只按前缀映射到已存在的 node_modules |
-| DAI（SANER-C 2024，无代码） | 依赖兼容性两步检查：路径一致、pragma 一致；只覆盖 `@openzeppelin/contracts`，不支持 0.4；57 个项目中 50 个成功，7 个因文件缺失失败 |
-| SOChecker（ISSTA 2024） | LLM 补全后由脚本补括号，再逐个尝试编译器版本；Llama-2 微调模型加 GPT 作为第二次尝试，可编译片段从 795 增至 889（共 897） |
-| SmartBugs 2.0（2023） | 0.4.11 以下编译器难以获取 |
+| CompileAgent (ACL 2025, Ch3nYe/AutoCompiler) | Adopt the principle of correcting the environment first and determining success through an external checker independently of the agent's self-report. Direct reuse of the released code is impractical because imports fail, the implementation is specific to C/C++ and it lacks source protection |
+| DAppSCAN (TSE 2024) and solc-DApp | The released compilation tool takes only the first version in a pragma and performs no retries. It maps dependencies by prefix only to existing node_modules |
+| DAI (SANER-C 2024, no code) | Checks compatibility in two steps, path consistency and pragma consistency. Coverage is restricted to `@openzeppelin/contracts` and excludes 0.4. Of 57 projects, 50 succeeded and 7 failed because files were missing |
+| SOChecker (ISSTA 2024) | After LLM completion, a script supplies missing brackets and then tries compiler versions in sequence. Adding GPT as a second attempt after the fine-tuned Llama-2 model increased the number of compilable snippets from 795 to 889 out of 897 |
+| SmartBugs 2.0 (2023) | Compilers earlier than 0.4.11 are difficult to obtain |
 
-**LLM 修复的提示设计**：核对的 8 个系统都只用一个修复模板（或一个微调指令），没有按错误类别分模板：SmCFixer（发布代码一个模板，按错误检索 top-1/top-3 知识）、SOChecker（3,818 条微调数据只有 1 种指令）、Trace（补全与自我反思两个通用提示）、CompileAgent（每轮一个讨论模板）、RustAssistant（ICSE 2025，一个模板；错误类别只用于分析结果）、Byam（一个基础模板加可选槽位）、PhantomRun（MSR 2026，一个模板；分类只用于分析）、Google 构建修复（微调模型，一种输入格式）。提升主要来自定位（RustAssistant 消融：只要求变更记录 10.74%，加行号、原代码定位与修复说明后 73.70%）、检索内容与编译反馈。
+**Prompt design for LLM-based repair.** Each of the 8 systems examined uses a common repair template or fine-tuning instruction across error categories. SmCFixer uses one template in its released code and retrieves top-1/top-3 knowledge items according to the error. SOChecker uses 1 instruction type for 3,818 fine-tuning examples. Trace has two general prompts for completion and self-reflection. CompileAgent uses a single discussion template per round. RustAssistant (ICSE 2025) uses one template and reserves error categories for analysis of results. Byam uses one base template with optional slots. PhantomRun (MSR 2026) uses one template and employs classification only for analysis. Google's build repair approach uses a fine-tuned model with a single input format. The main improvements came from localization, retrieval content and compilation feedback. In the RustAssistant ablation, requesting only a change log yielded 10.74%. Including line numbers, localization of the original code and an explanation of the repair increased this to 73.70%.
 
-**多代理**：多代理辩论在原始设置下一般不优于成本更低的自洽采样，调参后才可能胜出且难以迁移（Should we be going MAD?，ICML 2024）；带示例的单代理与最好的讨论框架相当，讨论在无示例或模型异构时才有帮助，常见失败是放弃正确答案而跟随错误共识（Wang 等，ACL 2024）；Agentless（定位 → 约 40 个候选补丁 → 运行测试验证 → 选择）在 SWE-bench Lite 上以每题 0.70 美元解决 32.00%，优于多个更昂贵的代理系统。编译修复有精确的裁判（编译器），不需要用讨论判断对错。Trace 在明确禁止改动原函数的提示下，仍有 212/4263（5.0%）补全改动了原函数，说明“提示里禁止”不能代替机械检查。
+**Multiple agents.** Under the original settings, multi-agent debate generally fails to outperform less expensive self-consistency sampling. Tuning may confer an advantage, but the resulting settings are difficult to transfer (*Should we be going MAD?*, ICML 2024). A single agent with examples performed comparably to the best discussion framework. Discussion helped only in the absence of examples or with heterogeneous models. A common failure involved abandoning a correct answer in favor of an incorrect consensus (Wang et al., ACL 2024). Agentless (localization → approximately 40 candidate patches → execution of verification tests → selection) resolved 32.00% of SWE-bench Lite tasks at USD 0.70 per task, outperforming several more expensive agent systems. Compilation repair has a precise adjudicator, the compiler, so discussion is unnecessary to determine compilation success. In Trace, 212/4263 completions (5.0%) modified the original function despite explicit instructions forbidding such modifications. This demonstrates the need for mechanical enforcement beyond prompt-level prohibitions.
 
 ---
 
-## 2. 决策
+## 2. Decisions
 
-| 编号 | 决策 | 状态 |
+| ID | Decision | Status |
 |---|---|---|
-| D1 | 一条流水线处理所有输入，不分训练/检测模式；所有改动记录并标记，由下游决定使用方式 | 已定（用户） |
-| D2 | 语料：DAppSCAN 为主要评估语料；SOChecker 片段、Trace（on-chain、repo-level、CVEs）与破坏-修复基准为辅；MANDO 846 个文件是与 6c 对照的回归基线。所有语料只用于测试与评估，不决定覆盖范围 | 已定（用户；2026-11-12 明确语料不决定范围） |
-| D3 | 成功判据：编译单元在选定 solc 下退出码 0；Slither 构造成功；（a）所有声明的函数与修饰器以及所有顶层函数（`compilation_unit.functions_top_level`）的每个 CFG 节点 source_mapping 的文件名属于该编译单元的输入文件、start 不为 None；（b）Slither 解析出的合约（含接口与库）名称集合与 solc AST 中编译单元输入文件的 ContractDefinition 名称集合相同 | 已定（证据 5；r2.3 加入顶层函数与合约覆盖，1.6 节） |
-| D4 | 节点身份用 key5 =（合约名，顶层函数为 `<top-level>`；函数 full_name；节点类型；起始字节偏移；序号）。序号为同一函数内按 Slither 节点顺序、相同（类型, 起始偏移）的第几个（从 1 开始）。不得去重；source length 只记录 | r2.3 改定（key4 在 55 个文件中重复；序号 678/678 跨版本稳定，1.6 节） |
-| D5 | 版本策略细节（3.3 节）：区间内升序；已知版本作为可选输入；无 pragma 时按版本特征语法推断区间 | 已定（用户 2026-11-13）；CP1 已实现并验证（1.10 节） |
-| D6 | 确定性方法先于代理。覆盖范围由与语料无关的失败分类表决定（CP3 建立：solc 文档的 13 种错误类型 × 有文档依据的原因，来源为 Solidity 各版本 breaking changes 文档、导入解析规则、项目结构与截断）；某类失败只要存在可确定性实施、且能被 D3 与 D7 机械检查验证的修复，就实现为规则，否则交给代理。语料中的出现频率只决定实现顺序，不作门槛 | 原则已定（用户）；2026-11-12 起取消频率门槛（用户：不只针对当前数据集）；分类表方式由 Claude 提出，用户可调整 |
-| D7 | 允许新增与改写；改写只允许出现在编译错误定位到的行；每个文件记录改动等级（none / additive / rewrite），图中标记来自新增或改写字节的节点 | 已定 |
-| D8 | 第一阶段：单代理、一个模板、RAG、带原文校验的补丁格式、多候选、编译择优；第二阶段：失败分析、上下文扩展、2–3 个异构模型独立提议、工具裁决、至多一轮基于编译结果的交流 | 已定（用户） |
-| D9 | 审查代理（判断改写是否保持原行为）：不进入主流程，只作为 CP10 的消融项 | 建议，待用户确认 |
-| D10 | 决策输入：确定性方法只读源码文本、编译器与 Slither 结果、调用方提供的已知编译器版本（3.3 节第 2 条，可选）；LLM 输入中文件路径与文件名替换为匿名编号，注释在 LLM 视图中遮蔽（不改文件） | 建议，待用户确认 |
-| D11 | 代码结构规范（3.10 节） | 已定（用户） |
-| D12 | LLM 模型、API 与费用上限 | 待定，CP8 之前由用户指定 |
-| D13 | 哪个创新点使用这些图，以及是否存数据依赖 | 待定，CP10 之后再议 |
-| D16 | Slither 版本（测量见 1.6、1.7 节）。Slither 0.8.0（`mando`）只用于 6c 精确重放回归；生产工具链放在独立环境，不改 `mando`。r2.4 推荐 0.11.6（Python ≥ 3.10、crytic-compile 0.4.2）：19 个语法探针全部通过，是仍在维护的最新版本；代价是 3 个 0.4.24 MANDO 文件崩溃（同类写法在 DAppSCAN 的 2,189 个 0.4 文件中 6 个；可用 3.2 节第 10 行的语义等价改写处理，记为 rewrite）、图结构增加隐式 RETURN 与 ENDASSEMBLY 节点。备选 0.9.6（Python ≥ 3.8、crytic-compile 0.3.11）：846/846 通过、结构与 0.8.0 几乎相同，但 0.8.7 起的 6 种合法写法无法分析，且不会再修复。r2.3 曾推荐 0.9.6，依据的探针集太窄。训练与检测必须使用同一版本 | 已定（用户 2026-11-13）：0.11.6 + crytic-compile 0.4.2，Python 3.10 独立环境 |
-| D18 | 编译器获取：推荐一次性安装 0.4.12 至官方快照最新版本（当前 0.8.38）的全部正式版本（尚缺 59 个），双哈希校验，独立追加信任清单；之后的新发布按授权追加。检测时不自动下载。安装后 3.3 节第 6 条 pragma 覆盖只用于官方没有可用构建或低于 0.4.12 的精确 pragma（例如 `pragma solidity 0.4.10;`） | 已定（用户 2026-11-13）；已安装，0.4.12–0.8.38 共 92/92 |
-| D19 | Slither 下限：维持 0.4.12。CP1 第 6 节在生产工具链上测得 0.4.11 两种工作目录 5/5 通过、0.4.0–0.4.10 全部缺文件名；把 0.4.11 加入候选会改变大量 `^0.4.x` 文件的选定版本，而受益的只有精确 `0.4.11` pragma（可经 pragma 覆盖处理），所以暂不扩展 | 建议（可由用户改）；CP3 按真实语料频率复议 |
+| D1 | Use a single pipeline for all inputs, without separate training and detection modes. Record and mark every change. Downstream consumers decide how to use the changes. | Confirmed by the user |
+| D2 | DAppSCAN is the primary evaluation corpus. Supplementary corpora comprise SOChecker fragments, Trace (on-chain, repo-level, CVEs) and a break-and-repair benchmark. The 846 MANDO files provide a regression baseline for comparison with 6c. All corpora serve testing and evaluation only. They do not determine coverage. | Confirmed by the user, who clarified on 2026-11-12 that the corpora do not determine scope |
+| D3 | A compilation unit succeeds if the selected solc exits with code 0, Slither initializes successfully and both conditions hold. (a) For every CFG node in every declared function and modifier and all top-level functions (`compilation_unit.functions_top_level`), the filename in source_mapping belongs to the compilation unit’s input files and start is not None. (b) The set of contract names resolved by Slither, including interfaces and libraries, equals the set of ContractDefinition names in the solc AST for the compilation unit’s input files. | Confirmed (Evidence 5). Revision r2.3 added top-level functions and contract coverage, §1.6 |
+| D4 | Identify nodes by key5 = (contract name, or `<top-level>` for top-level functions, function full_name, node type, starting byte offset, ordinal). Within the same function, the ordinal is the 1-based occurrence number of a given (type, starting offset) in Slither node order. Do not deduplicate. Record source length for information only. | Revised in r2.3. Duplicate key4 values occurred in 55 files. Ordinals were stable across versions in 678/678 cases, §1.6 |
+| D5 | Version policy (§3.3). Try versions within the interval in ascending order. Accept a known version as optional input. In the absence of a pragma, infer the interval from version-specific syntax. | Confirmed by the user on 2026-11-13. Implemented and verified in CP1 (§1.10) |
+| D6 | Apply deterministic methods before agents. Define coverage using a corpus-independent failure taxonomy. CP3 will construct it by crossing the 13 error types documented for solc with documented causes drawn from Solidity breaking changes across versions, import resolution rules, project structure and truncation. Implement a rule whenever a category admits a deterministic repair that can be verified mechanically under D3 and D7. Otherwise, refer it to an agent. Corpus frequency determines implementation order only, without a minimum threshold. | Principle confirmed by the user. The frequency threshold was removed on 2026-11-12 because the user requested coverage beyond the current dataset. Claude proposed the taxonomy approach, subject to revision by the user. |
+| D7 | Allow additions and rewrites. Restrict rewrites to lines identified by compilation errors. Record each file’s change level (none / additive / rewrite) and mark graph nodes originating from added or rewritten bytes. | Confirmed |
+| D8 | Stage one uses a single agent, one template, RAG, a patch format that checks original text, multiple candidates and compilation-based selection. Stage two uses failure analysis, expanded context, independent proposals by 2–3 heterogeneous models, tool-based adjudication and at most one exchange informed by compilation results. | Confirmed by the user |
+| D9 | Evaluate a review agent that assesses whether rewrites preserve the original behavior only as a CP10 ablation, outside the main pipeline. | Proposed, awaiting user confirmation |
+| D10 | Deterministic decisions may use only source text, compiler and Slither results, and an optional known compiler version provided by the caller (§3.3, item 2). Replace filenames and paths with anonymous IDs in LLM inputs. Mask comments in the LLM view without altering the files. | Proposed, awaiting user confirmation |
+| D11 | Code organization requirements (§3.10) | Confirmed by the user |
+| D12 | LLM models, API and spending cap | Pending user specification before CP8 |
+| D13 | Which research contribution will use these graphs and whether to store data dependencies | Pending discussion after CP10 |
+| D16 | Slither version (measurements in §§1.6 and 1.7). Use Slither 0.8.0 (`mando`) only for exact 6c regression replay. Isolate the production toolchain in a separate environment, leaving `mando` intact. Revision r2.4 recommended 0.11.6 (Python ≥ 3.10, crytic-compile 0.4.2), the latest maintained release at the time. It passed all 19 syntax probes. Tradeoffs include crashes on 3 MANDO files for 0.4.24 and additional implicit RETURN and ENDASSEMBLY graph nodes. The same construct occurs in 6 of the 2,189 DAppSCAN files for 0.4. A semantically equivalent rewrite under §3.2 row 10 may address it and is recorded as rewrite. Alternative 0.9.6 (Python ≥ 3.8, crytic-compile 0.3.11) passed 846/846 and produced structures nearly identical to 0.8.0, but cannot analyze 6 valid constructs from 0.8.7 onward and is no longer receiving fixes. Revision r2.3 recommended 0.9.6 based on too narrow a probe set. Training and detection must use the same version. | Confirmed by the user on 2026-11-13. Use 0.11.6 + crytic-compile 0.4.2 in a separate Python 3.10 environment. |
+| D18 | Compiler acquisition. The recommendation was a one-time installation of all official releases from 0.4.12 through the latest version in the official snapshot (then 0.8.38), with 59 still missing, dual-hash verification and a separate append-only trust manifest. Add later releases as authorized. Do not download automatically during detection. After installation, reserve the pragma override in §3.3 item 6 for exact pragmas without an available official build or below 0.4.12 (e.g., `pragma solidity 0.4.10;`). | Confirmed by the user on 2026-11-13. Installation complete, with 92/92 versions from 0.4.12–0.8.38. |
+| D19 | Retain 0.4.12 as the lower bound for Slither. CP1 §6 measured 5/5 successes for 0.4.11 in both working directories with the production toolchain. All releases from 0.4.0–0.4.10 lacked filenames. Adding 0.4.11 would change the selected version for many `^0.4.x` files while benefiting only exact `0.4.11` pragmas, already amenable to a pragma override. Defer the extension. | Proposed, subject to user revision. Reconsider in CP3 using observed corpus frequencies. |
 
 ---
 
-## 3. 方案
+## 3. Proposed design
 
-### 3.1 修复循环（pipeline.py）
+### 3.1 Repair loop (`pipeline.py`)
 
+```mermaid
+flowchart TD
+    A["Compilation unit"] --> B["Compile with selected or candidate solc"]
+    B -->|Success| C["Slither assessment (D3)"]
+    C -->|Pass| D["Record changes, mark nodes and write manifest"]
+    B & C -->|Failure| E["Try deterministic methods (§3.2, steps 1–9) in increasing order of cost"]
+    E -->|Still failing| F["Stage one agent (§3.5)"]
+    F -->|Budget exhausted| G["Stage two agents (§3.6)"]
+    G -->|Budget exhausted| H["Record as unrepaired"]
+    E & F & G -->|Each accepted change| B
 ```
-编译单元 ─► 编译（选定或候选 solc）──► 成功？──是──► Slither 判定（D3）──► 记录改动、标记节点、写清单
-                 ▲                      │否
-                 │                      ▼
-                 │        依次尝试确定性方法（3.2 节第 1–9 步，按代价从低到高）
-                 │                      │仍失败
-                 │                      ▼
-                 │        第一阶段代理（3.5 节）── 预算用尽 ──► 第二阶段多代理（3.6 节）── 预算用尽 ──► 记为未修复
-                 │                      │每个被接受的改动
-                 └──────────────────────┘（回到编译；确定性方法再跑一遍）
-```
 
-- 接受一个改动的条件：通过补丁校验（3.5 节）与 D7 规则，且编译错误数严格减少，或错误全部消失。错误数不再减少的轮次计入预算。
-- 所有改动作用在工作副本上；原文件只读。每个改动记录为（文件、原字节区间、新字节、来源步骤、轮次）。
-- Slither 判定失败（编译成功但节点缺文件名或偏移）视为失败，继续循环（通常由第 1 步换版本解决，证据 5）。
-- 输入形式：单个 `.sol` 文件；目录（按项目处理，由第 2 步确定编译单元）；片段文本（写入工作副本后按单文件处理）。检测时与评估时走同一入口 `cli repair <路径>`，不按语料分支；语料名只作为可选的统计标签与回归配置（例如 MANDO 回归使用 6c 的无 pragma 默认值）。
+- Accept a change only if it passes patch validation (§3.5) and the D7 rules, and the number of compilation errors strictly decreases or all errors disappear. Rounds without a further decrease count against the budget. After each accepted change, return to compilation and rerun the deterministic methods.
+- Apply all changes to working copies. Original files are read-only. Record each change as (file, original byte range, replacement bytes, originating step, round).
+- Treat a failed Slither assessment (successful compilation but missing node filenames or offsets) as a failure and continue the loop. Switching versions in step 1 usually resolves this issue (Evidence 5).
+- Accept a single `.sol` file, a directory (treated as a project, with the compilation unit determined in step 2), or a source fragment (written to a working copy and treated as a single file). Detection and evaluation use the same entry point, `cli repair <path>`, without branching by corpus. The corpus name serves only as an optional statistics label or regression configuration, such as the 6c default for missing pragmas in MANDO regression.
 
-### 3.2 确定性方法
+### 3.2 Deterministic methods
 
-| 步骤 | 处理的问题 | 改动等级 | 证据状态 | 代码位置 |
+| Step | Problem addressed | Change level | Evidence status | Code location |
 |---|---|---|---|---|
-| 1 | 编译器版本与编译设置：按 3.3 节在声明区间内选择版本；只在有文档依据的错误出现时，在同一版本上改用对应编译设置（`--evm-version`、`--via-ir`，3.3 节第 3a 条）；Slither 需要 ≥ 0.4.12 | none | 版本已验证（证据 2、3、5）；设置已在 0.8.24、0.8.26 上验证（1.8 节） | rules/environment.py |
-| 2 | 项目组装：为编译单元构造导入闭包、remapping 与 solc standard-json 输入 | none | 需要（1.4：几乎没有构建配置）；算法待 CP3 数据 | toolchain/project.py |
-| 3 | 依赖补全：包导入映射到兼容的库发布版（DAI 两步检查，扩展到 0.4 与更多包），离线库索引 | additive | 需要（1.4：405 个项目有无法解析的 import） | rules/dependencies.py |
-| 4 | 缺失文件搜索：相对导入目标在项目内其他位置（移动、改名、大小写） | rewrite（只改导入路径） | 未测量；1,094 条相对导入缺失 | rules/dependencies.py |
-| 5 | 源码规范化：扁平化产生的逐字节相同的重复定义、重复许可证或 pragma 行、编码问题 | rewrite（只删逐字节相同的重复） | 哪些情况被 solc 拒绝须按版本核实 | rules/normalize.py |
-| 6 | pragma 覆盖：区间内没有可用编译器时（3.3 节第 6 条），在下界所在的小版本系列内用等长空格替换 pragma 行。这是唯一允许离开声明区间的情形，不得跨小版本系列 | rewrite（只改 pragma 行） | 已验证保持偏移（证据 8）；r2.3 修正与 3.3 节第 6 条的矛盾 | rules/environment.py |
-| 7 | 规则桩：未声明的接口、合约、事件、结构体、修饰器，签名能从使用处推出；缺失基类 | additive | 已验证无函数体声明可编译、基类须先定义（证据 8） | rules/stubs.py |
-| 8 | 结构补全：括号不平衡时在文件末尾补齐 | additive | SOChecker 使用 | rules/stubs.py |
-| 9 | 只在代码生成阶段出现的失败（例如 Stack too deep） | none | 未验证：Slither 能否只用 AST，或编译设置能否避免 | rules/environment.py |
-| 10 | Slither 兼容改写：solc rc0、源码合法，但生产 Slither 在已知写法上崩溃（例如 0.4.x 的 `(bool s, ) = a.call.value(v)("")` 在 Slither 0.10 起触发 AssertionError）；改写为逐类论证过语义等价的写法。只在 D16 选 0.11.6 时适用 | rewrite（只改触发行） | 1 个文件验证 solc 0.4.24 rc0 与 0.11.6 D3 通过（1.7 节）；等价性须逐类论证并测试 | rules/normalize.py |
+| 1 | Compiler version and settings. Select a version in the declared interval under §3.3. Change settings on that version only for documented errors (`--evm-version`, `--via-ir`, §3.3 item 3a). Slither requires ≥ 0.4.12. | none | Version verified (Evidence 2, 3, 5). Settings verified on 0.8.24 and 0.8.26 (§1.8). | rules/environment.py |
+| 2 | Project assembly. Construct the import closure, remappings and solc standard-json input for the compilation unit. | none | Required (§1.4, almost no build configurations). Algorithm pending CP3 data. | toolchain/project.py |
+| 3 | Dependency completion. Map package imports to compatible library releases using the two-step DAI check extended to 0.4 and additional packages. Maintain an offline library index. | additive | Required (§1.4, unresolved imports in 405 projects). | rules/dependencies.py |
+| 4 | Missing file search. Locate relative import targets elsewhere in a project after moves, renaming or case changes. | rewrite (import paths only) | Unmeasured. There are 1,094 missing relative imports. | rules/dependencies.py |
+| 5 | Source normalization. Address byte-identical duplicate definitions caused by flattening, duplicate license or pragma lines and encoding problems. | rewrite (remove only byte-identical duplicates) | Verify by version which cases solc rejects. | rules/normalize.py |
+| 6 | Pragma override. If no compiler is available in the interval (§3.3 item 6), replace pragma lines with equal-length whitespace and stay within the minor series of the lower bound. This is the sole exception permitting departure from the declared interval. Never cross minor series. | rewrite (pragma lines only) | Offset preservation verified (Evidence 8). Revision r2.3 corrected a contradiction with §3.3 item 6. | rules/environment.py |
+| 7 | Rule-based stubs. Handle undeclared interfaces, contracts, events, structs and modifiers when signatures can be inferred from use, and missing base contracts. | additive | Bodyless declarations compile and base contracts must be defined first (Evidence 8). | rules/stubs.py |
+| 8 | Structural completion. Balance unmatched delimiters by appending the missing ones at the end of the file. | additive | Used by SOChecker. | rules/stubs.py |
+| 9 | Failures confined to code generation, such as Stack too deep. | none | Unverified whether Slither can use the AST alone or compiler settings can prevent the failure. | rules/environment.py |
+| 10 | Slither compatibility rewrites. Valid code compiles with solc rc0 but crashes production Slither on known constructs. For example, the 0.4.x construct `(bool s, ) = a.call.value(v)("")` triggers AssertionError from Slither 0.10 onward. Rewrite only into a form justified as semantically equivalent for that category. Applicable only if D16 selects 0.11.6. | rewrite (triggering lines only) | For 1 file, solc 0.4.24 returned rc0 and 0.11.6 passed D3 (§1.7). Justify and test equivalence separately for each category. | rules/normalize.py |
 
-第 1、6 步在 CP1 实现。第 2–9 步以及表中没有列出的其他失败类别，按 CP3 建立的分类表（D6）逐类判定：有可确定性实施并能机械验证的修复就实现，否则交给代理；表中“证据状态”只表示已有的验证，不表示只处理已观察到的问题。
+CP1 implements steps 1 and 6. Assess steps 2–9 and other failure categories absent from the table individually under the taxonomy established in CP3 (D6). Implement deterministic, mechanically verifiable repairs wherever possible and refer other cases to agents. “Evidence status” records existing verification and does not limit coverage to previously observed problems.
 
-### 3.3 版本策略（第 1、6 步，D5）
+### 3.3 Version policy (steps 1 and 6, D5)
 
-1. 合取区间 I：编译单元内所有文件的所有 `pragma solidity` 取交集，语义与 `scripts/DFG/state/stage_f/versioning.py::interval` 相同（`||` 与无法解析的表达式视为不支持）。实现时先 import 复用；不能复用时按共享上下文规则复制并做等价测试。
-2. 已知版本（可选输入）：调用方可以为输入提供已知的编译器版本（例如 Etherscan 验证记录、构建配置中的版本、MANDO 回归中经 `versioning.py::recorded_version` 校验的 SmartBugs `versions.csv` metadata）。在 I 内时作为第一候选；≤ 0.4.11 时记 `known_version_below_slither_floor` 并继续。没有已知版本时跳过此步。
-3. 候选 C = 已安装可信版本 ∩ I ∩ [0.4.12, ∞) ∩ [lo, (lo 主版本, lo 小版本 + 1, 0))，lo 为 I 的下界。按升序尝试，第一个满足 D3 的版本为选定版本。支持范围 0.4.12 至 0.8.x 的最新补丁版本；实际可用范围受 D16 约束。
-3a. 编译设置：每个候选版本先用默认设置。solc 失败且错误与 rules/environment.py 中的设置表匹配时，在同一版本上改用表中的设置再试一次，然后才进入下一个版本。设置表每一行写明：触发的错误模板（错误类型与消息；崩溃类错误读取 `std::exception::what:` 行）、适用的编译器版本范围、要加的设置、文档出处。初始两行来自 1.8 节：Cancun 内置函数或全局量（tload、tstore、mcopy、blobhash、blobbasefee、block.blobbasefee）未找到或未声明，且编译器版本支持 cancun 但默认不是 cancun（0.8.24）→ `--evm-version cancun`；`Require with a custom error is only available using the via-ir pipeline.` → `--via-ir`。只允许这两种选项，不改源码；Slither 构造时传入完全相同的设置；清单记录所用设置（默认为空）与触发它的错误。其他设置类问题（例如 Stack too deep，3.2 节第 9 行）由 CP3 分类表决定是否加入。
-4. 无 pragma：先看同一编译单元内其他文件的 pragma，有则用它们的区间；否则按版本特征语法推断区间：特征与其引入或移除的版本只取自 Solidity 官方 changelog 与 breaking changes 文档（例如 0.5.0 起要求显式可见性与数据位置、移除 `throw`/`var`；0.8.0 起默认检查算术），推断规则与文档出处写在 rules/environment.py 并逐条测试；推断不出时按已安装版本升序。记 `no_pragma_inferred` 或 `no_pragma_guess`。MANDO 回归运行中按 6c 的已批准做法先试 0.4.25（回归配置，不是一般规则）。
-5. 下界所在系列全部失败且 I 跨越下一系列时，才在 I 内下一系列升序尝试，记 `crossed_minor`（与 `versioning.py::mode_for` 拒绝跨 0.5.0 的口径一致）。
-6. I 内没有可用编译器时（例如精确 pragma 指向未安装或官方没有构建的版本，或低于 0.4.12），才使用 3.2 节第 6 行 pragma 覆盖：候选为下界所在小版本系列中 ≥ 0.4.12 的已安装版本，按与下界的距离从近到远尝试；记 `pragma_overridden`，改动等级 rewrite，清单保留原 pragma 文本与所用版本。这是唯一允许离开声明区间的情形；不得跨小版本系列（越过系列会改变语言语义，证据 8）。
+1. **Conjunctive interval I.** Intersect every `pragma solidity` constraint in every input file in the compilation unit. Use the semantics of `scripts/DFG/state/stage_f/versioning.py::interval`, treating `||` and unparseable expressions as unsupported. First attempt reuse by importing the implementation. If that is infeasible, copy it under the shared context rules and test equivalence.
+2. **Known version (optional input).** Callers may supply a known compiler version, for example from Etherscan verification records, build configurations or SmartBugs `versions.csv` metadata verified by `versioning.py::recorded_version` for MANDO regression. Try it first if it belongs to I. If it is ≤ 0.4.11, record `known_version_below_slither_floor` and continue. Skip this step when no known version is available.
+3. **Candidates.** C = installed trusted versions ∩ I ∩ [0.4.12, ∞) ∩ [lo, (major of lo, minor of lo + 1, 0)), where lo is the lower bound of I. Try candidates in ascending order and select the first satisfying D3. The supported range extends from 0.4.12 through the latest patch in 0.8.x, subject to the practical constraints of D16.
+3a. **Compiler settings.** First use the defaults for each candidate. If solc fails with an error matching the settings table in rules/environment.py, try the corresponding settings once on the same version before advancing. Each row specifies an error pattern (type and message, or the `std::exception::what:` line for crashes), the applicable compiler version range, settings to add and documentation source. The first two entries come from §1.8. For missing or undeclared Cancun built-ins or globals (tload, tstore, mcopy, blobhash, blobbasefee, block.blobbasefee) on a version that supports cancun but defaults to an earlier target (0.8.24), use `--evm-version cancun`. For `Require with a custom error is only available using the via-ir pipeline.`, use `--via-ir`. Permit only these two options and keep source code unchanged. Supply identical settings when constructing Slither. Record the settings used (empty by default) and triggering error in the manifest. The CP3 taxonomy determines whether to add other settings-related failures such as Stack too deep (§3.2 row 9).
+4. **No pragma.** First consult other files in the same compilation unit and use their pragma interval if available. Otherwise infer a range from version-specific syntax. Use only the official Solidity changelog and breaking changes documentation for features and their introduction or removal. For example, 0.5.0 required explicit visibility and data locations and removed `throw`/`var`, while 0.8.0 introduced checked arithmetic by default. Document inference rules and sources in rules/environment.py and test each rule. If inference fails, try installed versions in ascending order. Record `no_pragma_inferred` or `no_pragma_guess`. MANDO regression first tries 0.4.25 under the approved 6c procedure. That default applies only to the regression configuration.
+5. Only if all candidates in the lower-bound series fail and I spans the next series, try versions in that next series within I in ascending order. Record `crossed_minor` (consistent with the policy in `versioning.py::mode_for` against crossing 0.5.0).
+6. Use the pragma override in §3.2 row 6 only if no usable compiler exists in I, for example when an exact pragma names an uninstalled version, a version without an official build or a version below 0.4.12. Candidates are installed versions ≥ 0.4.12 in the same minor series as the lower bound. Try them in increasing order of distance from the lower bound. Record `pragma_overridden` with change level rewrite. Keep the original pragma text and selected version in the manifest. This is the only permitted departure from the declared interval. Do not cross minor series because language semantics change at those boundaries (Evidence 8).
 
-升序的理由：最接近作者声明的下界；证据 6 表明两端版本的图结构相同。
+Ascending order prioritizes the version closest to the author’s declared lower bound. Evidence 6 found identical graph structures at both ends of the range.
 
-### 3.4 RAG（rag/）
+### 3.4 Retrieval-augmented generation (RAG, `rag/`)
 
-| 来源 | 内容 | 检索键 |
+| Source | Content | Retrieval keys |
 |---|---|---|
-| K1 文档 | 与选定编译器版本对应的 Solidity 官方文档（`ethereum/solidity` 仓库对应版本标签下的 `docs/`）与 breaking changes；SmCFixer 知识库在作者许可后加入 | solc 错误类型、抽象掉标识符的错误消息模板、版本 |
-| K2 库索引 | 第 3 步建立的离线库源码索引（包名、发布版、文件路径、声明的合约/函数签名、pragma 区间） | 缺失的符号名、导入路径 |
-| K3 修复记忆 | 以前通过全部检查的修复（错误模板 + 补丁），不含任何标签 | 错误模板 |
+| K1 documentation | Official Solidity documentation for the selected compiler version (`docs/` under the corresponding version tag of `ethereum/solidity`) and breaking changes. Add the SmCFixer knowledge base only after obtaining permission from its authors. | solc error type, error message template with identifiers abstracted, version |
+| K2 library index | Offline library source index from step 3, covering package name, release, file path, declared contract/function signatures and pragma interval. | Missing symbol name, import path |
+| K3 repair memory | Prior repairs that passed all checks, represented as error template + patch without any labels. | Error template |
 
-- 先按键精确查找，再用 BM25 关键词检索补足；嵌入检索只作为消融项。每次取前 k 条（k 由 CP7 在基准上确定）。
-- K3 的防泄漏规则：评估某个项目（或 MANDO 中某个文件）时，K3 不得包含该项目（文件）自己的修复（留一项目）。
+- First perform exact key matching, then supplement it with BM25 keyword retrieval. Reserve embedding-based retrieval for ablation. Retrieve the top k entries each time. CP7 determines k on the benchmark.
+- Prevent leakage in K3 by leaving out the current project. When evaluating a project (or an individual MANDO file), exclude all repairs to that project (or file) from K3.
 
-### 3.5 第一阶段代理（agents/stage1.py）
+### 3.5 First-stage agent (`agents/stage1.py`)
 
-1. 定位：每个剩余错误的源位置前后若干行（行数由 CP8 在基准上确定），每行带行号；同时给出错误涉及的声明位置。
-2. 检索：按 3.4 节取 K1–K3。
-3. 一个修复模板：任务说明、编译器版本、带行号的代码、错误、检索内容、补丁格式说明与约束（不加注释；不改动错误定位行以外的原代码）。
-4. 补丁格式：每个改动写出原代码行（含行号）与新代码；原代码行与文件不完全一致的补丁直接拒绝（RustAssistant 的做法）。新增声明写为“在某行之前插入”。
-5. 每轮生成 N 个候选；逐个作用在副本上编译；取错误数最少者，相同时取改动字节最少者。
-6. 剩余错误与本轮被拒绝的候选及其编译错误进入下一轮；预算（轮数、候选数、令牌与费用）用尽或连续两轮错误数不降时转入第二阶段。
+1. **Localization.** For each remaining error, provide numbered lines before and after the source location. CP8 determines the window on the benchmark. Include locations of declarations implicated in the error.
+2. **Retrieval.** Retrieve from K1–K3 as specified in §3.4.
+3. **Single repair template.** Include the task, compiler version, numbered code, errors, retrieved material, patch format and constraints. Do not add comments or alter original code outside the lines identified by errors.
+4. **Patch format.** Each change must include the original lines with line numbers and the new code. Following RustAssistant, reject patches whose original lines do not match the file exactly. Express new declarations as insertions before a specified line.
+5. Generate N candidates per round. Apply each to its own copy and compile it. Select the candidate with the fewest errors, breaking ties by the fewest changed bytes.
+6. Pass remaining errors, rejected candidates and their compilation errors to the next round. Advance to the second stage when the budget for rounds, candidates, tokens or cost is exhausted, or when the error count fails to decrease for two consecutive rounds.
 
-### 3.6 第二阶段多代理（agents/stage2.py）
+### 3.6 Second-stage multi-agent procedure (`agents/stage2.py`)
 
-1. 失败分析代理：读第一阶段所有被拒绝的补丁及其编译错误，输出失败原因的判断（例如“缺失的类型是项目另一文件中的结构体，不是接口”）。
-2. 上下文代理：按失败分析扩大可见范围：项目内其他文件、K2 库索引、K1 文档。
-3. 2–3 个不同模型的提议代理：各自读取失败分析与扩展后的上下文，独立生成补丁，互不可见。
-4. 工具裁决：编译、D3 判定、D7 检查；取错误最少、改动最小者；完全相同的补丁（规范化格式后）出现次数多者优先（Agentless 的规则）。
-5. 全部失败时至多一轮交流：每个提议代理看到其他代理的补丁及其编译错误后修订一次；再失败则记为未修复。
-6. 第二阶段从第一阶段的最佳中间状态开始，不从头开始。
+1. **Failure analysis agent.** Read all rejected first-stage patches and their compilation errors and assess the causes. For example, a missing type could be a struct defined in another project file rather than an interface.
+2. **Context agent.** Use the failure analysis to broaden the visible context to include other project files, the K2 library index and K1 documentation.
+3. **Proposal agents.** Use 2–3 different models. Each reads the failure analysis and expanded context and generates a patch independently, without seeing the others’ proposals.
+4. **Tool-based adjudication.** Compile candidates and apply the D3 and D7 checks. Minimize errors and then the extent of changes. Favor patches occurring more frequently after format normalization, following the Agentless rule.
+5. If all candidates fail, allow at most one exchange. Each proposal agent sees the other agents’ patches and compilation errors and may revise its proposal once. If all fail again, record the unit as unrepaired.
+6. The second stage starts from the best intermediate state obtained in the first stage, without restarting from scratch.
 
-### 3.7 改动记录与图标记（core/provenance.py）
+### 3.7 Change records and graph annotations (`core/provenance.py`)
 
-- 每个文件的改动等级：none / additive / rewrite。
-- 原字节到新字节的偏移映射；additive 文件的原字节全部保留（机械检查，不依赖 LLM）。
-- Slither 节点按其 source_mapping 落在原字节、新增字节或改写字节中，分别标记 original / added / rewritten；跨越边界的节点标记 rewritten。
+- Classify changes in each file as none / additive / rewrite.
+- Map original byte offsets to new offsets. Verify mechanically, without relying on an LLM, that additive changes preserve every original byte.
+- Use each Slither node’s source_mapping to mark it original, added or rewritten according to the bytes it spans. Mark nodes spanning boundaries as rewritten.
 
-### 3.8 产物（core/store.py）
+### 3.8 Artifacts (`core/store.py`)
 
-- 清单（每个编译单元一条）：输入路径与 SHA256、区间与版本来源、尝试过的版本与结果、每一步与每一轮的动作与结果、选定版本、改动等级、改动记录、LLM 调用次数与费用、Slither 结果、标志位。
-- 存储：每个编译单元、每个声明的函数与修饰器以及顶层函数的节点（key5 + source length + 节点类型 + SlithIR + 标记）、CFG 边、调用（internal / high-level / low-level / library）。数据依赖由 D13 决定。
-- seal：全部产物文件的 SHA256、编译器与 Slither 版本、代码提交号、LLM 模型与缓存索引。
+- **Manifest.** One record per compilation unit lists input paths and SHA256 digests, the interval and version provenance, attempted versions and outcomes, actions and results for each step and round, the selected version, change level, change records, LLM call count and cost, Slither results and flags.
+- **Storage.** For each compilation unit, store nodes for each declared function and modifier and each top-level function (key5 + source length + node type + SlithIR + annotation), CFG edges and calls (internal / high-level / low-level / library). D13 determines whether to include data dependencies.
+- **Seal.** Include SHA256 digests of all artifact files, compiler and Slither versions, the code commit ID, LLM model and cache index.
 
-### 3.9 评估（evaluation/）
+### 3.9 Evaluation (`evaluation/`)
 
-- 每一步的贡献：确定性方法逐步、第一阶段、第二阶段各修复多少编译单元（按语料、按失败类别）。
-- 破坏-修复基准：从可编译的编译单元中按 CP3 分类表的每一类构造破坏（删除库、基类、接口、事件、括号等；包括在现有语料中没有观察到、但分类表中列出的类别），修复后与原图按 key5、CFG 边、调用与 SlithIR 比较，并检查 added 标记是否只落在被删除的内容对应的节点上。
-- 外部语料：每个语料的修复率、改动等级分布、费用。
-- 消融：无 RAG / 去掉各个知识来源；候选数 N；单模型与异构模型；第二阶段与“给第一阶段同样额外预算”的对照；无失败分析；无交流轮；加入审查代理（D9）；LLM 视图中注释可见（D10）。
-- 下游检测结果（D13 之后）按改动等级分开报告。
+- **Contribution by step.** Count compilation units repaired by each deterministic step and by the first and second agent stages, broken down by corpus and failure category.
+- **Break-and-repair benchmark.** Introduce defects into compilable units for every category in the CP3 taxonomy, including those unobserved in current corpora. Examples include removing libraries, base contracts, interfaces, events or delimiters. After repair, compare key5 identities, CFG edges, calls and SlithIR with the original graph. Verify that nodes marked added correspond exclusively to removed content.
+- **External corpora.** Report repair rates, change-level distributions and costs per corpus.
+- **Ablations.** Evaluate removal of RAG and of individual knowledge sources, candidate count N, a single model versus heterogeneous models, stage two versus allocating the same extra budget to stage one, omission of failure analysis, omission of the exchange round, addition of a review agent (D9), and visible comments in the LLM view (D10).
+- Report downstream detection results separately by change level after D13.
 
-### 3.10 代码结构规范（D11，所有 Prompt 必须遵守）
+### 3.10 Code organization requirements (D11, mandatory for all prompts)
 
-原则：功能内聚（一个模块只负责一件事，相关函数放在一起）；分层目录（上层只依赖下层）；适度模块化（不把一个职责拆成多个小文件，也不把多个职责塞进一个文件）；非测试代码文件数受控。
+Principles include functional cohesion (assign each module a single responsibility and group related functions together), layered directories (higher layers depend only on lower layers), and a balanced approach to modularity (keep a single responsibility together and separate different responsibilities). Limit the number of non-test source files.
 
-目录（非测试 `.py` 文件上限 30 个，含 `__init__.py`；下表为 29 个）：
+Directory layout (at most 30 non-test `.py` files, including `__init__.py`, with 29 listed below)
 
 ```
 compile_repair/
   __init__.py
-  cli.py                 # 命令行：只解析参数并调用 pipeline / evaluation
-  pipeline.py            # 修复循环编排（3.1 节）
-  core/                  # 第 0 层：数据与记录，不依赖其他层
+  cli.py                 # CLI, limited to parsing arguments and invoking pipeline or evaluation
+  pipeline.py            # Orchestration of the repair loop (§3.1)
+  core/                  # Layer 0, data and records, independent of other layers
     __init__.py
-    model.py             # 数据结构：编译单元、编译结果、补丁、改动、清单记录
-    provenance.py        # 改动记录、偏移映射、原字节检查、节点标记（3.7 节）
-    store.py             # 产物目录、拒绝覆盖、seal、缓存
-  toolchain/             # 第 1 层：外部工具，只依赖 core
+    model.py             # Data structures for compilation units, compilation results, patches, changes and manifest entries
+    provenance.py        # Change records, offset mapping, original byte checks and node marking (§3.7)
+    store.py             # Artifact directories, overwrite prevention, sealing and caching
+  toolchain/             # Layer 1, external tools, depends only on core
     __init__.py
-    solc.py              # 编译器清单与校验、调用、错误解析与分类
-    slither.py           # Slither 运行、D3 判定、图序列化
-    project.py           # 编译单元与导入闭包、remapping、standard-json 输入（第 2 步）
-  rules/                 # 第 2 层：确定性方法，依赖 core、toolchain
+    solc.py              # Compiler inventory, verification, invocation, error parsing and classification
+    slither.py           # Slither execution, D3 assessment and graph serialization
+    project.py           # Compilation units, import closure, remappings and standard-json input (step 2)
+  rules/                 # Layer 2, deterministic methods, depends on core and toolchain
     __init__.py
-    environment.py       # 第 1、6、9 步
-    dependencies.py      # 第 3、4 步
-    normalize.py         # 第 5 步
-    stubs.py             # 第 7、8 步
-  rag/                   # 第 2 层：知识与检索，依赖 core、toolchain
+    environment.py       # Steps 1, 6 and 9
+    dependencies.py      # Steps 3 and 4
+    normalize.py         # Step 5
+    stubs.py             # Steps 7 and 8
+  rag/                   # Layer 2, knowledge and retrieval, depends on core and toolchain
     __init__.py
-    knowledge.py         # K1–K3 的构建与存储
-    retrieve.py          # 精确键与 BM25 检索
-  agents/                # 第 3 层：LLM，依赖 core、toolchain、rag
+    knowledge.py         # Construction and storage of K1–K3
+    retrieve.py          # Exact-key and BM25 retrieval
+  agents/                # Layer 3, LLMs, depends on core, toolchain and rag
     __init__.py
-    llm.py               # 模型客户端、缓存、费用计量、密钥从环境变量读取
-    prompt.py            # 唯一修复模板与上下文组装（定位、检索内容、匿名化）
-    patch.py             # 补丁格式解析、原文校验、应用、D7 检查
-    stage1.py            # 第一阶段（3.5 节）
-    stage2.py            # 第二阶段（3.6 节）
-  evaluation/            # 第 4 层：调查、基准与报告，可依赖以下全部
+    llm.py               # Model client, caching, cost accounting and credentials read from environment variables
+    prompt.py            # Single repair template and context assembly (localization, retrieved material and anonymization)
+    patch.py             # Patch parsing, verification of original text, application and D7 checks
+    stage1.py            # First stage (§3.5)
+    stage2.py            # Second stage (§3.6)
+  evaluation/            # Layer 4, surveys, benchmarks and reports, may depend on all lower layers
     __init__.py
-    survey.py            # CP0、CP3 的只读调查与失败分类统计
-    benchmark.py         # 破坏-修复基准
-    report.py            # 指标、消融表、报告
-  tests/                 # 不计入文件上限
-  docs/                  # 交接、运行与改动记录、决策记录（只放 .md）
-  artifacts/             # 数据与证据，不计入文件上限（cr_pre_v1、cr_pre_v2 中的证据脚本也不计入）
+    survey.py            # Read-only CP0 and CP3 surveys and failure counts by category
+    benchmark.py         # Break-and-repair benchmark
+    report.py            # Metrics, ablation tables and reports
+  tests/                 # Exempt from the file limit
+  docs/                  # Handover notes, run and change logs, and decision records (.md only)
+  artifacts/             # Data and evidence, exempt from the file limit (including evidence scripts in cr_pre_v1 and cr_pre_v2)
 ```
 
-规则：
-1. 依赖方向：core ← toolchain ← {rules, rag} ← agents ← pipeline ← {cli, evaluation}。下层不得导入上层；rules 与 rag 互不导入；pipeline 是唯一同时调用 rules 与 agents 的模块。由 `tests/test_layering.py` 用 ast 解析导入强制检查。
-2. 不新建上表之外的非测试 `.py` 文件。确有必要时，在 CPn_REPORT.md 写明理由（为什么不能放进已有模块）并停下等审查；总数不得超过 30。
-3. 不建 `utils.py`、`helpers.py`、`common.py` 之类的杂项模块；共用函数放在拥有该概念的层。
-4. 单个模块超过约 800 行时，先检查是否混入了其他职责；只有职责确实不同才拆分，拆分仍须遵守规则 2。
-5. 公共函数写 docstring，说明输入、输出与失败时的行为；模块顶部一段说明它对应本文哪一节。
-6. 命令行入口只在 cli.py；其他模块不写 `if __name__ == "__main__"`。
+Rules
+1. Dependencies follow core ← toolchain ← {rules, rag} ← agents ← pipeline ← {cli, evaluation}. Lower layers must never import higher layers. Neither rules nor rag may import the other. Only pipeline may invoke both rules and agents. Enforce these constraints in `tests/test_layering.py` by parsing imports with ast.
+2. Do not create non-test `.py` files outside the list above. If a new file is essential, explain in CPn_REPORT.md why an existing module cannot accommodate it, then stop for review. The total must never exceed 30.
+3. Do not create miscellaneous modules such as `utils.py`, `helpers.py` or `common.py`. Place shared functions in the layer responsible for the relevant concept.
+4. When a module exceeds approximately 800 lines, first check whether it has acquired unrelated responsibilities. Split it only where responsibilities genuinely differ, subject to rule 2.
+5. Provide docstrings for public functions describing inputs, outputs and behavior on failure. Begin each module with a paragraph identifying the corresponding section of this document.
+6. Keep the sole command-line entry point in cli.py. Do not use `if __name__ == "__main__"` in other modules.
 
 ---
 
 ## 4. Codex Prompts
 
-### 4.1 共享上下文（每个会话先贴这一段）
+### 4.1 Shared context (paste this block first in each session)
 
 ```text
-# 共享上下文（CompileRepair）
+# Shared context (CompileRepair)
 
-## 项目
-在 MANDO-LLM 私有仓库上实现智能合约编译修复模块 CompileRepair：对任意合约（单文件或项目中的编译单元），先用确定性方法（换编译器、组装项目、补依赖、规范化、规则桩、结构补全），仍失败时用 LLM 代理（第一阶段单代理 + RAG，第二阶段多代理），使 solc 可编译且 Slither（版本见 D16；6c 回归用 0.8.0）能生成完整的 CFG/CG/SlithIR；记录每一处改动并在图中标记。方案全文在 compile_repair/PROMPTS.md（第 0–3 节设计，第 4 节各 Prompt），证据在 compile_repair/artifacts/cr_pre_v1/、cr_pre_v2/ 的 README，有疑问先查它们。
+## Project
+Implement CompileRepair, a smart contract compilation repair module in the private MANDO-LLM repository. For any contract (a single file or a compilation unit within a project), apply deterministic methods first (switch compilers, assemble projects, supply missing dependencies, normalize code, generate rule-based stubs and complete structures). If these fail, use LLM agents (a single agent with RAG in the first stage, multiple agents in the second). The goal is successful compilation with solc and complete CFG/CG/SlithIR generation by Slither (see D16 for versions, with 0.8.0 for 6c regression). Record every change and mark it in the graph. The full plan appears in compile_repair/PROMPTS.md (§§0–3 for design, §4 for individual prompts). The README files in compile_repair/artifacts/cr_pre_v1/ and cr_pre_v2/ contain the evidence. Consult them first if questions arise.
 
-工作树：使用独立的 git worktree，不要在 EdgeSem 工作树（/home/zhao/SmartContract/ge-sc-llm-ddg-v11）中切换分支。建议路径 /home/zhao/SmartContract/ge-sc-llm-compile。第一次开始前（在 EdgeSem 工作树中执行，只新增 worktree，不切换当前分支）：
+Working tree — Use a separate git worktree. Do not switch branches in the EdgeSem working tree (/home/zhao/SmartContract/ge-sc-llm-ddg-v11). The recommended path is /home/zhao/SmartContract/ge-sc-llm-compile. Before starting for the first time, run the following commands in the EdgeSem working tree to add a worktree while keeping the current branch checked out.
   git fetch origin compile-repair
   git worktree add /home/zhao/SmartContract/ge-sc-llm-compile -b compile-repair origin/compile-repair
-之后的提交都在 compile-repair 上。不要 push，除非用户明确要求。每个 Prompt 开始前先 git pull --ff-only origin compile-repair，读取最新的 PROMPTS.md。
+Make all subsequent commits on compile-repair. Do not push unless the user explicitly requests it. Before each prompt, run git pull --ff-only origin compile-repair and read the latest PROMPTS.md.
 
-环境（WSL）：
+Environment (WSL)
   conda activate mando
   cd /home/zhao/SmartContract/ge-sc-llm-compile
   export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
-Python 3.7.12。代码必须兼容 Python 3.7：不要用 :=、list[str]/dict[str,int] 运行时注解、dict | dict、dataclass(slots=...)、match。
-不得安装、升级或卸载任何包，不得下载编译器、语料、库或文档，不得调用任何 LLM API，除非当前 Prompt 明确写着可以且用户已在 compile_repair/artifacts/<批次>/authorization.json 中授权（写明内容、来源、版本、费用上限）。需要时列出清单与理由后停下。不得切换全局 solc 版本；一律传入可执行文件路径。外部语料放在仓库之外（建议 /home/zhao/SmartContract/corpora/<名称>@<提交>），不提交到仓库，只在产物中记录路径、提交号与文件 SHA256。
+Python 3.7.12. Code must remain compatible with Python 3.7. Avoid :=, runtime annotations such as list[str]/dict[str,int], dict | dict, dataclass(slots=...) and match.
+Do not install, upgrade or remove packages, download compilers, corpora, libraries or documentation, or call any LLM API unless the current prompt explicitly permits it and the user has granted authorization in compile_repair/artifacts/<batch>/authorization.json (specifying items, sources, versions and spending cap). If any of these actions are necessary, list and justify them, then stop. Never change the global solc version. Always pass the path to the executable. Keep external corpora outside the repository (recommended path /home/zhao/SmartContract/corpora/<name>@<commit>). Do not commit them. Record only the path, commit ID and file SHA256 in the artifacts.
 
-## 代码结构（PROMPTS.md 3.10 节，必须遵守）
-- 只在 3.10 节目录表列出的文件中写代码；新文件需要在报告中说明理由并停下等审查；非测试 .py 文件总数不超过 30。
-- 依赖方向：core ← toolchain ← {rules, rag} ← agents ← pipeline ← {cli, evaluation}；tests/test_layering.py 必须通过。
-- 不建 utils/helpers/common 杂项模块；命令行入口只在 cli.py。
+## Code organization (PROMPTS.md §3.10, mandatory)
+- Write code only in the files listed in the directory layout in §3.10. Justify any need for new files in the report and stop for review. The total number of non-test .py files must not exceed 30.
+- Dependencies follow core ← toolchain ← {rules, rag} ← agents ← pipeline ← {cli, evaluation}. tests/test_layering.py must pass.
+- Do not create miscellaneous utils/helpers/common modules. Keep the command-line entry point in cli.py alone.
 
-## 新代码位置
-- 代码：compile_repair/（3.10 节的目录）
-- 测试：compile_repair/tests/（fixtures 在 compile_repair/tests/fixtures/）
-- 产物：compile_repair/artifacts/<批次名>/，拒绝覆盖已存在目录。cr_pre_v1、cr_pre_v2 是 Claude 的证据目录，只读，不导入其中脚本。
-- 记录（强制）：每个编码任务（执行任何 CPn，含中途停下；Prompt 之外的修复或补测；产生新产物的运行）结束时、提交之前，按 compile_repair/docs/README.md 完成全部记录，缺一项不得提交：
-  1. compile_repair/docs/CHANGE_LOG.md 追加一个编号小节，五段写全（任务、依据与范围 / 实施方式和重要选择 / 实测与数据结论 / 用户批准、原文差异与待确认设计 / 验收、资源、未执行事项与停止）；
-  2. compile_repair/docs/HANDOVER.md 第 6 节追加交接记录；当前状态、下一步或必读事项有变化时同时更新第 0–5 节，并在交接记录中写明改了哪几条；
-  3. compile_repair/PROGRESS.md 追加一节（做了什么、文件清单、测试命令与结果、验收数字、遗留问题、与 PROMPTS.md 不一致之处及处理），并写 compile_repair/CPn_REPORT.md（格式见 compile_repair/REPORT_TEMPLATE.md）；
-  4. 决策状态有变化时更新 compile_repair/docs/DECISIONS.md；
-  5. 对所有新建或追加的文档运行 doc_check，结果写进 CHANGE_LOG 第 5 段。
-  记录只追加，不改旧文；每个数字给出来源；没运行的写“未运行”；写明修改者（修改 AI：Codex）。不得修改仓库根目录 HANDOVER.md 与 docs/training_changes_2026-10-07.md。
-- 开始每个 Prompt 前先读 compile_repair/docs/HANDOVER.md 第 0–5 节与 CHANGE_LOG.md 最新一节。
+## Locations for new code
+- Code belongs in compile_repair/ (directory layout in §3.10).
+- Tests belong in compile_repair/tests/ (fixtures in compile_repair/tests/fixtures/).
+- Place artifacts in compile_repair/artifacts/<batch_name>/ and refuse to overwrite existing directories. Claude’s evidence directories cr_pre_v1 and cr_pre_v2 are read-only. Do not import scripts from them.
+- Mandatory records — At the end of every coding task (any CPn execution, including early stops, any fixes or additional tests outside a prompt, and any run producing new artifacts), complete all records under compile_repair/docs/README.md before committing. If any item is missing, do not commit.
+  1. Append a numbered subsection to compile_repair/docs/CHANGE_LOG.md with all five parts (task, basis and scope / implementation and key choices / measurements and findings / user approvals, discrepancies with the original text and pending design decisions / acceptance, resources, actions omitted and stopping conditions).
+  2. Append a handover entry to §6 of compile_repair/docs/HANDOVER.md. If the current status, next steps or required reading have changed, also update §§0–5 and specify which items changed in the handover entry.
+  3. Append a section to compile_repair/PROGRESS.md (work performed, file list, test commands and results, acceptance figures, outstanding issues, discrepancies with PROMPTS.md and how they were addressed). Write compile_repair/CPn_REPORT.md using the format in compile_repair/REPORT_TEMPLATE.md.
+  4. Update compile_repair/docs/DECISIONS.md whenever the status of a decision changes.
+  5. Run doc_check on all new or extended documents and record the results in part 5 of the CHANGE_LOG entry.
+  Records are append-only. Leave earlier text intact. Cite a source for every number, label unexecuted tasks “not run” and identify the editor (“Editing AI — Codex”). Do not modify the repository’s root HANDOVER.md or docs/training_changes_2026-10-07.md.
+- Before each prompt, read §§0–5 of compile_repair/docs/HANDOVER.md and the latest section of CHANGE_LOG.md.
 
-## 禁止修改（以及禁止新增）
-1. scripts/** 下的任何文件，也不得在其中新增文件（包括 scripts/DFG、scripts/node_sem；本分支没有 scripts/edge_sem，也不得新建）。
-2. 原作者代码：process_graphs/**、sco_models/**、node_classifier.py、graph_classifier.py、infer_smart_contract.py、experiments/*.py、auto_version_solc.py。
-3. 语料 experiments/ge-sc-data/**（只读）与外部语料目录（只读）；所有已有产物、图、标签、折、特征、checkpoint、plan/seal。
-4. 仓库根目录 HANDOVER.md 与 docs/training_changes_2026-10-07.md（本模块的记录写在 compile_repair/docs/）。
-5. EdgeSem 工作树 /home/zhao/SmartContract/ge-sc-llm-ddg-v11 中的任何文件：只能读取 PROMPTS.md 1.2 节列出的 6c 本地结果，先核对 SHA256，不复制、不移动、不修改，不在其中执行 git 命令。
-复用时用 import、子类化或组合。必须改变冻结函数的行为时，复制到 compile_repair 的对应模块，函数旁注明来源路径与原文件 SHA256，并加测试证明在旧输入上与原函数输出相同。禁止 monkeypatch。
+## Protected files and locations (no changes or additions)
+1. All files under scripts/**, including scripts/DFG and scripts/node_sem. Do not add files there. This branch has no scripts/edge_sem and none may be created.
+2. Original authors’ code in process_graphs/**, sco_models/**, node_classifier.py, graph_classifier.py, infer_smart_contract.py, experiments/*.py and auto_version_solc.py.
+3. The experiments/ge-sc-data/** corpus and external corpus directories (read-only). Protect all existing artifacts, graphs, labels, folds, features, checkpoints and plan/seal files.
+4. The repository’s root HANDOVER.md and docs/training_changes_2026-10-07.md. Record this module’s work in compile_repair/docs/.
+5. All files in the EdgeSem working tree at /home/zhao/SmartContract/ge-sc-llm-ddg-v11. Read only the local 6c results listed in PROMPTS.md §1.2 and verify their SHA256 first. Do not copy, move or modify them, or run git commands there.
+Reuse code through imports, subclassing or composition. If changing the behavior of a frozen function is essential, copy it into the corresponding module under compile_repair, note its source path and the original file’s SHA256 next to the function, and add tests demonstrating identical output to the original function on legacy inputs. Monkeypatching is prohibited.
 
-## 不变量
-- 原始输入文件只读；所有改动作用在工作副本上，副本与原文件的差异必须与改动记录完全一致（测试检查）。
-- 确定性方法只读源码文本、编译器与 Slither 的运行结果、调用方提供的已知编译器版本（3.3 节第 2 条，可选）；不读文件名、目录名、任何标签或预测文件来做决定。类别目录与项目名只用于统计分组。
-- LLM 输入中的文件路径与文件名替换为匿名编号，注释在 LLM 视图中遮蔽（不改文件）。此条为 D10，待用户确认；CP8 之前确定，确定前不涉及 LLM。
-- 成功判据（D3，r2.3）：编译单元在选定 solc 下退出码 0；Slither 构造成功；所有 functions_and_modifiers_declared 以及所有 compilation_unit.functions_top_level 的每个节点 source_mapping 的文件名属于该编译单元的输入文件、start 不为 None；Slither 合约名称集合与 solc AST 中输入文件的 ContractDefinition 名称集合相同。
-- Slither 的 source_mapping 在 0.8.x 是 dict，0.9 起是对象；toolchain 必须两种都正确处理，取不到映射时判为失败，不得当成空值通过。
-- 节点身份用 key5 =（合约名或 <top-level>、函数 full_name、节点类型、起始字节偏移、序号）；序号是同一函数内按 Slither 节点顺序相同（类型, 起始偏移）的第几个；不得去重。source length 只记录。
-- 每次编译、Slither 运行与 LLM 调用都记录：版本或模型、可执行文件 SHA256 或请求哈希、命令、退出码或结果、错误首行、耗时与费用。LLM 密钥只从环境变量读取，不写入任何文件或日志。
-- 文档一律 UTF-8，用 Python 写文件；写完运行 python -B -m scripts.node_sem.doc_check --expect-cjk <文件>:<追加前字节数> ...（新文件不带字节数），不通过不得提交。
+## Invariants
+- Original input files are read-only. Apply all changes to working copies. Tests must verify that differences between copies and originals match the change records exactly.
+- Deterministic methods may base decisions only on source text, compiler and Slither results, and a known compiler version optionally supplied by the caller (§3.3, item 2). Never use filenames, directory names, labels or prediction files for decisions. Category directories and project names serve only to group statistics.
+- Replace paths and filenames in LLM inputs with anonymous IDs. Mask comments in the LLM view, leaving files intact. This is D10, pending user confirmation. Resolve it before CP8 and avoid LLM use until then.
+- Success criterion (D3, r2.3) — The selected solc exits with code 0 for the compilation unit. Slither initializes successfully. For every node in all functions_and_modifiers_declared and all compilation_unit.functions_top_level, the filename in source_mapping belongs to the compilation unit’s input files and start is not None. Slither’s set of contract names equals the set of ContractDefinition names in the solc AST for the input files.
+- Slither represents source_mapping as a dict in 0.8.x and as an object from 0.9 onward. The toolchain must handle both correctly. Failure to obtain a mapping must result in failure. Never accept an empty substitute.
+- Identify nodes by key5 = (contract name or <top-level>, function full_name, node type, starting byte offset, ordinal). The ordinal identifies successive occurrences of the same (type, starting offset) in Slither node order within a function. Do not deduplicate. Record source length for information only.
+- For every compilation, Slither run and LLM call, record the version or model, executable SHA256 or request hash, command, exit code or result, first error line, elapsed time and cost. Read LLM credentials only from environment variables and never write them to files or logs.
+- Write all documents in UTF-8 using Python. After writing, run python -B -m scripts.node_sem.doc_check --expect-cjk <file>:<bytes_before_append> ... (omit the byte count for new files). Do not commit if the check fails.
 
-## 关键可复用模块（先读再用）
-- scripts/DFG/state/stage_f/versioning.py（interval、recorded_version、mode_for）
-- scripts/DFG/dfg_v2/validate_slither.py（inspect_environment、exact_version、compiler_for、slither_facts）
-- scripts/DFG/dfg_v2/inputs.py（_check_metadata；6c 的 metadata 来源）
-- auto_version_solc.py（规则 A，只作对照，不修改）
+## Key reusable modules (read before use)
+- scripts/DFG/state/stage_f/versioning.py (interval, recorded_version, mode_for)
+- scripts/DFG/dfg_v2/validate_slither.py (inspect_environment, exact_version, compiler_for, slither_facts)
+- scripts/DFG/dfg_v2/inputs.py (_check_metadata, source of 6c metadata)
+- auto_version_solc.py (rule A, for comparison only, leave unchanged)
 
-## 工作方式
-- 每个 Prompt 只做它的范围。代码事实与本文不一致时以代码为准，在 PROGRESS.md 与 docs/CHANGE_LOG.md 记录；如果影响方案，停下来报告，不自行换方案。中途停下时同样按“记录（强制）”完成记录后再提交。
-- 每个 Prompt 结束时运行（CPU）：
+## Working procedure
+- Stay within the scope of each prompt. Where the code differs from this document, follow the code and record the discrepancy in PROGRESS.md and docs/CHANGE_LOG.md. If it affects the design, stop and report it. Do not change the design independently. Even when stopping early, complete the mandatory records before committing.
+- At the end of each prompt, run the following commands on the CPU.
   python -B -m pytest -q -p no:cacheprovider compile_repair/tests
   python -B -m pytest -q -p no:cacheprovider scripts/DFG/dfg_v2/tests
-  并核对：git status 中除 compile_repair/ 外没有已跟踪文件改动；scripts/DFG 下的 experiment.run._code_refs() 未变化；非测试 .py 文件数 ≤ 30；“记录（强制）”五项已完成且 doc_check 通过。
-  全部通过后 git commit，提交信息以 CPn 开头。
-- 不启动任何 HGT 训练，不读写 GPU 锁。
-- 失败就停，保留现场，不自动重试。
+  Verify that git status shows no changes to tracked files outside compile_repair/, that experiment.run._code_refs() under scripts/DFG is unchanged, that the number of non-test .py files is ≤ 30, that all five mandatory records are complete and that doc_check passes.
+  After all checks pass, run git commit with a message beginning with CPn.
+- Do not start any HGT training or read or write GPU locks.
+- On failure, stop, preserve the current state and do not retry automatically.
 ```
 
-### 4.2 CP0：工具基线与 MANDO 回归基线（只读）
+### 4.2 CP0 — Toolchain and MANDO regression baselines (read-only)
 
 ```text
-# CP0：工具基线（全版本范围）与 MANDO 回归基线（只读：不改语料、不写存储）
+# CP0 — Toolchain baseline (full version range) and MANDO regression baseline (read-only, no corpus changes or writes to the store)
 
-说明：模块面向检测时的任意输入（PROMPTS.md 0 节“适用范围”）。本步第 3、5b 节检查整个支持范围（0.4.12–0.8.x）的编译器与 Slither；第 1、2、4、5 节用 MANDO 846 个文件建立与 6c 对照的回归基线，不用于决定模块覆盖范围。
+Scope — The module targets arbitrary inputs at detection time (PROMPTS.md §0, “Scope”). Sections 3 and 5b of this step examine compilers and Slither across the full supported range (0.4.12–0.8.x). Sections 1, 2, 4 and 5 use the 846 MANDO files to establish a regression baseline for comparison with 6c. These files do not determine the module’s coverage.
 
-本步新建：compile_repair/__init__.py、toolchain/__init__.py、toolchain/solc.py（编译器清单、校验、调用、错误首行解析）、toolchain/slither.py（运行与 D3 判定）、evaluation/__init__.py、evaluation/survey.py（本步的调查函数）、core/__init__.py 与 core/model.py（只放本步需要的数据结构）、cli.py（survey 子命令）、tests/test_layering.py 及本步的测试。
-产出 compile_repair/RECON.md、compile_repair/artifacts/cp0_v1/recon.json 与 compile_repair/CP0_REPORT.md。每条结论附命令、路径、SHA 或计数。
+Create compile_repair/__init__.py, toolchain/__init__.py, toolchain/solc.py (compiler inventory, verification, invocation and parsing the first error line), toolchain/slither.py (execution and D3 assessment), evaluation/__init__.py, evaluation/survey.py (survey functions for this step), core/__init__.py and core/model.py (only the data structures required for this step), cli.py (survey subcommand), tests/test_layering.py and the tests for this step.
+Produce compile_repair/RECON.md, compile_repair/artifacts/cp0_v1/recon.json and compile_repair/CP0_REPORT.md. Support each finding with a command, path, SHA or count.
 
-## 1. 输入身份
-- 846 个 source_files 的路径与 SHA256 清单；与 cr_pre_v1/compile_repro.json 的文件集合逐一对照。
-- 6c 报告与 seal（从 EdgeSem 工作树以绝对路径只读读取，见 1.2 节与共享上下文禁止修改第 5 条）的 SHA256 是否与 PROMPTS.md 1.2 节一致；6c 的 256 个文件与本清单的对应关系（按 SHA256）。
-- 6c 的 43 个 metadata 文件：来源记录在哪里（文件与字段），recorded version 的取值分布，其中 ≤ 0.4.11 的数量。
+## 1. Input identities
+- List the paths and SHA256 digests of the 846 source_files. Check file membership individually against cr_pre_v1/compile_repro.json.
+- Check whether the SHA256 digests of the 6c report and seal (read-only via absolute paths in the EdgeSem worktree, see §1.2 and prohibition 5 in the shared context) match PROMPTS.md §1.2. Map the 256 files in 6c to this inventory by SHA256.
+- For the 43 metadata files in 6c, identify the provenance records (files and fields), report the distribution of recorded versions and count those ≤ 0.4.11.
 
-## 2. 与 6c 逐文件核对
-- 从 6c 报告中列出 11 个 solc 失败与 6 个映射不可比文件（文件、所用版本、origin、错误首行）。
-- 与 cr_pre_v1 的规则 A 结果逐一对照；每个差异说明原因（metadata、旧编译器可得性、调用方式等）。
-- 读取 6c 报告的结构，提出 CP2 回归比较所用的键（只描述，不预设），说明它能否不依赖 source length 区分节点。
+## 2. File-level reconciliation with 6c
+- List the 11 solc failures and 6 files with incomparable mappings in the 6c report. Include the file, version used, origin and first error line.
+- Compare each with rule A in cr_pre_v1. Explain each discrepancy, including metadata, legacy compiler availability and invocation method.
+- Examine the structure of the 6c report and propose a key for CP2 regression comparisons. Describe the key without presupposing it and explain whether it distinguishes nodes independently of source length.
 
-## 3. 编译器清单
-- ~/.solc-select/artifacts 中已安装的版本与 SHA256，与 trusted_compilers_complete.json（EdgeSem 工作树，只读）的对应。
-- 支持范围 0.4.12–0.8.x：按小版本系列（0.4、0.5、0.6、0.7、0.8）列出已安装与未安装的版本。已发布版本清单的来源写明（例如 solc-select 的版本列表或 ethereum/solidity 发布页）；无法在不联网的情况下取得时记为“未取得”，不猜测。
-- 按 PROMPTS.md 3.3 节的候选集合，另列出 846 个文件（回归基线）需要但未安装的版本及涉及的文件数。
-- 不要安装；把需要安装的版本清单与理由写入报告后停下，请求授权。
+## 3. Compiler inventory
+- List installed versions under ~/.solc-select/artifacts and their SHA256 digests. Match them to trusted_compilers_complete.json (read-only in the EdgeSem worktree).
+- For the supported range 0.4.12–0.8.x, list installed and missing releases by minor series (0.4, 0.5, 0.6, 0.7, 0.8). Cite the source of the release list, such as the solc-select version list or ethereum/solidity releases. If unavailable offline, record “not obtained” without guessing.
+- Using the candidate sets in PROMPTS.md §3.3, separately list missing versions required for the 846 regression baseline files and the numbers of affected files.
+- Do not install anything. Report the required releases and rationale, then stop and request authorization.
 
-## 4. 编译矩阵（只用已安装可信版本）
-- 每个文件、候选集合中每个已安装版本：solc 退出码与错误首行。说明调用方式（是否经 crytic-compile）及与 validate_slither 的一致性。
-- 统计：规则 A 通过/失败；3.3 节升序与降序各自的选定版本；没有任何版本通过的文件（预期 0，若非 0 停下报告）；rule_version_outside_interval、moved_from_rule_version、crossed_minor 的数量。
+## 4. Compilation matrix (installed trusted versions only)
+- For each file and each installed candidate, record the solc exit code and first error line. Describe the invocation method, including whether it uses crytic-compile, and its consistency with validate_slither.
+- Count rule A successes and failures. Report versions selected in ascending and descending order under §3.3, files for which no version passes (expected 0, stop and report if the count exceeds 0), and counts of rule_version_outside_interval, moved_from_rule_version and crossed_minor.
 
-## 5. Slither（只读运行，不写存储）
-- 每个文件用升序选定版本跑一次 Slither 0.8.0，按 D3 记录成功与缺文件名节点数。
-- 至少有两个版本通过 D3 的文件，再用最高版本跑一次，比较 key4、SlithIR 与 source length。
-- 记录每次运行耗时，估计 CP2 全量运行时间。
+## 5. Slither (read-only execution without writing to the store)
+- Run Slither 0.8.0 once per file with the version selected in ascending order. Under D3, record success and the number of nodes lacking filenames.
+- For files with at least two versions passing D3, run again with the highest version and compare key4, SlithIR and source length.
+- Record each run's elapsed time and estimate the full CP2 runtime.
 
-## 5b. Slither 0.8.0 在各版本系列上的可用性（D16 的证据）
-- 在 compile_repair/tests/fixtures/ 写小型手写合约，每个小版本系列一组，覆盖：状态读写、函数调用、修饰器、事件、外部调用、继承；0.6 起加 try/catch，0.8 起加 unchecked 块与自定义错误（只用该系列文档中存在的语法）。
-- 对每个已安装版本编译并运行 Slither 0.8.0，按 D3 判定；记录失败版本、失败位置与错误信息。
-- 不升级、不安装 Slither。若较新版本失败，在报告中列出受影响的版本范围，作为 D16 的输入后停下。
+## 5b. Slither 0.8.0 support across release series (evidence for D16)
+- Write small contracts by hand in compile_repair/tests/fixtures/, one group per minor series, covering state reads and writes, function calls, modifiers, events, external calls and inheritance. Add try/catch from 0.6 and unchecked blocks and custom errors from 0.8. Use only syntax documented for that series.
+- Compile under each installed version and run Slither 0.8.0. Apply D3 and record failing versions, failure locations and error messages.
+- Do not install or upgrade Slither. If newer versions fail, report the affected range as input to D16 and stop.
 
-## 6. 结论
-- 与第 0–3 节及 cr_pre_v1 证据不一致之处，逐一说明是否影响方案；影响方案的，停下报告。
-- 给出 CP1 的参数：需要授权安装的编译器（支持范围与回归基线分别列出）、Slither 0.8.0 可用的版本范围（D16）、升序与降序的差异数、回归比较键。
-- 列出本步新建的文件，确认都在 3.10 节目录表中，test_layering 通过。
+## 6. Conclusions
+- For each discrepancy with §§0–3 and cr_pre_v1 evidence, explain whether it affects the design. Stop and report any design implications.
+- Provide the CP1 inputs. List compilers requiring installation approval separately for the supported range and regression baseline, the version range usable with Slither 0.8.0 (D16), the number of differences between ascending and descending selection and the regression comparison key.
+- List files created in this step, confirm all appear in the §3.10 directory table and verify that test_layering passes.
 ```
 
-### 4.2b CP0.1：CP0 审查修正（r2.3 新增；CP1 之前必须完成）
+### 4.2b CP0.1. CP0 review corrections (added in r2.3 and required before CP1)
 
 ```text
-# CP0.1：D3 加强、key5、source_mapping 兼容、生产 Slither 环境与重验
+# CP0.1. Strengthen D3, add key5 and source_mapping compatibility, establish the production Slither environment and repeat verification
 
-r2.4：A 部分已完成并通过审查（提交 18940a8a；artifacts/cp0_1_review_v1/README.md），不要重做；下面的 B、C 以 r2.4 为准。
+In r2.4, part A is complete and has passed review (commit 18940a8a, artifacts/cp0_1_review_v1/README.md). Do not repeat it. Follow r2.4 for parts B and C below.
 
-依据：PROMPTS.md r2.3 的修改说明与 1.6 节；审查证据 compile_repair/artifacts/cp0_review_v1/README.md（只读，不导入其中脚本，可参考其做法）。CP0 的产物（cp0_v1、cp0_v2 等）与报告一律不改、不重跑。
-产物：compile_repair/artifacts/cp0_1_v1/（A 部分）、cp0_1_env_v1/（B 部分）、cp0_1_compilers_v1/（C 部分，只在授权后）。报告 compile_repair/CP0_1_REPORT.md。
-分三部分。A 不需要任何授权，先做；B 需要 DECISIONS.md 中 D16 已由用户决定且 authorization.json 授权建环境；C 需要 D18 已决定且授权安装。缺哪一项就做到前一部分，按“记录（强制）”完成记录后停下。
+Use the PROMPTS.md r2.3 revision notes, §1.6 and review evidence in compile_repair/artifacts/cp0_review_v1/README.md. This evidence is read-only. You may consult the methods without importing scripts. Preserve all CP0 artifacts, including cp0_v1 and cp0_v2, and reports without changes or reruns.
+Deliverables are compile_repair/artifacts/cp0_1_v1/ (part A), cp0_1_env_v1/ (part B) and cp0_1_compilers_v1/ (part C, after authorization only). Write the report in compile_repair/CP0_1_REPORT.md.
+Proceed in three parts. Perform A first without additional authorization. B requires a user decision on D16 in DECISIONS.md and authorization.json approval to create the environment. C requires a decision on D18 and installation approval. If a prerequisite is missing, finish the preceding part, complete the mandatory records and stop.
 
-## A. 代码修正与 mando 环境重验（Slither 0.8.0，不安装任何东西）
+## A. Code corrections and reverification in mando (Slither 0.8.0, no installations)
 
 ### A1. toolchain/slither.py
-- source_mapping 读取统一为一个函数：dict 形式（0.8.x：filename_absolute、start、length）与对象形式（0.9 起：filename.absolute、start、length）都支持；两种都不是时抛出明确错误，不得返回空值后当作“缺文件名”以外的情况处理。测试用两种形式的替身对象。
-- 节点遍历范围：每个合约的 functions_and_modifiers_declared，加上每个 compilation_unit 的 functions_top_level（合约名记为 "<top-level>"）。0.8.0 中 compilation_units 与 functions_top_level 的属性名先在 mando 环境实际检查并写进报告，不要猜。
-- 节点身份 key5（D4）：按 Slither 的 function.nodes 顺序，对同一函数内相同（类型, start）的节点从 1 起编序号；不排序后再编号，不去重。
-- D3（b）合约覆盖：Slither 中 source_mapping 文件属于输入文件的合约名称多重集合，必须等于 solc AST 中这些输入文件的 ContractDefinition 名称多重集合。AST 的取得方式（crytic-compile 已保存的 AST，或另一次记录在 invocations 中的 solc 调用）由你决定，但必须同时支持旧式 AST 与 compact AST，并用 0.4 与 0.8 的 fixture 测试；报告写明所用方式与原因。
-- 新指纹 schema 命名为 node_facts_v2（字段：key5、有序 IR、length、所属声明种类）。保留 CP0 的 node_facts_sha256 计算作为“CP0 投影”（只在 cp0_v2 对照中使用，函数注释写明用途），不得改变它的结果。
-- 工具链版本固定为显式配置：regression_6c = Slither 0.8.0 + crytic-compile 0.2.4；production = D16 决定的版本（D16 未定时只有 regression_6c）。运行时检测已安装版本，不在配置中则拒绝运行；每条 Slither 记录写入 profile 名称与两个版本号。不要自动接受其他版本。
-- 代码仍须兼容 Python 3.7。
+- Use a single function to read source_mapping. Support dictionaries (0.8.x, filename_absolute, start, length) and objects (from 0.9, filename.absolute, start, length). Raise an explicit error for any other representation. Never silently return an empty value and misclassify a missing filename. Test both forms using test doubles.
+- Traverse functions_and_modifiers_declared for each contract and functions_top_level for each compilation_unit (contract name "<top-level>"). Verify the actual attribute names for compilation_units and functions_top_level in 0.8.0 in mando and document them without guessing.
+- For node identity key5 (D4), assign ordinals from 1 to nodes sharing the same (type, start) in each function, following Slither's function.nodes order. Do not sort before numbering or deduplicate.
+- For D3(b) contract coverage, the multiset of Slither contract names whose source_mapping files belong to the inputs must equal the multiset of ContractDefinition names in those inputs' solc ASTs. Obtain ASTs from crytic-compile's saved ASTs or a separate solc invocation logged in invocations. Support legacy and compact ASTs and test fixtures under 0.4 and 0.8. Explain the method and rationale in the report.
+- Name the new fingerprint schema node_facts_v2, with fields for key5, ordered IR, length and enclosing declaration kind. Preserve CP0 node_facts_sha256 computation as the “CP0 projection” exclusively for cp0_v2 comparisons. Document its purpose in a function comment. Its output must remain unchanged.
+- Pin toolchain versions explicitly. Use regression_6c = Slither 0.8.0 + crytic-compile 0.2.4 and production = the versions selected under D16. Until D16 is decided, only regression_6c is available. Check installed versions at runtime and reject unconfigured versions. Record the profile name and both version numbers in every Slither record. Do not admit other versions automatically.
+- Retain Python 3.7 compatibility.
 
-### A2. 测试（compile_repair/tests/）
-- 两种 source_mapping 形式；取不到映射判失败。
-- key5：三元表达式 fixture（例如 return a < b ? a : b;）产生两个相同（类型, start）的节点，序号为 1、2。
-- D3（b）：AST 中有而 Slither 中没有的合约判失败（用替身对象构造）。
-- 顶层函数：0.7.1 起的自由函数 fixture（需要已安装的 ≥ 0.7.1 编译器，没有则 skip 并记录）在 0.8.0 中的存放位置与 D3 判定。
-- profile 拒绝未配置的版本。
-- test_layering 仍通过；非测试 .py 文件数不变或在 3.10 节目录表之内。
+### A2. Tests (compile_repair/tests/)
+- Cover both source_mapping forms. Fail when the mapping cannot be obtained.
+- For key5, a ternary fixture such as return a < b ? a : b; yields two nodes with identical (type, start) and ordinals 1 and 2.
+- For D3(b), reject a contract present in the AST but absent from Slither. Construct this case with test doubles.
+- For top-level functions, use a free-function fixture available from 0.7.1 onward. This requires an installed compiler ≥ 0.7.1. Otherwise skip and record the reason. Check where the function resides in 0.8.0 and the D3 outcome.
+- Verify that the profile rejects unconfigured versions.
+- Ensure test_layering still passes. Keep the count of non-test .py files unchanged or within the directory table in §3.10.
 
-### A3. mando 环境重验（产物 cp0_1_v1/）
-- 846 个文件、在 cp0_v2/recon.json 的 selection.ascending 版本上：新 D3 通过数（预期 846）；其中（a）、（b）各自的失败数；顶层函数数量（预期 0）；CP0 投影指纹与 cp0_v2 invocations.jsonl 中同一（source_sha256, version）的 node_facts_sha256 相同的数量（预期 846）。
-- 678 个跨版本文件：最低与最高 D3 版本按 key5 与有序 IR 比较（预期 678/678 相同）；其中有重复 key4 的文件单独计数。
-- 任何一项与预期不同：列出全部不同条目并归因，停下报告，不要放宽判据。
+### A3. Reverification in mando (artifacts in cp0_1_v1/)
+- For 846 files on versions in cp0_v2/recon.json selection.ascending, report the new D3 pass count (expected 846), failures under (a) and (b) separately, top-level function count (expected 0) and CP0 projection fingerprint matches against node_facts_sha256 in cp0_v2 invocations.jsonl for the same (source_sha256, version) pair (expected 846).
+- For 678 cross-version files, compare key5 and ordered IR at the lowest and highest versions passing D3 (expected 678/678 identical). Count files containing duplicate key4 entries separately.
+- If any result differs from expectations, list and attribute all discrepancies, then stop and report. Retain the criteria.
 
-## B. 生产 Slither 环境（需要 D16 已决定与授权）
+## B. Production Slither environment (requires a decision and authorization for D16)
 
-- 按 D16 的决定建立独立 conda 环境，不修改 mando 环境，以 DECISIONS.md 与 authorization.json 为准：
-  - 选 0.11.6：Python 3.10.x、slither-analyzer 0.11.6、crytic-compile 0.4.2、solc-select 1.0.4（与 mando 相同，避免改变 ~/.solc-select 的布局）、tree-sitter 0.20.4、pycryptodome、pytest；
-  - 选 0.9.6：沿用 cp0_1_development_v1/environment_installation_request.json（Python 3.8.20、0.9.6、0.3.11、tree-sitter 0.20.4、importlib-metadata 4.13.0）。
-  已提交的请求是按 0.9.6 写的；若用户选 0.11.6，先按上面改写请求并取得授权。记录全部包版本（pip freeze）与安装来源。环境中不得运行 solc-select 的 install/use，不得改变全局 solc。
-- 代码：在 toolchain/slither.py 的 PROFILES 中加入 production = D16 的确切版本对；check_profile 先用标准库 importlib.metadata，取不到时再用 importlib_metadata（两种都有测试）；每条 Slither 记录写入 crytic-compile 实际使用的平台名称，证明是 solc 平台（0.4.2 会提示检测到多个平台）。
-- 冻结模块的导入：scripts/DFG/state/stage_f/versioning.py 经 scripts/DFG/frontend.py 依赖 tree_sitter。先在 mando 中读取 tree_sitter 的版本与所用语言库文件的路径和 SHA256，在新环境中安装同一版本，确认 import 成功，并用新环境对 846 个文件计算 versioning.interval，与 mando 中的结果逐一相同。不同或无法导入时停下报告。
-- 在新环境运行 compile_repair/tests（与 profile 无关的测试必须全部通过）。
-- 846 个文件在同一批选定版本上运行 D3，并与 A3 的 0.8.0 归档（cp0_1_v1/node_facts_v2.jsonl.gz）按 key5 比较节点结构，列出全部差异。审查测得的预期（compare_prod.json）：
-  - 0.9.6：D3 846/846；结构差异只在 23 个文件，只少合成的 slitherConstructorConstantVariables()/slitherConstructorVariables() 入口节点 48 个；
-  - 0.11.6：D3 843/846，3 个 0.4.24 文件 AssertionError；结构差异只有多出的隐式 RETURN（2,182）与 ENDASSEMBLY（128）、少 48 个合成入口节点与 6 个重数变化的 EXPRESSION。
-  与预期不符的差异逐条列出并停下。有序 IR 的差异只统计并给出前 20 个示例，不作为失败。
-- 特征探针：把 artifacts/cp0_1_review_v1/probes/ 的 19 个合约复制到 tests/fixtures/features/（保留文件名中的起始版本；可改名但须在报告中列出对应关系），对每个已安装且不低于该特征起始版本的 0.8.x 编译器运行，按新 D3 判定。预期：0.11.6 全部通过；0.9.6 在 y087_basefee、h0815_event_selector、h0822_file_event、y0824_tstore_asm、y0824_mcopy、y0824_blob_asm 上失败、其余通过。0.8.24 的探针是 Yul tload/tstore（y0824_tstore_asm），0.8.28 的探针是 transient 状态变量（f0828_transient），不要混用；transient 的结果只说明构造成功与否，不证明正确建模。与预期不符的逐条列出。
-- 0.4.24 的 reentrancy_bonus.sol、reentrancy_cross_function.sol、reentrancy_insecure.sol 单独列出结果（0.9.6 预期通过；0.11.6 预期 AssertionError）。选 0.11.6 时，另在 artifacts 中用这 3 个文件的工作副本试验 3.2 节第 10 行的改写（不改语料，不实现规则），记录 solc 退出码、D3 与改写前后的节点差异；规则本身在 CP6 实现。
-- 记录每次运行耗时，估计 CP2 在生产环境的全量时间。
+- Create a separate conda environment as decided under D16, leaving mando unchanged. Follow DECISIONS.md and authorization.json.
+  - For 0.11.6, use Python 3.10.x, slither-analyzer 0.11.6, crytic-compile 0.4.2, solc-select 1.0.4 (as in mando, preserving the ~/.solc-select layout), tree-sitter 0.20.4, pycryptodome and pytest.
+  - For 0.9.6, follow cp0_1_development_v1/environment_installation_request.json (Python 3.8.20, 0.9.6, 0.3.11, tree-sitter 0.20.4, importlib-metadata 4.13.0).
+  The existing request specifies 0.9.6. If the user selects 0.11.6, revise the request as above and obtain approval first. Record all package versions (pip freeze) and installation sources. Do not run solc-select install/use in this environment or alter global solc.
+- Add production to PROFILES in toolchain/slither.py with the exact version pair selected under D16. In check_profile, try standard-library importlib.metadata before falling back to importlib_metadata. Test both. In every Slither record, log the platform actually used by crytic-compile to establish that solc was selected (0.4.2 may report multiple detected platforms).
+- The frozen module scripts/DFG/state/stage_f/versioning.py depends on tree_sitter through scripts/DFG/frontend.py. In mando, first obtain the tree_sitter version and the language library path and SHA256. Install the same version in the new environment, verify import and compute versioning.interval on all 846 files. Require exact file-level agreement with mando. Stop and report any discrepancy or import failure.
+- Run compile_repair/tests in the new environment. All profile-independent tests must pass.
+- Run D3 on the same selected versions for all 846 files. Compare node structure by key5 against the A3 archive from 0.8.0 (cp0_1_v1/node_facts_v2.jsonl.gz). List all differences. The expected results from review (compare_prod.json) are as follows.
+  - For 0.9.6, D3 passes 846/846. Only 23 files differ structurally, solely because 48 synthetic entry nodes for slitherConstructorConstantVariables()/slitherConstructorVariables() are absent.
+  - For 0.11.6, D3 passes 843/846. The 3 files using 0.4.24 raise AssertionError. Structural differences are limited to added implicit RETURN (2,182) and ENDASSEMBLY (128) nodes, 48 missing synthetic entry nodes and 6 EXPRESSION multiplicity changes.
+  List each unexpected discrepancy and stop. For ordered IR differences, report counts and the first 20 examples without treating these as failures.
+- Feature probes. Copy the 19 contracts under artifacts/cp0_1_review_v1/probes/ to tests/fixtures/features/. Retain introduction versions in filenames. If renaming, document the correspondence. Run each installed 0.8.x compiler at or above the feature's introduction version and apply the new D3. Expect 0.11.6 to pass all cases. Expect 0.9.6 to fail y087_basefee, h0815_event_selector, h0822_file_event, y0824_tstore_asm, y0824_mcopy and y0824_blob_asm and pass the others. Distinguish the 0.8.24 Yul tload/tstore probe (y0824_tstore_asm) from the 0.8.28 transient state variable probe (f0828_transient). The transient result establishes only construction success or failure, leaving modeling correctness open. List each unexpected result.
+- Report reentrancy_bonus.sol, reentrancy_cross_function.sol and reentrancy_insecure.sol under 0.4.24 separately (0.9.6 expected to pass, 0.11.6 expected to raise AssertionError). If 0.11.6 is selected, also test the rewrite from §3.2 row 10 using working copies of these 3 files in artifacts. Leave the corpus unchanged and defer rule implementation. Record solc exit codes, D3 results and node differences before and after rewriting. Implement the rule itself in CP6.
+- Record each runtime and estimate full CP2 runtime in production.
 
-## C. 编译器补齐（需要 D18 已决定与授权）
+## C. Complete compiler coverage (requires a decision and authorization for D18)
 
-- 按授权清单安装官方正式版本，沿用 cp0_compiler_install_v1 的双哈希校验与独立追加信任清单的做法，不改已有清单。
-- 对新安装的每个版本运行 CP0 第 5b 节的兼容性 fixture 与 B 部分的特征探针（适用者），在 production 环境按新 D3 判定。
-- 更新支持范围的覆盖统计（0.4.12 至官方快照最新版本，已安装/未安装）。
+- Install official releases on the authorized list. Follow cp0_compiler_install_v1 for verification of both hashes and separate additions to the trust inventory. Preserve the existing inventory.
+- For each newly installed release, run the compatibility fixtures in CP0 §5b and applicable feature probes from part B. Apply the revised D3 in production.
+- Update coverage counts for the supported range from 0.4.12 through the latest release in the official snapshot, distinguishing installed and missing versions.
 
-## 结论
-- 逐项给出 A、B、C 的预期与实测；未执行的部分写“未执行”及原因。
-- 给出 CP1 所需参数：production profile 的确切版本、已安装编译器清单与覆盖统计、pragma 覆盖（3.3 节第 6 条）在当前清单下仍会用到的情形。
-- 列出新建或修改的文件，确认都在 3.10 节目录表中。
+## Conclusions
+- For A, B and C, report expected and observed outcomes item by item. Mark unexecuted parts “not run” and give reasons.
+- Provide CP1 inputs, including exact production profile versions, compiler inventory and coverage statistics, and cases still requiring pragma overrides (§3.3 item 6) under the current inventory.
+- List new and modified files and confirm all are within the §3.10 directory table.
 ```
 
-### 4.2c CP0.1 C 续：编译设置、IR 文本规范化与兼容性重跑（r2.5 新增；CP1 之前必须完成）
+### 4.2c CP0.1 C continuation. Compiler settings, IR text normalization and compatibility rerun (added in r2.5 and required before CP1)
 
 ```text
-# CP0.1 C 续：编译设置支持、IR 文本规范化、生产确定性与兼容性矩阵重跑
+# CP0.1 C continuation. Support compiler settings, normalize IR text and rerun production determinism and compatibility matrices
 
-依据：PROMPTS r2.5 的修改说明、1.8 节、3.3 节第 3a 条；审查证据 compile_repair/artifacts/cp0_1bc_review_v1/README.md（只读，不导入其中脚本）。A、B 的结论保留，cp0_1_v1、cp0_1_env_v1、cp0_1_compilers_v1 一律不改。本步不需要新的安装或下载；需要时停下。
-产物：compile_repair/artifacts/cp0_1_env_v2/（第 2 节）、cp0_1_compilers_v2/（第 3 节）。在 CP0_1_REPORT.md 追加“C 续”一节。
+Refer to PROMPTS r2.5 revision notes, §1.8, §3.3 item 3a and review evidence in compile_repair/artifacts/cp0_1bc_review_v1/README.md (read-only, without importing scripts). Retain conclusions A and B. Preserve cp0_1_v1, cp0_1_env_v1 and cp0_1_compilers_v1 unchanged. No new installation or download is needed. Stop if one becomes necessary.
+Write artifacts to compile_repair/artifacts/cp0_1_env_v2/ (§2) and cp0_1_compilers_v2/ (§3). Append a “C continuation” section to CP0_1_REPORT.md.
 
-## 1. 代码（只改 3.10 节表内文件）
-- core/model.py：Compilation 增加 settings（有序元组，默认空）。
-- toolchain/solc.py：compile_file 接受 settings，追加到命令末尾并写入调用记录；只允许 `--evm-version <名称>` 与 `--via-ir`，其他选项抛错。error_first_line 对崩溃类输出（第一行为 `Unimplemented feature:` 等）另记录 `std::exception::what:` 行的消息；测试用 1.8 节的真实输出文本。
-- toolchain/slither.py：
-  - run_slither 把 compilation.settings 原样传给 CryticCompile 与 Slither（solc_args，空设置时不传），并写入记录；regression_6c 遇到非空设置抛错（冻结 _compile 不接受设置）。
-  - node_facts 中的 IR 文本规范化：把 `<模块.类 object at 0x十六进制>` 替换为 `<模块.类>`，counts 记录替换次数；规范化之后若仍有 ` object at 0x`，D3(a) 判失败并给出诊断。cp0_projection_sha256 不改（只用于 0.8.0 对照，0.8.0 归档中 0 处）。
-- 测试：设置的白名单、命令与记录；regression_6c 拒绝设置；IR 替身对象的 __str__ 含内存地址时规范化结果确定且计数正确；1.8 节两种 solc 错误文本的解析。非测试 .py 文件数不变。
+## 1. Code (modify only files listed in §3.10)
+- core/model.py. Add settings to Compilation as an ordered tuple, empty by default.
+- toolchain/solc.py. Have compile_file accept settings, append them to the command and record them in the invocation log. Allow only `--evm-version <name>` and `--via-ir`. Raise an error for other options. For crash output whose first line is, for example, `Unimplemented feature:`, have error_first_line also capture the message on the `std::exception::what:` line. Test with actual output from §1.8.
+- toolchain/slither.py
+  - Pass compilation.settings unchanged to CryticCompile and Slither in run_slither via solc_args, omitting the argument when settings are empty. Record the settings. Raise an error on nonempty settings under regression_6c because the frozen _compile does not accept them.
+  - Normalize IR text in node_facts by replacing `<module.Class object at 0xhexadecimal>` with `<module.Class>`. Record the number of replacements in counts. If ` object at 0x` remains after normalization, fail D3(a) and provide diagnostics. Preserve cp0_projection_sha256 (used only for comparisons with 0.8.0, with 0 occurrences in the 0.8.0 archive).
+- Test the settings allowlist, command and log, rejection of settings under regression_6c, deterministic normalization and correct counts for mock IR objects whose __str__ includes memory addresses, and parsing of both solc error texts in §1.8. Keep the number of non-test .py files unchanged.
 
-## 2. 生产确定性（cp0_1_env_v2，production 环境）
-- 846 个文件、cp0_v2 的 selection.ascending、默认设置，用改后的代码完整运行两次，各自写归档。
-- 预期：两次逐文件 node_facts_v2_sha256 相同（843/843）；归档中 ` object at 0x` 为 0；与 cp0_1_env_v1 的归档比较，只有 cp0_1bc_review_v1/ir_object_repr.json 列出的 4 个文件、各 1 行 IR 不同，其余逐组相同；D3 843、失败仍为同 3 个文件。任何偏差逐条列出并停下。
-- 在 mando 中用 regression_6c 对同一批次抽 20 个文件（按 SHA256 排序后 Random(0)）重跑，node_facts_v2_sha256 与 cp0_1_v1 相同。
+## 2. Production determinism (cp0_1_env_v2, production environment)
+- Run the revised code twice on all 846 files using selection.ascending from cp0_v2 and default settings. Archive each run separately.
+- Expect identical per-file node_facts_v2_sha256 across both runs (843/843) and 0 instances of ` object at 0x` in the archives. Compared with cp0_1_env_v1, only the 4 files in cp0_1bc_review_v1/ir_object_repr.json should differ by 1 IR line each. Require all other combinations to match. Expect 843 D3 passes and the same 3 failures. List all deviations and stop.
+- In mando, rerun regression_6c on 20 files sampled from the same batch using Random(0) after sorting by SHA256. Require node_facts_v2_sha256 to match cp0_1_v1.
 
-## 3. 兼容性矩阵重跑（cp0_1_compilers_v2，production 环境）
-- 计划：在 cp0_1_compilers_v1/compatibility_plan.json 的 496 组基础上：
-  - 下界按 1.8 节修正：h0824_blob、y0824_blob_asm、y0824_mcopy、y0824_tstore_asm 在 0.8.24 默认设置下、h0826_require_error 在 0.8.26 默认设置下改为负对照，预期 solc 失败且错误与 1.8 节记录相同（共 5 组）；
-  - 新增 5 组设置对照：上述 4 个探针在 0.8.24 加 `--evm-version cancun`、h0826 在 0.8.26 加 `--via-ir`，预期 solc rc 0、D3 通过；
-  - 合计 501 组。先写出计划并核对数目，不一致时说明原因后停下。
-- 从头执行全部 501 组，版本升序，遇首个非预期结果停下，不自动重试。cp0_1_compilers_v1 中已通过的 224 组，结果与节点指纹必须相同（逐组比较）。0.8.28–0.8.37 审查中没有验证，出现非预期结果时按原规则停下报告，不改探针或参数。
-- 全部通过后，更新支持范围的兼容性结论（92 个版本、默认设置与设置对照分别统计）。
+## 3. Repeat the compatibility matrix (cp0_1_compilers_v2, production environment)
+- Start with the 496 combinations in cp0_1_compilers_v1/compatibility_plan.json.
+  - Correct the lower bounds under §1.8. Make h0824_blob, y0824_blob_asm, y0824_mcopy and y0824_tstore_asm with default 0.8.24 settings and h0826_require_error with default 0.8.26 settings negative controls. Expect solc failure with the errors recorded in §1.8 (5 combinations).
+  - Add 5 settings controls. For the 4 probes under 0.8.24, specify `--evm-version cancun`. For h0826 under 0.8.26, specify `--via-ir`. Expect solc rc 0 and D3 success.
+  - The total is 501 combinations. Write the plan and check the count before execution. Explain any discrepancy and stop.
+- Run all 501 combinations from scratch in ascending version order. Stop at the first unexpected result without automatic retry. Compare the 224 successful combinations in cp0_1_compilers_v1 individually, requiring identical results and node fingerprints. Versions 0.8.28–0.8.37 were unverified in review. Follow the original stopping and reporting rules on unexpected results without changing probes or parameters.
+- After all checks pass, update compatibility conclusions for the supported range of 92 releases. Report default settings and explicit settings controls separately.
 
-## 结论
-- 逐项给出预期与实测；列出新增或修改的文件，确认都在 3.10 节目录表中，test_layering 通过；两个环境的模块测试与 mando 的 scripts/DFG/dfg_v2/tests 都运行。
-- 给出 CP1 所需参数：production profile、92 个编译器、设置表的两行及其验证结果。
+## Conclusions
+- Report expected and observed outcomes individually. List new and modified files and confirm compliance with the §3.10 directory table and a passing test_layering. Run module tests in both environments and scripts/DFG/dfg_v2/tests in mando.
+- Provide the CP1 inputs, including the production profile, 92 compilers, both settings table rows and their validation results.
 ```
 
-### 4.3 CP1：核心层与环境方法
+### 4.3 CP1. Core layer and environment strategy
 
 ```text
-# CP1：core 层、版本策略、修复循环骨架（只含第 1、6 步）
+# CP1. Core layer, version policy and repair loop skeleton (steps 1 and 6 only)
 
-前提：CP0.1（含 4.2c 节 C 续）已通过审查；D5、D16、D18 已由用户决定；需要的编译器与环境已按授权安装并核验（否则停下）。CP1 的 Slither 运行使用 production profile（D16）；6c 回归另用 regression_6c。
+Prerequisites. CP0.1, including the C continuation in §4.2c, has passed review. The user has decided D5, D16 and D18. Required compilers and environments have been installed and verified under authorization. Otherwise stop. Use the production profile for CP1 Slither runs (D16) and regression_6c separately for 6c regression.
 
-版本策略只实现一份，放在 rules/environment.py；evaluation/survey.py 中 CP0 的 candidate_versions、selection_priority 等选版代码改为调用它（CP0 的产物与报告保持不变，不重跑 cp0_v2）。测试证明：以 cp0_v2 的 37 个编译器清单作为已安装集合、cp0_v2 的矩阵结果（solc 退出码与 D3）作为编译结果输入（不重新编译），新实现在 846 个文件上的升序选定版本与 cp0_v2/recon.json 的 selection.ascending 逐一相同；降序同样与 selection.descending 逐一相同。
+Implement a single version policy in rules/environment.py. Refactor CP0 selection code such as candidate_versions and selection_priority in evaluation/survey.py to use it. Preserve CP0 artifacts and reports without rerunning cp0_v2. Test the new implementation using the 37 compilers in cp0_v2 as the installed set and the cp0_v2 matrix results (solc exit codes and D3) as inputs without recompilation. Verify for all 846 files that ascending selections match selection.ascending in cp0_v2/recon.json individually. Require the same agreement for descending selections with selection.descending.
 
-本步实现的是一般输入的修复入口，不针对任何语料；MANDO 只作为第 5 节的回归样本。
+Implement a repair entry point for general inputs without specializing it to any corpus. Use MANDO solely for the regression sample in §5.
 
 ## 1. core/
-- model.py：编译单元、编译结果、补丁、改动、清单记录的数据结构（只放数据，不放流程）。
-- provenance.py：改动记录、原字节到新字节的偏移映射、additive 原字节保留检查、节点按 source_mapping 标记 original/added/rewritten（3.7 节）。
-- store.py：产物目录（拒绝覆盖）、清单写入、seal（全部产物 SHA256、工具版本、代码提交号）。
+- model.py. Define data structures for compilation units, compilation results, patches, changes and manifest records. Keep control flow separate.
+- provenance.py. Record changes, map original to new byte offsets, verify preservation of original bytes for additive changes and flag nodes as original/added/rewritten using source_mapping (§3.7).
+- store.py. Manage artifact directories with overwrite rejection, manifest writing and seals covering SHA256 digests of all artifacts, tool versions and code commit ID.
 
 ## 2. rules/environment.py
-- 第 1 步：3.3 节第 1–5 条；区间计算先 import versioning.interval 复用，不能复用时复制并对 846 个文件逐一做等价测试。第 4 条的版本特征推断：每条规则注明 Solidity 官方 changelog 或 breaking changes 文档中的出处（版本与条目），没有出处的特征不得加入。
-- 第 1 步的编译设置：3.3 节第 3a 条（设置表、同一版本重试、Slither 使用相同设置、清单记录）。
-- 第 6 步：3.3 节第 6 条（只在区间内无可用编译器时；等长空格替换，下界所在小版本系列，距离从近到远；改动记录为 rewrite）。
-- 不读文件名、目录名、注释或标签（测试：同一源码以不同文件名与目录调用，候选列表相同）。
+- Step 1. Follow §3.3 items 1–5. First try to reuse versioning.interval by import. If reuse is infeasible, copy it and verify equivalence on all 846 files individually. For version feature inference under item 4, cite the official Solidity changelog or breaking changes documentation for each rule, including version and entry. Exclude unsupported features.
+- Compilation settings for step 1. Follow §3.3 item 3a, covering the settings table, same-version retry, matching Slither settings and manifest entries.
+- Step 6. Apply §3.3 item 6 only if no compiler is available within the interval. Replace with equal-length spaces. Stay within the minor series of the lower bound and order candidates by increasing distance. Record the change as rewrite.
+- Do not read filenames, directory names, comments or labels. Verify that the same source invoked under different filenames and directories yields identical candidate lists.
 
-## 3. pipeline.py 与 cli.py
-- pipeline：3.1 节循环，本步只接入第 1、6 步；没有其他方法时直接记为未修复。未修复的原因分为：无候选编译器、solc 在所有候选（含设置重试）上失败、solc 有通过但生产 Slither 在这些候选上都未通过 D3（标注“Slither 侧失败”，记录每个候选的异常类型与首行）。
-- cli：`repair <路径>...`（一个或多个 .sol 文件；`--snippet <文本文件>` 把文本作为单文件处理；目录输入在 CP3 实现 toolchain/project.py 之前报告“暂不支持”并以非零退出）；`--known-version <x.y.z>`（可选，3.3 节第 2 条）；`--output <产物目录>`；`--order ascending|descending`；`--regression mando`（回归配置：读取经校验的 SmartBugs versions.csv metadata（6c 的 43 份）作为已知版本，无 pragma 先试 0.4.25；只在回归运行中使用）。检测时与评估时都走这一入口。
+## 3. pipeline.py and cli.py
+- pipeline. Implement the loop in §3.1 with steps 1 and 6 only. If no further method is available, mark the input unrepaired. Distinguish no candidate compiler, solc failure for all candidates including settings retries, and successful solc compilation with production Slither failing D3 on all such candidates. Label the last case “Failure in Slither” and record exception type and first line for each candidate.
+- cli. Support `repair <path>...` for one or more .sol files. Use `--snippet <text-file>` to treat text as a single file. Until CP3 implements toolchain/project.py, report “currently unsupported” for directories and exit nonzero. Support optional `--known-version <x.y.z>` (§3.3 item 2), `--output <artifact-directory>`, `--order ascending|descending` and `--regression mando`. The regression configuration reads verified SmartBugs versions.csv metadata (43 records from 6c) as known versions and tries 0.4.25 first when no pragma is present. Use this configuration only for regression. Detection and evaluation share this entry point.
 
-## 4. 测试
-- 区间：`^`、`~`、`=`、`>=`/`<` 组合、两条 pragma、无 pragma、`||`、空交集。
-- 候选：已知版本在区间内/外/≤ 0.4.11/未提供；无 pragma 时每条版本特征推断规则至少一个正例与一个反例；`--regression mando` 与一般入口只在回归配置项上不同；下界 < 0.4.12；开放上界限制在下界系列；crossed_minor 只在本系列全部失败时出现；pragma 覆盖只在区间内无可用编译器时出现且保持字节偏移。编译设置：tests/fixtures/features 中 4 个 Cancun 探针用精确 `pragma solidity 0.8.24;` 的副本选到 0.8.24 + `--evm-version cancun`，h0826 用精确 0.8.26 的副本选到 0.8.26 + `--via-ir`，用 `^0.8.24` 的副本选到 0.8.24 + cancun（同一版本先试设置，再进入下一个版本）；不匹配设置表的错误不触发重试。
-- D3：缺文件名、缺偏移、合约不一致、对象地址残留都判失败并继续下一个候选，用替身对象测试（tests/test_slither_v2.py、test_settings.py 已有的不重复）。不要假定 0.4.11 在生产 Slither 中缺文件名（1.9 节）；真实编译器上的情形由第 6 节测量。
-- provenance：副本与原文件的差异与改动记录一致；additive 检查能发现被改动的原字节。
-- test_layering。
+## 4. Tests
+- Intervals. Cover `^`, `~`, `=`, combinations of `>=` and `<`, two pragmas, no pragma, `||` and empty intersections.
+- Candidates. Test known versions inside or outside the interval, ≤ 0.4.11 or absent. Without pragmas, include at least one positive and one negative case per feature inference rule. Verify that `--regression mando` differs from general operation only in regression configuration. Cover a lower bound < 0.4.12, restriction of open upper bounds to the lower bound's series, crossed_minor only after every candidate in the current series fails, and byte-offset-preserving pragma overrides only when no compiler is available in the interval. For settings, copies of the 4 Cancun probes in tests/fixtures/features with exact `pragma solidity 0.8.24;` must select 0.8.24 + `--evm-version cancun`. A copy of h0826 pinned to 0.8.26 must select 0.8.26 + `--via-ir`. A copy with `^0.8.24` must select 0.8.24 + cancun (try settings on the same version before advancing). Errors outside the settings table must not trigger retries.
+- D3. Missing filenames, missing offsets, mismatched contracts and residual object addresses must fail and advance to the next candidate. Use test doubles without duplicating cases in tests/test_slither_v2.py and test_settings.py. Do not assume production Slither lacks filenames for 0.4.11 (§1.9). Measure actual compiler behavior in §6.
+- Provenance. Verify that differences between copies and originals match the change logs and that additive checks detect alterations of original bytes.
+- Run test_layering.
 
-## 5. 小样本运行（production profile，92 个支持范围内的编译器）
-- CP0 中规则 A 不通过的全部文件，以及每类按文件 SHA256 排序后用 Random(0) 抽取的 10 个通过文件；另加入 3 个已知 Slither 侧失败的重入合约（reentrancy_bonus、reentrancy_cross_function、reentrancy_insecure）。产物 compile_repair/artifacts/cp1_sample_v1/。
-- 验收：
-  - 除这 3 个重入合约外，样本中未修复数为 0。3 个重入合约预期记为“Slither 侧失败”；逐个候选记录 solc 退出码与 Slither 异常（审查只在 0.4.24 上实测过失败，其他 0.4 版本按实测结果记录）。
-  - 选定版本与 cp0_v2 的 selection.ascending 比较，相同的计数；不同的每一个都必须归因到以下之一并附证据：（a）新装的、更低的区间内版本 solc rc 0 且生产 D3 通过；（b）cp0_v2 选定版本以下的某版本在 0.8.0 下 D3 失败而在 0.11.6 下通过（给出两边记录）；（c）编译设置重试。无法归因的差异列出并停下。
-  - 所有选定版本都在合取区间内、≥ 0.4.12，pragma 覆盖与 crossed_minor 的出现符合 3.3 节条件。
+## 5. Small-sample run (production profile, 92 supported compilers)
+- Include all CP0 rule A failures. Within each category, sort passing files by SHA256 and use Random(0) to draw 10. Add the 3 reentrancy contracts known to fail in Slither (reentrancy_bonus, reentrancy_cross_function, reentrancy_insecure). Save artifacts in compile_repair/artifacts/cp1_sample_v1/.
+- Acceptance criteria
+  - Expect 0 unrepaired cases apart from these 3 reentrancy contracts. Record the 3 expected cases as “Failure in Slither” with solc exit codes and Slither exceptions per candidate. The review observed failures only on 0.4.24. Record actual results for other 0.4 releases.
+  - Compare selected versions with selection.ascending in cp0_v2 and count matches. Attribute each difference, with evidence, to (a) a newly installed lower in-range release yielding solc rc 0 and passing production D3, (b) a version below the cp0_v2 selection failing D3 under 0.8.0 but passing under 0.11.6 (provide both records), or (c) a compilation settings retry. List unexplained differences and stop.
+  - Require all selections to satisfy the conjunctive interval and ≥ 0.4.12. Check that pragma overrides and crossed_minor satisfy §3.3.
 
-## 6. ≤ 0.4.11 的生产 D3 测量（只记录，不改下限）
-- 在用户环境的 production profile 中，用已安装的历史编译器（cp0_v2 清单中的 0.4.0、0.4.2、0.4.9、0.4.11，按原信任链校验）编译 tests/fixtures/compat_04.sol 与 cp0_v2 中这 4 个版本上 solc rc 0 的 MANDO 文件，分别在工作目录为仓库根与 `/` 时运行 run_slither，记录每次的 D3(a)/(b) 与缺文件名计数。
-- 在报告中给出结论与建议（保持 0.4.12，或在审查与用户决定后扩展），本步不改变候选集合。
+## 6. Production D3 measurements for ≤ 0.4.11 (record only, retain the lower bound)
+- In the user's production profile, use installed historical compilers (0.4.0, 0.4.2, 0.4.9, 0.4.11 from cp0_v2, verified under the original trust chain) to compile tests/fixtures/compat_04.sol and the MANDO files for which these 4 versions yielded solc rc 0 in cp0_v2. Run run_slither with the working directory set separately to the repository root and `/`. Record D3(a)/(b) and counts of missing filenames each time.
+- Report findings and recommendations (retain 0.4.12 or extend after review and a user decision). Leave the candidate set unchanged in this step.
 ```
 
-### 4.3b CP1.1：路径与健壮性修复（r2.7 新增；CP2 之前必须完成）
+### 4.3b CP1.1. Path and robustness fixes (added in r2.7 and required before CP2)
 
 ```text
-# CP1.1：solc 命令相对路径修复、solc 超时按输入记录、无 git 时的封存
+# CP1.1. Correct relative paths in solc commands, record solc timeouts by input and seal results without Git
 
-依据：PROMPTS r2.7 的修改说明与 1.10 节；审查证据 compile_repair/artifacts/cp1_review_v1/README.md（只读，不导入其中脚本）。CP0–CP1 的产物与报告不改、不重跑。不需要安装或下载；需要时停下。产物 compile_repair/artifacts/cp1_1_v1/。报告追加到 CP1_REPORT.md 的“CP1.1”一节。
+Consult the PROMPTS r2.7 revision notes, §1.10 and review evidence in compile_repair/artifacts/cp1_review_v1/README.md (read-only, without importing scripts). Preserve CP0–CP1 artifacts and reports without changes or reruns. No installation or download is needed. Stop if either becomes necessary. Save artifacts in compile_repair/artifacts/cp1_1_v1/ and append the CP1.1 section to CP1_REPORT.md.
 
 ## 1. toolchain/solc.py::command()
-- 相对路径改为按路径边界判断：输入位于工作目录之内（按路径组件判断，不按字符前缀）时用相对路径，否则用绝对路径。不改其他参数与顺序。
-- 证明不影响已有结果：对 846 个 MANDO 文件、工作目录为仓库根，新旧算法生成的 argv 逐个相同（旧算法作为测试内的参照实现，不保留在生产代码中）；CP0.1 C 续兼容性计划中所有 fixture 同样逐个相同。
-- 测试：工作目录为 `/`、字符前缀相同的兄弟目录、无关目录、包含输入的目录、输入就在工作目录下；每种情况用真实编译器编译一个合法 fixture，退出码 0。
-- regression_6c 的 Slither 经冻结 _compile → crytic-compile 0.2.4，其内部有同样的前缀截取，不能修改。在 run_slither 的 regression_6c 分支中，若工作目录与输入路径满足“字符前缀相同但不在路径边界内”或工作目录为 `/`，抛出明确错误（不运行）；测试覆盖。
+- Determine relative paths by path components. Use a relative path when the input is within the working directory and an absolute path otherwise. Character prefixes alone are insufficient. Preserve all other arguments and their order.
+- Demonstrate that existing results are unaffected. For the 846 MANDO files with the repository root as working directory, compare argv from the new and old algorithms individually and require identity. Retain the old algorithm only as a reference implementation in tests. Require the same agreement for every fixture in the CP0.1 C continuation compatibility plan.
+- Cover working directories at `/`, in a sibling with the same character prefix, in an unrelated directory, in a directory containing the input and directly in the input's parent. Compile a valid fixture with a real compiler in each case and require exit code 0.
+- Slither under regression_6c uses frozen _compile → crytic-compile 0.2.4 with the same internal prefix slicing. Leave it unchanged. In the regression_6c branch of run_slither, raise a clear error without running if the working directory and input share a character prefix outside a path boundary or if the working directory is `/`. Add tests.
 
 ## 2. pipeline
-- 单个输入的 solc 超时：记录该次调用（timed_out），该输入记为 unrepaired、reason=solc_timeout，不再尝试其他候选，不重试；批次继续处理其他输入。信任或完整性错误仍停止批次。测试用注入的 compile_fn 模拟超时。
-- repair()：取不到 git 提交号（不是 git 工作树或没有 git）时，seal 的 code_commit 记为 null 并在 summary 标记 code_commit_unavailable，实现文件 SHA256 照常记录；不得因此在写出部分产物后崩溃。测试覆盖。
+- On a solc timeout for one input, record the invocation as timed_out, mark the input unrepaired with reason=solc_timeout and stop trying candidates for that input without retrying. Continue the batch with other inputs. Trust or integrity errors still stop the batch. Simulate a timeout with an injected compile_fn in tests.
+- In repair(), if a Git commit ID cannot be obtained because Git is absent or the directory is outside a Git worktree, set code_commit to null in the seal, mark code_commit_unavailable in the summary and retain SHA256 records for implementation files. Do not crash after writing partial artifacts for this reason. Add tests.
 
-## 3. 验证（产物 cp1_1_v1/）
-- 两个环境的模块测试与 mando 的 scripts/DFG/dfg_v2/tests。
-- 用生产环境的 CLI 对 3 个 fixture（compat_05.sol、features/y0824_tstore_asm.sol 的精确 0.8.24 副本、一个精确 `pragma solidity 0.4.10;` 的副本）分别在工作目录为仓库根、`/`、字符前缀相同的兄弟目录下运行（输出目录各不相同）：三种目录下的状态、选定版本、设置、节点（key5 + IR + 标记）逐个相同，且全部成功。
-- 不重跑 CP1 小样本；第 1 节的 argv 相同性即证明其结果不受影响。
+## 3. Validation (artifacts in cp1_1_v1/)
+- Run module tests in both environments and scripts/DFG/dfg_v2/tests in mando.
+- Use the production CLI on 3 fixtures (compat_05.sol, a copy of features/y0824_tstore_asm.sol pinned to 0.8.24 and a copy with exact `pragma solidity 0.4.10;`). Run each from the repository root, `/` and a sibling with the same character prefix. Use a different output directory each time. Require success throughout and identical status, selected version, settings and nodes (key5 + IR + flags) for each fixture across all three directories.
+- Do not repeat the CP1 small sample. The argv equivalence in §1 establishes that its results are unaffected.
 
-## 结论
-- 逐项给出预期与实测；列出修改的文件（只限 toolchain/solc.py、toolchain/slither.py、pipeline.py 与测试），非测试文件数不变。
+## Conclusions
+- Report expected and observed outcomes individually. List modified files, limited to toolchain/solc.py, toolchain/slither.py, pipeline.py and tests. Preserve the non-test file count.
 ```
 
-### 4.4 CP2：MANDO 回归运行、存储与检查
+### 4.4 CP2. MANDO regression run, storage and checks
 
 ```text
-# CP2：MANDO 回归运行、存储与检查（与 6c 对照的回归基线，不决定模块覆盖范围）
+# CP2. MANDO regression run, storage and checks (regression baseline against 6c, independent of module coverage)
 
-前提：CP1 与 CP1.1 已通过审查。运行使用生产环境（production profile）与 92 个支持版本；6c 精确重放只在 mando 中用 regression_6c。
+Prerequisites. CP1 and CP1.1 have passed review. Use production with 92 supported releases. Run exact 6c replay only in mando with regression_6c.
 
-## 1. 全量运行
-- cli repair --regression mando（输入为 846 个 source_files），产物 compile_repair/artifacts/cr_store_mando_v1/：清单、每个编译单元的存储（3.8 节，报告中给出 schema）、seal。toolchain/slither.py 增加图序列化。
-- 存储内容：节点（key5、source length、节点类型、规范化后的有序 SlithIR、original/added/rewritten 标记）；CFG 边（同一函数内按 Slither 的 sons 顺序，用 key5 表示两端，并记边种类：条件节点的 son_true 为 true、son_false 为 false，其他为 next）；调用（按 SlithIR 操作的确切类型分类：InternalCall → internal，HighLevelCall → high-level，LowLevelCall → low-level，LibraryCall → library；LibraryCall 是 HighLevelCall 的子类，必须先判断；记调用点节点 key5 与被调用方的合约名与函数 full_name，取不到时记规范化文本。其他 Call 子类——InternalDynamicCall、Send、Transfer、SolidityCall、EventCall、NewContract——按类名另记，不丢弃）。测试覆盖每一类的 fixture，以及 LibraryCall 不被记成 high-level。序列化确定：键排序、列表按 Slither 顺序，不含时间与绝对路径（路径另存于清单）。
-- 运行时间：CP1 样本约 3.7 秒/文件，846 个文件每次约 50–60 分钟；两次全量运行加第 3 节的降序运行约 3 小时。按文件逐条刷新日志，便于中断后核对。
-- 预期未修复只有 reentrancy_bonus.sol、reentrancy_cross_function.sol、reentrancy_insecure.sol（Slither 侧失败）；失败文件只进清单，不进存储；出现其他未修复时停下报告。
-- 确定性：全量运行两次，存储内容（节点、边、调用）逐个编译单元相同。
-- 选定版本与 cp0_v2 的 selection.ascending 比较；不同的每一个按 CP1 第 5 节的三类归因，无法归因时停下。
+## 1. Full run
+- Use cli repair --regression mando on the 846 source_files. Save the manifest, per-compilation-unit store (§3.8, document the schema in the report) and seal in compile_repair/artifacts/cr_store_mando_v1/. Add graph serialization to toolchain/slither.py.
+- Store nodes (key5, source length, node type, normalized ordered SlithIR and original/added/rewritten flags). Store CFG edges within each function in Slither sons order with key5 at both endpoints. Record edge kinds as true for son_true, false for son_false at conditional nodes and next otherwise. Classify calls by exact SlithIR operation type (InternalCall → internal, HighLevelCall → high-level, LowLevelCall → low-level, LibraryCall → library). Test LibraryCall first because it subclasses HighLevelCall. Record the call site node key5, callee contract name and function full_name or normalized text if unavailable. Retain other Call subclasses by class name, including InternalDynamicCall, Send, Transfer, SolidityCall, EventCall and NewContract. Test fixtures for each category and verify that LibraryCall is never recorded as high-level. Serialize deterministically with sorted keys and lists in Slither order. Exclude times and absolute paths and store paths separately in the manifest.
+- Runtime estimates based on CP1 sampling are about 3.7 seconds per file and 50–60 minutes per 846-file run. Two full runs plus the descending run in §3 should take about 3 hours. Flush each file's log record individually for verification after interruption.
+- The only expected unrepaired files are reentrancy_bonus.sol, reentrancy_cross_function.sol and reentrancy_insecure.sol (Slither failures). Include failed files only in the manifest, excluding them from the store. Stop and report any other unrepaired input.
+- Determinism. Perform two full runs. Require identical stored nodes, edges and calls per compilation unit.
+- Compare selected versions with selection.ascending in cp0_v2. Attribute each difference to one of the three categories in CP1 §5. Stop on unexplained discrepancies.
 
-## 2. 回归（6c 已比较的 239 个文件）
-- 精确重放：在 mando 环境（Slither 0.8.0、crytic-compile 0.2.4）只 import、不修改冻结的 scripts/DFG/dfg_v2/validate_slither.py 中 6c 使用的编译与抽取函数，在 6c 记录的版本上对 239 个文件重跑，按 CP0 提出的 occurrence 多重集合键（cp0_v2/recon.json 中 cp2 键的提议，路径规范化后）与 6c 报告逐文件比较。键不放宽。r2.9：旧工具链的局部写集合不确定（1.12 节），判据改为 4.4b 节的“稳定事实相同”。
-- 列出 239 个文件中 CP2 选定版本与 6c 版本不同的文件，按 CP1 第 5 节的三类归因（生产存储与 6c 的 0.8.0 结果不直接比较，不重跑）。
-- 生产存储与 0.8.0 的结构差异已在 1.7、1.8 节确定，不再重复比较。改为：选定版本与 cp0_v2 相同的文件，存储中的节点（key5 + 规范化 IR）与 cp0_1_env_v2 的生产归档（同一文件、同一版本）逐组相同；不同的逐条列出并停下。不按 source length 判定差异。
+## 2. Regression (239 files previously compared in 6c)
+- Exact replay. In mando (Slither 0.8.0 and crytic-compile 0.2.4), import the compilation and extraction functions used in 6c from frozen scripts/DFG/dfg_v2/validate_slither.py without modifying them. Rerun the 239 files with the versions recorded in 6c. Compare each against the 6c report using the occurrence multiset key proposed in CP0 (the cp2 proposal in cp0_v2/recon.json after path normalization). Retain the key unchanged. Revision r2.9 accounts for nondeterministic local write sets in the old toolchain (§1.12) by requiring equality of stable facts under §4.4b.
+- Among the 239 files, list those whose CP2 selected version differs from 6c. Attribute each difference to one of the three CP1 §5 categories. Do not compare the production store directly with 6c results from 0.8.0 or rerun them.
+- Structural differences between production storage and 0.8.0 were established in §§1.7 and 1.8. Avoid repeating that comparison. Where versions match cp0_v2, compare stored nodes (key5 + normalized IR) individually with the cp0_1_env_v2 production archive for that file and version. Require identity. List all differences and stop. Exclude source length from the discrepancy criterion.
 
-## 3. 跨版本不变性
-- 使用生产工具链：每个成功文件的升序选定版本与降序选定版本（同一 rules/environment.py，--order descending，结果另存，不进主存储）按 key5 与规范化有序 SlithIR 比较；报告相同数、不同数与全部不同条目（预期多数相同，0.4 与 0.5 的 IR 文本差异如出现须给出示例并归因）。
+## 3. Cross-version invariance
+- For each successful file, use the production toolchain to compare ascending and descending selections by key5 and normalized ordered SlithIR. Use the same rules/environment.py with --order descending and save results separately from the primary store. Report counts of matches and differences and list every discrepancy. Expect most to match. Illustrate and explain any IR text differences between 0.4 and 0.5.
 
-## 4. 分布审计
-- 按类别目录统计版本来源、选定版本系列、各标志的数量。不读标签。
+## 4. Distribution audit
+- For each category directory, report counts by version source, selected release series and flag. Do not read labels.
 ```
 
-### 4.4b CP2.1：空体 if 的边种类、6c 重放判据与降序比较（r2.9 新增；CP3 之前必须完成）
+### 4.4b CP2.1. Edge kinds for empty if bodies, 6c replay criteria and descending comparison (added in r2.9 and required before CP3)
 
 ```text
-# CP2.1：graph_facts 修复、生产重跑、6c 重放（稳定事实判据）与降序跨版本比较
+# CP2.1. Correct graph_facts, rerun production, replay 6c under stable-fact criteria and compare versions in descending order
 
-依据：PROMPTS r2.9 的修改说明与 1.12 节；审查证据 compile_repair/artifacts/cp2_review_v1/README.md（只读，不导入其中脚本）。CP2 已有产物（cr_store_mando_v1/v2、cp2_6c_v1、cp2_development_v1）不改、不覆盖；新结果写入新批次。不需要安装或下载；需要时停下。报告追加到 CP2_REPORT.md 的“CP2.1”一节。
-用户批准：第 3 节的 6c 判据改变已由用户批准（D20），把授权写入 artifacts/cp2_1_v1/authorization.json（用户原话与日期）。
+Consult the PROMPTS r2.9 revision notes, §1.12 and review evidence in compile_repair/artifacts/cp2_review_v1/README.md (read-only, without importing scripts). Preserve all existing CP2 artifacts (cr_store_mando_v1/v2, cp2_6c_v1, cp2_development_v1). Save new results in separate batches. No installation or download is needed. Stop if either becomes necessary. Append the CP2.1 section to CP2_REPORT.md.
+User approval. The user approved the §3 change to the 6c criterion (D20). Record the user's exact wording and date in artifacts/cp2_1_v1/authorization.json.
 
-## 1. graph_facts 的边种类（toolchain/slither.py）
-- 条件节点（IF、IFLOOP）的边按 Slither 的 son_true、son_false 各输出一条：true 指向 son_true，false 指向 son_false，即使两者是同一节点也输出两条、种类不同。其他节点的 sons 输出 next。输出顺序仍按 node.sons。
-- 若条件节点没有恰好一个 son_true 与一个 son_false，或某个 son 不属于本函数，抛错（不静默）。
-- 测试：空体 `if (!a.send(1)) {}`、空体 else、带 else 的 if、while/for 循环条件；断言每个条件节点恰好一 true 一 false。
+## 1. Edge kinds in graph_facts (toolchain/slither.py)
+- For each conditional node (IF or IFLOOP), emit an edge labeled true to Slither's son_true and one labeled false to son_false. If both targets are the same node, emit both edges with distinct kinds. Use next for the sons of other nodes. Retain node.sons order.
+- Raise an explicit error if a conditional node lacks exactly one son_true and one son_false or if any son belongs to another function.
+- Test an empty body `if (!a.send(1)) {}`, empty else, if with else and while/for conditions. Assert exactly one true and one false edge per conditional node.
 
-## 2. 生产重跑（新批次 cr_store_mando_v3、cr_store_mando_v4，生产环境）
-- 与 CP2 相同的入口与参数，全量运行两次。
-- 预期：843 成功、3 个已知 Slither 侧失败；v3/v4 的 843 个 graph.json 字节相同；与 v1 相比，只有 cp2_review_v1/if_edge_kinds.json 列出的 86 个 IF 节点的一条边由 true 改为 false（40 个文件），节点、调用与其他边逐个相同；全量中每个 IF/IFLOOP 恰好一 true 一 false。偏差逐条列出并停下。
+## 2. Production rerun (new batches cr_store_mando_v3 and cr_store_mando_v4, production environment)
+- Perform two full runs using the same entry point and parameters as CP2.
+- Expect 843 successes and 3 known Slither failures. Require byte-identical graph.json files for the 843 successful cases in v3/v4. Relative to v1, exactly one edge at each of the 86 IF nodes listed in cp2_review_v1/if_edge_kinds.json must change from true to false (40 files). Nodes, calls and all other edges must match individually. Each IF/IFLOOP must have exactly one true and one false edge throughout. List all deviations and stop.
 
-## 3. 6c 重放（新批次 cp2_6c_v2，mando，regression_6c，从仓库根运行，保留 6c 原调用路径）
-- 与 CP2 相同顺序、同一进程运行 239 个文件的冻结抽取，结果称为主运行。
-- 对主运行与 6c 报告不同的每个文件：在一个新进程中、同版本、同原路径、同工作目录，连续抽取 R=10 次，与主运行合计 11 个样本。对每个 occurrence 键 k，计算 11 个样本中的最小与最大重数 min_k、max_k。
-- 判据：
-  - min_k == max_k（稳定事实）的键，6c 报告中的重数必须等于该值；
-  - min_k < max_k（不稳定事实）的键，6c 报告中的重数必须落在 [min_k, max_k] 之内；
-  - 6c 报告中出现而 11 个样本中都没有的键，视为不满足。
-  任何文件不满足即停下，列出全部不满足的键，不增加样本、不放宽。
-- 报告：主运行逐条相同的文件数、只在不稳定事实上不同的文件数、不稳定事实的总数及按层（L1/L2）与种类（DEF/USE/READ/WRITE）的分布、涉及的函数是否都是继承上下文。不推断旧工具链的根因，只陈述观测。
+## 3. Replay 6c (new batch cp2_6c_v2, mando, regression_6c, repository root working directory and original 6c invocation paths)
+- Run the frozen extraction on 239 files in the same order as CP2 in a single process. This is the main run.
+- For each file differing between the main run and the 6c report, perform R=10 consecutive extractions in a new process with the same version, original path and working directory. Include the main run for 11 samples in total. For each occurrence key k, compute minimum and maximum multiplicities min_k and max_k over the 11 samples.
+- Criteria
+  - For min_k == max_k (stable fact), the multiplicity in the 6c report must equal that value.
+  - For min_k < max_k (unstable fact), the multiplicity in the 6c report must lie within [min_k, max_k].
+  - A key present in the 6c report but absent from all 11 samples fails the criterion.
+  Stop on any failing file and list all failing keys. Do not add samples or relax criteria.
+- Report counts of exact file matches in the main run and files differing only in unstable facts, the total unstable fact count, its distribution by layer (L1/L2) and kind (DEF/USE/READ/WRITE), and whether all affected functions occur in inherited contexts. Restrict statements to observations without inferring root causes in the legacy toolchain.
 
-## 4. 降序跨版本比较（生产环境，新批次 cp2_desc_v1）
-- 按 4.4 节第 3 节执行：rules/environment.py 的 --order descending，结果另存；每个成功文件升序与降序选定版本按 key5 与规范化有序 SlithIR 比较。报告相同数、不同数、全部不同条目及归因。预期与 CP0 一致：结构多数相同；若有不同，逐条给出示例。
+## 4. Cross-version comparison in descending order (production environment, new batch cp2_desc_v1)
+- Follow §3 of §4.4. Run rules/environment.py with --order descending and store the results separately. For each successful file, compare the versions selected in ascending and descending order using key5 and normalized, ordered SlithIR. Report counts of matches and differences, all differing entries, and their causes. As in CP0, most structures are expected to match. Give an example for each difference observed.
 
-## 结论
-- 逐项给出预期与实测；修改的生产文件只有 toolchain/slither.py，非测试文件数不变；两个环境的模块测试与 DFG v2 测试都运行。
+## Conclusion
+- Report expected and observed results for each item. The only production file modified is toolchain/slither.py, and the number of non-test files is unchanged. Run both the module tests and the DFG v2 tests in both environments.
 ```
 
-### 4.4c CP2.2：D20a 追加采样、6c 续跑与降序比较（r2.10 新增；CP3 之前必须完成）
+### 4.4c CP2.2 Additional sampling under D20a, resumption of 6c, and comparison in descending order (added in r2.10, required before CP3)
 
 ```text
-# CP2.2：对第 227 个文件执行 D20a，续跑 6c 第 228–239 个文件，完成降序跨版本比较
+# CP2.2 Apply D20a to file 227, resume 6c for files 228–239, and complete the cross-version comparison in descending order
 
-依据：PROMPTS r2.10 的修改说明与 1.13 节；审查证据 compile_repair/artifacts/cp2_1_review_v1/README.md（只读，不导入其中脚本）。CP0–CP2.1 的产物不改、不覆盖，新结果写入新批次 cp2_6c_v3、cp2_desc_v1、cp2_2_v1。不需要安装或下载；需要时停下。报告追加到 CP2_REPORT.md 的“CP2.2”一节。不修改生产代码；只在新批次中编写驱动与审计脚本（与 CP2.1 的方式相同）。
-用户批准：D20a 已由用户批准，把授权写入 artifacts/cp2_2_v1/authorization.json（用户原话与日期），并在 DECISIONS 中把 D20a 改为已定。
+Follow the revision notes and §1.13 of PROMPTS r2.10. Review the evidence in compile_repair/artifacts/cp2_1_review_v1/README.md (read-only, do not import the scripts there). Leave CP0–CP2.1 artifacts intact and write new results to new batches cp2_6c_v3, cp2_desc_v1, and cp2_2_v1. No installation or download should be necessary. Stop if either is required. Append a “CP2.2” section to CP2_REPORT.md. Leave production code unchanged and write driver and audit scripts only in the new batches, as in CP2.1.
+The user has approved D20a. Record the authorization (the user's exact words and the date) in artifacts/cp2_2_v1/authorization.json and mark D20a as decided in DECISIONS.
 
-## 1. D20a（mando，regression_6c，仓库根，保留 6c 原调用路径）
-- 适用对象：按 D20 用 11 个样本判定后仍不满足的键（reference-only，或 6c 重数落在 [min, max] 之外）。D20 本身不变。
-- 做法：对该文件另起一个新进程，同版本、同原路径、同工作目录，连续抽取，最多 100 次；每次记录所有不满足键的重数；当每个不满足键都至少一次出现 6c 报告的重数时提前结束。
-- 判据：每个不满足键的 6c 重数都在追加样本中出现过 → 该键判为不稳定，文件通过；有任何键在 100 次中都没有出现 → 停下，列出该键与全部计数，不再追加、不改判据。
-- 稳定键（11 个样本与追加样本中重数都相同的键）仍必须与 6c 相同；追加样本中若有原先稳定的键出现变化，记录但不改变 D20 的结论。
+## 1. D20a (mando, regression_6c, repository root, original 6c invocation path retained)
+- Scope covers keys that still fail after evaluation under D20 using 11 samples (reference-only keys or keys with 6c multiplicity outside [min, max]). D20 itself remains unchanged.
+- Start a separate process for the file with the same version, original path, and working directory. Draw up to 100 consecutive samples. Record the multiplicity of every failing key in each sample. Stop early once the multiplicity reported by 6c has been observed at least once for each failing key.
+- If the 6c multiplicity of every failing key is observed in the additional samples, classify each such key as unstable and pass the file. If the reference multiplicity of any key is never observed in 100 samples, stop and list the key and all counts. Do not sample further or change the criterion.
+- Stable keys (those whose multiplicities are constant across the 11 samples and all additional samples) must still match 6c. If a previously stable key varies in the additional samples, record the variation and retain the D20 conclusion.
 
-## 2. 6c 续跑
-- 先对 cp2_6c_v2 的第 227 个文件执行第 1 节（不重跑第 1–226 个文件，沿用 cp2_6c_v2 的结果）。
-- 通过后，在一个新进程中按原顺序运行第 228–239 个文件作为主运行；与 6c 不同的文件按 D20（新进程 10 次）判定，仍不满足的键按 D20a 判定。
-- 预期：239 个文件全部通过。报告：逐条相同、D20 通过、D20a 通过的文件数；全部不稳定键（层、种类、变量、所在行源码、是否继承上下文、全部计数）；第 227 个文件追加了多少次才观察到。
+## 2. Resuming 6c
+- First apply §1 to file 227 of cp2_6c_v2. Reuse the cp2_6c_v2 results for files 1–226 without rerunning them.
+- Once it passes, run files 228–239 in the original order in a new process as the main run. Evaluate files that differ from 6c under D20 (10 runs in a new process) and apply D20a to keys that still fail.
+- All 239 files are expected to pass. Report the numbers of files that match entry by entry, pass under D20, and pass under D20a. List every unstable key (layer, kind, variable, source text of the corresponding line, whether it occurs in an inherited context, and all counts). Report the number of additional samples required to observe the reference multiplicity for file 227.
 
-## 3. 降序跨版本比较（生产环境，新批次 cp2_desc_v1）
-- 按 4.4 节第 3 节与 4.4b 节第 4 节执行：同一 CLI 的 --order descending，每个成功文件升序（cr_store_mando_v3）与降序选定版本按 key5 与规范化有序 SlithIR 比较；升降序相同版本的文件计为相同。报告相同数、不同数、全部不同条目及归因（版本差异、0.4 与 0.5 的 IR 文本差异等，给出示例）。降序运行中的未修复只允许 3 个已知 Slither 侧失败。
+## 3. Cross-version comparison in descending order (production environment, new batch cp2_desc_v1)
+- Follow §3 of §4.4 and §4 of §4.4b. Use --order descending with the same CLI. For every successful file, compare the versions selected in ascending order (cr_store_mando_v3) and descending order using key5 and normalized, ordered SlithIR. Count files for which both orders select the same version as matches. Report counts of matches and differences, all differing entries, and their causes (e.g., version differences and differences in IR text between 0.4 and 0.5), with examples. Only the 3 known Slither-side failures may remain unrepaired in the descending run.
 
-## 结论
-- 逐项给出预期与实测；两个环境的模块测试与 DFG v2 测试都运行；没有修改生产文件。
+## Conclusion
+- Report expected and observed results for each item. Run both the module tests and the DFG v2 tests in both environments. No production files were modified.
 ```
 
-### 4.5 CP3：失败分类表、外部语料获取与分类
+### 4.5 CP3 Failure taxonomy and acquisition and classification of external corpora
 
 ```text
-# CP3：与语料无关的失败分类表；外部语料获取与分类（只读：不修复）
+# CP3 Corpus-independent failure taxonomy and acquisition and classification of external corpora (read-only, no repairs)
 
-## 0. 失败分类表（先于语料统计建立）
-- 来源只限有文档依据的内容：solc 文档“Error types”一节列出的 13 种类型（JSONError、IOError、ParserError、DocstringParsingError、SyntaxError、DeclarationError、TypeError、UnimplementedFeatureError、InternalCompilerError、Exception、CompilerError、FatalError、Warning）；Solidity 0.5.0、0.6.0、0.7.0、0.8.0 的 breaking changes 文档逐条；solc 的导入路径解析与 remapping 规则；项目结构（多文件、闭包内版本冲突）；源码截断与扁平化产物。文档需要下载时，列出版本标签与路径写入 authorization 请求后停下。
-- 表的每一行：类别名、对应的 solc 错误类型与消息模板（有 errorCode 时一并记录；errorCode 在 standard JSON 中是可选字段）、原因、文档出处、候选修复方式（确定性 / 代理）、确定性修复的验证方式（D3、D7 中哪几项）。
-- 下文第 3 节的类别名是初始集合；分类表可以增加类别，不得删除有文档依据但在语料中未出现的类别。
-- 另列两项已知缺口：`||` pragma（冻结区间语义判为不支持，目前记为 unsupported_version_constraints）；Slither 在进程内运行没有超时（异常输入可能挂起整个批次）。统计频率并提出处理方案（例如区间并集逐段尝试、Slither 子进程加超时），实现在后续 CP。
-- 另设“Slither 侧失败”一类：solc rc0 而生产 Slither 构造或 D3 失败（例如 1.7 节的 0.4.x 元组 call 写法、生产版本不支持的新语法）。按 Slither 错误信息分子类；能用 3.2 节第 10 行语义等价改写处理的标为确定性，否则记为工具限制，不交给代理改写合法源码。
-- 表写入 compile_repair/artifacts/cp3_v1/taxonomy.json 与 CP3_REPORT.md；分类规则写在 toolchain/solc.py，测试覆盖每一类（用 tests/fixtures 中的手写合约，不依赖语料中是否出现）。
+## 0. Failure taxonomy (establish before computing corpus statistics)
+- Limit sources to documented material. Include the 13 types listed in the “Error types” section of the solc documentation (JSONError, IOError, ParserError, DocstringParsingError, SyntaxError, DeclarationError, TypeError, UnimplementedFeatureError, InternalCompilerError, Exception, CompilerError, FatalError, Warning), each item in the breaking changes documentation for Solidity 0.5.0, 0.6.0, 0.7.0, and 0.8.0, the solc rules for import path resolution and remapping, project structure (multiple files and version conflicts within an import closure), source truncation, and artifacts of flattening. If documentation must be downloaded, list the version tags and paths in an authorization request and stop.
+- Each row must give the category name, corresponding solc error type and message template (also record errorCode when present, as errorCode is optional in standard JSON), cause, documentation reference, candidate repair method (deterministic or agent-based), and checks for deterministic repairs (applicable items in D3 and D7).
+- Use the category names in §3 below as the initial set. Categories may be added. Retain documented categories even if absent from the corpora.
+- List two known gaps separately. A `||` pragma is unsupported under the frozen interval semantics and is currently recorded as unsupported_version_constraints. Slither runs in-process without a timeout, so anomalous inputs may stall the entire batch. Measure frequencies and propose remedies (e.g., try each interval in a union separately and impose a timeout on a Slither subprocess). Defer implementation to subsequent CPs.
+- Include a separate “Slither-side failure” category for cases in which solc returns rc0 but production Slither construction or D3 fails (e.g., the 0.4.x tuple call syntax in §1.7 or new syntax unsupported by the production version). Subdivide by Slither error message. Mark cases amenable to the semantically equivalent rewrite in row 10 of §3.2 as deterministic. Otherwise record a tool limitation and do not send valid source code to an agent for rewriting.
+- Write the taxonomy to compile_repair/artifacts/cp3_v1/taxonomy.json and CP3_REPORT.md. Implement classification rules in toolchain/solc.py and cover each category in tests using handwritten contracts in tests/fixtures, regardless of its occurrence in the corpora.
 
-## 1. 获取（需要授权）
-- 列出要获取的语料、仓库与提交（PROMPTS.md 1.4 节：DAppSCAN 66a56619…、SOChecker 5e56d754…、Trace 4260215b…）、预计大小与存放路径，写入 authorization 请求后停下。用户授权后获取，记录每个文件的 SHA256，并核对 cr_pre_v2/README.md 中的计数（项目数、文件数、import 统计、版本分布）；不一致时报告。
-- 三个仓库没有 LICENSE 文件；只记录事实，由用户决定使用范围。
+## 1. Acquisition (authorization required)
+- List the corpora to acquire, repositories and commits (PROMPTS.md §1.4, DAppSCAN 66a56619…, SOChecker 5e56d754…, Trace 4260215b…), estimated sizes, and storage paths in an authorization request and stop. Acquire the data after user authorization, record the SHA256 of each file, and check the counts in cr_pre_v2/README.md (project and file counts, import statistics, and version distributions). Report any discrepancies.
+- All three repositories lack a LICENSE file. Record only that fact and leave the scope of use to the user.
 
-## 2. 编译单元
-- DAppSCAN 与 Trace repo-level：每个 .sol 文件及其传递导入闭包为一个编译单元；在 toolchain/project.py 中实现导入闭包与 standard-json 输入组装（第 2 步）。导入无法解析时记录原因（包导入 / 相对路径缺失 / 其他），不补依赖。
-- Trace on-chain、CVEs、MANDO：单文件即编译单元。
-- SOChecker 片段：每条 input 为一个单元；先判定是否为 Solidity（规则写在 survey.py，判定依据记录在报告中），非 Solidity 的单列统计，不进入后续步骤。
-- 编译单元数量过大使运行时间超过用户批准的上限时，按项目分层、文件 SHA256 排序后 Random(0) 抽样，记录抽样比例。
+## 2. Compilation units
+- For DAppSCAN and repository-level Trace, each .sol file and its transitive import closure form a compilation unit. Implement import closure resolution and standard-json input assembly in toolchain/project.py (step 2). For unresolved imports, record the reason (package import, missing relative path, or other) and do not supply missing dependencies.
+- For on-chain Trace, CVEs, and MANDO, each file is a compilation unit.
+- For SOChecker snippets, each input is a unit. First determine whether it is Solidity (implement the rules in survey.py and document the basis for classification in the report). Count non-Solidity inputs separately and exclude them from subsequent steps.
+- If the number of compilation units would cause runtime to exceed the user-approved limit, stratify by project, sort by file SHA256, and sample using Random(0). Record the sampling fraction.
 
-## 3. 只跑第 1、6 步之后的失败分类
-- 每个编译单元：第 1、6 步后是否满足 D3；不满足的，按第 0 节分类表分类（初始类别：unresolved_package_import、missing_relative_file、undeclared_identifier、missing_base_contract、duplicate_definition、multiple_license_or_pragma、encoding、unbalanced_structure、parser_error_other、type_error_other、codegen_only（例如 Stack too deep）、closure_version_conflict（闭包内各文件区间交集为空）、slither_incomplete、other）。落入 other 的消息模板逐一列出，作为扩充分类表的依据。
-- 每类给出：编译单元数、占剩余失败的比例、各语料分布、3 个以 SHA256 标识的示例（不贴源码）。
-- 包导入：按包名与导入路径统计，作为第 3 步库索引的范围依据。
-- 缺失的相对导入：在同一项目内按文件名查找候选，统计可唯一找到、多个候选、找不到的数量（只统计，不修改）。
+## 3. Failure classification after running only steps 1 and 6
+- Determine whether each compilation unit satisfies D3 after steps 1 and 6. Classify failures according to the taxonomy in §0. The initial categories are unresolved_package_import, missing_relative_file, undeclared_identifier, missing_base_contract, duplicate_definition, multiple_license_or_pragma, encoding, unbalanced_structure, parser_error_other, type_error_other, codegen_only (e.g., Stack too deep), closure_version_conflict (the intersection of file version intervals within the closure is empty), slither_incomplete, and other. List each message template assigned to other as evidence for extending the taxonomy.
+- Report the compilation unit count, share of remaining failures, distribution across corpora, and 3 examples identified by SHA256 for each category. Omit source code.
+- For package imports, tabulate counts by package name and import path to determine the scope of the library index in step 3.
+- For missing relative imports, search for candidates by filename within the same project. Count unique matches, multiple candidates, and cases with no match. Make no changes.
 
-## 4. 未验证前提的核实（只用已安装编译器与小型手写合约，放在 tests/fixtures）
-- 第 5 步：各版本系列中哪些重复定义、重复许可证标识或重复 pragma 被 solc 拒绝。
-- 第 9 步：codegen_only 类别中，Slither 能否在只生成 AST 的设置下工作，或编译设置能否避免该错误。
+## 4. Verification of untested assumptions (use only installed compilers and small handwritten contracts in tests/fixtures)
+- Step 5. Determine which duplicate definitions, license identifiers, or pragmas solc rejects in each version series.
+- Step 9. For codegen_only, determine whether Slither can operate with AST-only output or whether compilation settings can prevent the error.
 
-## 5. 结论
-- 按 D6 对分类表逐类判定：有可确定性实施、且能被 D3 与 D7 机械检查验证的修复，列为规则（写明修复方式、改动等级与验证方式）；否则交给代理。语料中的出现频率只用于排列实现顺序，不作为是否实现的条件。
-- 给出 CP4 基准的破坏算子清单：分类表中每一个能由删除或修改可编译代码构造出来的类别都要有算子，包括语料中未观察到的类别。
+## 5. Conclusion
+- Apply D6 to each category in the taxonomy. When a repair can be implemented deterministically and verified mechanically under D3 and D7, list it as a rule and specify the repair method, modification level, and verification procedure. Otherwise assign it to an agent. Use corpus frequency solely to prioritize implementation. No minimum frequency is required for inclusion.
+- List corruption operators for the CP4 benchmark. Include an operator for every category in the taxonomy that can be constructed by deleting or modifying compilable code, including categories unobserved in the corpora.
 ```
 
-### 4.6 CP4–CP10（范围与验收；CP3 之后逐个细化）
+### 4.6 CP4–CP10 (scope and acceptance criteria, to be refined individually after CP3)
 
-| Prompt | 范围 | 代码位置 | 验收要点 |
+| Prompt | Scope | Code location | Key acceptance criteria |
 |---|---|---|---|
-| CP4 破坏-修复基准 | 按 CP3 的算子清单（覆盖分类表中每个可构造的类别），从 DAppSCAN、Trace 与 MANDO 846 的可编译单元构造破坏样本，保存原图作为真值 | evaluation/benchmark.py | 每个算子的样本数与构造规则；真值图与 CP2 存储一致 |
-| CP5 项目组装与依赖 | 第 2–4 步：离线库索引（需授权下载库发布版并记录校验和）、DAI 两步兼容检查扩展到 0.4 与 CP3 统计的包、缺失文件搜索 | toolchain/project.py、rules/dependencies.py | 外部语料与基准上每步修复数；additive 检查全部通过 |
-| CP6 规范化、规则桩、结构补全、codegen 设置及分类表新增的确定性规则 | CP3 分类表中判定为可确定性修复的全部类别（第 5、7、8、9 步及新增类别） | rules/normalize.py、rules/stubs.py、rules/environment.py | 同上；规则桩只加声明，不加函数体 |
-| CP7 RAG 知识库 | K1（需授权下载对应版本文档）、K2（复用 CP5 索引）、K3（留一项目）；精确键与 BM25 检索 | rag/knowledge.py、rag/retrieve.py | 基准上正确知识进入前 k 的比例；K3 留一检查 |
-| CP8 第一阶段代理 | 3.5 节；先用模拟 LLM 完成全部测试，再在用户授权的模型与费用上限内小样本运行 | agents/llm.py、prompt.py、patch.py、stage1.py；pipeline 接入 | 补丁原文校验拒绝不匹配的改动；匿名化与注释遮蔽测试；基准与外部语料修复率、费用 |
-| CP9 第二阶段多代理 | 3.6 节 | agents/stage2.py | 与“第一阶段同等额外预算”的对照；交流轮只在全部失败时出现 |
-| CP10 全量评估与消融 | 3.9 节全部表格 | evaluation/report.py | 每一步贡献、消融、费用；报告可复现 |
+| CP4 Corruption–repair benchmark | Use the CP3 operator list (covering every constructible category in the taxonomy) to construct corrupted samples from compilable units in DAppSCAN, Trace, and MANDO 846. Retain the original graphs as ground truth | evaluation/benchmark.py | Sample counts and construction rules for each operator. Ground-truth graphs agree with the CP2 store |
+| CP5 Project assembly and dependencies | Steps 2–4 cover the offline library index (authorization required to download library releases and checksums must be recorded), extension of the two-step DAI compatibility check to 0.4 and the packages identified in CP3, and the search for missing files | toolchain/project.py, rules/dependencies.py | Repair counts by step on the external corpora and benchmark. All additive checks pass |
+| CP6 Normalization, rule-based stubs, structural completion, codegen settings, and additional deterministic rules from the taxonomy | All categories classified as deterministically repairable in the CP3 taxonomy (steps 5, 7, 8, 9, and new categories) | rules/normalize.py, rules/stubs.py, rules/environment.py | Same as above. Rule-based stubs add declarations only, without function bodies |
+| CP7 RAG knowledge base | K1 (authorization required to download version-specific documentation), K2 (reuse the CP5 index), K3 (leave-one-project-out), exact-key and BM25 retrieval | rag/knowledge.py, rag/retrieve.py | Proportion of benchmark cases with the correct knowledge in the top k. Leave-one-project-out check for K3 |
+| CP8 First-stage agent | §3.5. Complete all tests with a mock LLM first, then run a small sample with the user-authorized model and within the approved cost limit | agents/llm.py, prompt.py, patch.py, stage1.py and pipeline integration | Patch verification against the original text rejects mismatched edits. Anonymization and comment masking tests. Repair rates and costs for the benchmark and external corpora |
+| CP9 Second-stage multi-agent system | §3.6 | agents/stage2.py | Compare with the first stage given the same additional budget. Communication rounds occur only when all attempts fail |
+| CP10 Full evaluation and ablation studies | All tables in §3.9 | evaluation/report.py | Contribution of each step, ablations, and costs. The report is reproducible |
 
 ---
 
-## 5. 与其他分支的关系
+## 5. Relationship to other branches
 
-- 本分支只新增 compile_repair/，与 edge-sem 没有文件交集（记录写在 compile_repair/docs/，不追加仓库根目录的记录文档）。合并到集成分支时，在根目录 HANDOVER.md 追加一段指向 compile_repair/docs/ 的说明。
-- 接入某个创新点（D13）在 EdgeSem 完成并冻结结果之后进行：新建集成分支，图来源作为配置开关；EdgeSem 在旧存储上的结果作为基线。
+- This branch adds only compile_repair/ and shares no changed files with edge-sem. Keep records in compile_repair/docs/ without appending to the record documents at the repository root. When merging into the integration branch, append a paragraph to the root HANDOVER.md directing readers to compile_repair/docs/.
+- Integrate an individual innovation (D13) after EdgeSem is complete and its results have been frozen. Create an integration branch and make the graph source configurable. Use the EdgeSem results on the old store as the baseline.
