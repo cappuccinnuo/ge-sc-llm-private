@@ -3292,3 +3292,7 @@ Use [the AutoDL training notes](training_changes_b2r_contract_4090.md) to switch
 ## 2026-12-13 — B2R contract authors pooling on RTX 4090
 
 Modified by Codex. Fetch the standalone launcher on `tools/b2r-4090-authors` from the accepted `train/b2r-contract-4090` checkout at `288ab42`. Keep that checkout at its accepted revision. Extract the launcher outside the repository and follow the [training notes](training_changes_b2r_contract_4090.md#authors-pooling-on-the-accepted-4090-checkout). The explicit switch stops the differentiable scheduler after validation, retains completed folds and leaves it stopped. Run the original final stage separately when ready to resume differentiable training. The authors experiment has independent results. Local checks used small synthetic graphs on CPU with the project file assignments. Only the AutoDL logs can establish actual GPU capacity or formal results.
+
+## 2026-12-13 — Quick B2R authors benchmark on AutoDL
+
+Modified by Codex. Use [the short benchmark instructions](training_changes_b2r_contract_4090.md#quick-authors-benchmark) for an active authors run with two workers and a 32-file batch. The new helper requires the original verified launcher at its manual upload path. It preserves completed records, never restarts differentiable pooling and does not publish results. The two-epoch timings select a candidate for this machine. A different batch size starts a separate series of 70 fits. Local simulations cover scheduler handoff, ranking, fallback and invalid evidence. Check the actual instance for GPU timings.

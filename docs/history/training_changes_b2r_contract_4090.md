@@ -94,3 +94,30 @@ The authors setting detaches the pooled HGT representations and trains the class
 The V3 capacity checks run two epochs on the two largest training splits by node count and on the earlier pressure pair if distinct. Two workers must actually overlap. A recognized CUDA allocation failure during a probe or formal training moves the schedule from two full-batch workers to one full-batch worker and then to two workers with 32 files per batch. Other failures stop the launcher. A batch change creates distinct result IDs. Worker count alone preserves compatible completed folds.
 
 Raw records are under `data/mandohgt-b2r-contract-4090-authors/runs`. Inspect `runs/b2r-contract-4090-authors/status.json` for the current candidate. After 70 verified fits, the launcher writes `fold_metrics.csv` and `summary.csv` under `full/` or `batch32/` in that output directory. The original selection and reports are retained. No results are published automatically. When comparing timing or F1 across pooling modes, record any differences in batch size and concurrency.
+
+## Quick authors benchmark
+
+Modified by Codex on 2026-12-13. Keep the original accepted checkout at 288ab42 and leave the original B2R-authors4090.py at /root/autodl-tmp/. Upload B2R-quick4090.py beside it. Run from the AutoDL checkout.
+
+```bash
+(
+set -e
+cd /root/autodl-tmp/b2r4090/semgraph-4090
+echo "e5db897198b2b93c45f5e5520482d0d3cd02c7b8c1a53bdd5b727cbe97c05965  /root/autodl-tmp/B2R-quick4090.py" | sha256sum -c -
+log=$(mktemp /root/autodl-tmp/quick4090-XXXXXX.log)
+echo "$log"
+nohup setsid bash -ec '
+  export PYTHONHASHSEED=0 PYTHONUNBUFFERED=1
+  source docker/b2r-autodl.sh
+  gpu python -u /root/autodl-tmp/B2R-quick4090.py --now --fastest
+' > "$log" 2>&1 </dev/null &
+sleep 2
+tail -n 30 -f "$log"
+)
+```
+
+Without --now the command only validates inputs. With --now it stops a verified authors 2x32 scheduler immediately. Active folds lose their partial progress. Completed results remain in their original batch directories. Omit --fastest to return to 2x32 after ranking.
+
+The benchmark validates the existing two-worker 32-file V3 probes, then reuses the same fold pairs for two workers at 64 and 128 files and one worker at 256 files. Each probe runs two epochs per fold. Rank by the sum of the elapsed times for the two pairs, including initialization and inference. A concurrent pair contributes its wall time once. Results include peak allocated memory per worker. The ranking measures the short workload and can differ from the ordering of 50-epoch fits. Changing batch size also changes random operation order, and a faster probe may still require more remaining total time if 32-file fits have finished.
+
+Inspect runs/b2r-contract-4090-authors/quick-v1/comparison.json and quick-v1/status.json. Verified successful probes can be reused on rerun. CUDA allocation errors skip that candidate. A failed benchmark outside memory errors attempts to restore the 2x32 run. If the selected configuration runs out of memory in formal training, the next passing candidate is tried. Formal reports remain separate under batch32, batch64, batch128 or batch256.
