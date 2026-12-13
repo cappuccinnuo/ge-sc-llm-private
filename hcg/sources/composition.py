@@ -20,6 +20,7 @@ ids its labels carry); every DAppSCAN row (buggy or clean) has ``project``, the
 audited project it comes from (folds keep a project on one side); clean rows have
 ``pairs_with``, the buggy source they are the counterparts of.
 """
+from hcg.sources.english_paths import upstream_path
 import hashlib
 import json
 from pathlib import Path
@@ -65,7 +66,7 @@ def assemble(document, category, label_root, corpus_dir):
         target = corpus_dir / row["name"]
         if target.is_file() and _sha(target) == row["sha256"]:
             continue
-        origin = Path(label_root) / row["origin"]
+        origin = Path(label_root) / upstream_path(row["origin"])
         if not origin.is_file():
             raise SystemExit("%s is missing; run: python -m hcg fetch --dataset %s"
                              % (origin, document["dataset"]))

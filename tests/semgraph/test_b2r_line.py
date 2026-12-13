@@ -14,7 +14,7 @@ def test_real_corpus_one_fold_per_origin(tmp_path):
     _, global_map = folds.inputs()
     origin_to_fold = {origin: i for i, entries in enumerate(global_map["folds"]) for origin in entries}
     assert len(origin_to_fold) == sum(map(len, global_map["folds"])) == 2563
-    assert folds.digest(global_map) == "3098e886bacd02a25c8741e729327b4a19df26d75a4d309a254162cabe60685a"
+    assert folds.digest(global_map) == "a0bd2d31e90d9bcfd7ffce0b81da87d091626363afd8068c32684eb24164d4c6"
     eligible = 0
     for category in config.CATEGORIES:
         doc = folds.category_split(category)
