@@ -3288,3 +3288,14 @@ The independent `train/b2r-contract-kfold5` branch runs V0 and V3 with different
 Modified by Codex. The branch `train/b2r-contract-4090` starts at `c855b5f0efbfb5e88a8861b3f8f5f6cebe2ed92d` from `train/b2r-contract-kfold5`. It runs the existing 70-fit protocol in separate CPU and GPU environments. CPU-only PyG extensions require CUDA to be hidden during graph construction. The training process retains access to the RTX 4090.
 
 Use [the AutoDL training notes](training_changes_b2r_contract_4090.md) to switch the initial single-branch clone, verify the runtime, run acceptance and resume training. The launcher writes to `runs/b2r-contract-4090`. Only the explicit publication step creates a `results/b2r-contract-4090-*` branch after validating all folds. The CPU checks and local Git tests do not establish completion on the rented GPU.
+
+## AutoDL 4090 full-graph fallback, 2026-12-13
+
+Modified by Codex. The helper on `tools/b2r-4090-full-fallback` runs outside the accepted
+`train/b2r-contract-4090` checkout at `288ab422f129e3be2f0e97643e0bb0895ddb28a7`.
+Fetch the tool branch and extract only `docker/b2r4090_full.py`. Keep HEAD at the accepted
+revision so the code, graph digests and runtime evidence remain valid.
+See [training changes](training_changes_b2r_contract_4090.md#full-graph-retry-on-the-accepted-checkout)
+for launch commands, log markers and recovery behavior. The official launcher and training
+protocol remain unchanged. Local tests used simulated CUDA jobs. The actual AutoDL decision
+is recorded under the instance's run directory.
