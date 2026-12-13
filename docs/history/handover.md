@@ -3282,3 +3282,29 @@ Updated by Codex on 2026-12-09. Run `REPEATS=1 WORKERS=2 BATCH=16 bash docker/se
 ## 2026-12-10 — B2R contract-level RTX 5080 launcher (modified by Codex)
 
 The independent `train/b2r-contract-kfold5` branch runs V0 and V3 with differentiable pooling, seed 1 and five paired file folds across seven categories (70 fits). Contract classification uses all 3,818 category/file rows on the published B2R global origin map. Acceptance measures two concurrent 16-file workers against a single worker at 16 and 32 files on the same two heavy V3 folds. The fastest passing pair is saved for formal training. Explicit settings also support one worker and a full-fold batch. Verified results are published from a separate worktree. The [contract training notes](training_changes_b2r_contract_kfold5.md) give the commands, model parameters, selection policy, restart behavior and result layout.
+
+
+## 2026-12-13 | English translation and terminology review
+
+Modified by Codex. This revision translates the following files or updates their references. The original text and historical file hashes remain available in the parent commit. No training was performed. The model architecture, split definitions, labels and reported metrics are unchanged.
+
+- `compile_repair/REPORT_TEMPLATE.md`
+- `compile_repair/artifacts/cp2_6c_v1/README.md`
+- `compile_repair/artifacts/cp2_6c_v2/README.md`
+- `compile_repair/artifacts/cp2_6c_v3/README.md`
+- `compile_repair/artifacts/cp2_desc_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v2/README.md`
+- `compile_repair/artifacts/cr_store_mando_v3/README.md`
+- `compile_repair/artifacts/cr_store_mando_v4/README.md`
+- `compile_repair/docs/README.md`
+- `compile_repair/pipeline.py`
+- `compile_repair/tests/test_core.py`
+- `compile_repair/tests/test_environment.py`
+- `compile_repair/tests/test_pipeline.py`
+- `docs/history/github_archive_prompt8a_2026-10-27.md`
+- `docs/history/github_archive_prompt8b_2026-10-28.md`
+- `docs/history/github_archive_prompt8d_2026-10-29.md`
+- `docs/history/github_archive_prompt8e_2026-10-29.md`
+- `docs/history/github_archive_prompt8f_2026-10-29.md`
+- `docs/history/github_archive_prompt8g_2026-10-30.md`
