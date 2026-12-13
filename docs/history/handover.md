@@ -3278,3 +3278,29 @@ The 105 GPU preflight fits described in the 2026-12-08 entry have been replaced 
 ### One training seed for the B2R five-fold line experiment
 
 Updated by Codex on 2026-12-09. Run `REPEATS=1 WORKERS=2 BATCH=16 bash docker/semgraph-b2r-line.sh final` for seed 1 across all seven categories, three graph variants and five file folds (105 formal fits). The launcher records the requested count so restarts, reports and publication use the same seeds. Seed-1 fits at the same configuration retain their existing run IDs. The single-seed summary reports the five-fold mean and leaves the cross-seed standard deviation blank. Set `REPEATS=2` on a later `final` to complete both seeds. [Training and publication commands](training_changes_b2r_line_kfold5.md)
+
+
+## 2026-12-13 | English translation and terminology review
+
+Modified by Codex. This revision translates the following files or updates their references. The original text and historical file hashes remain available in the parent commit. No training was performed. The model architecture, split definitions, labels and reported metrics are unchanged.
+
+- `compile_repair/REPORT_TEMPLATE.md`
+- `compile_repair/artifacts/cp2_6c_v1/README.md`
+- `compile_repair/artifacts/cp2_6c_v2/README.md`
+- `compile_repair/artifacts/cp2_6c_v3/README.md`
+- `compile_repair/artifacts/cp2_desc_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v2/README.md`
+- `compile_repair/artifacts/cr_store_mando_v3/README.md`
+- `compile_repair/artifacts/cr_store_mando_v4/README.md`
+- `compile_repair/docs/README.md`
+- `compile_repair/pipeline.py`
+- `compile_repair/tests/test_core.py`
+- `compile_repair/tests/test_environment.py`
+- `compile_repair/tests/test_pipeline.py`
+- `docs/history/github_archive_prompt8a_2026-10-27.md`
+- `docs/history/github_archive_prompt8b_2026-10-28.md`
+- `docs/history/github_archive_prompt8d_2026-10-29.md`
+- `docs/history/github_archive_prompt8e_2026-10-29.md`
+- `docs/history/github_archive_prompt8f_2026-10-29.md`
+- `docs/history/github_archive_prompt8g_2026-10-30.md`
