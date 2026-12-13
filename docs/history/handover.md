@@ -3220,3 +3220,29 @@ EP9 监控修复已完成真实任务闭环验证：原名重入节点 fold1/G4R
   每阶段遇错即停、写日志、可续跑。
 - **坑 9：节点编号每次构建不同。** 模型指纹的行级 logits 必须按节点内容排序，否则重建后的图（5080 上必然重建）会让 G3 误报失败。已修正，并用随机重编号验证。
 - **坑 10：`mandohgt build` 不是增量的。** 每次重建全部集合，内容相同，云端 2 核约 25 分钟。
+
+
+## 2026-12-13 | English translation and terminology review
+
+Modified by Codex. This revision translates the following files or updates their references. The original text and historical file hashes remain available in the parent commit. No training was performed. The model architecture, split definitions, labels and reported metrics are unchanged.
+
+- `compile_repair/REPORT_TEMPLATE.md`
+- `compile_repair/artifacts/cp2_6c_v1/README.md`
+- `compile_repair/artifacts/cp2_6c_v2/README.md`
+- `compile_repair/artifacts/cp2_6c_v3/README.md`
+- `compile_repair/artifacts/cp2_desc_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v2/README.md`
+- `compile_repair/artifacts/cr_store_mando_v3/README.md`
+- `compile_repair/artifacts/cr_store_mando_v4/README.md`
+- `compile_repair/docs/README.md`
+- `compile_repair/pipeline.py`
+- `compile_repair/tests/test_core.py`
+- `compile_repair/tests/test_environment.py`
+- `compile_repair/tests/test_pipeline.py`
+- `docs/history/github_archive_prompt8a_2026-10-27.md`
+- `docs/history/github_archive_prompt8b_2026-10-28.md`
+- `docs/history/github_archive_prompt8d_2026-10-29.md`
+- `docs/history/github_archive_prompt8e_2026-10-29.md`
+- `docs/history/github_archive_prompt8f_2026-10-29.md`
+- `docs/history/github_archive_prompt8g_2026-10-30.md`
