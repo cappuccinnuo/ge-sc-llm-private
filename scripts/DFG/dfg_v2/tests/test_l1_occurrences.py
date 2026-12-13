@@ -123,7 +123,7 @@ def test_unknown_event_symbol_raises_integration_error(monkeypatch):
 
 
 def test_raw_offsets_require_valid_utf8_boundary():
-    raw = "// \u4e2d\nx".encode("utf8")
+    raw = "// —\nx".encode("utf8")
     assert lo._line(raw, len(raw)-1) == 2
     with pytest.raises(UnicodeDecodeError):
         lo._line(raw, 4)

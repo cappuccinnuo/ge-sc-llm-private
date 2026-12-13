@@ -157,7 +157,7 @@ def test_interim_is_exclusive_and_sha_bound(setup,monkeypatch):
     monkeypatch.setattr(batch,"verify_stage",lambda *a:{"completed_jobs":2,"results":{}})
     def fake_report(*args,**kwargs):
         folder=path.parent/"reports"/"interim_A";folder.mkdir(parents=True)
-        (folder/"REPORT_INTERIM_A.md").write_text("中间结果")
+        (folder/"REPORT_INTERIM_A.md").write_text("Interim results")
         return {"output":str(folder)}
     monkeypatch.setattr(reporting,"build_report",fake_report)
     result=batch.interim(path,"A")

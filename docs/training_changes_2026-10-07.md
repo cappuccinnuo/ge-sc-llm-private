@@ -7376,3 +7376,75 @@ Modified by Codex. This pass preserves the distinction between label reconstruct
 ## 2026-12-13 | English dataset edition en-v1
 
 Modified by Codex. See `DATASET_VERSION.md` and `dataset_translation_en_v1.json` for the changed files, digests and compatibility notes. Labels and fold membership are unchanged. Use fresh caches for this edition. Existing results retain their original provenance. No training was run.
+
+
+## 2026-12-13 | English methods and research records
+
+Modified by Codex. The following files were translated or updated for English output. Results and audit decisions describe their original runs. Historical excerpts, including fields named `verbatim` or `quote`, are translations. They convey no new authorization. For exact wording, original file hashes and byte-for-byte replay, use the source revision [`1447c271a930`](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/1447c271a930edb26350f004ba8c63be70f1d2b7). No model was trained during this revision.
+
+- `scripts/DFG/B1_FIX_2026-10-12.md`
+- `scripts/DFG/DDG_INTEGRATION_ANALYSIS_2026-10-11.md`
+- `scripts/DFG/IMPLEMENTATION_NOTES.md`
+- `scripts/DFG/audit/b1_fix_2026-10-12/before.json`
+- `scripts/DFG/audit/handover_entry_2026-10-12.md`
+- `scripts/DFG/audit/implementation_after_2026-10-12.json`
+- `scripts/DFG/audit/implementation_before_2026-10-12.json`
+- `scripts/DFG/audit/review_manifest_2026-10-11.json`
+- `scripts/DFG/audit/training_entry_2026-10-12.md`
+- `scripts/DFG/dfg_v2/RECON.md`
+- `scripts/DFG/dfg_v2/experiment/reporting.py`
+- `scripts/DFG/dfg_v2/recon.json`
+- `scripts/DFG/dfg_v2/recon_report.py`
+- `scripts/DFG/dfg_v2/tests/test_batch.py`
+- `scripts/DFG/dfg_v2/tests/test_l1_occurrences.py`
+- `scripts/DFG/dfg_v2/tests/test_prompt8e_real_names.py`
+- `scripts/DFG/dfg_v2/tests/test_prompt8f_anon_parity.py`
+- `scripts/DFG/dfg_v2/tests/test_prompt8g_spelling.py`
+- `scripts/DFG/dfg_v2/tests/test_reporting.py`
+- `scripts/DFG/dfg_v2/tests/test_review_sheet.py`
+- `scripts/DFG/dfg_v2/tests/test_validate_slither.py`
+- `scripts/DFG/experiments/FORMAL_EXPERIMENT_REPORT_2026-10-12.md`
+- `scripts/DFG/experiments/PAPER_KFOLD_REPORT_2026-10-12.md`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/final/manual_dependency_review.csv`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/final/report.json`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/interim_A/manual_dependency_review.csv`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/interim_A/report.json`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/batch_authorization.json`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/before_tracked.json`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/legacy_final.xml`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/legacy_tests.xml`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8a_v1/before_tracked.json`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8a_v1/documentation_start_receipt.json`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8a_v1/legacy_tests.xml`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8b0_v1/before.json`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8b0_v1/legacy.xml`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8b0_v1/legacy_frozen.xml`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8b0_v1/user_decisions.json`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8b_v1/before.json`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8b_v1/legacy_final.xml`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8b_v1/legacy_preflight.xml`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8d_v1/BC_final_summary_review/audit.py`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8d_v1/tests/legacy.xml`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8h_v1/cache_fix_v1/approval.json`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8h_v1/resume_v2/approval.json`
+- `scripts/DFG/experiments/artifacts/paper_kfold/e23_pilot_v1/protected_after.json`
+- `scripts/DFG/experiments/artifacts/paper_kfold/e23_pilot_v1/protected_before.json`
+- `scripts/DFG/experiments/artifacts/paper_kfold/stage_h1_v1/protected_before.json`
+- `scripts/DFG/experiments/audit/ddg_diagnostics_v1/archive/before.json`
+- `scripts/DFG/experiments/audit/ddg_diagnostics_v1/diagnostic_report.md`
+- `scripts/DFG/experiments/audit/ddg_diagnostics_v1/write_report.py`
+- `scripts/DFG/experiments/audit/ddg_v11_correctness/projection/before_targeted.log`
+- `scripts/DFG/experiments/audit/ddg_v11_correctness/protected_before.json`
+- `scripts/DFG/experiments/audit/stage_c_20261012_v1/analysis/documentation_final_update.json`
+- `scripts/DFG/experiments/audit/state_aware_ddg_prototype_v1/protected_before.json`
+- `scripts/DFG/experiments/audit/state_aware_ddg_stage_f/protected_before.json`
+- `scripts/DFG/tests/test_frontend.py`
+- `scripts/DFG/tests/test_projection_v11.py`
+- `scripts/access_control_test/artifacts/dataset_a_source_range_v1/original_code_hashes.json`
+- `scripts/labeling_v2/history/handover_append.txt`
+- `scripts/labeling_v2/history/readme_content.txt`
+- `scripts/labeling_v2/history/training_append.txt`
+- `scripts/reentrancy_ablation/ANALYSIS.md`
+- `scripts/reentrancy_ablation/CHANGES.md`
+- `scripts/reentrancy_ablation/README.md`
+- `scripts/reentrancy_ablation/artifacts/v1/prepared/manifest.json`
