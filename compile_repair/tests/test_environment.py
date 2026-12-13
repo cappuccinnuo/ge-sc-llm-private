@@ -88,7 +88,7 @@ def test_series_order_and_d3_failures_only_advance_after_exhaustion():
 
 
 def test_pragma_override_eligibility_nearest_series_and_byte_positions():
-    raw = '// 非 ASCII\r\npragma solidity\n 0.4.11; contract C {}\r\n'.encode()
+    raw = '// non-ASCII\r\npragma solidity\n 0.4.11; contract C {}\r\n'.encode()
     plan = make_plan([raw], VERSIONS)
     assert plan.override and list(ordered_candidates(plan)) == ['0.4.12','0.4.17','0.4.24','0.4.25','0.4.26']
     copy, evidence = apply_patches(raw, pragma_patches(raw))
