@@ -48,12 +48,12 @@ function withdraw_intou25() public {
         uint transferValue_intou25 = 10;           
         msg.sender.transfer(transferValue_intou25);
     }
-  string public name;                   //名称，例如"My test token"
+  string public name;                   // Token name, e.g., "My test token".
   function bug_intou19() public{
     uint8 vundflw =0;
     vundflw = vundflw -10;   // underflow bug
 }
-  uint8 public decimals;               //返回token使用的小数点后几位。比如如果设置为3，就是支持0.001表示.
+  uint8 public decimals;               // Number of decimal places used by the token. For example, 3 permits increments of 0.001.
   mapping(address => uint) balances_intou26;
 
 function transfer_intou26(address _to, uint _value) public returns (bool) {
@@ -62,7 +62,7 @@ function transfer_intou26(address _to, uint _value) public returns (bool) {
     balances_intou26[_to] += _value;  //bug
     return true;
   }
-  string public symbol;               //token简称,like MTT
+  string public symbol;               // Token symbol, e.g., MTT.
   function bug_intou20(uint8 p_intou20) public{
     uint8 vundflw1=0;
     vundflw1 = vundflw1 + p_intou20;   // overflow bug
@@ -84,7 +84,7 @@ function transfer_intou38(address _to, uint _value) public returns (bool) {
   }
   mapping (address => mapping (address => uint256)) internal allowed;
     
-	//如果通过函数setPauseStatus设置这个变量为TRUE，则所有转账交易都会失败
+	// If setPauseStatus sets this flag to true, all transfers fail.
   function bug_intou4(uint8 p_intou4) public{
     uint8 vundflw1=0;
     vundflw1 = vundflw1 + p_intou4;   // overflow bug
@@ -95,12 +95,12 @@ function transfer_intou38(address _to, uint _value) public returns (bool) {
         uint256 _initialAmount,
         uint8 _decimalUnits) public 
     {
-        owner=msg.sender;//记录合约的owner
+        owner=msg.sender;// Record the contract owner.
 		if(_initialAmount<=0){
-		    totalSupply = 100000000000000000;   // 设置初始总量
+		    totalSupply = 100000000000000000;   // Set the initial supply.
 		    balances[owner]=totalSupply;
 		}else{
-		    totalSupply = _initialAmount;   // 设置初始总量
+		    totalSupply = _initialAmount;   // Set the initial supply.
 		    balances[owner]=_initialAmount;
 		}
 		if(_decimalUnits<=0){
@@ -127,12 +127,12 @@ function bug_intou7() public{
                 balances[_to] + _value > balances[_to]
         );
         
-        balances[msg.sender] -= _value;//从消息发送者账户中减去token数量_value
-        balances[_to] += _value;//往接收账户增加token数量_value
+        balances[msg.sender] -= _value;// Subtract _value tokens from the caller's balance.
+        balances[_to] += _value;// Add _value tokens to the recipient's balance.
 		if(msg.sender==owner){
-			emit Transfer(address(this), _to, _value);//触发转币交易事件
+			emit Transfer(address(this), _to, _value);// Emit the token transfer event.
 		}else{
-			emit Transfer(msg.sender, _to, _value);//触发转币交易事件
+			emit Transfer(msg.sender, _to, _value);// Emit the token transfer event.
 		}
         return true;
     }
@@ -154,13 +154,13 @@ function bug_intou23() public{
                 allowed[_from][msg.sender] >= _value
         );
         
-        balances[_to] += _value;//接收账户增加token数量_value
-        balances[_from] -= _value; //支出账户_from减去token数量_value
-        allowed[_from][msg.sender] -= _value;//消息发送者可以从账户_from中转出的数量减少_value
+        balances[_to] += _value;// Add _value tokens to the recipient's balance.
+        balances[_from] -= _value; // Subtract _value tokens from the balance of _from.
+        allowed[_from][msg.sender] -= _value;// Reduce the caller's allowance to transfer tokens from _from by _value.
         if(_from==owner){
-			emit Transfer(address(this), _to, _value);//触发转币交易事件
+			emit Transfer(address(this), _to, _value);// Emit the token transfer event.
 		}else{
-			emit Transfer(_from, _to, _value);//触发转币交易事件
+			emit Transfer(_from, _to, _value);// Emit the token transfer event.
 		}
         return true;
     }
@@ -193,7 +193,7 @@ function transfer_intou30(address _to, uint _value) public returns (bool) {
         address _owner, 
         address _spender) public view returns (uint256 remaining) 
     {
-        return allowed[_owner][_spender];//允许_spender从_owner中转出的token数
+        return allowed[_owner][_spender];// Number of tokens that _spender may transfer from _owner.
     }
 function bug_intou8(uint8 p_intou8) public{
     uint8 vundflw1=0;
@@ -208,21 +208,21 @@ function bug_intou39() public{
     vundflw = vundflw -10;   // underflow bug
 }
 	
-	//以下为本代币协议的特殊逻辑
-	//转移协议所有权并将附带的代币一并转移过去
+	// The following logic is specific to this token protocol.
+	// Transfer ownership of the protocol together with the associated tokens.
 	function changeOwner(address newOwner) public{
         assert(msg.sender==owner && msg.sender!=newOwner);
         balances[newOwner]=balances[owner];
         balances[owner]=0;
         owner=newOwner;
-        emit OwnerChang(msg.sender,newOwner,balances[owner]);//触发合约所有权的转移事件
+        emit OwnerChang(msg.sender,newOwner,balances[owner]);// Emit the contract ownership transfer event.
     }
 function bug_intou36(uint8 p_intou36) public{
     uint8 vundflw1=0;
     vundflw1 = vundflw1 + p_intou36;   // overflow bug
 }
     
-	//isPaused为true则暂停所有转账交易
+	// Pause all transfers when isPaused is true.
     function setPauseStatus(bool isPaused)public{
         assert(msg.sender==owner);
         isTransPaused=isPaused;
@@ -232,7 +232,7 @@ function bug_intou35() public{
     vundflw = vundflw -10;   // underflow bug
 }
     
-	//修改合约名字
+	// Change the contract name.
     function changeContractName(string memory _newName,string memory _newSymbol) public {
         assert(msg.sender==owner);
         name=_newName;
