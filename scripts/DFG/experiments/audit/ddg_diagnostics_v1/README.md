@@ -1,42 +1,42 @@
-# MANDO-LLM + DDG 冻结权重原因诊断
+# MANDO-LLM with DDG. Diagnostics with frozen weights
 
-执行者：Codex。日期：2026-10-13。
-新增内容全部位于本目录；不修改原 DDG、HGT、tokenizer、训练逻辑、图、标签、划分、checkpoint 或已封存报告。最终结论见 diagnostic_report.md；完成状态以 input_audit.json 和各 stage/completion.json 为准。
+Conducted by Codex on 13 October 2026.
 
-## 输入与边界
+All additions are local to this directory. The original DDG, HGT, tokenizer, training procedure, graphs, labels, splits, checkpoints and sealed reports are unchanged. See `diagnostic_report.md` for the conclusions. Use `input_audit.json` and each `stage/completion.json` to determine completion.
 
-- 归档 HEAD：3fb3fbcaed34c5c97976b570aac484935aa81484。
-- 封存训练基：646e9b3495c0fe7f2c4a6e4b72d0bab64d6ee2fc。
-- 正式实验：scripts/DFG/experiments/artifacts/paper_kfold/formal_20261012_v1_stage_c。
-- prepared 图、权重和标签由 plan/state/receipt/manifest 定位，不靠文件名猜测。
-- 正式任务：重入/访问控制 × 合约/节点，共30个配对折。原指标为 CV validation；节点单位仍为原 HCG 节点。
-- 新协议：frozen-checkpoint-ddg-diagnostics-v1；评分角色 exploratory_cv_validation_sensitivity。这是固定权重敏感性诊断，不是重训练消融或独立测试。
-- 保护集合包括5387份既有文件。完整边界见 archive/protection_scope.json；不声称备份了整个仓库所有无关 ignored 输出和 Git 元数据。
-- 不执行 formal verify，也不修改旧 plan 使其适配归档 HEAD。
+## Inputs and scope
 
-## 环境
+- Archive HEAD was `3fb3fbcaed34c5c97976b570aac484935aa81484`.
+- The sealed training base was `646e9b3495c0fe7f2c4a6e4b72d0bab64d6ee2fc`.
+- The formal run is `scripts/DFG/experiments/artifacts/paper_kfold/formal_20261012_v1_stage_c`.
+- Locate prepared graphs, weights and labels using the plan, state, receipts and manifest. Do not infer identities from filenames.
+- The 30 paired folds cover reentrancy and access control at contract and node resolution. The original scores use cross-validation folds, and the unit of node evaluation remains the original HCG node.
+- Protocol `frozen-checkpoint-ddg-diagnostics-v1` uses the scoring role `exploratory_cv_validation_sensitivity`. This is a sensitivity analysis with fixed weights. It provides neither retraining ablations nor independent test results.
+- The protected set contains 5,387 existing files. See `archive/protection_scope.json` for the boundary. The archive does not purport to include every unrelated ignored output or all Git metadata.
+- Do not run `formal verify` or revise the old plan to match the archive HEAD.
 
-WSL Ubuntu-22.04；使用 /home/zhao/miniconda3/envs/mando/bin/python。
-实际 Python 3.7.12、PyTorch 1.8.1+cu111、DGL 0.6.1。
-GPU：RTX 3050 Laptop，4 GiB。环境及查询结果见 environment.json。
-模型 eval() + no_grad()；串行构造 E0/E1，每次仅一套模型和必要图驻留 GPU。没有 optimizer、backward、参数更新、训练重试、依赖安装或下载。
+## Environment
 
-## 诊断模块
+The run used WSL Ubuntu 22.04 and `/home/zhao/miniconda3/envs/mando/bin/python` with Python 3.7.12, PyTorch 1.8.1+cu111 and DGL 0.6.1. The device was an RTX 3050 Laptop GPU with 4 GiB. See `environment.json` for queries and results.
 
-- archive_audit.py / validate_runner_inputs.py：归档、绑定、输入摘要及最终零漂移检查。
-- static_analysis.py：冻结分析器内存重放；覆盖、事实、投影、实际模型两跳信息增量、错误覆盖、train-only 精确重复索引。
-- interventions.py：运行时观察原 HGT；N保持原计算，Z仅将两层实际 DDG 消息置零。
-- rewiring.py：文件/可确认函数/canonical 内有向双边交换，保持各节点该关系入出度及基础边。
-- run_diagnostics.py：严格加载 checkpoint、原生一致性门槛、N/Z/R和试点初始/best/last输出。
-- aggregate_results.py：从导出预测独立重算指标，并汇总全部30对；不会加载模型。
+The models ran with `eval()` and `no_grad()`. E0 and E1 were constructed sequentially. Only one model and its required graphs occupied the GPU at a time. There was no optimizer, backward pass, parameter update, training retry, dependency installation or download.
 
-Z保留拓扑、attention、canonical编号和跨关系mean分母。第一层屏蔽后隐藏表示改变，第二层基础消息的数值可以随输入改变；这不是删改基础边或基础消息公式。Z不等于重新训练的E0。
+## Diagnostic modules
 
-R固定种子101/102/103，只表示扰动种子。报告原边集合实际替换量，不把EID顺序交换算作语义变化。全图与val文件的扰动量分开；不能把缺乏有效交换的结果解释为依赖语义无用。
+- `archive_audit.py` and `validate_runner_inputs.py` verify archives, bindings, input digests and the absence of drift after execution.
+- `static_analysis.py` replays the frozen analyzer in memory and measures coverage, facts, projections, additional two-hop information in the actual model and error coverage. It builds an exact-duplicate index using training data alone.
+- `interventions.py` observes the original HGT at runtime. N preserves the native computation. Z sets only the actual DDG messages in both layers to zero.
+- `rewiring.py` swaps pairs of directed edges within a file, identifiable function and canonical relation. It preserves each node’s in-degree and out-degree for that relation and leaves base edges intact.
+- `run_diagnostics.py` loads checkpoints strictly, checks native consistency, evaluates N, Z and R, and produces initial, best and last outputs for pilot folds.
+- `aggregate_results.py` independently recomputes metrics from exported predictions for all 30 pairs without loading a model.
 
-## 实际命令
+Z preserves topology, attention, canonical IDs and the denominator of the mean across relations. Suppressing messages in layer one changes the hidden representation, so the values of base messages in layer two may also change. The base edges and message equations remain intact. Z is distinct from a retrained E0.
 
-以下是执行记录，不是覆盖既有输出的命令；程序拒绝覆盖已有 stage 和汇总文件。命令均在项目根目录、mando环境中运行。
+R uses 101, 102 and 103 solely as perturbation seeds. Count actual replacements in the original edge set. Changes in EID order alone do not alter the semantic connections. Report perturbations separately for the whole graph and for validation files. Insufficient effective swaps cannot establish that dependency semantics are uninformative.
+
+## Recorded commands
+
+These commands ran from the repository root in the `mando` environment. The scripts reject attempts to overwrite existing stages and summaries.
 
 ~~~bash
 export PYTHONDONTWRITEBYTECODE=1
@@ -63,34 +63,40 @@ python -B -m scripts.DFG.experiments.audit.ddg_diagnostics_v1.aggregate_results 
   --pilot-output pilot_v2 --remaining-output remaining
 ~~~
 
-仅复核现有导出预测可在最后一条加 --validate-only，不进行模型前向。
+Add `--validate-only` to the last command to check exported predictions without a forward pass.
 
-预定7个试点为四任务fold0，以及重入节点fold8、访问控制节点fold7/fold8。其initial/best/last只用于量级比较；主诊断仅best。其余23对不重算已完成试点，不扩展到全部last。
+The seven prespecified pilot pairs comprised fold 0 of all four tasks, reentrancy node fold 8 and access-control node folds 7 and 8. The initial, best and last checkpoints served only to compare magnitudes. The primary diagnostic used the best checkpoint. The remaining 23 pairs excluded completed pilots and did not extend last-checkpoint analysis to all folds.
 
-## 一致性与数值口径
+## Consistency and numerical conventions
 
-- 原生预测和混淆矩阵必须与归档完全相同；四指标绝对误差不超过1e-10。
-- 原生CUDA正类概率与归档比较，预先固定 atol=1e-6、rtol=1e-5。
-- N包装器与同设备原生输出逐位相等；退出干预后正常输出也必须逐位恢复。
-- 节点按 source_file + 原始节点ID显式对齐；合约按文件对齐，不按最近行猜测。
-- 概率差输出由保存的float32 logits在CPU softmax计算，供独立重算；原生CUDA归档门槛另行核验，不能混为逐位相同的概率口径。
-- 消息norm为每节点展平heads/hidden后L2，按层/type/file记录mean/median/p95等；分母小于等于1e-8时从比值分母中剔除并单列。
-- 所有节点类型合并时按node count加权均值；不从类型分位数伪造全局median/p95。范数包含完整前向图，评分仅val。
-- 关系bank std是实际矩阵slice的population std；初始共享E1关系源自E0参数库，新DDG来自E1库。4D bank和单矩阵Xavier理论尺度分别记录。
+- Native predictions and confusion matrices must match the archive exactly. Absolute error in each of four metrics must be at most 1e-10.
+- The prespecified tolerances for native CUDA positive probabilities versus archived values are `atol=1e-6` and `rtol=1e-5`.
+- The N wrapper must agree bit for bit with native output on the same device. Native output must also be restored bit for bit after the intervention.
+- Align nodes explicitly by `source_file` and original node ID. Align contracts by file. Never substitute a nearest-line match.
+- Compute probability differences on the CPU by applying softmax to saved float32 logits for independent recalculation. Check archived native CUDA probabilities separately. Bitwise equality between the two probability calculations is not required.
+- Flatten attention heads and hidden dimensions per node before computing the L2 norm of a message. Record the mean, median and 95th percentile by layer, type and file. Report denominators at or below 1e-8 separately and exclude them from ratios.
+- Weight means across node types by node count. Type-specific quantiles cannot recover the global median or 95th percentile. Norms cover the complete forward graph. Scores use only validation data.
+- The relation-bank standard deviation is the population standard deviation of the actual matrix slice. Initially, shared E1 relations draw from the E0 bank and new DDG relations from E1. Record theoretical Xavier scales separately for a four-dimensional bank and a single matrix.
 
-## 开发过程的透明记录
+## Development record
 
-- DGL0.6.1异常路径的local_scope缺乏finally保护；独立包装器保存并恢复原node/edge frame引用，原DGL和HGT未修改。
-- 第一次 forward/pilot 在模型构造前因 CUDA 尚未初始化时调用 reset_peak_memory_stats 失败。小探针证实这不是模型/数据错误；新诊断显式先初始化CUDA后查询统计。失败目录和pilot_execution.log保留，正式前向使用独立pilot_v2。没有放宽门槛。详见 diagnostic_compatibility_issue.json。
-- D1初稿的mapping语法计数、文件回退函数分母与CSV空字段统计经过诊断自身修正；初稿及修正记录保存在static/draft_v1和static/diagnostic_statistics_corrections.json。原图、原事实、原标签均未改动。
+- In DGL 0.6.1, the exception path in `local_scope` lacks a `finally` safeguard. An independent wrapper saves and restores the original node and edge frame references. Neither DGL nor the HGT was modified.
+- The first `forward/pilot` attempt called `reset_peak_memory_stats` before CUDA initialization and failed before model construction. A small probe excluded model and data errors. The revised diagnostic initializes CUDA before requesting statistics. The failed directory and `pilot_execution.log` remain available. The formal pass used a separate `pilot_v2` directory with unchanged thresholds. See `diagnostic_compatibility_issue.json`.
+- Corrections to the D1 draft covered mapping syntax counts, the denominator for fallback functions by file and empty CSV fields. The draft and corrections are retained in `static/draft_v1` and `static/diagnostic_statistics_corrections.json`. Original graphs, facts and labels remain unchanged.
 
-## 产物定位
+## Artifact index
 
-input_audit.json：归档与前后摘要；coverage.csv、edge_increment.csv：D1；
-sensitivity.csv：逐折逐条件指标及差异；rewiring_audit.json / rewiring_validation.csv：重连充分性；
-message_norms.csv / message_global_by_fold.csv：消息量级；parameter_scales.csv：试点初始化与权重；
-representation_changes.csv：LayerNorm前后表示变化；
-aggregate_summary.json：四任务汇总；case_studies.md：具体源码/原标签/预测；
-diagnostic_report.md：最终证据分级及下一项最小实验建议。
+| Files | Contents |
+|---|---|
+| `input_audit.json` | Archive and before/after digests |
+| `coverage.csv`, `edge_increment.csv` | D1 results |
+| `sensitivity.csv` | Metrics and differences by fold and condition |
+| `rewiring_audit.json`, `rewiring_validation.csv` | Adequacy of rewiring |
+| `message_norms.csv`, `message_global_by_fold.csv` | Message magnitudes |
+| `parameter_scales.csv` | Pilot initialization and weights |
+| `representation_changes.csv` | Representation changes before and after LayerNorm |
+| `aggregate_summary.json` | Four-task summary |
+| `case_studies.md` | Source examples, reference labels and predictions |
+| `diagnostic_report.md` | Evidence assessment and proposed minimal follow-up |
 
-所有后续建议仅列入报告，本轮结束后不自动修复原算法、不扩展状态/modifier/跨过程分析，也不启动训练。
+Further proposals are confined to the report. This diagnostic does not automatically repair the algorithm, extend the state, modifier or interprocedural analysis, or start training.
