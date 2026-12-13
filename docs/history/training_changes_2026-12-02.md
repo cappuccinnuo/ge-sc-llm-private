@@ -190,3 +190,29 @@
 - 三个问题的原复现脚本在新代码上分别报错或拒绝（错配重复号、无摘要、无栈记录）。
 
 **对正在进行的 3050 开发运行的影响。** V3、P 结果是在有误的图上训练的，需重建图后重跑（新代码下 `bind_graph` 会因图内容变化拒绝续跑，按提示删除该类的 `test_report.json` 与 `run.json` 中的记录）。V0 不受影响，可作为 G5 的基线；在 3050 上用新代码续跑旧 V0 运行需加 `--adopt-stack`。
+
+
+## 2026-12-13 | English translation and terminology review
+
+Modified by Codex. This revision translates the following files or updates their references. The original text and historical file hashes remain available in the parent commit. No training was performed. The model architecture, split definitions, labels and reported metrics are unchanged.
+
+- `compile_repair/REPORT_TEMPLATE.md`
+- `compile_repair/artifacts/cp2_6c_v1/README.md`
+- `compile_repair/artifacts/cp2_6c_v2/README.md`
+- `compile_repair/artifacts/cp2_6c_v3/README.md`
+- `compile_repair/artifacts/cp2_desc_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v2/README.md`
+- `compile_repair/artifacts/cr_store_mando_v3/README.md`
+- `compile_repair/artifacts/cr_store_mando_v4/README.md`
+- `compile_repair/docs/README.md`
+- `compile_repair/pipeline.py`
+- `compile_repair/tests/test_core.py`
+- `compile_repair/tests/test_environment.py`
+- `compile_repair/tests/test_pipeline.py`
+- `docs/history/github_archive_prompt8a_2026-10-27.md`
+- `docs/history/github_archive_prompt8b_2026-10-28.md`
+- `docs/history/github_archive_prompt8d_2026-10-29.md`
+- `docs/history/github_archive_prompt8e_2026-10-29.md`
+- `docs/history/github_archive_prompt8f_2026-10-29.md`
+- `docs/history/github_archive_prompt8g_2026-10-30.md`
