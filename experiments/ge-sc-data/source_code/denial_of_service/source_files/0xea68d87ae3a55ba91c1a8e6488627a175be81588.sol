@@ -26,13 +26,13 @@ contract PreSale {
     deployer = msg.sender;
   }
 
-  // PreSale Contract 必須先從 Funder Smart Token approve 過
+  // The PreSale contract must first receive approval through Funder Smart Token.
   function buyFunderSmartToken (string _email, string _code) payable public returns (bool) {
-    require(FunderSmartTokenAddress != 0x0); // 需初始化過 token contract 位址
-    require(FundersTokenCentral != 0x0); // 需初始化過 fstk 中央帳戶
-    require(msg.value >= 1 ether); // 人們要至少用 1 ether 買 token
-    require(now >= startTime && now <= endTime); // presale 舉辦期間
-    require(soldTokenValue <= preSaleHardCap); // 累積 presale 量不得超過 fst 總發行量 2%
+    require(FunderSmartTokenAddress != 0x0); // The token contract address must have been initialized.
+    require(FundersTokenCentral != 0x0); // The central FSTK account must have been initialized.
+    require(msg.value >= 1 ether); // Buyers must spend at least 1 ether on tokens.
+    require(now >= startTime && now <= endTime); // The purchase must fall within the presale period.
+    require(soldTokenValue <= preSaleHardCap); // Cumulative presale volume must not exceed 2% of the total FST supply.
 
     uint256 _tokenValue = msg.value * oneEtherIsHowMuchFST;
 
@@ -51,7 +51,7 @@ contract PreSale {
       _tokenValue = _tokenValue * 125 / 100;
     }
 
-    // 將 FST 從 FundersTokenCentral 轉至 msg.sender
+    // Transfer FST from FundersTokenCentral to msg.sender.
     if (FunderSmartTokenAddress.call(bytes4(keccak256("transferFrom(address,address,uint256)")), FundersTokenCentral, msg.sender, _tokenValue) != true) {
       revert();
     }
@@ -63,21 +63,21 @@ contract PreSale {
     return true;
   }
 
-  // 把以太幣傳出去
+  // Transfer ether out of the contract.
   function transferOut (address _to, uint256 _etherValue) public returns (bool) {
     require(msg.sender == deployer);
     _to.transfer(_etherValue);
     return true;
   }
 
-  // 指定 FST Token Contract (FunderSmartTokenAddress)
+  // Set the FST token contract address (FunderSmartTokenAddress).
   function setFSTAddress (address _funderSmartTokenAddress) public returns (bool) {
     require(msg.sender == deployer);
     FunderSmartTokenAddress = _funderSmartTokenAddress;
     return true;
   }
 
-  // 指定 FSTK 主帳 (FundersTokenCentral)
+  // Set the primary FSTK account (FundersTokenCentral).
   function setFSTKCentral (address _fundersTokenCentral) public returns (bool) {
     require(msg.sender == deployer);
     FundersTokenCentral = _fundersTokenCentral;
