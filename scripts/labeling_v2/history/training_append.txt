@@ -1,96 +1,96 @@
 
 
-**11. 独立标注工具与两种训练标签版本（Codex，2026-10-08）**
+**11. Standalone labeling tool and two training label variants (Codex, 2026-10-08)**
 
-**11.1 时间、归属与授权范围**
+**11.1 Timing, attribution and authorized scope**
 
-修改 AI：**Codex**。实施时间约 2026-10-08 04:47–05:00 EDT（08:47–09:00 UTC）；图生成 manifest 时间为 2026-10-08 08:55:08.853467 UTC。该时间是本轮操作记录，不是 Git 提交时间。Git 基线仍为 6c8d241。
+Modified by **Codex**. Implementation took place at approximately 04:47–05:00 EDT (08:47–09:00 UTC) on 2026-10-08. The graph generation manifest records 2026-10-08 08:55:08.853467 UTC. These timestamps describe the operations performed during this revision. The Git commit time is separate. The Git baseline remains `6c8d241`.
 
-用户明确要求在 scripts 下新建文件夹完成新的标注实现、不修改其他代码；同时允许更新本训练变更文档和 HANDOVER.md。全部新代码、测试、输出图、审计和回退快照均位于 scripts/labeling_v2/。本轮没有修改既有训练、模型、构图、旧标注脚本；只读复用 scripts/line_mapping.py 并记录其哈希。
+The user explicitly requested a new directory under `scripts` for the labeling implementation while leaving other code intact. Updates to this training change log and `HANDOVER.md` were also authorized. All new code, tests, generated graphs, audits and rollback snapshots reside in `scripts/labeling_v2/`. The existing training, model, graph construction and labeling scripts were left intact. The tool reuses `scripts/line_mapping.py` in read-only mode and records its hash.
 
-本轮之前新增的 scripts/build_labeled_graph.py、line_mapping.py 及旧 narrow 构图改动不归属为本轮 Codex 新实现。本轮是新增并行入口，原图和旧入口仍保留。
+The earlier additions of `scripts/build_labeled_graph.py` and `line_mapping.py` and the earlier changes to narrow graph construction predate this implementation by Codex. The new entry point operates alongside the existing one. The original graphs and entry points remain available.
 
-**11.2 问题与依据**
+**11.2 Problem and supporting evidence**
 
-之前逐节点审计证实，本地 narrow 与作者全量 CFG+CG 图在规范化代码后有 18312 个对应节点，19267 条无类型边的端点及重数一致；控制流边类型不同，标签实际有 410 个不同（409 本地阳性/作者阴性，1 反向），阳性节点净差 408。
+A previous node-level audit established a correspondence between 18312 nodes in the local narrow graph and the authors’ full CFG+CG graph after code normalization. The endpoints and multiplicities of all 19267 edges agreed when edge types were ignored. Control-flow edge types differed. A total of 410 labels differed, with 409 nodes positive locally and negative in the reference graph, and 1 showing the reverse. The net difference was 408 positive nodes.
 
-作者发布图的保存标签可由“保存的起止端点或单行值，与图内恢复的漏洞行集合相交”逐节点重放。普通字段为 [[start,end]]，合流/循环结束节点还有 [[line]]。这只是资产的行为证据，不等于找到了作者原始生成程序，也不是论文明确规定的映射方式。
+The labels stored in the authors’ released graph could be reproduced node by node by intersecting the stored start and end values or single-line value with the set of vulnerable lines recovered from the graph. Ordinary records use `[[start,end]]`. Join and loop-end nodes may also use `[[line]]`. This describes the observed behavior of the released artifacts. The original generation program remains unavailable, and the paper does not explicitly prescribe this mapping rule.
 
-本地使用原始源码行范围与 JSON/CSV 漏洞行求交，且旧逻辑合并同文件所有类别。71 份漏洞文件中可恢复标注有 68 份与本地映射后的集合一致；差异为 buggy_18、buggy_20、0x627fa62...。作者 buggy_18 中存在 41 个超过预处理源码525行的记录，因此“精确兼容作者”必须与“按当前源码核验”分开。详见 outputs/graph_alignment_review_20261008/。
+The local implementation intersects original source-line spans with vulnerable lines from JSON and CSV. The older logic combined all categories within a file. In 68 of the 71 vulnerable files, the recoverable annotation sets matched the locally mapped sets. The exceptions were `buggy_18`, `buggy_20` and `0x627fa62...`. In the authors’ `buggy_18`, 41 records exceeded the 525 lines of preprocessed source. Exact compatibility with the authors’ artifacts must therefore be distinguished from verification against the current source. See `outputs/graph_alignment_review_20261008/`.
 
-**11.3 新增文件与具体行为**
+**11.3 New files and implementation details**
 
-| 文件 / 位置 | 实现 | 与原有流程的关系 |
+| File or location | Implementation | Relationship to the existing procedure |
 | --- | --- | --- |
-| scripts/labeling_v2/label_rules.py:9 | 解析作者字符串化漏洞记录，校验行号并去重 | 不调用模型生成标签 |
-| label_rules.py:44 | 接受 [[line]] 和 [[start,end]]，只取保存值 | 作者兼容方式，不把端点展开成连续区间 |
-| label_rules.py:68–115 | 使用文件/类型/规范化代码/AST或合流锚点匹配节点；核验边端点；恢复标注并逐节点重放 | 不按全局 node ID 或文件名猜测，不依赖节点迭代顺序；歧义或不自洽时报错 |
-| label_rules.py:121–187 | 源码匹配检查；读取 SmartBugs JSON、SolidiFI CSV，仅保留 reentrancy | CSV 仍用整个注入范围；增加目标类别筛选和来源校验 |
-| label_rules.py:189 | 原始源码行号映射重放，并与图保存的 original 行号逐节点核对 | 保留现有 narrow 节点跨度；遇过期映射停止 |
-| scripts/labeling_v2/safe_graph.py | 只允许已审计的 NetworkX 容器和数值 NumPy 类型；拒绝其他全局引用；protocol 4 输出 | 适配 Python 3.7，避免直接无限制加载 pickle |
-| scripts/labeling_v2/build.py:34 | 对除 node_info_vulnerabilities 外的节点属性、边属性、token、图属性生成不变量摘要 | 验证本轮确实只改节点标注 |
-| build.py:72 | 写出新全量图、71份漏洞合约子图、原字节/原顺序合约标签、清单和差异 | 所有文件写入新目录；既有 graph_labels 不重新排序 |
-| build.py:170 | CLI、来源哈希、双模式构建、输出范围约束、禁止覆盖已有目录 | 默认针对当前重入语料；不修改既有训练入口 |
-| scripts/labeling_v2/test_labeling.py | 12 项回归检查 | 只验证标注与保护条件，不训练模型 |
-| scripts/labeling_v2/README.md | 方式区别、适用范围、命令、验证和回退 | 不替换原交接文档 |
+| `scripts/labeling_v2/label_rules.py:9` | Parse the authors’ string-encoded vulnerability records, validate line numbers and remove duplicates | No model generates the labels |
+| `label_rules.py:44` | Accept `[[line]]` and `[[start,end]]` and use only the stored values | Preserve reference behavior without expanding endpoints into a continuous interval |
+| `label_rules.py:68–115` | Match nodes by file, type, normalized code and AST or join-node anchor. Check edge endpoints, recover annotations and replay labels node by node. | Avoid guesses from global node IDs or filenames and dependence on node iteration order. Reject ambiguous or inconsistent matches. |
+| `label_rules.py:121–187` | Check source correspondence and read SmartBugs JSON and SolidiFI CSV, retaining only reentrancy | Keep the entire CSV injection interval and add target-class filtering and provenance checks |
+| `label_rules.py:189` | Replay the original source-line mapping and compare it node by node with the graph’s stored original line numbers | Preserve existing narrow node spans and halt on stale mappings |
+| `scripts/labeling_v2/safe_graph.py` | Allow only audited NetworkX containers and numerical NumPy types, reject other global references and write protocol 4 output | Support Python 3.7 and avoid unrestricted pickle loading |
+| `scripts/labeling_v2/build.py:34` | Compute invariant digests of all node attributes except `node_info_vulnerabilities`, along with edge attributes, tokens and graph attributes | Check that only node annotations change |
+| `build.py:72` | Write a new full graph, the subgraph of 71 vulnerable contracts, byte-identical contract labels in the original order, a manifest and differences | Write all files to a new directory and preserve the order of the existing `graph_labels` |
+| `build.py:170` | Provide a CLI, source hashes, construction in both modes, output path restrictions and protection against overwriting existing directories | Default to the current reentrancy corpus and leave the existing training entry point intact |
+| `scripts/labeling_v2/test_labeling.py` | Run 12 regression checks | Validate labeling and safeguards without training a model |
+| `scripts/labeling_v2/README.md` | Describe policy differences, scope, commands, verification and rollback | Supplement the original handover documentation |
 
-不存在“将旧实现注释后替换”的主代码改动；按本次要求使用新增入口隔离，因此无需修改旧脚本中的任何行。
+The separate entry point isolates the new implementation as requested. No lines of the original scripts were commented out or replaced.
 
-**11.4 两种方式及坐标系**
+**11.4 Labeling policies and coordinate systems**
 
-| 模式 | 原标注 | 规则 | 目的与限制 |
+| Mode | Original annotations | Rule | Objective and limitations |
 | --- | --- | --- | --- |
-| author_compat | 作者图内嵌漏洞记录 | 作者保存的预处理端点/单行值求交，逐节点结果必须等于作者原标签 | 精确对齐训练标签，保留异常及其他类别；不是修正后的真实漏洞位置 |
-| source_range | 已核验源码对应的 SmartBugs / SolidiFI | 仅 reentrancy；CSV [loc,loc+length-1]；现有 narrow 节点映射回原始行后求交 | 保留源码位置依据；注入片段正例不等于逐行人工验证可利用性 |
+| `author_compat` | Vulnerability records embedded in the authors’ graph | Intersect the recovered vulnerability lines with the authors’ stored preprocessed endpoints or single-line values. Require exact agreement with the authors’ label for every node. | Match training labels exactly, retaining anomalies and other categories. These records do not establish corrected ground-truth vulnerability locations. |
+| `source_range` | SmartBugs and SolidiFI records corresponding to verified source files | Retain only reentrancy, use the CSV interval `[loc,loc+length-1]` and intersect annotations with the original lines mapped from existing narrow nodes | Preserve evidence for source locations. A positive injected fragment does not establish manually verified exploitability for each line. |
 
-author_compat 的 node_info_vulnerabilities.lines 是作者预处理坐标；source_range 是原始源码坐标。两者都不改本地节点已有的 node_source_code_lines / node_source_code_lines_original。不能把作者兼容记录直接当作原始行号使用；本轮仅对齐训练 y，未改变推理定位行范围的实现。
+The field `node_info_vulnerabilities.lines` uses the authors’ preprocessed coordinates in `author_compat` and original source coordinates in `source_range`. Both modes retain the existing local `node_source_code_lines` and `node_source_code_lines_original` values. Do not interpret reference-compatible records directly as original source line numbers. This revision aligns only the training target `y`. It leaves the implementation of line-span localization at inference unchanged.
 
-节点特征 code/token 和 7 类边全部仍取自本地 narrow，因此 author_compat 不等于完整作者图。恢复 8 类边、统一 tokenizer 输入文本、修复双方共有调用解析缺陷均不在本轮标注范围。
+The node features `code` and `token` and all 7 edge types still come from the local narrow graph. Consequently, `author_compat` differs from the complete reference graph. Restoring the 8 edge types, standardizing tokenizer input text and fixing the shared call-resolution defect fall outside the scope of this labeling revision.
 
-源码校验中 4 份 SmartBugs 文件（etherstore、reentrancy_bonus、reentrancy_cross_function、reentrancy_insecure）只有同一行 pragma 版本不同。工具逐行确认其余内容一致、行数相同且差异行不在标注中，记录两边哈希及差异行；其他差异直接失败。40 份 SolidiFI 文件要求字节一致。此容许仅证明标注位置未移位，不声称编译语义完全相同。
+During source verification, 4 SmartBugs files (`etherstore`, `reentrancy_bonus`, `reentrancy_cross_function` and `reentrancy_insecure`) differed only in the pragma version on the same line. The tool checked each line to confirm that all other content matched, line counts agreed and the differing lines were outside the annotations. It recorded both hashes and the affected lines. Other discrepancies cause immediate failure. All 40 SolidiFI files must be byte-identical. The exception establishes only that annotation positions did not shift. It cannot establish identical compilation semantics.
 
-**11.5 重新生成的图与实际变化**
+**11.5 Regenerated graphs and observed changes**
 
-输出目录：scripts/labeling_v2/artifacts/labels_v1/。
+The output directory is `scripts/labeling_v2/artifacts/labels_v1/`.
 
-| 版本 | 全量图 节点/边 | 行级图 节点/边 | 漏洞节点 | 相比本地 narrow 的二分类标签变化 |
+| Version | Full graph, nodes / edges | Line-level graph, nodes / edges | Vulnerable nodes | Binary label changes relative to the local narrow graph |
 | --- | --- | --- | --- | --- |
-| 原本地 narrow | 18312 / 19267 | 12036 / 11710 | 6978 | — |
-| author_compat | 18312 / 19267 | 12036 / 11710 | 6570 | 410 |
-| source_range | 18312 / 19267 | 12036 / 11710 | 6976 | 2 |
+| Original local narrow graph | 18312 / 19267 | 12036 / 11710 | 6978 | — |
+| `author_compat` | 18312 / 19267 | 12036 / 11710 | 6570 | 410 |
+| `source_range` | 18312 / 19267 | 12036 / 11710 | 6976 | 2 |
 
-author_compat 的完整漏洞记录字段发生 6979 处变化（主要包括行号坐标/记录表示），但二分类标签只变410处；不能把元数据变化数当标签翻转数。source_range 两处变化均为去掉只有 unchecked_low_level_calls 的正例，目标类别外正例降为0。author_compat 为兼容作者保留1个此类节点，并在 manifest 明示。
+In `author_compat`, 6979 complete vulnerability records changed, primarily because of line coordinates and record representation. Only 410 binary labels changed. Changes to metadata must be counted separately from label changes. Both changes in `source_range` removed positives belonging exclusively to `unchecked_low_level_calls`, reducing the number of out-of-class positives to 0. For compatibility, `author_compat` retains 1 such node and explicitly records it in the manifest.
 
-每种方式均写出 contractlevel.gpickle、linelevel.gpickle、graph_labels.json、annotations.json、label_changes.json、manifest.json。总表为 summary.json。合约名单142份、71份漏洞子集、合约标签JSON字节及顺序保持不变。
+Each mode writes `contractlevel.gpickle`, `linelevel.gpickle`, `graph_labels.json`, `annotations.json`, `label_changes.json` and `manifest.json`. The combined summary is `summary.json`. The list of 142 contracts, the subset of 71 vulnerable contracts, and the bytes and order of the contract-label JSON remain unchanged.
 
-**为什么全量图也另存，但合约训练不必重跑：** 全量图里的节点标注元数据确实改变，因此按用户要求生成独立文件；当前合约分类的监督由独立 graph_labels.json 提供，图结构和 token 未变，所以合约级有效监督输入不变。若重跑分数不同，不能归因于这次节点标签修改；仍有随机折划分等因素。
+**Why the full graph is saved separately and contract training need not be repeated.** The node annotation metadata in the full graph has changed, so a separate file was generated as requested. Contract classification currently receives supervision from a separate `graph_labels.json`. The graph structure and tokens remain unchanged, leaving the effective contract-level training inputs intact. A difference in scores after retraining cannot be attributed to this node labeling change. Random fold assignment and other factors can still affect the result.
 
-**11.6 验证、失败处理与结果**
+**11.6 Validation, failure handling and results**
 
-- 构建 author_compat 时18312个节点均有唯一映射，所有端点重放标签逐节点与参考一致。
-- 验证19267条边的映射端点/重数；输出图的边类型保留本地模式。
-- 两种图的全量非标签属性摘要与输入一致；写入后使用受限读取器重载验证。
-- 实际调用 sco_models.graph_utils.get_node_label，12036个行级节点读取的0/1与设计目标逐项一致。
-- 71份带标注源码已校验来源；4份pragma差异单独记录；输入源码、原图、CSV/JSON及依赖文件哈希在构建结束再次核对。
-- 12项 unittest 最终全部通过，涵盖内部行/端点区别、作者单行格式、跨类别过滤、字符串记录、乱序节点对齐、歧义拒绝、作者标签自洽、映射过期、pragma例外、非标签属性、protocol4往返、未知pickle类型拒绝。
-- 开发中首次严格按双端点解析拒绝作者 [[line]]；据真实数据扩展格式后通过。首次严格字节匹配拒绝4份pragma变更；经逐行核对后加入上述受限规则。两次都在写图前停止，没有覆盖旧数据。
-- 首轮安全测试使用标准pickle异常类型，环境pickle5的异常类不同导致测试器报错；改为检查实际读取器异常类型，确认非法引用确被阻止。没有因此放宽读取器。
-- 未启动新的完整HGT训练；正式指标由用户之后执行命令获得。
+- During construction of `author_compat`, all 18312 nodes had unique matches. Every label reproduced using endpoint values agreed with the corresponding reference label.
+- The mapped endpoints and multiplicities of 19267 edges were verified. The output graphs retain the local edge-type schema.
+- For both graph variants, digests of all non-label attributes matched the input. Each graph was reloaded and verified with the restricted reader after serialization.
+- The actual `sco_models.graph_utils.get_node_label` function returned the intended binary value (0 or 1) for every one of the 12036 line-level nodes.
+- Provenance was verified for 71 annotated source files. The 4 pragma differences were documented separately. The hashes of source inputs, original graphs, CSV and JSON records, and dependencies were rechecked after construction.
+- All 12 `unittest` checks ultimately passed. They covered interior lines versus endpoints, the authors’ single-line format, cross-category filtering, string records, alignment under reordered nodes, rejection of ambiguity, reference-label consistency, stale mappings, the pragma exception, non-label attributes, protocol 4 round trips and rejection of unknown pickle types.
+- The initial strict two-endpoint parser rejected the authors’ `[[line]]` records. Expanding the accepted format in response to the actual data resolved the failure. Strict byte matching initially rejected the 4 pragma differences. Line-by-line inspection supported the limited exception described above. Both failures occurred before any graph was written, leaving existing data intact.
+- The first safety test expected the standard pickle exception class. The environment used a different exception class from `pickle5`, which caused the test harness to fail. Checking the actual reader’s exception class confirmed that invalid references were blocked. The reader’s restrictions remained unchanged.
+- No new full HGT training was launched. Formal metrics require the user to run the training commands subsequently.
 
-**11.7 本轮之前的运行结果，勿与新版本混用**
+**11.7 Earlier results to keep separate from the new variants**
 
-使用作者下载的完整混合图及其71份漏洞合约子图，当前训练程序运行结果：
+The following results were obtained with the current training program on the full combined graph downloaded from the authors and its subgraph of 71 vulnerable contracts.
 
-| 既有日志 | Buggy-F1 | Macro-F1 |
+| Existing log | Buggy-F1 | Macro-F1 |
 | --- | --- | --- |
-| outputs/contractlevel_author_hcg_contract_v1.log | 94.8089% | 95.0137% |
-| outputs/linelevel_author_hcg_line_v1.log | 96.8931% | 97.0788% |
+| `outputs/contractlevel_author_hcg_contract_v1.log` | 94.8089% | 95.0137% |
+| `outputs/linelevel_author_hcg_line_v1.log` | 96.8931% | 97.0788% |
 
-这是使用作者原混合图的既有结果，不是新 author_compat（本地边/token + 作者标签）的结果。更早96.8031%来自作者单独发布的CFG输入，不可混淆。论文表5重入CodeT5p对应96.78%；接近该数值不能证明完整实验条件已对齐。
+These earlier results belong to the authors’ original combined graph. The new `author_compat` variant combines local edges and tokens with the authors’ labels and requires separate reporting. The still earlier 96.8031% came from the standalone CFG input released by the authors. Table 5 of the paper reports 96.78% for reentrancy with CodeT5p. Proximity to that value cannot establish full agreement in experimental conditions.
 
-**11.8 环境运行命令**
+**11.8 Commands for the execution environment**
 
-图已生成，先测试作者标签兼容方式：
+The graphs have already been generated. Test the author-compatible policy first.
 
 ~~~bash
 conda activate mando
@@ -104,7 +104,7 @@ bash scripts/train_linelevel.sh \
   2>&1 | tee outputs/linelevel_labels_author_compat_v1.log
 ~~~
 
-然后测试源码范围方式：
+Then test the source-range policy.
 
 ~~~bash
 bash scripts/train_linelevel.sh \
@@ -114,9 +114,9 @@ bash scripts/train_linelevel.sh \
   2>&1 | tee outputs/linelevel_labels_source_range_v1.log
 ~~~
 
-两条命令依次运行，既有训练参数、梯度修复、best/last方式保持当前实现。新增方式没有修复跨运行折划分随机性；要严格量化标签影响，之后需使用相同折名单另做控制实验。
+Run the two commands sequentially. The current training parameters, gradient correction and best/last checkpoint procedures remain in effect. Random variation in fold assignments across runs remains unresolved. Strict quantification of the effect of labeling requires a subsequent controlled comparison with identical fold assignments.
 
-重新生成、验证：
+To regenerate and validate the graphs, run the following commands.
 
 ~~~bash
 python -B scripts/labeling_v2/build.py --mode both \
@@ -124,17 +124,17 @@ python -B scripts/labeling_v2/build.py --mode both \
 python -B -m unittest discover -s scripts/labeling_v2 -p test_labeling.py -v
 ~~~
 
-**11.9 修改校验与回退**
+**11.9 Integrity checks and rollback**
 
-history/before.json 记录本轮前112个已有代码/文档的哈希，其中110个既有代码文件应保持一致，只有本训练文档和HANDOVER允许更新；新文件摘要及最终核验记录见 scripts/labeling_v2/history/verification.json。文档原版快照为 history/*.md.before。
+The file `history/before.json` records pre-revision hashes for 112 existing code and documentation files. All 110 existing code files must remain unchanged. Only this training document and `HANDOVER.md` were authorized for updates. See `scripts/labeling_v2/history/verification.json` for the digests of new files and the final verification record. Original document snapshots are in `history/*.md.before`.
 
-新增核心文件首次完成时SHA-256：
+The following SHA-256 digests were recorded when the new core files were first completed.
 
-| 文件 | SHA-256 |
+| File | SHA-256 |
 | --- | --- |
 | build.py | 5b87fbd7d9892b0c79879fe7ae319722f0f1453334ec9ac160eee6426386a7bf |
 | label_rules.py | cc71bf24f74f1474eed6d8ff39154014d516f9a8ee07ee2b02946b3b0dc54f47 |
 | safe_graph.py | e3c9be6e505c52b5dd4f12293b4bdcd58c4af5241479d2be73f07a2c09e4e7c0 |
 | test_labeling.py | 1f3bc199bfc559fd6899146b33f8a0a1274697143ec0021536799dfb24967158 |
 
-回退仅需将训练输入换回原 linelevel_narrow.gpickle（合约原输入为 tokenizer_ids_narrow.gpickle），不用修改训练或构图代码，不用 git restore。保留本节、审计记录和已有模型以便对照。
+To roll back, point training to the original `linelevel_narrow.gpickle`. The original contract input is `tokenizer_ids_narrow.gpickle`. This requires no changes to training or graph construction code and no `git restore`. Retain this section, the audit records and the existing models for comparison.

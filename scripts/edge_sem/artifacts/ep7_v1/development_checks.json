@@ -1,15 +1,15 @@
 {
   "events": [
     {
-      "cause": "辅助函数 setup 被 pytest 当作模块钩子",
-      "fix": "改名 setup_case",
+      "cause": "pytest interpreted the setup helper function as a module hook.",
+      "fix": "Rename to setup_case.",
       "formal_fit": false,
       "result": "9 setup errors",
       "stage": "synthetic_test_collection"
     },
     {
-      "cause": "将原本为 None 的字段赋 None，没有实际篡改",
-      "fix": "None 改为 tampered，其他值改 None",
+      "cause": "Assigning None to a field that already held None made no actual change.",
+      "fix": "Replace None with tampered and all other values with None.",
       "formal_fit": false,
       "result": "6 passed / 3 failed",
       "stage": "synthetic_binding_test"

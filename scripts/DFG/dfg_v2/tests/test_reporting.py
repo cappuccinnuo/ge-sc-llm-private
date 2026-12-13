@@ -195,13 +195,13 @@ def test_statistics_interim_is_not_selection_or_completed_holm(small):
 
 def test_export_is_exclusive_and_binds_all_tables(tmp_path):
     report = dict(stage="A", plan={"path": "sealed-plan", "sha256": "x"},
-                  interpretation="中间结果", tables={"best": [{"value": 2}]},
-                  manual_review={"status": "未完成"})
+                  interpretation="Interim results", tables={"best": [{"value": 2}]},
+                  manual_review={"status": "Incomplete"})
     dest = tmp_path / "report"
     result = reporting.export_report(dest, report)
     assert result["report"]["sha256"] == sha256(dest / "REPORT_INTERIM_A.md")
-    assert "中间结果" in (dest / "REPORT_INTERIM_A.md").read_text()
-    assert "未完成" in (dest / "REPORT_INTERIM_A.md").read_text()
+    assert "Interim results" in (dest / "REPORT_INTERIM_A.md").read_text()
+    assert "Incomplete" in (dest / "REPORT_INTERIM_A.md").read_text()
     assert set(result["artifacts"]) == {"REPORT_INTERIM_A.md", "report.json", "best.csv"}
     before = {p.name: p.read_bytes() for p in dest.iterdir()}
     with pytest.raises(FileExistsError):
@@ -224,7 +224,7 @@ def test_complete_report_requires_sealed_selection(small, tmp_path, monkeypatch)
 
 
 def test_manual_review_blank_status():
-    assert reporting._manual_review({"review_sources": []})["status"] == "未完成"
+    assert reporting._manual_review({"review_sources": []})["status"] == "Incomplete"
 
 
 def test_sensitive_empty_fold_not_silently_dropped(small):
@@ -291,7 +291,7 @@ def test_build_interim_report_from_verified_jobs(small, tmp_path, monkeypatch, v
         path = Path(artifact["output"])
     report = json.loads((path / "report.json").read_text())
     assert report["completed_jobs"] == 10 and report["selected_profile"] is None
-    assert report["manual_review"]["status"] == "未完成"
+    assert report["manual_review"]["status"] == "Incomplete"
     assert (path / "REPORT_INTERIM_A.md").exists()
     assert report["tables"]["best_fold_means"] and report["tables"]["last_fold_means"]
     assert report["tables"]["sensitivity_fold_means"]

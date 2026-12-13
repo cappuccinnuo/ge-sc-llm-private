@@ -47,7 +47,7 @@ def registration(root):
     if ea.get("passed") is not True or ea["new_fits"]!=140 or ea["reused_fits"]!=20:
         raise ValueError("Completed E-A summary required")
     decision=dict(experiment_stage="E-B",date=datetime.now(timezone.utc).isoformat(),
-        user_request="完成EP9",choice_verbatim="Original + anonymized (Recommended)",
+        user_request="Complete EP9",choice_verbatim="Original + anonymized (Recommended)",
         choice_source=dict(document=before["prompt"],section="4.11.0 / r18; user choice 2026-11-12"),
         previous_decisions=ref(EA/"decisions.json"),
         decisions={k:dict(status="confirmed",value=EA_D1 if k=="D1" else v) for k,v in DECISIONS.items()},
@@ -420,29 +420,29 @@ def finish_documents(root,schema):
     root=Path(root)
     reports(root,schema)
     _,summary=sealed_summary(root)
-    text=("\n\n## EP9：E-B 完成与 EdgeSem v1 冻结\n\n"
-          "本轮按 PROMPTS r18 完成原名60次、匿名60次 P2 正式拟合；只读复用120个基线结果。"
-          "原名为唯一主终点，匿名只作预登记描述性敏感性分析。"
-          "H2采用两项配对p的较大者，与封存H1组成两项Holm族；H1原始p约0.1997，仍不显著。\n\n"
-          "所有初值共享参数逐位核验，A/Api全部初值相同，u/U为零；8项真实fold0零步输出与6项跨视图装配核验通过。"
-          "训练计算不变；新增 analysis_eb.py 和 recon/ep9_run.py，现有入口增加E-B身份、矩阵核验及显式监控恢复修订。"
-          "三套CPU回归和全部收据核验见 ep9_v1/cpu_tests 与 cpu_tests_delivery1、cpu_acceptance.json 与 results/summary.json。\n\n"
-          "结果报告：scripts/edge_sem/EP9_REPORT.md；综合报告：scripts/edge_sem/EDGESEM_REPORT.md；"
-          "冻结：scripts/edge_sem/artifacts/frozen_schema/schema.json。机制描述只读取best权重，按outer_test目标入边汇总，"
-          "不把节点/边当作独立实验。原图、标签、折、旧产物及冻结DFG/NodeSem均保持原SHA。\n\n"
-          "最终七类实验将在显存充足的服务器另建批次；当前限制仅因本机，不自动启动服务器阶段。"
-          "已批准的交付调整：大于等于1MiB的JSON以确定性gzip副本交付，原文件、SHA、恢复入口完整保留；本地训练继续读取原JSON，plan/seal与计算不变。Windows长命令写入改用base64标准输入，仅为文件传输方式。\n\n"
-          "采样恢复修订见 ep9_v1/recovery_sampling_v2：原计划不变，已完成4次结果复用，第5次从封存初值重跑；"
-          "查询失败保存原异常，最多3次查询，持续失败停止；修订后三套回归在 recovery_sampling_v2/cpu_tests。"
-          "实际恢复命令：python -B -m scripts.edge_sem.recon.ep9_run run --recovery scripts/edge_sem/artifacts/ep9_v1/recovery_sampling_v2；"
-          "初值 prepare，登记 register，验收 accept，封存 seal，授权 authorize，各在独立记录中。\n")
+    text=("\n\n## EP9 E-B completion and EdgeSem v1 freeze\n\n"
+          "PROMPTS r18 governed 60 original-name and 60 anonymized formal P2 fits. Another 120 baseline results were reused read-only. "
+          "The original-name view is the sole primary endpoint. Anonymized results serve only as a preregistered descriptive sensitivity analysis. "
+          "H2 uses the larger of the two paired p-values and forms a two-hypothesis Holm family with sealed H1. The raw H1 p-value is approximately 0.1997 and remains nonsignificant.\n\n"
+          "All shared initial parameters were checked bitwise. A/Api had identical initial values and u/U were zero. Eight checks of zero-step outputs on actual fold0 data and six cross-view assembly checks passed. "
+          "Training computations are unchanged. New files include analysis_eb.py and recon/ep9_run.py. Existing entry points gained E-B identity checks, matrix verification and an explicit monitoring recovery revision. "
+          "See ep9_v1/cpu_tests and cpu_tests_delivery1, cpu_acceptance.json and results/summary.json for the three CPU regression suites and verification of all receipts.\n\n"
+          "Results are in scripts/edge_sem/EP9_REPORT.md. The combined report is scripts/edge_sem/EDGESEM_REPORT.md. "
+          "The frozen schema is scripts/edge_sem/artifacts/frozen_schema/schema.json. Mechanism descriptions read only the best weights and summarize incoming edges of outer_test targets. "
+          "Nodes and edges are not independent experiments. The original graphs, labels, folds, previous artifacts and frozen DFG/NodeSem retain their original SHA digests.\n\n"
+          "The final seven-category experiments will run in a separate batch on a server with sufficient GPU memory. Current limits are local. The server stage does not start automatically. "
+          "Approved delivery changes include deterministic gzip copies of JSON files ≥1 MiB. The originals, SHA digests and recovery entry points remain available. Local training still reads the original JSON files. The plan/seal and calculations are unchanged. Long Windows commands use base64 via standard input for file transfer only.\n\n"
+          "See ep9_v1/recovery_sampling_v2 for the sampling recovery revision. The original plan was retained, four completed results were reused and the fifth run restarted from its sealed initial state. "
+          "A query failure preserves the original exception. At most three queries are allowed before persistent failure stops execution. The three revised regression suites are in recovery_sampling_v2/cpu_tests. "
+          "Actual recovery command: python -B -m scripts.edge_sem.recon.ep9_run run --recovery scripts/edge_sem/artifacts/ep9_v1/recovery_sampling_v2\n"
+          "Separate records document initialization (prepare), registration (register), verification (accept), sealing (seal) and authorization (authorize).\n")
     documents=read(root/"before.json")["documents"]
     offsets=[]
     for name in documents:
         p=ROOT/name;offset=p.stat().st_size
         with p.open("a",encoding="utf8") as stream:stream.write(text)
         offsets.append(str(p)+":"+str(offset))
-    cmd=[sys.executable,"-B","-m","scripts.node_sem.doc_check","--expect-cjk"]+offsets+[
+    cmd=[sys.executable,"-B","-m","scripts.node_sem.doc_check","--"]+offsets+[
         str(ROOT/"scripts/edge_sem/EP9_REPORT.md"),str(ROOT/"scripts/edge_sem/EDGESEM_REPORT.md")]
     subprocess.run(cmd,check=True,cwd=str(ROOT))
     return dict(documents={n:ref(ROOT/n) for n in documents},

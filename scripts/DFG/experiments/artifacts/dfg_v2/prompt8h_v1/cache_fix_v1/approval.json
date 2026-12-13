@@ -3,8 +3,8 @@
   "new_fits": 169,
   "reuse_existing_fit": true,
   "client_date": "2026-10-30",
-  "question": "是否同意仅修复 8H 的验收缓存接入，使其校验采样结束后的 final_result.json，并新增独立的运行版本修订记录？旧 plan/seal、旧缓存、训练计算和首个成功结果均保留；补充回归通过后复用该结果，继续剩余 169 次，不重训首个试点。Prompt 8H 要求失败停止后经你确认才能恢复。",
-  "answer": "同意修复缓存接入并继续剩余169次（推荐）",
+  "question": "Do you agree to limit the change to fixing acceptance cache integration in 8H so that it verifies final_result.json after sampling, and to add a separate runtime revision record? Retain the previous plan and seal, cache, training computations and first successful result. Once the additional regression tests pass, reuse this result and continue the remaining 169 runs without retraining the first pilot. Prompt 8H requires your confirmation before work can resume following a failure.",
+  "answer": "I agree to fix cache integration and continue the remaining 169 runs (recommended).",
   "question_item_id": "call_80c3485c22e2442e874ae3ef47d201f0",
   "scope": "8H final_result cache adapter and independent runtime amendment only; old seal/results/numeric training preserved",
   "plan": {
