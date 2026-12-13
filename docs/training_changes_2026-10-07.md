@@ -7333,3 +7333,24 @@ limitations: docs/github_archive_prompt8h_2026-10-31.md and adjacent JSON.
 Use existing Windows Git/proxy plus WSL credentials for a normal push to
 origin/dfg-v2, then verify remote HEAD. No extra training, deletion or model
 changes. Final sufficient-VRAM server plans remain; this batch is local.
+
+
+## 2026-12-13 | English translation and terminology review
+
+Modified by Codex. This revision translates the following files or updates their references. The original text and historical file hashes remain available in the parent commit. No training was performed. The model architecture, split definitions, labels and reported metrics are unchanged.
+
+- `docs/github_archive_prompt8a_2026-10-27.md`
+- `docs/github_archive_prompt8b_2026-10-28.md`
+- `docs/github_archive_prompt8d_2026-10-29.md`
+- `docs/github_archive_prompt8e_2026-10-29.md`
+- `docs/github_archive_prompt8f_2026-10-29.md`
+- `docs/github_archive_prompt8g_2026-10-30.md`
+- `scripts/DFG/DDG_INTEGRATION_ANALYSIS_2026-10-11.md`
+- `scripts/DFG/MANDO_LLM_DDG_Code_Design_Guide.md`
+- `scripts/DFG/MANDO_LLM_Phase_I_Statement_Level_Data_Dependencies.md`
+- `scripts/DFG/dfg_v2/PROMPTS.md`
+- `scripts/DFG/experiments/stage_i_diagnostics/modifier_scope.md`
+- `scripts/encode_tokenizer_features.py`
+- `scripts/filter_buggy_contracts.py`
+
+The Phase I proposal now has an English filename. The proposal describes intended behavior. Its hypotheses are distinct from subsequent implementation and evaluation results.

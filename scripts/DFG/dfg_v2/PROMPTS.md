@@ -82,7 +82,7 @@
 
 ## 2. 两套方案的对比与取舍
 
-"对话方案"指 Mando-LLM paper analysis 对话中的设计（`ddg_solidity.py` 三层 + Prompt 0–6）；"仓库方案"指 `scripts/DFG/MANDO_LLM_第一阶段_DFG融合_方案文字说明.md`（09-18）与 Codex 的实现。
+The “discussion design” refers to the three layers of `ddg_solidity.py` and Prompts 0–6 in the Mando-LLM paper analysis discussion. The “repository design” comprises the 18 September proposal in `scripts/DFG/MANDO_LLM_Phase_I_Statement_Level_Data_Dependencies.md` and the implementation by Codex.
 
 | 维度 | 对话方案 | 仓库方案 | v2 采用 | 理由 |
 |---|---|---|---|---|
