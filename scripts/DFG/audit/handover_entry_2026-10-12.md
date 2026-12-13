@@ -1,27 +1,28 @@
 
 
-#### 2026-10-12：DDG 第一阶段已实施（修改 AI：Codex）
+#### 2026-10-12 | Phase I of the DDG implemented (modified by Codex)
 
-本条是当前实现状态，覆盖前面 DDG 方案中“尚未实现”“放 Test_code”“首版必须包含mapping”等历史建议；其余历史不删。用户本轮要求函数内正向 Definition–Use、只新增 DATA_DEF_USE，暂不加REV、不新增变量节点。
+This entry documents the current implementation. It supersedes earlier descriptions of the DDG as unimplemented and recommendations to use `Test_code` or require mapping support in the first release. The earlier entries remain in the record. For this iteration, the user requested intraprocedural forward definition–use analysis with only one new edge type, `DATA_DEF_USE`. Reverse relations (REV) were deferred. No variable nodes were to be added.
 
-- 新逻辑、测试、示例、审计全部在 scripts/DFG/。原生产代码只改 sco_models/graph_utils.py::reflect_graph：精确名 DATA_DEF_USE 保持方向，旧关系反射原样保留。
-- 已实现双AST/UTF-8坐标、版本作用域、标量DEF/USE、独立语义CFG、固定点到达定义、原HCG严格投影、附边不变量、use_ddg开关、旁路checkpoint输入/schema校验。
-- 不改原tokenizer、HGT核心、两阶段检测逻辑、标签、早停、LR或梯度修复。保存现有节点与全部原边，复杂/不确定情况保留图并报告回退。
-- 最终测试 **140 passed = DDG 121 + 原测试19**。两类HGT在inside_token下forward/backward、DDG关系梯度、参数更新及checkpoint重载通过。E0对修改前reflect的权重和eval输出逐位一致。
-- 最小例用真实缓存CodeT5p-770m tokenizer及原encode_ids：11节点/12边→11节点/19边，新增7条DATA_DEF_USE；节点和合约模型各一次优化，重载逐位一致。**没有新正式F1结果**。
-- 真实buggy_18单文件：重入作者/本地图均74条新增边，访问控制均114条；按原源码span对齐相同，基础属性不变。每组10个未映射facts来自5个无HCG节点的emit，未猜最近行。
-- 修复审查发现的for update粒度错误：现i++映射自己的原节点，非整个for头；原HCG/CFG不变。modifier、引用类型、复杂副作用等仍回退。
-- 原图生成时源码SHA通常未知；本轮记录的是提供源码摘要及节点文本/锚点一致性，不能说完整恢复了作者历史生成过程。
-- 本版覆盖率仅针对受支持标量facts；没有实现完整state/mapping、跨函数、隐式返回定位、任意源码cascade或完整消融runner。保留标签只保证控制变量，不能证明标签绝对正确或DDG必然提升。
-- 完整E0/E1实验仍需固定折、标签、token、best/last及种子，并在每折对齐共同初始化；原训练器不会自动调用新schema校验器。
+- All new logic, tests, examples and audits are under `scripts/DFG/`. The only change to production code was in `sco_models/graph_utils.py::reflect_graph`. It preserves the direction of the exact relation name `DATA_DEF_USE` and retains the previous reflection behavior for existing relations.
+- The implementation includes two AST views with UTF-8 coordinates, version-specific scoping, scalar DEF/USE extraction, a separate semantic CFG, fixed-point reaching definitions, strict projection onto the original HCG, checks of graph invariants after edge insertion, a `use_ddg` switch and separate checkpoint input and schema validation.
+- The tokenizer, HGT core, two-stage detection procedure, labels, early stopping, learning rate and gradient fix are unchanged. All nodes and original edges are retained. In complex or uncertain cases, the graph is preserved and a fallback is reported.
+- **140 tests passed (121 DDG tests and 19 original tests).** With `inside_token`, both HGT models passed checks for forward and backward propagation, DDG relation gradients, parameter updates and checkpoint reloading. For E0, weights and evaluation outputs matched those obtained with the original reflection function bit for bit.
+- The minimal example used the actual cached CodeT5p-770m tokenizer and the original `encode_ids`. Adding 7 `DATA_DEF_USE` edges changed the graph from 11 nodes and 12 edges to 11 nodes and 19 edges. The node and contract models each ran one optimization step and reproduced their outputs exactly after reloading. **There are no new formal F1 results.**
+- In single-file tests on real `buggy_18` graphs, both the authors' and local graphs gained 74 edges for reentrancy and 114 for access control. Edges matched when aligned by original source span. Base attributes were unchanged. For each category, 10 unmapped facts arose from 5 `emit` statements without HCG nodes. No nearest-line heuristic was used.
+- Review identified a granularity error in the projection of the `for` update. The corrected projection maps `i++` to its own original node instead of the entire loop header. The HCG and CFG are unchanged. Modifiers, reference types and complex side effects still trigger fallback.
+- The source SHA at original graph generation is generally unknown. This audit records the supplied source digest and checks node text and anchors for consistency. It cannot establish that the authors' entire historical generation process was reproduced.
+- Coverage applies only to supported scalar facts. Full state and mapping analysis, interprocedural analysis, localization of implicit returns, a cascade for arbitrary input source code and a complete ablation runner remain unimplemented. Preserving labels controls one experimental variable. It establishes neither absolute label correctness nor a guaranteed benefit from the DDG.
+- A full E0/E1 experiment still requires fixed folds, labels, tokens, best/last checkpoint conventions and seeds, with shared parameters initialized consistently in each fold. The original trainer does not invoke the new schema validator automatically.
 
-文档/产物：
-- scripts/DFG/IMPLEMENTATION_NOTES.md：十阶段逐项文件、原因、逻辑、测试、遗留问题。
-- docs/training_changes_2026-10-07.md **第12节**：详细修改与回退记录。
-- scripts/DFG/README.md：验证、开关、附边和训练接入命令。
-- scripts/DFG/artifacts/minimal_20261012_v1/result.json：最小端到端结果；audit/phase*.log为阶段日志。
-- scripts/DFG/audit/real_projection_probe.json：两类作者/本地真实图单文件审计。
-- scripts/DFG/audit/implementation_before_2026-10-12.json 与 implementation_after_2026-10-12.json：本轮范围/摘要核验，原代码和文档快照同目录。
+Documentation and artifacts
+
+- `scripts/DFG/IMPLEMENTATION_NOTES.md` records files, rationale, logic, tests and outstanding issues for all ten phases.
+- **Section 12** of `docs/training_changes_2026-10-07.md` describes the changes and rollback procedure.
+- `scripts/DFG/README.md` provides commands for verification, enabling or disabling augmentation, adding edges and integrating with training.
+- `scripts/DFG/artifacts/minimal_20261012_v1/result.json` contains the minimal end-to-end results. The phase logs are in `audit/phase*.log`.
+- `scripts/DFG/audit/real_projection_probe.json` documents the single-file audit of the authors' and local graphs for both categories.
+- `scripts/DFG/audit/implementation_before_2026-10-12.json` and `implementation_after_2026-10-12.json` record checks of scope and digests. Snapshots of the original code and documents are in the same directory.
 
 ~~~bash
 cd /home/zhao/SmartContract/ge-sc-llm
@@ -33,4 +34,4 @@ python -B -m pytest -q -p no:cacheprovider \
   tests/test_classifier_cli.py tests/test_early_stopping.py
 ~~~
 
-最简回退：使用原图/--no_ddg，原反射函数无需撤回。若必须撤回代码接入，核对文件摘要后只移除 DDG FORWARD FIX 精确分支，勿整文件 git restore。两份最初方案文档和2026-10-11分析报告保持历史原文未改。
+The simplest rollback is to use the original graph or `--no_ddg`. The reflection function can remain in place. If the code integration must be undone, verify the file digest and remove only the exact `DDG FORWARD FIX` branch. Avoid restoring the entire file with `git restore`. At the time of this implementation, the two original proposals and the analysis report of 2026-10-11 remained unchanged.
