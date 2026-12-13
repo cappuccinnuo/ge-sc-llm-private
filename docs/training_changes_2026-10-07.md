@@ -9794,3 +9794,8 @@ Modified by Codex. This pass preserves the distinction between label reconstruct
 - `scripts/access_control_test/audit_dataset.py`
 - `scripts/labeling_v2/README.md`
 - `scripts/mando-llm.md`
+
+
+## 2026-12-13 | English dataset edition en-v1
+
+Modified by Codex. See `DATASET_VERSION.md` and `dataset_translation_en_v1.json` for the changed files, digests and compatibility notes. Labels and fold membership are unchanged. Use fresh caches for this edition. Existing results retain their original provenance. No training was run.
