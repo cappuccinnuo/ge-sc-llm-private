@@ -2752,3 +2752,24 @@ S2对S0o在原主终点Holm p=0.03906；S4对S0o p=0.07422；S5对S4 p=0.64560�
 最终实验将在显存充足服务器另建批次；当前4GiB限制仅属本机。N-A权重已删除，只引用封存预测。本轮本地提交后停止，不自动push、训练或扩展关系。
 
 验收补记（Codex）：最终1353+2653+223=4229项回归通过，新增NS-P9测试12项；独立summary_verify.py重新核对899份来源（1,982,269,021字节）、原节点身份及折、概率、旧文档前缀和354份冻结计算源码。新增验证入口未加载任何正式模型；合成回归中的前向不计为新增正式实验。
+
+
+## 2026-12-13 | English translation and terminology review
+
+Modified by Codex. This revision translates the following files or updates their references. The original text and historical file hashes remain available in the parent commit. No training was performed. The model architecture, split definitions, labels and reported metrics are unchanged.
+
+- `docs/github_archive_prompt8a_2026-10-27.md`
+- `docs/github_archive_prompt8b_2026-10-28.md`
+- `docs/github_archive_prompt8d_2026-10-29.md`
+- `docs/github_archive_prompt8e_2026-10-29.md`
+- `docs/github_archive_prompt8f_2026-10-29.md`
+- `docs/github_archive_prompt8g_2026-10-30.md`
+- `scripts/DFG/DDG_INTEGRATION_ANALYSIS_2026-10-11.md`
+- `scripts/DFG/MANDO_LLM_DDG_Code_Design_Guide.md`
+- `scripts/DFG/MANDO_LLM_Phase_I_Statement_Level_Data_Dependencies.md`
+- `scripts/DFG/dfg_v2/PROMPTS.md`
+- `scripts/DFG/experiments/stage_i_diagnostics/modifier_scope.md`
+- `scripts/encode_tokenizer_features.py`
+- `scripts/filter_buggy_contracts.py`
+
+The Phase I proposal now has an English filename. The proposal describes intended behavior. Its hypotheses are distinct from subsequent implementation and evaluation results.

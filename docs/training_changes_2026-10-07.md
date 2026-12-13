@@ -9756,3 +9756,24 @@ summary_NS_v1排他创建。对来源plan/seal、complete、report receipt、逐
 交付NODESEM_REPORT.md、summary_NS_v1/README.md、机器CSV/JSON、来源清单和本地提交。HANDOVER/PROGRESS本节追加，旧前缀逐字节保留。8H只读load通过，354份冻结计算源码与runtime_resume_v2一致。N-A权重仍为已删除状态，不宣称本轮可重载。最终实验将在显存充足服务器另建批次；本地4GiB仅开发条件，不把本机与服务器结果混合。本轮不自动推送、不启动下一阶段。
 
 验收补记（Codex）：最终1353+2653+223=4229项回归通过，新增NS-P9测试12项；独立summary_verify.py重新核对899份来源（1,982,269,021字节）、原节点身份及折、概率、旧文档前缀和354份冻结计算源码。新增验证入口未加载任何正式模型；合成回归中的前向不计为新增正式实验。
+
+
+## 2026-12-13 | English translation and terminology review
+
+Modified by Codex. This revision translates the following files or updates their references. The original text and historical file hashes remain available in the parent commit. No training was performed. The model architecture, split definitions, labels and reported metrics are unchanged.
+
+- `docs/github_archive_prompt8a_2026-10-27.md`
+- `docs/github_archive_prompt8b_2026-10-28.md`
+- `docs/github_archive_prompt8d_2026-10-29.md`
+- `docs/github_archive_prompt8e_2026-10-29.md`
+- `docs/github_archive_prompt8f_2026-10-29.md`
+- `docs/github_archive_prompt8g_2026-10-30.md`
+- `scripts/DFG/DDG_INTEGRATION_ANALYSIS_2026-10-11.md`
+- `scripts/DFG/MANDO_LLM_DDG_Code_Design_Guide.md`
+- `scripts/DFG/MANDO_LLM_Phase_I_Statement_Level_Data_Dependencies.md`
+- `scripts/DFG/dfg_v2/PROMPTS.md`
+- `scripts/DFG/experiments/stage_i_diagnostics/modifier_scope.md`
+- `scripts/encode_tokenizer_features.py`
+- `scripts/filter_buggy_contracts.py`
+
+The Phase I proposal now has an English filename. The proposal describes intended behavior. Its hypotheses are distinct from subsequent implementation and evaluation results.
