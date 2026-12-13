@@ -5,7 +5,7 @@ from pathlib import Path
 from .diagnostic_common import ROOT, read_json
 TASKS=[('reentrancy_author','contract'),('access_control_author','contract'),
        ('reentrancy_author','node'),('access_control_author','node')]
-NAMES={TASKS[0]:'重入·合约',TASKS[1]:'访问控制·合约',TASKS[2]:'重入·节点',TASKS[3]:'访问控制·节点'}
+NAMES={TASKS[0]:'Reentrancy / contract',TASKS[1]:'Access control / contract',TASKS[2]:'Reentrancy / node',TASKS[3]:'Access control / node'}
 def table(headers,rows):
     esc=lambda value:str(value).replace('|',r'\|')
     return '\n'.join(['| '+' | '.join(map(esc,headers))+' |','|'+'|'.join(['---']*len(headers))+'|']+
@@ -62,137 +62,138 @@ def main():
             resources.extend(read_json(ROOT/'forward'/stage/j/'result.json')['variants'].values())
     max_mem=max(v['cuda_peak_allocated_bytes'] for v in resources)/2**20
     checkpoint_count=s['checkpoint_evaluations']
-    text=f"""# MANDO-LLM + DDG 原因诊断报告
+    text=f"""# MANDO-LLM + DDG diagnostic report
 
-执行者：Codex；日期：2026-10-13。仅使用既有正式实验与冻结权重。主诊断包含全部30个配对折；7个预定试点另观察initial/last，共{checkpoint_count}次checkpoint状态评估。没有重新训练或挑选epoch。
+Codex conducted this analysis on 2026-10-13 using only existing formal experiments and frozen weights. The primary analysis covered all 30 paired folds. The initial and last states were also examined for 7 prespecified pilots, bringing the total to {checkpoint_count} checkpoint evaluations. There was no retraining or epoch selection.
 
-## 核心结论
+## Main findings
 
-证据不支持“DDG没有接入模型”或“DDG对重入/访问控制无效”这两个笼统结论。DDG消息会改变概率和部分预测；其影响既有帮助也有损害，当前方案尚未产生稳定净收益。
-已确认同时存在：局部标量/入口依赖占主导、关键状态与modifier范围缺失、大部分边端点原本就在两跳内、全折消息与残差的量级差异、模板重复和标签上下文冲突、少量真实投影/解析缺陷。尚未用受控重训练分离这些因素各自对F1的因果贡献。
+The evidence supports neither the blanket claim that the DDG was never integrated into the model nor the claim that the DDG is ineffective for reentrancy or access control. DDG messages changed probabilities and some class predictions. Some changes helped and others hurt. The current approach has yet to yield a consistent net gain.
+Several findings coexist. Local scalar and entry-point dependencies dominate. Important state and modifier dependencies are missing. Most edge endpoints were already within two hops. Message and residual magnitudes differ across the folds. Repeated templates and conflicting label contexts occur, and a few genuine projection and parsing defects were confirmed. Controlled retraining has yet to isolate the causal contribution of each factor to F1.
 
-本报告的证据类别：
-- **直接证据**：冻结文件、原标签、预测、图计数和源码。
-- **代码推导**：由已核验的实际实现及其数据结构可推出的机制。
-- **诊断观察**：冻结模型N/Z/R的实际测量。
-- **待验证假设**：需要新实验或独立标注核查才能证实的解释。
+The report distinguishes four types of evidence.
 
-## 1. 归档、范围和正式结果
+- **Direct evidence** comes from frozen files, original labels, predictions, graph counts and source code.
+- **Code-based inference** identifies mechanisms implied by the verified implementation and its data structures.
+- **Diagnostic observations** are measurements under conditions N, Z and R with the model frozen.
+- **Hypotheses requiring validation** are explanations that need new experiments or independent annotation checks.
 
-归档HEAD为3fb3fbcaed34c5c97976b570aac484935aa81484，训练基为646e9b3495c0fe7f2c4a6e4b72d0bab64d6ee2fc。使用既有report_stage_c.py只读核验，complete_tasks=4、pending_tasks=0；没有运行要求HEAD相等的formal verify。
-最终5387份保护文件摘要不变、HEAD不变、没有新增保护范围内的文件。该集合包含原final_v1全部8份报告、主运行目录1217份资产、原fold0目录44份资产、全部既有已跟踪文件及本轮相关prepared输入。详见input_audit.json和archive/protection_scope.json。
+## 1. Archive, scope and formal results
 
-正式best Buggy-F1等权折均值复核如下（单位%）。这些是CV validation，不是独立测试；节点任务单位是HCG节点，未改成去重后的源码行指标。
+The archive HEAD was `3fb3fbcaed34c5c97976b570aac484935aa81484`. Training was based on `646e9b3495c0fe7f2c4a6e4b72d0bab64d6ee2fc`. A read-only check using the existing `report_stage_c.py` returned `complete_tasks=4` and `pending_tasks=0`. The `formal verify` command was omitted because it requires identical HEAD revisions.
+At completion, all 5387 protected files retained their original digests. HEAD was unchanged and no files had been added within the protected scope. This set included all 8 original final_v1 reports, 1217 assets from the main run directory, 44 assets from the original fold 0 directory, all previously tracked files and the prepared inputs relevant to these diagnostics. See `input_audit.json` and `archive/protection_scope.json`.
 
-{table(['任务','E0','E1','E1−E0（百分点）'],base)}
+The table reproduces the equally weighted fold means of Buggy-F1 (%) at the formal best checkpoints. These are CV validation scores. They provide no independent test estimate. Node-task metrics use HCG nodes as the unit of analysis without deduplication by source line.
 
-所有有归档预测的已训练checkpoint，其正常离散预测、四指标和混淆矩阵与归档一致；概率通过事前声明的atol=1e-6、rtol=1e-5；N包装器与原生forward逐位相等；干预退出后输出、图、参数身份和权重摘要恢复。一次仅构造一套模型，已记录的峰值torch CUDA allocated为{max_mem:.2f} MiB（不含Windows/驱动等其他显存使用）。
+{table(['Task','E0','E1','E1−E0 (percentage points)'],base)}
 
-## 2. Q1：当前覆盖了什么，遗漏什么？
+For all trained checkpoints with archived predictions, the discrete predictions under normal conditions, all four metrics and the confusion matrices matched the archive. Probabilities met the prespecified tolerances of atol=1e-6 and rtol=1e-5. The N wrapper reproduced the native forward pass bit for bit. After each intervention, outputs, graph, parameter identities and weight digests were restored. Only one model was instantiated at a time. The recorded peak CUDA memory allocated by torch was {max_mem:.2f} MiB, excluding memory used by Windows, drivers and other processes.
 
-**代码事实**：当前是函数内标量Definition–Use，symbol以声明/作用域标识；支持的参数、局部标量、命名返回值参与分析。状态存储内容、mapping内容、引用别名、modifier执行、跨过程摘要没有实现。成功分析一个函数并不代表已经覆盖这个函数全部数据依赖。
+## 2. Q1. What dependencies are covered, and what is missing?
 
-{table(['任务','分析成功/源码函数体','提取facts/投影facts','实际DDG边','原两跳之外的端点连接','获得新两跳上游的节点'],info)}
+**Implementation evidence.** The current analysis tracks intraprocedural scalar definition–use dependencies, identifying symbols by declaration and scope. It includes supported parameters, local scalars and named return variables. The implementation omits state storage contents, mapping contents, reference aliasing, modifier execution and interprocedural summaries. A successfully analyzed function may still have data dependencies outside this scope.
 
-分母是任务文件中解析出的可调用函数体，不含modifier定义；完整文件回退函数也计入失败数。facts投影率只衡量已提取的局部事实，不能称为完整Solidity依赖覆盖率。facts合并到相同节点对后去重，亦有自环过滤；逐文件/函数与原因见coverage.csv、static/function_coverage.csv、static/facts.csv。
+{table(['Task','Analyzed / source function bodies','Extracted / projected facts','Actual DDG edges','Connections beyond the original two-hop neighborhood','Nodes gaining two-hop upstream context'],info)}
 
-节点任务的入口来源边为重入1162/1711、访问控制2416/2632。入口定义还包含constructor和legacy模式局部默认定义，不能全称“参数边”。按符号事实来源，重入2014/2636、访问控制3833/4101为parameter，说明现有增强主要补充参数/局部值传播，而非存储状态安全语义。
+The denominator counts callable function bodies parsed from the task files, excluding modifier definitions. Functions in files that triggered file-level fallback count as failures. The projection rate measures only the local facts already extracted. It cannot establish coverage of all Solidity dependencies. Facts projected onto the same node pair are deduplicated, and self-loops are filtered. For file-level and function-level counts and reasons, see `coverage.csv`, `static/function_coverage.csv` and `static/facts.csv`.
 
-**支持的解释**：重入的余额状态更新、权限检查里的owner状态、modifier及跨函数关系可能没有被当前DDG提供。
-**不能推出**：所有错误都来自范围不足。AC buggy_18的87个共同错误有86个在两层DDG影响范围，buggy_26的42个共同错误全部在影响范围，仍未纠正。
+In the node tasks, edges originating at entry nodes accounted for 1162/1711 edges for reentrancy and 2416/2632 for access control. Entry definitions also include constructors and default definitions of local variables in legacy mode. Calling all of these edges parameter edges would be inaccurate. Among symbol-level facts, 2014/2636 for reentrancy and 3833/4101 for access control originated from parameters. Thus, the augmentation primarily adds propagation of parameters and local values, with limited coverage of security-relevant storage semantics.
 
-## 3. Q2：新增上下文有多少？
+**Supported interpretation.** The current DDG may omit balance updates relevant to reentrancy, owner state used in permission checks, modifiers and cross-function relationships.
+**Limit of inference.** The evidence does not establish that incomplete coverage accounts for all errors. In access control (AC), 86 of the 87 errors shared by both models on buggy_18 and all 42 shared errors on buggy_26 lay within the two-layer reach of DDG messages yet remained uncorrected.
 
-上表的距离使用生产reflect_graph实际生成的基础拓扑，包含其原有反射规则；DDG仍只有正向DATA_DEF_USE。距离>2与不可达计入“原两跳之外”；0、自环和映射情况在逐边表单列。
+## 3. Q2. How much new context is added?
 
-节点任务仅25.31%（重入）、10.22%（访问控制）的DDG端点连接超出原两跳。这支持“直接扩大可达上下文的比例有限”，但近邻DDG仍增加了有类型的直接消息通道，不能把这些边全部称为无效重复。
-“边端点超出两跳比例”与“获得新两跳上游的节点比例”不是同一个量：加一条DDG还会改变其相邻节点的两层传播路径。完整统计见edge_increment.csv及static/*_edges.csv、*_node_context.csv。
+Distances in the preceding table use the base topology actually produced by the production `reflect_graph` function, including its original reflection rules. The DDG adds only forward DATA_DEF_USE edges. Distances greater than 2 and unreachable pairs count as beyond the original two-hop neighborhood. The per-edge table records distance 0, self-loops and mapping status separately.
 
-## 4. Q3：冻结模型究竟依赖DDG多少？
+For the node tasks, only 25.31% of DDG connections for reentrancy and 10.22% for access control extended beyond the original two-hop neighborhood. This limits the proportion of edges that directly extend reachable context. Even a DDG edge between nearby nodes adds a typed, direct message channel, so classifying all such edges as redundant would be unjustified.
+The proportion of edges with endpoints beyond two hops differs from the proportion of nodes gaining new upstream context within two hops. Adding one DDG edge can also change two-layer propagation paths for adjacent nodes. Full statistics appear in `edge_increment.csv`, `static/*_edges.csv` and `*_node_context.csv`.
 
-Z在两层实际消息参与cross mean前置零，保留图、关系字典、attention、E1权重和跨关系分母。Z不是重新训练的E0。以下是所有fold的Z相对正常E1结果，概率差为每任务val样本汇总平均绝对差（0到1量纲）。
+## 4. Q3. How strongly does the frozen model depend on the DDG?
 
-{table(['任务','Z Buggy-F1','Z−N（百分点）','翻转/评分样本','修正/新增错误','平均|Δp|','概率改变折数'],zero)}
+Condition Z zeros the actual messages from DDG relations in both layers before the cross-relation mean. It preserves the graph, relation dictionary, attention, E1 weights and cross-relation denominator. This intervention differs from training an E0 baseline from scratch. The table compares Z with normal E1 over all folds. The probability difference is the mean absolute difference pooled over validation samples for each task, on a scale from 0 to 1.
 
-必须区分两种对照：E1−E0同时包含训练轨迹、参数和关系schema差异；N−Z只测当前E1固定权重下的DDG消息作用。因此，“正常E1优于置零E1”与“E1未稳定超过E0”可以同时成立，不能把两者当成同一个消融结论。
+{table(['Task','Z Buggy-F1','Z−N (percentage points)','Flips / scored samples','Errors corrected / introduced','Mean |Δp|','Folds with probability changes'],zero)}
 
-每折logit和概率的mean/median/p95/max、翻转、四指标、混淆矩阵见sensitivity.csv；LayerNorm前后表示差见representation_changes.csv。完整message_norms.csv约1.23GB；查看汇总优先使用aggregate_summary.json及message_global_by_fold.csv。F1相同、分类相同、概率相同、logits相同分别核验，不能混称“不变”。
+The two contrasts answer different questions. E1−E0 includes differences in training trajectories, parameters and relation schemas. N−Z measures only the effect of DDG messages with the current E1 weights fixed. Normal E1 can therefore outperform E1 with messages zeroed even when E1 fails to consistently outperform E0. The two comparisons must be interpreted separately.
 
-困难例：重入节点fold8，N的Buggy-F1为67.5579，Z为67.1391；Z新增7个错误，没有纠正错误。可确认当前DDG消息对某些节点有益，但不足以解决buggy_18主导的错误。对该文件节点2706和2670，N/Z概率逐位相同；节点2675的概率从约0.432524降至0.430357，仍判负。冻结权重干预只解释当前模型敏感性，不代表删DDG后重训练的性能上限。
+For per-fold means, medians, p95 and maxima of logit and probability changes, prediction flips, four metrics and confusion matrices, see `sensitivity.csv`. For representation changes before and after LayerNorm, see `representation_changes.csv`. The complete `message_norms.csv` occupies approximately 1.23 GB. For summaries, consult `aggregate_summary.json` and `message_global_by_fold.csv` first. Equality of F1 scores, class predictions, probabilities and logits was checked separately. Agreement on one measure need not imply agreement on the others.
 
-## 5. Q4：真实DDG与重连DDG有区别吗？
+A difficult case was fold 8 of the reentrancy node task. Buggy-F1 was 67.5579 under N and 67.1391 under Z. Z introduced 7 errors and corrected none. The current DDG messages helped some nodes but failed to resolve the errors concentrated in buggy_18. For nodes 2706 and 2670 of this file, N and Z probabilities were bitwise identical. For node 2675, the probability fell from approximately 0.432524 to 0.430357 and the prediction remained negative. Interventions with frozen weights characterize the sensitivity of the current model. They cannot bound the performance attainable by retraining without the DDG.
 
-约束保持同文件、同可确认函数、同canonical和每节点该关系入出度。大量组只有一个源节点或少于两条边，无法充分交换。下表按全部折的val文件DDG边汇总，种子单列；未在测试时新建参数、跨文件交换或借标签选边。
+## 5. Q4. Does rewiring the DDG make a difference?
 
-{table(['任务','扰动种子','val语义边替换','零val扰动折数','预测翻转','R−N F1百分点'],rew)}
+Rewiring was restricted to the same file, the same identifiable function and the same canonical relation. It preserved each node's in-degree and out-degree for that relation. Many groups had only one source node or fewer than two edges, limiting possible swaps. The table pools DDG edges from validation files across all folds, reporting each seed separately. Evaluation introduced no new parameters, cross-file swaps or label-based edge selection.
 
-例如重入合约fold0：R101只替换val的6/698条边，R102为4/698，R103为0。R103虽改变训练文件里的边，其val logits完全相同是符合文件互不连接的预期，不能当成模型忽略依赖语义的证据。
+{table(['Task','Perturbation seed','Validation semantic edges replaced','Folds with no validation changes','Prediction flips','R−N F1 (percentage points)'],rew)}
 
-**结论**：这些约束下R通常不足以广泛检验“正确依赖语义是否有价值”。保留所有三个种子，不只选择最大扰动或最好结果。本轮没有采用跨函数乱连来人为扩大扰动。详见rewiring_audit.json、rewiring_validation.csv。
+For instance, in fold 0 of the reentrancy contract task, R101 replaced only 6/698 validation edges, R102 replaced 4/698 and R103 replaced 0. Although R103 changed edges in training files, identical validation logits are expected because files are disconnected. This result provides no evidence that the model ignores dependency semantics.
 
-## 6. Q5：关系平均、残差和初始化是否减弱作用？
+**Conclusion.** Under these constraints, condition R generally provides too little perturbation for a broad test of the value of correct dependency semantics. All three seeds were retained without selecting for the largest perturbation or best result. No arbitrary cross-function rewiring was used to increase perturbations. See `rewiring_audit.json` and `rewiring_validation.csv`.
 
-**源码与运行时证据**：当前DGL0.6.1按canonical分别聚合，再对目标类型的已参与关系结果取mean。某节点对某关系没有入边时，零消息仍可进入该类型跨关系平均。合成测试验证了这一点。E1增加relation schema不仅影响DDG端点，也可能改变没有DDG入边节点的基础消息分母。
+## 6. Q5. Do relation averaging, residual connections and initialization attenuate the effect?
 
-原HGT的attention softmax在每个canonical内部，不是基础关系与DDG之间统一的竞争门控。skip初始化为1，alpha=sigmoid(skip)约0.7311，但这不是分支实际范数比例；原始512维token ID经adapt线性层得到的自身表示在第一层可很大。
+**Source code and runtime evidence.** DGL 0.6.1 first aggregates each canonical relation separately and then averages the participating relation outputs for a destination type. If a node has no incoming edge of a particular relation, a zero message can still enter the mean for that type. A synthetic test confirmed this behavior. Adding relations to the E1 schema may therefore affect both DDG endpoints and the denominator for base messages at nodes without incoming DDG edges.
 
-以下为E1 best正常前向：先按节点计算范数比，排除近零分母，再在互斥节点类型间按节点数合并；最后等权折平均。完整图包含train/val，不能把该表称val-only。
+The original HGT normalizes attention with softmax within each canonical relation. Base and DDG relations have no joint competition gate. The skip parameter is initialized to 1, giving alpha=sigmoid(skip) of approximately 0.7311. This coefficient alone cannot determine the ratio of actual branch norms. In the first layer, the linear transformation `adapt` can map a node's raw 512-dimensional token ID vector to a representation with a large norm.
 
-{table(['任务','层','消息分支/残差 均值','DDG和/基础和 均值','残差近零剔除累计','基础近零剔除累计'],messages)}
+For the normal E1 forward pass at the best checkpoint, norm ratios were first computed per node, excluding near-zero denominators. Results were pooled over mutually exclusive node types by node count, then averaged with equal weight per fold. The full graph includes both training and validation nodes.
 
-分支位置为alpha*drop(a_linear(cross_mean))与(1−alpha)*h；不是只对原始DDG向量比较。a_linear bias、不同关系向量抵消和LayerNorm都影响量级，范数比不能单独证明因果。type/file的median/p95和零值比例保留在message_norms.csv；不从分组分位数推造全体分位数。
+{table(['Task','Layer','Mean message branch / residual','Mean DDG sum / base sum','Total near-zero residual exclusions','Total near-zero base exclusions'],messages)}
 
-DDG/基础的总体均值包含DDG消息为零的节点，所以同时受覆盖稀疏性和消息量级影响，不能把低均值直接等同于每条DDG消息都很小。
+The measured branches are `alpha*drop(a_linear(cross_mean))` and `(1−alpha)*h`. The comparison extends beyond raw DDG vectors. The bias in a_linear, cancellation between relation vectors and LayerNorm all affect magnitudes. Norm ratios alone cannot establish causality. Medians, p95 and fractions of zeros by type and file are retained in `message_norms.csv`. Overall quantiles were never inferred from group quantiles.
 
-**初始化事实**：relation_att/msg对整个[relations,heads,d_k,d_k]四维bank调用Xavier，fan_in=heads*d_k²，fan_out=relations*d_k²。相对逐head方阵Xavier，当前新DDG理论std只有约2.59%到2.74%；实际initial矩阵std约0.00647到0.00687。E1共享关系来自E0 bank，新增关系来自E1 bank，已按来源分别计算，未混用形状。
-试点best和last的DDG message参数std已经增大，说明“初值小”不等于“始终没学”。参数表见parameter_scales.csv；试点以外没有扩展initial/last诊断。
+The overall mean DDG/base ratio includes nodes with zero DDG messages. It reflects both sparse coverage and message magnitude. A low mean cannot establish that individual DDG messages are uniformly small.
 
-**全量观察与限制**：消息并非普遍接近零。节点任务的总message/residual均值第一层约0.59–0.71、第二层约0.66–0.67，已是不可忽略的量级，而且部分折超过1。不能把首个试点较弱的消息量级外推为“残差把DDG完全淹没”。关系平均和初始化仍是候选机制，但当前数据不足以把它们认定为主因。四维bank初始化还是E0/E1共同采用的原HGT规则，不能独自解释两者成绩差异。
-**仍不能排除**：特征可分性、依赖覆盖、标签上下文和早停选择等解释；本轮未更改融合或初始化，因此不能判定哪一项是主因。
+**Initialization evidence.** Xavier initialization is applied to each entire four-dimensional relation_att/msg bank of shape `[relations,heads,d_k,d_k]`, with `fan_in=heads*d_k²` and `fan_out=relations*d_k²`. The theoretical standard deviation for new DDG relations is only about 2.59% to 2.74% of that obtained by applying Xavier to each square head matrix separately. The observed standard deviations of the initial matrices were approximately 0.00647 to 0.00687. Shared E1 relations came from the E0 bank and new relations came from the E1 bank. Each calculation used the shape of its actual source bank.
+The standard deviations of DDG message parameters increased at both best and last checkpoints in the pilots. Small initial values do not preclude learning. See `parameter_scales.csv`. Initial and last checkpoint diagnostics were limited to the pilots.
 
-少量DDG关系只在val文件出现：重入合约2/70、访问控制合约3/80、重入节点1/120、访问控制节点4/150个relation×fold组合没有train边。其余有train边的组合在训练记录中均出现过非零message梯度。因此，不能将全部val敏感性都解释为已经学得的依赖语义；val-only关系仍可能主要反映初始化及非监督更新。见static/relation_support.csv。这里的“沿两层DDG路径影响”也不包含schema平均分母变化和共享参数训练影响。
+**Observations across all folds and limitations.** Messages were far from uniformly negligible. For the node tasks, mean overall message/residual ratios were approximately 0.59–0.71 in the first layer and 0.66–0.67 in the second. Some folds exceeded 1. The relatively small message magnitudes observed in the first pilot cannot establish that residuals entirely overwhelm the DDG. Relation averaging and initialization remain candidate mechanisms, but the evidence cannot identify either as the main cause. Both E0 and E1 use the original HGT initialization rule for four-dimensional parameter banks. The rule alone cannot explain their score differences.
+**Other possible explanations** include feature separability, dependency coverage, label context and early-stopping selection. Neither fusion nor initialization was changed in this phase, leaving their relative contributions unresolved.
 
-## 7. Q6：重复、标签分布和困难文件有什么作用？
+A few DDG relations occurred only in validation files. The numbers of relation–fold combinations without training edges were 2/70 for reentrancy contracts, 3/80 for access control contracts, 1/120 for reentrancy nodes and 4/150 for access control nodes. All other combinations with training edges had a nonzero message gradient at some point in the training records. Validation sensitivity therefore cannot all be ascribed to learned dependency semantics. Validation-only relations may primarily reflect initialization and updates unrelated to supervision. See `static/relation_support.csv`. The measure of influence through two-layer DDG paths also excludes changes in schema-dependent averaging denominators and training effects on shared parameters.
 
-train-only精确匹配显示：节点任务的val正例，重入6556/6570（99.79%）、访问控制2948/2977（99.03%）可在本折train找到相同stored code；实际float32[512]特征的重复数量相同。索引先由train建立，val标签只用于匹配之后分组，不参与任何构图或干预。
+## 7. Q6. How do duplicates, label distributions and difficult files affect the results?
 
-这不是仅由结构节点造成：排除end_if/end_loop后，正例重复率仍为重入99.76%、AC99.03%；表达式节点正例重复率为99.82%、99.63%。四图stored code均非空。详见static/duplicate_strata.json/csv。按val类型分组，但查询仍允许所有train节点类型匹配。
+Exact matching against the training set alone showed that 6556/6570 (99.79%) positive validation nodes for reentrancy and 2948/2977 (99.03%) for access control had identical stored code in the training split of the corresponding fold. Exact duplicates of the actual `float32[512]` features yielded the same counts. The index was constructed from training data first. Validation labels were used only for grouping after matching and played no role in graph construction or interventions.
 
-相同局部代码也有标签冲突：重入5727/12036、AC2819/7710个val节点对应的train匹配组同时出现两类标签。这说明局部文本和程序上下文/标注范围并不等价；不能仅凭重复就宣称数据泄漏、纯记忆或标签错误。
+Structural nodes alone cannot explain the result. After excluding end_if/end_loop, positive duplicate rates remained at 99.76% for reentrancy and 99.03% for AC. Among positive expression nodes, the corresponding rates were 99.82% and 99.63%. All four graphs had nonempty stored code. See `static/duplicate_strata.json` and its CSV counterpart. Results were grouped by validation node type, while matches could come from any training node type.
 
-重入buggy_18的252个共同错误中，214个能精确匹配train文本，194个只匹配到相反标签；节点2706（原源码115行的外部调用）自身原标签0，37个相同train文本全为1。AC buggy_18与buggy_26分别贡献87和42个共同错误，且多数也有相反标签匹配。
-这些是“模板/标签上下文歧义影响评估”的直接观察，尚不能确定哪条ground truth正确。原作者标签一直保留，未按模型预测修正标签。
+Identical local code also had conflicting labels. For 5727/12036 validation nodes in reentrancy and 2819/7710 in AC, the corresponding training group contained both labels. Local text alone cannot capture program context or annotation scope. Duplication alone cannot establish data leakage, pure memorization or labeling errors.
 
-纠正与新增错误均有无DDG直接路径的案例。例如AC全部17个E0/E1分类变化节点都没有两层DDG消息路径；变化可以来自成对训练后的共享参数差异和schema改变，不能归因于节点处新增一条依赖边。完整源码、标签和N/Z/R见case_studies.md。
+Of the 252 shared errors on reentrancy file buggy_18, 214 had exact text matches in training and 194 matched only examples with the opposite label. Node 2706, an external call on original source line 115, had original label 0, while all 37 identical training texts carried label 1. In AC, buggy_18 and buggy_26 accounted for 87 and 42 shared errors, respectively. Most also had matches with opposite labels.
+These observations directly document ambiguity in the template and label contexts relevant to evaluation. They cannot settle which ground-truth annotation is correct. The authors' labels were preserved throughout. Predictions were never used to revise them.
 
-## 8. 已确认的原实现缺陷，本轮未修复
+Some corrected errors and some newly introduced errors occurred at nodes with no direct DDG path. For example, none of the 17 AC nodes whose classifications differed between E0 and E1 had a two-layer DDG message path. Such changes may reflect differences in shared parameters after paired training and changes in the schema. They cannot be attributed to adding a dependency edge at the node itself. See `case_studies.md` for complete source code, labels and N/Z/R results.
 
-1. **DOT转义投影误拒绝**：scripts/DFG/projection.py:13–24、53–55以Python字符串规则解码DOT，部分合法源码转义被改变；pipeline.py:33–38随后整文件DDG回退。重入3文件、AC合约5文件（AC节点子集2文件）受影响。独立检查证明pydot对准确AST源码的序列化等于stored code，而现有code_equal为false。因此这是序列化适配缺陷，不能解释成已经证明的源文件版本不一致。
-2. **if/else之间注释导致函数回退**：semantic_cfg.py:44–48的body字段收集包含comment；解析器样例加该注释得到0 facts并回退，移除注释得到3 facts。未执行solc编译验证，因此该探针只证明解析适配行为，不冒充编译合法性验收。
+## 8. Confirmed defects in the original implementation left unchanged in this phase
 
-以上缺陷是对既有问题的独立复核，没有在本轮改变正式图或绕过回退。它们损失覆盖，但未经修复重训练，不能把全部F1差异归因于这两项。
+1. **Incorrect rejection of projections due to DOT escaping.** In `scripts/DFG/projection.py:13–24,53–55`, decoding DOT according to Python string rules alters some valid source escapes. The logic in `pipeline.py:33–38` then triggers DDG fallback for the entire file. This affects 3 reentrancy files and 5 AC contract files (2 in the AC node subset). An independent check established that pydot serialization of the exact AST source matched the stored code even though the existing code_equal returned false. This identifies a serialization compatibility defect. It provides no proof of a source version mismatch.
+2. **Function fallback caused by comments between if and else.** In `semantic_cfg.py:44–48`, the collected body fields include comment nodes. The parser example yielded 0 facts and triggered fallback with the comment present, and yielded 3 facts after removal. No solc compilation check was performed. This probe establishes parser behavior only and cannot establish that the example compiles.
 
-## 9. Q7：下一步优先做什么？
+These independent checks confirmed existing defects. No formal graphs were modified and no fallback was bypassed. The defects reduce coverage. Without retraining after a fix, they cannot account for all F1 differences on the available evidence.
 
-当前没有证据支持立刻更换HGT或叠加模型模块。建议先分开处理“正确性”和“效果”，避免一个实验同时改标签、图与融合：
+## 9. Q7. What should take priority next?
 
-1. **最小正确性工作**：在独立版本修复上述两项确定的投影/解析适配缺陷，先以固定样例及真实受影响文件验证DDG恢复量和不变量；这不等同于扩展状态分析，也不承诺提升F1。
-2. **最小数据解释工作**：对buggy_18及其相反标签train匹配片段逐条核对已有CSV/作者标签来源和完整函数上下文；保留不确定标签，不按预测改标签。随后可将模板分组或跨来源评价作为独立旁路，保持本次paper_kfold正式结果封存。
-3. 在标签口径与评价问题明确后，用少量已人工核查函数验证状态余额/owner/modifier数据依赖能否覆盖目标安全语义，再决定是否扩展DDG。当前覆盖证据比“简单加更多局部参数边”更支持这一方向。
-4. 融合/初始化的受控重训练应单独立项、共用同图同折，不与标注或DDG扩展同时修改。当前norm观察只构成候选解释，不构成改后必涨的保证。
+The evidence does not warrant immediately replacing HGT or adding further model components. Correctness and effectiveness should be examined separately, avoiding simultaneous changes to labels, graphs and fusion in a single experiment.
 
-本轮到此停止，没有执行以上修改或新训练。
+1. **Minimal correctness checks.** Fix the two confirmed projection and parsing compatibility defects in a separate version. First verify restored DDG coverage and invariants on fixed examples and affected real files. This work neither expands state analysis nor guarantees an F1 increase.
+2. **Minimal investigation of the data.** For buggy_18 and each matching training fragment with an opposite label, examine the existing CSV records, provenance of the authors' labels and complete function context. Retain uncertain labels and never change labels to match predictions. A separate evaluation could subsequently group templates or test across sources while keeping the formal paper_kfold results archived.
+3. Once labeling criteria and evaluation issues are clear, examine a small set of manually verified functions to determine whether dependencies involving balance state, owner and modifiers capture the intended security semantics. Use those findings to decide whether to expand the DDG. The current coverage evidence favors investigating this direction over simply adding more local parameter edges.
+4. Conduct controlled retraining for fusion or initialization as a separate study with the same graphs and folds, holding annotations and DDG scope fixed. The norm observations suggest possible explanations without guaranteeing improvement.
 
-## 10. 测试、失败记录与未执行事项
+This phase ended here. None of the proposed changes or new training runs was carried out.
 
-独立诊断测试覆盖N/native等价、关闭记录、Z消息归零与schema保留、无DDG无操作、异常恢复、R度数/边界/平行边、标签独立、身份对齐、归档门槛拒绝与指标独立重算。最终pytest为{tests['passed']} passed、0 failed、0 skipped、{tests['warnings']}条依赖弃用warning；完整输出见final_tests.log和final_tests.json；另有重复分层210项一致性断言。
+## 10. Tests, failure records and work outside this phase
 
-首次pilot在模型构造前因torch1.8 CUDA未初始化时查询peak memory失败，独立诊断脚本补显式初始化顺序与回归测试；保留forward/pilot和日志，成功批次为pilot_v2。没有原生预测不一致后放宽容差。D1初稿的纯统计问题及修正也保留于static/draft_v1和diagnostic_statistics_corrections.json。
-PyTorch/DGL旧版本的依赖弃用警告没有通过升级或改业务代码消除。
+Independent diagnostic tests covered N/native equivalence, disabled logging, zeroed messages and preserved schema under Z, no changes in the absence of a DDG, exception recovery, degree preservation, boundaries and parallel edges under R, label independence, identity alignment, rejection by archive checks and independent metric recomputation. The final pytest run recorded {tests['passed']} passed, 0 failed, 0 skipped and {tests['warnings']} dependency deprecation warnings. See `final_tests.log` and `final_tests.json` for complete output. An additional 210 consistency assertions covered duplicate strata.
 
-未执行：任何训练/优化器更新、全部last扩展、多训练seed、其他漏洞、模型/编译器下载、solc编译、原标签修订、无DDG关系删除对照、跨函数任意重连、状态或反向DDG扩展。单seed微小F1差异不作统计显著性结论。
+The first pilot failed before model construction when torch 1.8 queried peak memory before CUDA initialization. The separate diagnostic script was updated to enforce initialization order and include a regression test. The directory `forward/pilot` and its logs were retained. The successful batch was `pilot_v2`. No tolerances were relaxed in response to discrepancies with native predictions. The statistical issues in the initial D1 draft and their corrections are preserved in `static/draft_v1` and `diagnostic_statistics_corrections.json`.
+Dependency deprecation warnings in the older versions of PyTorch and DGL were retained without upgrades or changes to application code.
 
-所有新代码、日志、结果位于本诊断目录；README给出实际命令及口径。没有修改HANDOVER、training_changes、旧final_v1或正式实验配置。
+This phase involved no training or optimizer updates, extension of last-checkpoint analyses to all folds, multiple training seeds, additional vulnerability categories, model or compiler downloads, solc compilation, original label revisions, control condition removing DDG relations, arbitrary cross-function rewiring, state extensions or reverse DDG edges. Small F1 differences from a single seed do not support claims of statistical significance.
+
+All new code, logs and results are in this diagnostic directory. The README records the commands and definitions used. HANDOVER, training_changes, the previous final_v1 and the formal experiment configuration were unchanged.
 """
     with (ROOT/'diagnostic_report.md').open('x',encoding='utf8') as f:f.write(text)
     print('Written diagnostic_report.md')
