@@ -70,9 +70,9 @@ def main():
         blob=Path(d["destination"]).read_bytes()
         if hashlib.sha1(b"blob "+str(len(blob)).encode()+b"\0"+blob).hexdigest()!=d["git_blob_sha1"]:raise ValueError(d["path"])
     additions={
-      "abi_coder_required":dict(route="deterministic_rule",repair="按编译器和已有 pragma 确认可添加适用的 ABI 编码器 v2 指令；显式 v1 冲突另行判断。",change_level="additive",mechanical_checks="仅添加兼容且无冲突的 pragma，再核对编译、D3 和保留节点。",sources=[selected[0]["source_url"]]),
-      "file_level_member":dict(route="conditional_rule",repair="只在片段来源能证实所属合约时重建声明作用域；语义归属不足时保留待处理。",change_level="conditional",mechanical_checks="核对片段上下文与声明作用域，保留原有函数体和成员字节，并验证 D3 与节点映射。",sources=[selected[-1]["source_url"]]),
-      "version_mismatch":dict(route="environment_observation",repair="记录区间外候选拒绝版本的观测，沿用现有选版流程。",change_level="none",mechanical_checks="保留逐版本和任一候选统计，主因排除该标签。",sources=[selected[-1]["source_url"]])}
+      "abi_coder_required":dict(route="deterministic_rule",repair="Check the compiler and existing pragmas before adding the applicable ABI encoder v2 directive. Assess explicit v1 conflicts separately.",change_level="additive",mechanical_checks="Add only a compatible, nonconflicting pragma and then verify compilation, D3 and retained nodes.",sources=[selected[0]["source_url"]]),
+      "file_level_member":dict(route="conditional_rule",repair="Reconstruct the declaration scope only when the fragment provenance establishes its enclosing contract. Leave ambiguous cases pending.",change_level="conditional",mechanical_checks="Verify the fragment context and declaration scope, preserve the original function bodies and member bytes, and check D3 and node mapping.",sources=[selected[-1]["source_url"]]),
+      "version_mismatch":dict(route="environment_observation",repair="Record cases where a version outside the range was rejected and retain the current version selection procedure.",change_level="none",mechanical_checks="Retain per-version and any-candidate statistics. Exclude this label from primary causes.",sources=[selected[-1]["source_url"]])}
     existing={q["category"]:q for q in routes["categories"]}
     for name,data in additions.items():existing[name]=dict(data,category=name,implementation_in_cp3=False,cp4_operator=None,fallback="manual_review_if_ambiguous",
         no_source_corruption_operator_reason="CP4.1 updates these diagnostic routes; no separate source operator is specified.")

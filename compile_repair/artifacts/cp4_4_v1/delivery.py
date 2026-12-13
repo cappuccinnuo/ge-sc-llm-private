@@ -28,7 +28,7 @@ def records(file):
 def audit():
     approval=read(OUT/"acceptance_authorization.json")
     assert all(sha(OUT/n)==v for n,v in approval["evidence_sha256"].items())
-    assert [x["user_quote"] for x in approval["decisions"]]==["保留主指标，另列长度变化节点","接受这一个差值，继续验收"]
+    assert [x["user_quote"] for x in approval["decisions"]]==["\u4fdd\u7559\u4e3b\u6307\u6807\uff0c\u53e6\u5217\u957f\u5ea6\u53d8\u5316\u8282\u70b9","\u63a5\u53d7\u8fd9\u4e00\u4e2a\u5dee\u503c\uff0c\u7ee7\u7eed\u9a8c\u6536"]  # Translation: Keep the primary metric and list nodes with length changes separately. Accept this single difference and continue verification.
     old=OUT.parent/"cp4_3_v1"
     sealed=read(old/"seal.json")["batch"]
     assert all(sha(old/n)==v for n,v in sealed.items())

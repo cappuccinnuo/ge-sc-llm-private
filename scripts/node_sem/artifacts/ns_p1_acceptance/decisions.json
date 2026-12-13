@@ -5,17 +5,17 @@
   "approved_changes": [
     {
       "id": "torch_load_scope",
-      "user_answer": "批准，仅按上述范围和SHA核验边界执行",
+      "user_answer": "I approve execution only within the scope and SHA verification boundaries specified above.",
       "decision": "Only sealed local 8H prepared_attempt3 zero-step states, 8H runs checkpoints, NodeSem generated sealed files; immediate SHA before load. PyTorch 1.8 pickle risk explicitly acknowledged."
     },
     {
       "id": "feature_perturb_integrity",
-      "user_answer": "同意分开验证输入完整性和特征不变性（推荐）",
+      "user_answer": "I agree to verify input integrity and feature invariance separately (recommended).",
       "decision": "Keep frozen full graph integrity checking. In disposable perturb tests only rebind graph fingerprint while feature NPZ, rows and source refs unchanged; prove old manifest rejects mutation and features are invariant, delegate broken anchor rejection to frozen Projector."
     },
     {
       "id": "scheduler_callable_equivalence",
-      "user_answer": "同意核验函数实现并保留其余严格比较（推荐）",
+      "user_answer": "I agree to verify the function implementation and retain the other strict comparisons (recommended).",
       "decision": "Only scheduler anneal_func checks same OneCycleLR class and same function implementation; all numerical fields/Adam/parameters/predictions exact",
       "record": {
         "path": "/home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/node_sem/artifacts/ns_p1_equivalence/acceptance_revision1/approval.json",

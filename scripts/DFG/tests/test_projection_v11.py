@@ -17,7 +17,7 @@ from process_graphs.tree_sitter_codeviews.generator import generate_cfg_from_sou
     r'require(x > 0, "back\\slash and \"quoted\"");',
     'function f() public {\n\treturn;\n}',
     'function f() public {\r\nreturn;\r\n}',
-    'require(x > 0, "\u4f60\u597d\u03bb");',
+    'require(x > 0, "Hello\u03bb");',
 ])
 def test_exact_raw_and_pydot_representation(source):
     assert code_equal(source, source)
@@ -31,7 +31,7 @@ def test_exact_raw_and_pydot_representation(source):
     (r'require(x, "\\path");', r'require(x, "\path");'),
     ('uint y=x;', 'uint y = x;'),
     ('return x;', 'return y;'),
-    ('require(x, "\u4f60");', 'require(x, "\u597d");'),
+    ('require(x, "you");', 'require(x, "good");'),
 ])
 def test_changed_source_rejected_in_both_directions(a,b):
     assert a != b

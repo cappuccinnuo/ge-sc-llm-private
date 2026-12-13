@@ -1,8 +1,8 @@
 {
-  "decision": "限定续跑开发集剩余八个策略观测",
-  "source": "用户在当前对话对开发停点问题的明确答复",
+  "decision": "Limit the resumed run to the eight remaining policy observations on the development set.",
+  "source": "Explicit user response in the current conversation to the question about the development stopping point",
   "date_local": "2026-11-23",
-  "user_quote": "批准限定续跑，保留旧收据（推荐）",
+  "user_quote": "I approve resuming within the specified scope and retaining previous receipts (recommended).",
   "request_sha256": "7bfea35818278340ea09bd278fb8d5cff4956b1f3ba5e8b7ad06c5fcccdd1aeb",
   "prefix_sha256": "56b58fd52be7280aee9b6e85246ccdf8b51326b6e0028016c7adcf34d51005df",
   "retain_completed": 6940,
@@ -42,10 +42,10 @@
   ],
   "old_commands_retained": 31,
   "conditions": [
-    "核验完整前缀与结果、步骤和旧收据",
-    "每个列明组合只启动一次，复用 6940 个已经完成的观测",
-    "在独立于交互会话的进程中执行，独占登记，产生新失败时停下",
-    "沿用已确认的 D3、评分、划分、参数和后续阶段"
+    "Verify the full prefix, results, steps and earlier receipts.",
+    "Start each listed combination only once and reuse the 6940 completed observations.",
+    "Run in a process independent of the interactive session, register it exclusively and stop if a new failure occurs.",
+    "Retain the confirmed D3 criterion, scoring procedure, splits, parameters and subsequent stages."
   ],
   "new_downloads": 0,
   "llm_calls": 0,

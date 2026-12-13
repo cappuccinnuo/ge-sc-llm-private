@@ -4,32 +4,32 @@
   "design_changes": [],
   "entries": [
     {
-      "finding": "约定本地路径与仓库没有 CP3 官方文档/语料，历史授权未包含本清单",
+      "finding": "The agreed local paths and repository contained no official CP3 documentation or corpus. Previous authorization did not cover this list.",
       "kind": "required_authorization_gate",
-      "resolution": "保存精确待批准请求，停止依赖下载的实现，不填造 taxonomy 或统计结果",
+      "resolution": "Preserve the exact request pending approval. Suspend implementation work that depends on downloading files. Do not fabricate the taxonomy or statistics.",
       "status": "awaiting_user"
     },
     {
-      "finding": "DAppSCAN 整仓 recursive tree truncated=true",
+      "finding": "The recursive tree request for the entire DAppSCAN repository returned truncated=true.",
       "kind": "metadata_response_truncated",
-      "resolution": "使用已列出的 contracts 子树 SHA 重新请求目录元数据，得到 truncated=false；只使用完整子树统计",
+      "resolution": "Request the directory metadata again using the previously listed contracts subtree SHA. The response returned truncated=false. Use only the complete subtree for the counts.",
       "status": "resolved_without_content_download"
     },
     {
-      "finding": "ethereum/solidity GitHub API 返回 Moved Permanently",
+      "finding": "The GitHub API returned Moved Permanently for ethereum/solidity.",
       "kind": "official_repository_redirect",
-      "resolution": "核对 repository id=40892817 与 canonical argotorg/solidity，标签解析到固定 commit；文件正文未获取",
+      "resolution": "Verified repository id=40892817 and canonical repository argotorg/solidity. The tag resolves to a fixed commit. No file contents were retrieved.",
       "status": "resolved_metadata_only"
     },
     {
-      "finding": "一次调试输出把普通可执行文件模式列作特殊模式并输出过长；尚未写入请求或计数证据",
+      "finding": "One debugging run misclassified the mode of ordinary executable files as special and produced excessive output. No request or count evidence had yet been written.",
       "kind": "diagnostic_output_volume",
-      "resolution": "改用 mode=120000 统计符号链接、只输出聚合；指定子树无符号链接。项目数量按 contracts 第一级目录计数，608；不使用第二级目录数",
+      "resolution": "Count symbolic links using mode=120000 and report aggregates only. The specified subtree contains no symbolic links. The count of 608 projects uses the first directory level under contracts and excludes the second-level directory count.",
       "status": "resolved_before_artifact_write"
     }
   ],
   "known_later_scope": [
-    "|| pragma 支持缺口",
-    "Slither 进程内无超时；只按 CP3 后续统计和建议范围登记，不在前置检查中改动生产行为"
+    "Gap in support for || in pragma directives",
+    "Slither has no timeout within the process. Record this observation only for subsequent CP3 statistics and recommendations. Leave production behavior unchanged during preflight checks."
   ]
 }

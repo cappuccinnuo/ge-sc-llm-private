@@ -2,7 +2,7 @@
   "collected_utc": "2026-11-22T13:36:48Z",
   "date_local": "2026-11-22",
   "timezone": "America/New_York",
-  "user_direction": "你先审查以下现在还存在超时吗，排查原因",
+  "user_direction": "First check whether timeouts still occur and investigate their cause.",
   "base_commit": "e8ec530d81908b5f9cd592d3f1ecae89aa3e63a6",
   "management": [
     {
@@ -22,7 +22,7 @@
       ],
       "seconds": 0.1,
       "returncode": 0,
-      "output": "WSL 版本: 2.7.13.0\r\n内核版本: 6.18.33.2-2\r\nWSLg 版本: 1.0.73.2\r\nMSRDC 版本: 1.2.7214\r\nDirect3D 版本: 1.611.1-81528511\r\nDXCore 版本: 10.0.26100.1-240331-1435.ge-release\r\nWindows: 10.0.19045.6466"
+      "output": "WSL version: 2.7.13.0\r\nKernel version: 6.18.33.2-2\r\nWSLg version: 1.0.73.2\r\nMSRDC version: 1.2.7214\r\nDirect3D version: 1.611.1-81528511\r\nDXCore version: 10.0.26100.1-240331-1435.ge-release\r\nWindows: 10.0.19045.6466"
     },
     {
       "start_utc": "2026-11-22T13:31:45.360Z",
@@ -31,7 +31,7 @@
       ],
       "seconds": 0.108,
       "returncode": 0,
-      "output": "默认分发: Ubuntu-22.04\r\n默认版本: 2"
+      "output": "Default distribution: Ubuntu-22.04\r\nDefault version: 2"
     }
   ],
   "piped_process": {
@@ -46,7 +46,7 @@
     ],
     "seconds": 30.145,
     "returncode": 4294967295,
-    "output": "由于连接方在一段时间后没有正确答复或连接的主机没有反应，连接尝试失败。 \r\n错误代码: Wsl/Service/0x8007274c"
+    "output": "The connection attempt failed because the other party did not respond in time or the connected host did not respond. \r\nError code: Wsl/Service/0x8007274c"
   },
   "console_process": {
     "start_utc": "2026-11-22T13:34:10.3108310Z",
@@ -144,8 +144,8 @@
     "observed_user_bash": 3,
     "measured_solc_or_slither_runs": 0
   },
-  "diagnosis": "新通道打开时，WSL2 Linux 内核在 Hyper-V VMBus 的环形缓冲区上申请 order-7 连续物理页失败，Relay 等待虚拟套接字接入，Windows 命令启动最终报 10060。",
-  "limit": "日志把超时定位到高阶空闲块耗尽；无法据此把内存碎片的形成归因于某个程序。现有 TCP 服务和共享文件在同一时段可读取。",
+  "diagnosis": "When a new channel opened, the WSL2 Linux kernel failed to allocate order-7 contiguous physical pages for the Hyper-V VMBus ring buffer. The relay waited for a virtual socket connection, and Windows command startup eventually returned error 10060.",
+  "limit": "The logs traced the timeout to exhaustion of free higher-order memory blocks. This evidence cannot attribute memory fragmentation to a particular program. Existing TCP services and shared files were accessible during the same interval.",
   "changes": {
     "distribution_restarts": 0,
     "service_restarts": 0,

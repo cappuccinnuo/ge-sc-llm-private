@@ -10,7 +10,7 @@ source = 'require(x > 0, "\\x19Ethereum Signed Message:\\n32");'
         r'require(x > 0, "back\\slash and \"quoted\"");',
         'function f() public {\n\treturn;\n}',
         'function f() public {\r\nreturn;\r\n}',
-        'require(x > 0, "\u4f60\u597d\u03bb");',
+        'require(x > 0, "Hello\u03bb");',
     ])
     def test_exact_raw_and_pydot_representation(source):
         assert code_equal(source, source)
@@ -31,7 +31,7 @@ source = 'require(x > 0, "back\\\\slash and \\"quoted\\"");'
         r'require(x > 0, "back\\slash and \"quoted\"");',
         'function f() public {\n\treturn;\n}',
         'function f() public {\r\nreturn;\r\n}',
-        'require(x > 0, "\u4f60\u597d\u03bb");',
+        'require(x > 0, "Hello\u03bb");',
     ])
     def test_exact_raw_and_pydot_representation(source):
         assert code_equal(source, source)
@@ -53,7 +53,7 @@ a = 'require(x, "\\x41");', b = 'require(x, "A");'
         (r'require(x, "\\path");', r'require(x, "\path");'),
         ('uint y=x;', 'uint y = x;'),
         ('return x;', 'return y;'),
-        ('require(x, "\u4f60");', 'require(x, "\u597d");'),
+        ('require(x, "you");', 'require(x, "good");'),
     ])
     def test_changed_source_rejected_in_both_directions(a,b):
         assert a != b
@@ -78,7 +78,7 @@ a = 'require(x, "\\u0041");', b = 'require(x, "A");'
         (r'require(x, "\\path");', r'require(x, "\path");'),
         ('uint y=x;', 'uint y = x;'),
         ('return x;', 'return y;'),
-        ('require(x, "\u4f60");', 'require(x, "\u597d");'),
+        ('require(x, "you");', 'require(x, "good");'),
     ])
     def test_changed_source_rejected_in_both_directions(a,b):
         assert a != b
@@ -103,7 +103,7 @@ a = 'require(x, "\\t");', b = 'require(x, "\t");'
         (r'require(x, "\\path");', r'require(x, "\path");'),
         ('uint y=x;', 'uint y = x;'),
         ('return x;', 'return y;'),
-        ('require(x, "\u4f60");', 'require(x, "\u597d");'),
+        ('require(x, "you");', 'require(x, "good");'),
     ])
     def test_changed_source_rejected_in_both_directions(a,b):
         assert a != b
@@ -128,7 +128,7 @@ a = 'require(x, "\\\\path");', b = 'require(x, "\\path");'
         (r'require(x, "\\path");', r'require(x, "\path");'),
         ('uint y=x;', 'uint y = x;'),
         ('return x;', 'return y;'),
-        ('require(x, "\u4f60");', 'require(x, "\u597d");'),
+        ('require(x, "you");', 'require(x, "good");'),
     ])
     def test_changed_source_rejected_in_both_directions(a,b):
         assert a != b

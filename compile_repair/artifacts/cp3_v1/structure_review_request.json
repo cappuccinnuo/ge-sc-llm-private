@@ -4,8 +4,8 @@
   "author": "Codex",
   "stop_basis": {
     "request": "compile_repair/artifacts/cp3_preflight_v1/authorization_request.json",
-    "field": "after_approval: 内容核验计数不符时保留现场并停止",
-    "prompt": "PROMPTS r2.13 4.5.1 要求计数不一致时报告"
+    "field": "after_approval: If the counts differ during content verification, preserve the current state and stop.",
+    "prompt": "PROMPTS r2.13 §4.5.1 requires reporting any discrepancy in the counts."
   },
   "observed": {
     "canonical": "ours.json",
@@ -74,8 +74,8 @@
     "duplicate_rows": 0
   },
   "evidence_sha256": "ed1a1240708ca7e973a5b260b7a8c5ee4c8cb7e50f2b979bf2719eb76d45f781",
-  "proposed_resolution": "继续采用原定 ours.json 的 897 条 input；将 ours+GPT.json 记录为其中 846 条的严格子集，仅作来源核对，不合并、不去重、不作为第二套分类输入；接受这一项内容一致性差异后恢复原 CP3 计划。",
-  "changes_to_scope": "不新增获取、不修改源码、不改变 D3/D5/D7 或版本/编译设置；只修正四份 input 完全一致的核验假设。",
+  "proposed_resolution": "Continue with the original 897 inputs in ours.json. Record ours+GPT.json as a strict subset of 846 entries, solely for provenance checks. Do not merge or deduplicate the records or use the subset as a second classification input. Accept this single discrepancy in content consistency and resume the original CP3 plan.",
+  "changes_to_scope": "Do not retrieve additional material or alter source code, D3/D5/D7, versions or compilation settings. Correct only the verification assumption that all four inputs are identical.",
   "not_done": [
     "production classifier",
     "project closure implementation",

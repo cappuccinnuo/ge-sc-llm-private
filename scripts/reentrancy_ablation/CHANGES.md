@@ -1,45 +1,45 @@
-# Codex 修改记录：重入对照实验
+# Codex change log for the controlled reentrancy experiments
 
-- 日期：2026-10-08
-- 修改 AI：Codex
-- 授权范围：新建 scripts/reentrancy_ablation，保持原代码不变，运行对照并分析。
-- 原有训练代码、构图/标注代码、训练数据、模型、HANDOVER.md 和原训练修改文档均未编辑。
-- 复用：sco_models/model_hgt.py 的模型；labeling_v2 的唯一节点对齐和限制加载；原有 selection.json 的折名单。
+- Date of implementation — 2026-10-08
+- Modified by Codex
+- The authorized scope was to create `scripts/reentrancy_ablation`, leave the original code intact, run the controlled experiments and analyze the results.
+- The original training, graph construction and labeling code, training data, models, `HANDOVER.md` and existing training change log were left intact.
+- The experiments reuse the models in `sco_models/model_hgt.py`, the unique node alignment and restricted loading routines in `labeling_v2`, and the fold assignments in the existing `selection.json` files.
 
-## 新增设计
+## Design
 
-1. 冻结作者重入 HCG 两个历史运行的合约5折与节点10折，而不是重新随机划分。
-2. 以作者图为共同节点ID和关系参照，生成 A作者、B只换本地标签、C只换本地边类型、D只换本地token 四组。生成器明确断言不应改变的分量哈希相同。
-3. 独立训练入口实现梯度/验证/调度/delta/选轮对照，原模型源文件保持原样。detach 用当前进程中的分类头 pre-hook 实现；图读取使用当前进程中限制反序列化函数，不写回原模块。
-4. 同折共同初始化：非关系参数逐元素一致，相同canonical关系参数一致；C关系schema变化时记录差异，禁止声称全部权重相同。
-5. 保存每轮指标、每折best/last、全部留出预测和来源标签，支持跨组配对和对统一作者标签评分。
-6. 记录真实生效参数，避免沿用原CLI中未生效的dropout/hidden_units等元数据。
-7. 生成数据前记录现有代码/文档哈希，以及所有输入图和标注哈希。最终汇总复核未改变。
-8. 分组结果默认报告fold mean；来源子组另按OOF预测pool计算，明确两者不同。
-9. 增加独立 CPU 审计：408 个标签分歧明细、按来源拆分、训练折代码片段重复统计；查表预测仅使用训练折标签，未命中的片段使用训练折多数类。此基线用于诊断，不能证明模型仅靠记忆。
-10. 正式任务后台顺序运行，主日志与每组日志实时刷新；没有结束的折重启时从头训练，不假装从last恢复优化器状态。
+1. Freeze the five contract-level folds and ten node-level folds from two previous runs on the authors’ reentrancy HCG instead of drawing new random splits.
+2. Use the authors’ graph as the reference for node IDs and relations. Construct four variants. A is the reference, B substitutes local labels only, C substitutes local edge types only, and D substitutes local tokens only. The generator explicitly asserts equality of the hashes of components that should remain invariant.
+3. Use a separate training entry point to compare gradient flow, validation, scheduling, `delta` and epoch selection. The original model source files remain intact. A pre-hook on the classification head detaches the input in the current process. Graph loading uses restricted deserialization in the same process, without rewriting the original modules.
+4. Match initialization within each fold. Non-relation parameters agree element by element, as do the parameters of shared canonical relations. Record discrepancies when C changes the relation schema. The full sets of weights cannot be described as identical.
+5. Save metrics for every epoch, the best and last checkpoints for every fold, all held-out predictions and source labels. These records support paired comparisons across variants and rescoring against a common set of reference labels.
+6. Record the effective settings to avoid inheriting metadata for CLI options such as `dropout` and `hidden_units` that had no effect in the original implementation.
+7. Before generating data, record the hashes of the existing code and documentation, all input graphs and all annotations. Verify their integrity during final aggregation.
+8. Report mean scores across folds by default. Compute source-specific scores separately by pooling out-of-fold (OOF) predictions, and distinguish the two estimators.
+9. Run a separate CPU audit of the 408 label disagreements, their distribution by data source and the frequency of repeated code fragments in training folds. A lookup predictor uses only training labels and falls back to the training majority class for unseen fragments. This diagnostic baseline cannot establish that the model relies exclusively on memorization.
+10. Run the full experiments sequentially in the background, flushing both the main log and the logs for individual variants in real time. On restart, retrain unfinished folds from scratch. The last checkpoint does not restore the optimizer state.
 
-## 验证
+## Validation
 
-- 4项单元/数据测试：真实折隔离与全覆盖、图单因素不变量、梯度开关数值一致与梯度差异、不同关系schema共有初始化一致。
-- 节点和合约各完成一折两轮短跑；短跑结果不进入正式汇总。
-- 全量token重新编码：作者图原始序列化文本与A完全一致；本地节点实际code与D完全一致。简单canonical解码与D有14个节点不完全一致，未忽略这些差异。
-- 完成后从所有留出预测重新计算F1并验证checkpoint哈希，不只读取日志中的最终数字。
+- Four unit and data tests covered isolation and full coverage of the actual folds, graph invariants under single-factor changes, numerical agreement and differences in gradients when gradient flow was toggled, and identical initialization of shared parameters across relation schemas.
+- A two-epoch trial on one fold of each task was completed. These trials were excluded from the full results.
+- Re-encoding all tokens reproduced A exactly from the raw serialized text of the authors’ graph and D exactly from the actual `code` attributes of the local nodes. Simple canonical decoding left 14 nodes with discrepancies relative to D. These discrepancies were retained in the audit.
+- After completion, F1 was recomputed from all held-out predictions and checkpoint hashes were checked independently of the final values in the logs.
 
-## 回退与风险边界
+## Rollback and limitations
 
-原代码未改，无须回退原训练入口。停止使用本目录即可恢复此前工作方式。实验图文件不是对原数据的覆盖。
+The original code remains intact. To resume the previous workflow, stop using this directory. The experimental graphs are separate files and do not overwrite the original data.
 
-此设计控制的是复现差异，未消除SolidiFI模板跨折重复；不提供独立外部测试成绩。legacy组选项只用于测量公开旧实现的影响。数据来源与作者原始缺失的token/标注生成脚本仍有不可唯一确定的部分。
+The design controls differences between reproduction runs. SolidiFI templates can still recur across folds, and there is no independent external test score. The legacy options measure the effects of the older public implementation. Some details of data provenance and of the authors’ unavailable token and annotation generation scripts cannot be uniquely inferred.
 
-## 正式实验完成记录
+## Completion record
 
-- 完成时间（UTC）：2026-10-09T02:04:42.415354+00:00。
-- 完成14组、105折；节点70折、合约35折；seed=1。全套任务已结束。
-- 新增辅助核验：audit_labels_and_overlap.py、audit_weight_updates.py、audit_scheduler.py、probe_injected_names.py；新增plot_results.py生成PNG/PDF。
-- 汇总脚本额外核验固定折内容、15份历史selection.json来源哈希，以及每折预测文件名与留出清单的一致性。
-- 105折的权重更新检查通过；全部留出预测的F1已复算，best/last权重哈希已验证。
-- 原有161个代码/文档文件以及源图、标签哈希未变。原HANDOVER.md和训练改变文档未修改。
-- 分析写入本目录ANALYSIS.md；完整数据在artifacts/v1/summary.json和summary.csv。
-- 结果解释新增边界：OneCycle默认同时调度Adam beta1；T_lr_legacy是调度行为对照。C改变关系schema时完整参数量不同。节点指标是仓库节点计分单位，不能当作唯一源码行F1。
-- 所有新代码与数据均在本目录，恢复旧入口不需撤销任何原文件修改。
+- The experiments ended at 2026-10-09T02:04:42.415354+00:00 UTC.
+- All 14 configurations and 105 folds were completed with `seed=1`, comprising 70 node-level folds and 35 contract-level folds.
+- Additional checks are implemented in `audit_labels_and_overlap.py`, `audit_weight_updates.py`, `audit_scheduler.py` and `probe_injected_names.py`. The new `plot_results.py` generates PNG and PDF figures.
+- The aggregation script also checks the contents of the fixed folds, the source hashes of 15 historical `selection.json` files, and agreement between the filenames in each fold’s predictions and its held-out file list.
+- Weight updates passed verification in all 105 folds. F1 was recomputed from all held-out predictions, and the hashes of the best and last checkpoints were verified.
+- The hashes of all 161 existing code and documentation files and of the input graphs and labels remained unchanged. The original `HANDOVER.md` and training change log were left intact.
+- The analysis is in `ANALYSIS.md` in this directory. Complete results are in `artifacts/v1/summary.json` and `artifacts/v1/summary.csv`.
+- Interpretation requires three qualifications. By default, OneCycle also schedules Adam’s beta1, so `T_lr_legacy` compares scheduling behavior. C changes the relation schema and therefore the total parameter count. Node metrics use the repository’s node-based scoring unit and cannot be interpreted as F1 over unique source lines.
+- All new code and data are confined to this directory. Returning to the previous entry point requires no changes to the original files.

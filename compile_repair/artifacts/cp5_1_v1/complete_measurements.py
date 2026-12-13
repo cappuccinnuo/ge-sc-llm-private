@@ -90,13 +90,13 @@ def freeze_defaults():
     save(OUT/"policy_application.json",dict(policy_sha256=sha256(OUT/"policy.json"),previous_pipeline_sha256=baseline,
          pipeline_sha256=sha256(source),policy=p["policy"],limit=p["limit"]))
     doc=ROOT/"compile_repair/CP5_REPORT.md"
-    heading="### 使用测试集前的选版记录"
+    heading="### Version selection record before use of the test set"
     assert heading not in doc.read_text(encoding="utf8")
     results="，".join(k+" "+str(v["real_d3"])+"/"+str(v["real_units"]) for k,v in p["comparison"].items())
-    text=("\n"+heading+"\n\n真实开发集 D3 成功数为 "+results+"。按照开发集的主次指标固定 `"+
-          p["policy"]+"`，每个单元最多实际编译 "+str(p["limit"])+" 个依赖版本组合。该上限覆盖所选规则在所有成功开发单元中实际尝试的组合。"
-          "规则固定时的开发证据、并列情况及原始测量摘要保存在 `policy.json`，SHA256 为 `"+sha256(OUT/"policy.json")+
-          "`。测试集和遮蔽锁版本的参照均在此记录之后运行。\n")
+    text=("\n"+heading+"D3 successes on the real development set: "+results+". The primary and secondary development metrics determined the fixed policy `"+
+          p["policy"]+"`, with at most "+str(p["limit"])+" dependency version combinations actually compiled per unit. This cap covers the combinations tried by the selected rule for every successful development unit."
+          " The evidence at policy selection, ties and summaries of raw measurements are recorded in `policy.json` with SHA256 `"+sha256(OUT/"policy.json")+
+          "`. Both the test set and the reference with masked lockfile versions were run after this entry.\n")
     with doc.open("a",encoding="utf8",newline="\n") as f:
         f.write(text)
         f.flush()

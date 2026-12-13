@@ -1,33 +1,38 @@
-# CompileRepair CP10 报告：全量评估与消融（修改 AI：Claude，2026-11-29）
+# CompileRepair CP10 report on full evaluation and ablation (modified by Claude, 2026-11-29)
 
-规格：PROMPTS r2.41 §4.10；记录：docs/CHANGE_LOG.md §87；证据：artifacts/cp10_v1/；接口说明：docs/AGENT_INTERFACE.md 第 6、7 节。
+The specification is in PROMPTS r2.41 §4.10. See docs/CHANGE_LOG.md §87 for the record, artifacts/cp10_v1/ for evidence and Sections 6 and 7 of docs/AGENT_INTERFACE.md for the interface.
 
-## 开始前对 CP9 的核对
-工作树与 GitHub 一致（da05961ca）；逐条对照 PROMPTS 3.6 发现计票未按规范化格式、失败分析只读最近 8 个被拒补丁，两处已修正并加测试（CP9_REPORT.md 更正节）。其余条目与验收项（交流轮只在全部失败时出现）成立；同等预算对照与真实修复率仍待接入模型。
+## Review of CP9 before implementation
 
-## 实现
-- `evaluation/report.py`：评估运行器与 3.9 节全部表（贡献、语料、基准、消融），报告记录可复现所需的哈希与提交号。
-- `evaluation/benchmark.py`：可接受代理的破坏-修复样本函数。
-- `agents/`：知识来源选择、嵌入检索、审查代理、注释可见四个消融开关；`agents/llm.py EmbeddingClient`；`rag/retrieve.py` 嵌入排序。
-- `cli.py`：`evaluate`。
-- 测试 `tests/test_cp10.py` 18 项；非测试文件 29 个，未新增。
-- 与 PROMPTS 的差异：无。审查代理（D9）只作为消融开关实现，不进入主配置。
+The working tree matched GitHub (`da05961ca`). An itemized comparison against PROMPTS 3.6 identified two discrepancies. Vote counting did not use normalized formatting, and failure analysis read only the most recent 8 rejected patches. Both were corrected and covered by tests (see the corrections section of CP9_REPORT.md). The remaining requirements and acceptance criteria were met, including the requirement that a communication round occur only if all attempts fail. Equal-budget comparisons and observed repair rates still require model integration.
 
-## 真实验收
+## Implementation
 
-| 项 | 预期 | 实际 | 来源 |
+- `evaluation/report.py` implements the evaluation runner and all tables in Section 3.9 (contributions, corpus, benchmark and ablation). The report includes the hashes and commit identifier needed for reproduction.
+- `evaluation/benchmark.py` provides a function for generating break-and-repair samples that accepts an agent.
+- `agents/` provides four ablation switches for knowledge-source selection, embedding retrieval, a review agent and comment visibility. The implementation also includes `EmbeddingClient` in `agents/llm.py` and embedding-based ranking in `rag/retrieve.py`.
+- `cli.py` provides `evaluate`.
+- The 18 tests are in `tests/test_cp10.py`. The count of non-test files remained at 29, with no additions.
+- No deviations from PROMPTS were recorded. The review agent (D9) is available only as an ablation switch and is excluded from the primary configuration.
+
+## Empirical acceptance checks
+
+| Item | Expected | Observed | Source |
 |---|---|---|---|
-| 每一步贡献、语料、基准、消融、费用的表 | 生成且可复现 | 两个变体在 171 个单元上生成全部表；报告含计划、配置、单元哈希与提交号 | artifacts/cp10_v1/evaluation_report_cloud.json |
-| 占位配置 | 不调用、不改结果 | 0 次调用，表与只用规则逐项相同 | 同上 |
-| 生产测试 | 全部通过 | 1,364 passed / 6 skipped | artifacts/cp10_v1/production_tests_cloud.json |
-| MANDO | 843 个图不变 | passed=true | artifacts/cp10_v1/mando_check_cloud.json |
-| 代理各变体的修复率与费用、消融结论 | 报告 | 未运行（等 D12 接入模型） | — |
+| Tables of per-step contributions, corpus, benchmark, ablations and costs | Reproducible generation | Both variants produced all tables over 171 units. The report includes hashes for the plan, configuration and units, plus the commit identifier. | artifacts/cp10_v1/evaluation_report_cloud.json |
+| Placeholder configuration | No calls or changes to results | 0 calls. All table entries matched the rules-only configuration. | Same as above |
+| Production tests | All pass | 1,364 passed / 6 skipped | artifacts/cp10_v1/production_tests_cloud.json |
+| MANDO | 843 unchanged graphs | passed=true | artifacts/cp10_v1/mando_check_cloud.json |
+| Repair rates and costs by agent variant, and ablation conclusions | Report results | Pending model integration under D12. No run performed. | — |
 
-## 测试与开发记录
-新测试起初三处写错（目录未建、被选中的试验标记为已接受、嵌入示例的相似度为 0），改正测试。评估报告起初不记录工作树是否有未提交改动，加 `code_dirty`。
+## Testing and development record
 
-## 归档与复现
-`compile_repair evaluate --plan artifacts/cp10_v1/evaluation_plan_cloud.json --output <新目录>`（路径换成本机语料）；消融模板与示例计划在 artifacts/cp10_v1/ablations/ 与 ablation_plan.example.json。
+Three errors in the new tests were corrected. A directory had not been created, the selected trial had been marked as accepted, and the embedding example had a similarity of 0. The evaluation report initially omitted the working tree's uncommitted-change status. The `code_dirty` field was added.
 
-## 停止位置与后续边界
-不调用模型的部分完成。需要用户：D12 接入模型（首次上限 US$10）后运行 ablation_plan；D13（下游检测）之后补按改动等级的检测结果。
+## Archive and reproduction
+
+Use `compile_repair evaluate --plan artifacts/cp10_v1/evaluation_plan_cloud.json --output <new-directory>` after adapting paths to the local corpus. The ablation templates and example plan are in artifacts/cp10_v1/ablations/ and ablation_plan.example.json.
+
+## Stopping point and subsequent work
+
+Work requiring no model calls is complete. The user must connect the model under D12 (initial limit US$10) before running ablation_plan. After D13 (downstream detection), add detection results stratified by the extent of changes.

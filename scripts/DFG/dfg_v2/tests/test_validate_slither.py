@@ -103,7 +103,7 @@ def test_l2_uses_raw_byte_occurrences_and_l1_declares_partial_scope():
 
 
 def test_utf8_coordinate_conversion_not_character_index():
-    text = "// \u4e2d\u6587\nuint x;\n"
+    text = "// ——\nuint x;\n"
     offset = text.encode("utf8").index(b"uint")
     assert vs.raw_line(text, offset) == 2
     with pytest.raises(ValueError, match="byte offset"):

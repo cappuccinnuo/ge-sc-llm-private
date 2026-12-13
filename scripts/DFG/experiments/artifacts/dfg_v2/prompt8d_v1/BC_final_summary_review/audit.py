@@ -241,10 +241,10 @@ def main():
                 'Exactly100 jobs/status/log files per mode; controller forbids implicit retry.'],
         elapsed_seconds=time.time()-started)
     with (OUT/'review.json').open('x') as f:json.dump(result,f,indent=2)
-    text='# Prompt 8D 完整推理汇总独立验收\n\n状态：通过。验收无模型前向、无训练。\n\n'
-    text+='300份结果/状态及SHA完整；orig/C1标签和source/fold身份一致。独立从预测重算3600逐折、360 pooled、240折均值、1980变化表、1200逐折配对、120 pooled配对和80配对均值。\n\n'
-    text+='配对方向为B_full−8C_idN、C_matched−B_matched；两种标签/三种cohort不混用。非SolidiFI逐节点分类和float32概率完全不变；不输出非SolidiFI折均值。\n\n'
-    text+='report_facts 状态：'+facts_status+'。详细SHA与逐项检查见review.json。该验收验证统计与身份，不证明诊断差异具有纯因果解释。\n'
+    text='# Independent verification of the complete Prompt 8D inference summary\n\nPassed. Verification involved no model forward passes or training.\n\n'
+    text+='Results, status records and SHA digests are complete for all 300 entries. The orig/C1 labels and source/fold identities agree. Independent recalculation from predictions covered 3600 per-fold results, 360 pooled results, 240 fold means, 1980 change tables, 1200 fold-level pairs, 120 pooled pairs and 80 paired means.\n\n'
+    text+='The paired contrasts are B_full−8C_idN and C_matched−B_matched. The two label sets and three cohorts are kept separate. Classifications and float32 probabilities for individual non-SolidiFI nodes are identical. No non-SolidiFI fold means are reported.\n\n'
+    text+='report_facts status: '+facts_status+'. See review.json for SHA digests and individual checks. Verification establishes statistical consistency and identity but does not establish a purely causal interpretation of diagnostic differences.\n'
     with (OUT/'REVIEW.md').open('x',encoding='utf8') as f:f.write(text)
     print(json.dumps(result,indent=2))
 if __name__=='__main__':

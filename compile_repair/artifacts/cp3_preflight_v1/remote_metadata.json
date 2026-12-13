@@ -179,15 +179,15 @@
     }
   ],
   "limitations": [
-    "仅元数据预估；未核验文件内容 SHA256、import、pragma 或 SOChecker input 数量。",
-    "DAppSCAN 项目按 contracts 下第一级目录计数；不是第二级源码目录。",
-    "可执行位 100755 是普通 blob，不是符号链接；选定子树无 120000 模式。"
+    "Estimate based on metadata only. File content SHA256 digests, imports, pragmas and the number of SOChecker inputs remain unverified.",
+    "DAppSCAN projects were counted at the first directory level under contracts. Second-level source directories were excluded from the count.",
+    "Mode 100755 denotes a regular executable blob. There are no symbolic links with mode 120000 in the selected subtree."
   ],
   "provider": "GitHub connector github_fetch",
-  "scope": "GitHub REST Git trees/ref 与仓库身份元数据，未读取 blob、文档正文或语料源码",
+  "scope": "Only GitHub REST metadata for Git trees, refs and repository identity was retrieved. No blobs, document contents or corpus source code were read.",
   "solidity_identity": {
     "confirmed_full_name": "argotorg/solidity",
-    "note": "旧仓库元数据返回 Moved Permanently，核对同一 repository id 后使用 canonical repo；没有替换非官方来源。",
+    "note": "The old repository metadata request returned Moved Permanently. The canonical repository was used after confirming that the repository IDs matched. No unofficial source was substituted.",
     "original": "ethereum/solidity",
     "redirected_repository_id": 40892817,
     "verification_url": "https://api.github.com/repos/argotorg/solidity"

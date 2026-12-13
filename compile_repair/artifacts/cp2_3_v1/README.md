@@ -1,25 +1,25 @@
-# CP2.3 本机证据（Codex，2026-11-17）
+# Local CP2.3 evidence (Codex, 2026-11-17)
 
-本批次实现 PROMPTS r2.11 §4.4d，起始 HEAD=361772f74b28b4dce0ad094907dc3dbf27a17794。只修改 rules/environment.py 与 pipeline.py，生产文件 14；新测试/夹具覆盖版本读取的语法与编码缺陷。详见 ../../CP2_REPORT.md 的 CP2.3 和 ../../docs/CHANGE_LOG.md §25。本目录不覆盖旧证据，不导入审查脚本。
+This batch implemented PROMPTS r2.11 §4.4d, starting at HEAD `361772f74b28b4dce0ad094907dc3dbf27a17794`. Only `rules/environment.py` and `pipeline.py` changed among the 14 production files. New tests and fixtures cover syntax and encoding defects in version extraction. See CP2.3 in `../../CP2_REPORT.md` and §25 in `../../docs/CHANGE_LOG.md`. This directory leaves earlier evidence intact and imports no review scripts.
 
-| 证据 | 内容 |
+| Evidence | Contents |
 |---|---|
-| baseline.json | 开始前跟踪文件、旧结果成员、源码、环境、solc、DFG 引用及文档字节数 |
-| reproduction* | 修改前 6 个 CLI 拒绝及 9 次 solc/production D3 成功对照，含调用记录 |
-| code_change_summary.json、reuse_sources.json | 修改函数/行数与冻结算法/驱动来源 SHA |
-| development_issues.json | 旧首次 seal 已被最终 seal_v2 替代的既有事实及处理 |
-| pytest_*.json / .log.gz | production 607/6、mando 167/446、DFG 2653 passed/9 既有 warnings |
-| test_evidence_*.json.gz、equivalence.json | 两环境各 846 输入 + 28 夹具等价，8 个旧路径无法解析的夹具明列 |
-| probes.json、cli_probe_stores.tar.gz | 9 成功与 1 预期拒绝的真实 CLI；58 成员无损归档，审计未重复编译 |
-| regression_plan/acceptance/regression | 同 v3 参数、846 逐份检查、843 图字节一致、3 已知失败 |
-| cr_store_mando_v5_archive_audit.json | v5 4,229 成员逐哈希回读；tar SHA=de29da390672b53d185c920bb994cbcee62b6dd53fd76510d952c92880d2c622 |
-| runtime.json、frozen_audit_v2.json | 实际版本及最终保护审计 |
-| doc_check_v*、delivery_inventory/seal | 强制文档检查与本批精确交付身份 |
+| `baseline.json` | Initial tracked files, previous result members, source files, environments, solc, DFG references and document byte counts |
+| `reproduction*` | Pre-change comparisons of 6 CLI rejections and 9 successful solc/production D3 cases, including invocation records |
+| `code_change_summary.json`, `reuse_sources.json` | Changed functions and line counts, plus source SHA digests for frozen algorithms and drivers |
+| `development_issues.json` | Documentation and handling of the earlier replacement of the initial seal by the final seal_v2 |
+| `pytest_*.json` / `.log.gz` | Production 607/6, mando 167/446, DFG 2653 passed with 9 existing warnings |
+| `test_evidence_*.json.gz`, `equivalence.json` | Equivalence on 846 inputs plus 28 fixtures in each environment. The 8 fixtures unparseable by the previous procedure are explicitly listed. |
+| `probes.json`, `cli_probe_stores.tar.gz` | Actual CLI results for 9 successes and 1 expected rejection. The lossless archive contains 58 members. The audit required no recompilation. |
+| `regression_plan/acceptance/regression` | Same arguments as v3, 846 individual checks, 843 byte-identical graphs and 3 known failures |
+| `cr_store_mando_v5_archive_audit.json` | Readback of all 4,229 v5 member hashes, with tar SHA `de29da390672b53d185c920bb994cbcee62b6dd53fd76510d952c92880d2c622` |
+| `runtime.json`, `frozen_audit_v2.json` | Actual versions and final integrity audit |
+| `doc_check_v*`, `delivery_inventory/seal` | Mandatory documentation checks and exact delivery identities for this batch |
 
-执行驱动均以本目录为写入范围且拒绝覆盖；launch_phase 的 reproduction/probes/regression 分别执行旧缺陷复现、已通过测试的只读审计和一次新全量回归。reproduce.py 明确要求旧生产文件哈希，因此实现后不再运行。run_checks 使用独立临时目录；probe 的完整封存存储已随 tar 交付，临时目录无需作为长期依赖。
+The execution drivers restrict writes to this directory and reject overwrites. The `reproduction`, `probes` and `regression` stages of `launch_phase` respectively reproduce the previous defect, audit passing tests in read-only mode and perform one new full regression. The script `reproduce.py` explicitly requires the previous production file hashes and was no longer run after implementation. The `run_checks` driver uses isolated temporary directories. The complete sealed probe store is distributed in the tar archive, eliminating any long-term dependency on temporary directories.
 
-完整命令在 CP2_REPORT 与各 invocation/pytest JSON 中。原日志和 v5 散文件保留在本地，交付时只添加清单所列文件，不清理旧未跟踪内容。本机验收完成、待独立审查；CP3 未执行，6c 不重放，无安装、下载、LLM、训练或全局 solc 操作，费用 0。
+Full commands appear in CP2_REPORT and the invocation and pytest JSON records. The original logs and unpacked v5 files remain local. Delivery adds only listed files and leaves earlier untracked files intact. Local acceptance was complete, pending independent review. CP3 was not executed, and 6c was not replayed. There were no installations, downloads, LLM calls, training or global solc operations. Cost was 0.
 
-最终审计说明：frozen_audit.json 为首次现场，唯一未通过项来自把 6 个旧测试的手工空指纹 seal 计入真实 CLI；test_seal_diagnosis.json 与保留的 audit_frozen_initial.py 给出来源。最终 frozen_audit_v2.json 明确验证手工 seal 身份并核对 3 个真实 CLI seal，全项通过；未修改生产代码或验收判据，详情见 CHANGE_LOG §25 的最终补记。
+The initial `frozen_audit.json` records a single failure caused by counting 6 manually created test seals with empty fingerprints as actual CLI seals. See `test_seal_diagnosis.json` and the retained `audit_frozen_initial.py` for provenance. The final `frozen_audit_v2.json` explicitly verifies the manual seals’ identity and checks 3 actual CLI seals. All checks passed without changing production code or acceptance criteria. See the final note in CHANGE_LOG §25.
 
-交付封存版本：evidence_seal.json 保留为首次暂存前的文档快照；新 v5 README 去掉末尾冗余空行并补记处理后，最终文件清单由 evidence_seal_v2.json 与 delivery_seal.json 绑定。首次暂存空白检查现场见 staging_attempt1.json，最终文档检查见 doc_check_v3。
+The original `evidence_seal.json` preserves the documentation snapshot before initial staging. After the extra blank line at the end of the new v5 README was removed and the correction documented, `evidence_seal_v2.json` and `delivery_seal.json` bound the final file list. The initial staging whitespace check is in `staging_attempt1.json`, and the final documentation check is in `doc_check_v3`.

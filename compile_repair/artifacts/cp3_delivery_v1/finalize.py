@@ -27,7 +27,7 @@ review=json.loads((OUT/"staging_review.json").read_text())
 assert sha(OLD/"evidence_seal.json")==review["original_cp3_v1_seal_sha256"]
 for p,row in json.loads((OLD/"evidence_seal.json").read_text())["files"].items():assert sha(OLD/p)==row["sha256"],p
 doc_check("delivery_v1")
-note="\n\n交付终检补记（修改 AI：Codex）：七份 doc_check_delivery_v1 全部通过；本条补记后再次检查的最终文档哈希见 cp3_delivery_v1/doc_check_final_invocation.json。四份原始工具日志按精确路径保留并豁免空白检查，其余文件检查通过；编译验收和 SOChecker 待确认状态均未改变。\n"
+note="\n\nFinal delivery verification addendum (modified by Codex). All seven doc_check_delivery_v1 checks passed. See cp3_delivery_v1/doc_check_final_invocation.json for final document hashes after rechecking this addendum. Four original tool logs were retained at their exact paths and exempted from whitespace checks. All remaining files passed. Compilation acceptance and the pending SOChecker confirmation status are unchanged.\n"
 for p in ("compile_repair/CP3_REPORT.md","compile_repair/PROGRESS.md","compile_repair/docs/HANDOVER.md","compile_repair/docs/CHANGE_LOG.md","compile_repair/artifacts/cp3_delivery_v1/README.md"):
     with (ROOT/p).open("a",encoding="utf8") as f:f.write(note)
 final=doc_check("final")

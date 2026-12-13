@@ -54,11 +54,11 @@ def test_closure_cycles_missing_candidates_and_read_only(tmp_path):
     assert p.issues[0]["candidate_kind"]=="multiple"
 
 def test_utf8_filenames_and_symlink_escape(tmp_path):
-    (tmp_path/"A.sol").write_text('import "./例.sol"; contract A {}')
-    (tmp_path/"例.sol").write_text("contract B {}")
+    (tmp_path/"A.sol").write_text('import "./Example–1.sol"; contract A {}')
+    (tmp_path/"Example–1.sol").write_text("contract B {}")
     project=resolve_project(tmp_path,"A.sol")
     assert len(project.files)==2 and not project.issues
-    (tmp_path/"Escape.sol").symlink_to(tmp_path/"例.sol")
+    (tmp_path/"Escape.sol").symlink_to(tmp_path/"Example–1.sol")
     (tmp_path/"A.sol").write_text('import "./Escape.sol"; contract A {}')
     project=resolve_project(tmp_path,"A.sol")
     assert project.issues[0]["reason"]=="symlink_import_not_followed"

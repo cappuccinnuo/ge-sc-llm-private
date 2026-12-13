@@ -135,10 +135,10 @@ def test_disjoint_scope_unknown_receiver_does_not_pick_global_same_name():
     assert res["status"]=="fallback" and not res["edits"]
 
 def test_utf8_comments_strings_keep_original_bytes():
-    source='pragma solidity 0.5.11; /* 中文 */ contract C { string text="名字"; uint amount; function f() public { amount++; } }'
+    source='pragma solidity 0.5.11; /* UTF‑8 */ contract C { string text="name™"; uint amount; function f() public { amount++; } }'
     result=anonymize(source)
     assert result["status"]=="renamed"
-    assert '/* 中文 */' in result["rewritten"] and '"名字"' in result["rewritten"]
+    assert '/* UTF‑8 */' in result["rewritten"] and '"name™"' in result["rewritten"]
 
 def test_state_initializers_normalize_declaration_descriptions_only():
     source="pragma solidity ^0.5.0; contract C { address owner=msg.sender; address other=owner; function f() public { other=msg.sender; } }"

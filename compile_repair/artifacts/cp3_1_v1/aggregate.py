@@ -69,7 +69,7 @@ summary.update(denominator='remaining unrepaired eligible units; multi-label cou
 save('failure_summary.json',summary)
 pcounts={r['category']:r for r in summary['primary']['category_unit_counts']}
 acounts={r['category']:r for r in summary['any_candidate']['category_unit_counts']}
-routes['categories'].append(dict(category=category,route='deterministic',repair='CP5 解包并核验源字节，映射受支持的编译设置',change_level='none',mechanical_checks='逐源 SHA、D3 与项目图检查',cp4_operator='将可编译项目及其设置包装为 standard JSON / Etherscan 多文件对象',fallback=None,sources=['etherscan_wrapper'],implementation_in_cp3=False,no_source_corruption_operator_reason=None))
+routes['categories'].append(dict(category=category,route='deterministic',repair='CP5 unpacks and verifies source bytes and maps supported compiler settings.',change_level='none',mechanical_checks='Per-source SHA, D3 and project graph checks',cp4_operator='Package a compilable project and its settings as a standard JSON or Etherscan multi-file object.',fallback=None,sources=['etherscan_wrapper'],implementation_in_cp3=False,no_source_corruption_operator_reason=None))
 for row in routes['categories']:
     name=row['category']
     row.update(observed_units=pcounts[name]['units'],fraction_remaining_failures=pcounts[name]['fraction_remaining_failures'],any_candidate_units=acounts[name]['units'])

@@ -33,7 +33,7 @@ def snapshot():
 
 def main():
     authorization = OUT / "production_suite_authorization.json"
-    write(authorization, dict(quote="批准冻结源码后限定续跑", source="user reply to production_suite_stop.json",
+    write(authorization, dict(quote="\u6279\u51c6\u51bb\u7ed3\u6e90\u7801\u540e\u9650\u5b9a\u7eed\u8dd1", source="user reply to production_suite_stop.json",  # Translation: I approve a limited resumption after the source code is frozen.
           utc=datetime.datetime.now(datetime.timezone.utc).isoformat(), first_run_sha256=digest(STOP),
           allowed="One fresh complete production suite, then the first planned mando and DFG suites. Same tests and assertions. Guard all 18 production modules before and after each suite.", cost_usd=0))
     SUITES.mkdir()

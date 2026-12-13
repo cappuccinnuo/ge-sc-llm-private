@@ -155,7 +155,7 @@ def collect(out=DEFAULT):
     sources = Sources()
     write(out / "decisions.json", dict(stage="NS-P9", original_view=True, read_only=True,
         S3m="not_run_no_substitute", S4_noG="G0_actual_identity",
-        user_approved="同意按实际实验身份汇总并标记缺项",
+        user_approved="\u540c\u610f\u6309\u5b9e\u9645\u5b9e\u9a8c\u8eab\u4efd\u6c47\u603b\u5e76\u6807\u8bb0\u7f3a\u9879",  # Translation: I agree to aggregate by actual experiment identity and flag missing items.
         new_training=0, new_model_evaluations=0, new_LLM_calls=0, new_features=0,
         next_baseline="user_decision_pending"))
     all_jobs, entries, groups, originals, source_reports, resources = {}, {}, [], [], {}, []

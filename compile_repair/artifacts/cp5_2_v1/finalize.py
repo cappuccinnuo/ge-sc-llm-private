@@ -35,8 +35,8 @@ def main():
     invoke("finish_records.py")
     invoke("check_docs.py","pre_doc_check")
     log=ROOT/"compile_repair/docs/CHANGE_LOG.md"
-    old="文档按各自追加边界执行 doc_check，命令、逐文件结果及最终 SHA256 见本批 final_doc_check.json。"
-    new="文档按各自追加边界执行 doc_check，初验 6/6 通过。最终复核的命令、逐文件结果及 SHA256 见本批 final_doc_check.json。"
+    old="Each document was checked with doc_check at its own append boundary. See final_doc_check.json for commands, individual results and final SHA256 digests."
+    new="Each document was checked with doc_check at its own append boundary. All 6/6 initial checks passed. See final_doc_check.json for final verification commands, individual results and SHA256 digests."
     text=log.read_text(encoding="utf8")
     assert text.count(old)==1
     log.write_bytes(text.replace(old,new).encode("utf8"))

@@ -1,8 +1,8 @@
 {
-  "action": "在已经运行的 WSL 会话中一次执行最后五份，逐 URL 新建连接，GET 前独占并持久登记；遇到既有执行痕迹或任一失败就停下。",
+  "action": "Process the final five items once in the active WSL session. Use a new connection for each URL and acquire an exclusive, persistent registration before each GET. Stop on evidence of a previous execution or on any failure.",
   "cost_cap_usd": 0,
   "date": "2026-11-23",
-  "earlier_quote": "批准仅续传这 5 版一次",
+  "earlier_quote": "I approve one attempt to resume transfers for only these 5 versions.",
   "expected_before": {
     "packed_bytes": 88571115,
     "verified": 167
@@ -52,7 +52,7 @@
     }
   ],
   "requests_per_url": 1,
-  "source": "用户在本轮答复现有 WSL 会话的专项问题",
+  "source": "User response in this exchange to the specific question about the existing WSL session",
   "status": "approved",
-  "user_quote": "允许已运行会话按上述保护执行一次"
+  "user_quote": "Allow one execution in the active session under the safeguards specified above."
 }
