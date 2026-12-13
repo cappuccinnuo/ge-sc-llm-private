@@ -47,7 +47,7 @@ def registration(root):
     if ea.get("passed") is not True or ea["new_fits"]!=140 or ea["reused_fits"]!=20:
         raise ValueError("Completed E-A summary required")
     decision=dict(experiment_stage="E-B",date=datetime.now(timezone.utc).isoformat(),
-        user_request="完成EP9",choice_verbatim="Original + anonymized (Recommended)",
+        user_request="Complete EP9",choice_verbatim="Original + anonymized (Recommended)",
         choice_source=dict(document=before["prompt"],section="4.11.0 / r18; user choice 2026-11-12"),
         previous_decisions=ref(EA/"decisions.json"),
         decisions={k:dict(status="confirmed",value=EA_D1 if k=="D1" else v) for k,v in DECISIONS.items()},

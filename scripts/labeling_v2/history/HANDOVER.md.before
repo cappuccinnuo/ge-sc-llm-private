@@ -1,351 +1,339 @@
-# MANDO-LLM 复现 — 交接文档
+# MANDO-LLM reproduction handover
 
-> 目标：从 Solidity 源码开始，完整复现 MANDO-LLM（TOSEM 2026）论文，当前只做 **reentrancy** 一类漏洞。
-> 论文方案说明见 `scripts/mando-llm.md`；论文结果表见下文「与论文的差距」一节。
+> Objective. Reproduce the end-to-end workflow of the MANDO-LLM paper (TOSEM 2026) from Solidity source code. The initial scope covers **reentrancy** only.
+> For the paper's method, see `scripts/mando-llm.md`. The comparison with the paper below includes its reported results.
 >
-> **最重要的一句话**：流程已全部打通且构图与论文逐位吻合，但**当前指标不可信** ——
-> 一张代码查找表就能拿到 98.69 Buggy-F1，与完整模型的 98.98 在噪声内无法区分。
-> 在修正评估口径之前，不要用现有数字做任何模型侧的结论。
+> **Key finding at this stage.** The complete workflow runs, and the reported graph dimensions match exactly. However, **the current evaluation scores are unreliable**.
+> A code lookup table achieves a Buggy-F1 of 98.69. Within the observed variation, this is indistinguishable from the full model's 98.98.
+> Draw no conclusions about model performance from these figures until the evaluation protocol has been corrected.
 
 ---
 
-## 0. 环境（必读，有几个坑）
+## 0. Environment and setup requirements
 
 ```bash
 conda activate mando          # Python 3.7.12 / torch 1.8.1+cu111 / dgl 0.6.1 / transformers 4.30.2
 cd ~/SmartContract/ge-sc-llm
-export TREE_SITTER_LIB_DIR=$PWD/build/linux-x86_64    # 见下方「坑 1」
+export TREE_SITTER_LIB_DIR=$PWD/build/linux-x86_64    # See issue 1 below.
 ```
 
-GPU：RTX 3050 Laptop 4 GiB。CodeT5p-770m 在 batch=16 下可跑。
+The GPU is an RTX 3050 Laptop with 4 GiB of memory. CodeT5p-770m runs with batch=16.
 
-### 坑 1：仓库自带的 `.so` 是 macOS 库
-`process_graphs/tree_sitter_codeviews/build/my-languages.so` 是 **Mach-O arm64**，Linux 加载报
-`invalid ELF header`。已重新编译 Linux 版到 `build/linux-x86_64/`，通过 `TREE_SITTER_LIB_DIR`
-环境变量指向它（**没有覆盖仓库原文件**，可回退）。
+### Issue 1. The bundled `.so` is a macOS library
+`process_graphs/tree_sitter_codeviews/build/my-languages.so` is a **Mach-O arm64** binary. Loading it on Linux produces
+`invalid ELF header`. A Linux version was built in `build/linux-x86_64/`. Set `TREE_SITTER_LIB_DIR`
+to point to it. **The original file in the repository remains available for rollback.**
 
-### 坑 2：grammar 是孤儿 submodule
-`vendor/tree-sitter-solidity` 以 gitlink 提交但**没有 `.gitmodules`**，clone 后是空目录。
-从 gitlink 挖出 SHA `9004b86531cb424bd379424cf7266a4585f2af7d`，确认属于
-**JoranHonig/tree-sitter-solidity**，已拉取到位（`scripts/fetch_grammar.sh`）。
+### Issue 2. The grammar is an unregistered submodule
+The repository tracks `vendor/tree-sitter-solidity` as a gitlink but lacks **`.gitmodules`**, leaving an empty directory after cloning.
+The gitlink points to SHA `9004b86531cb424bd379424cf7266a4585f2af7d`, confirmed to belong to
+**JoranHonig/tree-sitter-solidity**. The grammar was fetched using `scripts/fetch_grammar.sh`.
 
-### 坑 3：Windows 侧 Git Bash 会吞掉 shell 变量
-本会话中助手通过 `wsl.exe` 访问 WSL，循环变量/URL 常被路径转换破坏。
-**凡是带变量的多行命令，一律写成 `scripts/*.sh` 再执行**，不要内联。
+### Issue 3. Windows Git Bash can alter shell variables
+In this session the assistant accessed WSL via `wsl.exe`. Path conversion frequently corrupted loop variables and URLs.
+**Save multiline commands containing variables as `scripts/*.sh` and run those scripts** to avoid inline path conversion.
 
 ---
 
-## 1. 仓库原始状态的诊断结论
+## 1. Diagnosis of the original repository
 
-`MANDO-Project/ge-sc-llm` **不是开箱即用的**。`.gitignore` 排除了 `*.gpickle` / `*.json` / `data/`，
-且多处关键代码被作者注释掉。已查明的缺失与缺陷：
+`MANDO-Project/ge-sc-llm` requires additional setup. Its `.gitignore` excludes `*.gpickle`, `*.json` and `data/`,
+and the authors commented out several critical sections of code. The following gaps and defects were identified.
 
-| 项 | 状态 |
+| Item | Finding |
 |---|---|
-| 压缩图 `*.gpickle`、标签 `*.json` | 被 gitignore，**全部缺失**，需自行构建 |
-| 批量「目录 → CFG」的驱动脚本 | **仓库从未提交**，只有库函数和单测 |
-| 写入 `node['token']` 的生产脚本 | **全仓库零处** |
-| `generator.py` 的 `end_if` 行号解析 | **缺陷**：把 `(行,列)` 当作 `(首行,末行)` |
-| `end_loop` 节点 | **label 无行号，被静默删除**（35 个） |
-| 调用边类型 | `internal_call`/`external_call` 等**全被注释**，塌缩成 `next` |
-| `visualize_*` 调用 | **两个分类器里都被注释**，且会先 `rmtree` 日志目录 |
-| 逐 epoch 输出 | 16 处 `# print` 被注释 |
-| `EarlyStopping.save_checkpoint` | 改善时保存的调用**被注释**，消息谎报 `inf --> x` |
-| `NODE_RUNTIME_DEFAULTS` | 除 `num_heads` 外**全部不生效**（装饰性死配置） |
+| Compressed graphs `*.gpickle` and labels `*.json` | All are excluded by gitignore and must be generated locally. |
+| Batch driver for directory-to-CFG conversion | No driver was committed. Only library functions and unit tests are available. |
+| Production script assigning `node['token']` | None found in the repository. |
+| Parsing of `end_if` line numbers in `generator.py` | The parser interprets (line, column) as (first line, last line). |
+| `end_loop` nodes | Missing line numbers in labels led to the silent deletion of 35 nodes. |
+| Call edge types | With `internal_call`, `external_call` and related types commented out, the corresponding edges collapse into `next`. |
+| Calls to `visualize_*` | Commented out in both classifiers. The routines first call `rmtree` on the log directory. |
+| Per-epoch output | 16 `# print` statements were commented out. |
+| `EarlyStopping.save_checkpoint` | The call that saves an improvement was commented out. The message incorrectly reported `inf --> x`. |
+| `NODE_RUNTIME_DEFAULTS` | Only `num_heads` takes effect. All other settings are inactive. |
 
 ---
 
-## 2. 已改动的仓库文件（8 个）
+## 2. Modified repository files (8)
 
 ```
-auto_version_solc.py                         91 +/-   （Slither 路线遗留，本路线未用，可还原）
+auto_version_solc.py                         91 +/-   Legacy Slither path, unused here and reversible
 graph_classifier.py                          72 +/-
 node_classifier.py                           84 +/-
-process_graphs/.../CFG/CFG_solidity.py       49 +/-   ← 恢复调用边类型
-process_graphs/.../utils/solidity_nodes.py   28 +/-   ← 修 end_if / end_loop label
-sco_models/classifier_cli.py                 12 +/-   ← 新增 --verbose_epochs / --no_progress
-sco_models/tools.py                          30 +/-   ← EarlyStopping 消息如实化
-sco_models/visualization.py                 138 +/-   ← 修复两个本就崩溃的函数
+process_graphs/.../CFG/CFG_solidity.py       49 +/-   Restore call edge types
+process_graphs/.../utils/solidity_nodes.py   28 +/-   Correct end_if and end_loop labels
+sco_models/classifier_cli.py                 12 +/-   Add --verbose_epochs and --no_progress
+sco_models/tools.py                          30 +/-   Correct EarlyStopping messages
+sco_models/visualization.py                 138 +/-   Repair two functions that previously crashed
 ```
 
-改动性质：**训练逻辑、超参、k 折方式、损失函数、评估口径全部未动**，只修 bug + 补显示 + 恢复被注释的类型标注。
-唯一的超参改动是合约级学习率 `0.00005 → 0.0005`（按论文附录 A，用户明确要求）。
+The changes addressed defects, restored output and reinstated type annotations. The training logic, k-fold procedure, loss function and evaluation criteria were unchanged.
+The sole hyperparameter change was the contract-level learning rate, `0.00005 → 0.0005`, following Appendix A of the paper at the user's explicit request.
 
-### 刻意保留的偏离
-**最优权重保存未实现**。查证 MANDO（ge-sc）与 MANDO-HGT（ge-sc-transformer）**均无 EarlyStopping、
-一律保存末轮权重**，是 MANDO 系列一贯做法，改了会脱离论文口径。
+### Deliberate deviation retained
+**Saving the best weights was not implemented.** The review found that neither MANDO (ge-sc) nor MANDO-HGT (ge-sc-transformer) used EarlyStopping.
+Both saved final-epoch weights. This historical decision retained the convention of the MANDO series to maintain comparability with the paper.
 
 ---
 
-## 3. 数据流水线（全部脚本化，在 `scripts/`）
+## 3. Data pipeline (fully scripted in `scripts/`)
 
 ```
 source_files/*.sol
-  │  gen_reentrancy_cfg.py           tree-sitter → 每合约一个 CFG（含调用边）
+  │  gen_reentrancy_cfg.py           tree-sitter → one CFG per contract, including call edges
   ▼
 /tmp/reentrancy_cfg_full/*.gpickle
-  │  build_labeled_graph.py          disjoint_union 合并 + 漏洞标注
-  ▼  （依赖 line_mapping.py 做行号映射，见「坑 4」）
-hcg_compressed_graphs.gpickle        18,312 节点 / 19,267 边
+  │  build_labeled_graph.py          merge with disjoint_union and annotate vulnerabilities
+  ▼  (uses line_mapping.py for line mapping, see issue 4)
+hcg_compressed_graphs.gpickle        18,312 nodes / 19,267 edges
   │
-  ├─ make_graph_labels.py       →  graph_labels.json（142 合约，71/71）
+  ├─ make_graph_labels.py         → graph_labels.json (142 contracts, 71/71)
   │
-  ├─ encode_tokenizer_features.py →  tokenizer_ids_*.gpickle（512 维，论文方法）
-  │  encode_llm_tokens.py         →  encode_token_*.gpickle（Encoder，论文的对照基线）
+  ├─ encode_tokenizer_features.py → tokenizer_ids_*.gpickle (512 dimensions, paper method)
+  │  encode_llm_tokens.py         → encode_token_*.gpickle (encoder baseline from the paper)
   │
-  └─ filter_buggy_contracts.py  →  linelevel_*.gpickle（12,036 节点 / 71 合约）
+  └─ filter_buggy_contracts.py     → linelevel_*.gpickle (12,036 nodes / 71 contracts)
 ```
 
-### 坑 4：tree-sitter 的行号不是原文件行号
-`parser_driver.py:27-28` 在解析前会 `remove_empty_lines` + `remove_comments`，
-所以 `node_source_code_lines` 是**预处理后**的行号，而漏洞标注是**原文件**行号。
-`scripts/line_mapping.py` 做字符级溯源映射（跨行 `/* */` 会合并多行，不能用固定偏移）。
-**未做这个映射时，8 个合约零命中、其余 63 个在错误节点上命中。**
-映射后 71/71 全部正确命中。节点上同时保留 `node_source_code_lines_original`。
+### Issue 4. Tree-sitter line numbers refer to preprocessed text
+Before parsing, `parser_driver.py:27-28` calls `remove_empty_lines` and `remove_comments`.
+Consequently, `node_source_code_lines` refers to the **preprocessed source**, whereas vulnerability annotations refer to the **original source**.
+`scripts/line_mapping.py` traces individual characters to their origins. Multiline `/* */` comments can merge lines, ruling out a constant offset.
+**Without this mapping, 8 contracts had no matches and the other 63 matched incorrect nodes.**
+After mapping, the check reported correct matches for 71/71 contracts. Nodes also retain `node_source_code_lines_original`.
 
 ---
 
-## 4. 与论文的核对结果
+## 4. Comparison with the paper
 
-### ✅ 逐位吻合的部分（附录 C, Reentrancy 行）
+### Exact matches and discrepancies (Appendix C, reentrancy row)
 
-| 指标 | 论文 | 我们 |
+| Metric | Paper | Reproduction |
 |---|---|---|
 | Total / Buggy Contracts | 142 / 71 | 142 / 71 |
 | **Nodes** | **18,312** | **18,312** |
 | **Edges** | **19,267** | **19,267** |
 | Buggy Nodes | 6,570 | **6,978** ❌ +408 |
 
-另有三个独立佐证：
-- 行级图 **12,036** 节点 == 作者遗留的 `node2vec_cfg_cg_compressed_graphs.pkl` 行数
-- 合约级 **18,312** == `node2vec_coarse_grained_cfg_cg_compressed_graphs.pkl` 行数
-- CodeT5p-770m tokenizer 词表 **32,100** == 论文附录 B
-- 运行时 `Etype dict: 147` 个元关系，落在论文 §5.2「几十到几百」区间
+The original account refers to three independent checks and lists the following observations.
+- The **12,036** nodes of the line-level graph match the row count of the authors' `node2vec_cfg_cg_compressed_graphs.pkl`.
+- The **18,312** contract-level nodes match the row count of `node2vec_coarse_grained_cfg_cg_compressed_graphs.pkl`.
+- The CodeT5p-770m tokenizer vocabulary size of **32,100** agrees with Appendix B.
+- The runtime count of meta-relations, `Etype dict: 147`, lies within the range of tens to hundreds in §5.2 of the paper.
 
-### 参数（附录 A）全部对齐
-512 维节点特征 / hidden 128 / 2 层 / 8 头 / 合约级 5-fold + LR 0.0005→0.01 /
-行级 10-fold + LR 0.0002→0.005 / patience 7 / delta 0.001 / Cross-Entropy。
+### Agreement with all settings in Appendix A
+Node feature dimension 512, hidden dimension 128, 2 layers, 8 heads, contract-level 5-fold evaluation with LR 0.0005→0.01,
+line-level 10-fold evaluation with LR 0.0002→0.005, patience 7, delta 0.001 and cross-entropy loss.
 
 ---
 
-## 5. 实验结果（**全部为单次，不可靠，见第 6 节**）
+## 5. Experimental results (originally described as single runs and unreliable, see Section 6)
 
-### 论文 Table 5（Reentrancy 行级 Buggy-F1）
+### Paper Table 5 (line-level reentrancy Buggy-F1)
 ```
-MANDO-HGT 最佳                85.06
+Best MANDO-HGT                85.06
 LLMs Encoder (Codet5p-770m)   84.96
-MANDO-LLM (Codet5p-770m)      96.78   ← 对标目标
+MANDO-LLM (Codet5p-770m)      96.78   ← reference target
 ```
 
-### Phase 2 行级（10-fold，71 buggy 合约，12,036 节点）
-| 节点特征 | Buggy F1 | Macro F1 |
+### Phase 2, line level (10 folds, 71 vulnerable contracts, 12,036 nodes)
+| Node features | Buggy F1 | Macro F1 |
 |---|---|---|
-| `nodetype`（纯结构） | 87.84 | 83.68 |
-| **Tokenizer `ids`（论文方法）** | **98.87 ~ 99.10**（6 次，均值 98.98） | ~98.85 |
+| `nodetype` (structure only) | 87.84 | 83.68 |
+| **Tokenizer `ids` (paper method)** | **98.87 ~ 99.10** (6 runs, mean 98.98) | ~98.85 |
 | Tokenizer `ids_norm` | 97.19 | 96.71 |
 | Tokenizer `hashed_bow` | 99.32 | 99.24 |
 
-### Phase 1 合约级（5-fold，142 合约，1:1）
-| 节点特征 | Buggy F1 | Macro F1 |
+### Phase 1, contract level (5 folds, 142 contracts, 1:1)
+| Node features | Buggy F1 | Macro F1 |
 |---|---|---|
 | `nodetype` | 92.64 | 92.18 |
 | Tokenizer `ids` | 90.09 | 90.13 |
 
-### 两阶段级联（`scripts/cascade_detect.py`）
+### Two-stage cascade (`scripts/cascade_detect.py`)
 ```
-Phase 1: 142 合约 → 筛出 65
-Phase 2: 65 个中定位 63 个
-对照真值: TP 61  FP 4  FN 10  TN 67
-  ← 10 个真实有漏洞的合约在第一阶段被过滤，永远到不了 Phase 2（级联固有代价）
+Phase 1: 142 contracts → 65 selected
+Phase 2: vulnerabilities localized in 63 of the 65
+Against the reference labels: TP 61  FP 4  FN 10  TN 67
+  The 10 vulnerable contracts filtered out in Phase 1 cannot reach Phase 2, an inherent cost of the cascade.
 ```
-实现要点：两阶段训练于不同的图（147 vs 132 个元关系），HGT 的 `relation_*` 参数第一维即元关系数，
-无法直接 `load_state_dict`。已按**元关系三元组重映射**：共享的 132 个精确迁移，
-完整图独有的 15 个保持初始化并在输出中标记 `untrained_relation`。
+The two stages train on different graphs (147 vs 132 meta-relations). The first dimension of each HGT `relation_*` parameter equals the number of meta-relations,
+preventing a direct `load_state_dict`. **Remapping by meta-relation triples** transfers the 132 shared relations exactly.
+The 15 relations unique to the full graph retain their initial values and are flagged as `untrained_relation` in the output.
 
 ---
 
-## 6. ⚠️ 当前最大的问题：指标不可信
+## 6. Primary concern at this stage, the reliability of the metrics
 
-### 6.1 运行间波动 ±0.12
-同一条命令、同一图文件、同一 `--seed 1`，6 次结果：
+### 6.1 Run-to-run variation of ±0.12
+Six runs used the same command, graph file and `--seed 1`.
 ```
-99.0043  98.9415  98.9438  98.9924  99.1047  98.8653     极差 0.24
+99.0043  98.9415  98.9438  98.9924  99.1047  98.8653     Range 0.24
 ```
-`torch.manual_seed` 只固定权重初始化和 KFold shuffle，**cuDNN 内核选择与 DGL 消息传递里的
-非确定性 scatter-add 未固定**。
+In the reported setup, the seed fixed weight initialization and KFold shuffling. **The choice of cuDNN kernels and
+nondeterministic scatter-add operations in DGL message passing remained uncontrolled.**
 
-**因此所有小于 ~0.5 分的对比结论作废**，包括：
-- 「恢复异构边类型带来 +0.26」→ 噪声
-- 「收窄 end_if 后 +0.05」→ 噪声
-- 「MANDO-LLM 相对查表多 0.31 分」→ **噪声，即无可测量优势**
+**The authors of this record therefore discarded comparisons below approximately 0.5 points**, including the following.
+- Restoring heterogeneous edge types yielded +0.26, attributed to noise.
+- Narrowing `end_if` yielded +0.05, attributed to noise.
+- The 0.31-point advantage of MANDO-LLM over lookup was attributed to **noise, with no measurable advantage**.
 
-### 6.2 代码片段跨折重复 → 指标衡量的是记忆
+### 6.2 Repeated code fragments across folds and the role of memorization
 ```
-纯字典查表（代码字符串 → 训练折多数标签，无模型/无图/无 HGT/无 LLM）
+Dictionary lookup only (code string → majority label in the training fold, without a model, graph, HGT or LLM)
   P 0.9988   R 0.9752   Buggy-F1 98.69
 ```
-机制：12,036 节点只有 **3,077 个不同代码片段**（25.6%），83.8% 的节点其片段重复出现，
-**76.5% 的验证节点在自己那一折的训练集里有完全相同的代码 + 完全相同的标签**。
-SolidiFI 把一小撮模板注入 40 个合约，最高的片段重复 **322 次**：
+The 12,036 nodes contain only **3,077 distinct code fragments** (25.6%). For 83.8% of the nodes, the corresponding fragment occurs more than once.
+**For 76.5% of validation nodes, the corresponding training fold contains identical code with an identical label.**
+SolidiFI injects a small set of templates into 40 contracts. The most frequent fragment occurs **322 times**.
 ```
 x322  'if( ! (msg.sender.send(10 ether) ) ){ revert(); }'
 x312  'if( ! success ){ revert(); }'
 x232  'if( ! (msg.sender.send(1 ether) ) ){ revert(); }'
 ```
-按合约切折能防止同一合约的节点跨越，**防不住同一段代码跨越**。
+Splitting by contract keeps nodes of a single contract together. **The same code fragment can still occur in different folds.**
 
-**推论：在这个基准上，任何模型侧改进（如关系语义编码）都无法显示出效果——空间被记忆吃满了。**
+**Initial inference.** Memorization appeared to leave no room for observable improvements from model changes such as relation semantics on this benchmark.
 
 ---
 
-## 6.5 调用边语义缺陷（后期发现，**影响构图正确性**）
+## 6.5 Semantic defects in call edges identified later (**affecting graph construction correctness**)
 
-三个缺陷已用最小示例 + 真实语料双重实证（`scripts/probe_dummy_edges.py`、
-`scripts/probe_call_matching.py`、`scripts/quantify_call_defects.py`）。
+Three defects were demonstrated using both minimal examples and the actual corpus (`scripts/probe_dummy_edges.py`, `scripts/probe_call_matching.py` and `scripts/quantify_call_defects.py`).
 
-### ① `recursive_method_call` 不是调用边，是「声明包含」边
-根因：`CFG_solidity.function_list` 注释写「collecting method invocations」，
-但判断条件是 `current_node.type in statement_types['method_type']` —— 遍历的是**函数定义**。
-于是 `records['function_calls']` 的键是函数定义，值里的 parent 是最近的 `method_type` 祖先，
-对顶层函数就是**合约节点**。`add_dummy_edges` 再把它连到函数。
+### ① `recursive_method_call` represents declaration containment
 
-最小示例：`contract NoCalls` 两函数互不调用 → 仍生成 2 条
-`contract_declaration → function_definition` 的 `recursive_method_call`。
+The comment in `CFG_solidity.function_list` refers to “collecting method invocations,” but the condition `current_node.type in statement_types['method_type']` selects **function definitions**. Consequently, the keys of `records['function_calls']` are function definitions. The parent in each value is the nearest `method_type` ancestor, which for a top-level function in a contract is the **contract node**. The `add_dummy_edges` routine then connects that node to the function.
 
-真实语料：3,981 条该类型边，**源节点 100% 是声明节点**
-（contract 3,339 / library 410 / interface 232），**零条真正的递归调用**。占全图边的 20.7%。
+In a minimal example, the two functions in `contract NoCalls` never call each other. Nevertheless, the builder produces 2 `recursive_method_call` edges from `contract_declaration` to `function_definition`.
 
-### ② 重载扇出 + 子串误连
-`CFG_solidity.add_function_call_edges` 的匹配规则：
+In the actual corpus, there are 3,981 edges of this type. **Declaration nodes account for 100% of their sources** (3,339 contracts, 410 libraries and 232 interfaces). **None represents an actual recursive call.** These edges account for 20.7% of the full graph's edges.
+
+### ② Fan-out across overloads and spurious substring matches
+
+`CFG_solidity.add_function_call_edges` uses the following matching rule.
+
 ```python
 if '_'.join(dest_method_name.split('_')[:-1]) + '(' in code:
 ```
-剥掉元数后缀再做裸子串匹配。后果：
-- `f_1` 与 `f_2` 都变成 `f`，一个 `f(1)` 调用连向**所有同名重载**
-- `'f(' in 'notf(3)'` 为真 → **名字以被调名结尾的函数被误连**
 
-真实语料：**375** 个调用者出现重载扇出，**86** 条子串误连
-（如 `transferFrom(...)` 被判为调用 `transfer`）。
+It removes the arity suffix before testing for a literal substring. This has two consequences.
 
-### ③ 空格漏边
-`+ '('` 要求名字与括号紧邻，`safeAdd (x)` 匹配不上。
-最小示例：`target (7)` → **0 条边**。真实语料：**403** 处真实调用不可见。
+- Both `f_1` and `f_2` become `f`, so one call to `f(1)` acquires edges to **all overloads of the same name**.
+- The expression `'f(' in 'notf(3)'` is true. A function name ending in the putative callee's name can therefore produce a **spurious edge**.
 
-### 由此推翻的一个决策：`add_dummy_edges` 已改为默认关闭
+In the actual corpus, **375** callers exhibited fan-out across overloads and **86** edges were attributed to substring mismatches. The recorded example was `transferFrom(...)` being classified as a call to `transfer`.
 
-原决策依据是「开启后边数 15,286 → 19,267，与附录 C 精确吻合」。
-**该论证无效**：边数是标量，无法区分正确边与错误边。
+### ③ Edges missed because of whitespace
 
-四条证据对照：
+The expression `+ '('` requires the opening parenthesis to follow the name immediately. It misses `safeAdd (x)`. In a minimal example, `target (7)` yielded **0 edges**. In the actual corpus, **403** genuine calls were missed.
 
-| 证据 | 指向 |
+### A decision reversed at this stage — `add_dummy_edges` disabled by default
+
+The original rationale was that enabling the option increased the edge count from 15,286 to 19,267, matching Appendix C exactly. **That argument is invalid.** A scalar count cannot distinguish correct edges from incorrect ones.
+
+Four pieces of evidence were considered.
+
+| Evidence | Favored setting |
 |---|---|
-| 边**数** 19,267 吻合 | 开 |
-| 边**类型数**符合论文上限 5 | **关** |
-| `recursive_method_call` 100% 是从属关系 | **关** |
-| 仓库原始默认 | **关** |
+| The **edge count** matches 19,267 | On |
+| The **number of edge types** conforms to the paper's upper bound of 5 | **Off** |
+| 100% of `recursive_method_call` edges represent membership | **Off** |
+| Original repository default | **Off** |
 
-实测（`scripts/verify_dummy_switch.sh`）：
+Measurements from `scripts/verify_dummy_switch.sh` follow.
 
 ```
-OFF: 18,312 节点 / 15,286 边 / 边类型 next, external_call, internal_call,
-                                      if_true, if_false  = 正好 5 种
-                                      （+ jump_next 仅 1 条，可视为噪声）
-ON : 18,312 节点 / 19,267 边 / 7 种边类型，超出论文上限 5
+OFF: 18,312 nodes / 15,286 edges / edge types next, external_call, internal_call,
+                                      if_true, if_false = exactly 5 types
+                                      (plus 1 jump_next edge, treated as noise)
+ON : 18,312 nodes / 19,267 edges / 7 edge types, exceeding the paper's limit of 5
 ```
 
-关闭后的 5 种边类型与 MANDO-HGT 的设计完全对应
-（CFG 的 `next`/`if_true`/`if_false` + CG 的 `internal_call`/`external_call`；
-tree-sitter 路线没有 Slither 的 `solidity_call`）。
+With the option disabled, the 5 principal edge types correspond exactly to the MANDO-HGT design, combining CFG relations `next`/`if_true`/`if_false` with CG relations `internal_call`/`external_call`. The tree-sitter pipeline lacks Slither's `solidity_call`.
 
-**当前默认：关闭。** 通过环境变量切换：
+**Default at this stage — off.** The environment variable permits switching the option.
+
 ```bash
-MANDO_DUMMY_EDGES=1 python -m scripts.gen_reentrancy_cfg ...   # 开启（旧行为）
+MANDO_DUMMY_EDGES=1 python -m scripts.gen_reentrancy_cfg ...   # Enable the previous behavior
 ```
 
-⚠️ **第 5 节的全部实验结果都是在「开启」状态下跑的**，换默认后需重跑才能纵向对比。
-⚠️ **3,981 条边的缺口保持未解释**，而不是用语义错误的边去填平。
+⚠️ **All experimental results in Section 5 were obtained with the option on.** After changing the default, rerun these experiments for longitudinal comparisons.
+
+⚠️ **The discrepancy of 3,981 edges remains unexplained.** Filling the gap with semantically incorrect edges would obscure it.
 
 ---
 
-## 6.6 折划分方式的对照实验（**记忆效应不是主因**）
+## 6.6 Controlled comparison of fold assignment methods (**memorization was not the primary explanation**)
 
-新增 `--split_by {contract,snippet}`（`node_classifier.py` 与 `classifier_cli.py`，
-代码块带 `ADDED` / `END ADDED` 标记，删掉即回退）。
+Added `--split_by {contract,snippet}` to `node_classifier.py` and `classifier_cli.py`. Removing the blocks marked `ADDED` / `END ADDED` reverts the change.
 
-- `contract`（**默认，论文做法**）：切合约列表再展开到节点。仓库原行为。
-- `snippet`：按代码文本分组，用 `StratifiedGroupKFold` 保证同一片段整组不跨折。
+- `contract` (**default, following the paper**) splits the contract list before expanding to nodes. This preserves the original repository behavior.
+- `snippet` groups samples by code text and uses `StratifiedGroupKFold` to keep each group of identical snippets within a single fold.
 
-每次训练结束都会打印一行，**务必核对**：
+**Always check the following line**, printed after every training run.
+
 ```
 Split mode: <mode>   validation nodes whose exact (code, label) pair was in their
                      training fold: N/M (X%)
 ```
 
-### 结果
+### Results
 
-| 配置 | 重复率 | contract 切分 | snippet 切分 |
+| Configuration | Duplication rate | Contract split | Snippet split |
 |---|---|---|---|
-| 有 dummy edges | 78.2% / 0% | 98.90 ~ 99.03 | 97.33 |
-| 无 dummy edges | 78.4% / 0% | **99.07** | **97.81** |
-| 论文 | — | **96.78** | — |
+| With dummy edges | 78.2% / 0% | 98.90–99.03 | 97.33 |
+| Without dummy edges | 78.4% / 0% | **99.07** | **97.81** |
+| Paper | — | **96.78** | — |
 
-### 结论：**记忆效应存在但不是主因**
-去重后重复率降到 **0.0%**，分数只掉 1.3~1.6 分，**仍高于论文的 96.78**。
-所以 6.2 节「模型相对查表无可测量优势」的结论**只在 contract 切分下成立**；
-去重后仍有 97.81，说明模型确实学到了可泛化的东西。
+### Conclusion — **memorization contributes but is not the primary explanation**
 
-⚠️ **踩过的坑**：`train_linelevel.sh` / `train_contractlevel.sh` 原本**没有 `"$@"` 转发**，
-`--split_by snippet` 会被静默丢弃、悄悄回落到默认。已修复。
-那行 `Split mode:` 输出正是抓到这个 bug 的东西。
+Eliminating overlap reduced the duplication rate to **0.0%**, yet scores declined by only 1.3–1.6 points and **remained above the paper's 96.78**. The conclusion in Section 6.2 that the model offers no measurable advantage over a lookup table therefore applies **only to the contract split**. A score of 97.81 after removing exact overlap suggests that the model learned some generalizable patterns.
 
-## 6.7 `add_dummy_edges` 的最终决定：**开启**
+⚠️ **Implementation pitfall.** The original `train_linelevel.sh` and `train_contractlevel.sh` scripts did not forward `"$@"`. They silently dropped `--split_by snippet` and reverted to the default. The `Split mode:` line exposed this defect, which has since been corrected.
 
-6.5 节曾因语义错误把它改为默认关闭，随后实测两种配置的分数：
+## 6.7 Final decision on `add_dummy_edges` — **enabled**
 
-| | 边数 | 边类型 | contract | snippet |
+Section 6.5 described disabling the option by default because of the semantic error. Subsequent experiments measured both configurations.
+
+| Setting | Edges | Edge types | Contract | Snippet |
 |---|---|---|---|---|
 | ON | 19,267 | 7 | 98.90 | 97.33 |
-| OFF | 15,286 | 6（主类型 5） | 99.07 | 97.81 |
-| 差 | | | +0.17（噪声内） | +0.48 |
+| OFF | 15,286 | 6 (5 principal types) | 99.07 | 97.81 |
+| Difference | | | +0.17 (within noise) | +0.48 |
 
-**去掉那 3,981 条边后分数不降反升**，说明模型并不依赖它们。
-既然对结果无影响，**选择与论文附录 C 的 19,267 边数吻合的配置**，故改回默认开启。
+**Removing the 3,981 edges increased the scores**, suggesting that the model did not depend on them. Since their effect on the results was judged negligible, **the configuration matching the 19,267 edges in Appendix C of the paper was selected**. The default was therefore restored to on.
 
 ```bash
-MANDO_DUMMY_EDGES=0 python -m scripts.gen_reentrancy_cfg ...   # 构建 15,286 边版本
+MANDO_DUMMY_EDGES=0 python -m scripts.gen_reentrancy_cfg ...   # Build the 15,286-edge version
 ```
 
-**但解读元关系时必须记住**：这 3,981 条 `recursive_method_call` 是
-「合约声明了该函数」的**从属关系，不是调用**（源节点 100% 是声明节点），
-且它使边类型达到 7 种、超出论文上限 5。
+**When interpreting meta-relations**, remember that the 3,981 `recursive_method_call` edges represent **declaration membership**. They indicate that a contract declares a function. Their sources are 100% declaration nodes. Interpreting them as calls would be incorrect. They also bring the number of edge types to 7, exceeding the paper's upper bound of 5.
 
-⚠️ 一个反直觉的后果：**去掉错误的边之后，我们离论文更远了**（+2.12 → +2.29）。
-这否定了「结构缺陷导致虚高」这条思路。
+⚠️ A counterintuitive result was that **removing the erroneous edges increased the discrepancy with the paper** (+2.12 → +2.29). This contradicts the hypothesis that the structural defect inflated the scores.
 
-### 从节点角度
-`add_dummy_edges` **完全不影响节点**：两种配置都是 18,312 节点 / 16 种类型 / 零差异
-（`external_function` 节点数为 0，那个分支在本语料从不触发）。
-所以「节点数 18,312 吻合论文」这条证据**对这个开关没有证明力**，
-只能证明**节点定义**正确。
+### Effect on nodes
 
-### MANDO-HGT 如何处理
-**它没有这个东西。** MANDO-HGT 用独立 CG + 融合，`add_new_cfg_edges_from_call_graph`
-只搬运 CG 的边（`internal_call` / `solidity_call` / `external_call`），
-**CG 里不存在任何「合约→函数」的从属边**。`recursive_method_call` 是 tree-sitter 路线独有的产物。
+`add_dummy_edges` **has no effect on nodes**. Both configurations have 18,312 nodes of 16 types with no differences. The `external_function` node count is 0 because this branch never executes on the corpus. Agreement with the paper's 18,312 nodes therefore **provides no evidence for either switch setting**. It bears only on the **node definitions**.
 
-## 6.8 已排除的六个假设（+408 与 +2.2 分的成因）
+### How MANDO-HGT handles this issue
 
-| 假设 | 验证方式 | 结论 |
+**MANDO-HGT has no equivalent mechanism.** It constructs the CG separately and then fuses the graphs. The `add_new_cfg_edges_from_call_graph` function transfers only CG edges (`internal_call` / `solidity_call` / `external_call`). The **CG contains no contract-to-function membership edges**. The `recursive_method_call` relation is specific to the tree-sitter pipeline.
+
+## 6.8 Six hypotheses ruled out in the investigation of the +408 and +2.2-point discrepancies
+
+| Hypothesis | Verification method | Finding |
 |---|---|---|
-| 记忆效应是主因 | snippet 去重切分 | ❌ 去重后 97.81 仍高于 96.78 |
-| `add_dummy_edges` 错误边撑高 | 去掉后重跑 | ❌ 反而升 0.17~0.48 |
-| `end_if` 标签孪生撑高 | 收窄跨度后重跑 | ❌ +0.05，噪声内 |
-| 容器节点撑高 | 按类型排除后重算 | ❌ 几乎不变（且该测量本身无效，用的是拟合值） |
-| SolidiFI 标注是单行 | `--solidifi_lines start` | ❌ 跌到 1,347，range 才对 |
-| 论文用了不同的标注规则 | 枚举 12 种有依据的规则 | ❌ **无一命中 6,570** |
+| Memorization is the main cause | Split by snippet to eliminate exact overlap | Rejected. The resulting 97.81 still exceeds 96.78 |
+| Erroneous `add_dummy_edges` edges inflate the score | Remove them and rerun | Rejected. The score rose by 0.17–0.48 |
+| Duplicate `end_if` labels inflate the score | Narrow the spans and rerun | Rejected. The change was +0.05, within noise |
+| Container nodes inflate the score | Exclude nodes by type and recalculate | The recorded result was nearly unchanged, although the measurement itself was invalid because it used fitted values |
+| SolidiFI annotations cover one line | `--solidifi_lines start` | Rejected. The count fell to 1,347. The appropriate setting was range |
+| The paper used a different labeling rule | Enumerate 12 rules with documented rationales | **None yielded 6,570** |
 
-第六项的枚举结果（`scripts/search_labeling_rule.py`）：
+The sixth investigation produced the following results (`scripts/search_labeling_rule.py`).
+
 ```
 intersect (current)                 6978   +408
 no contract_declaration only        6840   +270
@@ -358,94 +346,89 @@ reentrancy category only            6976   +406
 
 ---
 
-## 6.9 拿到论文原文与作者原始图之后的决定性发现
+## 6.9 Key findings after obtaining the full paper and the authors' original graphs
 
-### 新增的两份权威资料
+### Two additional primary sources
 
-| 资料 | 位置 |
+| Source | Location |
 |---|---|
-| **论文 PDF + 抽取的全文** | `data/MANDO-LLM-TOSEM25.pdf` / `.txt`（30 页，`scripts/extract_paper.py` 抽取） |
-| **作者的原始图**（Google Drive） | `data/upstream_mando_llm/{node_detection,graph_detection}/` |
+| **Paper PDF and extracted full text** | `data/MANDO-LLM-TOSEM25.pdf` / `.txt` (30 pages, extracted with `scripts/extract_paper.py`) |
+| **The authors' original graphs** (Google Drive) | `data/upstream_mando_llm/{node_detection,graph_detection}/` |
 
-作者的 gpickle 是 **pickle protocol 5**，Python 3.7 读不了。
-已装 `pickle5` 反向移植包，并用 `scripts/convert_upstream_graphs.py` 转成 protocol 4
-（含 round-trip 指纹校验，确认无损）：
-```
-upstream_linelevel_cfg.gpickle          11,948 节点 / 7,987 边  / buggy 6,572
-upstream_contractlevel_cfg_cg.gpickle   18,312 节点 / 19,267 边 / buggy 6,570
-```
-
-### 论文确认的协议（§5.3 + §5.4，与我们**完全一致**）
+The authors' gpickle files use **pickle protocol 5**, which Python 3.7 cannot read natively. The `pickle5` backport was installed and `scripts/convert_upstream_graphs.py` converted the files to protocol 4. Round-trip fingerprint checks confirmed lossless conversion.
 
 ```
-节点特征 512 维（"double size compared with the reimplement of HGT by DGL"，即 256→512）
-hidden 128（"reduced half from 256 to 128 to meet our computing resources"）
-HGT 2 层 / 8 头
-合约级 LR 0.0005→0.01，行级 LR 0.0002→0.005
-合约级 5-fold，行级 10-fold，"average scores of all folds"
-patience 7，delta 0.001
+upstream_linelevel_cfg.gpickle          11,948 nodes / 7,987 edges  / buggy 6,572
+upstream_contractlevel_cfg_cg.gpickle   18,312 nodes / 19,267 edges / buggy 6,570
+```
+
+### Protocol confirmed in the paper (§5.3 and §5.4, **matching our settings exactly**)
+
+```
+Node features: 512 dimensions ("double size compared with the reimplement of HGT by DGL", i.e., 256→512)
+Hidden dimension: 128 ("reduced half from 256 to 128 to meet our computing resources")
+HGT: 2 layers / 8 heads
+Contract-level LR 0.0005→0.01, line-level LR 0.0002→0.005
+Contract-level 5-fold, line-level 10-fold, "average scores of all folds"
+patience 7, delta 0.001
 "we only use the tokenizer of the LLMs instead of passing the input through the LLMs"
 ```
 
-⚠️ **我曾据 `experiments/node_classification.py` 推测论文用「重复 20 次取 top 50%」，这是错的**。
-那是 MANDO-HGT 时代的遗留脚本（路径全是 `buggy_curated`/`curated`/`gesc_matrices`，
-且无 tokenizer 分支）。论文明确用 k 折 + 全折平均。**该推测已收回。**
+⚠️ **My earlier inference from `experiments/node_classification.py` that the paper repeated the experiment 20 times and retained the top 50% was incorrect.** That script is a legacy artifact of MANDO-HGT. All its paths refer to `buggy_curated`, `curated` or `gesc_matrices` and it has no tokenizer branch. The paper explicitly specifies k-fold evaluation and averaging across all folds. **I retract the earlier inference.**
 
-### 论文仍未明示的一点
-**token id 序列如何变成 512 维**。§5.3 只解释了为什么选 512（DGL 的 HGT 示例是 256，翻倍），
-没说构造方式。我们的截断/padding 实现仍是推断（见 7.3）。
+### One unresolved detail in the paper
 
-### 两阶段：论文描述是级联，**但评估是并行的**
+The paper leaves open **how the token ID sequence becomes a 512-dimensional vector**. Section §5.3 explains only the choice of 512, which doubles the 256 dimensions in DGL's HGT example. The construction method is unspecified. Our truncation and padding implementation remains an inference (see 7.3).
 
-§4.5 描述级联：
+### Two phases — a cascade in the description, **independent evaluation in practice**
+
+The cascade is described in §4.5.
+
 > Phase 1 "filtering out likely clean smart contracts, **preparing them for the second phase**"
 > Phase 2 "**For the smart contracts identified as potentially vulnerable in the previous phase**"
 
-§5.1 描述评估：
+The evaluation is described in §5.1.
+
 > "the fine-grained line-level vulnerability detection task **focuses exclusively on the buggy contracts**"
 
-即行级输入是**全部真实 buggy 合约（ground-truth 筛选）**，不是 Phase 1 预测出来的那批。
-两阶段各自独立 k 折、各自报告平均分，**论文没有报告端到端级联的指标**。
+The line-level input consists of **all genuinely vulnerable contracts selected by ground truth**. The Phase 1 predictions do not select this set. Each phase uses its own k-fold evaluation and reports its own average. **The paper does not report end-to-end cascade metrics.**
 
-**仓库代码与论文的评估协议一致**（两个脚本完全独立、无筛选环节）。
-`scripts/cascade_detect.py` 是**超出论文范围**的补充，它测出 Phase 1 会漏掉 10 个真实
-有漏洞的合约——这个代价论文的评估方式完全绕开了。
+**The repository code follows the paper's evaluation protocol.** The two scripts run independently without a filtering stage between them. The supplementary `scripts/cascade_detect.py` **goes beyond the paper's scope**. It found that Phase 1 would miss 10 genuinely vulnerable contracts, a cost bypassed entirely under the paper's evaluation procedure.
 
-### 作者的两张图：**独立构建，不是裁剪关系**
+### The authors' two graphs were built independently
 
-用边内容而非文件名判定（`scripts/verify_upstream_graph_kinds.py`）：
+The classification relies on edge content rather than filenames (`scripts/verify_upstream_graph_kinds.py`).
 
-| | 行级 node_detection | 合约级 graph_detection |
+| Property | Line-level node_detection | Contract-level graph_detection |
 |---|---|---|
-| 边类型 | `next_line` / `neg_next` / `pos_next` / `end_if`（**4 种**） | 上述 + `recursive_method_call` / `internal_call` / `external_call` / `first_next_line`（**8 种**） |
-| call 类边 | **NONE** | 有 |
-| 函数→函数的边 | **0 条** | 2,502 条 |
-| 合约 | 71（clean 0 个） | 142（71 clean） |
-| buggy 节点 | **6,572** | **6,570** |
+| Edge types | `next_line` / `neg_next` / `pos_next` / `end_if` (**4 types**) | The preceding types plus `recursive_method_call` / `internal_call` / `external_call` / `first_next_line` (**8 types**) |
+| Call edges | **NONE** | Present |
+| Function-to-function edges | **0** | 2,502 |
+| Contracts | 71 (0 clean) | 142 (71 clean) |
+| Buggy nodes | **6,572** | **6,570** |
 
-buggy 数不同（6,572 vs 6,570）证明是两条独立构建路径。
-仓库自己的 `classifier_cli.py` 路径解析器也印证：行级→`cfg`，合约级→`cfg_cg`。
+The different buggy node counts (6,572 versus 6,570) indicate separate construction paths, ruling out simple subgraph extraction with unchanged labels. The repository's `classifier_cli.py` path resolver provides further evidence. It selects `cfg` for the line-level task and `cfg_cg` for the contract-level task.
 
-⚠️ **论文 §4.5 说 Phase 2 用 HCG（CFG+CG），但发布的资产是纯 CFG。这是实打实的不一致，无法消除。**
+⚠️ **Section 4.5 of the paper states that Phase 2 uses an HCG (CFG+CG), whereas the released asset contains only a CFG. This discrepancy remains unresolved.**
 
-### 与我们的图逐项对拍（`scripts/diff_against_upstream.py`）
+### Detailed comparison with our graphs (`scripts/diff_against_upstream.py`)
 
-**合约级：节点完全一致，边类型体系不同**
+**Contract level — identical nodes and different edge type schemes**
+
 ```
-节点 18,312 == 18,312    16 种类型逐类型数量【全部精确相同】
-合约 142，标签 71/71，逐合约标签【零分歧】
+Nodes 18,312 == 18,312   Counts match exactly for all 16 types
+Contracts 142, labels 71/71, no contract-level label disagreements
 recursive_method_call 3,981 == 3,981   internal_call 973 == 973   external_call 1,589 == 1,589
 ```
-→ **节点定义与调用边我们都是对的。** `recursive_method_call` 作者确实保留，
-所以把它改回开启（6.7 节）是正确的。
 
-**但控制流边错了**：作者把 `next` 细分为 `next_line`(10,161)/`end_if`(568)/`first_next_line`(157)，
-我们全塌缩进 `next`(12,035)；且作者 `neg_next` **1,260** 而我们 `if_false` 仅 **110**，
-差 1,150 ≈ 上面的 1,149。**大量本该是 `neg_next` 的边被我们错标成了 `next`。**
+The comparison **supported our node definitions and call edge construction**. The authors did retain `recursive_method_call`, validating our decision to re-enable the option for reproduction (Section 6.7).
 
-**行级：+408 的成因终于定位**
+**The control-flow edges were classified incorrectly.** The authors subdivided `next` into `next_line` (10,161), `end_if` (568) and `first_next_line` (157). We collapsed them into `next` (12,035). The authors also had **1,260** `neg_next` edges, whereas our `if_false` count was only **110**. The difference of 1,150 approximately equals the 1,149 excess above. **Many edges that should have been labeled `neg_next` were incorrectly labeled `next` in our graph.**
+
+**Line level — tracing the +408 discrepancy**
+
 ```
-contract_declaration      +138   ← 作者该类型 buggy 数为 0，我们 138
+contract_declaration      +138   ← The authors labeled 0 nodes of this type as buggy. We labeled 138.
 expression_statement       +72
 function_definition        +66
 new_variable               +54
@@ -453,162 +436,155 @@ if                         +52
 end_if                     +26
                           ─────  +408
 ```
-**作者不给合约级容器节点打漏洞标签**，这一项占 138；其余 270 是标注宽度差异。
-另外**作者的行级图没有任何声明类节点**（contract/library/interface/struct/modifier/constructor 全 0），
-而合约级图有（412/86/45/70/165/165）——仓库里没有能产出这种图的代码路径。
 
-### 用作者的原图训练：**差距只缩小一半，且 nodetype 方向相反**
+**The authors assigned no vulnerability labels to contract-level container nodes**, accounting for 138 of the difference. Differences in annotation span account for the remaining 270. Moreover, **the authors' line-level graph has no declaration nodes** (contract/library/interface/struct/modifier/constructor counts are all 0), whereas the contract-level graph has 412/86/45/70/165/165, respectively. The repository lacks a code path that produces this form of line-level graph.
 
-| 配置 | 我们的图 | **作者的图** | 论文 Table 5 |
+### Training on the authors' original graphs — **only half the gap closed, with the opposite direction for nodetype**
+
+| Configuration | Our graphs | **Authors' graphs** | Paper, Table 5 |
 |---|---|---|---|
-| 行级 `nodetype` | 87.84 | **80.16** | 85.06（MANDO-HGT） |
-| 行级 Tokenizer | 98.90 | **97.87** | **96.78** |
-| 合约级 `nodetype` | 92.64 | 88.23 | — |
-| 合约级 Tokenizer | 90.09 | 87.72 | — |
+| Line-level `nodetype` | 87.84 | **80.16** | 85.06 (MANDO-HGT) |
+| Line-level tokenizer | 98.90 | **97.87** | **96.78** |
+| Contract-level `nodetype` | 92.64 | 88.23 | — |
+| Contract-level tokenizer | 90.09 | 87.72 | — |
 
-**同一张图、同一套训练代码，tokenizer 偏高 1.1、nodetype 偏低 4.9——方向相反。**
-所以差距不是单一原因，**构图只解释了约一半**（2.12 → 1.09）。
+**With the same graph and training code, the tokenizer score was 1.1 points higher and the nodetype score was 4.9 points lower than the respective published figures.** The opposite directions suggest multiple causes. **Graph construction accounted for approximately half the gap** (2.12 → 1.09).
 
-（注：85.06 那行标的是 MANDO-HGT 最佳成绩，而 MANDO-HGT 用 Slither 构图，
-所以 nodetype 那一列**本来就不可直接对照**。）
+The 85.06 entry is the best MANDO-HGT result. MANDO-HGT used Slither to construct its graphs, so the nodetype figures **are not directly comparable**.
 
-**副产品**：作者图上的片段重复率 77.3%/75.7%，与我们图上的 78.2% 几乎相同
-→ **记忆效应是数据集固有属性，不是我们构图引入的。**
+**Additional finding.** Snippet duplication rates of 77.3%/75.7% on the authors' graphs were close to the 78.2% on ours. This indicates that **the potential for memorization is intrinsic to the dataset and predates our graph construction**.
 
-## 6.10 README 的 Form-A / Form-B 是 MANDO-HGT 遗留，**不属于 MANDO-LLM**
+## 6.10 Form-A and Form-B in the README are inherited from MANDO-HGT and fall outside MANDO-LLM
 
-README 的 Results 目录列了三种配置，三条证据表明它是继承内容：
+The Results section of the README lists three configurations. Three pieces of evidence establish the origin of this material.
 
-1. 引用的 4 张结果图**全部不存在**（`assets/` 只有 `MANDO-LLM-full.png/pdf`），全是坏链
-2. 链接指向 `anonymous.4open.science/r/ge-sc-FE31`——MANDO-HGT 双盲投稿地址
-3. **论文 30 页全文没有 `Form-A`/`Form-B` 这两个词**，只讲 HCG 一种融合
+1. **All 4 referenced result images are missing.** The `assets/` directory contains only `MANDO-LLM-full.png/pdf`. All four links are broken.
+2. The links point to `anonymous.4open.science/r/ge-sc-FE31`, the double-blind submission address for MANDO-HGT.
+3. **Neither `Form-A` nor `Form-B` occurs in the 30-page paper.** The paper describes a single HCG fusion method.
 
-三种配置的含义：
+The configurations have the following meanings.
 
-| 配置 | 含义 | 代码 |
+| Configuration | Meaning | Code |
 |---|---|---|
-| **Form-A**（HCFGs+HCGs） | CFG 与 CG **合并成一张图**（靠 `FUNCTION_NAME` 对齐） | `combination_..._helper.py` |
-| **HCFGs only** | 只用 CFG | 直接用 `cfg_compressed_graphs.gpickle` |
-| **Form-B**（CFGs+CGs） | **不合图**，堆叠两层 HAN：HCFG 层的输出作为 HCG 层的节点特征 | `--node_feature han` + `--cfg_feature_extractor` |
+| **Form-A** (HCFGs+HCGs) | **Merge the CFG and CG into one graph** by alignment on `FUNCTION_NAME` | `combination_..._helper.py` |
+| **HCFGs only** | Use the CFG alone | Use `cfg_compressed_graphs.gpickle` directly |
+| **Form-B** (CFGs+CGs) | Keep graphs separate and stack two HAN layers. Outputs of the HCFG layer become node features for the HCG layer | `--node_feature han` + `--cfg_feature_extractor` |
 
-README 第 277 行原文："We also **stack 2 HAN layers** for function-level detection ...
-(**It will be deprecated in a future version**)" —— MANDO-LLM 就是那个未来版本。
+Line 277 of the README states, "We also **stack 2 HAN layers** for function-level detection ...
+(**It will be deprecated in a future version**)". The interpretation here is that MANDO-LLM represents that future version.
 
-粒度对应：Form-A/HCFGs-only 的节点是**语句**→行级；Form-B 第二层跑在 HCG 上、节点是**函数**→函数级。
+In terms of granularity, nodes in Form-A and HCFGs-only represent **statements** for line-level detection. The second layer of Form-B runs on the HCG, where nodes represent **functions** for function-level detection.
 
-**我们做的对应 Form-A，与论文一致。Form-B 与 HCFGs-only 都不需要复现。**
+**Our approach corresponds to Form-A and is consistent with the paper. Reproducing Form-B and HCFGs-only is unnecessary for this purpose.**
 
-## 6.11 Slither vs tree-sitter：论文没有对照实验
+## 6.11 Slither versus tree-sitter — no controlled comparison in the paper
 
-论文换 tree-sitter 的理由**纯工程性**（§2）：
+The paper's rationale for switching to tree-sitter is **entirely technical** (§2).
+
 > Slither "required the **compilation** of smart contracts, which occasionally precipitate
 > **version conflicts** and the **absence of necessary libraries** ... needs **more human effort**"
 
-结论只强调 **compiler independence** 与**跨语言可扩展性**。
-**通篇没有声称 tree-sitter 语义更丰富，也没声称带来性能提升。**
+The conclusions emphasize only **compiler independence** and **extensibility across languages**. **The paper makes no claim that tree-sitter provides richer semantics or improves performance.**
 
-Table 5 的 MANDO-HGT 85.06 vs MANDO-LLM 96.78 **不能用来回答这个问题**——
-图生成与节点特征**两个变量同时变了**（Slither+传统特征 vs tree-sitter+LLM tokenizer）。
-§5.5 的消融比较的是「有无 LLM 特征」，不是「Slither vs tree-sitter」。
+The comparison of MANDO-HGT at 85.06 and MANDO-LLM at 96.78 in Table 5 **cannot resolve this question**. Two variables changed simultaneously, graph generation and node features (Slither with traditional features versus tree-sitter with an LLM tokenizer). The ablation in §5.5 compares the presence and absence of LLM features. It does not isolate the choice of parser.
 
-从实际产物看，**Slither 语义明显更丰富**：
+In the actual artifacts, **Slither provides substantially richer semantic information**.
 
-| | Slither | tree-sitter |
+| Property | Slither | tree-sitter |
 |---|---|---|
-| **中间表示 IR** | ✅ `node_irs`（SSA 操作序列） | ❌ 仅原始文本 |
-| 表达式解析 | ✅ `node_expression` | ❌ |
-| 合约/函数归属 | ✅ `contract_name`+`function_fullname` | 仅 `method` 字符串 |
-| 语义层级 | 编译后 CFG（基本块、数据流） | 语法树推导 CFG |
-| IF 节点粒度 | 仅条件行 | 整个 if 块 |
-| 调用解析 | 真正解析 | 裸子串匹配（见 6.5 的三个缺陷） |
-| 编译依赖 | 需对应版本 solc | 无 |
+| **Intermediate representation (IR)** | `node_irs` (SSA operation sequence) | Raw text only |
+| Expression parsing | `node_expression` | Unavailable |
+| Contract and function membership | `contract_name` and `function_fullname` | Only the `method` string |
+| Semantic level | CFG after compilation (basic blocks and data flow) | CFG derived from the syntax tree |
+| IF node granularity | Condition line only | Entire if block |
+| Call resolution | Resolves calls | Literal substring matching (see the three defects in 6.5) |
+| Compilation dependency | Requires an appropriate solc version | None |
 
-**但有个反向因素**：MANDO-LLM 框架里语义主要由 LLM tokenizer 从 `code` 文本提取，
-而 `code` 两种路线都有——Slither 的 IR 优势可能被 LLM 特征覆盖，这也许正是作者敢换掉它的原因。
+**A countervailing consideration** is that MANDO-LLM obtains most of its semantic information from the `code` text through the LLM tokenizer. Both pipelines supply `code`. The LLM features may therefore mask the advantage of Slither's IR. This may help explain the authors' decision to switch.
 
-**要做单变量对照实验需要**：装多版本 solc（`auto_version_solc.py` 已改好）+
-拉上游三个构图脚本 + 对 142 合约跑 Slither（编译失败率是风险）+ 同样的 tokenizer 特征和 10 折。
-**尚未做。**
+**A single-variable controlled experiment would require** installing multiple solc versions (`auto_version_solc.py` has already been adapted), obtaining the three upstream graph construction scripts, running Slither on 142 contracts while accounting for possible compilation failures, and using identical tokenizer features and 10 folds. **This experiment has yet to be performed.**
 
 ---
 
-## 7. 未解决的问题
+## 7. Unresolved issues
 
-### 7.1 buggy 节点 +408（6,978 vs 6,570）
-已测试并**证伪**的三个假设：
+### 7.1 Excess of 408 vulnerable nodes (6,978 versus 6,570)
 
-| 假设 | 做法 | 结果 |
+Three hypotheses were tested and **rejected**.
+
+| Hypothesis | Procedure | Result |
 |---|---|---|
-| `end_if` 跨度过宽 | 收窄到闭合行 | 7,026 → 6,978，只补回 48 |
-| SolidiFI 标注是单行 | `lines=[loc]` 而非 `range(loc, loc+length)` | 1,347，**偏低 5,223**，证明 range 才对 |
-| 容器节点不该标注 | 查上游 Slither 真实产物 | 上游 **FUNCTION_NAME 确实标注**（20/112 buggy，跨度覆盖整个函数） |
+| The `end_if` span is too broad | Restrict it to the closing line | 7,026 → 6,978, accounting for only 48 excess positives |
+| SolidiFI annotates single lines | Use `lines=[loc]` instead of `range(loc, loc+length)` | 1,347, **a shortfall of 5,223**. The original analysis took this as evidence for the range convention. |
+| Container nodes should be excluded from labeling | Inspect actual upstream Slither artifacts | **Upstream FUNCTION_NAME nodes are labeled** (20/112 vulnerable, with spans covering entire functions). |
 
-上游 Slither 产物 vs 我们的标注率对比（`scripts/compare_upstream_labeling.py`）：
-```
-上游 (access_control/curated)     我们 (reentrancy 行级)
-  FUNCTION_NAME  17.9%              function_definition   54.2%
-  EXPRESSION      5.9%              expression_statement  52.5%
-  IF              0.0% (跨度单行)    if                    79.7% (跨度整块)
-  END_IF          0.0%              end_if                77.4%
-  无合约级节点                        contract_declaration  83.6%
-  总计            8.1%              总计                  58.0%
-```
-两处结构差异：**上游无合约级节点**；**上游 IF 只覆盖条件行**，我们覆盖整个 if 块。
-但这是 tree-sitter 与 Slither 的固有粒度差异，而我们的节点/边数与论文逐位吻合，
-说明图结构就是论文的 —— **+408 的来源仍未定位**。
+The following comparison of positive-label rates in the upstream Slither artifacts and our graphs comes from `scripts/compare_upstream_labeling.py`.
 
-**重要**：已验证**修好 408 也不会降低 F1**（收窄 end_if 使 buggy −48，F1 反而 +0.05，在噪声内）。
-标注数量偏差与 F1 偏高是**两件独立的事**。
+| Upstream node type (access_control/curated) | Positive rate | Local node type (reentrancy, line level) | Positive rate |
+|---|---:|---|---:|
+| `FUNCTION_NAME` | 17.9% | `function_definition` | 54.2% |
+| `EXPRESSION` | 5.9% | `expression_statement` | 52.5% |
+| `IF` (single line) | 0.0% | `if` (entire block) | 79.7% |
+| `END_IF` | 0.0% | `end_if` | 77.4% |
+| No contract-level nodes | — | `contract_declaration` | 83.6% |
+| Overall | 8.1% | Overall | 58.0% |
 
-### 7.2 与论文 96.78 差 2.2 分（超出噪声，差距真实）
-关键矛盾：**论文 96.78 低于查表基线 98.69**。若用同一数据同一切分，不可能低于查表。
-推测他们的**折划分方式不同**（可能按代码片段去重），但这无法从 `mando-llm.md` 推断，
-需要论文正文的实验设置章节或他们实际的划分代码。
+Two structural differences are evident. **The upstream graph has no contract-level nodes**, and **upstream IF nodes cover only the condition line**. Our nodes cover the entire if block.
+The initial analysis attributed these differences in granularity to Tree-sitter and Slither. It inferred agreement with the graph structure in the paper from the exact match in node and edge counts.
+**The source of the excess 408 nodes was still unresolved at this stage.**
 
-旁证：我们的 `nodetype` 基线 87.84 vs 论文 MANDO-HGT 85.06，**也高 2.8 分**。
-两种完全不同的特征偏高幅度相当 → **偏差在数据/标签层，不在特征或模型层**。
+**Important historical finding.** At this stage, the analysis concluded that **correcting the difference of 408 would not lower F1**. Narrowing `end_if` removed 48 positive labels, yet F1 rose by 0.05, within the observed noise.
+It therefore treated the discrepancy in positive counts and the elevated F1 as **independent issues**.
 
-### 7.2b 两个 line-level 图文件的区别（容易混淆）
+### 7.2 A 2.2-point difference from the published 96.78, exceeding the observed noise
 
-| 文件 | `end_if` 跨度 | buggy 节点 | 与论文 6,570 |
+The central discrepancy was that **the paper’s 96.78 fell below the lookup baseline of 98.69**. The initial analysis assumed that this could not occur with the same data and split.
+It hypothesized that the authors **assigned folds differently**, possibly after deduplication by code fragment. The contents of `mando-llm.md` alone could not establish this.
+Verification requires the experimental settings section of the paper or the authors’ actual splitting code.
+
+Additional evidence came from the local `nodetype` baseline of 87.84 versus the paper’s MANDO-HGT result of 85.06, **also about 2.8 points higher**.
+Given similar discrepancies for two entirely different feature sets, the initial analysis **attributed the discrepancy to the data or labels and discounted the features and model as explanations**.
+
+### 7.2b Distinguishing the two line-level graph files
+
+| File | `end_if` span | Vulnerable nodes | Difference from the published 6,570 |
 |---|---|---|---|
-| `linelevel_tokenizer_ids.gpickle` | 整个 if 语句块 | 7,026 | +456 |
-| `linelevel_narrow.gpickle` | **仅闭合行** | 6,978 | +408 |
+| `linelevel_tokenizer_ids.gpickle` | Entire if block | 7,026 | +456 |
+| `linelevel_narrow.gpickle` | **Closing line only** | 6,978 | +408 |
 
-**图结构完全相同**（12,036 节点 / 11,710 边 / 节点类型分布一致），
-**唯一差别是 48 个 `end_if` 节点的标签**。
+**The two graph structures are identical**, with 12,036 nodes, 11,710 edges and the same distribution of node types.
+**Only the labels of 48 `end_if` nodes differ.**
 
-- 第 5 节的全部结果用的是**宽跨度版** `linelevel_tokenizer_ids.gpickle`
-- `linelevel_narrow.gpickle` 只跑过一次（99.0510），是验证「end_if 标签孪生是否撑高分数」的对照
-- **narrow 更正确**：`end_if` 是控制流汇合点而非 if 语句本身；宽跨度导致 1025 个 `end_if`
-  与相邻 `if` **跨度完全相同、标签完全重复**（841 个双方均为 buggy），
-  而上游 Slither 的 `END_IF` 跨度（`[107,108]`、`[129]`）与 `IF` 并不相同
-- 但换版本**不改变任何结论**：F1 99.0043 → 99.0510，在 ±0.12 噪声内
+- All results in Section 5 used the **broad-span version**, `linelevel_tokenizer_ids.gpickle`.
+- The sole run of `linelevel_narrow.gpickle` (99.0510) tested whether duplicate labels on paired `end_if` and `if` nodes inflated the score.
+- **The narrow definition was judged more appropriate.** An `end_if` node represents a control-flow join point, distinct from the if statement itself. With broad spans, 1025 `end_if` nodes had **exactly the same spans and labels** as their adjacent `if` nodes. Both nodes were labeled vulnerable in 841 pairs. Upstream Slither’s `END_IF` spans (e.g., `[107,108]` and `[129]`) differ from its `IF` spans.
+- **The change of version left the conclusions at this stage unchanged.** F1 moved from 99.0043 to 99.0510, within the noise interval of ±0.12.
 
-**建议后续统一用 narrow**。
+**The recommendation at this stage was to use the narrow version consistently in subsequent work.**
 
-### 7.3 论文未明示、由我推断的实现
-**token id → 512 维的做法**。论文只说「用 Tokenizer 生成 node feature」，没说怎么变成 512 维。
-已实现三种（`--scheme`），默认 `ids`（截断/padding 到 512，用户指定）：
+### 7.3 Implementation inferred from details omitted in the paper
 
-| scheme | 做法 | 信息完整性 | 单次 F1 |
+**Mapping token IDs to 512 dimensions.** The paper states that a tokenizer generates node features but does not specify how to obtain 512 dimensions.
+Three schemes were implemented through `--scheme`. The user specified `ids` as the default, with truncation or padding to 512 positions.
+
+| Scheme | Method | Information retention as originally assessed | F1 in a single run |
 |---|---|---|---|
-| **ids**（默认） | token id 序列截断/补齐到 512 | 无损（6278 特征 == 6278 片段） | 98.98 |
-| ids_norm | 同上，除以 vocab_size | 无损 | 97.19 |
-| hashed_bow | 哈希到 512 桶计数 | **有损**（25 组冲突） | 99.32 |
+| **ids** (default) | Truncate or pad the token ID sequence to 512 positions | Reported as lossless (6278 features for 6278 fragments) | 98.98 |
+| ids_norm | Apply the same procedure and divide by `vocab_size` | Reported as lossless | 97.19 |
+| hashed_bow | Hash tokens into 512 bins and count occurrences | **Lossy** (25 collision groups) | 99.32 |
 
-选 `ids` 的依据：512 读作「序列预算」最贴合 `MAX_INPUT_LENGTH=516` 与 `embedding_dim=512` 两处线索。
-**不是按分数选的**（那是向指标拟合）。
+The rationale for selecting `ids` was that treating 512 as a sequence length budget best fit the two clues `MAX_INPUT_LENGTH=516` and `embedding_dim=512`.
+**The choice was independent of the scores**, since score-based selection would tune the implementation to the evaluation metric.
 
 ---
 
-## 8. 常用命令
+## 8. Frequently used commands
 
 ```bash
 conda activate mando && cd ~/SmartContract/ge-sc-llm
 export TREE_SITTER_LIB_DIR=$PWD/build/linux-x86_64
 
-# ---- 重建数据（已有则跳过）----
+# ---- Rebuild the data if absent ----
 python -m scripts.gen_reentrancy_cfg \
   --source_dir experiments/ge-sc-data/source_code/reentrancy/source_files \
   --output_dir /tmp/reentrancy_cfg_full
@@ -618,97 +594,97 @@ python scripts/encode_tokenizer_features.py --scheme ids
 python scripts/make_graph_labels.py --source_dir experiments/ge-sc-data/source_code/reentrancy/source_files
 bash scripts/make_linelevel_graphs.sh
 
-# ---- 训练 ----
-# Phase 2 行级（10-fold，buggy-only）
+# ---- Training ----
+# Phase 2, line level (10-fold, vulnerable files only)
 bash scripts/train_linelevel.sh \
   experiments/ge-sc-data/source_code/reentrancy/linelevel_tokenizer_ids.gpickle \
   inside_token tok_ids
-# Phase 1 合约级（5-fold，1:1）
+# Phase 1, contract level (5-fold, 1:1)
 bash scripts/train_contractlevel.sh \
   experiments/ge-sc-data/source_code/reentrancy/tokenizer_ids_codet5p-770m_hcg_compressed_graphs.gpickle \
   inside_token tok_ids
-# 纯结构基线
+# Structure-only baseline
 bash scripts/train_linelevel.sh   .../linelevel_hcg.gpickle nodetype hcg_nodetype
 bash scripts/train_contractlevel.sh .../hcg_compressed_graphs.gpickle nodetype hcg_nodetype
 
-# ---- 级联推理 ----
+# ---- Cascaded inference ----
 python scripts/cascade_detect.py
 
-# ---- 校验 ----
-python scripts/validate_pipeline.py            # 4 项流水线自洽性校验
-python scripts/verify_source_correspondence.py # 图 vs 源文件逐节点对拍
-python scripts/measure_fold_leakage.py         # 折间代码重复 + 查表基线
-python scripts/repeat_linelevel.sh 3           # 测运行间波动
+# ---- Verification ----
+python scripts/validate_pipeline.py            # 4 pipeline consistency checks
+python scripts/verify_source_correspondence.py # Compare each graph node against the source files
+python scripts/measure_fold_leakage.py         # Cross-fold code duplication and lookup baseline
+python scripts/repeat_linelevel.sh 3           # Measure variation across runs
 
 tensorboard --logdir logs/linelevel_tok_ids
 ```
 
 ---
 
-## 9. 脚本清单（`scripts/`）
 
-**数据构建**：`gen_reentrancy_cfg.py` `build_labeled_graph.py` `line_mapping.py`
+## 9. Script inventory (`scripts/`)
+
+**Data construction** — `gen_reentrancy_cfg.py` `build_labeled_graph.py` `line_mapping.py`
 `filter_buggy_contracts.py` `make_graph_labels.py` `make_linelevel_graphs.sh`
 
-**节点特征**：`encode_tokenizer_features.py`（论文方法，Tokenizer-only）
-`encode_llm_tokens.py`（论文基线，Encoder）`transplant_tokens.py`
+**Node features** — `encode_tokenizer_features.py` (the paper’s tokenizer-only method),
+`encode_llm_tokens.py` (the paper’s encoder baseline) and `transplant_tokens.py`
 
-**训练/推理**：`train_linelevel.sh` `train_contractlevel.sh` `run_all_linelevel.sh`
+**Training and inference** — `train_linelevel.sh` `train_contractlevel.sh` `run_all_linelevel.sh`
 `run_all_contractlevel.sh` `cascade_detect.py` `verify_inference.sh` `repeat_linelevel.sh`
 
-**校验/诊断**：`validate_pipeline.py` `verify_source_correspondence.py` `verify_token_interface.py`
+**Verification and diagnostics** — `validate_pipeline.py` `verify_source_correspondence.py` `verify_token_interface.py`
 `review_tokenizer_features.py` `measure_fold_leakage.py` `diagnose_inflation.py`
 `eval_by_nodetype.py` `compare_upstream_labeling.py` `probe_*.py` `cmp_*.py`
 
-**环境/外部资源**：`fetch_grammar.sh` `fetch_model.sh` `fetch_vuln_labels.sh` `fetch_upstream.sh`
+**Environment and external resources** — `fetch_grammar.sh` `fetch_model.sh` `fetch_vuln_labels.sh` `fetch_upstream.sh`
 
 ---
 
-## 10. 下一步（按优先级）
+## 10. Proposed next steps in priority order
 
-### 🔴 P0'' — 修控制流边类型（6.9 节新发现，最有依据的一条）
--1. 我们把 `next` / `next_line` / `end_if` / `first_next_line` 全塌缩成 `next`，
-    且 `neg_next`(作者 1,260) 被我们错标成 `next`（我们 `if_false` 仅 110，差 1,150）。
-    这是与作者图唯一确定的结构性差异，且**节点与调用边已证明完全一致**，
-    所以这是目前唯一值得改的构图问题。
+### 🔴 P0'' — Correct control-flow edge types (the best-supported finding from Section 6.9)
 
-### 🔴 P0' — 构图侧：重跑基线
-0. `add_dummy_edges` 默认已关闭（见 6.5），第 5 节所有结果都是开启状态下跑的，
-   **需用新默认 + `linelevel_narrow` 重跑一遍**，否则纵向不可比。
-   注意：重跑后 F1 大概率仍在 98.9 附近 —— 记忆效应（6.2 节）与边语义是两回事。
+The local implementation collapses `next`, `next_line`, `end_if` and `first_next_line` into `next`. It also misclassifies `neg_next` edges as `next`. The authors have 1,260 such edges, whereas the local graph contains only 110 `if_false` edges, a difference of 1,150.
+At this stage, this was the only confirmed structural discrepancy with the authors’ graph. **Nodes and call edges had been verified to agree exactly.**
+The original assessment therefore identified this as the only graph construction issue warranting a change.
 
-### 🔴 P0 — 必须先做，否则一切结论无效
-1. **按代码片段去重切折**，保证同一片段不跨训练/验证。这最可能解释论文的 96.78，
-   也是让基准重新具备区分力的前提。
-2. **所有实验改为多种子重复（≥5 次）+ 报告均值±标准差**，用仓库自带的 `t_test.py` 做显著性检验。
-   当前 ±0.12 的噪声让任何小于 0.5 分的对比都无意义。
+### 🔴 P0' — Rerun the graph construction baseline
 
-### 🟡 P1 — 补全论文覆盖面
-3. 扩展到其余 6 类漏洞（流程已全部脚本化，主要是机时），
-   同时可与附录 C 的其余 6 行统计逐位对账，并验证「96.78 是否为 7 类平均」的猜想。
-4. 补 Solidity-T5 / StarCoder 两个 tokenizer（论文的三方对比）。
+0. The default for `add_dummy_edges` was reported as disabled (Section 6.5). All results in Section 5 were obtained with it enabled.
+   **Rerun with the new default and `linelevel_narrow`** to preserve comparability across successive runs.
+   F1 was expected to remain near 98.9, since memorization (Section 6.2) and edge semantics are distinct phenomena.
 
-### 🟢 P2 — 功能补全
-5. **单合约端到端检测**：给一个新 `.sol` 直接出结果。当前 `infer_smart_contract.py` 走的是
-   旧 tree-sitter CFG + `nodetype`，与 HCG + Tokenizer 特征**不兼容**，需改造。
-6. 继续定位 buggy 节点 +408（优先级低：已验证不影响 F1）。
+### 🔴 P0 — Prerequisites considered essential to the validity of the conclusions
 
-### ⛔ 暂不要做
-**关系语义编码等模型侧创新**。在 P0 完成之前，基准被记忆效应饱和在 98.98，
-而查表基线就有 98.69 —— 任何改进都无从体现。
+1. **Deduplicate by code fragment when assigning folds** to prevent identical fragments from appearing in both training and validation. At this stage, this was considered the most likely explanation for the paper’s 96.78 and a prerequisite for restoring the benchmark’s ability to distinguish methods.
+2. **Repeat all experiments with multiple seeds (at least 5 runs) and report the mean ± standard deviation.** Use the repository’s `t_test.py` for significance tests. The original assessment considered differences below 0.5 points uninterpretable given the observed noise of ±0.12.
+
+### 🟡 P1 — Cover the remaining experiments in the paper
+
+3. Extend the experiments to the other 6 vulnerability categories. The entire procedure is scripted, so the principal requirement is compute time. Check the counts against the other 6 rows in Appendix C and test the earlier conjecture that 96.78 might be a mean over 7 categories.
+4. Add both the Solidity-T5 and StarCoder tokenizers to complete the three-way comparison in the paper.
+
+### 🟢 P2 — Complete the functionality
+
+5. **End-to-end detection for individual contracts.** Accept a new `.sol` file and return a result directly. The current `infer_smart_contract.py` uses the earlier Tree-sitter CFG with `nodetype` features. This is **incompatible** with the HCG and tokenizer features and requires adaptation.
+6. Continue investigating the excess of 408 vulnerable nodes. This was initially assigned low priority on the assumption that the discrepancy had been shown to leave F1 unaffected.
+
+### ⛔ Work to defer
+
+**Model changes such as relation semantics encoding.** Before completion of P0, memorization was considered to have saturated the benchmark at 98.98.
+The lookup baseline alone reached 98.69, leaving little room for an improvement to be observed.
 
 ---
 
-## 附：数据来源
+## Appendix — Data sources
 
-- 语料：`experiments/ge-sc-data/source_code/reentrancy/source_files/` 142 个 `.sol`
-  （71 buggy = 31 SmartBugs Curated + 40 SolidiFI；71 clean = SmartBugs Wild）
-- 标注：`data/smartbug-dataset/vulnerabilities.json`（已 clone）
-  + `data/SolidiFI-benchmark/buggy_contracts/Re-entrancy/BugLog_*.csv`（已 clone）
-- 上游参考：`/tmp/mando-upstream/ge-sc/` 与 `/tmp/mando-upstream/ge-sc-transformer/`（sparse clone，重启后需重拉）
+- Corpus in `experiments/ge-sc-data/source_code/reentrancy/source_files/`, comprising 142 `.sol` files. The 71 vulnerable files comprise 31 from SmartBugs Curated and 40 from SolidiFI. The 71 clean files come from SmartBugs Wild.
+- Annotations in `data/smartbug-dataset/vulnerabilities.json` and `data/SolidiFI-benchmark/buggy_contracts/Re-entrancy/BugLog_*.csv`. Both repositories had been cloned.
+- Upstream references in `/tmp/mando-upstream/ge-sc/` and `/tmp/mando-upstream/ge-sc-transformer/`. These sparse clones must be fetched again after a restart.
 
-**已验证**：语料中的 `buggy_20.sol` 与 SolidiFI 官方文件 MD5 一致，BugLog 行号可直接使用，
-`lines = range(loc, loc+length)` 语义经实证确认。语料内仅 1 对重复合约
-（`buggy_22.sol` == `buggy_36.sol`）。
+**Verified findings.** The MD5 digest of the corpus copy of `buggy_20.sol` matched that of the official SolidiFI file. BugLog line numbers could be used directly.
+The semantics of `lines = range(loc, loc+length)` were verified empirically. The corpus contained only 1 pair of identical contracts
+(`buggy_22.sol` and `buggy_36.sol`).
 
-##当前的方案既包括contract方式也包括snippet方式
+## The current design supports both contract and snippet modes

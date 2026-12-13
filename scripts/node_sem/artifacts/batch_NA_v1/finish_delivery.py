@@ -53,43 +53,43 @@ def render(result, evidence):
     primary = next(r for r in result["paired"] if r["task_id"] == "reentrancy_node"
         and r["graph"] == "G3R" and r["name"] == "S4" and r["baseline_name"] == "S0o"
         and r["checkpoint"] == "best")
-    lines = ["# NS-P5A：N-A 原名视图完整实验报告", "",
-        "本批是预先登记的本机 RTX3050 先导批次，默认 TF32 开启；正式训练 240/240、训练后注意力诊断 120/120 已验收。最终实验将按用户安排在显存充足服务器另建复现批次。本机 4GiB 是当前开发限制；两批不合并、不择优，结论不一致时都报告。", "",
-        "修改 AI：Codex。输入代码 HEAD：" + evidence["input_head"] + "。", "",
-        "## 完成范围", "",
-        "- 四个任务，合约 5 折、节点 10 折；{S0o,S1o,S2,S4} × {G0,G3R}，seed=1，共 240 个独立正式 fit。两个先行 pilot 计入这 240 次。",
-        "- 原名特征，固定 L-audit 标签视图和分组嵌套划分；inner_val 选择严格最低 loss 的 best、执行早停；outer_test 只在训练后评分。完整固定图前向，不能称独立外部测试。",
-        "- 保留原图、DFG/HGT/tokenizer、标签、折、初值和训练配置；正式最多 50 轮，无单轮验收覆盖。best/last、折均值/pooled OOF、原标签辅助结果分别保存。",
-        "- 匿名 8H 只作零步初始化来源和历史参考，不复用匿名成绩作为原名配对基线。G0+S4 仍含 DFG 派生特征，不是完全无 DFG 的对照。", "",
-        "## 主结果", "",
-        "| 任务 | 图/配置 | best Buggy-F1 折均值（%） | 样本标准差 |",
+    lines = ["# NS-P5A — Full N-A experimental report for the original-name view", "",
+        "This preregistered pilot batch ran locally on an RTX3050 with TF32 enabled by default. All 240/240 formal training runs and 120/120 post-training attention diagnostics passed acceptance checks. As arranged by the user, a separate replication batch will run on a server with sufficient GPU memory for the final experiments. The local 4 GiB limit applies to current development only. We will report any discrepancies between the batches without pooling them or selecting the better result.", "",
+        "Edited by Codex. Input code HEAD " + evidence["input_head"] + ".", "",
+        "## Scope of completed work", "",
+        "- Four tasks, 5 folds for contracts and 10 for nodes, {S0o,S1o,S2,S4} × {G0,G3R}, seed=1, for 240 separate formal fits. The two preliminary pilots count toward these 240 fits.",
+        "- Original-name features, a fixed L-audit label view and grouped nested splits. The inner_val loss determined early stopping and selection of the best checkpoint at the strict minimum. Scoring on outer_test occurred only after training. Forward passes used the entire fixed graph, precluding any claim of independent external testing.",
+        "- The original graphs, DFG/HGT/tokenizer, labels, folds, initialization and training configuration were retained. Formal runs allowed up to 50 epochs without the single-epoch acceptance override. Separate outputs preserve best and last results, fold means and pooled OOF estimates, and supplementary results using the original labels.",
+        "- Anonymized 8H provided only the initial state at step zero and a historical reference. Anonymized scores were excluded from the paired original-name baseline. G0+S4 retains DFG-derived features and therefore cannot serve as a completely DFG-free control.", "",
+        "## Main results", "",
+        "| Task | Graph/configuration | Mean best-checkpoint Buggy-F1 across folds (%) | Sample SD |",
         "|---|---|---:|---:|"]
     for r in result["aggregates"]:
         if r["checkpoint"] == "best" and r["metric"] == "buggy_f1":
             lines.append("| {} | {} | {:.4f} | {:.4f} |".format(r["task_id"], r["profile"], r["mean"], r["sample_sd"]))
-    lines += ["", "预登记主终点：重入节点 G3R，S4−S0o = **{:+.4f} 个百分点**；描述性 95% bootstrap 区间 [{:+.4f}, {:+.4f}]；10 折提升/持平/下降 = {}/{}/{}。".format(
+    lines += ["", "For the preregistered primary endpoint, reentrancy nodes on G3R, S4−S0o = **{:+.4f} percentage points** with a descriptive 95% bootstrap interval of [{:+.4f}, {:+.4f}]. Across 10 folds, improved/tied/declined = {}/{}/{}.".format(
         primary["difference_mean_pp"], *primary["bootstrap_ci95_pp"], primary["improved"], primary["tied"], primary["worsened"]),
-        "该比较 Wilcoxon 原始 p = {:.6g}，四项预登记 Holm 校正 p = {:.6g}。折间训练数据重叠，单 seed 不能证明独立重复或语义因果贡献。".format(
+        "The raw Wilcoxon p-value for this comparison was {:.6g}, with Holm-adjusted p = {:.6g} across the four preregistered comparisons. Training sets overlap across folds. A single seed cannot establish independent replication or a causal contribution from semantic features.".format(
             primary["p_raw"], result["holm"]["p_adjusted"]["S4-S0o"]), "",
-        "S* = {}，只依据 inner_val 封存，作为参考，不替换预登记 S4。".format(result["selection"]["selected"]), "",
-        "## 验收与资源", "",
-        "- 32/32 载体及同种子模型逐位一致；6/6 非正式 CPU 验收 fit（1/2/2 轮两条路径），history、参数、Adam/调度器与预测一致。",
-        "- 单元回归 3759 通过，0 失败、0 跳过，42 条既有警告；37 项定向测试已包含其中。",
-        "- 240 个正式收据逐一校验输入/配置/初值/checkpoint/导出文件；设备类型与默认 TF32 一致；120 个 best checkpoint 注意力诊断均为 eval，无训练和权重修改。",
-        "- 正式 fit 累计墙钟 {:.2f} 小时；最大 PyTorch allocated {:.1f} MiB、reserved {:.1f} MiB；所有任务中的最低整卡空闲 {:.1f} MiB；memory_tight 共 {} 项。子阶段计时有重叠，不能相加。".format(
+        "S* = {}, fixed solely on inner_val, serves as a reference. S4 remains the preregistered configuration.".format(result["selection"]["selected"]), "",
+        "## Acceptance checks and resource use", "",
+        "- All 32/32 carriers and corresponding same-seed models matched bit for bit. Across 6/6 informal CPU acceptance fits (1/2/2 epochs on each of two paths), histories, parameters, Adam and scheduler states, and predictions matched.",
+        "- Unit regression tests yielded 3759 passes, 0 failures, 0 skips and 42 pre-existing warnings. The total includes 37 targeted tests.",
+        "- Each of the 240 formal receipts was checked against inputs, configuration, initialization, checkpoints and exported files. Device type and default TF32 settings matched. All 120 attention diagnostics on best checkpoints ran in eval mode without training or changes to weights.",
+        "- Formal fits accumulated {:.2f} wall-clock hours. Peak PyTorch memory allocated was {:.1f} MiB and peak reserved memory was {:.1f} MiB. Minimum device-wide free memory across tasks was {:.1f} MiB. A total of {} fits were flagged memory_tight. Substage timings overlap and cannot be summed.".format(
             evidence["fit_wall_seconds"]/3600, evidence["max_allocated_mib"], evidence["max_reserved_mib"],
             evidence["min_free_mib"], evidence["memory_tight_fits"]),
-        "- 正式失败记录 {} 份，外部中断记录 {} 份；失败现场保留，只允许已批准且原因确认的外部终止最多重跑一次。".format(
+        "- Records include {} formal failures and {} external interruptions. Failure evidence was preserved. Only confirmed external terminations qualified for an approved rerun, at most once.".format(
             evidence["failures"], evidence["external_interruptions"]), "",
-        "## 决策与限制", "",
-        "用户批准先运行重入节点和合约两个正式 pilot，再补完剩余 39 个主比较 fit；只在新 execution_revision 中绑定顺序，旧 plan/seal 不变。",
-        "S0o 使用原 token；S1o、S2、S4 是已封存的特征配置，新增载体快路径只去除重复校验。正式训练仍调用冻结 trainer.fit，CPU 等价验收证明计算未改。",
-        "注意力统计逐关系/head，同时区分单邻居权重必为 1 与多邻居集中；N-A 没有门控配置，门控分布不适用。",
-        "SolidiFI/非 SolidiFI 分层是描述性分析；L-audit 不是已确立金标准。Wilson 区间只用于 Precision/Recall，BF1 报点估计。原名可能保留注入标记线索，不将分数解释为纯漏洞语义能力。",
-        "本轮没有运行 N-B、多 seed、匿名主实验、七类全量、服务器训练或新的图/模型扩展。没有自动 push。", "",
-        "## 文件与实际命令", "",
-        "主产物：scripts/node_sem/artifacts/batch_NA_v1/。reports/REPORT.md、report.json、best_fold_means.csv、last_fold_means.csv、paired.csv、pooled_oof.csv、errors.csv、nonSolidifi_nodes.csv、resources.csv，以及 prediction_changes.json、relation_support_gradients.json 保存明细。",
-        "execution_revision.json / authorization.json 单独绑定本轮；selection.json 在读取 outer 结果前封存。complete.json 与 attention/complete.json 是完整性索引。weights/NPZ 等重产物保留 WSL，不额外复制到 C 盘。", "",
+        "## Decisions and limitations", "",
+        "The user authorized two formal pilots for reentrancy nodes and contracts, followed by the remaining 39 primary-comparison fits. Only the new execution_revision records this order. The original plan/seal remains unchanged.",
+        "S0o uses the original token. S1o, S2 and S4 are sealed feature configurations. The new carrier fast path removes only redundant checks. Formal training still calls the frozen trainer.fit. CPU equivalence checks confirmed that the computation was unchanged.",
+        "Attention statistics are reported by relation and head, distinguishing the obligatory weight of 1 for a single neighbor from concentration among multiple neighbors. Gate distributions are inapplicable because N-A includes no gated configuration.",
+        "Stratification by SolidiFI and non-SolidiFI is descriptive. L-audit has no established gold-standard status. Wilson intervals apply only to precision and recall. BF1 is reported as a point estimate. Original names may retain clues to injection markers, limiting interpretation of scores as a measure of vulnerability semantics alone.",
+        "This round excluded N-B, multiple seeds, the main anonymized experiment, full seven-class coverage, server training and new graph or model extensions. No automatic push occurred.", "",
+        "## Files and commands executed", "",
+        "The main outputs are under scripts/node_sem/artifacts/batch_NA_v1/. Details appear in reports/REPORT.md, report.json, best_fold_means.csv, last_fold_means.csv, paired.csv, pooled_oof.csv, errors.csv, nonSolidifi_nodes.csv, resources.csv, prediction_changes.json and relation_support_gradients.json.",
+        "The execution_revision.json and authorization.json files bind this round separately. The selection.json file was sealed before outer results were read. Integrity indices are complete.json and attention/complete.json. Large artifacts such as weights and NPZ files remain in WSL without additional copies on drive C.", "",
         "```bash", "conda activate mando", "cd /home/zhao/SmartContract/ge-sc-llm-ddg-v11",
         "export TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64",
         "export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2",
@@ -99,9 +99,9 @@ def render(result, evidence):
         "CUDA_VISIBLE_DEVICES='' python -m pytest -q -p no:cacheprovider scripts/DFG/dfg_v2/tests",
         "CUDA_VISIBLE_DEVICES='' python -m pytest -q -p no:cacheprovider scripts/DFG/tests tests/test_graph_utils.py",
         "CUDA_VISIBLE_DEVICES='' python -m scripts.node_sem.batch_na_controller seal",
-        "# seal 已存在，不能重复创建；实际 tmux 启动命令存于 launch.json",
+        "# The seal already exists and cannot be recreated. See launch.json for the actual tmux launch command.",
         "CUDA_VISIBLE_DEVICES=0 python -m scripts.node_sem.batch_na_controller run",
-        "```", "", "完成后停止于 N-A 报告，未自动开启下一批。", ""]
+        "```", "", "Work stopped after the N-A report. The next batch did not start automatically.", ""]
     return "\n".join(lines), primary
 
 def finalize():
@@ -160,15 +160,15 @@ def finalize():
     report_text, primary = render(result, ev)
     with REPORT.open("x", encoding="utf8") as f:
         f.write(report_text)
-    title = "\n\n## NS-P5A N-A 全量完成（修改 AI：Codex）\n\n<!-- " + MARKER + " -->\n\n"
-    body = ("240/240 原名正式 fit、120/120 G3R best 注意力 eval 已验收；两个正式 pilot 计入 240，不重复训练。"
-        "32 组载体/模型逐位证明和 6 次 CPU 等价 fit 已通过；3759 单元回归通过，0 失败/跳过，42 既有警告。"
-        "正式配置与计划逐字段相同，全部 checkpoint/预测重载和设备/TF32 一致性通过。\n\n"
-        "主终点重入节点 G3R 的 S4−S0o 为 {:+.4f} 个百分点，提升/持平/下降 {}/{}/{} 折；Holm 校正 p={:.6g}。"
-        "S*={} 仅按 inner_val 选择；best/last、折均值/OOF、原标签与 L-audit 分开。"
-        "完整表、统计边界和命令见 NS_P5A_REPORT.md 与 batch_NA_v1/reports。\n\n"
-        "最终服务器另建批次并按相同预登记复现；本机 4GiB 仅当前限制，两批不混合、不择优。"
-        "本轮没有 N-B、多 seed、七类扩展或服务器运行；没有自动 push。\n").format(
+    title = "\n\n## NS-P5A N-A completed in full (edited by Codex)\n\n<!-- " + MARKER + " -->\n\n"
+    body = ("All 240/240 formal original-name fits and 120/120 G3R attention evaluations at the best checkpoint passed acceptance. The two formal pilots count toward the 240 fits and were each run only once. "
+        "All 32 carrier/model pairs passed bitwise checks and 6 CPU fits passed equivalence checks. Unit regression tests yielded 3759 passes, 0 failures or skips and 42 pre-existing warnings. "
+        "The formal configuration matched every field of the plan. All checkpoint and prediction reload checks and device/TF32 consistency checks passed.\n\n"
+        "For the primary endpoint, reentrancy nodes on G3R, S4−S0o was {:+.4f} percentage points, with {}/{}/{} folds improving/tying/declining and Holm-adjusted p={:.6g}. "
+        "S*={} was selected solely on inner_val. Results distinguish best from last, fold means from OOF, and original labels from L-audit. "
+        "See NS_P5A_REPORT.md and batch_NA_v1/reports for full tables, limits of inference and commands.\n\n"
+        "The final server replication will use the same preregistration in a separate batch. The local 4 GiB limit applies only to current work. The batches will remain separate without selection of the better result. "
+        "This round excluded N-B, multiple seeds, seven-class expansion and server runs. No automatic push occurred.\n").format(
             primary["difference_mean_pp"], primary["improved"], primary["tied"], primary["worsened"],
             result["holm"]["p_adjusted"]["S4-S0o"], result["selection"]["selected"])
     sizes = {}
@@ -179,15 +179,15 @@ def finalize():
         sizes[name] = p.stat().st_size
         extra = ""
         if name.startswith("docs/"):
-            extra = ("\n### 85.5 最终验收补充\n\n" + json.dumps(ev, ensure_ascii=False, indent=2) +
-                "\n\n本节追加到先前“验收/训练尚未开始”的时间点之后，不改历史状态。"
+            extra = ("\n### 85.5 Supplementary final acceptance record\n\n" + json.dumps(ev, ensure_ascii=False, indent=2) +
+                "\n\nThis section follows the earlier record stating that acceptance checks and training had yet to begin. It preserves that historical status. "
                 "execution_revision SHA=" + digest(BATCH/"execution_revision.json") +
-                "；原 plan/seal SHA 保持 §85.1 所记录值。正式失败与外部中断数量包含保留现场，重跑不计新 seed。"
-                "收尾脚本仅在 controller complete 且 240/120 索引与文件 SHA 均通过后写报告、追加文档和本地提交；不会训练、修改旧产物或启动下一批。\n")
+                ". The original plan/seal SHA values remain as recorded in §85.1. Counts of formal failures and external interruptions include preserved incidents. Reruns do not count as new seeds. "
+                "Only after controller completion and verification of the 240/120 indices and file SHA values does the finalization script write the report, append the documentation and commit locally. It performs no training, leaves previous artifacts intact and does not launch the next batch.\n")
         with p.open("a", encoding="utf8") as f:
             f.write(title + body + extra)
     python = "/home/zhao/miniconda3/envs/mando/bin/python"
-    subprocess.run([python, "-B", "-m", "scripts.node_sem.doc_check", "--expect-cjk",
+    subprocess.run([python, "-B", "-m", "scripts.node_sem.doc_check",
         str(REPORT)] + [str(ROOT/n)+":"+str(sizes[n]) for n in DOCS],
         cwd=str(ROOT), check=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1", CUDA_VISIBLE_DEVICES=""))
     write(BATCH/"delivery_evidence.json", ev)

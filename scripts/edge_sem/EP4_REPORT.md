@@ -1,12 +1,12 @@
-# EP4完成报告（2026-11-10，修改AI：Codex）
+# EP4 completion report (2026-11-10, editing AI — Codex)
 
-按PROMPTS.md r11完成EP4：通用F4构建、74维边属性、两任务端点检验与共同核心位。属性从原名源码、冻结事实和封存L1–L3证据计算；反向边留模型接入时复制正向向量。本轮未训练、未用GPU，没有检测性能或显存结论。旧图、标签、折、特征、初值、checkpoint和计划不改。
+EP4 under PROMPTS.md r11 completed generic F4 construction, 74-dimensional edge attributes, endpoint tests on both tasks and shared core bit selection. Attributes derive from original-name source code, frozen facts and sealed L1–L3 evidence. At model integration, reverse edges will copy forward vectors. This round involved no training or GPU use and supports no conclusions about detection performance or GPU memory. Existing graphs, labels, folds, features, initial values, checkpoints and plans remain intact.
 
-## 通用构建与历史一致性
+## Generic construction and consistency with historical results
 
-生产build_f4/guard_edges去除recon和EP2/EP0运行依赖；历史比对移至recon/ep4_rebuild.py。新manifest版本edgesem-f4-v1，默认加载拒绝旧版本；历史产物显式只读核验。两个节点任务的新边与EP3逐字节一致，守卫分类和映射计数不变。
+Production build_f4/guard_edges no longer depends on recon or EP2/EP0 at runtime. Historical comparisons moved to recon/ep4_rebuild.py. The new manifest version is edgesem-f4-v1. Loading rejects earlier versions by default. Historical artifacts require explicit read-only verification. The new edges in both node tasks match EP3 byte for byte. Guard classifications and mapping counts are unchanged.
 
-| 任务 | MOD_APPLY | CALL_SITE | GUARDS | 守卫记录 | 普通映射 | modifier映射 | unknown目标 |
+| Task | MOD_APPLY | CALL_SITE | GUARDS | Guard records | Ordinary mappings | Modifier mappings | Unknown targets |
 |---|---|---|---|---|---|---|---|
 | access_control_contract | 526 | 1247 | 8098 | 8165 | 6767/6767 | 1398/1398 | 59 |
 | access_control_node | 195 | 564 | 4502 | 4537 | 3822/3822 | 715/715 | 12 |
@@ -14,25 +14,25 @@
 | reentrancy_node | 178 | 570 | 6921 | 6956 | 6340/6340 | 616/616 | 12 |
 
 
-合约任务只验证通用构建入口，不进入本机E-A/E-B。重入合约549个modifier应用去重为547条边；访问控制527个去重为526条。旧EP0访问控制计数528额外遍历了一个fallback_receive_definition，正式MOD_APPLY固定仅针对function_definition/constructor_definition。文件0x0d689d1d3ef39e379329d9fc88eabceccc1215a0.sol，源码SHA ac6e70721c9d4ff51c6c6653195b62892672321253cf38883bd5d4d771bb82de，fallback偏移3383，modifier跨度3409–3418。未扩展规则迎合旧计数；守卫记录10274/8165均与EP0一致，映射缺失为0。证据见development/contract_scope.py及execution/contract_scope.log。
+The contract tasks test only the generic build entry point and remain outside local E-A/E-B. Deduplication reduced 549 modifier applications to 547 edges for reentrancy contracts and 527 to 526 for access control. The historical EP0 access control count of 528 included one additional fallback_receive_definition. Formal MOD_APPLY covers only function_definition/constructor_definition. The file is 0x0d689d1d3ef39e379329d9fc88eabceccc1215a0.sol, with source SHA ac6e70721c9d4ff51c6c6653195b62892672321253cf38883bd5d4d771bb82de, fallback offset 3383 and modifier span 3409–3418. The rules were not extended to reproduce historical counts. Guard records (10274/8165) agree with EP0, with 0 missing mappings. See development/contract_scope.py and execution/contract_scope.log.
 
-## 属性产物和端点筛选
+## Attribute artifacts and endpoint screening
 
-| 任务 | 属性行 | 全零行 | 全零比例 | 含缺项/未知诊断行 |
+| Task | Attribute rows | All-zero rows | All-zero proportion | Rows with missing or unknown field diagnostics |
 |---|---|---|---|---|
 | access_control_node | 21830 | 2728 | 12.497% | 9530 |
 | reentrancy_node | 31372 | 2786 | 8.881% | 14562 |
 
 
-有效目录：scripts/edge_sem/artifacts/ep4_v1/attributes_attempt3。每任务有attrs.npz、manifest/seal、stats.json、diagnostics.json、fact_provenance.json和endpoint_test.json；共同layout/selection封存74维布局和共同筛选。uint8二值矩阵通过文件、端点、关系及多重边序号精确对齐；来源SHA、行序及numeric_digest均核验。
+Valid directory — scripts/edge_sem/artifacts/ep4_v1/attributes_attempt3. Each task has attrs.npz, manifest/seal, stats.json, diagnostics.json, fact_provenance.json and endpoint_test.json. The shared layout/selection seals the 74-dimensional layout and joint screening results. The binary uint8 matrix aligns exactly by file, endpoints, relation and parallel-edge ordinal. Source SHA, row order and numeric_digest were verified.
 
-核心46维：[0, 1, 2, 5, 7, 8, 9, 10, 11, 12, 13, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 31, 32, 34, 35, 36, 37, 39, 40, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 68, 69, 71, 72]。
+Core, 46 dimensions — [0, 1, 2, 5, 7, 8, 9, 10, 11, 12, 13, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 31, 32, 34, 35, 36, 37, 39, 40, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 68, 69, 71, 72].
 
-上下文26维：[3, 4, 16, 18, 30, 41, 42, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 69, 70, 71, 72, 73]；unknown位可同时属于两组。
+Context, 26 dimensions — [3, 4, 16, 18, 30, 41, 42, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 69, 70, 71, 72, 73]. Unknown bits may appear in both groups.
 
-两任务都全零而未纳入核心的候选：[6, 14, 33, 38]；第15位始终停用。
+Candidates excluded from the core because they were all zero in both tasks — [6, 14, 33, 38]. Bit 15 remains disabled.
 
-| 核心位 | 名称 | 共同决定 |
+| Core bit | Name | Joint decision |
 |---|---|---|
 | 0 | ctrl_src_dominates_dst | undetermined |
 | 1 | ctrl_dst_postdominates_src | undetermined |
@@ -76,21 +76,21 @@
 | 51 | guard_operands_amount_balance | core |
 | 52 | guard_operands_external_result | core |
 | 53 | guard_operands_hash | core |
-| 68 | unk_cfg | unknown位随限定字段归组 |
-| 69 | unk_dfg | unknown位随限定字段归组 |
-| 71 | unk_state | unknown位随限定字段归组 |
-| 72 | unk_guard | unknown位随限定字段归组 |
+| 68 | unk_cfg | Unknown bit grouped with its qualifying field |
+| 69 | unk_dfg | Unknown bit grouped with its qualifying field |
+| 71 | unk_state | Unknown bit grouped with its qualifying field |
+| 72 | unk_guard | Unknown bit grouped with its qualifying field |
 
 
-门槛固定：同关系同侧至少2条边且至少一条为1才算合格；汇总合格数≥30且恒定比例≥99%时移入上下文。任一任务判为端点便移出共同核心；两侧不足30则保留并标未判定。未判定不等于已证明是独立边信息。unknown位随限定字段归组，不参与端点检验。筛选不使用标签或模型分数。
+Fixed thresholds apply. A group qualifies with at least 2 edges on the same side of the same relation and at least one value of 1. Move a bit to context if the aggregate qualifying count is ≥30 and the constant proportion is ≥99%. An endpoint designation in either task excludes the bit from the shared core. If both sides have fewer than 30, retain the bit as undetermined. This status does not establish independent edge information. Group unknown bits with their qualifying fields and exclude them from endpoint tests. Screening uses neither labels nor model scores.
 
-需要保留的实质局限：共同核心里有17个已知属性位仍是样本量不足的未判定项；它们按预登记规则保留，不作为新增独立信息已获证实。READS_STATE/ENV_FLOW等关系的use_context没有精确dfg.to来源，全0不表示没有上下文；end_if和部分控制边缺少可映射的语义CFG端点，unk_cfg比例高。后续解释与规则基线须读取相应unknown/缺口记录，本轮不扩展冻结事实来填补。
+A substantive limitation remains. The shared core contains 17 known attribute bits with insufficient samples for a determination. The preregistered rules retain these bits, but their independent information content remains unverified. For relations such as READS_STATE/ENV_FLOW, use_context has no exact dfg.to source. An all-0 vector cannot establish the absence of context. Missing mappable semantic CFG endpoints for end_if and some control edges yield high unk_cfg rates. Subsequent interpretation and rule-based baselines must consult the corresponding unknown and gap records. This round leaves the frozen facts unchanged.
 
-## 每关系每组非零比例
+## Nonzero proportions by relation and group
 
 ### access_control_node
 
-| 关系 | 边数 | 全零 | control | var_kind | value_shape | def_kind | data_path | use_context | arith_op | write_access | write_op | call | guard_kind | guard_operands | context | env_kind | unknown | library |
+| Relation | Edges | All zero | control | var_kind | value_shape | def_kind | data_path | use_context | arith_op | write_access | write_op | call | guard_kind | guard_operands | context | env_kind | unknown | library |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | CALL_SITE | 564 | 2.660% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 26.950% | 0.000% | 0.000% | 69.504% | 0.000% | 11.879% | 62.057% |
 | DATA_DEF_USE | 3923 | 0.000% | 0.000% | 100.000% | 98.929% | 98.751% | 33.520% | 12.388% | 0.357% | 0.000% | 0.000% | 0.688% | 0.000% | 0.000% | 96.227% | 0.000% | 3.135% | 0.000% |
@@ -109,7 +109,7 @@
 | recursive_method_call | 2182 | 100.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% |
 
 
-| 关系 | unk_cfg | unk_dfg | unk_order | unk_state | unk_guard |
+| Relation | unk_cfg | unk_dfg | unk_order | unk_state | unk_guard |
 |---|---|---|---|---|---|
 | CALL_SITE | 0 / 0.000% | 0 / 0.000% | 67 / 11.879% | 0 / 0.000% | 0 / 0.000% |
 | DATA_DEF_USE | 0 / 0.000% | 93 / 2.371% | 54 / 1.376% | 0 / 0.000% | 0 / 0.000% |
@@ -128,11 +128,11 @@
 | recursive_method_call | 0 / 0.000% | 0 / 0.000% | 0 / 0.000% | 0 / 0.000% | 0 / 0.000% |
 
 
-来源缺口：{"no_exact_dfg_to_for_this_edge": 6550, "target_dfg_inapplicable_var_kind_from_sealed_symbol": 22}。
+Source gaps — {"no_exact_dfg_to_for_this_edge": 6550, "target_dfg_inapplicable_var_kind_from_sealed_symbol": 22}.
 
 ### reentrancy_node
 
-| 关系 | 边数 | 全零 | control | var_kind | value_shape | def_kind | data_path | use_context | arith_op | write_access | write_op | call | guard_kind | guard_operands | context | env_kind | unknown | library |
+| Relation | Edges | All zero | control | var_kind | value_shape | def_kind | data_path | use_context | arith_op | write_access | write_op | call | guard_kind | guard_operands | context | env_kind | unknown | library |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | CALL_SITE | 570 | 2.456% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 27.895% | 0.000% | 0.000% | 72.632% | 0.000% | 9.825% | 63.860% |
 | DATA_DEF_USE | 3469 | 0.000% | 0.000% | 100.000% | 98.789% | 98.645% | 50.649% | 31.450% | 0.922% | 0.000% | 0.000% | 6.486% | 0.000% | 0.000% | 95.734% | 0.000% | 3.488% | 0.000% |
@@ -151,7 +151,7 @@
 | recursive_method_call | 2247 | 100.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% | 0.000% |
 
 
-| 关系 | unk_cfg | unk_dfg | unk_order | unk_state | unk_guard |
+| Relation | unk_cfg | unk_dfg | unk_order | unk_state | unk_guard |
 |---|---|---|---|---|---|
 | CALL_SITE | 0 / 0.000% | 0 / 0.000% | 56 / 9.825% | 0 / 0.000% | 0 / 0.000% |
 | DATA_DEF_USE | 0 / 0.000% | 91 / 2.623% | 54 / 1.557% | 0 / 0.000% | 0 / 0.000% |
@@ -170,98 +170,98 @@
 | recursive_method_call | 0 / 0.000% | 0 / 0.000% | 0 / 0.000% | 0 / 0.000% | 0 / 0.000% |
 
 
-来源缺口：{"no_exact_dfg_to_for_this_edge": 10195, "target_dfg_inapplicable_var_kind_from_sealed_symbol": 22}。
+Source gaps — {"no_exact_dfg_to_for_this_edge": 10195, "target_dfg_inapplicable_var_kind_from_sealed_symbol": 22}.
 
-stats.json另保存每位在原作者正/负目标节点入边中的比例。正负按node_info_vulnerabilities原规则（None为0，非None为1，env排除），不是L-audit；只在属性、筛选与seal完成后读取，不参与特征、样本、阈值或核心位决定。
+stats.json also records the prevalence of each bit among incoming edges to target nodes labeled positive or negative by the original authors. Labels follow the original node_info_vulnerabilities rule (None maps to 0, non-None to 1, env excluded), independently of L-audit. Labels were read only after attribute computation, screening and sealing and played no role in feature, sample, threshold or core-bit decisions.
 
-## 已批准调整与边界
+## Approved adjustments and limitations
 
-1. call_3ed2f55f68424011a5631df0cab83e86：同一数据边可能承载多个变量。var_kind/value_shape按全部证据取并为多热，仍74维，不拆边、不任选一个变量；其他单热组不变。
-2. 同一批准：use_context仅从当前src/dst精确匹配的dfg.to取sink。READS_STATE/ENV_FLOW的源缺少该字段，WRITES_STATE及参数入口等可能无匹配，置0并记录source_gaps；不发明上下文。相应call/arith位仍受已知use_context限制。
-3. call_ce3526a147bb49c0bb210e8a9c1349a6：五个unk位未覆盖全部未知来源；函数汇总、返回值处理、版本区间等未知置0，并逐边记录unknown_fields原因，不加维或借用其他unk含义；这些0不证明已确认不存在。
-4. call_52397237416e41b3baa8612deb0ad2b4：首次因int原节点ID与str环境ID排序失败，改用保留类型和顺序的事实行数组计算摘要。旧attributes目录、失败日志和旧源码保留，批准后新建attributes_attempt2；没有生成NPZ，也没有训练。
-5. call_fa5c42293d4747daa5a6ad5932843d4d：第二次发现两任务各22条依赖指向for头i++，冻结NodeSem将raw update_expression归other，dfg整组为空；仅此时从已精确核验的封存L1 symbol取var_kind并记录来源，非空facts不一致仍失败。未改NodeSem、DFG、图或事实，批准后新建attributes_attempt3。44条证据保存在development/dfg_target_diagnosis.json。
-6. MOD_APPLY通过调用F取得守卫并按inner_anchor落入M过滤；空函数体仍有效，只加锁modifier无守卫时为0且不是unknown。GUARDS所有evidence取并，每任务12个unknown目标保留。
-7. 冻结loop_cond操作数为空，49–54仍0；x=x+1记assign，其他未列写操作保持0；env14个保留键只映射表中四类。recursive_method_call全零。语义CFG或类型缺口按unk及sidecar记录，不宣称完整程序语义。
+1. call_3ed2f55f68424011a5631df0cab83e86 — A single data edge may carry multiple variables. var_kind/value_shape uses a multi-hot union of all evidence, retaining 74 dimensions without splitting edges or arbitrarily selecting a variable. Other one-hot groups remain unchanged.
+2. Under the same approval, use_context takes its sink only from dfg.to matching the current src/dst exactly. READS_STATE/ENV_FLOW sources lack that field. WRITES_STATE and parameter entries may have no match. In such cases, use 0 and record source_gaps without inventing context. Known use_context still constrains the corresponding call/arith bits.
+3. call_ce3526a147bb49c0bb210e8a9c1349a6 — The five unk bits do not cover all unknown sources. Unknown function summaries, return handling, version intervals and similar fields receive 0. Record reasons per edge in unknown_fields without adding dimensions or repurposing other unk bits. These 0 values cannot establish confirmed absence.
+4. call_52397237416e41b3baa8612deb0ad2b4 — The first attempt failed when sorting int original node IDs alongside str environment IDs. Digest calculation now uses an array of fact rows preserving types and order. The original attributes directory, failure logs and old source remain available. After approval, attributes_attempt2 was created. No NPZ was generated and no training occurred.
+5. call_fa5c42293d4747daa5a6ad5932843d4d — The second attempt found 22 dependencies per task targeting i++ in a for header. Frozen NodeSem classifies the raw update_expression as other, leaving the entire dfg group empty. In this case alone, derive var_kind from the precisely verified sealed L1 symbol and record provenance. Inconsistent nonempty facts still trigger failure. NodeSem, DFG, graphs and facts remain unchanged. After approval, attributes_attempt3 was created. The 44 evidence records appear in development/dfg_target_diagnosis.json.
+6. MOD_APPLY retrieves guards through the calling function F and filters to inner_anchor locations within M. Empty function bodies remain valid. A lock-only modifier without guards receives 0 and is considered known. GUARDS takes the union of all evidence, retaining 12 unknown targets per task.
+7. Frozen loop_cond operands are empty, so bits 49–54 remain 0. Record x=x+1 as assign. Other unlisted writes remain 0. The 14 reserved env keys map only to the four listed classes. recursive_method_call is all zero. Record semantic CFG or type gaps via unk and sidecars. No claim of complete program semantics is made.
 
-## 验证与失败保留
+## Verification and preserved failures
 
-- edge_tests_final：238 passed, 4 warnings in 464.95s (0:07:44)；exit 0。
+- edge_tests_final — 238 passed, 4 warnings in 464.95s (0:07:44) / exit 0.
 
-- nodesem_tests：1353 passed, 4 warnings in 28.66s；exit 0。
+- nodesem_tests — 1353 passed, 4 warnings in 28.66s / exit 0.
 
-- dfg_tests：2653 passed, 9 warnings in 192.39s (0:03:12)；exit 0。
+- dfg_tests — 2653 passed, 9 warnings in 192.39s (0:03:12) / exit 0.
 
-- attrs_target_complete：34 passed, 4 warnings in 4.19s；exit 0。
+- attrs_target_complete — 34 passed, 4 warnings in 4.19s / exit 0.
 
-定向测试覆盖74维、多证据类型、循环/调用路径、call返回检查、modifier独立来源、守卫操作数、unknown、端点门槛、快速改名、标签扰动不变、错误source/layout/图/数组拒绝、混合ID摘要及空dfg来源。
-开发失败日志也保留：选择器误命中函数全文；参数入口没有dfg.to；tuple调用选择器需完整前缀；全零unknown测试必须提供正例才能测试继承；新循环测试的旧夹具没建raw update节点，补真实节点角色后通过。诊断脚本直接按路径启动缺包导入，改为-m入口。上述未改变冻结分析器，也不是训练或seed重复。
-最终ep4_verify重新核对冻结源码、旧产物、8H只读load、DFG_code_refs、原图指纹/节点/原边、EP3边字节、属性行序与摘要、守卫并集、library和unknown位、端点筛选与统计重算。三文档原字节前缀保持，UTF-8/中文检查通过后提交；机器收据为artifacts/ep4_v1/verification.json。
+Targeted tests cover 74 dimensions, multiple evidence types, loop/call paths, call return checks, independent modifier sources, guard operands, unknowns, endpoint thresholds, rapid renaming, invariance to label perturbation, rejection of incorrect sources/layouts/graphs/arrays, mixed-ID digests and empty dfg sources.
+Development failure logs are retained. A selector matched the entire function text. A parameter entry lacked dfg.to. A tuple-call selector required the full prefix. Testing inheritance for an all-zero unknown required a positive example. The old fixture for the new loop test lacked a raw update node and passed after adding the actual node role. Running the diagnostic script by path caused a package import failure, resolved by using the -m entry point. These changes left the frozen analyzer intact and involved no training or repeated seeds.
+The final ep4_verify rechecked frozen source, historical artifacts, read-only 8H load, DFG_code_refs, original graph fingerprints/nodes/edges, EP3 edge bytes, attribute row order and digests, guard unions, library and unknown bits, endpoint screening and recomputed statistics. The three documents retained their original byte prefixes. The commit followed successful UTF-8 and Chinese-text checks. The machine-readable receipt is artifacts/ep4_v1/verification.json.
 
-## 文件与实际命令
+## Files and commands executed
 
-生产代码：io.py、attrs.py、attr_sources.py、attr_batch.py、attr_stats.py及build_f4/guard_edges最小解耦；tests/test_f4_generic.py、test_attrs.py、test_attr_store.py与ep4_attributes.sol；recon/ep4_*为基线、只读历史比较、记录器、报告与核验。
-生产入口为python -B -m scripts.edge_sem.attr_batch --out <新的目录>。write_attributes(task_id,out_dir)同样完成两个任务共同筛选，再返回指定任务manifest。所有目录拒绝覆盖。以下为实际运行命令，包含失败和诊断；不可原路径重复执行覆盖现场。
+Production code includes io.py, attrs.py, attr_sources.py, attr_batch.py, attr_stats.py and minimal decoupling of build_f4/guard_edges. Tests include tests/test_f4_generic.py, test_attrs.py, test_attr_store.py and ep4_attributes.sol. recon/ep4_* covers the baseline, read-only historical comparisons, logging, reporting and verification.
+The production entry point is python -B -m scripts.edge_sem.attr_batch --out <new_directory>. Likewise, write_attributes(task_id,out_dir) performs joint screening for both tasks before returning the specified task manifest. All directories reject overwrites. The following commands include failed runs and diagnostics. Do not rerun them at the original paths and overwrite the evidence.
 
-- attr_loader_boundary（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_attr_store.py
+- attr_loader_boundary (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_attr_store.py
 
-- attributes_build（exit=1）： /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.attr_batch --out scripts/edge_sem/artifacts/ep4_v1/attributes
+- attributes_build (exit=1) — /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.attr_batch --out scripts/edge_sem/artifacts/ep4_v1/attributes
 
-- attributes_build_attempt2（exit=1）： /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.attr_batch --out scripts/edge_sem/artifacts/ep4_v1/attributes_attempt2
+- attributes_build_attempt2 (exit=1) — /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.attr_batch --out scripts/edge_sem/artifacts/ep4_v1/attributes_attempt2
 
-- attributes_build_attempt3（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.attr_batch --out scripts/edge_sem/artifacts/ep4_v1/attributes_attempt3
+- attributes_build_attempt3 (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.attr_batch --out scripts/edge_sem/artifacts/ep4_v1/attributes_attempt3
 
-- attrs_storage_identity_fix（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_attrs.py scripts/edge_sem/tests/test_attr_store.py
+- attrs_storage_identity_fix (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_attrs.py scripts/edge_sem/tests/test_attr_store.py
 
-- attrs_target_complete（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_attrs.py scripts/edge_sem/tests/test_attr_store.py
+- attrs_target_complete (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_attrs.py scripts/edge_sem/tests/test_attr_store.py
 
-- attrs_target_facts_fix（exit=1）： /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_attrs.py scripts/edge_sem/tests/test_attr_store.py
+- attrs_target_facts_fix (exit=1) — /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_attrs.py scripts/edge_sem/tests/test_attr_store.py
 
-- attrs_unit_complete（exit=1）： /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_attrs.py
+- attrs_unit_complete (exit=1) — /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_attrs.py
 
-- attrs_unit_exact_selectors（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_attrs.py
+- attrs_unit_exact_selectors (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_attrs.py
 
-- attrs_unit_final（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_attrs.py
+- attrs_unit_final (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_attrs.py
 
-- attrs_unit_initial（exit=1）： /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_attrs.py
+- attrs_unit_initial (exit=1) — /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_attrs.py
 
-- attrs_unit_source_corrected（exit=1）： /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_attrs.py
+- attrs_unit_source_corrected (exit=1) — /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_attrs.py
 
-- build_access_control_contract（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.build_f4 --task access_control_contract --out scripts/edge_sem/artifacts/f4_v1/access_control_contract
+- build_access_control_contract (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.build_f4 --task access_control_contract --out scripts/edge_sem/artifacts/f4_v1/access_control_contract
 
-- build_access_control_node（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.build_f4 --task access_control_node --out scripts/edge_sem/artifacts/f4_v1/access_control_node
+- build_access_control_node (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.build_f4 --task access_control_node --out scripts/edge_sem/artifacts/f4_v1/access_control_node
 
-- build_reentrancy_contract（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.build_f4 --task reentrancy_contract --out scripts/edge_sem/artifacts/f4_v1/reentrancy_contract
+- build_reentrancy_contract (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.build_f4 --task reentrancy_contract --out scripts/edge_sem/artifacts/f4_v1/reentrancy_contract
 
-- build_reentrancy_node（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.build_f4 --task reentrancy_node --out scripts/edge_sem/artifacts/f4_v1/reentrancy_node
+- build_reentrancy_node (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.build_f4 --task reentrancy_node --out scripts/edge_sem/artifacts/f4_v1/reentrancy_node
 
-- contract_scope（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.artifacts.ep4_v1.development.contract_scope
+- contract_scope (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.artifacts.ep4_v1.development.contract_scope
 
-- dfg_tests（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/DFG/dfg_v2/tests
+- dfg_tests (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/DFG/dfg_v2/tests
 
-- diagnose_dfg_target（exit=1）： /home/zhao/miniconda3/envs/mando/bin/python -B scripts/edge_sem/artifacts/ep4_v1/development/diagnose_dfg_target.py
+- diagnose_dfg_target (exit=1) — /home/zhao/miniconda3/envs/mando/bin/python -B scripts/edge_sem/artifacts/ep4_v1/development/diagnose_dfg_target.py
 
-- diagnose_dfg_target_module（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.artifacts.ep4_v1.development.diagnose_dfg_target
+- diagnose_dfg_target_module (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.artifacts.ep4_v1.development.diagnose_dfg_target
 
-- diagnose_initial（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.artifacts.ep4_v1.development.diagnose_initial
+- diagnose_initial (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.artifacts.ep4_v1.development.diagnose_initial
 
-- edge_tests（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests
+- edge_tests (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests
 
-- edge_tests_final（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests
+- edge_tests_final (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests
 
-- generic_tests（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_f4_generic.py scripts/edge_sem/tests/test_build_f4_guards.py scripts/edge_sem/tests/test_build_f4_calls.py
+- generic_tests (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_f4_generic.py scripts/edge_sem/tests/test_build_f4_guards.py scripts/edge_sem/tests/test_build_f4_calls.py
 
-- nodesem_tests（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/node_sem/tests
+- nodesem_tests (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -p no:cacheprovider scripts/node_sem/tests
 
-- verify_access_control_contract（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.recon.ep4_rebuild --task access_control_contract
+- verify_access_control_contract (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.recon.ep4_rebuild --task access_control_contract
 
-- verify_access_control_node（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.recon.ep4_rebuild --task access_control_node
+- verify_access_control_node (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.recon.ep4_rebuild --task access_control_node
 
-- verify_reentrancy_contract（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.recon.ep4_rebuild --task reentrancy_contract
+- verify_reentrancy_contract (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.recon.ep4_rebuild --task reentrancy_contract
 
-- verify_reentrancy_node（exit=0）： /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.recon.ep4_rebuild --task reentrancy_node
+- verify_reentrancy_node (exit=0) — /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.recon.ep4_rebuild --task reentrancy_node
 
-## 后续与停止位置
+## Next steps and stopping point
 
-EP4完成属性准备，不证明检测提升。EP5真实全量改名/可达性闸门、EP6边感知层与EP7以后计划/训练尚未执行；快速fixture改名测试不能替代EP5。
-D1匿名主视图、D2 P2协议、D3七类冻结仍须训练前确认，原名属性计算或历史夹具不构成授权。最终实验将在显存充足服务器另建批次，RTX3050 4GiB仅为当前本机开发限制；本轮未部署服务器、未更改训练配置。产物留WSL，未向C盘另写大型缓存。按共享流程本地提交，停在EP4，不自动push。
+EP4 completed attribute preparation. Detection improvements remain unproven. The EP5 full-scale renaming and reachability gate, EP6 edge-aware layer and planning/training from EP7 onward have yet to run. A quick fixture-based renaming test cannot substitute for EP5.
+D1 (anonymized primary view), D2 (P2 protocol) and D3 (seven-class freeze) still require confirmation before training. Attribute computation with original names and historical fixtures confer no authorization. The final experiment will use a separate batch on a server with sufficient GPU memory. The RTX3050 4GiB limit applies only to local development. This round involved no server deployment or training configuration changes. Artifacts remain in WSL, with no additional large cache on drive C. Follow the shared workflow, commit locally and stop at EP4 without an automatic push.
