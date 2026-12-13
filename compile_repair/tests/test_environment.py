@@ -88,7 +88,7 @@ def test_series_order_and_d3_failures_only_advance_after_exhaustion():
 
 
 def test_pragma_override_eligibility_nearest_series_and_byte_positions():
-    raw = '// 非 ASCII\r\npragma solidity\n 0.4.11; contract C {}\r\n'.encode()
+    raw = '// non‑ASCII\r\npragma solidity\n 0.4.11; contract C {}\r\n'.encode()
     plan = make_plan([raw], VERSIONS)
     assert plan.override and list(ordered_candidates(plan)) == ['0.4.12','0.4.17','0.4.24','0.4.25','0.4.26']
     copy, evidence = apply_patches(raw, pragma_patches(raw))
@@ -114,13 +114,28 @@ def test_filename_directory_and_comment_changes_cannot_select_versions(tmp_path)
     assert plans[0] == plans[1] == make_plan([raw+b' // unchecked { throw; var x = 1;'], VERSIONS)
 
 
+def english_source_hashes(root):
+    """Bind en-v1 to the 22 exact Dataset A paths and both editions' digests."""
+    import hashlib
+
+    manifest = json.loads((root / "dataset_translation_en_v1.json").read_text(encoding="utf8"))
+    assert manifest["version"] == "en-v1"
+    rows = sorted((item["path"], item["source_sha256"], item["english_sha256"])
+                  for item in manifest["samples"] if item["path"].startswith("experiments/"))
+    encoded = json.dumps(rows, separators=(",", ":")).encode()
+    assert hashlib.sha256(encoded).hexdigest() == "e60850f27f5655e2357715d686725b301f431615e50671b200ddfa33c7cfd667"
+    return {(path, original): english for path, original, english in rows}
+
+
 def test_frozen_846_ascending_descending_without_compiling(tmp_path):
     cp0 = read_checked_json(ROOT/'compile_repair/artifacts/cp0_v2/recon.json', CP0_SHA256)
     assert len(cp0['compilers']) == 37 and len(cp0['inputs']) == 846
     rows = []
+    translated = english_source_hashes(ROOT)
     for row in cp0['inputs']:
         source = (ROOT/row['path']).read_bytes()
-        assert hashlib.sha256(source).hexdigest() == row['sha256']
+        expected = translated.get((row['path'], row['sha256']), row['sha256'])
+        assert hashlib.sha256(source).hexdigest() == expected, row['path']
         def probe(v):
             observed = row['selection']['observed_d3_versions']
             assert v in row['matrix']
@@ -134,7 +149,7 @@ def test_frozen_846_ascending_descending_without_compiling(tmp_path):
             plan = make_plan([source], cp0['compilers'], known, 'mando', order)
             actual[order] = select_version(plan, probe)
             assert actual[order] == row['selection'][order], row['path']
-        rows.append({'path': row['path'], 'sha256': row['sha256'], **actual})
+        rows.append({'path': row['path'], 'sha256': expected, 'cp0_sha256': row['sha256'], **actual})
     (tmp_path/'offline_replay.json').write_text(json.dumps(rows,indent=2))
 
 

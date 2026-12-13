@@ -423,7 +423,7 @@ contract ERC20 is IERC20 {
 
 
 
-//SimpleToken 代币的名字可以修改你自己的，SIM是符号，18个小数位
+// You can replace the name SimpleToken with your own token name. The symbol is SIM, with 18 decimal places.
 contract EShopToken is ERC20, ERC20Detailed {
 
   /**
