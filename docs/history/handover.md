@@ -3271,3 +3271,29 @@ EP9 监控修复已完成真实任务闭环验证：原名重入节点 fold1/G4R
 - Actual time composition: LLMAV 172/172 (170 line-eligible positives), SolidiFI/Wild 50/50, DAppSCAN 30/30; total 252/252 contract positives/negatives, 250 line-task contracts. B2R total: 2,563 unique origins, 3,818 contract-task rows, 1,891 line-task rows. Other six category manifests and every selected source/compiled record remain unchanged relative to the parent. No arithmetic or other category downsampling.
 - B2R has a distinct CLI, manifest, graph/work/split/run namespace. `mandohgt/b2r_splits.py` changes only the time task to deterministic source/target-aware grouped 70/30 repeats, with each group tested and trained at least once over 20 repeats, no group leakage, and explicit test-size/stratum tolerances. The other six use the parent's split algorithm and seed. No model or optimizer change, no new training metric.
 - [Run 48055731880](https://github.com/cappuccinnuo/ge-sc-llm-private/actions/runs/48055731880) audit succeeded (artifact 16164044668). At this snapshot time's full both-level V0–V3/P and grouped split verification is still running; release is conditional on success. Parent B2's six other graph validations remain a separate gate (parent run 48022721688; arithmetic pending at snapshot). Rebuild and validate the published derivative before using `--dataset B2R --labels category --split grouped --work data/mandohgt-b2r`. See the dated log for full handoff. FORGE remains Dataset C.
+
+
+## 2026-12-13 | English translation and terminology review
+
+Modified by Codex. This revision translates the following files or updates their references. The original text and historical file hashes remain available in the parent commit. No training was performed. The model architecture, split definitions, labels and reported metrics are unchanged.
+
+- `compile_repair/REPORT_TEMPLATE.md`
+- `compile_repair/artifacts/cp2_6c_v1/README.md`
+- `compile_repair/artifacts/cp2_6c_v2/README.md`
+- `compile_repair/artifacts/cp2_6c_v3/README.md`
+- `compile_repair/artifacts/cp2_desc_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v2/README.md`
+- `compile_repair/artifacts/cr_store_mando_v3/README.md`
+- `compile_repair/artifacts/cr_store_mando_v4/README.md`
+- `compile_repair/docs/README.md`
+- `compile_repair/pipeline.py`
+- `compile_repair/tests/test_core.py`
+- `compile_repair/tests/test_environment.py`
+- `compile_repair/tests/test_pipeline.py`
+- `docs/history/github_archive_prompt8a_2026-10-27.md`
+- `docs/history/github_archive_prompt8b_2026-10-28.md`
+- `docs/history/github_archive_prompt8d_2026-10-29.md`
+- `docs/history/github_archive_prompt8e_2026-10-29.md`
+- `docs/history/github_archive_prompt8f_2026-10-29.md`
+- `docs/history/github_archive_prompt8g_2026-10-30.md`
