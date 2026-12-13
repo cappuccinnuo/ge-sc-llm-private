@@ -3299,3 +3299,29 @@ pooling and training seeds 1, 2 and 3 on the same five folds. It records 105
 fits in an isolated results directory. No training outputs are included in
 this change. See [the experiment notes](training_changes_b2r_contract_4090.md#v0-with-frozen-graphcodebert-features)
 for the protocol, restart behavior and reporting limits.
+
+
+## 2026-12-13 | English translation and terminology review
+
+Modified by Codex. This revision translates the following files or updates their references. The original text and historical file hashes remain available in the parent commit. No training was performed. The model architecture, split definitions, labels and reported metrics are unchanged.
+
+- `compile_repair/REPORT_TEMPLATE.md`
+- `compile_repair/artifacts/cp2_6c_v1/README.md`
+- `compile_repair/artifacts/cp2_6c_v2/README.md`
+- `compile_repair/artifacts/cp2_6c_v3/README.md`
+- `compile_repair/artifacts/cp2_desc_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v2/README.md`
+- `compile_repair/artifacts/cr_store_mando_v3/README.md`
+- `compile_repair/artifacts/cr_store_mando_v4/README.md`
+- `compile_repair/docs/README.md`
+- `compile_repair/pipeline.py`
+- `compile_repair/tests/test_core.py`
+- `compile_repair/tests/test_environment.py`
+- `compile_repair/tests/test_pipeline.py`
+- `docs/history/github_archive_prompt8a_2026-10-27.md`
+- `docs/history/github_archive_prompt8b_2026-10-28.md`
+- `docs/history/github_archive_prompt8d_2026-10-29.md`
+- `docs/history/github_archive_prompt8e_2026-10-29.md`
+- `docs/history/github_archive_prompt8f_2026-10-29.md`
+- `docs/history/github_archive_prompt8g_2026-10-30.md`
