@@ -3246,3 +3246,29 @@ EP9 监控修复已完成真实任务闭环验证：原名重入节点 fold1/G4R
 - **坑 18：多进程时的显存。** 每个进程显存上限 = 80% / N；每图一批是否放得下要按一个进程的份额判断，工作进程数改变时重新判断。
 - 5080 上的顺序：`git pull` → `accept`（约 14 分钟）→ `g5`（结果已在，约 1 分钟）→ `final`。
 
+
+
+## 2026-12-13 | English translation and terminology review
+
+Modified by Codex. This revision translates the following files or updates their references. The original text and historical file hashes remain available in the parent commit. No training was performed. The model architecture, split definitions, labels and reported metrics are unchanged.
+
+- `compile_repair/REPORT_TEMPLATE.md`
+- `compile_repair/artifacts/cp2_6c_v1/README.md`
+- `compile_repair/artifacts/cp2_6c_v2/README.md`
+- `compile_repair/artifacts/cp2_6c_v3/README.md`
+- `compile_repair/artifacts/cp2_desc_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v2/README.md`
+- `compile_repair/artifacts/cr_store_mando_v3/README.md`
+- `compile_repair/artifacts/cr_store_mando_v4/README.md`
+- `compile_repair/docs/README.md`
+- `compile_repair/pipeline.py`
+- `compile_repair/tests/test_core.py`
+- `compile_repair/tests/test_environment.py`
+- `compile_repair/tests/test_pipeline.py`
+- `docs/history/github_archive_prompt8a_2026-10-27.md`
+- `docs/history/github_archive_prompt8b_2026-10-28.md`
+- `docs/history/github_archive_prompt8d_2026-10-29.md`
+- `docs/history/github_archive_prompt8e_2026-10-29.md`
+- `docs/history/github_archive_prompt8f_2026-10-29.md`
+- `docs/history/github_archive_prompt8g_2026-10-30.md`

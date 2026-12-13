@@ -11,9 +11,9 @@ from compile_repair.core.store import ArtifactStore, sha256
 
 
 def test_insertions_preserve_utf8_bytes_and_node_boundaries():
-    original = '甲abc'.encode()
+    original = '€abc'.encode()
     current, evidence = apply_patches(original,[Patch(3,3,b'',b'XY','stub')])
-    assert current == '甲XYabc'.encode() and evidence.level == 'additive'
+    assert current == '€XYabc'.encode() and evidence.level == 'additive'
     assert verify_provenance(original,current,evidence) and check_additive(original,current,evidence)
     assert [original_to_new(evidence,i) for i in range(6)] == [0,1,2,5,6,7]
     assert mark_span(evidence,0,3) == 'original'
