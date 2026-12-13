@@ -3,7 +3,7 @@
 mando-llm.md section 16 and appendix A separate the two phases' data:
 
   Contract-level : Clean : Buggy = 1 : 1
-  Line-level     : 不使用 clean contracts
+  Line-level     : Clean contracts excluded
 
 Phase 2 localises vulnerable statements inside contracts already known to be
 vulnerable, so the clean half of the corpus does not belong in it. Everything run so

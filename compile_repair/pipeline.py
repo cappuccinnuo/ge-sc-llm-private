@@ -209,7 +209,7 @@ def _environment(unit, compilers, store, journal, order, compile_fn, slither_fn,
     if record.status != "success" and record.attempts and record.reason != "solc_timeout":
         record.reason = "slither_side_failure" if any_solc_success else "all_solc_candidates_failed"
         if any_solc_success:
-            record.flags.append("Slither 侧失败")
+            record.flags.append("Slither failed")
     for f in unit.sources:
         current = (Path(work_project.root) / Path(f.path).relative_to(project.root)).read_bytes() if project is not None else path.read_bytes()
         verify_provenance(originals[f.path], current, maps[f.path])
