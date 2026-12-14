@@ -33,7 +33,7 @@ def prepare():
         edge_sources=[ref(ROOT/p) for p in tracked if p.startswith("scripts/edge_sem/") and p.endswith(".py")
                       and p[len("scripts/edge_sem/"):] not in EDITS]))
     write(OUT/"decisions.json",dict(prompt_revision="r14",approval="call_1c4fc0064fb94266be56b656e6399928",
-        user_answer="\u540c\u610f\u6309\u51bb\u7ed3 sink \u8865\u9f50\u5e76\u4e25\u683c\u6838\u9a8c\uff08\u63a8\u8350\uff09",  # Translation: I agree to fill gaps using the frozen sink and verify the results rigorously (recommended).
+        user_answer="I agree to fill in missing items using the frozen sink and perform strict verification (recommended).",  # English translation of the historical record.
         sink_rule="Frozen sem.sink(target_statement, exact sealed symbol); union evidence; exact recorded-sink gate",
         allowed_deltas="Only missing recorded DATA_DEF_USE sink rows; bits 22-29/37-40; 0 to 1",
         compute="CPU only; no training or GPU",final_experiments="Server with sufficient VRAM; local RTX3050 is a temporary limitation"))
