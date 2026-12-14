@@ -1,18 +1,18 @@
-# NodeSem 当前实验口径（用户指令优先）
+# Current NodeSem experimental protocol (user instructions take precedence)
 
-生效日期：2026-11-02；修改 AI：Codex。此文件记录 NS-P3a 会话的用户后续指令，优先于 PROMPTS.md r9 中仍保留的匿名主视图描述，不回写或覆盖历史实验。
+Effective 2026-11-02. Modified by Codex. This file records subsequent user instructions from the NS-P3a session. They supersede the anonymized primary view still described in PROMPTS.md r9. Historical experiments remain unchanged.
 
-- 当前及后续新实验使用原始源码拼写（original），不开展匿名化或以匿名特征为基础的新增实验。
-- 本轮 facts.extract 只接受 original；匿名视图要求被明确拒绝。原名来自固定原始源码与已封存 L1/L2/L3 证据，不从旧匿名源码反推。
-- 历史 8H 只用于定位固定图、原始源码、证据及核验既有协议来源。复用这些引用不等于复用匿名文本、匿名特征或匿名模型得分。
-- 旧 8H 与 NS-P2 的匿名文件保持只读，不删除、不重标。后续正式计划必须显式绑定 original 的文本/特征/配置，并建立可比较的原名 S0 基线；不能直接把匿名 8H 的成绩作为原名实验的配对基线。
-- 本轮不改变标签、图结构、折、HGT、tokenizer 或训练计算；未来需要改变这些设置时另行明确。旧训练入口的默认配置没有在 NS-P3a 中改写。
-- NS-P3a 仅生成 StatementFacts 并验收。M2/CTX、M3a/STATIC、融合、教师/学生和新的训练均不属于本轮。
-- 最终实验按用户安排使用显存充足的服务器；当前 RTX3050 4 GiB 是本机开发限制。服务器尚未部署实测，本轮全程 CPU。
+- Current and subsequent new experiments use original source spelling (original). No new anonymization experiments or experiments based on anonymized features are planned.
+- At this stage facts.extract accepts only original and explicitly rejects requests for anonymized views. Original names come from fixed source files and sealed L1/L2/L3 evidence, without reconstruction from earlier anonymized files.
+- Historical 8H references locate fixed graphs, original source files and evidence and verify the provenance of the protocol. Reusing these references does not reuse anonymized text, features or model scores.
+- Historical anonymized files from 8H and NS-P2 remain read-only, without deletion or relabeling. Future formal plans must explicitly bind original text, features and configurations and establish a comparable original-name S0 baseline. Anonymized 8H scores cannot directly serve as the paired baseline for original-name experiments.
+- This stage leaves labels, graph structure, folds, HGT, tokenizer and training computations unchanged. Any future changes require explicit specification. NS-P3a did not alter the defaults of earlier training entry points.
+- NS-P3a covers only StatementFacts generation and verification. M2/CTX, M3a/STATIC, fusion, teacher/student models and new training are outside its scope.
+- The user plans to run final experiments on a server with sufficient GPU memory. The RTX 3050 limit of 4 GiB applies to local development. The server has yet to be deployed and tested. This stage ran entirely on CPU.
 
-若后续 Prompt 的匿名视图、名字检查或 S0 复用要求与以上冲突，应按本文件和用户指令处理，并记录具体接入调整，不能静默沿用旧匿名默认值。
+If later prompts conflict with these instructions on anonymized views, name checks or S0 reuse, follow this file and the user’s instructions. Document specific integration changes instead of silently retaining anonymized defaults.
 
 
-## 2026-11-02 NS-P3b 用户后续指令（修改 AI：Codex）
+## 2026-11-02 NS-P3b follow-up instructions (modified by Codex)
 
-当前生产仍original；保留既有anonymous配置、text/CODE/carrier接口及历史文件供未来明确绑定的比较。本轮未读匿名产物、未生成匿名facts，不能称匿名事实→CTX全流程已接通。masked CTX只是局部名称对照；是否用于训练由后续计划决定，不自动切换主目标。
+Production still uses original. Existing anonymous configurations, text/CODE/carrier interfaces and historical files remain available for future explicitly specified comparisons. This stage neither read anonymized artifacts nor generated anonymized facts. End-to-end integration from anonymized facts to CTX therefore remains unverified. Masked CTX provides only a local naming control. A later plan will determine its use in training without automatically changing the primary objective.

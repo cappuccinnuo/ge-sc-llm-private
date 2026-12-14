@@ -1,78 +1,78 @@
-# NS-P3a2 验收报告
+# NS-P3a2 acceptance report
 
-日期：2026-11-02。实现与核验：Codex。输入分支 node-sem，起点 a2792968；方案 PROMPTS r10，前置实现 bed6223f。
+Implemented and verified by Codex on 2026-11-02. The starting revision on node-sem was a2792968, following PROMPTS r10 and prior implementation bed6223f.
 
-本轮完成状态未知精确化、析取发送者守卫、逐字段未知掩码、完整 AST 汇总与名字无关性验证。生产只用 original；没有训练、GPU、特征编码或 NS-P3b。模型效果不在本轮验收范围。
+This stage refined unknown state classifications, implemented disjunctive sender guards, field-level unknown masks and complete AST summaries, and verified name independence. Production used only original. There was no training, GPU use, feature encoding or progression to NS-P3b. Model performance falls outside this acceptance scope.
 
-## 1. 根因与修改
+## 1. Root causes and changes
 
-原 facts.py::_bind_layers 将任一 L2 unresolved/fallback 诊断扩散到整个函数。冻结 L2 的 state_name_missing 同时包含 require/assert/哈希函数/now 等非状态名字，导致同函数中已确认状态写甚至普通算术也被误标未知。旧 K/L/M 又依赖已投影节点，缺失 emit 等事件会连带污染汇总。
+Previously, facts.py::_bind_layers propagated any L2 unresolved/fallback diagnostic to the entire function. The frozen L2 state_name_missing diagnostic also covered nonstate names such as require/assert, hash functions and now, incorrectly marking confirmed state writes and even ordinary arithmetic in the same function as unknown. Earlier K/L/M summaries also depended on projected nodes, so omitted events such as emit compromised the summaries.
 
-- facts_state.py：按原 AST 位置、语法角色判断诊断；仅排除可确认的内置/类型/裸被调名，成员调用的未知接收者仍未知；缺少位置时只读重跑冻结 StateBinder/StateAccessExtractor，未恢复者保守未知。别名只影响相关声明与使用；scalar 重名诊断不被误作 storage 别名。保留旧行 unresolved 计数，独立保存精确诊断分类。
-- facts_summary.py：K 读取全部封存 L2 证据，包括未投影访问，按声明/函数身份去重计数；L/M 的 AST 字段覆盖未投影 emit、revert、fallback 等。写入不确定只影响有关写入/保护/顺序字段；其余字段保留已知事实。
-- facts_guards.py、facts_boolean.py：有效析取的每个分支都必须限制发送者；负极性按 De Morgan 处理。添加 disjunctive。混入普通布尔条件、非相等比较或不可靠表达式时不伪造发送者守卫。
-- facts_schema.py：事实版本 nodesem-statement-facts-v1.1，K/L/M 增加 unknown_fields。组 status 是概览，后续编码必须按字段掩码，不能把整组清空或把未知当 false。
-- facts_ast.py：仅为 fixture 名字无关性测试提供原拼写还原映射，用于既定的“函数与合约名字仅大小写不同”位。生产仍拒绝 anonymous。
-- facts_revision_audit.py：按 row_key/顺序逐字段比较，拒绝非允许变更。状态读写的变量、形状、数量及原调用、环境、算术、语法、DFG 事实严格不变，授权位允许重新回填。
+- facts_state.py classifies diagnostics by original AST location and syntactic role. It excludes only confirmed built-ins, types and bare callee names. Unknown receivers of member calls remain unknown. When locations are missing, the frozen StateBinder/StateAccessExtractor run again read-only. Unrecovered cases remain conservatively unknown. Aliases affect only related declarations and uses. Scalar name collisions are distinguished from storage aliases. Original per-row unresolved counts are retained, with refined diagnostic classifications recorded separately.
+- facts_summary.py uses all sealed L2 evidence for K, including unprojected accesses, counting distinct declaration and function identities. AST fields for L/M cover unprojected emit, revert, fallback and related constructs. Write uncertainty affects only the relevant write, protection and order fields. Other fields retain known facts.
+- facts_guards.py and facts_boolean.py require every branch of a valid disjunction to constrain the sender. Negative polarity follows De Morgan’s laws. The disjunctive field was added. Mixed ordinary Boolean conditions, comparisons other than equality and unreliable expressions must not generate spurious sender guards.
+- facts_schema.py sets the fact version to nodesem-statement-facts-v1.1 and adds unknown_fields to K/L/M. Group status provides an overview. Subsequent encoding must mask individual fields without clearing the entire group or interpreting unknown as false.
+- facts_ast.py provides an inverse spelling map only for name-independence fixtures to restore the existing bit indicating that function and contract names differ only in case. Production still rejects anonymous.
+- facts_revision_audit.py compares individual fields in row_key order and rejects unauthorized changes. Variables, shapes and counts of state reads and writes and existing call, environment, arithmetic, syntax and DFG facts remain strictly unchanged. Authorization flags may be recomputed.
 
-没有修改冻结 DFG、HGT、tokenizer、图、标签、折、8H 计划或结果。统计摘要恢复的是已有源码/封存证据表达能力，没有生成新的 DDG 边。
+The frozen DFG, HGT, tokenizer, graphs, labels, folds, 8H plans and results remain unchanged. The summaries recover information available in existing source code and sealed evidence without generating new DDG edges.
 
-## 2. 已批准的具体调整
+## 2. Specifically approved adjustments
 
-1. 用户批准 K/L/M 加 unknown_fields：旧 schema 只有整组 status，不能表达“仅受影响汇总位未知”。
-2. 用户批准比较清单补入 order.status 与诊断变化；原要求正文包含这些修复，但原允许差异清单漏列。旧 state_* 行诊断计数仍逐项验证保留。
-3. 用户批准受限布尔条件适配：真实冻结 grammar 把第二个 msg.sender 的成员后缀跨布尔运算符挂接。新适配只读原 AST token、括号和运算优先级，保留原声明身份；不改 grammar、源码或图，不按文本猜测变量绑定。
+1. The user approved adding unknown_fields to K/L/M because the previous group-wide status could not express uncertainty limited to affected summary fields.
+2. The user approved adding order.status and diagnostic changes to the comparison allowlist. The original requirements specified these corrections but omitted them from the permitted differences. All original per-row state_* diagnostic counts are still verified individually.
+3. The user approved a restricted Boolean condition adapter. In real inputs, the frozen grammar attached the member suffix of the second msg.sender across a Boolean operator. The adapter uses the original AST tokens, parentheses and operator precedence read-only while preserving declaration identities. It leaves the grammar, source and graphs unchanged and never infers variable bindings from spelling alone.
 
-原名政策沿用用户明确指示与 EXPERIMENT_POLICY.md；未重启匿名实验，也未运行真实语料改名检查。测试夹具的双射仅用于证明事实不依赖名称。
+The original-name policy follows explicit user instructions and EXPERIMENT_POLICY.md. Anonymized experiments remained inactive and no renaming checks ran on the real corpus. Fixture bijections served only to verify name independence of facts.
 
-## 3. 四任务结果
+## 3. Results for the four tasks
 
-| 任务/图行数 | state未知：旧→新/分母 | K未知：旧→新/分母 | L未知：旧→新/分母 | M未知：旧→新/分母 |
+| Task / graph rows | State unknowns, old→new / denominator | K unknowns, old→new / denominator | L unknowns, old→new / denominator | M unknowns, old→new / denominator |
 | --- | --- | --- | --- | --- |
-| 重入合约/18610 | 6627 -> 78 / 10067 | 2299 -> 410 / 2369 | 2951 -> 68 / 3981 | 503 -> 13 / 543 |
-| 重入节点/12223 | 4350 -> 32 / 6635 | 1767 -> 299 / 1788 | 1764 -> 29 / 2247 | 204 -> 8 / 214 |
-| 访问控制合约/13693 | 5947 -> 75 / 7858 | 851 -> 139 / 922 | 2981 -> 65 / 3723 | 437 -> 15 / 474 |
-| 访问控制节点/7892 | 3774 -> 29 / 4664 | 401 -> 86 / 403 | 1857 -> 26 / 2182 | 172 -> 8 / 177 |
+| Reentrancy contracts / 18610 | 6627 -> 78 / 10067 | 2299 -> 410 / 2369 | 2951 -> 68 / 3981 | 503 -> 13 / 543 |
+| Reentrancy nodes / 12223 | 4350 -> 32 / 6635 | 1767 -> 299 / 1788 | 1764 -> 29 / 2247 | 204 -> 8 / 214 |
+| Access control contracts / 13693 | 5947 -> 75 / 7858 | 851 -> 139 / 922 | 2981 -> 65 / 3723 | 437 -> 15 / 474 |
+| Access control nodes / 7892 | 3774 -> 29 / 4664 | 401 -> 86 / 403 | 1857 -> 26 / 2182 | 172 -> 8 / 177 |
 
 
-以上分母与旧 NS-P3a 保持相同：state/order 为适用语句节点，K/L/M 分别为声明/函数/合约节点；guard 未知仍按全部图行。新增字段本身会造成行变化，变化行数不能理解为修复了同样数量的错误事实。
+Denominators follow NS-P3a. State/order use applicable statement nodes. K/L/M use declaration, function and contract nodes, respectively. Unknown guards still use all graph rows. Adding fields itself changes rows, so the number of changed rows cannot be interpreted as an equal number of erroneous facts corrected.
 
-| 任务 | 析取守卫记录 | 新增授权声明节点 | 变化行 |
+| Task | Disjunctive guard records | Additional authorization declaration nodes | Changed rows |
 | --- | --- | --- | --- |
-| 重入合约 | 14 | 2 | 14923 |
-| 重入节点 | 14 | 2 | 9620 |
-| 访问控制合约 | 23 | 4 | 11763 |
-| 访问控制节点 | 16 | 4 | 6910 |
+| Reentrancy contracts | 14 | 2 | 14923 |
+| Reentrancy nodes | 14 | 2 | 9620 |
+| Access control contracts | 23 | 4 | 11763 |
+| Access control nodes | 16 | 4 | 6910 |
 
 
-52,418 行全部对齐，变化 43,216 行，非允许变化为 0。K 的 shape/public/constant/initializer、M 的 kind 亦严格不变。原每行 state_* 诊断计数保留；精确诊断按原因另存 precision_summary.json，诊断出现次数与唯一未知节点数分开解释。
+All 52,418 rows aligned. Of these, 43,216 changed, with 0 unauthorized changes. K fields shape/public/constant/initializer and M field kind also remained strictly unchanged. Original per-row state_* diagnostic counts are preserved. The precision_summary.json file separately records refined diagnostics by cause. Diagnostic occurrences and counts of distinct unknown nodes have different interpretations.
 
-重入 reentrancy_bonus.sol 有 8 行状态支持恢复的具体前后证据，含源码 SHA 与 row_key，见 precision_summary.json 的 examples。这不是改变漏洞标注，也不是检测结果或 F1 提升。
+For reentrancy_bonus.sol, examples in precision_summary.json document 8 rows with restored state support, including before-and-after evidence, source SHA and row_key. These changes affect neither vulnerability annotations nor measured detection results and provide no evidence of an F1 gain.
 
-剩余状态不确定包括声明歧义、真正无法绑定的取值、storage 别名、未投影状态效应及 assembly；没有为了降低 unknown 比例删除样本或将未知默认安全。
+Residual state uncertainty includes ambiguous declarations, genuinely unresolvable values, storage aliases, unprojected state effects and assembly. No samples were removed or unknowns treated as safe to reduce the unknown rate.
 
-## 4. 测试与完整性
+## 4. Tests and integrity
 
-最终 NodeSem 587 passed / 0 failed / 0 skipped；DFG v2 2653 passed；原回归 223 passed。合计 3463 passed，42 条既有依赖弃用警告（4+9+29），环境未升级。
+Final NodeSem results were 587 passed / 0 failed / 0 skipped. DFG v2 had 2653 passes and the original regression suite had 223 passes. In total, 3463 tests passed with 42 existing dependency deprecation warnings (4+9+29). The environment was unchanged.
 
-44 个手写 Oracle（包含新增 ii–nn）逐一做确定性名字双射比较；另对 6 个新 Oracle 做带封存 L1/L2 的名字字段、定义使用和状态访问一致性测试。按双射还原名字载体后逐项相同；provenance 中源码 SHA 随源码变化，单独核验而非当成语义事实。夹具仅经 parser 验证，本轮没有执行 Solidity 编译。
+All 44 handwritten oracle cases, including new cases ii–nn, underwent individual deterministic name-bijection comparisons. An additional 6 new oracle cases tested consistency of name fields, def–use links and state accesses with sealed L1/L2 evidence. All items matched after reversing the bijection on name-bearing data. Source SHA digests in provenance changed with the source and were verified separately from semantic facts. Only parser validation was performed on fixtures. No Solidity compilation took place.
 
-另五类固定 50 个原名源码、2098 个函数单元、8016 行：0 异常、0 解析失败。它们没有完整图证据，不能称五类模型实验或完整数据流验收。
+For the other five categories, the fixed set of 50 original-name source files covered 2098 function units and 8016 rows, with 0 exceptions and 0 parse failures. They lack complete graph evidence. These checks cannot stand in for model experiments or full data flow verification across those five categories.
 
-facts_verify 对 accepted_attempt3 通过：四任务原名 text_v1 行身份/顺序/源码 SHA、图与证据引用、当前生产代码摘要通过；22,813 个冻结文件字节不变；8H execution.load 与生效 runtime_resume_v2 完全一致。旧 accepted_attempt2 的 36 个文件额外逐一核对 SHA，全部不变。
+The facts_verify check passed for accepted_attempt3. It verified original-name text_v1 row identities, order and source SHA digests for all four tasks, graph and evidence references, and current production code digests. The 22,813 frozen files remained byte-identical. The 8H execution.load result matched the effective runtime_resume_v2 exactly. Additional individual SHA checks verified all 36 previous accepted_attempt2 files were unchanged.
 
-初始定向检查出现三个旧测试预期/fixture 差异：未投影写的 K 计数从 zero 改为 one，同时继续要求 write_functions 在 unknown_fields；另两个 guard fixture 补齐新 disjunctive 字段。新测试初次收集还遇到 namespace package 的相对导入错误，已改绝对导入。最终回归通过，未删除测试或放宽身份断言。记录在 artifacts/ns_p3a2/decisions.json。
+Initial targeted checks exposed three discrepancies in prior expectations or fixtures. The K count for an unprojected write changed from zero to one while write_functions still had to appear in unknown_fields. Two guard fixtures gained the new disjunctive field. A namespace package relative import error during initial test collection was corrected by switching to absolute imports. Final regressions passed without deleting tests or relaxing identity assertions. See artifacts/ns_p3a2/decisions.json.
 
-抽取约 201.235 秒、五类冒烟 17.813 秒、逐行比较 10.450 秒、facts_verify 39.26 秒。均为本机 CPU 墙钟，不是训练时间。
+Extraction took approximately 201.235 seconds, the five-category smoke test 17.813 seconds, row comparison 10.450 seconds and facts_verify 39.26 seconds. These are local CPU wall times for verification work, excluding training.
 
-## 5. 产物与复现
+## 5. Artifacts and reproduction
 
-当前接受目录：scripts/node_sem/artifacts/facts_v1/accepted_attempt3/。
-CURRENT.json 只在测试、比较及核验通过后更新；accepted_attempt2 与更早目录只读保留，标记 superseded，不覆盖。
+The accepted directory is scripts/node_sem/artifacts/facts_v1/accepted_attempt3/.
+CURRENT.json was updated only after tests, comparisons and verification passed. The accepted_attempt2 and earlier directories are retained read-only as superseded, without overwriting.
 
-关键记录：original/*/{facts.jsonl,audit.json,manifest.json,manifest.seal.json}、stats.json、revision_comparison.json、precision_summary.json、cross_category_smoke.json、runtime_closure.json、final_validation.json、verification.seal.json。执行命令/日志/批准选择/历史 SHA 在 artifacts/ns_p3a2/。
+Key records include original/*/{facts.jsonl,audit.json,manifest.json,manifest.seal.json}, stats.json, revision_comparison.json, precision_summary.json, cross_category_smoke.json, runtime_closure.json, final_validation.json and verification.seal.json. Commands, logs, approvals and historical SHA digests reside in artifacts/ns_p3a2/.
 
-mando 环境，设置 CUDA_VISIBLE_DEVICES=''、PYTHONDONTWRITEBYTECODE=1、OMP_NUM_THREADS=2、MKL_NUM_THREADS=2、TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64：
+Use mando with CUDA_VISIBLE_DEVICES='', PYTHONDONTWRITEBYTECODE=1, OMP_NUM_THREADS=2, MKL_NUM_THREADS=2 and TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64.
 
 ```bash
 python -B -m pytest -q -p no:cacheprovider scripts/node_sem/tests
@@ -84,12 +84,12 @@ python -B -m scripts.node_sem.facts_revision_audit --old scripts/node_sem/artifa
 python -B -m scripts.node_sem.facts_verify --out NEW_OUTPUT
 ```
 
-已封存目录拒绝覆盖；重新运行使用新目录。三份记录只追加并通过 doc_check --expect-cjk。完成本地 NS-P3a2 提交，不自动推送或推进 NS-P3b。
+Sealed directories reject overwrites. Use a fresh directory for reruns. Three records received append-only updates and passed doc_check --expect-cjk. The stage ended with a local NS-P3a2 commit without an automatic push or progression to NS-P3b.
 
-## 6. 仍然存在的边界
+## 6. Remaining limitations
 
-这是受限语义提取与正确性修复，不是完整 Solidity 类型/别名/跨函数分析；读写列表仍只消费原有投影证据，完整 AST 汇总与节点证据的覆盖范围不同。unknown_fields 消费规则必须在 NS-P3b 编码时落实。析取适配不推广为任意布尔定理证明器。
+These corrections improve a restricted semantic extractor. Comprehensive Solidity typing, alias and interprocedural analysis remain outside scope. Read/write lists still use only existing projected evidence, so full AST summaries and node-level evidence differ in coverage. NS-P3b encoding must implement the unknown_fields rules. The disjunction adapter cannot serve as a general Boolean theorem prover.
 
-本轮没有训练和新 F1，不能据此声称漏洞检测改善。后续仍使用原名数据与匹配的原名 S0 基线，不能复用匿名 8H 得分冒充受控基线。
+This stage involved no training or new F1 results and supports no claim of improved vulnerability detection. Subsequent experiments must use original names and a matching original-name S0 baseline. Anonymized 8H scores cannot serve as that controlled baseline.
 
-最终实验按用户安排在显存充足的服务器执行；当前 RTX3050 4GiB 仅为本机开发限制，服务器尚未在本轮部署或实测。
+The user plans final experiments on a server with sufficient GPU memory. The current RTX3050 4 GiB limit applies only to local development. This stage involved no deployment or testing on the server.

@@ -1,90 +1,90 @@
-# Prompt 7b.4：启动基线与显存探针报告
+# Prompt 7b.4 — Startup baseline and GPU memory probe
 
-实施、复核、记录：Codex。日期：2026-10-26（America/New_York）。
-开始HEAD 54f21b5；按模板 pull --ff-only 到 c97d737，分支 dfg-v2。
-状态：**接入与测试通过；启动基线通过；完整探针因运行显存门槛停止，pilot 0/8。**
+Implementation, review and documentation by Codex on 2026-10-26 (America/New_York).
+We started at HEAD 54f21b5 and followed the template to run `pull --ff-only`, advancing to c97d737 on branch dfg-v2.
+Status. **Integration and tests passed. The startup baseline passed. The full probe stopped at the runtime GPU memory threshold. Pilots completed 0/8.**
 
-## 1. 结论与边界
+## 1. Findings and limitations
 
-本轮仅完成资源观测、启动检查、新计划和一次完整配置的训练尝试。重入合约 fold0/G3R 在第1轮后最低空闲76MiB，小于原100MiB门槛，停止；不是CUDA OOM。其余7项没有启动，无自动重试，未进入Prompt8。
+This phase covered resource monitoring, startup checks, a new plan and one training attempt under the full configuration. For contract-level reentrancy fold0/G3R, minimum free memory after epoch 1 was 76 MiB, below the original 100 MiB threshold. The run stopped without a CUDA OOM event. The other 7 jobs never started. There was no automatic retry and Prompt 8 did not begin.
 
-已通过的7b–7b.3数值等价检查没有重跑。没有修改HGT/shared投影层、model、trainer、DDG、图、特征、标签、fold、初值、优化器、学习率或早停。没有结束任何Windows/WSL程序，也没有修改系统/驱动/allocator设置。
+We did not repeat the numerical equivalence checks that passed in 7b–7b.3. The HGT/shared projection layer, model, trainer, DDG, graphs, features, labels, folds, initial values, optimizer, learning rate and early stopping remained unchanged. We closed no Windows/WSL applications and changed no system, driver or allocator settings.
 
-最终实验将按用户安排放到显存充足的服务器上。当前RTX3050 4GiB是本地开发与验收限制，不是最终研究模型规模上限。服务器型号/软件环境尚未核验，不将计划写成已完成的服务器验收。
+The user plans to conduct final experiments on a server with sufficient GPU memory. The current RTX 3050 with 4 GiB limits local development and acceptance testing only. It sets no upper bound on the final research model. Server hardware and software remain unverified. The planned migration has yet to pass server acceptance.
 
-## 2. 对模板假设的核验与获准调整
+## 2. Verification of template assumptions and authorized adjustments
 
-模板把 total − peak reserved − minimum free 叫作“进程外占用”，并推断首个任务前已有约2GiB外部占用。实际证据不支持这种归因：
+The template described total − peak reserved − minimum free as memory used outside the process and inferred approximately 2 GiB of external usage before the first job. The evidence does not support this attribution.
 
-- 旧resources.json没有total字段。4096MiB来自独立设备查询；不能冒称从旧resources读取。
-- P7b3的启动前记录为total4096/used464/free3512MiB；不是已经占用2GiB。
-- peak reserved与minimum free来自不同瞬间。差额还包括本进程CUDA/DGL/driver及后续惰性库分配。
-- 本轮只读清点：WSL计算进程列表为空；初次查询used457/free3519MiB。Windows GPU计数器中较大者为dwm约247MiB、Code约111MiB、chrome约72MiB；这些是另一种计数口径，不与nvidia-smi直接相加，不证明不存在其他图形开销。未结束任何程序。
-- nvidia-smi原始total−used−free为120MiB，原样保存，不强行使三项相等。
+- The previous resources.json has no total field. The 4096 MiB value came from an independent device query and cannot be attributed to that record.
+- The P7b3 prelaunch readings were 4096 MiB total, 464 MiB used and 3512 MiB free. They do not indicate 2 GiB already in use.
+- Peak reserved and minimum free occurred at different times. The residual also includes CUDA, DGL and driver usage by this process and subsequent lazy library allocations.
+- The read-only inventory showed no WSL compute processes. The initial query returned 457 MiB used and 3519 MiB free. Larger Windows GPU counter readings included dwm at approximately 247 MiB, Code at 111 MiB and chrome at 72 MiB. These figures use different accounting conventions and cannot be summed directly with nvidia-smi readings. They do not rule out other graphics overhead. No program was terminated.
+- Raw nvidia-smi total−used−free was 120 MiB. We retained this discrepancy without forcing the components to balance.
 
-用户明确同意：
-1. 改称“PyTorch分配器之外的未归属占用估计”，保留原公式、基线、context前后读数，增加有时间窗口的近同时刻采样。
-2. 新策略每次只允许一个--only任务、新进程执行；8项由外部串行调用。旧计划没有resource_policy时行为保持。
+The user explicitly approved the following changes.
+1. Use the term “estimated unattributed usage outside the PyTorch allocator.” Retain the original formula, baseline and readings before and after context initialization. Add near-simultaneous measurements with recorded time windows.
+2. Under the new policy, each fresh process may run only one `--only` job. An external caller invokes the 8 jobs serially. Existing plans without resource_policy retain their prior behavior.
 
-符合文档要求的实现选择：新plan直接引用P7b3已经封存的prepared/initial文件，不重新随机初始化。新增来源、Git与资源策略绑定；四个top-level变化为runtime/git_head/resource_origin/resource_policy。其余字段完全相同。未修改PROMPTS原文，以本报告及三份追加记录保留纠正依据。
+To meet the specification, the new plan references the prepared/initial files already sealed in P7b3 without random reinitialization. New bindings cover provenance, Git revision and resource policy. Only four top-level fields differ, namely runtime/git_head/resource_origin/resource_policy. Every other field is identical. PROMPTS remains unchanged. This report and three appended records document the basis for correction.
 
-## 3. 文件和关键逻辑
+## 3. Files and key logic
 
-| 文件 | 改动 |
+| File | Change |
 |---|---|
-| experiment/preflight.py | 新增。stdlib nvidia-smi基线；单GPU UUID与有限读数核验；passed/blocked/error收据；CUDA初始化前后观测；组合继承原Resources增加原始采样。 |
-| experiment/resource_plan.py | 新增。旧plan/seal只读校验；仅允许run.py与两个新资源模块变化；逐项比较原输入/配置/初值；核验资源记录和任务/PID/计划/原始采样绑定。 |
-| experiment/run.py | 最小接入。--from-plan、登记baseline阈值；新策略强制--only；预检通过后才创建attempt；context在CPU模型构造前落盘；成功/失败都保留资源引用。 |
-| tests/test_preflight.py | 新增41项；基线不创建CUDA、低显存和查询错误拒绝、边界值、原100MiB门槛、context/采样等。 |
-| tests/test_resource_plan.py、test_preflight_integration.py | 新增23项；旧计划路径、准确初值复用、篡改拒绝、失败保留与显式retry、完整收据绑定。 |
-| PROMPT7B4_REPORT.md | 本报告。HANDOVER、training_changes §59、PROGRESS仅追加。 |
+| experiment/preflight.py | Added. Standard-library nvidia-smi baseline, single-GPU UUID and finite reading checks, passed/blocked/error receipts, observations before and after CUDA initialization, and raw sampling through composition with the existing Resources implementation. |
+| experiment/resource_plan.py | Added. Read-only validation of the original plan/seal. Only run.py and two new resource modules may change. Compares original inputs/configurations/initializations per job and verifies bindings between resource records, jobs, PIDs, plans and raw samples. |
+| experiment/run.py | Minimal integration. Adds --from-plan and baseline threshold registration. The new policy requires --only. Attempts are created only after preflight passes. Context is persisted before CPU model construction. Both successes and failures retain resource references. |
+| tests/test_preflight.py | Added 41 checks covering a CUDA-free baseline, rejection of insufficient memory and query errors, boundary values, the original 100 MiB threshold, context and sampling. |
+| tests/test_resource_plan.py and test_preflight_integration.py | Added 23 checks covering legacy plan behavior, exact reuse of initializations, rejection of tampering, failure preservation and explicit retries, and complete receipt binding. |
+| PROMPT7B4_REPORT.md | This report. HANDOVER, training_changes §59 and PROGRESS received append-only updates. |
 
-默认新策略：baseline free>=3000MiB，运行minimum free>=100MiB；baseline阈值可在建新plan时登记，运行门槛固定。nvidia-smi不可用、非单GPU或读数异常均报错停止，不默认放行。
-低基线写preflight_blocked，不创建训练attempt；查询错误写preflight_error。旧无策略分支仍遵守原源码SHA校验；“行为保持”不代表修改运行源码后可以绕过旧plan的hash限制。成功任务核验后复用，不再次启动；训练失败仍保留旧attempt，须显式--retry，不能当作epoch续训。
-CUDA/DGL观测仅使用1元素torch.empty与1节点1边DGL图，不抽随机数、不进行HGT计算；释放后sample reserved/allocated均为0。它不是对全部后续CUDA库初始化的穷尽。
-采样保留UUID、原始total/used/free、allocated/reserved与查询前后时间，目标等待间隔0.5秒，另有查询耗时。实际配对窗口0.202–0.378秒，不能称严格同时采样。100MiB是已有合作式检查门槛，不是实时硬显存配额。
+Default new policy requirements are baseline free>=3000 MiB and runtime minimum free>=100 MiB. The baseline threshold can be registered when creating a new plan. The runtime threshold is fixed. Unavailable nvidia-smi, any GPU count other than one or invalid readings result in an error and termination.
+Insufficient baseline memory produces preflight_blocked without a training attempt. Query errors produce preflight_error. The original branch for plans without a policy still enforces source SHA checks. Preserving behavior does not permit bypassing legacy plan hashes after runtime code changes. Verified successful jobs are reused without relaunch. Failed training attempts remain intact and require an explicit `--retry` for a fresh run. This does not resume training from a prior epoch.
+CUDA/DGL observation uses only a 1-element torch.empty tensor and a DGL graph with 1 node and 1 edge. It draws no random values and executes no HGT computations. Both sampled reserved and allocated memory were 0 after release. This procedure does not exhaustively initialize all CUDA libraries used later.
+Samples retain the UUID, raw total/used/free readings, allocated/reserved figures and times before and after each query. The target wait was 0.5 seconds plus query time. Actual pairing windows ranged from 0.202–0.378 seconds, precluding strict simultaneity. The 100 MiB criterion is an existing cooperative check without a real-time hard memory limit.
 
-## 4. 计划与冻结输入
+## 4. Plan and frozen inputs
 
-新目录：
+New directory
 scripts/DFG/experiments/artifacts/dfg_v2/prompt7b4_v1/pilot/
 
-旧来源：
+Original source
 scripts/DFG/experiments/artifacts/dfg_v2/prompt7b3_v1/pilot/plan.json
 
-新plan SHA：e0ff577cd73f7fa1da841cf2f1fdd1e890ebc2ede27ac047cf369ff2db5c8344。
-source_plan_comparison.json记录全部8个initial实际文件SHA/tensor digest、optimizer_steps=0和fit_seed。原图/标签/特征/划分/每任务effective config完全相同，不是只比较报告简化值。
-最终图仍graphs_v2_r1/store.json，SHA ed02ad029392db4a142e1a17a0a1a3577bc9f104377bf304bc64f630c6d286c4。
-协议保持dfg-v2-nested-v1：inner_train更新、inner_val选择best/早停、outer_test训练后评分。本轮没有完成最终评分，不混用旧paper_kfold指标。
+New plan SHA — e0ff577cd73f7fa1da841cf2f1fdd1e890ebc2ede27ac047cf369ff2db5c8344.
+source_plan_comparison.json records actual file SHA and tensor digests for all 8 initializations, optimizer_steps=0 and fit_seed. We verified exact agreement of original graphs, labels, features, splits and effective per-job configurations beyond the abbreviated values in reports.
+The final graph store remains graphs_v2_r1/store.json, SHA ed02ad029392db4a142e1a17a0a1a3577bc9f104377bf304bc64f630c6d286c4.
+The protocol remains dfg-v2-nested-v1. Updates use inner_train, checkpoint selection and early stopping use inner_val, and post-training scoring uses outer_test. Final scoring did not complete. Previous paper_kfold metrics were kept separate.
 
-## 5. 新探针实测
+## 5. New probe measurements
 
-| 观测 | MiB |
+| Observation | MiB |
 |---|---:|
-| 物理总量 | 4096 |
-| CUDA初始化前used/free | 450 / 3526 |
-| 最小CUDA/DGL初始化后used/free | 1742 / 2234 |
-| 上述阶段空闲下降 | 1292 |
-| 初始化观测时Torch allocated/reserved | 0 / 0 |
-| 训练peak allocated | 1824.086426 |
-| 训练peak reserved | 2048 |
-| 整卡minimum free | **76，未通过100门槛** |
-| 原公式未归属估计4096−2048−76 | 1972 |
-| 再减初始化阶段变化1292的估计 | 680 |
+| Physical capacity | 4096 |
+| Used/free before CUDA initialization | 450 / 3526 |
+| Used/free after minimal CUDA/DGL initialization | 1742 / 2234 |
+| Decrease in free memory during initialization | 1292 |
+| Torch allocated/reserved at initialization measurement | 0 / 0 |
+| Peak allocated during training | 1824.086426 |
+| Peak reserved during training | 2048 |
+| Minimum free memory on device | **76, below the threshold of 100** |
+| Original unattributed estimate 4096−2048−76 | 1972 |
+| Estimate after also subtracting the initialization change of 1292 | 680 |
 
-新的60条原始采样中，最低free=76那一条的reserved也为2048，因此本次对应点可以核对；不能据此使所有历史峰值组合也变成同时测量。采样错误0。
-基线非free总量为570MiB（450已用+120读数差额）；context调整后的680与它相差110MiB。这仍可能包含惰性初始化、驱动和其他程序波动，不能宣称680全是外部进程。进程退出后独立读取4096/473/3503MiB，也符合大部分新增占用随训练进程退出消失的解释；并非逐进程内存归属证明。
+Among the 60 new raw samples, the measurement with the minimum free memory of 76 MiB also recorded reserved memory of 2048 MiB. The two readings can therefore be paired for this observation. This does not establish simultaneous measurement of all historical extrema. Sampling errors totaled 0.
+Baseline nonfree memory was 570 MiB (450 used + 120 discrepancy). The context-adjusted estimate of 680 MiB differs by 110 MiB. Lazy initialization, driver usage and fluctuations in other applications may contribute to the difference. The full 680 MiB cannot be assigned to external processes. Independent post-exit readings of 4096/473/3503 MiB are consistent with most additional usage disappearing when the training process exited. They cannot establish per-process attribution.
 
-重入合约G3R的执行沿用max50/patience7、原Adam/OneCycle。只完成epoch0（显示第1轮），train_loss0.7187948226928711、inner_val_loss0.6839135885238647；epoch耗时19.17s。资源guard区段43.00s，完整子进程119.56s（含启动/context/模型/输入校验），计时口径分开。
-partial best.pt及sidecar已保存；last.pt、result、成功receipt和完整梯度报告均未生成。第一轮BF1不是本批最终效果，不作为DDG结论。
-first-epoch新canonical梯度审计、best/last重载与最终预测验收尚未完成；不能用之前小图或其他任务通过代替这个大图探针的未完成验收。
-完整矩阵校验明确拒绝8项缺失；只读非完整清点返回completed_jobs=0，未标记成功。
+The reentrancy contract G3R run retained max 50/patience 7 and the original Adam/OneCycle setup. Only epoch 0 (displayed as epoch 1) completed, with train_loss 0.7187948226928711 and inner_val_loss 0.6839135885238647. The epoch took 19.17 s. The resource guard covered 43.00 s and the full subprocess took 119.56 s including startup, context, model and input checks. These times have distinct scopes.
+The partial best.pt and sidecar were saved. No last.pt, result, success receipt or complete gradient report was generated. First-epoch BF1 is not the final outcome of this batch and supports no conclusion about the DDG.
+The first-epoch gradient audit for new canonical tuples, best/last reloads and final prediction checks remain incomplete. Successful checks on smaller graphs or other tasks cannot substitute for acceptance of this large-graph probe.
+Full matrix verification explicitly rejected the absence of 8 jobs. The read-only partial inventory returned completed_jobs=0 without recording success.
 
-## 6. 历史公式重算
+## 6. Recalculation of the historical formula
 
-历史total参考独立设备4096MiB，旧records本身没有total：
+Historical calculations use the independently queried device total of 4096 MiB. The previous records contain no total field.
 
-| 历史运行 | reserved | minimum free | 未归属估计 |
+| Historical run | Reserved | Minimum free | Unattributed estimate |
 |---|---:|---:|---:|
 | P7 R/G3R original | 3536 | 12 | 548 |
 | P7b3 AC/G0 original_1/2 | 1004 | 999 | 2093 |
@@ -95,23 +95,23 @@ first-epoch新canonical梯度审计、best/last重载与最终预测验收尚未
 | P7b3 GPU history original | 1004 | 966 | 2126 |
 | P7b3 R/G3R shared | 2048 | 66 | 1982 |
 
-数字差额能重现，外部归因不能。保留P7/P7b3原结果，不用当前context差值倒扣旧记录，不能保证“关闭约1.5GiB其他程序后必然通过”。
+The numerical residual is reproducible, but its attribution to external processes remains unsupported. We retained the original P7/P7b3 results and did not retrospectively subtract the current context difference. Closing applications using approximately 1.5 GiB cannot guarantee acceptance.
 
-## 7. 测试、证据与不变量
+## 7. Tests, evidence and invariants
 
-- 本轮新增64项：64 passed、0失败/跳过、4条已有warning。
-- 全DFG v2：1725 passed、0失败/跳过、8条已有warning，114.45s。
-- 旧DDG+graph_utils：223 passed、0失败/跳过、29条已有warning，3.50s。
-- 合计1948通过；64已包含于1725，不重复相加。warning是已有DGL distutils、NetworkX gpickle弃用。
-- 11,271个旧跟踪文件仅允许run.py及三文档变动；旧538个P7系列产物SHA不变。三文档旧字节前缀保留。原模型/计算文件和旧seal不改。
-- 运行产物留现有WSL（E盘承载），未清理历史目录，未写大型文件到C盘。
+- Of 64 new tests, 64 passed, with 0 failures/skips and 4 existing warnings.
+- Full DFG v2 suite, 1725 passed, 0 failures/skips, 8 existing warnings, 114.45 s.
+- Legacy DDG+graph_utils, 223 passed, 0 failures/skips, 29 existing warnings, 3.50 s.
+- A total of 1948 tests passed. The 64 new tests are already included in the 1725. Existing warnings concern DGL distutils and NetworkX gpickle deprecations.
+- Among 11,271 previously tracked files, only run.py and three documents were allowed to change. SHA digests for 538 previous P7 series artifacts remained unchanged. All three documents retained their original byte prefixes. The original model and computation files and previous seals remained intact.
+- Runtime artifacts remain in the existing WSL installation hosted on drive E. Historical directories were preserved. No large files were written to drive C.
 
-新批次包含before_tracked/doc_prefixes/previous_batches_sha256、readonly_gpu_inventory、windows_gpu_inventory、historical_accounting、测试log/XML/argv、独立plan/seal/comparison、preflight/context/raw samples、failure/partialbest、probe_stop_evidence、pilot_matrix_verification及invariants。
-源码/测试/报告按共享上下文做本地commit，不自动push；大运行产物不加入Git。
+The new batch includes before_tracked/doc_prefixes/previous_batches_sha256, readonly_gpu_inventory, windows_gpu_inventory, historical_accounting, test logs/XML/argv, a separate plan/seal/comparison, preflight/context/raw samples, failure/partialbest, probe_stop_evidence, pilot_matrix_verification and invariants.
+Source, tests and the report were committed locally under the shared working agreement, with no automatic push. Large runtime artifacts were excluded from Git.
 
-## 8. 实际命令与停止位置
+## 8. Commands and stopping point
 
-环境：
+Environment
 
 ~~~bash
 conda activate mando
@@ -120,7 +120,7 @@ export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
 export TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64
 ~~~
 
-实际创建新计划并尝试首项（这些目录现已存在，不能再次用plan覆盖）：
+Commands used to create the plan and attempt the first job. These directories now exist and must not be overwritten by another plan command.
 
 ~~~bash
 python -B -m scripts.DFG.dfg_v2.experiment.run plan \
@@ -133,7 +133,7 @@ python -B -m scripts.DFG.dfg_v2.experiment.run execute \
   --only reentrancy_contract/0/1/G3R
 ~~~
 
-测试：
+Tests
 
 ~~~bash
 python -B -m pytest -q -p no:cacheprovider scripts/DFG/dfg_v2/tests/test_preflight.py scripts/DFG/dfg_v2/tests/test_preflight_integration.py scripts/DFG/dfg_v2/tests/test_resource_plan.py
@@ -141,6 +141,6 @@ python -B -m pytest -q -p no:cacheprovider scripts/DFG/dfg_v2/tests
 python -B -m pytest -q -p no:cacheprovider scripts/DFG/tests tests/test_graph_utils.py
 ~~~
 
-上面execute已产生失败记录，再次直接执行应拒绝；本轮不加--retry，不自动重跑。
-没有完整8次实测，暂不估算Prompt8的150次训练时长。没有启动其余7项、Prompt8、其他种子/漏洞、第二级k/v端点优化、混合精度或更换模型。
-建议下一步按用户既定服务器计划做环境/路径/输入身份核验，再以独立获准的运行继续验收；无需为本地4GiB限制继续扩大模型改动。本轮到此停止。
+The execute command above already produced a failure record. Direct repetition should be rejected. This phase added no `--retry` and initiated no automatic rerun.
+Without measurements from all 8 completed runs, we defer estimating the duration of Prompt 8’s 150 training runs. We did not start the other 7 jobs, Prompt 8, other seeds or vulnerability classes, second-stage k/v endpoint optimization, mixed precision or model replacement.
+We recommend verifying the environment, paths and input identities under the user's existing server plan before continuing validation in a separately authorized run. The local 4 GiB limit does not warrant further expansion of model changes. Work stopped here.

@@ -1,32 +1,32 @@
-# NS-P4：融合、原名基线与单轮验收
+# NS-P4 — fusion, original-name baseline and single-epoch verification
 
-实施者：Codex；日期：2026-11-03。按 PROMPTS r14 / §5.1 / §5.6 实施，起点 node-sem@d9f7eb24。结果位置：scripts/node_sem/artifacts/ns_p4/attempt2；本轮仅非正式单轮验收，不启动 NS-P5 或完整实验。
+Implemented by Codex on 2026-11-03 under PROMPTS r14 / §5.1 / §5.6, starting at node-sem@d9f7eb24. Results reside in scripts/node_sem/artifacts/ns_p4/attempt2. This phase was restricted to informal single-epoch checks. Neither NS-P5 nor the full experiment was launched.
 
-## 1. 本轮实现
+## 1. Implementation
 
-- concat：连续 CODE/CTX 经各自 LayerNorm 与无偏置投影，STATIC 直接投影，各模态按存在位求和，最后加共享融合偏置。TOKEN_IDS 混合配置复用共享 EmbeddingBag；旧单 TOKEN 的 S1 参数名与 p=0 算术路径保留。
-- gated：在各模态投影后计算门控；缺失模态权重为0，全缺失输出偏置。避免全负无穷 softmax 产生 NaN；last_gates 为脱离计算图的 CPU 张量。
-- 模态 dropout：仅训练生效；使用绑定 fit 身份的局部 CPU Generator 与 forward 计数，不消耗全局随机数。正式多模态配置 p=0.1；p=1 只用于必须覆盖的全缺失测试。评估不递增计数。
-- layers=0 显式保留，只允许 G0；节点和合约的前向、反向均经过测试。HGT 核心与训练器未改动。
-- 登记原名 S0o/S1o、S2/S3/S4/S4g/S4-noG，以及 CTX 局部 masked 对照 S3m/S4m。S3m/S4m 的 CODE 仍保留原名，不能称为完整匿名实验。
-- 新增专用 p4_acceptance / p4_verify，复用冻结 fit、监督、InputGuard、checkpoint 和资源监测。旧 execution.py 的正式白名单保持原样，本轮入口不开放正式训练。
-- 初值从对应8H零步初值复制共同 gcs/classify，新增参数按已有语义初始化算法生成；S0o复制全部参数。未使用训练后、best/last 或 smoke 权重作为新 fit 初值。
+- concat applies separate LayerNorm and bias-free projections to continuous CODE/CTX and directly projects STATIC. The sum of projections weighted by presence bits receives a shared fusion bias. Mixed TOKEN_IDS configurations reuse the shared EmbeddingBag. The previous TOKEN-only S1 parameter names and p=0 arithmetic path are retained.
+- gated computes gates after modality projection. Missing modalities receive weight 0. Rows missing all modalities return the bias, avoiding NaN from softmax over all negative infinities. The last_gates tensor is detached from the computational graph and stored on CPU.
+- Modality dropout acts only during training. A local CPU Generator bound to the fit identity and forward counter leaves the global random stream untouched. Formal multimodal configurations use p=0.1. Only the required all-missing test uses p=1. Evaluation does not increment the counter.
+- The explicit layers=0 option remains available only for G0. Forward and backward passes were tested for nodes and contracts. The HGT core and trainer remain unchanged.
+- Registered original-name S0o/S1o, S2/S3/S4/S4g/S4-noG and locally masked CTX controls S3m/S4m. Because CODE retains original names in S3m/S4m, these controls do not represent full anonymization.
+- Dedicated p4_acceptance / p4_verify entry points reuse frozen fit, supervision, InputGuard, checkpoint and resource monitoring logic. The formal allowlist in execution.py remains unchanged. Current entry points do not enable formal training.
+- Shared gcs/classify parameters were copied from corresponding 8H step-zero initializations. Added parameters follow the existing semantic initialization algorithm. S0o copies all parameters. No fitted, best/last or smoke-test weights initialized new fits.
 
-文件：adapter.py、model.py、init.py、feature_spec.py；configs/ 与 NS_P4_INDEX.json；p4_acceptance.py、p4_verify.py；tests/test_fusion.py、test_p4_acceptance.py 及旧接口测试。原 DFG、作者模型、tokenizer、图、标签、划分和特征文件均不修改。
+Files include adapter.py, model.py, init.py, feature_spec.py, configs/, NS_P4_INDEX.json, p4_acceptance.py, p4_verify.py, tests/test_fusion.py, test_p4_acceptance.py and existing interface tests. The original DFG, author model, tokenizer, graphs, labels, splits and feature files remain unchanged.
 
-## 2. 用户批准及模板调整
+## 2. User approvals and template adjustments
 
-1. 不同 GEMM 累加顺序不能保证 float32 逐位一致。原宽度探针最大绝对差为3.814697265625e-05，输出尺度113.99011993408203。用户批准改用 float64 参考与 atol=1e-6、rtol=1e-5 的验证；同一实现重复运行仍严格逐位一致。没有更换文档的融合计算。
-2. 用户批准 CPU 验收通过后，对重入合约 fold0/G3R 的原名 S1o、S4 各执行1个GPU epoch。独占同一 GPU 锁，启动空闲至少3000MiB，运行最小空闲低于100MiB或OOM立即停止，不自动重试或降配。
-3. p=1 是模板明确要求的测试边界，因此 FeatureSpec 从[0,1)扩展到[0,1]；生产配置没有改为p=1。
-4. 沿用上一阶段已验收的STATIC245维，不使用旧243维。S3=2+256+256=514，S4=3+256+256+245=760；存在位包含在载体宽度内。
-5. 原名主视图遵循用户最新指令与EXPERIMENT_POLICY。旧匿名S0/S1及接口保留，原8H匿名成绩不作为原名实验的配对成绩。
+1. Different GEMM accumulation orders cannot guarantee bitwise float32 agreement. The original-width probe showed a maximum absolute difference of 3.814697265625e-05 at output scale 113.99011993408203. The user approved verification against a float64 reference with atol=1e-6 and rtol=1e-5. Repeated runs of the same implementation still require bitwise equality. The documented fusion computation is unchanged.
+2. Following CPU verification, the user approved 1 GPU epoch each for original-name S1o and S4 on reentrancy contracts at fold0/G3R. Runs require exclusive access to the same GPU lock and at least 3000 MiB free at startup. A minimum free memory reading below 100 MiB or OOM during execution stops the run immediately without automatic retries or downscaling.
+3. The template explicitly requires the p=1 boundary test. FeatureSpec therefore extends [0,1) to [0,1]. Production configurations do not use p=1.
+4. The previously verified 245-dimensional STATIC replaces the older 243-dimensional representation. S3=2+256+256=514, S4=3+256+256+245=760. Input widths include presence bits.
+5. The original-name primary view follows the latest user instruction and EXPERIMENT_POLICY. The original anonymized S0/S1 options and interfaces remain available. Earlier anonymized 8H scores are excluded from paired original-name comparisons.
 
-## 3. 输入、初值与CPU结果
+## 3. Inputs, initialization and CPU results
 
-四任务分别对G0/G3R核验S0o载体与原图token逐位一致，共8项。原名token来自8G准备清单记录的original视图，并核对来源SHA，未从匿名token反推。重入节点fold0/G3R的S0o全部参数tensor digest与历史8H S0一致。每个冒烟配置共同参数也独立逐张量核验。
+Across four tasks on G0/G3R, all 8 checks confirmed bitwise agreement between S0o inputs and original graph tokens. The original-name tokens came directly from the original view recorded in the 8G preparation manifest, with source SHA verification and no reconstruction from anonymized tokens. On reentrancy nodes at fold0/G3R, all S0o parameter tensor digests matched historical 8H S0. Independent checks also compared shared parameters tensor by tensor for each smoke configuration.
 
-下面仅为实现检查；一轮loss或预测不能用于选型或声称提升。配置沿用各任务实际冻结参数，唯一训练配置覆盖是maximum_training_epochs=1，CPU仅为执行设备。
+The following are implementation checks only. Single-epoch losses and predictions cannot support model selection or claims of improvement. Each task used its actual frozen settings with maximum_training_epochs=1 as the only training configuration override. CPU was simply the execution device.
 
 | Config | D | Parameters | Construct s | Fit/check s | Train loss | Inner val loss | Tensor subtotal MiB |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -40,11 +40,11 @@
 
 8H measured construction: 18.237s. S4 exceeds 3x: False.
 
-构造时间直接测量make_nodesem_model，包含载体验收；fit时间还包含重载、评分与落盘，不能等同纯GPU计算时间。张量估计仅含参数、梯度、两份Adam矩、输入和边端点，不含激活、attention缓存、DGL结构缓存、CUDA上下文及分配器峰值，不能据此断言4GiB足够。
+Construction time directly measures make_nodesem_model, including input verification. Fit time also covers reloading, scoring and disk writes, so it differs from GPU computation alone. Tensor estimates include only parameters, gradients, two Adam moments, inputs and edge endpoints. They exclude activations, attention caches, DGL structure caches, CUDA context and peak allocator usage and cannot establish that 4 GiB is sufficient.
 
-CPU每组都检查有限loss、各模态投影存在非零训练梯度、共同初值相同、输入未变、best/last及inner_val/outer_test重载预测一致。gated全缺失、缺失掩码、归一化和dropout确定性另有单元测试；独立验收重查SHA、输入身份、配置、初值与checkpoint绑定。
+Each CPU group was checked for finite loss, nonzero training gradients in each modality projection, identical shared initializations, unchanged inputs and matching reloaded predictions for best/last on inner_val/outer_test. Separate unit tests cover all-missing gating, missingness masks, normalization and deterministic dropout. Independent verification rechecked SHA, input identity, configuration, initialization and checkpoint bindings.
 
-## 4. GPU资源探针
+## 4. GPU resource probes
 
 | Config | Resource gate passed | Peak allocated MiB | Peak reserved MiB | Minimum free MiB |
 |---|---|---:|---:|---:|
@@ -55,22 +55,22 @@ S1o stopped: MemoryGateError('Whole-card free memory below 100 MiB: 88.0 MiB')
 
 GPU accepted: 0/2; formal fits: 0.
 
-本轮GPU验收未通过：S1o已完成1轮训练/inner_val计算并保存best，但在随后资源检查处因最低空闲88MiB停止；last、最终评分及重载一致性验收尚未完成。PyTorch峰值allocated=1852.972MiB、reserved=2074MiB，启动前空闲3456MiB；未发生已记录的OOM。S4按规则未启动，未重试。完整现场和111次采样保留，gpu_stop_audit.json只证明停止规则正确，不代表GPU模型验收通过。
+GPU verification did not pass. S1o completed 1 training epoch and inner_val computation and saved best. The subsequent resource check halted execution at 88 MiB minimum free memory. The last checkpoint, final scoring and reload parity checks remained incomplete. PyTorch peaks were allocated=1852.972 MiB and reserved=2074 MiB, with 3456 MiB free before launch. No OOM was recorded. S4 remained unstarted under the prescribed rule. No retry occurred. The full state and 111 samples were retained. gpu_stop_audit.json confirms correct stopping behavior only.
 
-因此当前结论是“代码和CPU验收完成，GPU资源验收受阻”，不能称NS-P4全部验收通过；后续在合适资源环境中经明确安排补验，本轮不解除阈值或自动重跑。
+Implementation and CPU verification are complete. GPU resource verification remains blocked, so full NS-P4 acceptance is pending. Complete the remaining checks under suitable resources upon explicit scheduling. This phase neither removes the thresholds nor triggers automatic reruns.
 
 
-## 5. 测试与冻结边界
+## 5. Tests and frozen scope
 
-最终 NodeSem 784、DFG v2 2653、原DDG/graph_utils 223，共3660项通过，0失败、0跳过；42条既有DGL distutils / NetworkX gpickle弃用警告。包含线性参考、同实现逐位确定性、局部RNG、all-missing、混合token、层数0、原名全参数复制、配置/梯度/初值/重载拒绝测试。未以删除测试或放松身份断言换取通过。
+Final results comprised 784 NodeSem, 2653 DFG v2 and 223 original DDG/graph_utils tests, totaling 3660 passes, 0 failures and 0 skips with 42 existing DGL distutils / NetworkX gpickle deprecation warnings. Coverage included the linear reference, bitwise determinism within an implementation, local RNG, all-missing inputs, mixed tokens, 0 layers, full original-name parameter copying and rejection tests for configurations, gradients, initializations and reloads. No tests were removed or identity assertions relaxed.
 
-开发失败记录保留：fusion_final_tests中1个测试夹具使用list+tuple导致TypeError，改为显式列表转换后全套通过；首次prepare因新任务spec目录未创建而停止，发生在模型构造/训练之前。修复mkdir接入后使用独立attempt2，不覆盖首次现场；不是训练失败重跑。旧NS-P4准备记录与已封存历史结果均未删改。
+Development failure records were retained. In fusion_final_tests, 1 fixture raised TypeError through list+tuple. Explicit list conversion resolved the issue and the complete suite passed. Initial prepare stopped before model construction or training because the new task spec directory had not been created. After correcting mkdir integration, a separate attempt2 preserved the original state. This was a preparation failure. Previous NS-P4 preparation records and sealed historical results were preserved.
 
-最终只读8H execution.load及生效runtime清单核验、git授权路径检查、三份文档追加前缀SHA与UTF-8/CJK校验见final_checks.json和doc_check.log。冻结源码未改，计划单独绑定NodeSem runtime及本轮driver。PT/NPZ保留在本地WSL，提交代码、报告及轻量审计收据，不将大模型/训练权重塞入Git。
+See final_checks.json and doc_check.log for the final read-only 8H execution.load and active runtime manifest checks, Git authorized path verification, and SHA prefix and UTF-8/CJK checks on the three appended documents. Frozen sources were unchanged. The plan binds the NodeSem runtime and this phase’s driver separately. PT/NPZ files remain local to WSL. Git stores source code, reports and compact audit receipts while excluding large models and training weights.
 
-## 6. 实际执行命令与下一步边界
+## 6. Execution commands and next steps
 
-mando环境，PYTHONDONTWRITEBYTECODE=1，OMP_NUM_THREADS=2，MKL_NUM_THREADS=2，TREE_SITTER_LIB_DIR沿用原路径。CPU使用CUDA_VISIBLE_DEVICES=''；GPU探针恢复CUDA可见性。
+The mando environment uses PYTHONDONTWRITEBYTECODE=1, OMP_NUM_THREADS=2, MKL_NUM_THREADS=2 and the original TREE_SITTER_LIB_DIR. CPU checks set CUDA_VISIBLE_DEVICES=''. GPU probes restore CUDA visibility.
 
 ```bash
 python -B -m scripts.node_sem.p4_acceptance prepare --out scripts/node_sem/artifacts/ns_p4/attempt2
@@ -83,8 +83,8 @@ python -B -m pytest -q -p no:cacheprovider scripts/DFG/dfg_v2/tests
 python -B -m pytest -q -p no:cacheprovider scripts/DFG/tests tests/test_graph_utils.py
 ```
 
-以上是已执行或受门槛控制的命令形式，不是允许覆盖旧目录的重跑指令；每个任务的实际开始/完成/失败标记和退出码均保留。GPU独立验收只在两项资源门槛都通过时执行；若中止，表中注明未执行项。
+These commands document completed or threshold-controlled operations. They grant no permission to overwrite prior directories. Actual start, completion and failure markers and exit codes are preserved for each job. Independent GPU verification runs only after both resource checks pass. The table identifies unexecuted jobs after interruption.
 
-合理的后续边界：NS-P5需在原名基线上封存正式计划，不能借用匿名8H成绩当作配对基线；一轮冒烟不足以判断融合是否有分类收益。S4-noG消除的是HGT消息传递，CTX/STATIC仍有DFG与语义信息；局部masked CTX也不消除原名CODE捷径。本轮不增加新模型模块、重新提取特征、修改DFG、开展正式K折或推进NS-P5。
+NS-P5 requires a sealed formal plan based on original names. Anonymized 8H scores cannot serve as the paired baseline. One smoke epoch cannot establish classification benefits from fusion. S4-noG removes HGT message passing, while CTX/STATIC retain DFG and semantic information. Locally masked CTX leaves potential shortcuts through original names in CODE. This phase adds no model modules and performs no feature re-extraction, DFG modification, formal K-fold evaluation or progression to NS-P5.
 
-最终实验将按用户安排在显存充足服务器运行；本机RTX3050 4GiB只是当前开发限制，不能据此削减最终方案。本轮未部署或实测服务器。本轮本地提交，不自动推送。
+Final experiments will run on a server with sufficient GPU memory as arranged by the user. The local RTX3050 4 GiB development constraint does not justify reducing the final design. This phase involved no server deployment or measurement. Changes are committed locally without automatic push.
