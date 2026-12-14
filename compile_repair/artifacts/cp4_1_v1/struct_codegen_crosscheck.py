@@ -6,7 +6,7 @@ from compile_repair.toolchain.solc import compile_file, load_trusted_compilers
 
 request = OUT / "struct_codegen_review_request.json"
 saved("struct_codegen_authorization.json", dict(date="2026-11-22", source="user reply in current CP4.1 session",
-    quote="\u540c\u610f\u4ea4\u53c9\u6838\u5bf9\u53ca\u6761\u4ef6\u53e3\u5f84", request_sha256=sha(request.read_bytes()), cost_usd=0))  # Translation: I agree to the cross-check and the conditional reporting criteria.
+    quote="I agree to the cross-check and the conditional criteria.", request_sha256=sha(request.read_bytes()), cost_usd=0))  # English translation of the historical record.
 review = ART / "cp4_review_v1/fixtures/struct_copy2.sol"
 source = LOCAL / "review_fixture" / review.name
 source.parent.mkdir(exist_ok=False)

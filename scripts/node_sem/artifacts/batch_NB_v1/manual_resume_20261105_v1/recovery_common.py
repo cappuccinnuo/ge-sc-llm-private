@@ -43,7 +43,7 @@ def validate_scope(root, job, old, auth):
 def load_authorization():
     auth=read_json(HERE/"authorization.json")
     if (auth.get("manual_resume_authorized") is not True
-            or auth.get("user_request")!="\u4ece\u4e2d\u65ad\u542f\u52a8\u540e\u9762\u7684"  # Translation: Resume from the interruption.
+            or auth.get("user_request")!="Resume the remaining work from the point of interruption."  # English translation of the historical record.
             or auth.get("maximum_manual_retries")!=1
             or auth.get("failed_job_id")!=JOB
             or auth.get("recovery_mode")!="same_initial_restart_failed_fit_only"):
