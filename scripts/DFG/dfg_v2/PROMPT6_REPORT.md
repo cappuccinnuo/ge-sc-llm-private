@@ -1,53 +1,53 @@
-# Prompt 6：依赖正确性验证结果
+# Prompt 6: dependence correctness verification results
 
-日期：2026-10-25。实施、独立复核与记录：Codex。分支：dfg-v2。
+Date: 2026-10-25. Implementation, independent review and documentation by Codex. Branch: dfg-v2.
 
-本轮完成验证工具与规定产物；发现1项L1覆盖缺口并登记为Prompt 6b输入。没有修改L1/L2/L3、pipeline、HGT、tokenizer、图、标签或训练逻辑。不能将本报告解释为Oracle全通过或完整Solidity语义已验证。
+This phase completed the verification tools and required artifacts. It identified 1 gap in L1 coverage and registered it as input to Prompt 6b. L1/L2/L3, the pipeline, HGT, tokenizer, graphs, labels and training logic remained unchanged. This report establishes neither universal Oracle agreement nor verification of full Solidity semantics.
 
-## 版本及验证独立性
+## Versions and independence of verification
 
-起点f5e1260；先封存20对手写源码/期望，提交aded5023a0adb759cb458b2e238ccdc480be1d35，再运行分析器。工具/测试/封存与分类提交f80073f34d6747a9e94fa67c0a1fefa93e231bc9。所有40个原始Oracle文件保持SHA；期望没有依据运行结果回写。
+Starting point: f5e1260. The 20 handwritten source/expectation pairs were sealed and committed as aded5023a0adb759cb458b2e238ccdc480be1d35 before running the analyzer. Commit f80073f34d6747a9e94fa67c0a1fefa93e231bc9 contains the tools, tests, seals and classifications. All 40 original Oracle files retained their SHA digests. Expectations were left intact regardless of the observed results.
 
-用户已批准tuple按现有语句粒度验证：x/y定义→tuple、tuple→a/b使用，检查声明身份和禁止边；不验证tuple内部逐元素来源，不新增节点。所有样例未执行编译验证。
+The user approved tuple verification at the existing statement granularity: x/y definitions→tuple and tuple→a/b uses, with checks of declaration identity and forbidden edges. No element-level provenance inside the tuple was verified and no nodes were added. None of the examples underwent compilation checks.
 
-## Oracle结果
+## Oracle results
 
-最终依据：../experiments/artifacts/dfg_v2/prompt6_v1/oracle_run_v2/summary.json（相对本目录需回到scripts/DFG后进入experiments）。20例执行，17例完全匹配，3例有差异。32条禁止边约束全部满足；8项差异全部有绑定报告SHA的逐项分类。
+Authoritative record: ../experiments/artifacts/dfg_v2/prompt6_v1/oracle_run_v2/summary.json (from this directory, return to scripts/DFG before entering experiments). Of 20 cases executed, 17 matched exactly and 3 exhibited discrepancies. All 32 forbidden-edge constraints held. Each of the 8 discrepancies received an individual classification bound to the report SHA.
 
-| 用例 | 差异数 | 分类及原因 |
+| Case | Discrepancies | Classification and reason |
 | --- | ---: | --- |
-| 04_for_update | 6 | 期望错误：原CFG已有独立i++更新节点，手写期望误投到整个for |
-| 18_environment_synonyms | 1 | 期望属性拼写错误：源码是gasleft()，不能用gasleft作原始拼写 |
-| 16_call_option_fields | 1 | 实现覆盖缺口：L1不识别call选项的struct_expression，整函数回退漏掉x读取 |
+| 04_for_update | 6 | Incorrect expectation. The original CFG already contained a separate i++ update node. The handwritten expectation incorrectly projected the update onto the entire for statement |
+| 18_environment_synonyms | 1 | Incorrect spelling in the expected attribute. The original source spelling is gasleft(), not gasleft |
+| 16_call_option_fields | 1 | Implementation coverage gap. L1 does not recognize the struct_expression of call options. Whole-function fallback omits the read of x |
 
-for的实际节点来自CFG_solidity.py的update_node_id，循环更新顺序可参见[Solidity 0.5.17控制结构](https://docs.soliditylang.org/en/v0.5.17/control-structures.html#control-structures)。环境拼写依据为[Solidity 0.4.26环境量](https://docs.soliditylang.org/en/v0.4.26/units-and-global-variables.html#block-and-transaction-properties)。期望错误有代码/语言证据，原期望与SHA仍保留。
+The actual for node derives from update_node_id in CFG_solidity.py. See [Solidity 0.5.17 control structures](https://docs.soliditylang.org/en/v0.5.17/control-structures.html#control-structures) for loop update order. The spelling of environmental quantities follows [Solidity 0.4.26 environment variables](https://docs.soliditylang.org/en/v0.4.26/units-and-global-variables.html#block-and-transaction-properties). Code and language documentation substantiate the expectation errors. The original expectations and SHA digests remain available.
 
-实现缺口的最小例子：
+Minimal example of the implementation gap:
 ~~~solidity
 uint x = 1;
 target.call{value: x}("");
 ~~~
-L1在AccessExtractor.reads及v2的V2AccessExtractor.reads处对struct_expression回退；没有提交该函数的部分DDG，原函数/HCG仍在。L2正常读取target并排除value/gas/salt字段标签。value中的x确实是读取表达式，参见[Solidity 0.6.12外部调用](https://docs.soliditylang.org/en/v0.6.12/control-structures.html#external-function-calls)。这是保守漏边，不是错误连边；未核查真实语料恢复量，不能据此解释历史F1。
+L1 falls back on struct_expression in AccessExtractor.reads and in v2’s V2AccessExtractor.reads. No partial DDG was committed for the function. The original function and HCG remain present. L2 reads target correctly and excludes the field labels value/gas/salt. The x in value is a read expression, as documented in [Solidity 0.6.12 external calls](https://docs.soliditylang.org/en/v0.6.12/control-structures.html#external-function-calls). This conservative omission produces a missing edge rather than a spurious one. Recovery on the actual corpus has yet to be quantified, precluding an attribution of historical F1 to this gap.
 
-| 关系 | TP/FP/FN | Precision | Recall |
+| Relation | TP/FP/FN | Precision | Recall |
 | --- | --- | ---: | ---: |
 | DATA_DEF_USE | 47/4/3 | 92.16% | 94.00% |
 | WRITES_STATE | 8/0/0 | 100% | 100% |
 | READS_STATE | 15/0/0 | 100% | 100% |
 | ENV_FLOW | 12/0/0 | 100% | 100% |
 
-这是相对原始封存期望的计数，包含期望错误；不能当成全语料真实正确率。24条设计近似显式标记。v1报告保留；v2补充spellings/via_alias属性、执行错误完整性及配对检查，避免只看边端点掩盖问题。
+These counts use the original sealed expectations, including expectation errors. They cannot estimate actual correctness across the entire corpus. The report explicitly flags 24 design approximations. The v1 report remains available. The v2 report adds spellings/via_alias attributes, completeness checks for execution errors and pairing checks to expose issues that endpoint comparisons alone could obscure.
 
-## Slither与人工抽查
+## Slither and manual sampling
 
-Slither0.8.0/crytic_compile0.2.4存在，但没有solc-select和获准的离线编译器。R的142文件、AC的114文件全部明确跳过；其中213文件还缺精确版本metadata。编译次数、比较次数均0，指标null。没有下载、安装或执行新solc。L1审计仅有投影端点，外部事件级对照为partial，不能宣称已验证完整召回。
+Slither 0.8.0 and crytic_compile 0.2.4 were available, but solc-select and approved offline compilers were absent. All 142 R files and 114 AC files were explicitly skipped. Of these, 213 also lacked exact version metadata. Compilation and comparison counts were both 0, with metrics set to null. No new solc was downloaded, installed or executed. The L1 audit contains projected endpoints only. The external event-level comparison is partial and cannot establish full recall.
 
-人工表位于：
+Manual review sheet:
 scripts/DFG/experiments/artifacts/dfg_v2/review_v1/review_sheet.csv
 
-固定seed=0，R/AC各15文件，共512条边；DATA_DEF_USE 132、WRITES_STATE 122、READS_STATE 129、ENV_FLOW 129。原源码位置与证据、空表及seal齐全。AI未填写任何verdict。
+With fixed seed=0, 15 files each from R and AC supplied 512 edges in total: 132 DATA_DEF_USE, 122 WRITES_STATE, 129 READS_STATE and 129 ENV_FLOW. Original source locations, evidence, a blank review sheet and its seal are available. AI supplied no verdicts.
 
-只填写verdict（correct/wrong/unsure）和note，其他列、顺序与行数不要改。评分时校验这些不变量；correct/(correct+wrong)与Wilson95%区间按关系报告，unsure及空白单列。全空表指标为null。
+Complete only verdict (correct/wrong/unsure) and note. Keep all other columns, row order and row count unchanged. Scoring verifies these invariants. Report correct/(correct+wrong) and the Wilson 95% interval by relation, listing unsure and blank entries separately. An entirely blank sheet returns null metrics.
 
 ~~~bash
 conda activate mando
@@ -57,9 +57,9 @@ python -B -m scripts.DFG.dfg_v2.score_review \
   --seal scripts/DFG/experiments/artifacts/dfg_v2/review_v1/review_sheet.seal.json
 ~~~
 
-## 测试与不变量
+## Tests and invariants
 
-最终765项v2测试＋223项旧DDG/graph_utils回归＝988 passed，0失败/跳过。8/29条既有DGL/NetworkX弃用warning。Oracle/Slither/review定向测试分别19/19/28 passed。测试通过包括“正确检出错误”的测试，不代表全部Oracle匹配。
+The final 765 v2 tests plus 223 legacy DDG/graph_utils regressions yielded 988 passes with 0 failures/skips. Existing DGL/NetworkX deprecation warnings numbered 8/29. Targeted Oracle/Slither/review tests yielded 19/19/28 passes, respectively. These include tests that check whether errors are correctly detected. A passing suite does not imply agreement on every Oracle case.
 
 ~~~bash
 export TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64
@@ -68,13 +68,13 @@ python -B -m pytest -q -p no:cacheprovider scripts/DFG/dfg_v2/tests
 python -B -m pytest -q -p no:cacheprovider scripts/DFG/tests tests/test_graph_utils.py
 ~~~
 
-11128个保护文件SHA及三份历史文档前缀保持。store SHA：
+SHA digests for 11128 protected files and the prefixes of three historical documents were preserved. Store SHA:
 43e45227f7ccd9ebcbb034cb9e64b2cf430acf2c81dfb458b6ceadc344c67d5b
 
-验收证据：scripts/DFG/experiments/artifacts/dfg_v2/prompt6_v1/final_acceptance.json。完整实施/用户选择/命令见docs/training_changes_2026-10-07.md第48节和PROGRESS本轮记录。
+Acceptance evidence: scripts/DFG/experiments/artifacts/dfg_v2/prompt6_v1/final_acceptance.json. See section 48 of docs/training_changes_2026-10-07.md and this phase’s PROGRESS entry for the full implementation, user decisions and commands.
 
-## 停止位置
+## Stopping point
 
-本轮达到“所有Oracle差异已归类、外部对照有明确跳过原因、空表与封存已交付”的要求。Prompt 6b仍须修复调用选项L1覆盖缺口，构建新graphs_v2并复验；不覆盖本轮图/报告。人工复核与实际编译对照尚未完成。
+This phase met the requirements to classify all Oracle discrepancies, state explicit reasons for skipping external comparisons and deliver a blank sheet with its seal. Prompt 6b must still address L1 coverage of call options, build a new graphs_v2 and repeat verification without overwriting the current graphs or reports. Manual review and actual compiler-based comparison remain incomplete.
 
-没有开始Prompt 6b/7/8、GPU预检、模型训练或新增类别实验。按共享上下文完成三次本地提交后停止，未自动push。新增中文文档的管道编码问题已在提交前修复，历史正文未变。
+No work began on Prompt 6b/7/8, GPU preflight, model training or additional category experiments. Work stopped after three local commits in accordance with the shared context, without an automatic push. Pipeline encoding issues affecting the added Chinese documentation were corrected before commit. Historical text remained unchanged.

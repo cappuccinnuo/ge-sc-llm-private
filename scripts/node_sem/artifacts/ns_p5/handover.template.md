@@ -1,9 +1,9 @@
-## 2026-11-03 NodeSem NS-P5：N-A原名计划完成（修改 AI：Codex）
+## 2026-11-03 NodeSem NS-P5 original-name N-A plan completed (modified by Codex)
 
-按r16封存artifacts/batch_NA_v1：{S0o,S1o,S2,S4}×{G0,G3R}×30折=240个新fit计划；本轮训练0次、CUDA未初始化。32套载体、240份零步初值逐一CPU严格重载；32组fresh fold1证明参数逐位一致，16组原token一致。S0o全参数及其他配置共同参数取对应8H零步锚点，旧匿名分数不作原名配对基线。
+Under r16, artifacts/batch_NA_v1 was sealed with {S0o,S1o,S2,S4} × {G0,G3R} × 30 folds = 240 planned new fits. Training runs totaled 0 and CUDA was never initialized. Strict CPU reloading covered 32 carrier sets and 240 step-zero initializations. For 32 fresh fold1 comparisons, parameters matched bitwise. Original tokens matched in 16 comparisons. All S0o parameters and parameters shared by other configurations used the corresponding 8H step-zero anchors. Earlier anonymized scores do not serve as paired original-name baselines.
 
-用户批准本机RTX3050先导、服务器另建，以及先证明再复用未训练结构。保留分组嵌套协议、inner_val选best/outer_test最终评分、L-audit/seed1/默认TF32，同一比较族不混设备。G0+S4仍含DFG派生特征，不是无DFG对照。非SolidiFI节点正例32/20核对通过。
+The user authorized a local RTX 3050 pilot, a separate server batch and reuse of untrained structures after demonstrating equivalence. The plan retains the grouped nested protocol, inner_val selection of best, final outer_test scoring, L-audit, seed 1 and default TF32. Devices remain fixed within comparison families. G0+S4 includes DFG-derived features, precluding its use as a DFG-free control. Non-SolidiFI positive node counts of 32/20 were verified.
 
-3722测试通过，0失败/跳过，42既有警告；8H、旧P4和三文档前缀核验通过。准备@@MIN@@分钟，正式fit名义估算@@LOW@@–@@HIGH@@小时，仅假设估算；合约S4单轮最低空闲44MiB，不能保证全量稳定。
+All 3722 tests passed, with 0 failures or skips and 42 existing warnings. Checks of 8H, prior P4 and three document prefixes passed. Preparation took @@MIN@@ minutes. The nominal estimate of @@LOW@@–@@HIGH@@ hours for formal fitting depends on assumptions. The contract S4 single-epoch run had as little as 44 MiB free, so stability at full scale remains uncertain.
 
-新增batch_na.py/p5_prepare.py/test_batch_na.py，旧执行器/冻结代码不变；授权模板false，NS-P5A另绑worker与授权，不改旧seal。报告NS_P5_REPORT、详细选择/命令见training_changes§84。最终实验使用用户安排的显存充足服务器，本机4GiB仅开发限制，服务器未部署实测。重产物留WSL、不额外写C盘；本地提交，不自动推送、不启动训练。
+New files include batch_na.py, p5_prepare.py and test_batch_na.py. Earlier runners and frozen code remain unchanged. The authorization template defaults to false. NS-P5A binds its worker and authorization separately without changing earlier seals. See NS_P5_REPORT and training_changes §84 for choices and commands. The user plans to use a server with sufficient GPU memory for final experiments. The local 4 GiB limit applies to development. The server has yet to be deployed and tested. Large artifacts stay in WSL without extra writes to drive C. The commit is local with no automatic push or training.
