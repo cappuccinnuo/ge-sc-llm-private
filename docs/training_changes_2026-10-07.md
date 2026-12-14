@@ -11484,3 +11484,14 @@ Modified by Codex. This revision translates the documents below. Historical dige
 - `scripts/node_sem/artifacts/summary_NS_v1/case_review_notes.json`
 - `scripts/node_sem/artifacts/summary_NS_v1/reports/reviewed_cases.csv`
 - `scripts/node_sem/artifacts/summary_NS_v1/reports/reviewed_cases.json`
+
+
+## English translations of EdgeSem protocols and historical records (en-v1) | 2026-12-13
+
+Modified by Codex. This revision translates the documents below. The historical EP0 verification log preserves both the 73-dimensional specification and the separate assertion of length 68 as recorded. Do not interpret those two figures as a single consistent schema. Historical digests identify the original bytes. Reported results, plans and authorization records refer to their original experiments. No training, sample selection, relabeling or changes to the data splits occurred. For the original bytes and historical checksums, see [the source revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/3969f26c5f32d7c59e5ce356c58b3957e6cda8f2).
+
+- `scripts/edge_sem/PROGRESS.md`
+- `scripts/edge_sem/PROMPTS.md`
+- `scripts/edge_sem/RECON.md`
+- `scripts/edge_sem/artifacts/ep0_v1/execution/final_verification.log`
+- `scripts/edge_sem/artifacts/ep6_v1/documentation_revision1/before/scripts/edge_sem/PROGRESS.md`
