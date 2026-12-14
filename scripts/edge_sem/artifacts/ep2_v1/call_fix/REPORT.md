@@ -1,11 +1,11 @@
-# EP2 第0节：建边前调用修正验收
+# EP2 Section 0 verification of call resolution before edge construction
 
-两个节点任务均在原EP0e候选集347个调用上，从312增到334（96.2536%），各新增22个；候选集外绑定0。原已解析重入558/558、访问控制552/552逐字段不变。EP0d投影覆盖257/259、266/268，未确定比例16/259、14/268，原两项硬条件继续通过。
+On each node task, the number of resolved calls among the original 347 EP0e candidates increased from 312 to 334 (96.2536%), a gain of 22. There were 0 bindings outside the candidate set. All fields of the previously resolved calls remained unchanged for reentrancy (558/558) and access control (552/552). EP0d projection coverage was 257/259 and 266/268, with indeterminate fractions of 16/259 and 14/268. Both original requirements still passed.
 
-这是看到EP0e结果后的r9修正，仅作描述；EP0e原90%门槛仍记为未通过。18个直接库重载消歧，另外4个是原receiver_type递归在内层绑定后自然恢复，未增加规则。用户批准保留实际链式结果；剩余13个，不使用文档原预测17冒充实测。
+This r9 revision followed inspection of EP0e results and is descriptive only. The original EP0e check against the 90% threshold remains recorded as failed. Disambiguation resolved 18 direct library overloads. Recursive receiver_type inference recovered another 4 after inner calls were bound, without additional rules. The user approved retaining the observed chained resolutions. The actual remaining count was 13, compared with the earlier projection of 17.
 
-重入unknown→address_builtin 351、unknown→call_option 2、unknown→resolved 22；访问控制unknown→call_option 3、unknown→resolved 22。访问控制多数外层低级调用在原记录中已不是unknown，不能按重入计数套用。该任务仍有1个unsupported_callee_shape。
+Reentrancy transitions comprised 351 unknown→address_builtin, 2 unknown→call_option and 22 unknown→resolved. Access control had 3 unknown→call_option and 22 unknown→resolved. Most outer low-level calls in access control already had a classification other than unknown, so the reentrancy counts cannot be applied to that task. One unsupported_callee_shape remains in access control.
 
-定向测试90通过。开发阶段先修正新测试的绝对导入；再修正旧等价测试对内置now的legacy_type为空的错误假设，仅允许r9指定的同名重载、匹配参数个数及接收者类型的唯一目标，其他冻结规则继续严格相等。两次失败日志与源码快照保留，不改旧历史测试产物。
+All 90 targeted tests passed. During development the absolute import in a new test was corrected first. An earlier equivalence test incorrectly assumed that legacy_type was empty for the built-in now. The correction permits only a unique target among same-name overloads matching argument count and receiver type, as specified in r9. Other frozen rules still require exact equality. Both failure logs and source snapshots are retained. Earlier historical test artifacts remain unchanged.
 
-逐调用新绑定、unknown变化、旧绑定对照及HCG参照重算分别存于两个任务JSON；此报告在任何F4边构建前写入。接下来才执行EP2第1节，训练0。
+The two task JSON files record new bindings per call, changes to unknown, comparisons with previous bindings and recalculation against the HCG reference. This report predates any F4 edge construction. EP2 Section 1 follows. Training runs to date total 0.

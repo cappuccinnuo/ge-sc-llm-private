@@ -1,8 +1,8 @@
-# EP6产物与执行记录
+# EP6 artifacts and execution record
 
-新文件采用排他写入；以下是执行记录，不应在已有目录重复生成。
-环境：mando；CUDA_VISIBLE_DEVICES为空；PYTHONDONTWRITEBYTECODE=1；OMP_NUM_THREADS=2；MKL_NUM_THREADS=2；TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64。
-真实CPU收据由EDGESEM_EP6_PROBE指向本目录real_cpu.json，其他测试复用收据。
+New files are created exclusively. The commands below record prior execution. Do not regenerate outputs in existing directories.
+The mando environment used an empty CUDA_VISIBLE_DEVICES with PYTHONDONTWRITEBYTECODE=1, OMP_NUM_THREADS=2, MKL_NUM_THREADS=2 and TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64.
+EDGESEM_EP6_PROBE points to real_cpu.json in this directory for the actual CPU receipt. Other tests reuse the receipt.
 
     python -B -m scripts.edge_sem.recon.ep6_common
     /home/zhao/miniconda3/envs/mando/bin/python -B -m scripts.edge_sem.recon.ep6_anon_run
@@ -21,6 +21,6 @@
     python -B -m scripts.edge_sem.recon.ep6_report
     python -B -m scripts.edge_sem.recon.ep6_verify
 
-包含保留的失败记录。最终实验转服务器，本机限制不代表最终显存预算。
+Failure records are included. The final experiments will move to a server. Local constraints do not determine the final GPU memory budget.
 
-最终报告与验收以 documentation_revision1/summary.json、documentation_revision1/verification.json 为准。该修订更正交接草稿中的fallback预期计数，并补充not_in_graph证据；旧摘要/收据及修改前草稿均保留，训练和属性计算未变。
+The definitive report and verification records are documentation_revision1/summary.json and documentation_revision1/verification.json. This revision corrects the expected fallback count in the handover draft and adds not_in_graph evidence. Earlier summaries, receipts and drafts are retained. Training and attribute computations remain unchanged.

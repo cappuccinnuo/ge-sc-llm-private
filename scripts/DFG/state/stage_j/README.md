@@ -1,54 +1,54 @@
-# DDG整体构图入口：Stage J
+# Stage J integrated DDG construction interface
 
-更新：2026-10-19；实现与核验：Codex。工作树：`ge-sc-llm-ddg-v11`。
+Updated on 2026-10-19. Implemented and verified by Codex in the `ge-sc-llm-ddg-v11` worktree.
 
-本目录将已有标量DDG、状态分析、顺序关系和精确投影接成可切换的构图入口，并新增受限同源继承、前置modifier恢复。它复用原模型节点，只增加有类型的关系；不是三个编码器分别训练再拼接向量。原Stage F和Stage G/H结果保留。
+This directory combines the existing scalar DDG, state analysis, ordering relations and exact projection in a configurable graph construction interface. It adds restricted recovery for same-source inheritance and prefix modifiers. The interface reuses original model nodes and adds only typed relations. No separately trained trio of encoders or vector concatenation is involved. Previous Stage F and Stage G/H results remain intact.
 
-## 构图流程
+## Graph construction workflow
 
 ```mermaid
 flowchart LR
-  S[原始Solidity源码与版本证据] --> A[作用域与调用绑定]
-  A --> C[独立语义CFG]
-  C --> D[标量与状态DEF/USE及到达定义]
-  D --> O[状态访问与调用后写入顺序]
-  H[固定CFG+CG异构图] --> P[精确AST与源码锚点投影]
+  S[Original Solidity source and version evidence] --> A[Scope and call binding]
+  A --> C[Independent semantic CFG]
+  C --> D[Scalar and state DEF/USE and reaching definitions]
+  D --> O[State access order and writes after calls]
+  H[Fixed CFG+CG heterogeneous graph] --> P[Exact projection via AST and source anchors]
   D --> P
   O --> P
-  P --> M[同一节点集合上的多关系融合]
-  M --> V[节点 标签 特征 基础边不变量]
-  V --> R[四类增强关系保持正向的DGL schema]
-  R --> T[原HGT接口兼容性验证]
+  P --> M[Multiple relations fused over the same nodes]
+  M --> V[Invariants for nodes, labels, features and base edges]
+  V --> R[DGL schema preserving four forward augmentation relations]
+  R --> T[Compatibility check for the original HGT interface]
 ```
 
-语义CFG只用于分析，不替换模型CFG/CG。将依赖事实先视为独立的DFG边集合、再投影并与HCG融合，与“并行构图后融合”在共享节点时是一致的实现路径。这里没有变量节点，也没有新增标签或token。
+The semantic CFG is used only for analysis and leaves the model CFG/CG intact. Treating dependency facts as a separate DFG edge set before projection and fusion with the HCG implements parallel graph construction and subsequent fusion when nodes are shared. There are no variable nodes, new labels or additional tokens.
 
-## 四种关系
+## Four relations
 
-| 关系 | 含义 |
+| Relation | Meaning |
 |---|---|
-| DATA_DEF_USE | 局部标量的到达定义→使用，复用现有实现 |
-| STATE_DEF_USE | 已确认同一状态位置的到达写入→读取 |
-| STATE_ACCESS_ORDER | 同一状态位置上的访问顺序；不能当作Def–Use |
-| EXTERNAL_CALL_BEFORE_STATE_WRITE | CFG路径上的外部调用→后续状态写入顺序 |
+| DATA_DEF_USE | Reaching definition → use of a local scalar, reusing the existing implementation |
+| STATE_DEF_USE | Reaching write → read at a verified common state location |
+| STATE_ACCESS_ORDER | Access order at the same state location, distinct from def–use |
+| EXTERNAL_CALL_BEFORE_STATE_WRITE | External call → subsequent state write along a CFG path |
 
-均为正向边；不新增反向关系、控制依赖或跨函数摘要。CFG路径见证不等于求解全部路径条件后证明可执行。
+All edges are forward. No reverse relations, control dependencies or interprocedural summaries are added. A CFG path witness alone cannot establish executability through satisfaction of all path conditions.
 
-## 文件职责
+## File responsibilities
 
-| 文件 | 职责 |
+| File | Responsibility |
 |---|---|
-| configuration.py | 关闭DDG、状态关系子集、恢复范围配置 |
-| binding.py | 同一源码内唯一基类绑定、右侧优先C3校验、成员声明身份 |
-| modifiers.py | 唯一绑定、无参数、单一末尾占位符的前置modifier校验 |
-| analyzer.py | 只重试Stage F原回退函数；原成功结果复用；失败不留下部分状态事实 |
-| pipeline.py | 分析、投影、物化、证据来源、不变量统一入口 |
-| cli.py | 输入SHA检查、独立输出、canonical schema及方向检查 |
-| tests/ | 54项新增语义/融合/接口回归测试 |
+| configuration.py | DDG disabling, state relation subsets and recovery scope |
+| binding.py | Unique base binding within one source, rightmost-first C3 checks and member declaration identity |
+| modifiers.py | Validation of uniquely bound parameterless prefix modifiers with a single final placeholder |
+| analyzer.py | Retry only original Stage F fallback cases, reuse successful results and discard partial state facts on failure |
+| pipeline.py | Unified analysis, projection, materialization, evidence provenance and invariant checks |
+| cli.py | Input SHA verification, independent outputs, canonical schema and direction checks |
+| tests/ | 54 new regression tests for semantics, fusion and interfaces |
 
-详细边界见 [DESIGN_AND_ACCEPTANCE.md](DESIGN_AND_ACCEPTANCE.md)。
+See [DESIGN_AND_ACCEPTANCE.md](DESIGN_AND_ACCEPTANCE.md) for detailed limits.
 
-## Python接口
+## Python interface
 
 ```python
 from scripts.DFG.state.stage_j.configuration import DDGConfig
@@ -62,17 +62,17 @@ enhanced, audit = prepare_graph(
 )
 ```
 
-- 原始HCG输入：`add_scalar=True`先复用现有标量模块；它的标量支持范围没有扩大。
-- 已有冻结E2输入：`add_scalar=False`，保留已有DATA_DEF_USE。
-- `state_mode="def_use"`只物化STATE_DEF_USE；`"orders"`同时物化两种状态顺序关系；`"off"`不添加状态边。
-- `recovery="frozen"`复现Stage F；`"inheritance"`开启受限继承；`"modifiers"`再开启受限modifier。
-- `use_ddg=False`精确复制传入图，不解析源码。**不会从已经增强的输入图中反向删除DDG**；恢复原baseline时须传入原baseline图。
-- 启用状态分析时拒绝已经带状态关系的输入，防止把两版事实混在同一图里。
-- 原始代码中不支持的状态/调用按原策略回退，保留原样本。未映射写入仍在分析中执行KILL，不按最近行号补节点。
+- For an original HCG, `add_scalar=True` first reuses the existing scalar module without expanding its support.
+- For an existing frozen E2 graph, `add_scalar=False` preserves existing DATA_DEF_USE edges.
+- `state_mode="def_use"` materializes only STATE_DEF_USE. The `"orders"` setting also materializes both state ordering relations. The `"off"` setting adds no state edges.
+- `recovery="frozen"` reproduces Stage F. The `"inheritance"` setting enables restricted inheritance and `"modifiers"` additionally enables restricted modifiers.
+- `use_ddg=False` copies the input graph exactly without parsing source code. **It never removes DDG relations from an already augmented graph.** Supply the original baseline graph to recover that baseline.
+- With state analysis enabled, inputs already containing state relations are rejected to avoid mixing two versions of facts in one graph.
+- Unsupported states or calls in the source follow existing fallback rules, retaining the sample. Unmapped writes still perform KILL during analysis. No nodes are inferred from the nearest line number.
 
-## 终端入口
+## Command-line interface
 
-使用现有mando环境，从开发工作树运行：
+Run from the development worktree in the existing mando environment.
 
 ```bash
 conda activate mando
@@ -80,7 +80,7 @@ cd /home/zhao/SmartContract/ge-sc-llm-ddg-v11
 export TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64
 ```
 
-通用CLI参数如下。输入必须是可信本地pickle；填入真实图路径和SHA，输出必须是新目录：
+The generic CLI accepts only trusted local pickle files. Supply the actual graph path and SHA digest and use a fresh output directory.
 
 ```bash
 python -B -m scripts.DFG.state.stage_j.cli \
@@ -91,7 +91,7 @@ python -B -m scripts.DFG.state.stage_j.cli \
   --add-scalar --state-mode orders --recovery modifiers
 ```
 
-`sources.json`以图中source_file为键：
+The keys in `sources.json` correspond to source_file values in the graph.
 
 ```json
 {
@@ -105,14 +105,14 @@ python -B -m scripts.DFG.state.stage_j.cli \
 }
 ```
 
-pragma证据充分时metadata可为空；有已核验版本记录则使用现有版本metadata，不从宽pragma范围伪造单一版本。命令行即使`--disable-ddg`仍先验证输入图和source manifest；Python关闭接口不需要源码。
+Metadata may be null when the pragma provides sufficient evidence. Use existing verified version metadata where available. A broad pragma range cannot justify assuming a single version. The CLI verifies the graph and source manifest even with `--disable-ddg`. The disabled Python interface requires no source files.
 
-输出：`enhanced.gpickle`、`audit.json`、`manifest.json`。含原图/源文件身份、配置、事实侧表、回退原因、图指纹、schema、关系数量；输出存在时拒绝覆盖。
+The outputs `enhanced.gpickle`, `audit.json` and `manifest.json` include graph and source identities, configuration, fact tables, fallback reasons, graph fingerprints, schema and relation counts. Existing outputs cannot be overwritten.
 
-四任务真实构图入口见 [stage_j_coverage README](../../experiments/stage_j_coverage/README.md)。本批结果见 `scripts/DFG/experiments/artifacts/paper_kfold/stage_j_v1/STAGE_J_RESULT_REPORT.md`。
+For graph construction on the four real tasks, see the [stage_j_coverage README](../../experiments/stage_j_coverage/README.md). Results appear in `scripts/DFG/experiments/artifacts/paper_kfold/stage_j_v1/STAGE_J_RESULT_REPORT.md`.
 
-## 模型边界
+## Model interface constraints
 
-本入口调用原Stage F方向适配器：原CFG/CG按原策略处理，四种增强关系保持正向。实际HGTLayer的合成前向、反向梯度及checkpoint重载测试通过，optimizer_steps=0。
+The interface calls the original Stage F direction adapter. The original CFG/CG follows its existing policy while all four augmentation relations remain forward. Synthetic forward, backward gradient and checkpoint reload tests passed on the actual HGTLayer with optimizer_steps=0.
 
-**不直接将新状态图传入旧train_node.sh/train_contractlevel.sh。** 原通用加载器不能保证四类状态关系方向。现有e23_pilot已有正确适配，但其旧计划冻结了图SHA，不能换图冒充原批次。本轮只生成候选图和验收记录；新正式训练需独立绑定图、schema、共同初始化及计划。没有改HGT或原训练脚本，也没有执行新训练。
+**Do not pass new state graphs directly to the old train_node.sh/train_contractlevel.sh scripts.** The generic loader cannot guarantee the directions of all four relations. The existing e23_pilot has the correct adapter, but its historical plans freeze graph SHA digests. Replacing those graphs would invalidate the original batch identity. This stage produced only candidate graphs and acceptance records. New formal training requires separate bindings for graphs, schemas, shared initializations and plans. Neither HGT nor the original training scripts changed. No new training was run.

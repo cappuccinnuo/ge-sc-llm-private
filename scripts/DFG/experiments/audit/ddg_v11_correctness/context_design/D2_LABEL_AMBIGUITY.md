@@ -1,19 +1,19 @@
 # D2 label ambiguity and provenance
 
-## 中文结论与证据边界
+## Findings and limits of the evidence
 
-本轮在 D1 门槛通过后，审计了 12 个固定案例、480 个来自冻结训练文件的精确重复来源。12 个案例的公共 SolidiFI / SmartBugs 对应源码 SHA 均与实际输入一致；447 个训练重复来源完成了完整函数级精确回映，33 个因多个 pragma 的既有前端限制只保留文件、源码 SHA、原节点 ID、标签和明确原因，不猜测源码位置。
+After D1 passed its acceptance checks, we audited 12 prespecified cases and 480 exact matches in the frozen training files. In all 12 cases, the public SolidiFI or SmartBugs source had the same SHA digest as the actual input. We mapped 447 training matches back to their full functions exactly. For 33 matches, an existing front-end limitation involving multiple pragma directives prevented this mapping. We retained only the file, source SHA, original node ID, label and explicit reason, leaving the source location unresolved.
 
-**本次只借助 v1.1 Projector 修复精确源码对应；这里的标签、预测、DDG 入出边与两层影响范围，全部仍来自封存 E0/E1。没有把新 E2 边混入旧 F1 或宣称运行了 E2。**
+**We used the v1.1 Projector solely to restore exact source correspondence. All labels, predictions, incoming and outgoing DDG edges and two-layer influence estimates here come from the archived E0/E1 runs. We excluded the new E2 edges from the original F1 scores. No E2 run is claimed.**
 
-- 重入 buggy_18 的节点2706：作者标签0；公共 CSV 的[111,116]覆盖原行115；37个精确训练同文本均为正例。这是可复核的标注上下文差异，但不能唯一反推作者转换算法，也不等于已证明作者标错。
-- 访问控制 buggy_26 的节点2418/2421：作者标签0，而公共注入范围覆盖；各36个精确训练重复中35个为正例。其 owner_txorigin 参数已经有标量 DDG，不是尚未分析的 owner 状态。
-- mapping_write.sol 的 map 实际为 uint256[] 数组；不能因为文件名就按 mapping 处理。其 SmartBugs 标注原行20的数组写，与原行27的 owner 检查是不同节点。
-- arbitrary_location_write_simple.sol 的公共标注原行27是无效的无符号长度下界检查，紧邻原行28的长度递减；原行37的 owner 检查不在该标注行。
-- AC buggy_18 节点1285为纯算术 mul，已有2条 DDG 入边仍预测错；R buggy_36 节点5961是标量 DDG 真正产生有益消息作用的例子。不能把所有问题归结为缺少状态依赖。
-- 某些样例只有 to.call.value(amount) 的调用选项表达式，缺少最后的调用括号；不能未经绑定和执行语义核验就写成“已经执行外部调用”。
+- Reentrancy, buggy_18, node 2706. The author's label is 0. The public CSV interval [111,116] includes original line 115, and all 37 exact textual matches in training are positive. This verifiable difference in annotation context neither uniquely identifies the author's conversion algorithm nor establishes a labeling error.
+- Access control, buggy_26, nodes 2418/2421. The author's label is 0 for both nodes, although both fall within public injection intervals. Of the 36 exact training matches for each, 35 are positive. The scalar DDG already covers the `owner_txorigin` parameters. They are distinct from unanalyzed contract state named `owner`.
+- The variable `map` in `mapping_write.sol` is a `uint256[]` array. The filename alone cannot justify treating it as a mapping. The array write annotated by SmartBugs on original line 20 and the `owner` check on original line 27 occupy different nodes.
+- In `arbitrary_location_write_simple.sol`, the public annotation on original line 27 identifies an ineffective lower-bound check on an unsigned length, immediately before the length decrement on original line 28. The `owner` check on original line 37 falls outside that annotation.
+- AC buggy_18 node 1285 is a purely arithmetic `mul` operation. It is misclassified despite 2 incoming DDG edges. R buggy_36 node 5961 illustrates a beneficial effect of scalar DDG messages. Missing state dependencies cannot explain all observed errors.
+- Some examples contain only the call-option expression `to.call.value(amount)`, without the final invocation parentheses. An assertion that an external call executed requires verification of binding and execution semantics.
 
-当前证据同时支持三类问题：D1 已验证的构图正确性问题、当前范围外的状态/控制/调用语义，以及重复片段的标签上下文歧义；没有证据给三者分配完整因果比例。本轮未更改标签，未完成正式漏洞标注认证，未编译样例，也未重新训练。
+The evidence supports three concerns, namely the graph construction defects verified in D1, state, control and call semantics outside the current scope, and contextual label ambiguity in repeated snippets. The evidence cannot quantify their respective causal contributions. We did not change labels, formally certify vulnerability annotations, compile examples or retrain models.
 
 
 Codex, 2026-10-13. No labels changed; no formal annotation certification.

@@ -1,165 +1,165 @@
-# DDG 方案、代码与已完成实验审查
+# Review of the DDG design, code and completed experiments
 
-日期：2026-10-21。审查与记录：Codex。
+Date: 2026-10-21. Review and documentation by Codex.
 
-本次是代码、设计及结果复核，没有修改分析算法、HGT、tokenizer、训练规则、正式图或标签，没有启动正式训练，没有修改旧 plan/seal。新增独立审计 JSON/日志及本报告；按既有要求向两工作树 training_changes 和 HANDOVER 追加记录。
+This review of code, design and results left the analysis algorithm, HGT, tokenizer, training rules, formal graphs and labels unchanged. No formal training was launched and no previous plan/seal was modified. Independent audit JSON files, logs and this report were added. Entries were appended to training_changes and HANDOVER in both worktrees as previously requested.
 
-## 1. 结论
+## 1. Conclusions
 
-当前已完成的是**在固定作者 HCG 上追加受限标量、状态与控制关系的实验系统**，并非完整 Solidity 数据依赖分析器。工程接入和结果计算已经形成闭环；尚未证明该增强能稳定改善两类漏洞的检测。
+The completed implementation is **an experimental system for adding restricted scalar, state and control relations to the authors’ fixed HCG**. It covers neither the full range of Solidity data dependences nor all language constructs. Engineering integration and result calculation now function end to end. Consistent improvements in detection across both vulnerability categories remain unproven.
 
-没有发现“DDG 未进入 HGT”“梯度被整体切断”“best/last 混用”或指标算错等足以解释当前低增益的实现故障。仍确认一项控制依赖接收者解析缺陷，另有旧入口与新能力不一致、历史验证入口及元数据问题。新增关系同时改变 HGT 聚合缩放，这是需要说明的设计归因限制，不能简单把所有分差解释成依赖语义收益。
+The review found no implementation failure sufficient to explain the small gains, such as exclusion of DDG from HGT, a complete interruption of gradient flow, confusion between best and last checkpoints or incorrect metrics. It did confirm a defect in receiver resolution for control dependence and identified inconsistencies between legacy entry points and new capabilities, along with historical verification and metadata issues. Adding relations also changes HGT aggregation scaling. This limits attribution of score differences to dependence semantics alone.
 
-当前开发树是 `/home/zhao/SmartContract/ge-sc-llm-ddg-v11`，HEAD `021a6f55ac9e3f94fc70feb441ff48b51b6a92ea`。编辑器中的原树 `/home/zhao/SmartContract/ge-sc-llm`，HEAD `f3dfc17908029355c5fc45d6d3932f203068fcf5`，不含最新 state/control/后续实验旁路。原树用户修改的 auto_version_solc.py 保留。
+The current development tree is `/home/zhao/SmartContract/ge-sc-llm-ddg-v11`, HEAD `021a6f55ac9e3f94fc70feb441ff48b51b6a92ea`. The original tree open in the editor, `/home/zhao/SmartContract/ge-sc-llm`, HEAD `f3dfc17908029355c5fc45d6d3932f203068fcf5`, lacks the latest state/control extensions and subsequent separate experimental paths. The user’s modifications to auto_version_solc.py in the original tree were preserved.
 
-## 2. 具体发现，按影响排序
+## 2. Findings in descending order of impact
 
-### F1 — P2：地址转换接收者内的调用未完整核验
+### F1 — P2: incomplete verification of calls inside address-cast receivers
 
-位置：`scripts/DFG/control_dependency/cfg.py:149–172,191–196,241–244`。
+Location: `scripts/DFG/control_dependency/cfg.py:149–172,191–196,241–244`.
 
-`address_receiver()` 只确认 cast 为 address；`call_effect()` 检查实际参数中的嵌套调用；表达式遍历遇外层 call 后直接返回，遗漏 receiver 内部调用。
+`address_receiver()` checks only whether the cast is to address. `call_effect()` checks nested calls in actual arguments. Expression traversal returns immediately upon encountering the outer call, overlooking calls within its receiver.
 
-独立探针 `require(ok); address(unresolved()).call(""); x=1;` 当前被判为 analyzed，生成2条控制事实；未知名字应按现有策略使整个函数回退。有已声明但内部 revert 的 target()，作为 `address(target()).call(...)` 接收者也会遗漏其求值控制语义。无需实现完整跨函数摘要；最小修复是递归核验接收者，无法建模则函数级无残留回退。
+The independent probe `require(ok); address(unresolved()).call(""); x=1;` currently receives status analyzed and generates 2 control facts. Under the existing policy, the unknown name should trigger fallback for the entire function. If target() is declared but reverts internally, its evaluation also has control semantics that are overlooked when it serves as the receiver in `address(target()).call(...)`. Full interprocedural summaries are unnecessary for the minimal fix. Recursively verify the receiver and fall back for the whole function, retaining no partial facts, when modeling is impossible.
 
-上述样例未执行 solc：未知名字样例仅为解析器健壮性测试；已声明 target 样例也不能声称通过编译。
+Neither example was run through solc. The unknown-name example tests parser robustness only. Successful compilation of the declared target example has likewise not been established.
 
-对冻结四任务按 manifest 进行独立扫描：256个来源路径/SHA通过；广义40处 receiver 内含调用（含 ERC20(...) 等非缺陷模式）均已有函数回退，semantic/projected/published facts 都为0。精确 address-cast 缺陷模式只命中访问控制合约 `0x000c100050e98c91f9114fa5dd75ce6869bf4f53.sol` 的 handleAllocation/handleWithdrawal，两者已因其他条件回退。**没有发现本批增强图污染；缺陷影响未来新增源码可靠性，不能用它解释本批低增益。**
+An independent manifest-based scan of the four frozen tasks verified 256 source path/SHA pairs. All 40 occurrences of calls within receivers under the broad criterion (including unaffected patterns such as ERC20(...)) were already covered by function fallback, with 0 semantic, projected or published facts. The precise address-cast defect pattern matched only handleAllocation/handleWithdrawal in the access control contract `0x000c100050e98c91f9114fa5dd75ce6869bf4f53.sol`. Both already fell back for other reasons. **The scan found no contamination of the augmented graphs in this batch. The defect affects reliability on future source inputs and cannot explain the small gains observed here.**
 
-证据：`state_control/receiver_binding_recheck.json`。
+Evidence: `state_control/receiver_binding_recheck.json`.
 
-### F2 — P2：完整能力尚未整合到统一入口，误用旧训练入口会改变关系方向
+### F2 — P2: incomplete integration at the common entry point and incorrect relation directions when using the legacy training path
 
-位置：`scripts/DFG/README.md:3,10,78`、`cli.py:94`、`configuration.py:15`、`sco_models/graph_utils.py:426–445`。
+Locations: `scripts/DFG/README.md:3,10,78`, `cli.py:94`, `configuration.py:15` and `sco_models/graph_utils.py:426–445`.
 
-主 CLI 的 use_ddg 仍只调用标量 pipeline。原训练 reflect_graph 仅给 DATA_DEF_USE 保留正向，其余关系仍走旧反射规则。独立两节点探针确认：STATE_DEF_USE、STATE_ACCESS_ORDER、EXTERNAL_CALL_BEFORE_STATE_WRITE、CONTROL_DEPENDENCE 的0→1在旧入口会变成0→1和1→0。
+The main CLI’s use_ddg switch still invokes only the scalar pipeline. The original training function reflect_graph preserves forward direction only for DATA_DEF_USE. Other relations follow the legacy reflection rule. An independent two-node probe confirmed that the old path transforms 0→1 into both 0→1 and 1→0 for STATE_DEF_USE, STATE_ACCESS_ORDER, EXTERNAL_CALL_BEFORE_STATE_WRITE and CONTROL_DEPENDENCE.
 
-正式实验使用 `state/stage_f/model_adapter.py` 和 `experiments/guard_extension/model.py`，独立探针确认五类新增边都保持正向。故**问题是通用使用入口和交付尚未统一，不是已完成实验漏接入或错误反射**。
+The formal experiments used `state/stage_f/model_adapter.py` and `experiments/guard_extension/model.py`. Independent probes confirmed that all five added edge types remained forward. **The gap concerns the common interface and delivery. The completed experiments integrated the relations and preserved their direction correctly.**
 
-最小后续处理：先提供明确的完整 profile/adapter 入口及方向断言，标记旧 CLI 为 scalar-only；不要直接改旧批次源码或 seal。也不能把原 README 的示例命令当作最新版完整方案。
+Minimal follow-up: provide an explicit full-profile entry point and corresponding adapter with direction assertions, and mark the legacy CLI as scalar-only. Leave earlier batch code and seals unchanged. The original README examples do not represent the complete current design.
 
-证据：`legacy_adapter_probe.json`、`experiments/experiment_review.json`。
+Evidence: `legacy_adapter_probe.json` and `experiments/experiment_review.json`.
 
-### F3 — 设计限制：新增 canonical relation 会改变原消息缩放
+### F3 — Design limitation: introducing a canonical relation changes the scaling of existing messages
 
-位置：`sco_models/model_hgt.py:104–117`，各关系内 attention 后，跨 canonical 使用 `cross_reducer='mean'`。
+Location: `sco_models/model_hgt.py:104–117`. After within-relation attention, aggregation across canonical relations uses `cross_reducer='mean'`.
 
-CPU无训练、无标签小图：train文件0→1、val文件2→3各有 next；在val文件单独增加 DATA_DEF_USE 后，train节点1虽没有新增入边，其聚合值仍从1变成0.5。新增 relation 的零消息参与跨关系平均。没有跨文件边或标签泄漏。
+A small unlabeled CPU graph without training had next edges 0→1 in the training file and 2→3 in the validation file. After adding DATA_DEF_USE only to the validation file, the aggregate at training node 1 changed from 1 to 0.5 despite receiving no new incoming edge. The zero message for the added relation participated in the cross-relation mean. There were no cross-file edges or label leakage.
 
-这说明固定 HGT 源码不等于新增关系后原消息尺度不变；干预同时包括语义、参数量、聚合和优化变化。**已证明存在这种机制，没有证明它是当前实际低收益的主因。** 最终输出还经过线性层、残差与归一化，不能据1→0.5就断言真实 logits 减半。
+Holding HGT code fixed does not preserve message scaling when new relations are introduced. The intervention changes semantics, parameter count, aggregation and optimization together. **The mechanism was demonstrated. Its status as the primary cause of the observed small gains remains unproven.** The final output also passes through linear layers, residual connections and normalization. A change from 1→0.5 does not imply that actual logits are halved.
 
-本轮不修改 HGT。若后续要归因，可先用固定权重/小图检查聚合影响；必要时另立预注册对照，不把变更偷偷塞入已完成实验。
+HGT remains unchanged in this review. For future attribution, first assess aggregation effects on small graphs with fixed weights. If necessary, preregister a separate comparison. Do not retrospectively introduce changes into completed experiments.
 
-证据：`experiments/canonical_mean_probe.json`。
+Evidence: `experiments/canonical_mean_probe.json`.
 
-### F4 — P2/P3：文档、旧验证入口和证据字段存在漂移
+### F4 — P2/P3: drift in documentation, legacy verification entry points and evidence fields
 
-- `overall_cv/common.py:18–20,35` 按整个当前 DDG 源码文件集合与旧计划比对。旧186份文件未改/未删，但新增43份旁路源码，使旧 README 的 `overall_cv.control verify` 报 Runtime drift。应使用已有只读 `guard_extension/archive.py:8–28` 按历史清单核验，不改旧 seal。
-- 根 README 的140 tests、scalar-only和“未训练”等是第一阶段历史描述；experiments README也有旧范围描述，不能作为当前总状态。
-- 原宏观指南将 E2 定义为反向 DDG、E3为跨函数摘要；后续授权的 H1/H2 实际 E2=修复标量，E3a=加状态DU，E3b=加顺序。后续设计调整合理，但名称应按批次解释，不能由“E3完成”推断跨函数摘要已完成。
-- `state/stage_j/modifiers.py:67` 的旧 `control_dependence_edges=False` 被 `control_dependency/analysis.py:110` 复制进新控制事实。四任务302/311/143/150条 modifier 事实携带此历史字段；这是证据含义歧义，不是实际没控制边。
-- H1报告配置段统一写合约LR；真实节点manifest为0.0002/0.005、weight_decay=0，合约为0.0005/0.01、weight_decay=5e-6。H2已有澄清。本轮未发现实际任务配置被错误统一。
+- `overall_cv/common.py:18–20,35` compares the entire current DDG source set against the old plan. None of the original 186 files changed or disappeared, but 43 new source files for separate extensions cause the old README command `overall_cv.control verify` to report Runtime drift. Use the existing read-only `guard_extension/archive.py:8–28` to verify the historical manifest without altering the old seal.
+- The root README references to 140 tests, scalar-only coverage and no training describe the historical first phase. The experiments README also describes an earlier scope. Neither represents the full current status.
+- The original high-level guide defined E2 as reverse DDG and E3 as interprocedural summaries. In the subsequently authorized H1/H2 experiments, E2 was the corrected scalar variant, E3a added state DU and E3b added ordering. The revisions were reasonable, but names must be interpreted within each batch. Completion of E3 does not imply completion of interprocedural summaries.
+- `control_dependency/analysis.py:110` copies the legacy `control_dependence_edges=False` field from `state/stage_j/modifiers.py:67` into new control facts. Across the four tasks, 302/311/143/150 modifier facts carry this legacy field. The ambiguity concerns the meaning of the evidence field. Control edges are present.
+- The H1 report lists contract learning rates throughout the configuration section. Actual node manifests specify 0.0002/0.005 and weight_decay=0. Contracts use 0.0005/0.01 and weight_decay=5e-6. H2 clarified the distinction. This review found no evidence that the same configuration was incorrectly applied across tasks.
 
-## 3. 已实现与未完成
+## 3. Implemented and outstanding capabilities
 
-| 能力 | 当前状态 | 边界 |
+| Capability | Current status | Scope |
 |---|---|---|
-| 声明/作用域符号身份 | 已实现并验证 | 文件/函数/声明位置，不按同名就连边 |
-| 标量 DEF/USE 与 RD | 已实现 | 赋值、复合赋值、增减、参数/返回、条件；CFG正向、KILL、分支union、循环fixpoint |
-| 精确投影 | 已实现 | 源码/AST/角色/端点匹配；缺锚点不猜最近行；写入先参与KILL |
-| 固定图追加关系 | 已实现 | 原节点、属性、标签、token、基础CFG/CG边不变；多关系可同端点共存 |
-| 简单状态/部分mapping | 已实现受限域 | 声明身份、已确认键、EXACT/MAY、强弱KILL、ENTRY_UNKNOWN、调用HAVOC |
-| 状态访问/调用后写顺序 | 已实现 | 两种独立顺序关系；不是状态值Def–Use，也不是完整漏洞可利用性证明 |
-| 受限继承/modifier | 已实现 | 同源闭合继承及可确认声明；无参数直线前缀、一次末尾占位符等子集 |
-| 控制依赖 | 已实现受限域 | 独立控制CFG、出口、后支配直接关系；已知F1缺陷待修 |
-| HGT/训练接入 | 已实现于专用旁路 | 新canonical、正向adapter、监督梯度、输入/初始化/checkpoint绑定 |
-| 完整K折与三变体消融 | 两类别已完成 | 单seed；paper_kfold CV validation；非独立测试 |
-| Attention合约读出 | 实现且完成对照 | 属模型读出旁路，不是DDG语义；结果未支持替换mean |
-| 完整跨函数/跨交易摘要 | 未完成 | 不可用状态顺序关系冒充参数→返回或跨交易数据流 |
-| 任意storage引用、复杂数组/struct/mapping、动态分派 | 未完成 | 不支持情况保守回退，不删样本 |
-| 完整modifier/异常/非终止、路径可行性 | 未完成 | CFG见证是may路径，不是SMT可行性证明 |
-| 任意新源码的一站式增强推理 | 未交付完整统一接口 | 当前固定图、源码身份与旁路模型已验收；不同于任意输入产品化 |
-| 其余五类、多seed、独立测试、去重源码行指标 | 本批未完成 | 设计不按漏洞名硬编码，不等于七类效果已验证 |
-| 反向DDG | 有意未加入 | 后续明确暂缓，不当成本轮漏实现 |
+| Declaration and scope-based symbol identity | Implemented and verified | Uses file, function and declaration location. Matching names alone never determine edges |
+| Scalar DEF/USE and RD | Implemented | Assignment, compound assignment, increments and decrements, parameters and returns, conditions, forward CFG traversal, KILL, branch union and loop fixed points |
+| Exact projection | Implemented | Matches source, AST, role and endpoints. No nearest-line guessing for missing anchors. Writes participate in KILL before projection |
+| Appending relations to fixed graphs | Implemented | Preserves original nodes, attributes, labels, tokens and base CFG/CG edges. Multiple relations may share endpoints |
+| Simple state and selected mappings | Restricted implementation | Declaration identity, confirmed keys, EXACT/MAY, strong and weak KILL, ENTRY_UNKNOWN and call HAVOC |
+| State access order and post-call write order | Implemented | Two separate ordering relations. Neither represents state-value Def–Use or establishes exploitability |
+| Restricted inheritance and modifiers | Implemented | Closed same-source inheritance, confirmable declarations and a subset including parameterless straight-line prefixes with one terminal placeholder |
+| Control dependence | Restricted implementation | Separate control CFG, exits and direct relations from postdominance. Known defect F1 awaits correction |
+| HGT and training integration | Implemented via dedicated paths | New canonical relations, forward adapter, supervised gradients and input, initialization and checkpoint binding |
+| Full K-fold evaluation and three-variant ablation | Completed for two categories | Single seed, paper_kfold CV validation, no independent test |
+| Attention-based contract readout | Implemented and compared | Separate model readout experiment outside DDG semantics. Results did not support replacing mean |
+| Full interprocedural and cross-transaction summaries | Incomplete | State ordering cannot stand in for parameter-to-return or cross-transaction data flow |
+| Arbitrary storage references, complex arrays/structs/mappings and dynamic dispatch | Incomplete | Unsupported cases use conservative fallback without sample deletion |
+| Comprehensive modifiers, exceptions, nontermination and path feasibility | Incomplete | A CFG witness indicates a possible path without establishing SMT feasibility |
+| End-to-end augmented inference for arbitrary new source code | No complete common interface delivered | Acceptance covers fixed graphs, source identity and dedicated model paths. Arbitrary-input deployment remains outside scope |
+| Remaining five categories, multiple seeds, independent tests and metrics on distinct source lines | Incomplete in this batch | Category-independent design does not establish effectiveness across seven categories |
+| Reverse DDG | Deliberately omitted | Explicitly deferred in later decisions, so its absence is intentional |
 
-标量关键源码：symbol_table.py:139/149；access_extractor.py:90/108/114；reaching_definitions.py:91/109/141；projection.py:63/96；graph_audit.py:26。独立9组语义/不变量探针通过。
+Key scalar source locations: symbol_table.py:139/149, access_extractor.py:90/108/114, reaching_definitions.py:91/109/141, projection.py:63/96 and graph_audit.py:26. All 9 independent groups of semantic and invariant probes passed.
 
-## 4. 覆盖是否足够支撑预期收益
+## 4. Is coverage sufficient to support the expected gains?
 
-实际最新版图新增关系数量（不把节点任务和合约任务相加，因为样本包含关系）：
+Counts of added relations in the latest graphs follow. Node and contract tasks are not summed because their sample populations overlap through inclusion.
 
-| 任务 | 标量DU | 状态DU | 状态访问顺序 | 调用→写入 | 控制依赖 |
+| Task | Scalar DU | State DU | State access order | Call→write | Control dependence |
 |---|---:|---:|---:|---:|---:|
-| 重入合约 |3561|9|1573|1109|3086|
-| 重入节点 |1894|4|1507|1102|2421|
-| 访问控制合约 |4032|14|107|0|1929|
-| 访问控制节点 |2836|5|62|0|1384|
+| Reentrancy, contract |3561|9|1573|1109|3086|
+| Reentrancy, node |1894|4|1507|1102|2421|
+| Access control, contract |4032|14|107|0|1929|
+| Access control, node |2836|5|62|0|1384|
 
-状态支持/回退函数记录依上述任务顺序：2189/1199、1528/517、2058/985、1495/463。支持不等于一定产边。
+In the task order above, supported/fallback function record counts were 2189/1199, 1528/517, 2058/985 and 1495/463. Support does not guarantee an edge.
 
-对函数内先读旧余额→外部调用→再写余额的典型重入模式，后面的写不能反向伪造为前面读的定义；函数入口状态来源未知，调用之后又可能HAVOC。因此正确的函数内STATE_DEF_USE本来就可能很少。当前方案用独立顺序关系补上下文是合理的，但不能说已经完整刻画跨交易/回调依赖。
+In a typical intraprocedural reentrancy pattern, an old balance is read, an external call occurs and the balance is written afterward. The later write cannot serve retroactively as the definition for the earlier read. The state at function entry has unknown provenance and the call may introduce HAVOC. Correct intraprocedural STATE_DEF_USE edges can therefore be sparse. Separate ordering relations reasonably supplement context without fully characterizing cross-transaction or callback dependences.
 
-访问控制中“谁能到达敏感操作”也不是普通Def–Use能完全回答。现有受限modifier及控制依赖已经补了一部分；复杂授权链、跨函数调用仍在范围外。模型目前统一消费CONTROL_DEPENDENCE，分支真假等更细证据未作为独立关系输入。
+Ordinary Def–Use alone also cannot fully determine who can reach sensitive operations in access control. Restricted modifiers and control dependence provide partial coverage. Complex authorization chains and interprocedural calls remain outside scope. The model consumes CONTROL_DEPENDENCE as a single relation. Finer evidence such as branch polarity is not supplied through separate relations.
 
-新控制边确实新增两层可达上下文（四任务按合约R/AC、节点R/AC为1690/1096/999/464对），所以不能说全部边是重复信息。但是否提供与当前冻结标签一致、模型可利用的信息，需要由预测证据判断。
+New control edges increased reachable context within two layers by 1690/1096/999/464 pairs for contract R/AC and node R/AC, respectively. The new edges therefore convey some previously unavailable context. Prediction evidence is needed to determine whether that information aligns with the frozen labels and can be used by the model.
 
-## 5. 已完成实验与可成立的结论
+## 5. Completed experiments and supported conclusions
 
-| 批次 | 完成情况 | 不能混淆的内容 |
+| Batch | Completion | Interpretation |
 |---|---|---|
-| 早期E0/E1 |30配对折、60模型|早期标量，非最新整体方案|
-| Stage G/H1/H2 |12+52+26=90模型|三变体E2/E3a/E3b；复用fold0已含在总数|
-| Stage K |两个节点任务fold0、4模型|小折诊断，不代表完整K折|
-| overall_cv |60新模型|fresh HCG锚定，共同参数配对；与旧H1/H2初值不同|
-| guard_extension |30新模型+60历史引用|不是另训练90个；增加控制依赖|
-| readout_attention |20新模型+20历史mean引用|仅合约任务；没有新增节点训练|
+| Early E0/E1 |30 paired folds, 60 models|Early scalar implementation predating the current integrated design|
+| Stage G/H1/H2 |12+52+26=90 models|Three variants E2/E3a/E3b. Reused fold0 fits are included in the total|
+| Stage K |fold0 of two node tasks, 4 models|Limited diagnostic beyond which full K-fold performance cannot be inferred|
+| overall_cv |60 new models|Fresh HCG anchor and paired shared parameters. Initialization differed from earlier H1/H2|
+| guard_extension |30 new models + 60 historical references|Added control dependence without training another 90 models|
+| readout_attention |20 new models + 20 historical mean references|Contract tasks only, with no new node training|
 
-不能跨批次相减来声称某条关系收益，因为初值锚、能力范围等不同。以下是同一整体对照链、best最低验证loss对应的等权折均值Buggy-F1：
+Differences in initialization anchors and capability scope preclude attributing cross-batch score differences to a single relation. Within the same integrated comparison series, the following Buggy-F1 scores are equally weighted fold means at the best checkpoint selected by minimum validation loss.
 
-| 任务 | 作者HCG本地训练 | 整体DDG | DDG＋控制依赖 | 完整候选−HCG(pp) |
+| Task | Authors’ HCG trained locally | Integrated DDG | DDG + control dependence | Full candidate−HCG (pp) |
 |---|---:|---:|---:|---:|
-| 重入合约 |94.1593|94.1593|94.1593|0.0000|
-| 访问控制合约 |93.5590|93.5590|93.5590|0.0000|
-| 重入节点 |96.0580|96.1027|96.1210|+0.0630|
-| 访问控制节点 |95.9723|95.8887|95.9171|−0.0553|
+| Reentrancy, contract |94.1593|94.1593|94.1593|0.0000|
+| Access control, contract |93.5590|93.5590|93.5590|0.0000|
+| Reentrancy, node |96.0580|96.1027|96.1210|+0.0630|
+| Access control, node |95.9723|95.8887|95.9171|−0.0553|
 
-来源：overall_cv_v1、guard_extension_v1的fold_statistics.csv及本轮独立OOF重算。这里“作者HCG”是本地训练作者图，不是论文原表数字。节点按HCG节点计分，不是去重源码行F1。
+Sources: fold_statistics.csv in overall_cv_v1 and guard_extension_v1 and independent OOF recalculation in this review. “Authors’ HCG” refers to local training on the authors’ graphs. These figures were not copied from the published table. Node scoring uses HCG nodes and differs from F1 on distinct source lines.
 
-加控制依赖相对原整体DDG：重入节点3折上升/2持平/5下降，访问控制3/4/3。两个合约任务概率均变化，但argmax类别不变，所以F1相同是成立的，并不要求加边后F1必升或必降。
+Relative to integrated DDG alone, adding control dependence improved reentrancy node scores on 3 folds, left 2 unchanged and reduced scores on 5. Access control counts were 3/4/3. Both contract tasks showed probability changes without changes in argmax classes. The identical F1 values are therefore consistent. Adding edges need not change F1 in either direction.
 
-Attention未解锁合约增益：重入增强图94.1593→94.1593，访问控制93.5590→90.5564；原HCG attention也下降。重入增强分支F1相同但一纠错一新增错误，不能只比较总分。主方案宜保留mean，attention归档为完整负结果。
+Attention produced no contract-level gain. Augmented graph scores changed from 94.1593→94.1593 for reentrancy and 93.5590→90.5564 for access control. Attention also reduced scores on the original HCG. For augmented reentrancy, identical F1 concealed one corrected and one newly introduced error, making aggregate comparisons insufficient. Retain mean for the primary method and archive attention as a complete negative result.
 
-主best与last不能择高混用。完整候选last相对原HCG：重入合约90.8867→91.6169、访问控制85.9247→84.5429、重入节点97.1504→97.1342、访问控制95.8010→94.1214。方向并非统一，不能改选last来宣称方案成功。
+Do not select whichever of primary best and last scores is higher. At last, the changes from original HCG to the full candidate were 90.8867→91.6169 for reentrancy contracts, 85.9247→84.5429 for access control contracts, 97.1504→97.1342 for reentrancy nodes and 95.8010→94.1214 for access control nodes. Directions varied. Switching to last cannot justify a claim of success.
 
-## 6. 为什么困难文件和高分不能仅归因DDG
+## 6. Why difficult files and high scores cannot be attributed to DDG alone
 
-重入buggy_18节点错误252、访问控制buggy_18/26错误87/42，在三个mean图配置中均未改善；这三个文件合约分类本来为TP。旧定点审计中，它们错误里分别197/83/42落在作者与公共标注分歧，剩余55/4/0属于已审查参考一致节点。
+The 252 node errors in reentrancy buggy_18 and 87/42 errors in access control buggy_18/26 showed no improvement across the three mean-readout graph configurations. All three files were already contract-level true positives. Earlier targeted audits located 197/83/42 errors, respectively, at disagreements between the authors’ annotations and public annotations. The remaining 55/4/0 occurred at reviewed nodes where the references agreed.
 
-这不证明公共标注一定正确，也不证明所有错误都是标签造成。添加DDG不会自动改变被冻结的监督目标，当前仍保留作者标注。未审计节点不能算“已确认干净”。
+This establishes neither the correctness of public annotations nor that labels account for every error. Adding DDG does not automatically alter the frozen supervision targets. The authors’ annotations remain in use. Unaudited nodes cannot be classified as confirmed clean.
 
-大量跨文件注入模板重合与单折99分并存；完整10折均值约96，并非所有结果99。训练文件隔离不能排除模板重复；重复统计本身也不足以证明模型只记忆。当前主实验同val早停/选best/评分，应称CV validation，不得当作独立测试或七类泛化结论。反复依据同一CV修改方案还会增加研究选择偏差，不能靠继续尝试直到涨分解决。
+Substantial overlap in injection templates across files coexists with single-fold scores of 99. The full 10-fold mean is approximately 96, so 99 is not universal. File separation cannot exclude repeated templates, and repetition counts alone cannot establish that the model merely memorizes. The primary experiment uses the same validation data for early stopping, best selection and scoring. Report CV validation, without claims of independent testing or seven-category generalization. Repeatedly revising the design on the same CV results increases selection bias. Continuing until scores rise cannot resolve that issue.
 
-## 7. 本轮验证
+## 7. Verification in this review
 
-| 测试组 | 通过 | 失败 | 跳过 | warning |
+| Test group | Passed | Failed | Skipped | Warnings |
 |---|---:|---:|---:|---:|
-| 标量DDG tests |222|0|0|28|
+| Scalar DDG tests |222|0|0|28|
 | state + stage_f/j/k + control_dependency |215|0|0|4|
-| overall_cv + guard_extension + attention接口 |83|0|0|4|
-| 原项目graph_utils/imports/CLI/early_stopping |19|0|0|7|
-| 合计（不重复计数） |539|0|0|43|
+| overall_cv + guard_extension + attention interfaces |83|0|0|4|
+| Original project graph_utils/imports/CLI/early_stopping |19|0|0|7|
+| Total (counted once) |539|0|0|43|
 
-警告是既有DGL/Torch TensorBoard distutils及NetworkX read_gpickle弃用项。首次标量测试遗漏Linux grammar环境时188通过/34失败，均invalid ELF header；按README使用已有Linux grammar后222通过，未安装或更换二进制。state早期unittest只收集38项，已以pytest215项替代，不重复累计。
+The warnings concern existing distutils deprecations in DGL/Torch TensorBoard and NetworkX read_gpickle deprecations. The first scalar run omitted the Linux grammar environment setting, with 188 passes and 34 failures, all reporting invalid ELF header. Using the existing Linux grammar as instructed in the README yielded 222 passes without installing or replacing binaries. An earlier state unittest run collected only 38 tests. The 215-test pytest run superseded it, avoiding double counting.
 
-独立核验：
+Independent checks:
 
-- 9组标量语义探针：声明遮蔽、无传递闭包、union/KILL、loop固定点、缺投影写KILL、图属性、off等价、标签置换、函数回退无残留。
-- 接收者正反例及冻结数据影响扫描；测试全绿仍漏掉F1，不能用全绿替代语义审查。
-- 旧/新adapter五种关系方向小图对照；跨canonical平均小图探针。
-- 按task/fold/file/source SHA/node身份独立重算120+180+80=380组best/last F1、P/R、混淆矩阵，零不一致；101034导出记录含历史重复引用，不是101034独立样本或380次新训练。
-- 最新计划seal及207历史+15新运行源码，共222份hash一致。新关系训练支持与实际非零message梯度证据存在，无支持关系单列保留，不在评分时建参。
+- 9 scalar semantic probe groups covered declaration shadowing, absence of transitive closure, union/KILL, loop fixed points, KILL by writes lacking projection, graph attributes, off-mode equivalence, label permutation and function fallback without residual facts.
+- Positive and negative receiver cases and an impact scan of the frozen data. The passing suite missed F1, demonstrating why semantic review remains necessary.
+- Small-graph comparisons of directions for five relations under old and new adapters, plus a small-graph probe of cross-canonical averaging.
+- Independent recalculation by task, fold, file, source SHA and node identity reproduced 120+180+80=380 sets of best/last F1, precision/recall and confusion matrices without discrepancies. The 101034 exported records include repeated historical references and do not represent 101034 independent samples or 380 new training runs.
+- The latest plan seal and source hashes matched for 207 historical + 15 new runtime files, totaling 222. Evidence confirms training support and actual nonzero message gradients for new relations. Unsupported relations remain separately recorded. Scoring creates no parameters.
 
-命令均在开发树、mando环境、CPU下执行：
+All commands ran on CPU in the development tree under the mando environment:
 
 ```bash
 cd /home/zhao/SmartContract/ge-sc-llm-ddg-v11
@@ -174,13 +174,13 @@ OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 $PY -B -m pytest -q -p no:cacheprovider scri
 $PY -B -m pytest -q -p no:cacheprovider tests/test_graph_utils.py tests/test_model_imports.py tests/test_classifier_cli.py tests/test_early_stopping.py
 ```
 
-本轮没有重新加载全部大型checkpoint，没有执行solc/EVM验证、完整全部仓库历史测试、正式GPU训练或作者标签真值重认证。历史checkpoint验收记录已核对，但不能说本轮又重跑了全部GPU验收。
+This review did not reload all large checkpoints, perform solc/EVM verification, run the entire historical repository test suite, conduct formal GPU training or recertify the authors’ labels as ground truth. Historical checkpoint acceptance records were checked without repeating the full GPU acceptance procedure.
 
-## 8. 建议的下一步与停止范围
+## 8. Recommended next steps and stopping point
 
-1. 先在新版本最小修复F1，补receiver未知/已声明但有控制效果/正常接收者回归，维持函数级无残留回退；同时修清modifier证据字段。这是正确性修复，不以F1上涨验收。
-2. 整合一个明确的完整profile入口，强制匹配相应关系adapter；标注scalar-only旧入口，给历史批次只读归档核验命令。保持已有实验、初始化、标签与seal不变。
-3. 将当前DDG工程版收束，保留mean，不继续无目标堆关系或更换读出。依据已有无争议错误与真实新增依赖选择少量正反例，检查信息是否确实到达决策节点；并记录canonical均值效应。优先做无需重训的机制诊断。
-4. 只有存在明确新信息与模型利用证据后，再设计一个固定的后续验证。独立评估/多seed可检验稳定性，是否做需要新的明确实验范围；不自动扩其余五类，不把本批负结果改写为“七类无效”。
+1. Apply a minimal fix for finding F1 in a new version. Add regressions for unknown receivers, declared receivers with control effects and ordinary receivers. Preserve function-level fallback without residual facts and clarify the modifier evidence field. Acceptance concerns correctness and does not require higher F1.
+2. Integrate an explicit full-profile entry point and enforce use of the corresponding relation adapter. Mark the legacy entry point as scalar-only and provide read-only archive verification commands for earlier batches. Preserve existing experiments, initializations, labels and seals.
+3. Conclude the current DDG engineering release and retain mean. Avoid adding relations or changing readouts without a specific objective. Select a few positive and negative examples from undisputed errors and genuinely new dependences to examine whether information reaches decision nodes. Record the canonical averaging effect and prioritize mechanism diagnostics that require no retraining.
+4. Design a single fixed follow-up evaluation only when clear evidence identifies new information and shows that the model uses it. Independent evaluation and multiple seeds can test stability, subject to a newly specified experimental scope. Do not automatically extend to the five remaining categories or generalize these negative results to all seven.
 
-本次结束于审查与记录。尚未实施上述修复，未启动新训练。
+This phase ended with review and documentation. The proposed fixes remain unimplemented and no training was launched.

@@ -1,26 +1,26 @@
-# Oracle 源码复核
+# Source review of oracle cases
 
-日期：2026-10-14；复核者：Codex。独立人工审阅者：未提供；human_approved=false。
-源码、字节跨度和旧预期均来自冻结 ORACLE_EXPECTATIONS.json，未改写旧文件。
-自动重查结果：F3_attempt_002/F2_ORACLE_RESULTS.json。
-以下为源码静态复核意见，不是编译通过或独立语义认证。
+2026-10-14. Reviewed by Codex. No independent human reviewer was provided. human_approved=false.
+Source code, byte spans and previous expectations came from the frozen ORACLE_EXPECTATIONS.json. The original file remained unchanged.
+Automated recheck results are in F3_attempt_002/F2_ORACLE_RESULTS.json.
+The following observations derive from static source review. They establish neither successful compilation nor independent semantic certification.
 
-| Oracle | 核对结果与边界 |
+| Oracle | Findings and limitations |
 |---|---|
-| O1 / R buggy_18 withdrawBalance_re_ent33 | 先读余额作 call.value 参数，再在非 revert 后继清零。清零不是此前读取的定义。开放 pragma 上界无精确元数据，revert 绑定仍回退，不能虚构已分析事实。 |
-| O2 / R buggy_18 withdrawFunds_re_ent10 | require 读取 mapping，send 参数为标量参数，末尾 -= 包含状态读写；调用后来源未知。开放版本区间导致调用分类保守，只保留未知调用模式，不升级已确认外部调用。 |
-| O3 / R buggy_27 transferFrom | _allowed 为嵌套 mapping，from/to 可能相等，还有 SafeMath/内部调用。不能因参数名不同而断言不别名；当前回退有必要。 |
-| O4 / AC mapping_write withdraw | owner 是入口读取，guard 后 transfer 不包含 owner 写入；guard→transfer 是待验证控制约束，不能伪造 STATE_DEF_USE。 |
-| O5 / AC buggy_18 transferOwnership | onlyOwner modifier 执行约束不可忽略。状态赋值 newOwner 不足以表达权限条件，保持 modifier 回退。 |
-| O6 / AC mapping_write set | map 实际是动态数组，含 length 修改和元素写入；不能按文件名当简单 mapping。继续回退。 |
-| O7 / R buggy_36 SafeMath.mul | a/b/c 都是标量参数或局部，状态事件应为空；已有标量 E2 不改。require 的宽版本绑定另行保守。 |
-| O8 / AC buggy_26 transferTo_txorigin31 | owner_txorigin31 是参数；to.call.value(amount) 未执行最终调用。不可将它当已执行外部调用；继承接口边界仍回退。 |
-| O9 / AC arbitrary_location_write_simple PopBonusCode | unsigned length 检查与 -- 是数组/版本相关语义；不支持数组时继续回退，不把后续写入当此前检查的来源。 |
+| O1 / R buggy_18 withdrawBalance_re_ent33 | The balance is read as an argument to call.value and subsequently cleared on the non-reverting successor. The reset cannot define the earlier read. With an open upper pragma bound and no exact metadata, revert binding still falls back. No analyzed fact may be inferred. |
+| O2 / R buggy_18 withdrawFunds_re_ent10 | The require expression reads a mapping, send takes a scalar parameter and the final -= reads and writes state. The post-call source is unknown. The open version range requires conservative call classification. The pattern remains an unknown call without promotion to a confirmed external call. |
+| O3 / R buggy_27 transferFrom | _allowed is a nested mapping, from and to may coincide, and SafeMath/internal calls are present. Different parameter names cannot establish non-aliasing. The current fallback is warranted. |
+| O4 / AC mapping_write withdraw | The owner variable is read at entry. The transfer following the guard contains no write to owner. The guard → transfer control constraint awaits verification and cannot justify a STATE_DEF_USE edge. |
+| O5 / AC buggy_18 transferOwnership | The execution constraints of the onlyOwner modifier are essential. A state assignment involving newOwner cannot by itself express the authorization condition. Modifier fallback remains in force. |
+| O6 / AC mapping_write set | The variable map is a dynamic array with a length modification and an element write. Its filename cannot justify simple mapping treatment. Fallback remains in force. |
+| O7 / R buggy_36 SafeMath.mul | All of a/b/c are scalar parameters or locals. The set of state events should be empty. The existing scalar E2 remains unchanged. The broad version range for require binding is handled conservatively and separately. |
+| O8 / AC buggy_26 transferTo_txorigin31 | The variable owner_txorigin31 is a parameter. The expression to.call.value(amount) lacks a final invocation and cannot count as an executed external call. The inheritance/interface boundary still triggers fallback. |
+| O9 / AC arbitrary_location_write_simple PopBonusCode | The unsigned length check and -- involve array- and version-specific semantics. Without array support, fallback remains necessary. A later write cannot supply the value for the earlier check. |
 
-11 个旧合成 Oracle 同样保留源 SHA 重查；新的测试补充 10 类事件次序正反例和继承/版本反例。
-新测试中部分同名 builtin 构造仅用于解析器健壮性，未验证其目标版本语言合法性。
-20 个重查条目为“观察结果”，没有把自动观察值回填成独立 ground truth。
+The 11 original synthetic oracle cases were also rechecked using their preserved source SHA digests. New tests add 10 categories of positive and negative event-order cases and counterexamples involving inheritance and versions.
+Some test constructs sharing names with built-ins serve only to probe parser robustness. Their language validity in the target versions remains unverified.
+The 20 rechecked cases are observations. No automated observations were substituted for independent ground truth.
 
-已静态确认的真实新增顺序例子还包括 buggy_11.sol 的 send 条件后更新状态：
-这是 CALL→WRITE 的结构顺序，写入位置可以是 lastPlayer，不应命名为“余额数据依赖”。
-F3_EDGE_PROVENANCE 给出具体事件、声明身份、原节点和 CFG witness，可供后续逐条人工复核。
+Another statically confirmed example of newly recorded ordering in real code is the state update following the send condition in buggy_11.sol.
+This is a structural CALL → WRITE ordering. The write may target lastPlayer, so the relation should not be called a balance data dependency.
+F3_EDGE_PROVENANCE records specific events, declaration identities, original nodes and CFG witnesses for subsequent case-by-case human review.

@@ -1,73 +1,73 @@
-# EP8 E-A 批次
+# EP8 E-A batch
 
-原名为唯一主视图；N-anon-s 为预登记描述性敏感性视图，不进入 Holm 族。
+Original names define the sole primary view. N-anon-s is a preregistered descriptive sensitivity analysis outside the Holm family.
 
-- 原名：60 个新拟合，复用 EP7 的20个 G3R。
-- 匿名：80 个新拟合，必须在主批完成验收后启动。
-- 两任务均为节点任务、10折、seed1、P2完整50轮；best按最低inner_val loss选择，last为辅助。
-- 初值准备可以在CPU后台运行；正式GPU拟合逐任务独立进程、串行，共用既有GPU锁。
-- 最终实验将在显存充足的服务器开展；当前限制仅来自本机。
+- The original-name batch adds 60 fits and reuses 20 G3R results from EP7.
+- The anonymized batch adds 80 fits and may start only after acceptance of the primary batch.
+- Both node-level tasks use 10 folds, seed 1 and all 50 P2 epochs. The best checkpoint minimizes inner_val loss. The last checkpoint is secondary.
+- Initialization may run in the background on CPU. Formal GPU fits run serially in separate processes under the existing GPU lock.
+- The final experiments will use a server with sufficient GPU memory. Current limits apply only to the local machine.
 
-## 状态与依据
+## Status and evidence
 
-decisions.json / protocol_p2/registration.json：选择、独立登记和封存。
-before.json：修改前源码、旧产物及三份文档前缀。
-baseline_verification/：20个历史G3R只读验收。
-cpu_tests_v1/：三套完整CPU回归；postfix_tests/及preparation_revision_v2/targeted_tests.json为后续定向验收。
-preparation/：初次CPU准备，因已批准的效率优化主动停止，保留现场。
-preparation_revision_v2/：原始批准、前后源码；preparation_attempt2/为续作目录。
-preparation_index.json：仅在全部准备验收完成后创建，指向成功索引；不存在时表示尚未全部准备完毕。
-primary/、sensitivity/：分别封存计划及后续执行授权；结果不得混合。
-results/与EP8_REPORT.md：只在140新拟合与20历史结果全部核验后生成。
+decisions.json and protocol_p2/registration.json document choices, separate registration and sealing.
+before.json records source files before modification, earlier artifacts and the prefixes of three documents.
+baseline_verification/ contains read-only checks of 20 historical G3R runs.
+cpu_tests_v1/ contains three complete CPU regression suites. See postfix_tests/ and preparation_revision_v2/targeted_tests.json for subsequent targeted checks.
+preparation/ preserves the initial CPU preparation, deliberately stopped for an approved efficiency improvement.
+preparation_revision_v2/ contains the original approval and source files before and after revision. Work resumed in preparation_attempt2/.
+preparation_index.json is created only after all preparation checks pass. It points to the successful index. Its absence indicates incomplete preparation.
+primary/ and sensitivity/ contain separately sealed plans and subsequent execution authorizations. Keep their results separate.
+results/ and EP8_REPORT.md are generated only after verifying all 140 new fits and 20 historical results.
 
-## 命令
+## Commands
 
-所有命令在仓库根目录、mando环境运行，设置PYTHONDONTWRITEBYTECODE=1、OMP_NUM_THREADS=2、MKL_NUM_THREADS=2和既有TREE_SITTER_LIB_DIR。
+Run all commands from the repository root in the mando environment with PYTHONDONTWRITEBYTECODE=1, OMP_NUM_THREADS=2, MKL_NUM_THREADS=2 and the existing TREE_SITTER_LIB_DIR.
 
-准备（当前已启动；不要重复执行）：
+Preparation has already started. Do not repeat this command.
 
     CUDA_VISIBLE_DEVICES='' python -B -m scripts.edge_sem.recon.ep8_run prepare --root scripts/edge_sem/artifacts/ep8_v1 --preparation-name preparation_attempt2
 
-准备完成后封存：
+Seal after preparation completes.
 
     CUDA_VISIBLE_DEVICES='' python -B -m scripts.edge_sem.recon.ep8_run seal --root scripts/edge_sem/artifacts/ep8_v1
 
-登记必须已提交；CPU验收通过且具备本批授权记录后：
+The registration must already be committed. Proceed after CPU verification passes and this batch has an authorization record.
 
     CUDA_VISIBLE_DEVICES='' python -B -m scripts.edge_sem.recon.ep8_run authorize --root scripts/edge_sem/artifacts/ep8_v1 --registration-commit COMMIT --request-file APPROVAL_JSON
     python -B -m scripts.edge_sem.recon.ep8_run run --root scripts/edge_sem/artifacts/ep8_v1
 
-完成后只读验收：
+Read-only verification after completion
 
     CUDA_VISIBLE_DEVICES='' python -B -m scripts.edge_sem.recon.ep8_run verify --root scripts/edge_sem/artifacts/ep8_v1
     CUDA_VISIBLE_DEVICES='' python -B -m scripts.edge_sem.recon.ep8_run frozen --root scripts/edge_sem/artifacts/ep8_v1
 
-run会自动汇总；analyze只用于尚不存在results目录时的独立汇总。禁止覆盖已有结果。失败停止、保留现场、不自动重试、不降配、不自动进入EP9。
+run aggregates automatically. Use analyze for separate aggregation only when the results directory does not exist. Never overwrite existing results. On failure, stop and preserve the current state without automatic retries, configuration reductions or automatic progression to EP9.
 
-权重文件保存在本地，不作为普通Git文本产物上传；manifest记录其SHA和身份。当前训练结果尚未产生，不将CPU准备误称为正式训练完成。
+Weights remain local and are excluded from ordinary Git text artifacts. The manifest records their SHA digests and identities. No training results are available at this point. CPU preparation alone does not establish completion of formal training.
 
-后台衔接（先提交登记，绑定本轮EP8请求后启动一次）：
+Start the background continuation once after committing registration and binding the current EP8 request.
 
     python -B -m scripts.edge_sem.recon.ep8_run finish-preparation --root scripts/edge_sem/artifacts/ep8_v1 --registration-commit COMMIT --request-file APPROVAL_JSON
 
-该入口等待准备进程结束，验收后封存和授权，再调用原run路径。followup_started/failure/complete记录可定位状态；不得重复运行。
+This entry point waits for preparation to exit, verifies it, seals the plan, records authorization and invokes the original run procedure. Consult followup_started/failure/complete records for status. Do not launch it again.
 
 
-## EP8 GitHub 同步快照（2026-11-12 06:01 UTC）
+## EP8 GitHub synchronization snapshot (2026-11-12 06:01 UTC)
 
-140项初值准备及CPU验收已完成，6组真实任务/剖面的快捷装配与完整装配逐位一致。两个计划分别封存为原名主批60次和匿名敏感性批80次。后台当前正在执行原名主批；本次固定快照收录11个已完成正式拟合，匿名批为0个。该数量仅表示快照时刻，不是EP8完成结论；最终报告尚未生成。
+All 140 initializations and CPU checks completed. Fast and full assembly matched bitwise across 6 actual task/profile combinations. Separate sealed plans cover 60 original-name primary runs and 80 anonymized sensitivity runs. The primary batch is running in the background. This snapshot contains 11 completed formal fits and 0 anonymized fits. These counts apply only at the snapshot time. EP8 remains incomplete and the final report has yet to be generated.
 
-同步范围包括已提交的EP8实现、测试及文档，以及准备索引、初值身份摘要、独立计划/seal、执行授权和上述11次的完整文本收据、预测、指标与资源记录。逐份核对收据/seal、任务归属和所有收据产物SHA（含仅留本地的权重）；没有重训或修改运行代码。未完成attempt、活动日志和锁不纳入快照；pt权重/初值张量仍保留本地，不上传。明细见 scripts/edge_sem/artifacts/ep8_v1/github_sync_20261112T060127Z.json。
+The snapshot covers committed EP8 implementation files, tests and documentation, the preparation index, initialization identity digests, separate plans and seals, execution authorizations and complete text receipts, predictions, metrics and resource records for the 11 fits. Each receipt/seal, task assignment and SHA digest of every recorded artifact, including local-only weights, was checked. No retraining or runtime changes occurred. Incomplete attempts, active logs and locks are excluded. The pt weights and initialization tensors remain local. See scripts/edge_sem/artifacts/ep8_v1/github_sync_20261112T060127Z.json.
 
-后台仍按原名60次验收后再执行匿名80次的既定顺序运行，失败停止，不自动重试。最终实验将在显存充足的服务器运行；当前资源限制仅来自本机，本次未更改模型、训练设置或批次身份。
+The background process still follows the specified order, verifying the 60 original-name runs before starting the 80 anonymized runs. Failures halt execution without automatic retries. Final experiments will use a server with sufficient GPU memory. Current limitations are local. The model, training settings and batch identity remain unchanged.
 
 
-## EP8 E-A 完成验收（2026-11-13 UTC）
+## EP8 E-A completion checks (2026-11-13 UTC)
 
-训练与汇总均已完成：原名主批60/60、N-anon-s敏感性批80/80，另只读复用EP7原名G3R的20份结果，总计160份正式结果。两批complete、pipeline_complete与followup_complete均为passed=true，后台进程已退出；最终报告于2026-11-12 20:27 UTC生成。本节取代前文“仍在训练”的时点状态，不改历史记录。
+Training and aggregation completed for 60/60 original-name primary runs and 80/80 N-anon-s sensitivity runs. Read-only reuse of 20 original-name G3R results from EP7 brings the total to 160 formal results. Both complete records, pipeline_complete and followup_complete report passed=true. Background processes have exited. The final report was generated on 2026-11-12 at 20:27 UTC. This section supersedes earlier in-progress status while retaining the historical record.
 
-结果采用节点级L-audit、10折seed1、P2完整50轮，best主终点、last辅助，不是合约级或论文同协议复现。原名G4R−G3R-T的best BF1：重入+0.0188pp、访问控制+0.3986pp；匿名分别+0.3083pp、+0.1328pp。重入H1两项均值均正，但原名H1原始p=0.1996767915，匿名描述性p=0.16015625；均不能宣称H1显著，Holm等待EP9的H2，匿名不进入检验族。访问控制last不保持全部优势。匿名nonSolidiFI重入G4R pooled best BF1=63.1579，低于G3R的72.7273和G4R-P的75.0000；不能以整体高分宣称困难样本或泛化已解决。
+The results use node-level L-audit, 10 folds, seed 1 and all 50 P2 epochs, with best as the primary endpoint and last as secondary. The experiment covers neither contract-level detection nor reproduction under the exact published protocol. Original-name G4R−G3R-T differences in best BF1 were +0.0188 pp for reentrancy and +0.3986 pp for access control. Anonymized differences were +0.3083 pp and +0.1328 pp, respectively. Both mean reentrancy H1 contrasts were positive. The original-name raw H1 p-value was 0.1996767915 and the anonymized descriptive p-value was 0.16015625. Neither supports a significance claim for H1. Holm adjustment awaits H2 from EP9 and excludes anonymized results. Access control did not retain all advantages at last. For anonymized non-SolidiFI reentrancy, G4R pooled best BF1 was 63.1579, below G3R at 72.7273 and G4R-P at 75.0000. High aggregate scores do not resolve difficult cases or establish generalization.
 
-交付：scripts/edge_sem/EP8_REPORT.md；ep8_v1/results/内的逐折、均值、配对、零差折、错误变化、pooled混淆矩阵、SolidiFI分层及Wilson P/R区间、词法与两条无学习边规则、非SolidiFI逐节点、持续案例与资源表（JSON/CSV），以及封存summary。新增最终复核记录保存本轮完成链和报告SHA；已核验160份收据/seal、汇总表及分析/评分源码SHA。CPU执行 ep8_run frozen 成功，冻结源码、历史产物、旧_code_refs及文档前缀仍保持。此前340项EdgeSem、1353项NodeSem、2653项DFG回归及39项最终定向测试的证据保留；本次收尾只追加文档和验收记录，没有改变训练代码或重复拟合。
+Deliverables include scripts/edge_sem/EP8_REPORT.md and the sealed summary in ep8_v1/results/, with JSON/CSV tables of fold results, means, paired contrasts, zero-difference folds, error changes, pooled confusion matrices, SolidiFI strata and Wilson intervals for precision and recall, lexical rules and two nonlearned edge rules, individual non-SolidiFI nodes, persistent cases and resource usage. The new final review record preserves the completion chain and report SHA. Checks covered 160 receipts and seals, summary tables and the SHA digests of analysis and scoring source files. The CPU check ep8_run frozen succeeded. Frozen source files, historical artifacts, earlier _code_refs and document prefixes remain intact. Records of 340 EdgeSem, 1353 NodeSem and 2653 DFG regression tests and 39 final targeted tests are retained. Closeout added only documentation and verification records without changing training code or repeating fits.
 
-保留所有历史attempt和已批准调整。此处停止在EP8，不自动启动EP9；EP9视图安排等待用户确认。最终七类实验将另建显存充足的服务器批次，当前资源限制仅属于本机。权重保留本地，完成报告与收尾记录本地提交，尚未进行新的GitHub推送。
+All historical attempts and approved adjustments are preserved. This stage stops at EP8. EP9 does not start automatically and its view selection awaits user confirmation. The final seven-category experiment will use a separate server batch with sufficient GPU memory. Current limits are local. Weights remain local. The completion report and closeout records were committed locally without a new GitHub push.
