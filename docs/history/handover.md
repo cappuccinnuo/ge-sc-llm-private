@@ -1775,553 +1775,553 @@ python -B -m scripts.DFG.integration.archive --batch scripts/DFG/experiments/art
 Choose fresh output filenames. These verify recorded source/input/checkpoint
 hashes and receipts without training or changing execution guards.
 
-## 2026-10-23 DFG v2 Prompt 0完成及三文档补记（Codex）
+## 2026-10-23 DFG v2 Prompt 0 completed and three documents supplemented (Codex)
 
-- 当前开发树为 `ge-sc-llm-ddg-v11`，分支 `dfg-v2`。Prompt 0审计已提交为 `085eb86e14f9d13f19a4f6ba937fb3fce279e13b`；基础为 `29a9b4e`，保留既有DDG实现与实验。该提交只增加侦察脚本及报告，没有实现v2新算法、没有开始Prompt 1，也没有新增训练。
-- 本轮按用户明确要求，补齐本交接文档、`docs/training_changes_2026-10-07.md`第38节（详细决策/实施/验证）及 `scripts/DFG/dfg_v2/PROGRESS.md`。旧正文保留；上一条“Prompt 0不修改旧文档”是当时的执行边界，本次授权后已完成追加，不再表示当前旧文档尚未更新。修改、审阅与记录AI：Codex。
-- 唯一已批准的方案选择：v2后续统一复用已有 `state/stage_k/profile.py::SupportedSourceView` 与源码SHA绑定的既有版本元数据；未知版本继续回退，不新建状态节点、不猜编译器版本。原SourceView下AC合约锚点804/922=87.20%曾触发暂停；经用户批准后为872/922=94.58%。另外R合约2360/2369=99.62%，R节点1788/1788、AC节点403/403均100%。保留原视图失败证据，不改原始审计JSON为通过。
-- 输入是作者CFG+CG结构/标签加本地已冻结的CodeT5p-770m tokenizer ID；节点任务是漏洞文件的HCG子集，不是下载的另一套CFG-only图。四任务文件/节点/边为R合约142/18312/19267、AC合约114/13432/15538、R节点71/12036/11710、AC节点57/7710/8840。token抽样800/800逐元素相同，float32[512]，未加载LLM encoder。
-- 原标量对照仍调用未修改的 `integration.pipeline.build_graph(profile="scalar")`，没有套用新视图来改变对照。四任务支持函数/源码总函数为2035/3404、2128/3148、1210/2045、1550/1958；新增DATA_DEF_USE边3561/4032/1894/2836。新基线图只写入新产物目录，不替换任何旧图。
-- Prompt 0回归223 passed、0 failed、29条现有弃用warning；5个审计/汇总脚本Python3.7语法与拒绝覆盖检查通过。原11063个受保护已跟踪文件SHA当时全部一致；本轮仅允许三个文档追加，不把历史保护快照改写成新时点结果。
-- 已有四任务nested内层名单，在内存重新生成与冻结内容4/4一致。v2拟使用nested协议；历史paper_kfold仍是CV validation，不重命名历史成绩。G*外层测试选型问题及nested checkpoint绑定适配只是待确认建议，尚未实施；后续改方案先征求用户。
-- 完整证据见 `scripts/DFG/dfg_v2/RECON.md`、`recon.json`、`PROGRESS.md` 和 `scripts/DFG/experiments/artifacts/dfg_v2/recon/`。下一步为Prompt 1，当前尚未启动。
-- **GitHub同步待办**：WSL访问origin时DNS解析失败；Windows Git尝试也未取得有效认证，未成功读取远端引用、未推送。用户随后明确要求“先不推送，等解决后再推送”，本轮停止网络排查，仅保留本地提交。不声称本地与GitHub已一致。之后应先fetch核对远端分支，再正常推送 `dfg-v2` 并检查双方commit SHA相同；不force push，不把该分支合入main或ddg-v1.1-correctness。
+- The current development tree is `ge-sc-llm-ddg-v11` on branch `dfg-v2`. The Prompt 0 audit was committed as `085eb86e14f9d13f19a4f6ba937fb3fce279e13b` on top of `29a9b4e`, retaining the existing DDG implementation and experiments. The commit added only inspection scripts and reports. No new v2 algorithm was implemented, Prompt 1 did not begin and no additional training occurred.
+- At the user’s explicit request, this round supplemented the present handover, section 38 of `docs/training_changes_2026-10-07.md` (detailed decisions, implementation and verification) and `scripts/DFG/dfg_v2/PROGRESS.md`. Previous text was preserved. The preceding statement that “Prompt 0 does not modify existing documents” described the scope at that time. The authorized additions are now complete, superseding the earlier indication that existing documents remained to be updated. Modified, reviewed and documented by Codex.
+- The sole approved design choice is to consistently reuse the existing `state/stage_k/profile.py::SupportedSourceView` and existing version metadata bound to source SHA digests for subsequent v2 work. Unknown versions retain fallback behavior. Do not add state nodes or guess compiler versions. Under the original SourceView, AC contract anchor coverage of 804/922=87.20% triggered a pause. After user approval, coverage reached 872/922=94.58%. R contracts achieved 2360/2369=99.62%. R nodes at 1788/1788 and AC nodes at 403/403 both achieved 100%. Preserve evidence of failure under the original view and leave the original audit JSON failure status intact.
+- Inputs comprise the authors’ CFG+CG structure and labels with locally frozen CodeT5p-770m tokenizer IDs. Node tasks use the HCG subset for vulnerable files, distinct from a separate downloaded set of CFG-only graphs. File/node/edge counts were 142/18312/19267 for R contracts, 114/13432/15538 for AC contracts, 71/12036/11710 for R nodes and 57/7710/8840 for AC nodes. All 800/800 sampled tokens matched element by element, with format float32[512]. No LLM encoder was loaded.
+- The original scalar control still calls the unmodified `integration.pipeline.build_graph(profile="scalar")` without applying the new view. Supported functions/total source functions across the four tasks were 2035/3404, 2128/3148, 1210/2045 and 1550/1958. Added DATA_DEF_USE edges numbered 3561/4032/1894/2836. New baseline graphs were written exclusively to a new artifact directory, preserving all earlier graphs.
+- Prompt 0 regression testing recorded 223 passed, 0 failed and 29 pre-existing deprecation warnings. All 5 audit/summary scripts passed Python 3.7 syntax and overwrite-rejection checks. At the time, SHA digests matched for all 11063 protected tracked files. Only additions to the three documents were permitted this round. The historical protection snapshot remains a record of its original time.
+- Nested inner split lists already exist for all four tasks. In-memory regeneration matched frozen contents in 4/4 cases. The proposed v2 protocol uses nested validation. Historical paper_kfold results retain their CV validation designation. The issue of using outer test results for G* selection and adaptation of nested checkpoint binding remain proposals awaiting confirmation. Neither has been implemented. Consult the user before subsequent design changes.
+- See `scripts/DFG/dfg_v2/RECON.md`, `recon.json`, `PROGRESS.md` and `scripts/DFG/experiments/artifacts/dfg_v2/recon/` for complete evidence. Prompt 1 is next and has yet to begin.
+- **GitHub synchronization pending**. DNS resolution failed when accessing origin from WSL. Windows Git also failed to obtain valid authentication. No remote references were successfully read and no push occurred. The user then explicitly requested, “Hold off on pushing for now and push once the issue is resolved.” Network troubleshooting stopped for this round, leaving only local commits. Synchronization between the local copy and GitHub is unconfirmed. Later, fetch and verify the remote branch, push `dfg-v2` normally and check that both commit SHA digests match. Do not force-push or merge this branch into main or ddg-v1.1-correctness.
 
-### 2026-10-23 DFG v2推送恢复补记（Codex）
+### 2026-10-23 Addendum on restoring DFG v2 pushes (Codex)
 
-用户重新授权尝试后，已通过Windows Git＋WSL既有 `gh auth git-credential` 完成fetch与正常快进push：origin/dfg-v2由29a9b4e更新到e76eec1，包含Prompt 0代码085eb86和三文档补记e76eec1。没有force push，也没有GitHub分支保护/审批策略拒绝。此前障碍是WSL DNS解析失败，以及Windows Git无法直接找到WSL的凭据助手；WSL本身的DNS问题尚未修复。
+After the user reauthorized the attempt, Windows Git and the existing WSL `gh auth git-credential` helper completed a fetch and a normal fast-forward push. The origin/dfg-v2 branch advanced from 29a9b4e to e76eec1, including Prompt 0 code in 085eb86 and the three document additions in e76eec1. There was no force-push or rejection by GitHub branch protection or approval policies. The earlier obstacles were WSL DNS resolution failure and Windows Git’s inability to locate the WSL credential helper directly. The WSL DNS issue itself remains unresolved.
 
-凭据助手仅以本次Git命令的临时配置调用，不读取/输出token，不改全局Git、DNS或代理设置。原“待推送”条目保留为历史快照，当前P0与三文档更新已经上传；本次状态补记也纳入同一dfg-v2分支，最终以本地HEAD与实时ls-remote SHA相同验收。其他分支和本地实验二进制保持不变。修改与核验AI：Codex。
-
-
-## 2026-10-23 DFG v2 Prompt 1完成（Codex）
-
-- 开发树ge-sc-llm-ddg-v11、分支dfg-v2，从远端修订1f2a308开始，pull --ff-only确认最新。仅新增dfg_v2下5个模块和3个测试文件，旧DDG/HGT/tokenizer/训练脚本/图/标签/折/产物不改。
-- 已打通G0–G3R输入→DGL→原节点/合约分类器。原边保留原reflect，新正向单向；G3R显式REV仅在模型输入生成。env_source有独立类型参数，排除节点监督和合约mean池化；标签哨兵不写回图。
-- 默认mean仍用原HGT；可选nonempty_mean诊断只改变跨关系分母。复制来源有SHA，无FunctionType，主forward直接继承。
-- “旧DATA_DEF_USE被反射”的测试预期已先征求用户并获同意，改为验证真实已修复行为，旧代码与PROMPTS不改。新PROMPTS的SupportedSourceView、G* inner选型及nested checkpoint决策已明确，后续阶段才实施。
-- 新测试65通过，原DDG+graph_utils223通过，共288；0失败/跳过，分别8/29条DGL/NetworkX弃用警告。G0两任务初值/RNG/前向与旧模型精确一致，新关系在HGT中有实际message梯度，aux不监督/不池化和图不变量通过。
-- 11060个冻结已跟踪文件SHA不变，三文档仅追加；证据artifacts/dfg_v2/prompt1_v1/，详细training_changes第39节及dfg_v2/PROGRESS.md。
-- 只做CPU小图接口验收，无训练、程序分析、真实v2语义图生成或GPU预检。旧extend_forward未作为v2新图推理验收。Prompt 1本地提交后停止，未push、未开始Prompt 2。实施与记录AI：Codex。
+The credential helper ran only through temporary configuration for these Git commands. No token was read or printed and no global Git, DNS or proxy settings changed. The earlier “push pending” entry remains as a historical snapshot. P0 and the three document updates have now been uploaded. This status addendum also belongs to the same dfg-v2 branch. Final acceptance requires the local HEAD to match the live ls-remote SHA. Other branches and local experimental binaries remain unchanged. Modified and verified by Codex.
 
 
-## 2026-10-23 DFG v2 Prompt 1b双向主配置完成（Codex）
+## 2026-10-23 DFG v2 Prompt 1 completed (Codex)
 
-- 用户已明确采用双向，基于0449355执行最新Prompt 1b；pull --ff-only确认起点已同步。主配置变为G1R→G2R→G3R，G0原HCG、G3正向对照保留，默认G1/G2移除且不静默变义。旧P1记录和产物保持历史含义。
-- 只修改dfg_v2/__init__.py、model_input.py及两个对应测试文件。REV按关系配置生成，不再只识别G3R名称；NetworkX只存正向，模型输入为独立REV canonical。env_source资格由ENV_FLOW决定。原DDG/HGT/tokenizer、模型forward、监督/池化和训练代码不变。
-- 验证原reflect会混合同类型WRITES_STATE方向及异类型反射/真实反向；v2显式REV隔离该问题。当前原DATA_DEF_USE单向特判保留。G0初值/RNG/前向等价、错误输入拒绝、辅助节点不监督/不池化、新关系梯度均通过。
-- 新验收86 passed，旧DDG+graph_utils223 passed，共309；0失败/跳过，8/29条已有弃用警告。两文件环境干预在同一profile同初值下执行：G3环境表示不受使用处改变，G3R实际收到使用上下文，且不跨文件传播。这不证明F1提升。
-- 11072个受保护已跟踪文件SHA一致，三文档仅追加。证据artifacts/dfg_v2/prompt1b_v1/；详细方案选择、实现、数值、命令和限制见training_changes第40节及dfg_v2/PROGRESS.md。固定token不等于隐藏表示不学习，“环境收益最大”尚无效果证据。
-- CPU小图接口验证，无新训练、真实v2语义图、GPU/solc验收；未开始Prompt 2。依共享约定本地提交后停止，本轮未push。修改、复核与记录AI：Codex。
-
-
-## 2026-10-24 DFG v2 Prompt 2 L1扩展完成（Codex）
-
-- 基于dfg-v2@5526009，pull --ff-only确认最新，新增v2内7个生产模块和4个测试文件；旧DDG/HGT/tokenizer、P1/P1b、标签、固定折和历史产物不改。无替代方案变更，沿用已批准SupportedSourceView。
-- L1支持聚合局部/参数、legacy单变量var、强/弱定义以及Stage J受限modifier/继承。旧成功函数直接保留；仅回退函数重试。不同来源视图精确投影，函数级失败无残留，保留所有原HCG节点/属性/基础边，只加正向DATA_DEF_USE；G1R在模型输入加显式REV。
-- 四任务支持数：R合约2035→3128/3404，AC合约2128→2791/3148，R节点1210→1960/2045，AC节点1550→1856/1958；对应DDG边3561→5659、4032→5713、1894→3419、2836→3889。6923个旧成功任务内函数实例solver全字段一致，原事实和边逐项保留；modifier事实过滤均0。
-- 四个CPU G1R模型注册通过，512维特征保持。最终v2 182＋旧回归223＝405项通过，0失败/跳过，8/29条既有弃用warning。11077个受保护文件SHA不变，三文档只追加。
-- 实际grammar的delete/前缀update下标形状做v2顶层AST适配；未改parser。无名称聚合声明的恢复route审计已修正；首轮产物不覆盖，最终图/报告在artifacts/dfg_v2/l1_build/final_route_audit/。两轮图计算摘要和投影事实相等，仅route证明信息变化。
-- 详细记录见training_changes第41节与dfg_v2/PROGRESS.md；测试/构图/比较/保护收据在artifacts/dfg_v2/prompt2_v1/。依旧是基变量近似，ordinary call引用副作用不跟踪，复杂modifier/版本不明/assembly等仍回退；覆盖提升不代表F1提升。
-- 未训练、未执行solc、未开始Prompt 3/L2或L3。按共享约定本地提交Prompt 2后停止，本轮未push。实施、复核与记录AI：Codex。
+- Work in the ge-sc-llm-ddg-v11 development tree on branch dfg-v2 began at remote revision 1f2a308. The pull --ff-only check confirmed that the branch was current. Only 5 modules and 3 test files were added under dfg_v2. Earlier DDG/HGT/tokenizer components, training scripts, graphs, labels, folds and artifacts were preserved.
+- The G0–G3R input → DGL → original node/contract classifier path is operational. Existing edges retain the original reflection behavior. New forward edges are unidirectional. Explicit G3R REV relations are generated only at model input. The env_source type has its own parameters and is excluded from node supervision and contract mean pooling. Label sentinels are never written back to the graph.
+- The default mean still uses the original HGT. The optional nonempty_mean diagnostic changes only the denominator across relations. Copied code has source SHA digests. No FunctionType is used. The main forward method is inherited directly.
+- The user was consulted and approved replacing the expectation that “legacy DATA_DEF_USE is reflected” with verification of the actual corrected behavior. Earlier code and PROMPTS remained unchanged. The revised PROMPTS now specifies decisions on SupportedSourceView, inner validation selection of G* and nested checkpoints. Implementation is deferred to later stages.
+- The new suite passed 65 tests and the original DDG+graph_utils suite passed 223, totaling 288, with 0 failures or skips and 8/29 DGL/NetworkX deprecation warnings, respectively. G0 initial values, RNG and forward outputs for both tasks matched the earlier model exactly. New relations received actual message gradients in HGT. Checks passed for exclusion of auxiliary nodes from supervision and pooling and for graph invariants.
+- All 11060 frozen tracked file SHA digests were unchanged. The three documents received append-only updates. Evidence is in artifacts/dfg_v2/prompt1_v1/. See section 39 of training_changes and dfg_v2/PROGRESS.md for details.
+- Acceptance was limited to small-graph interface tests on CPU. No training, program analysis, real v2 semantic graph generation or GPU preflight occurred. The original extend_forward was excluded from inference acceptance for new v2 graphs. Work stopped after the local Prompt 1 commit without pushing or starting Prompt 2. Implemented and documented by Codex.
 
 
-## 2026-10-24 DFG v2 Prompt 3 L2状态声明中转关系完成（Codex）
+## 2026-10-23 DFG v2 Prompt 1b bidirectional primary profiles completed (Codex)
 
-- 起点为dfg-v2@80afa66681ba46f848472895eae6871957a3c7ec，已核对远端同一提交。按最新版共享上下文与Prompt 3实施，新增8个生产文件、8个测试文件；既有代码只在v2/l1_access.py提取共享AST形状识别函数。旧DDG、HGT、tokenizer、标签、固定折和历史产物不变。
-- L2在Prompt 2最终L1图上增加WRITES_STATE（语句→已有状态声明）与READS_STATE（声明→语句），不新建节点。G2R通过既有adapter生成显式REV；NetworkX只存正向。局部遮蔽按整个callable保守处理，同文件C3唯一声明绑定，有限storage别名取并集，不做调用摘要或跨函数到达定义。
-- ProjectionView仅去掉词法作用域版本门槛，保留预处理token一致性与精确AST映射。四任务362个原SourceView成功文件实例映射一致；额外恢复8个文件的59个状态锚点，四任务锚点全部100%。L1仍使用既有视图；四任务L1完整图与计算fingerprint重建均相同。
-- 用户明确批准收紧push/pop：仅确认接收者为动态数组或bytes时记录读＋写；合约对象同名方法和类型不明者按普通调用记录可确认读取，审计跳过写入原因。核验实际被访问的字段/元素类型与alias指向类型，不只看根变量名。修复前2项回归失败，修复后相关72项通过。
+- The user explicitly selected bidirectionality. The latest Prompt 1b was executed from 0449355, with pull --ff-only confirming synchronization at the outset. Primary profiles now progress from G1R → G2R → G3R. G0 retains the original HCG and G3 remains the forward-only control. Default G1/G2 names were removed without silently changing their meanings. Previous P1 records and artifacts retain their historical interpretation.
+- Changes were confined to dfg_v2/__init__.py, model_input.py and the two corresponding test files. REV generation now follows relation configuration rather than checking only for the G3R name. NetworkX stores forward relations only, and model inputs use separate REV canonical relations. ENV_FLOW determines eligibility for env_source. Earlier DDG/HGT/tokenizer components, model forward, supervision/pooling and training code remain unchanged.
+- Verified that the original reflection merges directions for same-type WRITES_STATE edges and mixes reflected edges with genuine reverse edges for different types. Explicit v2 REV relations prevent this mixing. The original special case for unidirectional DATA_DEF_USE remains. Checks passed for G0 initialization/RNG/forward equivalence, rejection of invalid inputs, exclusion of auxiliary nodes from supervision and pooling, and new relation gradients.
+- New acceptance testing recorded 86 passed and earlier DDG+graph_utils testing recorded 223 passed, totaling 309, with 0 failures or skips and 8/29 pre-existing deprecation warnings. The two-file environment intervention used identical initial values within each profile. G3 environment representations were unaffected by changes at use sites. G3R received usage context without cross-file propagation. This provides no proof of improved F1.
+- SHA digests matched for 11072 protected tracked files. The three documents received append-only updates. Evidence is in artifacts/dfg_v2/prompt1b_v1/. See section 40 of training_changes and dfg_v2/PROGRESS.md for detailed design choices, implementation, values, commands and limitations. Fixed tokens do not preclude learning hidden representations. No performance evidence yet supports the claim that “environment features benefit most.”
+- Small-graph interfaces were verified on CPU. No new training, real v2 semantic graph construction or GPU/solc acceptance occurred. Prompt 2 did not begin. Under the shared procedure, work stopped after a local commit without pushing. Modified, reviewed and documented by Codex.
 
-| 任务 | 原节点 | WRITES_STATE | READS_STATE | L1回退函数中有L2的数量/总数 | 来自回退函数的L2边 |
+
+## 2026-10-24 DFG v2 Prompt 2 L1 extension completed (Codex)
+
+- Starting from dfg-v2@5526009, pull --ff-only confirmed that the branch was current. Added 7 production modules and 4 test files in v2. The earlier DDG/HGT/tokenizer components, P1/P1b, labels, fixed folds and historical artifacts remain unchanged. No alternative design was introduced. The approved SupportedSourceView was retained.
+- L1 supports aggregate local variables/parameters, legacy single-variable var, strong/weak definitions and Stage J restricted modifiers/inheritance. Previously successful functions are retained directly. Only functions that fell back are retried. Projection is exact across different source views. Function-level failures leave no residual facts. All original HCG nodes, attributes and base edges are retained. Only forward DATA_DEF_USE edges are added. G1R adds explicit REV relations at model input.
+- Supported function counts across the four tasks changed from 2035→3128/3404 for R contracts, 2128→2791/3148 for AC contracts, 1210→1960/2045 for R nodes and 1550→1856/1958 for AC nodes. Corresponding DDG edge counts changed from 3561→5659, 4032→5713, 1894→3419 and 2836→3889. All solver fields matched for 6923 previously successful within-task function instances. Original facts and edges were retained individually. Modifier fact filtering counts were all 0.
+- All four CPU G1R models passed registration with 512-dimensional features intact. Final results were 182 v2 passes + 223 legacy regression passes = 405 passes, 0 failures or skips and 8/29 pre-existing deprecation warnings. SHA digests of 11077 protected files remained unchanged. Only additions were made to the three documents.
+- Added a top-level v2 AST adaptation for the subscript forms of delete/prefix update in the actual grammar. The parser remains unchanged. Corrected the recovery route audit for unnamed aggregate declarations. First-round artifacts remain intact. Final graphs and reports reside in artifacts/dfg_v2/l1_build/final_route_audit/. Graph computation digests and projected facts were identical across the two rounds. Only the route evidence changed.
+- See section 41 of training_changes and dfg_v2/PROGRESS.md for details. Test, construction, comparison and protection receipts are in artifacts/dfg_v2/prompt2_v1/. The base-variable approximation remains. Reference side effects of ordinary calls are untracked. Complex modifiers, unknown versions, assembly and related cases still trigger fallback. Increased coverage does not imply increased F1.
+- No training or solc execution occurred. Prompt 3/L2 and L3 did not begin. Under the shared procedure, work stopped after the local Prompt 2 commit without pushing. Implemented, reviewed and documented by Codex.
+
+
+## 2026-10-24 DFG v2 Prompt 3 L2 relations through state declarations completed (Codex)
+
+- The starting point was dfg-v2@80afa66681ba46f848472895eae6871957a3c7ec, verified against the same remote commit. Following the latest shared context and Prompt 3, we added 8 production files and 8 test files. The only change to existing code extracted a shared AST shape recognition function in v2/l1_access.py. Earlier DDG, HGT, tokenizer, labels, fixed folds and historical artifacts remain unchanged.
+- L2 adds WRITES_STATE (statement → existing state declaration) and READS_STATE (declaration → statement) to the final L1 graphs from Prompt 2 without adding nodes. G2R generates explicit REV relations through the existing adapter. NetworkX stores forward relations only. Local shadowing is handled conservatively across each callable. Binding requires a unique declaration in the same-file C3 hierarchy. Finite storage alias sets are combined by union. No call summaries or interprocedural reaching definitions are computed.
+- ProjectionView removes only the version restriction for lexical scope, preserving token consistency after preprocessing and exact AST mapping. Across the four tasks, mappings matched for all 362 file instances previously handled by SourceView. Another 59 state anchors were recovered from 8 files, bringing anchor coverage to 100% for all four tasks. L1 retains the existing view. Rebuilt full L1 graphs and computation fingerprints matched across all four tasks.
+- The user explicitly approved stricter push/pop handling. Record both a read and a write only for receivers confirmed to be dynamic arrays or bytes. For methods of the same name on contract objects and for unknown types, record verifiable reads as ordinary calls and audit the reasons for skipping writes. Verify the types of the fields/elements actually accessed and the alias targets beyond the root variable name. Before correction, 2 regression tests failed. After correction, all 72 relevant tests passed.
+
+| Task | Original nodes | WRITES_STATE | READS_STATE | L1 fallback functions with L2 / total | L2 edges from fallback functions |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 重入合约 | 18312 | 3108 | 4314 | 182/276 | 480 |
-| 访问控制合约 | 13432 | 1609 | 2208 | 224/357 | 707 |
-| 重入节点 | 12036 | 2254 | 3070 | 51/85 | 195 |
-| 访问控制节点 | 7710 | 767 | 1091 | 72/102 | 284 |
+| Reentrancy contracts | 18312 | 3108 | 4314 | 182/276 | 480 |
+| Access control contracts | 13432 | 1609 | 2208 | 224/357 | 707 |
+| Reentrancy nodes | 12036 | 2254 | 3070 | 51/85 | 195 |
+| Access control nodes | 7710 | 767 | 1091 | 72/102 | 284 |
 
-- 四个CPU G2R模型构造/schema通过，512维特征保持；没有真实图前向、训练、优化器更新或F1结果。原节点顺序/属性/标签/token、原CFG/CG及L1边/key/证据全部保留。无对应节点的读写只审计丢弃，四任务unmapped出现数219/228/101/93。
-- 新增162项测试；全部v2 344项＋旧DDG/graph_utils 223项＝567 passed，0失败/跳过；8/29条既有弃用warning。每任务seed=0抽20条，共80条边经独立Codex源码复核（85处出现、5条alias边），未发现具体错误；不等同专家标注或solc编译验证。
-- 最终图和manifest/audit/acceptance/model_schema/edge_sample在artifacts/dfg_v2/l2_build/；前后证据、测试日志/XML、投影比较和复核在artifacts/dfg_v2/prompt3_v1/。旧push_pop_review顶层source字段误被后续语料覆盖，已保留原件并另写corrected审计，源码身份与70处语料出现重新核验；未因此改变图或标签。
-- 详细文件、选择、命令和限制见training_changes第42节；20条完整端点源码见dfg_v2/PROGRESS.md。L2为流不敏感的基变量中转关系，不证明执行可达、别名精确或检测收益。未开展L3/Prompt 4、外部编译或训练；按共享约定本地提交后停止，本轮未push。实施、复核与记录AI：Codex。
+- All four CPU G2R models passed construction/schema checks with 512-dimensional features preserved. No real-graph forward pass, training, optimizer update or F1 result was obtained. Original node order, attributes, labels, tokens and all original CFG/CG and L1 edges, keys and evidence were preserved. Reads and writes without corresponding nodes were audited and discarded. Unmapped occurrence counts across the four tasks were 219/228/101/93.
+- Added 162 tests. All 344 v2 tests + 223 legacy DDG/graph_utils tests = 567 passed, with 0 failures or skips and 8/29 pre-existing deprecation warnings. Using seed=0, we sampled 20 edges per task. Independent Codex source review of all 80 edges (85 occurrences, 5 alias edges) found no specific errors. This review is distinct from expert annotation and solc compilation verification.
+- Final graphs and manifest/audit/acceptance/model_schema/edge_sample are in artifacts/dfg_v2/l2_build/. Before-and-after evidence, test logs/XML, projection comparisons and review records are in artifacts/dfg_v2/prompt3_v1/. Later corpus data inadvertently overwrote the top-level source field of the earlier push_pop_review. We preserved the original, wrote a separate corrected audit and rechecked source identity and 70 corpus occurrences. No graph or label changed as a result.
+- See section 42 of training_changes for detailed files, choices, commands and limitations. See dfg_v2/PROGRESS.md for complete endpoint source text for 20 edges. L2 provides flow-insensitive connections through base variables. It establishes neither execution reachability, alias precision nor detection gains. L3/Prompt 4, external compilation and training did not begin. Under the shared procedure, work stopped after a local commit without pushing. Implemented, reviewed and documented by Codex.
 
 
-## 2026-10-24 Prompt 4.0：L2三个正确性修订与独立重建（Codex）
+## 2026-10-24 Prompt 4.0: three L2 correctness revisions and independent reconstruction (Codex)
 
-按更新后的PROMPTS.md（47f3f2c）先完成Prompt 4第0部分，未改变方案，也未提前加入L3文件。修改state_access.py让struct_field_assignment只访问value字段，避免把call选项名value/gas误读为状态；state_binding.py把精确string/bytes类型计入有版本证据的legacy局部storage引用，bytes1…bytes32不纳入；units.py增加try_statement的attempt区域，缺HCG节点计unmapped，不挂函数节点。l2.py/projection_view.py/tests/test_l2.py仅删除末尾多余空行。
+Under the updated PROMPTS.md (47f3f2c), Prompt 4 part 0 was completed first, preserving the design and deferring L3 files. In state_access.py, struct_field_assignment now visits only the value field to avoid interpreting call option names value/gas as state. In state_binding.py, exact string/bytes types count as legacy local storage references with version evidence. bytes1…bytes32 are excluded. In units.py, try_statement gains an attempt region. Missing HCG nodes count as unmapped without attachment to a function node. Only redundant trailing blank lines were removed from l2.py/projection_view.py/tests/test_l2.py.
 
-新增test_prompt4_zero.py共20项，实际grammar先行核验。相同测试修复前10 failed/10 passed；修复后连相关既有测试126 passed。最终全v2 364 passed、旧DDG+graph_utils 223 passed，共587项，0失败/跳过，8/29条既有弃用warning。测试包含版本不确定、显式memory/calldata、var字符串/字节引用、名字字段和接收者读取、try独立归属及图不变量。仅解析器/语义测试，未执行solc。
+The 20 new tests in test_prompt4_zero.py followed verification of the actual grammar. The same tests produced 10 failures/10 passes before correction. Afterward, 126 passed including related existing tests. The final full v2 suite yielded 364 passes and legacy DDG+graph_utils 223, totaling 587, with 0 failures/skips and 8/29 existing deprecation warnings. Coverage includes uncertain versions, explicit memory/calldata, var string/byte references, name fields and receiver reads, separate ownership of try and graph invariants. These were parser/semantic tests only, without solc execution.
 
-四任务已重建至artifacts/dfg_v2/l2_build_r1/，原l2_build/只读保留。逐任务新增/删除边均0，边属性变化均0，完整图fingerprint全部一致。unmapped仍219/228/101/93，alias绑定仍45/29/42/29，WRITES/READS仍3108/4314、1609/2208、2254/3070、767/1091。说明这些反例缺陷确实已由回归覆盖，但本批真实图未触发改变投影结果的情况；不能据“图相同”认为修复无效。
+All four tasks were rebuilt under artifacts/dfg_v2/l2_build_r1/, preserving the original l2_build/ read-only. Each task had 0 added/deleted edges and 0 changes to edge attributes. Full graph fingerprints matched exactly. Unmapped counts remained 219/228/101/93, alias bindings 45/29/42/29 and WRITES/READS 3108/4314, 1609/2208, 2254/3070 and 767/1091. Regression tests demonstrate coverage of these counterexamples. The actual graphs in this batch encountered no cases changing projection results. Identical graphs alone do not invalidate the fixes.
 
-后续L3及G2R使用l2_build_r1/。不重跑L1：本次修改的units/state_binding/state_access不在L1导入路径，l1*.py与其旧依赖SHA均保持，EOF清理无计算改变。P2最终L1作为输入仅核验manifest/SHA，不覆盖。原标签/token、CFG/CG、HGT和训练逻辑保持。
+Subsequent L3 and G2R work will use l2_build_r1/. L1 was not rerun because the modified units/state_binding/state_access modules fall outside the L1 import path. SHA digests of l1*.py and earlier dependencies remained unchanged and EOF cleanup had no computational effect. Only the manifest and SHA of the final P2 L1 inputs were verified, preserving them without overwriting. Original labels/tokens, CFG/CG, HGT and training logic remained intact.
 
-实际命令（环境同§4.1）：
+Executed commands (environment as in §4.1):
 ~~~bash
 python -B -m pytest -q -p no:cacheprovider scripts/DFG/dfg_v2/tests
 python -B -m pytest -q -p no:cacheprovider scripts/DFG/tests tests/test_graph_utils.py
 CUDA_VISIBLE_DEVICES= python -B -u -m scripts.DFG.dfg_v2.l2_build --output scripts/DFG/experiments/artifacts/dfg_v2/l2_build_r1
 ~~~
-输出已存在，禁止覆盖重跑。证据在artifacts/dfg_v2/prompt4_v1/p4zero/，包括grammar_probe、before/after、全回归日志/XML、rebuild.log和逐任务comparison.json（边差异证据列表为空）。本阶段单独本地提交“Prompt 4.0”，随后才实现第1–5部分；未push、未训练。实施、复核与记录AI：Codex。
+Outputs already exist and must not be overwritten. Evidence in artifacts/dfg_v2/prompt4_v1/p4zero/ includes grammar_probe, before/after, full regression logs/XML, rebuild.log and per-task comparison.json files with empty edge-difference evidence lists. This phase received a separate local “Prompt 4.0” commit before implementation of parts 1–5. No push or training occurred. AI responsible for implementation, review and documentation: Codex.
 
 
-## 2026-10-24 Prompt 4 L3实施中：等待一项已确认的AST适配决策（Codex）
+## 2026-10-24 Prompt 4 L3 implementation in progress: decision pending on a verified AST adaptation need (Codex)
 
-阶段4.0已提交71f19dc，后续实现目前尚未提交、未封存L3正式产物。新增env.py/tokens.py/l3.py/l3_build.py/l3_forward.py及test_env.py/test_tokens.py/test_l3.py/test_l3_build.py。已完成14键/18写法、词法遮蔽和明确import别名、辅助节点旁路叠加、离线冻结token编码、L2链式绑定及隔离CPU前向验收入口。未修改HGT、tokenizer原逻辑、训练脚本或原图标签。
+Phase 4.0 was committed as 71f19dc. Subsequent implementation remains uncommitted and formal L3 outputs are unsealed. Added env.py/tokens.py/l3.py/l3_build.py/l3_forward.py and test_env.py/test_tokens.py/test_l3.py/test_l3_build.py. Completed 14 keys/18 spellings, lexical shadowing and explicit import aliases, separate auxiliary-node augmentation, frozen offline token encoding, chained L2 binding and an isolated CPU forward acceptance entry point. HGT, original tokenizer logic, training scripts and original graph labels remain unchanged.
 
-独立定向测试：env 63项、tokens 42项、archive/forward guards 24项通过；L3集成除下述待决策反例外23项通过（1项明确deselected，不计作全套通过）。重入合约原图token离线抽样20/20逐位一致。首次集成测试另有5项因共享合成夹具正例缺category而失败，现仅补齐新测试夹具schema；没有修改真实标签、模型或降低断言。真实L3四任务构图和8次CPU前向尚未执行，无训练。
+Independent targeted tests passed for env (63), tokens (42) and archive/forward guards (24). L3 integration had 23 passes excluding the pending counterexample below (1 explicitly deselected, precluding a full-suite pass). Offline token samples from the original reentrancy contract graph matched bitwise in 20/20 cases. Another 5 initial integration tests failed because the shared synthetic positive fixture lacked category. Only the new fixture schema was completed. Actual labels, models and assertion strength were preserved. Four-task graph construction for real L3 inputs and 8 CPU forward passes remain pending. No training occurred.
 
-阻断反例：实际grammar把msg.gas + gasleft()解析成call_expression(function=binary_expression(...,gasleft))；this.balance + address(this).balance的最外member对象也可能是binary_expression。按文档仅识别裸function/direct object会漏识别合法写法。完整20例探针在prompt4_v1/env/call_precedence_probe.json。保留test_spellings_merge_per_file_and_edge_not_per_occurrence的失败断言，没有用改写源码或删测试掩盖问题。
+Blocking counterexample: the actual grammar parses msg.gas + gasleft() as call_expression(function=binary_expression(...,gasleft)). The outermost member object in this.balance + address(this).balance can also be a binary_expression. Restricting recognition to a bare function/direct object as documented misses valid forms. The complete 20-case probe is in prompt4_v1/env/call_precedence_probe.json. The failing assertion in test_spellings_merge_per_file_and_edge_not_per_occurrence was preserved without rewriting source or deleting tests.
 
-已通过异步问题请求用户批准“受限AST后缀适配”：仅沿已确认的未加括号binary右侧/unary参数恢复已知ENV调用/成员，继续检查遮蔽；不越过显式计算括号，不修改grammar、源码、HCG或模型。此项超出文档字面AST匹配规则，按用户“替代方案须先征求同意”要求暂未应用。备选是保留规则并明确漏识别限制。待答复后继续完成测试、真实图验收、详细记录和Prompt 4第二次提交。状态证据在prompt4_v1/pending_decision.json。实施与记录AI：Codex。
+An asynchronous question requested user approval for restricted AST suffix adaptation. Recover known ENV calls/members only via confirmed unparenthesized binary right operands or unary arguments, retaining shadowing checks. Never cross explicit computation parentheses or change the grammar, source, HCG or model. This exceeds the literal AST matching rules and awaits the user’s required approval for alternatives. The alternative is to keep those rules and document the missed forms. After a reply, continue tests, real graph acceptance, detailed documentation and the second Prompt 4 commit. See prompt4_v1/pending_decision.json for status. AI responsible for implementation and documentation: Codex.
 
 
-## 2026-10-24 DFG v2 Prompt 4 L3完成补记（Codex）
+## 2026-10-24 DFG v2 Prompt 4 L3 completion addendum (Codex)
 
-- 第0部分已单独提交71f19dc；第44节对应的待决策记录保留。用户已批准受限AST后缀适配：仅已确认的binary.right/unary.argument、保持遮蔽与显式复合括号边界；新增可审计原/leaf跨度。相同84项测试从13失败修复至全部通过。
-- 新增env.py、tokens.py、l3.py、l3_build.py、l3_forward.py及4个测试文件。14键/18写法按文件合并env_source，只向精确投影的原Unit节点加ENV_FLOW；REV在模型adapter生成。原节点、标签/token、CFG/CG/L1/L2全部保持；aux不监督、不池化。离线固定tokenizer重编码80/80逐位一致。
+- Part 0 was committed separately as 71f19dc. The corresponding pending-decision record in section 44 was preserved. The user approved a restricted AST suffix adaptation limited to confirmed binary.right/unary.argument cases, preserving shadowing and explicit compound parenthesis boundaries. Auditable original/leaf spans were added. The same 84 tests went from 13 failures to all passing.
+- Added env.py, tokens.py, l3.py, l3_build.py, l3_forward.py and 4 test files. The 14 keys/18 spellings are consolidated into env_source nodes per file. ENV_FLOW connects only to exactly projected original Unit nodes. The model adapter generates REV relations. Original nodes, labels/tokens and CFG/CG/L1/L2 are intact. Auxiliary nodes are excluded from supervision and pooling. Offline re-encoding with the fixed tokenizer produced bitwise matches for 80/80 cases.
 
-| 任务 | 文件 | 原节点 | env节点 | ENV_FLOW | unmapped出现 | L1回退中有ENV的函数/回退总数 | 回退贡献ENV边 |
+| Task | Files | Original nodes | env nodes | ENV_FLOW | Unmapped occurrences | L1 fallback functions with ENV/total fallbacks | ENV edges from fallbacks |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 重入合约 | 142 | 18312 | 298 | 3857 | 288 | 56/276 | 108 |
-| 访问控制合约 | 114 | 13432 | 261 | 2536 | 314 | 97/357 | 160 |
-| 重入节点 | 71 | 12036 | 187 | 3200 | 126 | 26/85 | 42 |
-| 访问控制节点 | 57 | 7710 | 182 | 1948 | 121 | 37/102 | 58 |
+| Reentrancy, contract | 142 | 18312 | 298 | 3857 | 288 | 56/276 | 108 |
+| Access control, contract | 114 | 13432 | 261 | 2536 | 314 | 97/357 | 160 |
+| Reentrancy, node | 71 | 12036 | 187 | 3200 | 126 | 26/85 | 42 |
+| Access control, node | 57 | 7710 | 182 | 1948 | 121 | 37/102 | 58 |
 
-- 四任务8次CPU eval/no_grad前向全部finite；G3每层同键跨文件差异0，G3R确实获得使用上下文。不代表检测F1提升。部分不同邻域仍在1e-6内容差相同，已逐对记录并作静态解释；未确认原因明确保留，不宣称全部已解释。
-- 最终v2 538＋旧DDG/graph_utils 223＝761 passed，0失败/跳过；8/29条既有弃用warning。独立验收365 runtime SHA、L2/L1绑定、不变量、80边/84处源码和8前向收据通过；11095个保护文件及历史文档prefix不变。
-- 最终图：artifacts/dfg_v2/l3_build/；L2输入：l2_build_r1/；验收/审批/前后测试/只读静态复核：prompt4_v1/。详细选择和命令见training_changes第45节，PROGRESS附每任务20条共80条样本。
-- 本轮只完成Prompt 4，不训练、不算F1、不测GPU、不执行solc、不开始Prompt 5；按共享要求本地提交后停止，未push。实施、复核与记录AI：Codex。
+- All 8 CPU eval/no_grad forward passes across the four tasks produced finite results. In G3, cross-file differences for the same key were 0 at every layer. G3R did receive usage context. This does not establish improved detection F1. Some distinct neighborhoods still yielded equal representations within a tolerance of 1e-6. Pairwise records and static explanations are available. Unconfirmed causes remain explicit, without claiming that all cases are explained.
+- Final results were 538 v2 + 223 legacy DDG/graph_utils = 761 passed, with 0 failures or skips and 8/29 pre-existing deprecation warnings. Independent acceptance checks passed for 365 runtime SHA digests, L2/L1 binding, invariants, source evidence for 80 edges/84 occurrences and 8 forward receipts. The 11095 protected files and historical document prefixes remained unchanged.
+- Final graphs reside in artifacts/dfg_v2/l3_build/ and L2 inputs in l2_build_r1/. Acceptance, approvals, tests before and after changes and read-only static review are in prompt4_v1/. See section 45 of training_changes for detailed choices and commands. PROGRESS includes 20 samples per task, totaling 80.
+- Only Prompt 4 was completed this round. No training, F1 computation, GPU testing or solc execution occurred, and Prompt 5 did not begin. Under the shared requirements, work stopped after a local commit without pushing. Implemented, reviewed and documented by Codex.
 
 
-## 2026-10-25 DFG v2 Prompt 5.0 完成（Codex）
+## 2026-10-25 DFG v2 Prompt 5.0 completed (Codex)
 
-新增attention_probe/grammar_shape_audit及两份测试；旧分析器、HGT、特征、图、标签和训练逻辑保持。四次CPU诊断的8层重算误差全部0，1070对历史观测均重现。第一层多邻居注意力高度集中，第二层没有相同的饱和现象；731对实际是非零但1e-6容差内接近，不能将全部对称作one-hot导致完全相同，也未额外实测G0。grammar覆盖384文件实例：吞push/pop与表达式user_defined_type候选均0，无分析器修订阻断。新审计器补齐空白前缀及metadata资产校验，最终证据在prompt5_v1/grammar_shape_audit_r1/与attention_probe/。
+Added attention_probe/grammar_shape_audit and two test files. Earlier analyzers, HGT, features, graphs, labels and training logic remain unchanged. All 8 layer recomputation errors across four CPU diagnostics were 0. All 1070 historical observation pairs were reproduced. First-layer attention across multiple neighbors was highly concentrated. The second layer showed no comparable saturation. For 731 pairs, the differences were nonzero but within the 1e-6 tolerance. Exact identity due to one-hot attention cannot be attributed to all pairs. No additional G0 measurements were made. Grammar checks covered 384 file instances. Counts of absorbed push/pop and expression user_defined_type candidates were both 0. No analyzer revision blocked progress. The new auditor now checks whitespace prefixes and metadata assets. Final evidence is in prompt5_v1/grammar_shape_audit_r1/ and attention_probe/.
 
-用户已批准后续“清单加载一次、各层调用一次复用图”和“20个合成身份进行5/10折通用性测试”两项调整，真实fold和旧解析器不变。详细选择、指标与限制见training_changes第46节，测试执行结果见PROGRESS本轮记录。按要求先本地提交Prompt5.0，之后继续统一入口，未push/训练/solc。修改AI：Codex。
+The user approved two subsequent adjustments — “load the manifest once and call each layer once to reuse the graph” and “test generality across 5/10 folds with 20 synthetic identities.” Actual folds and the earlier parser remain unchanged. See section 46 of training_changes for detailed choices, metrics and limitations, and the current PROGRESS entry for test results. As requested, first commit Prompt 5.0 locally, then continue with the unified entry point. No push, training or solc execution occurred. Modified by Codex.
 
 
 Final verification: v2 597 passed (8 existing warnings), legacy DDG/graph_utils 223 passed (29 existing warnings); 820 passed, 0 failed/skipped. Grammar targeted 42 passed, attention targeted 17 passed. Logs: prompt5_v1/phase0_final_v2.log and phase0_final_legacy.log. All 11114 protected tracked file SHAs and all three original document prefixes verified unchanged. Grammar r1 task JSON SHAs equal the prior scan; only audit input guards improved.
 
 
-## 2026-10-25 DFG v2 Prompt 5 统一入口完成（Codex）
+## 2026-10-25 DFG v2 Prompt 5 unified entry point completed (Codex)
 
-- 新增pipeline、tasks/inputs、store/cli及EXTENDING与测试，旧L1/L2/L3、HGT、tokenizer、标签、折和训练代码不变。两项用户批准选择已落实：每任务源码加载一次、各层调用一次复用；20合成身份验证原5/10折。额外固定source_metadata引用，保留原版本证据。
-- 四任务12张新增图的完整/计算指纹全部与历史产物一致；4个F0原文件引用保持，4/4 F3去aux等于F2。新store登记16个图项与20个模型schema。源码384实例全部可用；原标签、token和fold没有改变。
-- 最终699 v2＋223旧回归＝922 passed，0失败/跳过，8/29条既有弃用warning；三组新增定向43/31/28项。真实图构建只做20次CPU schema构造，未训练。F0原路径/SHA直引，F3供G3/G3R共用；REV只在adapter。
-- 产物inputs/、graphs_v1/；验收日志与历史12图比较在prompt5_v1/；后续读新store。verify核验数据与schema，允许无关代码新增；build期间runtime必须一致。详细选择和实际命令见training_changes第47节与PROGRESS。按要求本地提交，未push/执行下一Prompt。修改AI：Codex。
+- Added pipeline, tasks/inputs, store/cli, EXTENDING and tests. Earlier L1/L2/L3, HGT, tokenizer, labels, folds and training code remain unchanged. Implemented both approved choices. Load sources once per task and call each layer once for reuse. Verify the original 5/10-fold procedures with 20 synthetic identities. Also pinned source_metadata references and preserved original version evidence.
+- Full and computation fingerprints for all 12 new graphs across four tasks matched historical artifacts. All 4 original F0 file references were preserved. Removing auxiliary nodes from F3 reproduced F2 in 4/4 cases. The new store registers 16 graph entries and 20 model schemas. All 384 source instances were available. Original labels, tokens and folds remained unchanged.
+- Final results were 699 v2 + 223 legacy regressions = 922 passed, 0 failures or skips and 8/29 pre-existing deprecation warnings. The three new targeted groups comprised 43/31/28 tests. Real graph construction involved only 20 CPU schema constructions without training. F0 directly references the original paths/SHA digests. G3/G3R share F3. REV relations appear only in the adapter.
+- Artifacts reside in inputs/ and graphs_v1/. Acceptance logs and comparisons against 12 historical graphs are in prompt5_v1/. Use the new store in subsequent steps. The verify operation checks data and schemas, allowing unrelated code additions. The runtime must match during build. See section 47 of training_changes and PROGRESS for detailed choices and actual commands. Committed locally as requested without pushing or executing the next prompt. Modified by Codex.
 
 
 Final acceptance: cli build exited 0; independent cli verify exited 0 (16 graph entries, 20 recorded schemas, 0 verification HGT constructions/forwards). Actual runtime SHA map still matches build-time; original 11114 protected files and historical document prefixes verified unchanged. Proof: prompt5_v1/final_acceptance.json.
 
 
-## 2026-10-25 DFG v2 Prompt 6 正确性验证完成（Codex）
+## 2026-10-25 DFG v2 Prompt 6 correctness validation completed (Codex)
 
-- 按要求先封存20组手写Oracle源码/期望（提交aded502），再新增oracle_check、validate_slither、review_sheet、score_review及测试（提交f80073f）。L1/L2/L3、HGT、tokenizer、图、标签和训练代码均未修改；11128个受保护文件SHA及三份历史文档前缀保持。
-- 用户批准tuple按现有语句节点验证：检查定义→tuple→使用及声明身份/禁止边，明确未验证tuple内部逐元素值流，不增加节点或改分析器。此选择已详记training_changes第48节。
-- 最终Oracle 20例全部执行，17例与封存期望完全一致；8个差异逐项分类为7个期望问题、1个L1实现覆盖缺口。for更新已有独立HCG节点；gasleft的实际拼写为gasleft()。真实缺口为call{value: x}中的struct_expression使L1函数级回退、漏掉x的读取。原函数/图仍保留，无部分DDG残留。本轮未修复，作为Prompt 6b输入；原期望未改。
-- v2测试765＋旧DDG/graph_utils测试223＝988 passed，0失败/跳过，8/29条既有弃用warning。测试通过不代表Oracle全部匹配或完整Solidity语义已验证。
-- 人工空表：scripts/DFG/experiments/artifacts/dfg_v2/review_v1/review_sheet.csv，R/AC各15文件、共512条边。只填写verdict（correct/wrong/unsure）和note；其他列、顺序和行数保持。空表/来源/封存均已保存，AI未填写判定。
-- Slither可用，但无获准的离线solc，且部分清单缺精确版本；R 142/AC 114文件全部明确跳过，未执行编译、下载或安装。L1外部对照仅有已投影端点证据，不宣称完整事件级召回。
-- 详细结论见scripts/DFG/dfg_v2/PROMPT6_REPORT.md；审计产物在artifacts/dfg_v2/prompt6_v1/。本轮新增中文段落曾受PowerShell管道编码影响，已按UTF-8重写并验证历史前缀未变。仅本地三阶段提交，未push、训练或开始Prompt 6b/7/8。实施、复核与记录AI：Codex。
+- As requested, 20 sets of handwritten oracle sources and expectations were sealed first (commit aded502). Then oracle_check, validate_slither, review_sheet, score_review and tests were added (commit f80073f). L1/L2/L3, HGT, tokenizer, graphs, labels and training code remained unchanged. SHA digests for 11128 protected files and three historical document prefixes were preserved.
+- The user approved tuple verification using existing statement nodes. Check definition → tuple → use, declaration identities and prohibited edges. Element-wise value flow inside tuples remains explicitly unverified. No nodes were added or analyzers changed. Section 48 of training_changes documents this choice in detail.
+- All 20 oracle cases ran, and 17 matched the sealed expectations exactly. The 8 discrepancies were individually classified as 7 expectation issues and 1 gap in L1 implementation coverage. The for update already has a separate HCG node. The actual spelling of gasleft is gasleft(). The genuine gap is a struct_expression in call{value: x} that triggers function-level L1 fallback and misses the read of x. Original functions and graphs remain intact without partial DDG remnants. The issue was deferred to Prompt 6b. Original expectations were preserved.
+- Results were 765 v2 tests + 223 legacy DDG/graph_utils tests = 988 passed, 0 failures or skips and 8/29 pre-existing deprecation warnings. Passing tests establish neither complete oracle agreement nor full verification of Solidity semantics.
+- The blank manual review form is scripts/DFG/experiments/artifacts/dfg_v2/review_v1/review_sheet.csv. It covers 15 files each for R/AC and 512 edges in total. Fill in only verdict (correct/wrong/unsure) and note. Preserve all other columns, ordering and row count. The blank form, provenance and seal were saved. AI supplied no judgments.
+- Slither was available, but no offline solc was approved, and some manifests lacked exact versions. All R 142/AC 114 files were explicitly skipped. No compilation, download or installation occurred. The L1 external comparison provides evidence only for projected endpoints. No claim of complete event-level recall is made.
+- See scripts/DFG/dfg_v2/PROMPT6_REPORT.md for detailed conclusions. Audit artifacts reside in artifacts/dfg_v2/prompt6_v1/. PowerShell pipeline encoding affected Chinese paragraphs added this round. They were rewritten in UTF-8, and historical prefixes were verified unchanged. Only local commits in three stages were made. No push, training or work on Prompt 6b/7/8 occurred. Implemented, reviewed and documented by Codex.
 
 
-## 2026-10-25 DFG v2 Prompt 6b 完成（Codex）
+## 2026-10-25 DFG v2 Prompt 6b completed (Codex)
 
-- 仅在v2的ExtendedAccessExtractor.reads补call选项与经用户批准的new_expression类型名处理；原分析器/HGT/tokenizer/标签/折不改。修复提交f270ed6，审计与新分类提交c09bbbc。
-- 四任务重建通过verify与完整store_diff_r2：重入合约/节点、访问控制合约/节点分别恢复7/4/6/3个函数，新增DATA_DEF_USE 51/50/60/34条；旧边消失0，L2/L3、节点/标签/token保持。真实恢复均来自new_expression，不能全部归因于call选项语法。
-- 两项验收调整均先获用户同意：只允许ddg_fact_indices编号重排且解析事实逐条相同；仍fallback且无事实/无残留的函数允许回退原因推进并单列。R两个任务各3个原因推进，未算恢复。其他属性和身份严格。
-- 原review_v1的512条边全部保持语义，76行仅引用换号；合约任务新增111条不在旧抽样范围。空表仍未人工填写，评分已通过--equivalence绑定新store，不能据空表声称精确率。
-- Oracle18/20匹配；16_call_option_fields已修复，剩余7项仍为原期望问题。CLASSIFICATIONS_v2绑定修复提交，原Oracle/CLASSIFICATIONS不改。最终共同回归886 v2+223旧=1109 passed；8/29条既有warning。
-- 后续入口为scripts/DFG/experiments/artifacts/dfg_v2/graphs_v2_r1/store.json。首次graphs_v2因临时.py被runtime扫描导致封存失败，原件保留；同输入独立重建r1，387个运行文件摘要一致。不得使用失败目录或覆写旧graphs_v1。
-- 详细选择、命令和SHA见training_changes第49节与PROGRESS；11,172个非授权修改的原跟踪文件SHA保持。未训练、未push。实施、复核和记录AI：Codex。
+- Changes were limited to call options and user-approved new_expression type name handling in v2 ExtendedAccessExtractor.reads. The original analyzer/HGT/tokenizer/labels/folds remained unchanged. The fix was committed as f270ed6 and the audit and updated classifications as c09bbbc.
+- Rebuilds for four tasks passed verify and the full store_diff_r2 comparison. Reentrancy contracts/nodes and access control contracts/nodes recovered 7/4/6/3 functions, respectively, adding 51/50/60/34 DATA_DEF_USE edges. Earlier edges lost totaled 0. L2/L3, nodes, labels and tokens were preserved. All actual recoveries came from new_expression, precluding attribution of all gains to call option syntax.
+- Both acceptance adjustments received prior user approval. Only renumbering of ddg_fact_indices was allowed, with identical resolved facts record by record. Functions still falling back with no facts or remnants could progress to a later fallback reason, reported separately. Each R task had 3 such changes, excluded from recovery counts. Other attributes and identities were checked strictly.
+- All 512 edges in the original review_v1 retained their semantics. Only references were renumbered in 76 rows. The 111 added contract-task edges fall outside the earlier sample. The manual form is still blank. Scoring is bound to the new store via --equivalence. No precision claim can be based on the blank form.
+- Oracle agreement reached 18/20. Case 16_call_option_fields was corrected. The remaining 7 discrepancies still reflect original expectation issues. CLASSIFICATIONS_v2 binds the corrective commit. The original Oracle/CLASSIFICATIONS remain unchanged. Final joint regression results were 886 v2 + 223 legacy = 1109 passed, with 8/29 pre-existing warnings.
+- The subsequent entry point is scripts/DFG/experiments/artifacts/dfg_v2/graphs_v2_r1/store.json. Sealing the first graphs_v2 failed because the runtime scan included a temporary .py file. The original was preserved. An independent r1 rebuild from the same inputs matched digests for 387 runtime files. Do not use the failed directory or overwrite graphs_v1.
+- See section 49 of training_changes and PROGRESS for detailed choices, commands and SHA digests. SHA digests remained unchanged for 11,172 originally tracked files outside the authorized change scope. No training or push occurred. Implemented, reviewed and documented by Codex.
 
 
-## 2026-10-25 DFG v2 Prompt 6c：真实Slither对照完成（Codex）
+## 2026-10-25 DFG v2 Prompt 6c comparison with actual Slither completed (Codex)
 
-- 用户明确允许安装/下载solc，覆盖模板“仅用户自行安装”限制。新增solc-select 1.0.4、pycryptodome 3.20.0，原包版本保持；26个编译器逐个校验SHA256/Keccak和版本，未修改全局solc版本。源码版本来源为43 metadata、207 pragma_derived、6 fallback_default；最后一类经用户批准单列，不因编译失败换版本。
-- 新增l1_occurrences.py及两份测试，扩展validate_slither.py；只读复用L1实际分析路由，导出未投影事件集合。入口初始化、回退、继承上下文及声明身份均可追溯；不能映射的整文件不报部分P/R。没有修改L2/L3、图、标签、HGT或训练。
-- 256文件：239可比较，11 solc编译失败，6旧编译器CFG缺文件名不可比较；Slither分析失败/unknown/工具跳过均0。重入L1 P/R=72.946%/88.961%，L2=98.902%/86.946%；访问控制L1=60.526%/87.871%，L2=98.299%/85.417%。这是读写事件集合一致性，不是漏洞F1或DDG边召回。
-- L1 extra主要是Slither集合没有对应项的入口DEF，missing主要来自保留的回退函数。支持函数内召回99.573%/99.646%仅作诊断，不替换主分母。已核验L2一例初始化范围差异及两例多行位置差异（实际边存在）；其余不一致尚未逐一人工判断。
-- 实现提交7918427；最终886 v2＋223旧回归=1109通过，0失败/跳过，8/29条既有弃用警告。11,172个其他原跟踪文件及历史文档前缀不变。完整结果与封存位于prompt6c_v1/slither_full/，独立复核result_review.json；大报告和编译器保留本地，不纳入普通Git提交。
-- 详细记录见training_changes第50节、PROGRESS及PROMPT6BC_REPORT.md。当前可用图仍为graphs_v2_r1/store.json；人工512边表未填写，Oracle样例未做编译验证。未启动Prompt7/8或模型训练，未push。实施、复核与记录AI：Codex。
+- The user explicitly authorized installing/downloading solc, superseding the template’s “installation by the user only” restriction. Added solc-select 1.0.4 and pycryptodome 3.20.0 while preserving earlier package versions. Verified SHA256/Keccak and version for each of 26 compilers. The global solc version remained unchanged. Source version provenance comprised 43 metadata, 207 pragma_derived and 6 fallback_default cases. The last category was reported separately with user approval. Compilation failure did not trigger any version change.
+- Added l1_occurrences.py and two test files, and extended validate_slither.py. Read-only reuse of the actual L1 analysis routes exports unprojected event sets. Entry initialization, fallback, inheritance context and declaration identity are traceable. No partial P/R is reported for files that cannot be mapped in full. L2/L3, graphs, labels, HGT and training remained unchanged.
+- Of 256 files, 239 were comparable, 11 failed solc compilation and 6 were incomparable because older compiler CFGs lacked filenames. Slither analysis failures, unknown cases and tool skips were all 0. Reentrancy L1 P/R=72.946%/88.961%, L2=98.902%/86.946%. Access control L1=60.526%/87.871%, L2=98.299%/85.417%. These measure agreement between read/write event sets. They do not measure vulnerability F1 or DDG edge recall.
+- Most L1 extra events were entry DEF events without counterparts in the Slither set. Most missing events arose from retained fallback functions. Recall within supported functions of 99.573%/99.646% is diagnostic only. The primary denominator remains unchanged. Verified one L2 initialization scope discrepancy and two multiline position discrepancies (the edges actually exist). Other discrepancies await individual manual adjudication.
+- Implementation commit 7918427. Final results were 886 v2 + 223 legacy regressions = 1109 passes, 0 failures or skips and 8/29 pre-existing deprecation warnings. The other 11,172 originally tracked files and historical document prefixes were unchanged. Full results and seals are in prompt6c_v1/slither_full/, with independent review in result_review.json. Large reports and compilers remain local and outside ordinary Git commits.
+- See section 50 of training_changes, PROGRESS and PROMPT6BC_REPORT.md for detailed records. The current usable graph store remains graphs_v2_r1/store.json. The 512-edge manual review form is blank, and oracle examples have yet to undergo compilation verification. No Prompt 7/8 work, model training or push occurred. Implemented, reviewed and documented by Codex.
 
 
-## 2026-10-25 DFG v2 Prompt 6d 完成（Codex）
+## 2026-10-25 DFG v2 Prompt 6d completed (Codex)
 
-- 先核验更新文档、dfg-v2/f14194b、旧store及6c seal。新增slither_align/slither_mapping/slither_review/review_supplement和测试；唯一分析器改动为new_expression直接call_argument读取。四任务该形状均0，未重做6b或扩展DDG。
-- 修正比较器的IR事件合并、Slither内部scope重命名、entry抢配和delete分类，保留v1/v2/v3。最终13,857差异逐条机械分类；773 other固定seed0抽172，逐条核对未发现支持范围内的v2_defect，不能推广为全部DDG正确。6c原指标不变；新增跨度P/R与漏洞F1无关。
-- 6个缺filename文件254节点，仅76精确、98无独立文本、80文本不等，整文件门槛均未过，继续not_comparable。111条新增边已导出review_v1b（51/60），人工verdict/note全空，未报告人工precision。
-- 临时cli build成功：四任务12张增强图完整/计算指纹均与graphs_v2_r1一致；16图项文件SHA相同，4个F0引用及20个schema不变。只删除本轮临时重复图约0.84GB，保留比较证明和日志；原图、标签、token、CFG/CG/HGT/训练代码不变。graphs_v2_r1继续作为Prompt7/8输入。
-- 最终970项v2＋223项旧DDG/graph_utils＝1193 passed，0失败/跳过，8/29条已有弃用warning。详细选择、命令、全部分类和证据见training_changes第51节、PROMPT6D_REPORT.md与PROMPT6D_CATEGORY_EXAMPLES.md。
-- 执行偏差如实保留：辅助复核超范围运行2文件共3次只读Slither，发现后停止，未并入正式统计；没有安装下载或改变样本。另5条modifier初读判断已撤回，封存产物未改。
-- 本轮停在6d：未训练、未开始Prompt7/8、未push。实施、复核与记录AI：Codex。
+- First verified the updated documentation, dfg-v2/f14194b, the earlier store and the 6c seal. Added slither_align/slither_mapping/slither_review/review_supplement and tests. The sole analyzer change covered reads of direct call_argument nodes in new_expression. This shape occurred 0 times across all four tasks. No 6b rerun or DDG extension occurred.
+- Corrected IR event merging, internal Slither scope renaming, premature matching of entry events and delete classification in the comparator. Preserved v1/v2/v3. All 13,857 final discrepancies were classified mechanically. A fixed seed of 0 sampled 172 of 773 other cases. Individual checks found no v2_defect within the supported scope. This cannot establish correctness of the entire DDG. Original 6c metrics are unchanged. The new span P/R is unrelated to vulnerability F1.
+- Across 6 files lacking filename, only 76 of 254 nodes matched exactly, 98 lacked independent text and 80 had unequal text. All failed the whole-file threshold and remain not_comparable. The 111 new edges were exported to review_v1b (51/60). All manual verdict/note fields are empty. No manual precision was reported.
+- The temporary cli build succeeded. Full and computation fingerprints for the 12 augmented graphs across four tasks matched graphs_v2_r1. File SHA digests matched for 16 graph entries. All 4 F0 references and 20 schemas remained unchanged. Only temporary duplicate graphs generated this round (approximately 0.84 GB) were deleted. Comparison evidence and logs were retained. Original graphs, labels, tokens and CFG/CG/HGT/training code were preserved. The graphs_v2_r1 store remains the input for Prompt 7/8.
+- Final results were 970 v2 + 223 legacy DDG/graph_utils = 1193 passed, 0 failures or skips and 8/29 pre-existing deprecation warnings. See section 51 of training_changes, PROMPT6D_REPORT.md and PROMPT6D_CATEGORY_EXAMPLES.md for detailed choices, commands, all classifications and evidence.
+- Execution deviations were recorded in full. Auxiliary review exceeded scope by invoking Slither in read-only mode 3 times across 2 files. It stopped upon discovery. These results were excluded from formal statistics. There were no installations, downloads or sample changes. Initial judgments on another 5 modifier cases were withdrawn. Sealed artifacts remained unchanged.
+- This round stopped at 6d. There was no training, work on Prompt 7/8 or push. Implemented, reviewed and documented by Codex.
 
 
-## 2026-10-25 DFG v2 Prompt 6d.1 完成（Codex）
+## 2026-10-25 DFG v2 Prompt 6d.1 completed (Codex)
 
-- 已读更新§4.1/6d.1并pull --ff-only确认最新；6b复用。本轮仅修改验证工具，不改分析器/pipeline/HGT/tokenizer/图/标签/划分/训练。新增slither_units、slither_patterns、slither_conventions及六个手写例/测试，扩展slither_align和slither_review。
-- L2改为(Unit,变量,READ/WRITE)计数：R候选7658→7485、FP290→117；AC3994→3863、FP192→61，匹配/FN不变。明确消除同一已匹配Unit中的重复FP135/120，共255；净FP减少304还含49个未匹配alias Unit内的重复归并。L1完全不变，指标是事件一致性而非漏洞F1。
-- 原773 other=255重复已解决+517新谓词+1 rubixi状态循环未解释。五类各5例谓词核查全部成立；旧172重分类+剩余1+新25共198审查记录：60artifact、50scope、72convention、16unclear，0确认v2_defect。16unclear对应15身份；另76绑定差异全部state_name_ambiguous→scope_limit，没有真实继承回退丢状态的命中。
-- 已有可信solc0.5.11运行6手写文件，6/6成功；无真实语料Slither重跑/下载。局部标量循环Phi与L2状态循环证据不相同；storage/reference不以memory探针强推。241个状态成员链write_base_read尚缺对应最小机制实证，不能称全部convention。
-- 最终1075 v2+223旧=1298 passed，0失败/跳过，8/29既有warning。中间转义/集成错误、Unit跨度分类修订及输入SHA绑定修订均留日志，不覆盖旧报告。最终alignment_v4_r2、review_r2、binding_review及final_acceptance在prompt6d1_v1/。
-- 图仍是graphs_v2_r1。全部13553差异中203逐条审阅、13350未逐条语义判定；新谓词517中391未逐条审阅。剩余other未查0不等于所有差异已证明正确；review gate仍unresolved_analyst_findings。原512/111边人工表未填，不训练/不开始6e、7、8。详细见training_changes§52、PROMPT6D1_REPORT.md。实施、复核与记录AI：Codex。
+- Reviewed updated §4.1/6d.1 and confirmed the latest revision via pull --ff-only. Reused 6b. Only verification tools changed. The analyzer, pipeline, HGT, tokenizer, graphs, labels, splits and training remained unchanged. Added slither_units, slither_patterns, slither_conventions and six handwritten examples/tests. Extended slither_align and slither_review.
+- L2 now counts (Unit, variable, READ/WRITE). R candidates fell from 7658→7485 and FP from 290→117. AC candidates fell from 3994→3863 and FP from 192→61. Matches and FN were unchanged. Removing duplicate FP in already matched Units eliminated 135/120 cases, totaling 255. The net reduction of 304 FP also includes consolidation of 49 duplicates within unmatched alias Units. L1 is unchanged. Metrics measure event agreement rather than vulnerability F1.
+- The original 773 other events comprised 255 resolved duplicates, 517 covered by new predicates and 1 unexplained rubixi state loop. All predicate checks passed for 5 examples in each of five categories. Reclassification of the previous 172 plus the remaining 1 and 25 new cases yielded 198 review records, comprising 60 artifact, 50 scope, 72 convention and 16 unclear with 0 confirmed v2_defect. The 16 unclear entries correspond to 15 identities. All 76 additional binding differences mapped from state_name_ambiguous to scope_limit. None involved actual state loss through inheritance fallback.
+- Existing trusted solc 0.5.11 ran 6 handwritten files, with 6/6 successful. No Slither reruns on the actual corpus or downloads occurred. Evidence for local scalar loop Phi differs from that for L2 state loops. Memory probes cannot establish storage/reference behavior. The 241 state member-chain write_base_read cases still lack corresponding minimal mechanism evidence and cannot all be classified as convention.
+- Final results were 1075 v2 + 223 legacy = 1298 passes, 0 failures or skips and 8/29 existing warnings. Logs preserve intermediate escaping/integration errors, Unit span classification revisions and input SHA binding revisions. Prior reports remain intact. Final alignment_v4_r2, review_r2, binding_review and final_acceptance reside under prompt6d1_v1/.
+- Graphs remain graphs_v2_r1. Of 13553 differences, 203 received individual review and 13350 lack individual semantic assessment. Of 517 cases covered by new predicates, 391 were not individually reviewed. Having 0 unexamined other events does not establish correctness across all differences. The review gate remains unresolved_analyst_findings. Original human review sheets for 512/111 edges are blank. No training or progression to 6e, 7 or 8 occurred. See training_changes §52 and PROMPT6D1_REPORT.md. Implementation, review and documentation by Codex (AI).
 
 
-## 2026-10-25 DFG v2 Prompt 6d.2 验证收尾（Codex）
+## 2026-10-25 DFG v2 Prompt 6d.2 final verification (Codex)
 
-修改与审查AI：Codex。开始95775d3，分支dfg-v2；仅新增验证工具、测试与记录，原分析器、HGT、图/特征/标签/折不变。详细选择、尝试和命令见training_changes§53及dfg_v2/PROMPT6D2_REPORT.md。
+Modified and reviewed by Codex. Starting point 95775d3 on branch dfg-v2. Additions were limited to verification tools, tests and records. The original analyzer, HGT, graphs, features, labels and folds were preserved. See training_changes §53 and dfg_v2/PROMPT6D2_REPORT.md for detailed choices, attempts and commands.
 
-最终gate为passed_with_bounded_FN_residuals。28非空组固定随机242样本全部谓词成立；25组accepted、3组带残留。全量仍10个FN（9聚合loop＋rubixi1），按用户同意附加条件核查无真实body写遗漏、无定义覆盖/KILL及已有依赖污染（限当前抽象），不宣称机制全部查明。**graphs_v2_r1/store.json确定为Prompt7/8最终图存储**，SHA ed02ad029392db4a142e1a17a0a1a3577bc9f104377bf304bc64f630c6d286c4。
+The final gate status was passed_with_bounded_FN_residuals. All predicates held for the fixed random sample of 242 cases across 28 nonempty groups. Of these groups, 25 were accepted and 3 had residual discrepancies. The full set still contained 10 FNs (9 aggregate loop + 1 rubixi). Additional user-approved conditions confirmed no missed actual body writes, no definition overwrites/KILL and no contamination of existing dependencies within the current abstraction. The mechanisms remain incompletely understood. **graphs_v2_r1/store.json is the definitive graph store for Prompt 7/8**, SHA ed02ad029392db4a142e1a17a0a1a3577bc9f104377bf304bc64f630c6d286c4.
 
-alias178FP实际全为READ，0多根FP；4FN为callable内同名局部的保守范围。bare342、initializer771、fallback2402、aggregate25已全量身份/形状核验。批准补两版shape probe；总16尝试13成功3语法失败，失败保留且只重试失败项，无语料重编译/安装。旧分类和512/111人工表未改。
+All 178 alias FPs were READ events, with 0 multiple-root FPs. The 4 FNs reflected conservative treatment of same-name locals within a callable. Exhaustive identity/shape checks covered bare 342, initializer 771, fallback 2402 and aggregate 25. Two additional shape probe versions were approved. Of 16 attempts, 13 succeeded and 3 failed on syntax. Failures were preserved and only failed items were retried. No corpus recompilation or installation occurred. Earlier classifications and the 512/111 manual review forms were unchanged.
 
-全部1159v2＋223旧＝1382 passed，0失败/跳过；16图20schema只读校验通过。新增7验证.py、5测试、9fixture及报告；三文档仅追加。运行产物在WSL的prompt6d2_v1，本地提交代码/报告，不自动push，不开始训练或Prompt7。
+All 1159 v2 + 223 legacy = 1382 tests passed, with 0 failures or skips. Read-only verification passed for 16 graphs and 20 schemas. Added 7 verification .py files, 5 tests, 9 fixtures and a report. The three documents received append-only updates. Runtime artifacts reside in prompt6d2_v1 in WSL. Commit code and reports locally without automatically pushing or starting training or Prompt 7.
 
 
-## 2026-10-26 DFG v2 Prompt 7：接入通过，GPU验收受显存阻断（Codex）
+## 2026-10-26 DFG v2 Prompt 7 integration passed, GPU acceptance blocked by memory limits (Codex)
 
-修改、复核与记录AI：Codex。新增dfg_v2/experiment/及5测试文件，保留旧实现。新协议dfg-v2-nested：inner_train监督、inner_val早停和strict-min best、outer_test训练后评分；完整固定图前向，env_source不进入监督/池化/指标。支持seal/初值/实际checkpoint/原节点预测身份核验及成功复用、失败显式retry。
+Modified, reviewed and documented by Codex. Added dfg_v2/experiment/ and 5 test files while retaining earlier implementations. The new dfg-v2-nested protocol uses inner_train for supervision, inner_val for early stopping and strict-minimum best selection, and outer_test for scoring after training. Forward passes use the full fixed graph. Exclude env_source from supervision, pooling and metrics. The implementation supports identity verification of seals, initial values, actual checkpoints and original-node predictions, reuse of successful results and explicit retry after failure.
 
-用户批准两处选择：G0共同参数精确对齐，新增关系用各剖面原Xavier界限；原/新CPU及GPU各3轮短检查单列，先过G3R显存门槛。详见training_changes§54、PROGRESS和PROMPT7_REPORT.md。
+The user approved two choices. Align shared G0 parameters exactly and use each profile’s original Xavier bounds for new relations. Report short 3-epoch checks separately for the original/new implementations on CPU and GPU, first requiring G3R to pass the memory threshold. See training_changes §54, PROGRESS and PROMPT7_REPORT.md.
 
-1495测试通过（1272v2+223旧），0失败/跳过；真实R合约fold0两引擎CPU三轮train/val损失最大差0。4任务16图20schema核验通过，最终图仍graphs_v2_r1。
+All 1495 tests passed (1272 v2 + 223 legacy), with 0 failures or skips. On the actual R contract fold 0, the two CPU engines had a maximum train/val loss difference of 0 over three epochs. Verification passed for 4 tasks, 16 graphs and 20 schemas. The final graphs remain graphs_v2_r1.
 
-8job计划已封存于artifacts/dfg_v2/prompt7_v1/pilot。首个R合约G3R在第1轮后因最低空闲12MiB<100停止（allocated3299.85/reserved3536MiB；非OOM）。0/8成功，1失败，0重试；partial best及失败/资源记录保留。其余7job、GPU历史对照与完整GPU验收未执行，不报告F1提升，不进入Prompt8。未修改模型/图/超参，未自动切CPU/降配/关闭其他程序。
+The 8-job plan is sealed in artifacts/dfg_v2/prompt7_v1/pilot. The first R contract G3R run stopped after epoch 1 because minimum free memory was 12 MiB < 100 (allocated 3299.85/reserved 3536 MiB, no OOM). Results were 0/8 successes, 1 failure and 0 retries. The partial best checkpoint and failure/resource records were preserved. The remaining 7 jobs, historical GPU comparison and full GPU acceptance were not run. Do not report improved F1 or proceed to Prompt 8. No model, graph or hyperparameter changes occurred. There was no automatic switch to CPU, configuration reduction or closure of other programs.
 
-模板allocator方案在旧torch1.8.1上尚未确认支持；当前probe已独立进程。需用户决定资源措施后再显式重跑该失败fit。代码和记录本地提交，原始运行产物留WSL，不自动push。
+Support for the template’s allocator approach on legacy torch 1.8.1 remains unconfirmed. The current probe already runs in a separate process. Await the user’s decision on resource measures before explicitly rerunning the failed fit. Commit code and records locally, retain raw runtime artifacts in WSL and do not push automatically.
 
 
-## 2026-10-26 DFG v2 Prompt 7b：接入完成，CPU 数值验收未通过（Codex）
+## 2026-10-26 DFG v2 Prompt 7b — integration complete, CPU numerical verification failed (Codex)
 
-实施、复核与记录AI：Codex。基于60aa23e，新增共享K/Q/V层及nonempty_mean版本，默认original保留；layer_impl进入模型、plan、初值、checkpoint/result，跨实现恢复被拒绝。原HGT/DDG/tokenizer/图/标签/fold及优化器数值规则未改。
+Implementation, review and documentation by Codex (AI). Starting at 60aa23e, added a shared K/Q/V layer and nonempty_mean variant. The default remains original. The model, plan, initialization, checkpoint/result now carry layer_impl. Cross-implementation restores are rejected. Prior HGT, DDG, tokenizer, graphs, labels, folds and numerical optimizer rules are unchanged.
 
-用户批准：相对梯度按参数张量尺度计算，同时报告逐元素差；小图近零梯度纯相对门槛失败后增加1e-8绝对容差。前向逐位一致、CPU三轮损失1e-6门槛未放宽。新增94项；全部1366v2+223旧=1589通过，0失败/跳过，8/29条既有警告。
+The user approved tensor-scale relative gradients with additional elementwise reporting. After the purely relative criterion failed on near-zero small-graph gradients, an absolute tolerance of 1e-8 was added. Bitwise forward agreement and the 1e-6 CPU three-epoch loss threshold remain unchanged. The 94 new tests are included in 1366 v2 + 223 legacy = 1589 passes, 0 failures or skips and 8/29 existing warnings.
 
-四组mean真实CPU前向/梯度通过，三轮损失差均超过1e-6；R/G0/nonempty_mean前向一致，但一个query权重梯度差1.593e-8>允许1.023e-8，随后停止。共5组静态、4对/8次CPU三轮诊断（24epoch）；最后一组和nonempty轨迹未跑。CPU best/last重载一致；不混计为8次GPU pilot。
+Four actual mean CPU groups passed forward and gradient checks. All three-epoch loss differences exceeded 1e-6. R/G0/nonempty_mean matched in the forward pass, but one query weight gradient differed by 1.593e-8, exceeding the allowed 1.023e-8 and halting execution. In total, 5 static groups and 4 pairs/8 three-epoch CPU diagnostics ran (24 epochs). The final group and nonempty trajectories remained pending. CPU best/last reloads matched. These diagnostics do not count toward the 8 GPU pilots.
 
-未发现AC/G0初值/监督/优化器混用；证据符合反向累加与Adam放大解释，但无逐步轨迹不能认定唯一原因。0次GPU诊断、0/8pilot，新pilot plan未封存，旧P7失败记录不改。不能宣称显存已解决，不开始Prompt8。
+No mixing of AC/G0 initializations, supervision or optimizer settings was found. The evidence is consistent with backward accumulation and Adam amplification, but without stepwise trajectories the sole cause remains unconfirmed. GPU diagnostics totaled 0 and pilots 0/8. No new pilot plan was sealed. The previous P7 failure remains unchanged. GPU memory issues remain unresolved and Prompt 8 has not started.
 
-详见PROMPT7B_REPORT.md、training_changes§55；产物prompt7b_v1留WSL。冻结范围外11061个跟踪文件SHA一致，固定4任务16图校验通过；三文档旧正文仅追加。代码/报告本地提交，不自动推送。
+See PROMPT7B_REPORT.md and training_changes §55. Artifacts under prompt7b_v1 remain in WSL. The 11061 tracked files outside the frozen scope matched by SHA. Checks passed on 4 fixed tasks and 16 graphs. Three historical documents received append-only updates. Code and reports were committed locally without automatic push.
 
 
-## 2026-10-26 DFG v2 Prompt 7b.1：严格float64预检停止（修改AI：Codex）
+## 2026-10-26 DFG v2 Prompt 7b.1 stopped at strict float64 preflight (modified by Codex)
 
-在dfg-v2@c079e3a新增隔离数值验收入口及27测试；原HGT/shared层、trainer、优化器、特征、图、标签、折不改。DGL支持float64且小图前向逐位相同；但近零key bias残差的相对差0.13316>1e-10（绝对差2.76e-18），严格验收仍失败。未放宽门槛，未启动真实图fit/GPU/8次pilot。
+Added an isolated numerical acceptance entry point and 27 tests at dfg-v2@c079e3a. The original HGT/shared layer, trainer, optimizer, features, graphs, labels and folds were preserved. DGL supports float64, and small-graph forward outputs matched bitwise. However, the near-zero key bias residual showed a relative difference of 0.13316>1e-10 (absolute difference 2.76e-18), failing strict acceptance. Thresholds were retained. No real-graph fit, GPU run or 8-run pilot began.
 
-漏关系负例可检出：两种reducer前向差0.0695/0.1032、各9个非bias梯度失败。新27测试、全v2 1393＋旧223＝1616通过；数值门槛失败和工具测试通过分别记录。11251旧跟踪文件、前批164文件SHA不变，旧文仅追加。最初诊断注入的shape错误与修正日志保留，未改关键断言。
+The missing-relation negative control was detectable. Forward differences for the two reducers were 0.0695/0.1032, with 9 non-bias gradient failures each. The 27 new tests passed. Overall, 1393 v2 + 223 legacy = 1616 tests passed. Numerical threshold failure and successful tool tests were recorded separately. SHA digests of 11251 earlier tracked files and 164 files in the previous batch remained unchanged. Earlier documents received append-only updates. The initial diagnostic injection shape error and correction logs were retained. Key assertions remained unchanged.
 
-详见scripts/DFG/dfg_v2/PROMPT7B1_REPORT.md、PROGRESS.md和training_changes§56；产物prompt7b1_v1留WSL。下一步须确认近零梯度的混合容差及隔离float64输入适配，不能直接宣布等价或进入Prompt8。本轮仅本地提交，不自动推送。
+See scripts/DFG/dfg_v2/PROMPT7B1_REPORT.md, PROGRESS.md and training_changes §56. Artifacts remain in prompt7b1_v1 in WSL. Next, confirm mixed tolerance for near-zero gradients and isolated float64 input adaptation before declaring equivalence or advancing to Prompt 8. This round involved a local commit only, without an automatic push.
 
 
-## 2026-10-26：DFG v2 Prompt 7b.2 数值验收与CPU OOM停止（修改AI：Codex）
+## 2026-10-26 DFG v2 Prompt 7b.2 numerical acceptance and CPU OOM stop (modified by Codex)
 
-- 新增3诊断模块/3测试；原HGT/model/trainer/优化器/DDG/token/图/标签/fold不改。按新模板登记全局尺度梯度容差，旧失败保留。
-- 六真实静态前向逐位一致/梯度通过；R/G0/mean三轮差1.55431e-15通过。
-- R/G3R/mean的float64原实现被WSL内核OOM杀死(-9，匿名RSS约7.24GiB；WSL7865MiB+2GiBswap)，这是CPU内存，不是RTX3050显存。剩余4轨迹对、全部GPU/pilot未跑；无新pilot计划，不进入Prompt8、不自动重试。
-- 零梯度并非只有key bias；单来源/无监督末层/初始饱和均存在。两组额外项已取证，其余4组解释待完成。
-- 新138含于全量：1531v2+223旧=1754通过，0失败/跳过。11,254旧文件、184旧产物、固定16图/20schema不变；新GPU验收另补best/last实际SHA检查。
-- 详情PROMPT7B2_REPORT.md、PROGRESS.md、training_changes §57；产物prompt7b2_v1含resource_failure/kernel。先确认WSL资源方案再显式新attempt；本地commit，不自动push。
+- Added 3 diagnostic modules/3 tests. Original HGT/model/trainer/optimizer/DDG/token/graph/label/fold components were preserved. Registered the global-scale gradient tolerance under the new template and retained earlier failures.
+- Six static forward passes on real inputs matched bitwise and gradients passed. R/G0/mean passed over three epochs with a difference of 1.55431e-15.
+- The WSL kernel OOM killer terminated the original float64 implementation of R/G3R/mean (-9, anonymous RSS approximately 7.24 GiB, WSL 7865 MiB + 2 GiB swap). This involved CPU memory rather than RTX 3050 GPU memory. The remaining 4 trajectory pairs and all GPU/pilot runs were omitted. No new pilot plan, progression to Prompt 8 or automatic retry occurred.
+- Zero gradients extended beyond key bias to single-source cases, unsupervised final layers and initial saturation. Evidence was obtained for two additional groups. Explanations for the other 4 remain outstanding.
+- The 138 new tests are included in the total of 1531 v2 + 223 legacy = 1754 passes, with 0 failures or skips. The 11,254 earlier files, 184 earlier artifacts and fixed 16 graphs/20 schemas remained unchanged. New GPU acceptance checks also verify actual best/last SHA digests.
+- See PROMPT7B2_REPORT.md, PROGRESS.md and training_changes §57. Artifacts in prompt7b2_v1 include resource_failure/kernel. Confirm the WSL resource plan before explicitly starting a new attempt. Commit locally without pushing automatically.
 
 
-## 2026-10-26：DFG v2 Prompt 7b.3 数值通过、pilot显存门槛停止（修改AI：Codex）
+## 2026-10-26 DFG v2 Prompt 7b.3 numerical checks passed, pilot stopped at GPU memory threshold (modified by Codex)
 
-- 新增RSS守护、新版CPU放行和近零梯度静态分类；原HGT/model/trainer/DDG/token/图/标签/fold不改。六静态复用，补跑AC/G0与AC/G3R float64三轮通过；R/G0nonempty实际RSS超6.5GiB主动终止。两R/G3R按更新模板不运行，旧OOM失败保留，新清单不覆盖旧政策。
-- 7次GPU三轮诊断完成：G0/G3R共享相对原实现最大差7.6294e-6／3.5763e-7，历史重放差0；best/last验收通过。全部1884测试通过（1661v2＋223旧）。
-- 新8项pilot计划/初值/输入已封存。第一项R合约G3R shared在第1轮后整卡最低空闲66MiB<100停止，allocated1824.086／reserved2048MiB，无CUDAOOM。0/8完成，其余7未跑，不修改门槛、不重试、不启动Prompt8。partial best不是完整成绩。
-- 三份记录已追加，详见PROMPT7B3_REPORT.md、training_changes §58；运行产物prompt7b3_v1留现有WSL。旧246诊断产物、图/标签/折/源码绑定不变，本地提交但未自动push。下一步先由用户决定显存方案；单模型独立进程串行本轮已经使用。
+- Added RSS monitoring, revised CPU clearance checks and static classification of near-zero gradients. The original HGT/model/trainer/DDG/token/graph/label/fold components remained unchanged. Reused six static results and completed three additional float64 epochs for AC/G0 and AC/G3R successfully. R/G0 nonempty was deliberately terminated when actual RSS exceeded 6.5 GiB. The updated template excluded both R/G3R runs. The earlier OOM failure was preserved, and the new manifest did not overwrite the earlier policy.
+- Completed 7 three-epoch GPU diagnostics. Maximum differences between shared and original implementations were 7.6294e-6/3.5763e-7 for G0/G3R, respectively. Historical replay difference was 0. Best/last acceptance passed. All 1884 tests passed (1661 v2 + 223 legacy).
+- The new 8-item pilot plan, initial values and inputs were sealed. The first job, R contract G3R shared, stopped after epoch 1 at a minimum device-wide free memory of 66 MiB < 100, with 1824.086 MiB allocated and 2048 MiB reserved. No CUDA OOM occurred. Completion was 0/8, with the other 7 unexecuted. No threshold change, retry or Prompt 8 launch occurred. The partial best checkpoint cannot represent a complete result.
+- All three records were updated by appending. See PROMPT7B3_REPORT.md and training_changes §58. Runtime artifacts remain in prompt7b3_v1 in the existing WSL environment. The 246 historical diagnostic artifacts and graph/label/fold/source bindings remained unchanged. Committed locally without an automatic push. The next step requires the user’s GPU memory decision. Serial execution with one independent process per model was already used this round.
 
 
-## 2026-10-26：最终实验设备安排及Prompt 7b.4启动（修改AI：Codex）
+## 2026-10-26 Final experiment hardware arrangements and launch of Prompt 7b.4 (modified by Codex)
 
-用户明确最终实验会迁移到显存充足的服务器；当前4GiB RTX3050仅为本地开发/验收环境，不将本地显存限制作为最终实验规模约束。服务器型号/环境尚未核验，届时仍须绑定图、初值、配置和设备记录，不能仅凭计划宣称已经完成服务器验收。
+The user specified that final experiments will move to a server with sufficient GPU memory. The current 4 GiB RTX 3050 is solely for local development and acceptance testing. Local GPU memory must not constrain the scale of final experiments. Server model and environment remain unverified. Graphs, initial values, configurations and device records must still be bound at execution. Plans alone cannot establish server acceptance.
 
-Prompt 7b.4按用户批准增加启动基线与逐任务独立进程；原模型/图/训练数学不改，旧失败保留。统计名称改为“PyTorch分配器之外的未归属占用估计”，不能用整卡减reserved推断其他进程占用。详细选择与最终结果将追加到training_changes §59及PROGRESS；当前只是执行前登记。
+With user approval, Prompt 7b.4 adds a startup baseline and an independent process per task. Original model, graph and training mathematics remain unchanged. Earlier failures are preserved. The statistic is renamed “estimated unattributed usage outside the PyTorch allocator.” Subtracting reserved memory from total device usage cannot determine memory occupied by other processes. Detailed choices and final results will be appended to training_changes §59 and PROGRESS. This is only a pre-execution registration.
 
 
-## 2026-10-26：DFG v2 Prompt 7b.4资源核验与停止（修改AI：Codex）
+## 2026-10-26 DFG v2 Prompt 7b.4 resource verification and stop (modified by Codex)
 
-- 新增启动前显存检查及资源计划，仅最小改run.py；旧HGT/model/trainer/DDG/图/特征/标签/fold/数值规则不改。用户批准逐任务独立进程与“未归属占用估计”名称，旧计划行为保持。新8项plan直接引用旧未训练初值。
-- 实测CUDA前free3526MiB，初始化CUDA/DGL后2234MiB，1292MiB差额不在Torch reserved内。因此旧“约2GiB来自其他程序”的归因不成立。训练peak allocated1824.086/reserved2048，minimum free76<100，第1轮后按门槛停止；无CUDAOOM。
-- pilot0/8：1失败、7未启动，无自动retry。partial best保留，无last/最终结果/完整梯度与重载验收；不进入Prompt8、不用单轮估计150fit时长。
-- 全1725v2+223旧=1948测试通过；新增64包含其中。旧538产物、原计算文件/图/标签/初值/计划及三文档旧正文保留。详细见PROMPT7B4_REPORT.md、PROGRESS及training_changes §59。运行产物prompt7b4_v1留WSL，源码/报告本地commit，不自动push。
-- **最终实验将放到显存充足的服务器；现在只是本地RTX3050 4GiB受限。** 尚未实际验收服务器，后续应先核验环境、路径和冻结输入身份，再继续验收；本轮不自动改模型或降低资源门槛。
+- Added pre-launch GPU memory checks and resource planning with minimal changes to run.py. Earlier HGT/model/trainer/DDG/graph/feature/label/fold components and numerical rules remained unchanged. The user approved independent processes per task and the name “estimated unattributed usage.” Earlier plans retain their behavior. The new 8-item plan directly references the previous untrained initial values.
+- Measured free memory was 3526 MiB before CUDA and 2234 MiB after CUDA/DGL initialization. The 1292 MiB difference fell outside Torch reserved memory. This invalidates the previous attribution of “approximately 2 GiB to other programs.” Training reached peak allocated memory of 1824.086 MiB and reserved memory of 2048 MiB. Minimum free memory of 76 < 100 triggered the threshold stop after epoch 1. No CUDA OOM occurred.
+- Pilot completion was 0/8, with 1 failure, 7 unstarted and no automatic retry. The partial best checkpoint was retained. There was no last checkpoint, final result, full gradient acceptance or reload acceptance. Do not proceed to Prompt 8 or estimate the duration of 150 fits from a single epoch.
+- All 1725 v2 + 223 legacy = 1948 tests passed, including 64 new tests. Preserved the 538 earlier artifacts, original computation files, graphs, labels, initial values, plans and prior text of all three documents. See PROMPT7B4_REPORT.md, PROGRESS and training_changes §59. Runtime artifacts remain in prompt7b4_v1 in WSL. Source code and reports were committed locally without an automatic push.
+- **Final experiments will use a server with sufficient GPU memory. The current limitation applies only to the local RTX 3050 with 4 GiB.** Server acceptance remains outstanding. Verify the environment, paths and frozen input identities before resuming acceptance. No automatic model change or reduction in resource thresholds occurred this round.
 
 
-## 2026-10-26：DFG v2 Prompt 7c 本机8项pilot完成（修改AI：Codex）
+## 2026-10-26 DFG v2 Prompt 7c local 8-job pilot completed (modified by Codex)
 
-- 用户明确选择先留本机，并批准local_dev_v1：启动≥3000MiB不变；运行中<100MiB仅提醒，OOM/非有限/其他错误仍停止。旧策略与P7b4失败现场保留。新增local_dev及最小资源计划/入口/验收接入；HGT/model/trainer/DDG/图/token/标签/fold不改。
-- 新plan 363814c88c3dd9e22aa61a9bf6e2f5ee5f59b7dfc7262d6685e671e287aa94e5，只读引用P7b4→P7b3的原8份未训练初值；shared_projection、fold0/seed1、nested协议与各任务参数不变。
-- 8/8完成并验收、0失败/重试；best/last重载logits逐位一致、预测身份/env_source排除通过。G3R训练支持canonical共266个任务检查非零梯度，留出12个单列；G0不适用新增关系条件。
-- R合约G3R最低81MiB，memory_tight=true；其余最低478–1447MiB。全部无OOM/非有限/采样错误，possible_memory_spill=false。时长提醒并不能证明换出。
-- 全1792v2+223旧=2015测试通过（新增67包含其中），旧582产物与原计算文件不变。报告PROMPT7C_REPORT.md，详记training_changes §60；产物prompt7c_v1留现有WSL。
-- 仅排期估计：Prompt8阶段A60次约5.83h、B90次约8.95h、总150次约14.79h；来自8次单折及canonical插值，不保证其他折耗时。没有启动Prompt8或比较F1优劣。
-- **最终正式实验仍计划在显存充足服务器运行；本机4GiB只是当前开发限制。** 用户本轮暂不迁移，服务器环境尚未实际核验。等待后续确认再开展下一阶段；本地commit，不自动push。
+- The user explicitly chose to stay local initially and approved local_dev_v1. The startup requirement remains ≥3000 MiB. During execution, <100 MiB triggers a warning only. OOM, nonfinite values and other errors still halt execution. The earlier policy and P7b4 failure evidence were preserved. Added local_dev with minimal integration into resource planning, entry points and acceptance. HGT/model/trainer/DDG/graphs/tokens/labels/folds remained unchanged.
+- The new plan 363814c88c3dd9e22aa61a9bf6e2f5ee5f59b7dfc7262d6685e671e287aa94e5 references the original 8 untrained initializations via P7b4→P7b3 in read-only mode. The shared_projection setting, fold 0/seed 1, nested protocol and task parameters remain unchanged.
+- All 8/8 jobs completed and passed acceptance, with 0 failures or retries. Best/last checkpoint reloads yielded bitwise-identical logits. Prediction identities and env_source exclusion passed verification. Across tasks, 266 G3R canonical relations with training support underwent nonzero gradient checks. Another 12 held-out cases were reported separately. The new-relation condition does not apply to G0.
+- R contract G3R reached a minimum of 81 MiB, with memory_tight=true. Other minima ranged from 478–1447 MiB. No OOM, nonfinite values or sampling errors occurred. All had possible_memory_spill=false. A duration warning alone cannot establish swapping.
+- All 1792 v2 + 223 legacy = 2015 tests passed (including 67 new cases). The 582 earlier artifacts and original computation files remained unchanged. See PROMPT7C_REPORT.md and training_changes §60 for details. Artifacts remain in prompt7c_v1 in the existing WSL environment.
+- Scheduling estimates only. Prompt 8 phase A, 60 runs, approximately 5.83 h. Phase B, 90 runs, approximately 8.95 h. Total, 150 runs, approximately 14.79 h. These estimates use 8 single-fold runs and interpolation by canonical relations. They do not guarantee durations for other folds. Prompt 8 did not begin, and no F1 comparison was made.
+- **Final formal experiments remain planned on a server with sufficient GPU memory. The local 4 GiB limit applies only to current development.** The user deferred migration this round. The server environment remains unverified. Await further confirmation before advancing. Commit locally without an automatic push.
 
 
-## 2026-10-26：DFG v2 Prompt 8完整计划准备（修改AI：Codex）
+## 2026-10-26 DFG v2 Prompt 8 preparation of the full plan (modified by Codex)
 
-- 新增批次计划/串行调度/统计/报告模块，最小接入v2 run；原DDG、HGT、tokenizer、trainer、图/标签/折/初始化及训练数学不变。用户批准独立准备授权及统计解释，旧8pilot批准和产物保留。
-- 150个正式任务（A60 G0/G3R；B90 G1R/G2R/G3）、30家族及150份新初值完成封存；实际tensor摘要、零步数、共同G0参数全部通过。plan SHA 07f1dbc950a8ca0098e60415f4c5564d89c1dcbde49ab486692dc6afe8ff02de。正式训练仍0/150，不复用pilot成绩。
-- 最终1967 v2+223旧=2190测试通过，0失败/跳过；817旧产物及三文档原文保留。修复报告入口接口不匹配、完整汇总分发与失败恢复边界，未改训练数值。
-- 总空间预计26.35GiB、门槛52.70GiB，E盘实际空闲248.15GiB；产物仍在E盘承载WSL。A约5.83h、B约8.95h是估计。阶段A须审阅计划后确认启动，A中间报告后再确认B；无自动重试/选折/扩展seed。
-- 本轮使用nested协议：inner_val早停，结束后outer_test评分；全图前向、原HCG节点指标，不能直接比较旧paper_kfold。best主、last辅；节点zsplit，5折合约描述性，A的Holm等待B，G*只在完整矩阵后由inner选择。
-- **最终实验计划在显存充足的服务器整批完成；当前4GiB只是本机开发限制。** 尚未部署服务器，未来整批重跑并核验环境，不混合本地/服务器成绩。
-- 详见scripts/DFG/dfg_v2/PROMPT8_REPORT.md、PROGRESS.md和training_changes §61；本轮仅本地commit，不自动push。代码与计划准备完成不等于DDG有效性已得到证明。
+- Added batch planning, serial scheduling, statistics and reporting modules with minimal integration into v2 run. Original DDG, HGT, tokenizer, trainer, graphs, labels, folds, initialization and training mathematics remained unchanged. The user approved separate preparation authorization and the statistical interpretation. The earlier authorization and artifacts for the 8 pilot jobs were preserved.
+- Sealed 150 formal jobs (A 60 G0/G3R, B 90 G1R/G2R/G3), 30 families and 150 new initializations. Actual tensor digests, zero step counts and shared G0 parameters all passed verification. Plan SHA 07f1dbc950a8ca0098e60415f4c5564d89c1dcbde49ab486692dc6afe8ff02de. Formal training remains at 0/150. Pilot scores are excluded.
+- All 1967 v2 + 223 legacy = 2190 tests passed, with 0 failures or skips. The 817 earlier artifacts and original text of the three documents were retained. Corrected the report entry-point interface mismatch, full-summary dispatch and failure recovery boundaries without changing training numerics.
+- Estimated total storage is 26.35 GiB, with a threshold of 52.70 GiB and actual free space on drive E of 248.15 GiB. Artifacts remain in WSL on drive E. Estimated durations are approximately 5.83 h for A and 8.95 h for B. Confirm phase A launch after reviewing the plan, then confirm B after the interim report for A. No automatic retries, fold selection or seed expansion are permitted.
+- This round uses the nested protocol with inner_val early stopping, outer_test scoring after training, full-graph forward passes and metrics on original HCG nodes. Direct comparison with earlier paper_kfold results is inappropriate. Best is primary and last supplementary. Node tasks use zsplit. The 5-fold contract results are descriptive. Holm adjustment for A awaits B. Select G* by inner validation only after the complete matrix is available.
+- **Final experiments are planned as one complete batch on a server with sufficient GPU memory. The current 4 GiB limit applies only to local development.** The server has yet to be deployed. Verify the environment and repeat the entire batch in future without combining local and server results.
+- See scripts/DFG/dfg_v2/PROMPT8_REPORT.md, PROGRESS.md and training_changes §61. This round involved only a local commit without an automatic push. Completion of the code and plan does not establish DDG effectiveness.
 
 
-## 2026-10-26：DFG v2 Prompt 8A 阶段 A 启动记录（修改AI：Codex）
+## 2026-10-26 DFG v2 Prompt 8A phase A launch record (modified by Codex)
 
-- 本节是执行中登记，尚不代表60项训练或中间报告完成；最终状态另行追加。按更新§4.1/8A读取并pull同步至6dd5d986bf6fa1fade1bc8b247a9fd3035712385；生产代码不改。
-- 继续使用prompt8_v1/batch1原150项计划和已保存初值。plan SHA 07f1dbc950a8ca0098e60415f4c5564d89c1dcbde49ab486692dc6afe8ff02de、seal SHA 55aebf929cd578a4a9cd6df4956a4cc3816af010d1963b57a52a1559db5a59f8保持。用户本轮8A请求已排他写入stage_A_authorization.json，只授权A的G0/G3R共60任务；B未授权，旧准备授权不修改。
-- 前置图store核验通过；150份已存初值和30个初始化家族逐值验收通过。文档“初始batch verify报告0/150”与现有完整阶段CLI不符，改用已有run.verify(require_complete=False)只读清点，前置时0/150；未修改验证器或放宽结束验收。定向175包含于全部1967 v2，加223旧回归共2190通过，0失败/跳过。
-- 已按冻结顺序启动独立子进程串行训练；60项全部验收通过之前只看进度、耗时和资源，不查看或汇总F1。local_dev_v1保持：启动free≥3000MiB，运行低于100MiB只记memory_tight；OOM、非有限值或校验错误停止整批，不自动重试。启动前GPU free3524MiB，Windows E盘实际free264104554496字节。
-- 新辅助核验、测试与执行记录在prompt8a_v1；模型产物仍在原计划指定目录，不迁移或覆盖旧实验。详情见training_changes §62及PROGRESS。阶段A完成后生成固定G3R−G0中间报告并停止，不执行B、不计算G*。
-- **最终实验将按用户安排在显存充足的服务器整批重跑；当前RTX3050 4GiB只是本机限制。** 服务器尚未实际部署或验收，不混合本机和未来服务器成绩。实施、核验与记录AI：Codex。
+- This entry records work in progress. Completion of all 60 training jobs and the interim report remains unconfirmed. Final status will be appended separately. Following updated §4.1/8A, the instructions were read and the branch synchronized by pull to 6dd5d986bf6fa1fade1bc8b247a9fd3035712385. Production code remained unchanged.
+- Continue using the original 150-job plan and saved initializations in prompt8_v1/batch1. The plan SHA 07f1dbc950a8ca0098e60415f4c5564d89c1dcbde49ab486692dc6afe8ff02de and seal SHA 55aebf929cd578a4a9cd6df4956a4cc3816af010d1963b57a52a1559db5a59f8 are unchanged. The user’s current 8A request was written to stage_A_authorization.json using exclusive creation. It authorizes only the 60 G0/G3R jobs in A. B remains unauthorized. The earlier preparation authorization is unchanged.
+- The graph store passed preflight verification. All 150 saved initializations and 30 initialization families passed value-by-value acceptance. The documented expectation that “initial batch verify reports 0/150” conflicted with the existing full-phase CLI. The existing run.verify(require_complete=False) provided a read-only preflight count of 0/150. The verifier and final acceptance criteria remain unchanged. The 175 targeted tests are included in the 1967 v2 tests. Together with 223 legacy regressions, 2190 passed, with 0 failures or skips.
+- Serial training began in independent subprocesses in the frozen order. Until all 60 jobs pass acceptance, inspect only progress, durations and resources. Do not inspect or aggregate F1. Under local_dev_v1, startup requires free memory ≥3000 MiB. During execution, free memory below 100 MiB only sets memory_tight. OOM, nonfinite values or verification errors halt the entire batch without automatic retry. Before launch, GPU free memory was 3524 MiB and Windows drive E had 264104554496 free bytes.
+- New auxiliary verification, tests and execution records are in prompt8a_v1. Model artifacts remain in the directories specified by the original plan. No previous experiments were moved or overwritten. See training_changes §62 and PROGRESS. After phase A, generate the fixed G3R−G0 interim report and stop without running B or computing G*.
+- **As arranged by the user, the full batch of final experiments will be repeated on a server with sufficient GPU memory. The current RTX 3050 4 GiB constraint is local only.** No actual server deployment or acceptance has occurred. Keep local results separate from future server results. Implemented, verified and documented by Codex.
 
 
-## 2026-10-27：DFG v2 Prompt 8A 阶段 A 完成与中间结果（修改AI：Codex）
+## 2026-10-27 DFG v2 Prompt 8A phase A completion and interim results (modified by Codex)
 
-- 阶段A的60项G0/G3R正式fit全部完成并验收，0失败、0重试，均为attempt_001；执行、独立verify和interim命令退出码均0。B的90项未执行，G*未计算，中间报告完成后停止。没有修改生产代码或冻结plan/seal/图/标签/初值；起点仍6dd5d98。
-- 以下为nested outer_test、best主终点的Buggy-F1，单位百分数，均值±样本标准差；节点按原HCG节点，非源码行去重指标。
+- All 60 formal G0/G3R fits in phase A completed and passed acceptance, with 0 failures and 0 retries. All used attempt_001. Execution, independent verify and interim commands all returned exit code 0. The 90 jobs in B were not executed and G* was not computed. Work stopped after the interim report. Production code and the frozen plan, seal, graphs, labels and initializations were unchanged. The starting point remained 6dd5d98.
+- The following Buggy-F1 results for the nested outer_test best primary endpoint are percentages reported as mean ± sample standard deviation. Node metrics use original HCG nodes without deduplication by source line.
 
-| 任务 | G0 Buggy-F1 | G3R Buggy-F1 | G3R−G0（pp） | 提升/持平/下降折 |
+| Task | G0 Buggy-F1 | G3R Buggy-F1 | G3R−G0 (pp) | Improved/tied/declined folds |
 | --- | --- | --- | --- | --- |
-| 重入合约 | 92.7326 ± 5.4566 | 94.1612 ± 6.3579 | +1.4286 | 1/4/0 |
-| 重入节点 | 96.4276 ± 6.5918 | 96.9344 ± 6.6127 | +0.5068 | 10/0/0 |
-| 访问控制合约 | 94.6066 ± 1.6532 | 95.4075 ± 3.2189 | +0.8009 | 1/3/1 |
-| 访问控制节点 | 96.1753 ± 6.2062 | 95.9716 ± 6.1255 | -0.2037 | 2/5/3 |
+| Reentrancy contracts | 92.7326 ± 5.4566 | 94.1612 ± 6.3579 | +1.4286 | 1/4/0 |
+| Reentrancy nodes | 96.4276 ± 6.5918 | 96.9344 ± 6.6127 | +0.5068 | 10/0/0 |
+| Access control contracts | 94.6066 ± 1.6532 | 95.4075 ± 3.2189 | +0.8009 | 1/3/1 |
+| Access control nodes | 96.1753 ± 6.2062 | 95.9716 ± 6.1255 | -0.2037 | 2/5/3 |
 
-- last辅助差值依次为：重入合约+3.5417pp、重入节点+0.0741pp、访问控制合约−1.7325pp、访问控制节点+0.7999pp；完整均值与标准差在training_changes §62及报告，不用last替换best。重入节点best的10折方向一致、原始p=0.001953125；访问控制节点best下降、p=0.6055766163。两项合约收益集中在个别折，不能宣称普遍稳定改善。
-- 全60项checkpoint身份、原节点预测、env_source排除和best/last重载证据通过；1986条任务折级有训练支持的新增canonical首轮消息梯度>0，94条仅留出关系梯度0并保留。定向175含于v2 1967，加旧223共2190 distinct tests通过，0失败/跳过。
-- 控制器实际33548.08秒（9.32h）；fit内累计16202.67秒（4.50h，含验证/保存/重载/导出）；另verify208.23秒、interim432.69秒。启动前重复核验所有已有成功任务，存在二次增长的CPU/I/O校验开销，不是打印短日志造成。前31项定点审计只说明该样本范围，不将其计时外推成全批精确归因；本批冻结流程未更改。
-- 峰值allocated/reserved=1893.47/2148MiB，整卡最低free18MiB；5项memory_tight，1项possible_memory_spill（R合约G3R fold2），仅为提醒，未发生OOM/数值/验收失败，不据此断言换出。
-- 中间报告：prompt8_v1/batch1/reports/interim_A/REPORT_INTERIM_A.md，SHA 55933fa880ef9e4f26c6c1d502f4f959d469d0a8fc7aba734403d8a589443b51；15份CSV及JSON均由batch_records/interim_A.json绑定。详见dfg_v2/PROMPT8A_REPORT.md及training_changes §62.7起。
-- 仍为单seed、共享训练数据的K折；全固定图前向，并非完全归纳测试，不直接与旧paper_kfold分数比较。人工512/111边表未填，Holm等待B，不归因到单独语义层，不修改争议标签。最终服务器显存充足是用户后续安排，尚未实际验收；需整批重跑，不混本机成绩。实施、复核与记录AI：Codex。
+- Supplementary last differences were +3.5417 pp for reentrancy contracts, +0.0741 pp for reentrancy nodes, −1.7325 pp for access control contracts and +0.7999 pp for access control nodes, respectively. See training_changes §62 and the report for full means and standard deviations. Retain best as the primary endpoint. Reentrancy node best results had a consistent direction across 10 folds, with unadjusted p=0.001953125. Access control node best declined, p=0.6055766163. Gains in both contract tasks were concentrated in individual folds and do not support a claim of consistently broad improvement.
+- All 60 jobs passed checkpoint identity checks, original-node prediction checks, env_source exclusion and best/last reload verification. For 1986 new canonical relations with training support at the task-fold level, first-epoch message gradients were >0. The 94 held-out-only relations had gradient 0 and were retained. The 175 targeted tests were included in the v2 total of 1967. Together with 223 legacy tests, 2190 distinct tests passed with 0 failures/skips.
+- Actual controller time was 33548.08 seconds (9.32 h). Cumulative time within fits was 16202.67 seconds (4.50 h, including validation/saving/reloading/export). Additional verification took 208.23 seconds and interim reporting 432.69 seconds. Rechecking all prior successful jobs before each launch introduced quadratic CPU/I/O verification overhead. Printing short logs did not cause it. The targeted audit of the first 31 jobs characterizes only that sample. Its timings were not extrapolated to derive exact attribution for the full batch. The frozen procedure remained unchanged.
+- Peak allocated/reserved memory was 1893.47/2148 MiB, with minimum device-wide free memory of 18 MiB. There were 5 memory_tight alerts and 1 possible_memory_spill alert (R contracts G3R fold2). These were warnings only. No OOM, numerical or acceptance failure occurred, and the alerts do not establish that swapping occurred.
+- Interim report prompt8_v1/batch1/reports/interim_A/REPORT_INTERIM_A.md, SHA 55933fa880ef9e4f26c6c1d502f4f959d469d0a8fc7aba734403d8a589443b51. All 15 CSV and JSON files are bound by batch_records/interim_A.json. See dfg_v2/PROMPT8A_REPORT.md and training_changes §62.7 onward.
+- This remains single-seed K-fold evaluation with overlapping training data. Forward passes use the entire fixed graph, precluding fully inductive testing or direct comparison with earlier paper_kfold scores. The manual 512/111 edge tables remain unfilled. Holm correction awaits B. No effect is attributed to an individual semantic layer, and disputed labels remain unchanged. The user plans a server with sufficient GPU memory for final experiments. Actual acceptance is pending. Rerun the entire batch without mixing in local scores. Implementation, verification and documentation by Codex.
 
-## 2026-10-27：Prompt 8A GitHub 结果归档（修改 AI：Codex）
+## 2026-10-27 Prompt 8A GitHub results archive (edited by Codex)
 
-按用户“将所有结果推送github”的要求，将Prompt8准备与Prompt8A阶段A的1721份文本结果/预测/日志/验收原样纳入Git；没有修改计算代码或原产物。270份.pt（约11.41GiB）与临时锁仍留本地，SHA及范围见docs/github_archive_prompt8a_2026-10-27.json，说明见同名.md。60项已完成，B未执行。只克隆仓库仍需另配输入图/token及模型资产才能重跑。
-
-
-## 2026-10-27：DFG v2 Prompt 8B.0 性能修订完成（修改 AI：Codex）
-
-- 仅新增/最小接入experiment编排与校验：完整验收缓存、可信父进程ticket、fit三次完整输入检查及保存/重载快速检查；原trainer/HGT/DDG/图/token/标签/folds/初值/早停/统计不改。用户批准增加DGL边索引副本内容比较，补足共享视图_version不联动的漏洞。
-- 2个AC节点fold0证明（G0/G3R）与阶段A逐位一致：全部逐轮损失差0，best/last权重与inner/outer预测完全相同；不算正式训练。2108项v2＋223项旧回归通过，0失败/跳过；最终重新完整核验A的60/60通过，B仍0。
-- 新证明进程100.26/136.50秒，旧A对应537.60/582.93秒；两者启动验收量不同，不能外推统一提速。真实缓存完整验收1.861秒→命中约2.2毫秒；新best保存均值0.443/0.549秒。旧函数计时缺失，报告明确代理与实测区别。
-- 新独立prompt8b0_v1/stage_B_amendment.json及seal已封存，execution_authorized=false；原plan/seal/A结果不改。B暂作3–6小时工程预算，另留15–30分钟验收/报告（保守预留6–8小时），仍需独立授权。未跑B、未选G*，不自动push。
-- 详见scripts/DFG/dfg_v2/PROMPT8B0_REPORT.md与training_changes §63。快速缓存有元数据局限，阶段结束仍做完整SHA；三份文档只追加。最终实验按用户安排在显存充足服务器整批运行，当前4GiB只是本机限制；服务器尚未实际验收，不混用本机成绩。
+At the user’s request to “push all results to GitHub”, the Prompt 8 preparation and Prompt 8A stage A archive added 1721 textual result, prediction, log and acceptance files to Git unchanged. Computational code and original artifacts were untouched. The 270 .pt files (approximately 11.41 GiB) and temporary lock remain local. See docs/github_archive_prompt8a_2026-10-27.json for SHA digests and scope and the corresponding .md file for details. All 60 jobs are complete. B was not executed. A repository clone still requires separately provisioned input graphs/tokens and model assets for reruns.
 
 
-## 2026-10-28：Prompt 8B 阶段B授权与启动准备（修改 AI：Codex）
+## 2026-10-27 DFG v2 Prompt 8B.0 performance amendment completed (edited by Codex)
 
-读取更新§4.1/8B并pull同步至220d258f284dacd52374ba95c7284f461005a23e。本轮明确授权原计划阶段B的G1R/G2R/G3共90项，独立stage_B_authorization.json绑定plan、seal、8B.0修订、中间报告receipt和用户请求原文；旧A授权与修订execution_authorized=false保持原样。准备记录prompt8b_v1/，冻结生产代码不改，先回归测试再原控制器逐任务独立进程串行；运行中只查进度/资源，不汇总F1。失败停止、不自动重试，不因分数挑折。
-
-本节只登记启动，不代表90项完成。完成后按文档全量verify→inner_val select→summarize；A的60项只读复用，G*不看outer_test，额外seed即使触发也不执行。最终正式实验按用户安排在显存充足服务器整批运行，当前RTX3050 4GiB只是本机限制；服务器尚未实际验收，不混用本机成绩。
-
-
-## 2026-10-28：DFG v2 Prompt 8B 完整结果与选型（修改 AI：Codex）
-
-- 阶段B90项全成功，复用A60项，完整150/150通过完整验收，0失败、0重试；原计算代码298文件SHA及图/标签/特征/划分/初始化/超参保持不变。
-- 预注册主对比仍为G3R−G0的best BF1，四任务差值+1.4286/+0.5068/+0.8009/−0.2037pp；重入节点该家族Holm p=.0078125，AC节点未改善。
-- 内层验证选出G*=G2R（局部DDG+状态读写及显式REV），内层相对G0+0.831863pp；满足补seed条件但没有执行授权，本轮不继续训练。
-- best主终点BF1均值（百分数，四任务顺序为重入合约/重入节点/AC合约/AC节点）：G0=92.7326/96.4276/94.6066/96.1753；G2R=94.8490/96.9420/95.4075/95.6227。重入节点10折全提升，AC节点反而下降；不能宣称全面有效。其余剖面与标准差、MF1/P/R、last、OOF、配对统计及敏感性表全部保留。
-- 本轮为dfg-v2-nested-v1：inner_train更新参数，inner_val选择best和全局G*，outer_test只作结束评分；完整固定任务图前向，节点按原HCG节点计分且排除env_source。不是旧paper_kfold的CV validation，也不是新的外部独立数据测试。G0是作者下载图在本地冻结协议下训练所得基线，非论文表格原始数字。 last在部分任务与best方向相反，不替换预定主终点；G2R未解决AC buggy_18/26主要错误。
-- 测试2331通过（2108v2+223旧，0失败/跳过）；150项best/last重载一致。独立复算及A历史结果不变性核验通过；新增Holm家族、方向消融和G*机制表属于完整报告预定内容。人工依赖边512/111条抽查仍未填，不宣称完整语义或泛化已验证。
-- B执行4.614小时，fit内部2.429小时另计口径；峰值allocated/reserved1829.03/2026MiB、最低整卡free53MiB，7项memory_tight，均无OOM/失败。最终核验/报告耗时详见command.json，不混作额外训练。
-- 报告scripts/DFG/dfg_v2/PROMPT8B_REPORT.md；完整CSV/JSON在scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/final/。详细记录training_changes§64、PROGRESS已追加；本地提交，尚未push，无新seed/其他类别/服务器迁移。
-- 最终实验将按用户安排在显存充足的服务器整批运行；当前RTX3050 4GiB只约束本机。服务器尚未部署或实际验收，后续不能混合本机与服务器成绩。
+- Additions and minimal integration were confined to experiment orchestration and verification, covering a full acceptance cache, trusted parent-process tickets, three full input checks per fit and fast save/reload checks. The original trainer/HGT/DDG/graphs/tokens/labels/folds/initial states/early stopping/statistics remained unchanged. The user authorized comparing DGL edge index copy contents to address the gap caused by unsynchronized _version values across shared views.
+- The 2 AC node fold0 verification runs (G0/G3R) were bitwise identical to stage A. Every epoch loss difference was 0, and best/last weights and inner/outer predictions matched exactly. These runs are excluded from formal training counts. All 2108 v2 + 223 legacy regression tests passed, with 0 failures/skips. Final full reverification of A passed for 60/60. B remains at 0.
+- The new verification processes took 100.26/136.50 seconds, compared with 537.60/582.93 seconds for the corresponding original A runs. Different startup acceptance workloads preclude extrapolating a uniform speedup. Full acceptance with the actual cache took 1.861 seconds → approximately 2.2 milliseconds on a hit. Mean new best-checkpoint save times were 0.443/0.549 seconds. Historical function timings were unavailable. The report distinguishes proxy measures from direct measurements.
+- The new separate prompt8b0_v1/stage_B_amendment.json and seal were finalized with execution_authorized=false. Original plan/seal/A results remain unchanged. The provisional engineering budget for B is 3–6 hours plus 15–30 minutes for acceptance/reporting (conservative allowance 6–8 hours). Separate authorization remains necessary. B was not run and G* was not selected. No automatic push.
+- See scripts/DFG/dfg_v2/PROMPT8B0_REPORT.md and training_changes §63. The fast cache has metadata limitations. Full SHA verification still occurs at stage completion. Updates to the three documents were append-only. The user plans to run the full final batch on a server with sufficient GPU memory. The current 4 GiB constraint is local only. Server acceptance remains pending. Keep local scores separate.
 
 
-### 2026-10-28 Prompt 8B GitHub结果归档（Codex）
+## 2026-10-28 Prompt 8B stage B authorization and launch preparation (edited by Codex)
 
-用户要求推送GitHub。沿用阶段A方式，归档新增90个正式结果、完整150结果报告、预测/收据及8B.0与8B验收文本，原产物不变。共2811个文件（831.12 MiB）；两个超限JSON保留原文件并提供SHA一致的gzip副本；权重与输入图仍在本地。详见 docs/github_archive_prompt8b_2026-10-28.md / .json。生产代码没有改动，训练无需重跑。推送目标仅origin/dfg-v2，使用此前Windows Git＋WSL gh方式；最终推送是否成功以实时远端SHA核验为准。
+Read updated §4.1/8B and synchronized by pull to 220d258f284dacd52374ba95c7284f461005a23e. Explicit authorization covers G1R/G2R/G3 in stage B of the original plan, totaling 90 jobs. A separate stage_B_authorization.json binds the plan, seal, 8B.0 amendment, interim report receipt and verbatim user request. The prior A authorization and the amendment’s execution_authorized=false remain unchanged. Preparation records are in prompt8b_v1/. Preserve frozen production code. Run regression tests first, then use the original controller to execute jobs serially in separate processes. Monitor only progress and resources during execution, without aggregating F1. Stop on failure without automatic retries. Do not select folds by score.
 
-
-## 2026-10-28/29：DFG v2 Prompt 8C完成（修改AI：Codex）
-
-
-本轮新增diagnostics8c十模块、README、8组测试和PROMPT8C_REPORT.md。生产DDG/HGT/tokenizer/训练器、冻结图/标签/折/150结果/plan/seal/selection不改。三项已批准选择：100节点orig/C1/C2与50合约orig分开；Wilson仅P/R；G0P保留G0节点并限定逐层分母证明。
-
-150结果验收和独立重评分全部通过。80CSV固定Git对象一致，128源码及19746节点身份核验通过。疑似缺失正例Rbuggy18=214，ACbuggy18/26=93/42；附带作者标注还有高行号，不能推断作者遇CSV重叠停止。参考脚本424项比较422一致，两处buggy35注释正则计数差异已解释。C1/C2仅诊断假设，不改真值。
-
-最重要发现：不学习的名称规则在C1已有约99% BF1。100/100best名称置换前向完成，另1项不改名门槛与归档逐位一致；训练0次。R G0 BF1 96.43→35.61，G3R96.93→38.49；AC G0 96.18→10.70，G3R95.97→10.53，主要增加漏报。测试时置换含分布变化，不能宣称纯因果或部署性能。非SolidiFI分类/概率全部不变；D原指标80项与B完全一致。
-
-两类buggy22/36均精确重复且跨折；38近重复对/22连通簇。实际图没有独立modifier调用节点，不能称不存在节点为孤立；结构两跳不等于守卫执行。G0P20fit计划/seal/授权模板及CPU分母证明已准备，execution_authorized=false；没有训练、没有把G0P接入训练CLI。当前折不改，未来分组折只写方案。
-
-最终2455测试通过（2232v2+223旧，0失败/跳过），8/29条既有弃用警告。3480受保护引用和298历史计算SHA一致。100worker内部合计2324.03s，最大allocated/reserved572.07/588MiB，0正式失败/重试。开发期诊断接口修复和验证记录详见training_changes§65；产物在scripts/DFG/experiments/artifacts/dfg_v2/prompt8c_v1/。
-
-最终正式实验按用户安排在显存充足服务器整批运行；当前RTX3050 4GiB只约束本机。服务器尚未部署/实测，不混合两地成绩。512/111条人工依赖审查仍未完成。仅本地提交，未push，停在E授权点，不自动开始新seed/其余五类/新关系。
+This section records launch only and does not establish completion of 90 jobs. After completion, follow the documented sequence of full verify → inner_val select → summarize. Reuse the 60 A jobs read-only. G* selection excludes outer_test. Do not run additional seeds even if triggered. The user plans to run the full formal final batch on a server with sufficient GPU memory. The current RTX3050 4 GiB constraint is local only. Server acceptance remains pending. Keep local scores separate.
 
 
-## 2026-10-29：DFG v2 Prompt 8D完成（修改AI：Codex）
+## 2026-10-28 DFG v2 Prompt 8B full results and selection (edited by Codex)
 
-新增诊断与候选分组基准旁路，原算法/图/标签/历史折/150结果/8C不改。按用户批准完成300次best推断（全量同长标记名、匹配标记子集、匹配普通名，各100）；0正式训练。下表为orig节点BF1等权折均值（%），不是新特征重训成绩。
+- All 90 stage B jobs succeeded. Reusing 60 A jobs brought full acceptance to 150/150 with 0 failures and 0 retries. The original 298 computational file SHA digests and graphs/labels/features/splits/initialization/hyperparameters remained unchanged.
+- The preregistered primary contrast remains G3R−G0 for best BF1, with four-task differences of +1.4286/+0.5068/+0.8009/−0.2037 pp. For reentrancy nodes, Holm-adjusted p=.0078125 in this family. AC nodes showed no improvement.
+- Inner validation selected G*=G2R (local DDG + state reads/writes and explicit REV), with an inner gain over G0 of +0.831863 pp. Additional seeds met the trigger condition but lacked execution authorization. No further training this round.
+- Best-checkpoint primary endpoint BF1 means (percentages in the order reentrancy contracts/reentrancy nodes/AC contracts/AC nodes) were G0=92.7326/96.4276/94.6066/96.1753 and G2R=94.8490/96.9420/95.4075/95.6227. Reentrancy nodes improved across all 10 folds, while AC nodes declined. Broad efficacy cannot be claimed. All other profiles, standard deviations, MF1/P/R, last, OOF, paired statistics and sensitivity tables were retained.
+- This round used dfg-v2-nested-v1. The inner_train split updates parameters, inner_val selects best and global G*, and outer_test serves only for final scoring. Forward passes use the entire fixed task graph. Nodes are scored by original HCG node, excluding env_source. This differs from legacy paper_kfold CV validation and does not constitute an independent external test. G0 is the baseline trained on downloaded author graphs under the frozen local protocol. Its values are distinct from the original paper tables. Some tasks show opposite directions under last and best. Retain the prespecified primary endpoint. G2R did not resolve the main errors in AC buggy_18/26.
+- All 2331 tests passed (2108 v2 + 223 legacy, 0 failures/skips). Best/last reloads matched across 150 jobs. Independent recomputation and checks for unchanged historical A results passed. The additional Holm family, direction ablation and G* mechanism tables were planned components of the full report. Manual spot-check tables for 512/111 dependency edges remain unfilled. Full semantics and generalization cannot be claimed as verified.
+- B ran for 4.614 hours. Time within fits was 2.429 hours under a separate definition. Peak allocated/reserved memory was 1829.03/2026 MiB, minimum device-wide free memory was 53 MiB and 7 jobs triggered memory_tight. There were no OOM events or failures. See command.json for final verification/reporting durations, which are excluded from additional training time.
+- Report scripts/DFG/dfg_v2/PROMPT8B_REPORT.md. Full CSV/JSON outputs reside in scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/final/. Detailed records were appended to training_changes §64 and PROGRESS. Committed locally without a push. No additional seeds, categories or server migration.
+- The user plans to run the full final batch on a server with sufficient GPU memory. The current RTX3050 4 GiB limitation applies only locally. Server deployment and acceptance remain pending. Keep local and server scores separate.
 
-|任务|剖面|原特征|8C idN|B全量同长|B匹配标记|C匹配普通名|
+
+### 2026-10-28 Prompt 8B GitHub results archive (Codex)
+
+The user requested a GitHub push. Following the stage A procedure, archive the 90 additional formal results, complete report covering 150 results, predictions/receipts and 8B.0 and 8B acceptance text, preserving original artifacts. The archive contains 2811 files (831.12 MiB). Two oversized JSON files retain their originals with gzip copies verified by matching SHA digests after decompression. Weights and input graphs remain local. See docs/github_archive_prompt8b_2026-10-28.md / .json. No production code changed and training need not be repeated. The sole push target is origin/dfg-v2, using the earlier Windows Git + WSL gh method. Verify the live remote SHA to determine final push success.
+
+
+## 2026-10-28/29 DFG v2 Prompt 8C completed (edited by Codex)
+
+
+We added ten diagnostics8c modules, a README, 8 test groups and PROMPT8C_REPORT.md. The production DDG/HGT/tokenizer/trainer, frozen graphs, labels, folds, 150 results, plan/seal and selection were unchanged. Three approved decisions applied. We separated 100 node results under orig/C1/C2 from 50 contract results under orig, used Wilson intervals only for P/R and retained G0 nodes in G0P while limiting the denominator proof to individual layers.
+
+Verification and independent rescoring passed for all 150 results. All 80 CSV files matched pinned Git objects. We verified 128 source files and 19746 node identities. Suspected missing positives for R buggy18 totaled 214 and for AC buggy18/26 totaled 93/42. High line numbers persist in attached author annotations. We cannot infer that the authors stopped at overlapping CSV records. Of 424 comparisons with the reference script, 422 agreed. Both buggy35 discrepancies were explained by the comment regex count. C1/C2 are diagnostic hypotheses only. Ground truth remains unchanged.
+
+Key finding. Under C1, a nonlearned name rule already attained approximately 99% BF1. All 100/100 best-checkpoint forward passes with identifier substitutions completed. An additional 1 unchanged-name verification pass matched the archive bitwise. Training runs=0. For R, G0 BF1 changed from 96.43 to 35.61 and G3R from 96.93 to 38.49. For AC, G0 changed from 96.18 to 10.70 and G3R from 95.97 to 10.53, predominantly through additional false negatives. Test-time substitution introduces distribution shift, limiting causal interpretation and claims about deployment performance. All non-SolidiFI classes and probabilities remained unchanged. The 80 original metrics from D matched B exactly.
+
+Both classes contain exact duplicates buggy22/36 spanning folds. There were 38 near-duplicate pairs and 22 connected clusters. Actual graphs lack separate modifier invocation nodes. An absent node cannot be classified as isolated, and a structural two-hop path cannot establish guard execution. G0P has a 20-fit plan, seal, authorization template and CPU denominator proof, with execution_authorized=false. No training occurred and G0P was not integrated into the training CLI. Current folds remain fixed. Grouped folds for future use remain a proposal.
+
+Final results yielded 2455 tests passed (2232 v2 + 223 legacy, 0 failures/skips) with 8/29 existing deprecation warnings. SHA checks matched for 3480 protected references and 298 historical computation files. Time within 100 workers totaled 2324.03 s. Peak allocated/reserved memory reached 572.07/588 MiB, with 0 formal failures/retries. See training_changes §65 for development fixes to diagnostic interfaces and verification records. Artifacts are in scripts/DFG/experiments/artifacts/dfg_v2/prompt8c_v1/.
+
+The user plans a complete final batch on a server with sufficient GPU memory. The RTX 3050 with 4 GiB limits local work only. The server awaits deployment and measurement, and results must remain separate. Manual dependency review of 512/111 entries remains incomplete. Local commit only, no push. We stopped at authorization for E without automatically adding seeds, the remaining five classes or new relations.
+
+
+## 2026-10-29 DFG v2 Prompt 8D completed (edited by Codex)
+
+Added separate diagnostics and a candidate grouped benchmark path, preserving the original algorithms/graphs/labels/historical folds/150 results/8C. With user approval, completed 300 best-checkpoint inference passes (equal-length renaming of all marked names, matched marked subset and matched ordinary names, 100 each). Formal training runs totaled 0. The following table presents equally weighted orig node BF1 fold means (%). These scores exclude retraining with new features.
+
+|Task|Profile|Original features|8C idN|B full length-matched|B matched markers|C matched ordinary names|
 |---|---|---:|---:|---:|---:|---:|
-|重入节点|G0|96.4276|35.6136|60.1317|95.3652|96.3192|
-|重入节点|G3R|96.9344|38.4866|67.7559|95.8106|96.9344|
-|访问控制节点|G0|96.1753|10.7029|90.1299|95.9495|96.1753|
-|访问控制节点|G3R|95.9716|10.5259|93.3903|95.7184|95.9526|
+|Reentrancy nodes|G0|96.4276|35.6136|60.1317|95.3652|96.3192|
+|Reentrancy nodes|G3R|96.9344|38.4866|67.7559|95.8106|96.9344|
+|Access control nodes|G0|96.1753|10.7029|90.1299|95.9495|96.1753|
+|Access control nodes|G3R|95.9716|10.5259|93.3903|95.7184|95.9526|
 
-**正式训练前的阻断项：只把注入名改为idN仍保留可识别标记。** 原文本中idN为0；改名后无学习idN规则在SolidiFI C2上AC99.983625、R99.977786 BF1。已记录证据，未静默换方案或修改F seal；必须先征求用户对普通/注入名称一致处理等替代策略的意见。C1/C2本身也只是诊断假设。
+**Blocker before formal training. Replacing only injected names with idN leaves an identifiable marker.** The original text contained 0 idN identifiers. After renaming, the nonlearned idN rule on SolidiFI C2 yielded AC 99.983625 and R 99.977786 BF1. We recorded the evidence without silently changing the design or the F seal. Consult the user first on alternatives such as treating ordinary and injected names consistently. C1/C2 are themselves diagnostic hypotheses only.
 
 
-A/D/E已完成；没有证据认定作者附带行列表来自buggy24。完整P/R/翻转/概率、独立复核及资源见PROMPT8D_REPORT。匹配覆盖不同，不作纯因果解读。
+A/D/E were completed. No evidence establishes that the authors’ supplementary line lists came from buggy24. See PROMPT8D_REPORT for complete P/R, flips, probabilities, independent verification and resources. Matching coverage differs, precluding a strictly causal interpretation.
 
-最终2643测试通过（2420v2+223旧），0失败/错误/跳过，8/29条既有弃用警告。4071历史引用和298计算文件SHA一致，三份文档旧正文只追加。F170计划、30个分组嵌套折、51490行特征复核与恒等视图证明已准备，execution_authorized=false。两分支各1CPU epoch共2次验收optimizer更新，正式fit=0；scheduler地址比较首份失败保留，数值复核未重训。详细结果/选择/命令见PROMPT8D_REPORT.md、training_changes§66及README。
-最终正式实验将按用户安排在显存充足服务器整批运行，当前RTX3050 4GiB只是本机限制；服务器未部署/实测，不混合两地成绩。当前停在F，不执行170fit、加seed或扩展五类。512/111人工依赖核验仍未完成。本轮本地提交，不push。
+Final checks yielded 2643 passes (2420 v2 + 223 legacy), 0 failures/errors/skips and 8/29 existing deprecation warnings. SHA checks matched for 4071 historical references and 298 computation files. The three documents retained their original contents as prefixes. We prepared the F plan for 170 jobs, 30 grouped nested folds, verification of 51490 feature rows and an identity-view demonstration. execution_authorized=false. Each branch ran 1 CPU epoch for 2 verification optimizer updates in total. Formal fits=0. We retained the initial scheduler address comparison failure. Numerical rechecking required no retraining. See PROMPT8D_REPORT.md, training_changes §66 and the README for results, decisions and commands.
+The user plans a full final batch on a server with sufficient GPU memory. The RTX 3050 with 4 GiB limits only the local system. The server awaits deployment and testing. Keep results separate. Work stopped at F without executing the 170 fits, adding seeds or expanding to the remaining five classes. Manual dependency verification of 512/111 records remains incomplete. Local commit only, no push.
 
 
-### 2026-10-29 Prompt 8D GitHub结果归档（Codex）
+### 2026-10-29 Prompt 8D — GitHub results archive (Codex)
 
-按用户推送请求，在5f31a66代码/报告提交之后，追加1176个Prompt8D文本结果和证据文件（约431.50MiB），覆盖300推断、汇总、审计、测试、候选分组计划及idN命名风险；文件清单见docs/github_archive_prompt8d_2026-10-29.json，说明见同名.md。原文件逐字节保留，4个CPU验收checkpoint和14个特征NPZ留在本地，不修改旧seal/图/标签或重跑模型。三份文档只追加。本次WSL Git直接连接GitHub已成功，正常推送dfg-v2，最终以本地/远端SHA核验一致为完成依据。F170仍未授权，命名替代方案尚需讨论。最终实验使用显存充足服务器的安排保持，当前本机限制与服务器结果不混用。
+At the user's request to push, following code/report commit 5f31a66 we archived 1176 Prompt 8D text results and evidence files (approximately 431.50 MiB), covering 300 inference runs, summaries, audits, tests, a candidate grouped plan and idN naming risks. The manifest is docs/github_archive_prompt8d_2026-10-29.json, with scope documented in the corresponding .md. All original bytes were preserved. The 4 CPU verification checkpoints and 14 feature NPZ files remained local. We left earlier seals, graphs and labels unchanged and did not rerun the model. Three documents received append-only updates. WSL Git connected directly to GitHub successfully. We used a normal push to dfg-v2, with completion verified by matching local and remote SHA digests. The 170 F jobs remain unauthorized pending discussion of alternative naming strategies. The plan for final experiments on a server with sufficient GPU memory stands. Local constraints and server results remain separate.
 
 
-## 2026-10-29：DFG v2 Prompt 8E 验收执行并按失败门槛停止（修改 AI：Codex）
+## 2026-10-29 DFG v2 Prompt 8E acceptance checks performed and halted at failed thresholds (edited by Codex)
 
-新增 benchmark_v2 五个命名/探针/验收旁路模块、两组测试及 PROMPT8E_REPORT.md。原 DDG、HGT、tokenizer、训练器、图/标签/特征/折/旧结果不改。用户批准仅在内存 code 改写副本上复用分析器作事实与投影验收；正式图不改，临时结果丢弃。旧 8D/F 在新目录单独标记 superseded，原 plan/seal/特征保留。
+Added five auxiliary naming/probe/acceptance modules under benchmark_v2, two test groups and PROMPT8E_REPORT.md. The original DDG, HGT, tokenizer, trainer, graphs/labels/features/folds and previous results were unchanged. The user authorized reuse of the analyzers only on in-memory copies with rewritten code for fact and projection acceptance. Formal graphs were unchanged and temporary results discarded. The earlier 8D/F was marked superseded separately in a new directory, preserving the original plan/seal/features.
 
-128 源码、80 SolidiFI 文件、4807 个文件内标记名映射到同角色真实名；872 个不同替换拼写均有普通代码证据，语法/AST 拓扑检查通过。80 文件×合约/节点两粒度共160项 L1/L2/L3 证据/端点核验全部通过。
+Across 128 source files, including 80 SolidiFI files, 4807 file-specific marked names were mapped to real names in the same roles. All 872 distinct replacement spellings had evidence from ordinary code. Syntax/AST topology checks passed. All 80 files × contract/node granularities, totaling 160 L1/L2/L3 evidence and endpoint checks, passed.
 
-**命名门槛没有通过，不能称新基准已准备完可训练。** N-real P2 的 SolidiFI pooled BF1：重入 orig/C1=64.7050/67.8373，比全正低10.3122/8.6960pp；访问控制=67.7445/69.4994，比全正高9.4670/9.3613pp，超过5pp门槛。P3 N-real AUC=0.643159>0.60（原名0.999430、idN0.998474）。映射、协议事先封存，没有换种子/调名字/门槛后重测。指标已独立重算。
+**Naming thresholds failed. The new benchmark cannot be declared ready for training.** N-real P2 SolidiFI pooled BF1 for reentrancy was orig/C1=64.7050/67.8373, below the all-positive baseline by 10.3122/8.6960 pp. Access control scored 67.7445/69.4994, exceeding the all-positive baseline by 9.4670/9.3613 pp, above the 5 pp threshold. P3 N-real AUC=0.643159>0.60 (original names 0.999430, idN 0.998474). The mapping and protocol were sealed in advance. No retesting followed changes to seeds, names or thresholds. Metrics were independently recomputed.
 
-保存 acceptance_decision/seal 和 execution_authorized=false 模板；没有生成新的NPZ视图或可运行170计划，也未执行后续特征装配/恒等验收、N-anon或正式训练。P3有15次CPU逻辑回归诊断，HGT正式fit=0。不能把验收决定的seal当训练plan seal。
+Saved the acceptance_decision/seal and execution_authorized=false template. No new NPZ view or executable 170-job plan was generated. Subsequent feature assembly/identity acceptance, N-anon and formal training were not executed. P3 included 15 CPU logistic regression diagnostics. Formal HGT fits=0. The acceptance decision seal cannot serve as the training plan seal.
 
-2678个唯一测试通过（2455 v2，其中8项验收测试在全套后单独执行；223旧回归），0失败/跳过，8/29条既有弃用警告。337绑定引用及8B.0修订后的298历史计算文件SHA一致。详细选择、限制、命令、结果见 training_changes §67 和 PROMPT8E_REPORT.md。
+All 2678 distinct tests passed (2455 v2, including 8 acceptance tests executed separately after the full suite, and 223 legacy regression tests), with 0 failures/skips and 8/29 existing deprecation warnings. The 337 bound references and the 8B.0 amendment’s 298 historical computational file SHA digests matched. See training_changes §67 and PROMPT8E_REPORT.md for detailed decisions, limitations, commands and results.
 
-最终正式实验按用户安排在显存充足服务器运行；当前 RTX3050 4GiB 仅限制本机开发，服务器尚未实际验收，两地结果不混报。本轮本地提交、不自动push。后续先讨论新的命名协议/研究口径，不自动为追求过门槛反复试验。
+The user plans to run final formal experiments on a server with sufficient GPU memory. The current RTX3050 4 GiB limit applies only to local development. Server acceptance remains pending. Keep results from the two locations separate. This round uses a local commit without an automatic push. Discuss a new naming protocol/research definition first. Do not automatically repeat experiments in pursuit of passing thresholds.
 
 
-### 2026-10-29 Prompt 8E GitHub 结果归档（修改 AI：Codex）
+### 2026-10-29 Prompt 8E — GitHub results archive (modified by Codex)
 
-按用户推送请求，在 96aa7420 代码/报告提交之后，追加归档全部 64 个 Prompt 8E JSON/日志结果（97.11 MiB），包括名称映射、160 项语义核验、探针、验收决定和测试证据。清单与说明见 docs/github_archive_prompt8e_2026-10-29.{json,md}。原结果和 seal 字节不变；开发期失败检查及更正、推送前历史收据一并保留。当前命名门槛仍未通过，正式 HGT 训练 0 次，不自动启动新计划。使用 WSL Git 正常推送 origin/dfg-v2，最终以本地/远端 SHA 一致核验。最终服务器实验安排不变。
+At the user's request to push, following code/report commit 96aa7420 we archived all 64 Prompt 8E JSON/log results (97.11 MiB), including name mappings, 160 semantic checks, probes, the acceptance decision and test evidence. See docs/github_archive_prompt8e_2026-10-29.{json,md} for the manifest and documentation. Original results and seal bytes remained unchanged. Development failures, corrections and historical pre-push receipts were retained. The naming criterion remains unmet. Formal HGT training runs=0. No new plan starts automatically. We pushed normally to origin/dfg-v2 using WSL Git and verified local/remote SHA agreement. The final server experiment plan is unchanged.
 
 
-## 2026-10-29：DFG v2 Prompt 8F 绑定与投影核验完成，全量计划阻断（修改 AI：Codex）
+## 2026-10-29 DFG v2 Prompt 8F binding and projection verification completed, full plan blocked (edited by Codex)
 
-- 新增声明绑定匿名化、内存 code 副本核验及停止入口（benchmark_v2/anon_binding.py、anon_parity.py、prepare_anon.py），新增35项测试、README和PROMPT8F_REPORT.md。原DDG/HGT/tokenizer/训练器、图/标签/折及旧产物不改。
-- 两项用户批准：51处旧式构造函数与所属合约共用匿名名；存在整文件回退时先完成核验，阻止全量探针/特征/可运行170-fit计划封存。不能保留原名混入N-anon，也不能删掉回退样本。
-- 256个类别/文件/源码身份中，97个绑定可改写（4025个声明级匿名映射、9594处替换），159个整文件回退；最终87个通过依赖/投影核验，另10个有合成节点来源歧义。四任务384个文件引用对应132通过、233回退、19投影阻断。通过子集不代表完整N-anon。
-- 主要回退涉及接口/继承覆盖、重载、成员绑定、assembly和版本证据。10个投影阻断文件涉及36个end_if/end_loop合成节点：同文本对应不同声明，不能按最近行号猜映射。没有改原节点或删除原CFG边。
-- 新检查器修正通用反向替换误把analysis_path中的v2当作匿名名的问题，只恢复明确声明字段；前两版检查记录和源码摘要保留。最终2490项v2＋223项旧回归＝2713通过，0失败/错误/跳过。首次测试临时父目录遗漏产生的setup errors也保留。
-- acceptance_decision/seal为blocked_by_binding_or_semantic_gate，不是训练计划。P2/P3、特征NPZ、模型装配、新170-fit计划均未执行；本轮正式训练及诊断分类器拟合均0。未做solc编译验证。
-- 清理本轮专用测试临时树和一个被正式清单取代的开发汇总，共约205.03MiB；重要日志、正式结果、旧实验和用户数据保留。产物仍在WSL的prompt8f_v1，不另写C盘。
-- 详情见PROMPT8F_REPORT.md、PROGRESS.md和training_changes §68；三份旧文仅追加。先讨论同文件接口/覆盖绑定与合成节点来源的可靠解决办法，不自动扩展或重训。本轮本地提交，不自动push。
-- **最终实验按用户安排在显存充足服务器整批运行；本机RTX3050 4GiB仅为开发限制。** 服务器尚未部署/实测，本轮停止是正确性门槛，与显存不足无关。
+- Added declaration-binding anonymization, in-memory code copy verification and a stopping entry point (benchmark_v2/anon_binding.py, anon_parity.py, prepare_anon.py), along with 35 tests, a README and PROMPT8F_REPORT.md. The original DDG/HGT/tokenizer/trainer, graphs/labels/folds and previous artifacts remain unchanged.
+- Two user approvals. For 51 legacy constructors, share an anonymized name with the enclosing contract. If any whole-file fallback occurs, first complete verification, then block full probes/features and sealing of the executable 170-fit plan. Neither mixing retained original names into N-anon nor deleting fallback samples is permitted.
+- Of 256 category/file/source identities, 97 could be rewritten by binding (4025 declaration-level anonymized mappings and 9594 replacements) and 159 required whole-file fallback. Ultimately, 87 passed dependency and projection verification. Another 10 had ambiguous synthetic node provenance. The 384 file references across four tasks corresponded to 132 passes, 233 fallbacks and 19 projection blocks. The passing subset does not represent complete N-anon.
+- Principal fallback causes included interface/inheritance overrides, overloads, member bindings, assembly and version evidence. The 10 files blocked by projection involved 36 synthetic end_if/end_loop nodes. Identical text corresponded to different declarations, precluding guesses based on nearest line number. Original nodes remained unchanged and no original CFG edges were deleted.
+- The new checker corrects generic reverse substitution that treated v2 in analysis_path as an anonymized name. It restores only explicit declaration fields. The first two checker records and source digests were retained. Final testing yielded 2490 v2 + 223 legacy regressions = 2713 passes, with 0 failures/errors/skips. Setup errors caused by a missing temporary parent directory in the initial tests were also retained.
+- The acceptance_decision/seal records blocked_by_binding_or_semantic_gate and does not constitute a training plan. P2/P3, feature NPZ generation, model assembly and the new 170-fit plan were not executed. Formal training and diagnostic classifier fits both totaled 0. No solc compilation verification was performed.
+- Removed only this round’s dedicated temporary test tree and a development summary superseded by the formal inventory, totaling approximately 205.03 MiB. Important logs, formal results, previous experiments and user data were preserved. Artifacts remain in prompt8f_v1 under WSL, with no separate copy on drive C.
+- See PROMPT8F_REPORT.md, PROGRESS.md and training_changes §68. The three existing documents received append-only updates. First discuss reliable approaches to same-file interface/override bindings and synthetic node provenance. Do not automatically extend the approach or retrain. Local commit this round, without an automatic push.
+- **The user plans to run the full final batch on a server with sufficient GPU memory. The local RTX3050 4 GiB limit applies only to development.** Server deployment and empirical testing remain pending. This halt arose from a correctness criterion and was unrelated to memory capacity.
 
 
-### 2026-10-29 Prompt 8F GitHub 代码与结果归档（修改 AI：Codex）
+### 2026-10-29 Prompt 8F — GitHub code and results archive (modified by Codex)
 
-按用户“推送github”要求，在9ab9080a代码/报告提交之后追加归档322个Prompt8F JSON、日志和实现快照（18097340字节，约17.26MiB），含全量命名/投影/依赖核验、开发期失败及更正、测试、清理、最终停止决定和本地提交收据。清单与说明见docs/github_archive_prompt8f_2026-10-29.{json,md}。原结果/seal逐字节保持，其他阶段未跟踪数据不纳入；没有新权重或NPZ。历史pushed=false表示当时未推送，不改历史收据。
+At the user's request to “push to GitHub,” following code/report commit 9ab9080a we archived 322 Prompt 8F JSON files, logs and implementation snapshots (18097340 bytes, approximately 17.26 MiB). They include full naming, projection and dependence checks, development failures and corrections, tests, cleanup, final stopping decision and local commit receipt. The manifest and scope appear in docs/github_archive_prompt8f_2026-10-29.{json,md}. Original results and seals were retained byte for byte. The archive excludes untracked data from other phases. There were no new weights or NPZ files. Historical pushed=false records reflect the absence of a push at that time and remain unchanged.
 
-UTF-8/JSON、常见凭据模式、来源/最终实现SHA及旧8E文件核验通过；暂存范围与blob须逐项对照清单。实施阶段2713测试通过，本次不重跑。状态仍blocked_by_binding_or_semantic_gate（87通过、159绑定回退、10投影阻断），没有启动170-fit或解除门槛。三文档仅追加，正常推送origin/dfg-v2，最后核对本地/实时远端SHA一致。最终显存充足服务器实验安排不变。
+UTF-8/JSON checks, common credential-pattern scans, source/final implementation SHA verification and checks of previous 8E files passed. Compare the staging scope and each blob with the manifest. The implementation phase passed 2713 tests, which we did not repeat here. Status remains blocked_by_binding_or_semantic_gate (87 passes, 159 binding fallbacks, 10 projection blocks). We neither launched the 170 fits nor lifted the prerequisite. We appended to three documents, pushed normally to origin/dfg-v2 and verified that the local SHA matched the live remote SHA. The final experiment plan for a server with sufficient GPU memory is unchanged.
 
 
-## 2026-10-29/30：DFG v2 Prompt 8G准备完成，170项计划待授权（修改 AI：Codex）
+## 2026-10-29/30 DFG v2 Prompt 8G preparation complete, 170-job plan awaiting authorization (edited by Codex)
 
-- 按更新§4.1/8G新增六个benchmark_v2匿名化/语义/探针/特征/计划模块、六组83项测试、报告与README。用户明确指定由8F声明绑定改为文件内AST identifier拼写双射；不是补齐Solidity绑定器。旧DDG/HGT/tokenizer/训练、图/标签/fold/结果/8F代码与seal不改。
-- 全256源码身份完成17159个文件内拼写映射、66213处identifier替换，0回退；384任务×文件的归档/原文/改名L1/L2/L3事实、证据、投影全部一致；此前36个合成节点歧义全部消除，未按最近行号猜来源。
-- P2四项门槛通过；P3 AUC=0.52610144≤0.60，角色子集也完整记录，单类别角色不捏造AUC。关键词预测逐节点不变，SolidiFI AC原标签关键词BF1仍95.6238%，因此AC节点继续只作描述，不声称已消除全部捷径。P3为5次CPU逻辑回归诊断，正式HGT训练0。
-- 51490行原token逐位复现，48527行匿名token改变；新旧共8个NPZ，env_source不变。最终model_proof_attempt2含20项剖面检查/28次CPU eval，四G0恒等logits逐位一致，全部参数不变。中断model_proof保留3任务旧收据/日志，新目录完整重验并确认旧三任务一致，不覆盖或冒称续训。
-- plan/plan.json及seal、false授权模板已封存：170项=150五剖面+20节点G0P；继承8D grouped-nested分组折/标签选项/规则。标签、seed、位置尚未选择；旧CLI尚不支持新特征/标签mask/折绑定，后续须先接入验收并创建新零步初值。不是可直接启动的训练命令。历史本机估算约8.2791小时另加编排开销，非匿名特征实测。
-- 最终2573v2+223旧回归=2796唯一测试通过，0失败/跳过；9/29条DGL/NetworkX弃用警告。690旧Python及4文档追加前SHA一致，322旧8F归档不变；三文档只追加。只清理本轮测试临时数据337.71MiB，重要日志/正式特征/用户文件保留。
-- 39个enum_value、75个yul_identifier按预定规则不改，外部成员改名也不保证ABI；“全identifier改名”不等于全部语言名字、编译等价或完整DDG语义证明。人工512/111依赖审查仍待完成，无新HGT F1。
-- 详见scripts/DFG/dfg_v2/PROMPT8G_REPORT.md、PROGRESS.md和training_changes§69；产物prompt8g_v1/，计划SHA be66792cbd43978588761393f354f1df89f1a181104bbee5d567252aae57536a。本轮本地提交，不自动push，停在标签/seed/位置授权点。
-- **最终实验按用户安排在显存充足服务器整批运行；当前RTX3050 4GiB仅为本机开发限制。** 服务器尚未实际配置/验收，不混合本机与服务器结果；当前等待执行授权，与显存不足无关。
+- Under updated §4.1/8G, added six benchmark_v2 modules for anonymization/semantics/probes/features/planning, six groups totaling 83 tests, a report and README. The user explicitly replaced 8F declaration binding with a within-file bijection of AST identifier spellings. This does not complete a Solidity binder. Legacy DDG/HGT/tokenizer/training, graphs/labels/folds/results and 8F code and seals remain unchanged.
+- All 256 source identities underwent 17159 within-file spelling mappings and 66213 identifier replacements with 0 fallbacks. For 384 task×file combinations, archived, original and renamed L1/L2/L3 facts, evidence and projections matched exactly. All 36 previously ambiguous synthetic nodes were resolved without guessing provenance from nearest line numbers.
+- All four P2 thresholds passed. P3 AUC=0.52610144≤0.60. All role subsets were recorded, without fabricating AUC for single-class roles. Keyword predictions were unchanged node by node. SolidiFI AC keyword BF1 under original labels remained 95.6238%, so AC node results remain descriptive. No claim is made that all shortcuts were removed. P3 involved 5 CPU logistic regression diagnostics. Formal HGT training runs totaled 0.
+- Reproduced 51490 original token rows bitwise. Anonymization changed 48527 token rows. There were 8 NPZ files across old and new views, with env_source unchanged. Final model_proof_attempt2 included 20 profile checks/28 CPU eval passes. All four G0 identity logits matched bitwise and all parameters were unchanged. The interrupted model_proof retains receipts/logs for 3 tasks. A full recheck in a new directory confirmed agreement for the three earlier tasks, without overwriting or misrepresenting the check as resumed training.
+- Sealed plan/plan.json, its seal and the false authorization template. The 170 jobs comprise 150 across five profiles + 20 node G0P jobs, inheriting 8D grouped nested folds, label options and rules. Labels, seed and location remain unselected. The legacy CLI still lacks new feature, label mask and fold bindings. Integrate and verify these first, then create new zero-step initial states. This plan cannot directly launch training. Historical local estimates suggest about 8.2791 hours plus orchestration overhead. Runtime with anonymized features has yet to be measured.
+- Final regression yielded 2573 v2 + 223 legacy = 2796 distinct passes, 0 failures/skips and 9/29 DGL/NetworkX deprecation warnings. SHA digests for 690 previous Python files and 4 documents before appending matched. All 322 earlier 8F archives were unchanged. Updates to three documents were append-only. Only 337.71 MiB of this round’s temporary test data was removed. Important logs, formal features and user files were retained.
+- Under the prespecified rules, 39 enum_value and 75 yul_identifier occurrences were unchanged. Renaming external members also offers no ABI guarantee. “Renaming all identifiers” establishes neither coverage of every language-level name nor compilation equivalence or complete DDG semantics. The manual 512/111 dependency review remains pending. No new HGT F1 was obtained.
+- See scripts/DFG/dfg_v2/PROMPT8G_REPORT.md, PROGRESS.md and training_changes §69. Artifacts are in prompt8g_v1/. Plan SHA be66792cbd43978588761393f354f1df89f1a181104bbee5d567252aae57536a. Commit locally without an automatic push and stop pending label/seed/location authorization.
+- **The user plans to run the full final batch on a server with sufficient GPU memory. The current RTX3050 4 GiB limit applies only to local development.** Server configuration and acceptance are pending. Keep local and server results separate. The present wait concerns execution authorization and is unrelated to insufficient GPU memory.
 
 
-### 2026-10-30 Prompt 8G GitHub代码与结果归档（修改 AI：Codex）
+### 2026-10-30 Prompt 8G — GitHub code and results archive (modified by Codex)
 
-按用户“推送github”请求，在68e6ce12实现提交之后，追加归档349份Prompt8G文本产物，118831490字节（约113.33MiB），含全部命名/语义/探针/特征清单、完成与中断验收、170项false授权计划、测试/清理/独立核验记录；原文件与seal字节不变。8个NPZ（约2.84MiB）沿用之前方式保留本地，路径/SHA在docs/github_archive_prompt8g_2026-10-30.json，同名.md说明范围。
+At the user's request to “push to GitHub,” following implementation commit 68e6ce12 we archived 349 Prompt 8G text artifacts totaling 118831490 bytes (approximately 113.33 MiB). These include full naming, semantic, probe and feature manifests, completed and interrupted validation records, the 170-job plan with authorization set to false, tests, cleanup and independent verification. Original files and seals remained byte-identical. As before, 8 NPZ files (approximately 2.84 MiB) remain local. See docs/github_archive_prompt8g_2026-10-30.json for paths and SHA digests and the corresponding .md for scope.
 
-归档前重新核验全部来源、计划及语义门槛、代码SHA、322份旧8F归档、UTF-8/JSON/常见凭据模式；暂存blob与清单逐项比对。本次不重跑2796测试或模型，正式HGT fit仍0，170计划尚未授权，不能将归档理解为开始训练。历史pushed=false收据保留其原始时间含义。
+Before archiving, we rechecked all sources, plan and semantic prerequisites, code SHA digests, 322 previous 8F files, UTF-8/JSON and common credential patterns. We compared each staged blob with the manifest. We did not repeat the 2796 tests or rerun models. Formal HGT fits remain at 0. The 170-job plan remains unauthorized. Archiving did not start training. Historical pushed=false receipts retain their original temporal meaning.
 
-WSL直连DNS失败，使用Windows Git＋现有Windows代理＋WSL gh凭据助手正常连接，远端62b73866为本地祖先；未改持久配置、未受分支保护拒绝，不force push，目标仅origin/dfg-v2。推送完成以实时远端SHA与本地HEAD一致核验。最终显存充足服务器实验安排不变。
+Direct WSL access failed during DNS resolution. A normal connection succeeded using Windows Git, the existing Windows proxy and WSL gh credential helper. Remote 62b73866 was an ancestor of local HEAD. We made no persistent configuration changes, encountered no branch protection rejection and did not force-push. The sole target was origin/dfg-v2. Completion was verified by matching the live remote SHA to local HEAD. The final experiment plan for a server with sufficient GPU memory stands.
 
 
-## 2026-10-30：Prompt 8H 执行器与开训验收（修改 AI：Codex；运行中记录）
+## 2026-10-30 Prompt 8H executor and training readiness checks (edited by Codex, interim record)
 
-- 从 dfg-v2@39801a87 开始；读取更新的共享上下文和8H。用户在文档明确授权：L-audit、seed=[1]、本机local_dev_v1、170项。新批次为 scripts/DFG/experiments/artifacts/dfg_v2/prompt8h_v1，旧8G准备计划、旧图/标签/特征与seal不改。
-- 新增benchmark_v2执行/监督/绑定/输入保护/归档验收/统计模块；原训练器、HGT和tokenizer未修改。节点主监督用C1且C2_include=false不进入loss、best选择和主指标；原标签辅助分数覆盖全部原HCG节点。屏蔽只作用于直接监督，保留完整图消息传播。
-- 用户批准的唯一方案调整：旧8B.0的全目录运行清单不能接受新Python文件，因此采用只读归档核验，逐一校验历史绑定源码SHA、输入、计划/修订和收据；新代码单独绑定，旧训练入口及旧seal不放宽。已核验150个历史结果。
-- 真实重入节点旧输入CPU两路径各2轮逐位一致；完整GPU历史复验best epoch和全部分类一致。真实C1/C2掩码梯度检查、G0P一轮CPU冒烟及按层分母证明通过；29项定向测试通过。首次CPU检查因缺少import失败（新分支零步），修复后在新目录重验；测试临时父目录漏建已修正，均无正式训练成绩冒用。
-- 正在运行全套回归并准备170份新零步初值。随后先运行重入合约fold0 G0、重入节点fold0 G3R，作为正式结果复用，再按冻结顺序完成全矩阵；每项独立进程，失败停止，运行期间不汇总F1。此条不代表170项已完成，后续追加最终数量和结果。
-- **最终实验按用户安排在显存充足服务器运行；本机RTX3050 4GiB只是当前开发资源限制。** 本轮170项明确授权在本机执行，服务器尚未部署/实测；不将两地成绩混合。本轮产物留WSL，不写C盘；只清理本轮可确认的测试临时数据，正式收据/权重/必要日志保留。
+- Started at dfg-v2@39801a87 and read the updated shared context and 8H. The user explicitly authorized L-audit, seed=[1], local execution under local_dev_v1 and 170 jobs in the document. The new batch is scripts/DFG/experiments/artifacts/dfg_v2/prompt8h_v1. The previous 8G preparation plan, graphs/labels/features and seals remain unchanged.
+- Added benchmark_v2 modules for execution/supervision/binding/input protection/archive acceptance/statistics. The original trainer, HGT and tokenizer were unchanged. Primary node supervision uses C1 and excludes C2_include=false from loss, best selection and primary metrics. Auxiliary original-label scores cover all original HCG nodes. Masking affects only direct supervision, preserving full graph message passing.
+- The sole user-approved plan adjustment addresses the legacy 8B.0 full-directory runtime inventory’s rejection of new Python files. Read-only archive verification checks each historical bound source SHA, input, plan/amendment and receipt. New code is bound separately, with no relaxation of the legacy training entry point or seals. Verified 150 historical results.
+- Both CPU paths with historical real reentrancy node inputs matched bitwise for 2 epochs each. Full historical GPU verification matched the best epoch and all classifications. Actual C1/C2 mask gradient checks, a one-epoch G0P CPU smoke test and a layer-level denominator demonstration passed. All 29 targeted tests passed. The initial CPU check failed due to a missing import (zero steps on the new branch). After correction, verification ran in a fresh directory. A missing temporary test parent directory was also corrected. No check was misrepresented as a formal training result.
+- Full regression is underway alongside preparation of 170 new zero-step initial states. First run reentrancy contracts fold0 G0 and reentrancy nodes fold0 G3R. Reuse them as formal results, then complete the full matrix in frozen order. Each job runs in an independent process. Stop on failure and do not aggregate F1 during execution. This entry does not establish completion of 170 jobs. Append final counts and results later.
+- **The user plans final experiments on a server with sufficient GPU memory. The local RTX3050 4 GiB is only a current development constraint.** The user explicitly authorized the 170 jobs in this round for local execution. Server deployment/testing remain pending. Keep scores from the two locations separate. Artifacts remain in WSL without writing to drive C. Remove only verified temporary test data from this round. Retain formal receipts, weights and essential logs.
 
 
-### 2026-10-30 Prompt 8H CPU准备优化补充（修改 AI：Codex）
+### 2026-10-30 Prompt 8H CPU preparation optimization addendum (edited by Codex)
 
-用户新增批准：先证明参数逐位一致，再复用从未训练的CPU剖面结构。新增benchmark_v2/initial_preparation.py，仅缓存G1R/G2R/G3R/G3结构；每折G0仍按原constructor seed新建，所有增强参数通过原initialize_family完整重写，G0P保持逐折新建。正式worker仍独立进程、各自封存零步初值、恢复fit seed。以第一轮已保存的逐折新建初值作只读参照；比较证据保存acceptance/structure_reuse.json，通过后才能封存第三次准备。旧两次未封存准备与停止原因保留，均不是正式fit失败或epoch续训。
+Additional user approval covers reuse of never-trained CPU profile structures after proving bitwise parameter identity. Added benchmark_v2/initial_preparation.py, which caches only G1R/G2R/G3R/G3 structures. Each fold constructs G0 anew with the original constructor seed. The original initialize_family rewrites all augmented parameters. G0P remains freshly constructed per fold. Formal workers still run in independent processes, each sealing its zero-step initial state and restoring the fit seed. The first round’s saved fresh per-fold initial states serve as read-only references. Comparison evidence is saved to acceptance/structure_reuse.json. The third preparation may be sealed only after verification passes. Both earlier unsealed preparations and their stopping reasons were retained. Neither involved formal fit failure or resumption from an intermediate epoch.
 
-另修正新执行器锁路径为旧入口共用的.training.lock，回归验证能阻止跨协议同时训练。新增测试目前41通过，含原30项与11项结构复用测试；全套先前2602 v2+223旧回归已通过。复用测试首次错误使用不同原节点集合的独立fixture，按原已有同一HCG增强fixture修正，断言未放宽。正式170fit仍未开始，后续追加状态；最终服务器安排不变。
+The new executor’s lock path was also corrected to share .training.lock with the legacy entry point. Regression testing confirmed that this prevents concurrent training across protocols. The new suite currently has 41 passes, including the original 30 tests and 11 structure reuse tests. The previous full suite passed with 2602 v2 + 223 legacy regressions. The first reuse test incorrectly used independent fixtures with different original node sets. We corrected it with the existing augmented fixture sharing the same HCG, retaining all assertions. The formal 170 fits have yet to start. Append status later. Final server plans remain unchanged.
 
 
-Prompt 8H CPU准备补充验收（Codex）：真实3折×5剖面共15项、5562张量/74068122参数值与逐折新建初值逐位一致，acceptance/structure_reuse.json通过。已开始prepared_attempt3最终准备，正式170fit尚未开始。该优化仅CPU结构装配，不改正式训练计算。
+Prompt 8H additional CPU preparation acceptance (Codex). Actual data from 3 folds × 5 profiles yielded 15 cases with 5562 tensors/74068122 parameter values matching fresh per-fold initial states bitwise. The acceptance/structure_reuse.json check passed. Final preparation in prepared_attempt3 has started. The formal 170 fits have yet to begin. This optimization affects only CPU structure assembly, preserving formal training computations.
 
 
-Prompt 8H最终回归补充（Codex）：2614 v2＋223旧回归＝2837唯一测试通过，0失败/跳过；703个原Python SHA不变（起始707项含4个md）。只清理本轮两个pytest临时树共444.72MiB，保留正式产物与必要证据。此时仍处最终初值准备，正式训练数量另行追加。
+Prompt 8H final regression addendum (Codex). All 2614 v2 + 223 legacy regressions = 2837 distinct tests passed with 0 failures/skips. SHA digests for 703 original Python files remained unchanged (the starting 707 entries included 4 md files). Only two temporary pytest trees from this round totaling 444.72 MiB were removed. Formal artifacts and essential evidence were retained. Final initialization is still in progress. Formal training counts will be appended separately.
 
 
-Prompt 8H计划已封存并启动正式试点（Codex）：170份初值/30折全部完成；新plan SHA cb8daf22ed9fb9cd81fe575548d338408a5420f62e7a6da529d402c148eb8a2c。六项开训验收通过。正在执行重入合约fold0 G0，随后重入节点fold0 G3R；通过后按计划串行完成170，任一失败停止并保留。源码/超参/数据已冻结，运行中不改代码或提交Git。正式完成数与结果另行追加。
+Prompt 8H plan sealed and formal pilots launched (Codex). All 170 initial states across 30 folds are ready. New plan SHA cb8daf22ed9fb9cd81fe575548d338408a5420f62e7a6da529d402c148eb8a2c. All six training readiness checks passed. Reentrancy contracts fold0 G0 is running, followed by reentrancy nodes fold0 G3R. If both pass, complete all 170 serially as planned. Halt on any failure and preserve the state. Source code, hyperparameters and data are frozen. Do not change code or commit to Git during execution. Append formal completion counts and results separately.
 
 
-### 2026-10-30 Prompt 8H试点后缓存阻断（修改 AI：Codex）
+### 2026-10-30 Prompt 8H cache failure after pilot execution (edited by Codex)
 
-首个重入合约fold0 G0完成19轮，best第12轮、last第19轮；checkpoint/预测重载及重新执行完整verify_one均通过。正式完成1/170，第二个试点及169项未启动。控制器缓存失败并停止：旧cache读了采样仍运行时的result.json资源SHA，新执行器final_result.json与完整采样日志SHA一致；这是新增接口缺陷，非DDG/模型或OOM。最小free400MiB、allocated峰1230.84MiB、reserved1410MiB。
+The first reentrancy contract pilot, fold0 G0, completed 19 epochs, with best at epoch 12 and last at epoch 19. Checkpoint and prediction reloads passed, as did a full rerun of verify_one. Formal completion stands at 1/170. The second pilot is among the 169 jobs yet to start. The controller stopped after a cache failure. The legacy cache read the resource SHA from result.json while sampling was still in progress. The new executor’s final_result.json matched the SHA of the complete sampling log. The fault lay in the new interface. Neither the DDG nor the model was implicated, and no OOM occurred. Minimum free memory was 400 MiB, peak allocated memory was 1230.84 MiB and reserved memory was 1410 MiB.
 
-已保留现场和cache_failure_diagnosis.json，未修改封存代码/旧seal，未自动重训。已请求批准仅做8H final_result缓存适配并新增运行版本修订，补回归后复用首个fit继续169。当前等待确认，不能称完整8H完成；PROMPT8H_REPORT已明确状态与测试缺口。最终显存充足服务器安排保持，本次停止与本机显存不足无关。
+The execution state and cache_failure_diagnosis.json have been preserved. Sealed code and the prior seal remain unchanged. No automatic retraining occurred. Approval was requested to adapt caching solely for the 8H final_result interface, record a new runtime revision, add regression coverage and then reuse the first fit and continue the remaining 169 jobs. Confirmation is pending. Full 8H completion cannot be claimed. PROMPT8H_REPORT documents the status and testing gaps. The plan to use a server with sufficient GPU memory for the final experiments stands. Local GPU memory capacity did not cause this stop.
 
 
-### 2026-10-30 Prompt 8H缓存修复获批（修改 AI：Codex）
+### 2026-10-30 Prompt 8H cache fix approved (AI editor: Codex)
 
-用户批准仅修复缓存接入并继续剩余169次。新增8H专用acceptance_cache/runtime_amendment，读取final_result而不更改中间result或原缓存，严格保留采样原文SHA/缓存库存校验。execution仅调整缓存导入与修订元数据，数值训练不改；旧plan/seal和首个成功fit保留，独立修订封存后复用首个结果。真实35依赖SHA与目录不变证明已通过；96定向/相关测试、223旧回归通过，完整v2回归进行中。批准与实施证据在cache_fix_v1，详细见training_changes§70.11。正式恢复尚待这些检查完成，最终服务器安排不变。
+The user approved correcting only cache integration and continuing the remaining 169 fits. The new 8H-specific acceptance_cache/runtime_amendment modules read final_result without modifying the intermediate result or legacy cache. Strict SHA verification of raw samples and cache inventory checks remain. Only the cache import and amendment metadata changed in execution. Numerical training was unchanged. The earlier plan/seal and first successful fit remain intact. The first result will be reused after sealing the independent amendment. Verification of the 35 actual dependency SHA digests and the unchanged directory passed. All 96 targeted/related tests and 223 earlier regressions passed. Full v2 regression testing is in progress. Approval and implementation evidence is in cache_fix_v1, with details in training_changes §70.11. Formal resumption awaits these checks. The final server arrangement is unchanged.
 
 
-### 2026-10-30 Prompt 8H 缓存修复验收通过、获批恢复（修改 AI：Codex）
+### 2026-10-30 Prompt 8H cache correction accepted and resumption authorized (AI editor: Codex)
 
-用户已明确批准“修复缓存接入并继续剩余169次”。定向/相关96通过（包含在全量内），v2全量2632通过、原项目223通过，共2855项唯一测试，0失败/跳过。警告分别为4/9/29条既有依赖/弃用警告，完整日志与SHA保存在cache_fix_v1/equivalence_proof.json。真实首个fit完整verify_one、final_result依赖缓存创建及缓存命中全部通过，new_fits=0；没有重训或修改该结果。
+The user explicitly authorized “fix cache integration and continue the remaining 169 fits.” The 96 targeted/related tests passed and are included in the full suite. Full v2 had 2632 passes and the original project 223, totaling 2855 distinct tests with 0 failures/skips. The corresponding 4/9/29 warnings were existing dependency or deprecation warnings. Complete logs and SHA digests are preserved in cache_fix_v1/equivalence_proof.json. Full verify_one on the first actual fit, creation of the final_result dependency cache and a subsequent cache hit all passed, with new_fits=0. The result was neither retrained nor modified.
 
-独立修订runtime_cache_fix_v1.json SHA：7a1e4ed3a280a40b881332ba0abbd01a5c9e5e3813c1c89c2b6660f4b37c0b22。原plan SHA仍为cb8daf22ed9fb9cd81fe575548d338408a5420f62e7a6da529d402c148eb8a2c，原seal、缓存及停止现场保留。修订仅允许execution.py五处接入/审计调整和两个新模块；数值循环及原模型/数据/初值未变。旧成功收据仅限清单中首个结果可没有新修订字段，后续fit必须绑定修订。
+Separate runtime_cache_fix_v1.json amendment SHA: 7a1e4ed3a280a40b881332ba0abbd01a5c9e5e3813c1c89c2b6660f4b37c0b22. The original plan SHA remains cb8daf22ed9fb9cd81fe575548d338408a5420f62e7a6da529d402c148eb8a2c. The original seal, cache and stopped state were preserved. The amendment permits only five integration/audit adjustments in execution.py and two new modules. The numerical loop, original model, data and initializations remain unchanged. Only the first listed successful receipt may omit the new amendment fields. Every subsequent fit must bind the amendment.
 
-接下来串行执行pilots，再all，最后reporting。首个重入合约fold0 G0复用；第二试点重入节点fold0 G3R通过后进入剩余矩阵。总目标170，恢复时已完成1，不将恢复称为完成169。新控制器日志/状态使用resume_v1名称，旧停止记录不覆盖；失败停止且不自动重试。完整验收前只记录进度，不汇总F1。运行期间冻结Python文件，不自动push。
+The next steps are pilots, then all, then reporting, run sequentially. Reuse the first reentrancy contract fold0 G0 result. Proceed to the remaining matrix after the second pilot, reentrancy node fold0 G3R, passes. The target is 170, of which 1 was complete at resumption. Resumption does not imply completion of 169 fits. New controller logs and status use resume_v1, preserving the old stop record. Stop on failure without automatic retry. Record progress only until full acceptance, without aggregating F1. Freeze Python files during execution. Do not push automatically.
 
-最终实验按用户安排在显存充足的服务器执行，本批仍按明确授权在本机local_dev_v1运行，不混用两个环境结果。
+The user’s final experiments remain scheduled for a server with sufficient GPU memory. This explicitly authorized batch runs locally under local_dev_v1. Keep results from the two environments separate.
 
 
-Prompt 8H正式恢复进度（Codex，2026-10-30）：独立修订和代码提交00c731e6生效；原首个成功fit完整复用，第二试点重入节点fold0 G3R通过，acceptance/pilots.json已封存。控制器已进入全部170项串行矩阵，目前2项完成；这是启动进度记录，不是最终结果。旧orchestration_status保留失败历史，新状态为orchestration_resume_v1_status.json。另清理本批cache_fix_v1/_test_tmp可重建临时树211615457字节（约201.81MiB），未跟随600个符号链接，不删除正式产物；cleanup_test_tmp.json留证。运行期无计算源码修改，尚未push。
+Prompt 8H formal resumption progress (Codex, 2026-10-30): the independent amendment and code commit 00c731e6 are active. The first successful fit was reused in full, the second reentrancy node fold0 G3R pilot passed and acceptance/pilots.json was sealed. The controller entered the serial matrix of 170 jobs with 2 complete. This entry records startup progress only. The original orchestration_status preserves the failure history. New status is in orchestration_resume_v1_status.json. Cleanup also removed the reproducible temporary cache_fix_v1/_test_tmp tree for this batch, totaling 211615457 bytes (approximately 201.81 MiB), without following 600 symbolic links or deleting formal artifacts. See cleanup_test_tmp.json. Computational code remained unchanged during execution and no push occurred.
 
 
-### 2026-10-30 Prompt 8H 外部中断后的显式恢复准备（修改 AI：Codex）
+### 2026-10-30 Prompt 8H: preparing explicitly authorized recovery after external interruption (AI editor: Codex)
 
-用户在获知训练中断后明确要求“继续训练”。已完成71/170（重入合约25、重入节点46）全部重新完整verify_one通过；第72项重入节点fold7/G3的attempt_001停在第32轮，无成功receipt。Windows有约80分钟睡眠记录，末次采样仍有984MiB空闲；未找到OOM/Python异常/明确退出码，终止原因尚不确定，不将睡眠或显存认定为已证实根因。
+After learning that training was interrupted, the user explicitly requested “continue training.” All 71/170 completed fits (25 reentrancy contracts and 46 reentrancy nodes) passed full verify_one again. For job 72, reentrancy node fold7/G3, attempt_001 stopped at epoch 32 without a successful receipt. Windows recorded about 80 minutes of sleep. The last sample still showed 984 MiB free. No OOM event, Python exception or definite exit code was found. The cause of termination remains uncertain. Neither sleep nor GPU memory can be identified as the confirmed cause.
 
-现有执行器硬编码attempt_001并拒绝任何未完成尝试。为落实本次明确恢复指令，新增retry.py，最小调整execution的尝试选择、reporting的唯一成功收据定位、acceptance_cache依赖和runtime_amendment的修订链。原训练数值try主体、construct/binding_parts/prepared的AST保持一致；原trainer/DDG/HGT/tokenizer/特征/标签/折和初值不改。旧attempt_001及全部路径不迁移、不覆盖；仅指定失败任务可从封存零步初值重跑为attempt_002。已有71个成功结果复用，剩余99个正式结果待生成；不是从第32轮续训，也不是新seed。
+The current executor hardcodes attempt_001 and rejects any unfinished attempt. To implement the explicit resumption request, retry.py was added with minimal changes to attempt selection in execution, unique success receipt location in reporting, acceptance_cache dependencies and the runtime_amendment revision chain. The ASTs of the original numerical training try body and construct/binding_parts/prepared remain identical. The original trainer, DDG, HGT, tokenizer, features, labels, folds and initializations remain unchanged. The original attempt_001 and all paths remain in place without migration or overwriting. Only the designated failed job may restart from the sealed step-zero initialization as attempt_002. Reuse 71 successful results, leaving 99 formal results to generate. This neither resumes at epoch 32 nor introduces a new seed.
 
-resume_v2保留用户授权、71成功收据、全部中断文件SHA、4份修改前源码与精确编辑清单。将建立独立runtime_resume_v2.json与seal，引用原plan和旧cache修订，不重签旧文件。新尝试一旦再失败仍立即停止，无自动第三次尝试。80项定向测试通过，全套回归进行中；本条尚不是恢复训练已启动声明。最终显存充足服务器安排保持，本轮仍为已授权的本机批次。
+resume_v2 retains user authorization, 71 success receipts, all interrupted file SHA digests, 4 pre-change source files and the exact edit list. A separate runtime_resume_v2.json and seal will reference the original plan and the earlier cache amendment without resealing earlier files. If the new attempt fails, stop immediately without an automatic third attempt. All 80 targeted tests passed. Full regression testing continues. This entry does not establish that training has resumed. The final server arrangement with sufficient GPU memory stands. The current batch retains its local authorization.
 
 
-Prompt 8H显式恢复验收完成（Codex，2026-10-30）：80项定向测试已含于2653项v2全量，原回归223项，总2876唯一通过，0失败/跳过；警告分别4/9/29条既有依赖警告。原71个成功结果完整核验通过；重试初值SHA和tensor digest匹配、optimizer_steps=0、原fit_seed=1010007，真实旧结果的新修订缓存创建/命中通过。runtime_resume_v2.json独立封存，SHA f18dd07d04d4cc00e5a232818a65febe6ea4d413e4e8e81d044504ae2e1d96b4；旧plan/cache修订及其seal未改。新增21项测试确保只有被授权的002可重跑，训练数值try主体和构造/监督绑定函数AST不变。即将启动独立会话控制器，先复用71，再重跑第72项与后续任务；不是已完成99次的声明。实际进度见orchestration_resume_v2_status.json和full_matrix_resume_v2.log。
+Prompt 8H explicit recovery acceptance complete (Codex, 2026-10-30): the 80 targeted tests are included in 2653 full v2 tests. Together with 223 original regressions, 2876 distinct tests passed with 0 failures/skips. Existing dependency warnings numbered 4/9/29, respectively. All 71 previous successes passed full verification. Retry initialization SHA and tensor digest matched, optimizer_steps=0 and original fit_seed=1010007. Creation and reuse of the revised cache for actual prior results passed. runtime_resume_v2.json was sealed separately with SHA f18dd07d04d4cc00e5a232818a65febe6ea4d413e4e8e81d044504ae2e1d96b4. The original plan, cache amendment and seals are unchanged. The 21 new tests ensure only authorized attempt 002 can rerun and preserve the ASTs of the numerical training try body and construction/supervision binding functions. An independent session controller will reuse 71 results before rerunning job 72 and subsequent jobs. This entry does not imply that 99 fits have completed. See orchestration_resume_v2_status.json and full_matrix_resume_v2.log for progress.
 
 
-Prompt 8H恢复控制器补记（Codex，2026-10-30）：本地提交02db061c后，首次恢复控制器在只读验收到16/170时退出；新fit尚未启动，attempt_002.start不存在。原因是我同时清理已结束pytest的临时树，旧_code_refs会先rglob遍历artifacts再过滤，遇到已删除目录触发FileNotFoundError。这是操作并发冲突，不是训练数值/缓存错误；已保留full_matrix_resume_v2.log及resume_v2/controller_scan_race.json，71成功receipt和全部中断文件SHA重新核对未变，运行版本核验通过。
+Prompt 8H recovery controller addendum (Codex, 2026-10-30): after local commit 02db061c, the first recovery controller exited during read-only verification at 16/170. No new fit had started and attempt_002.start was absent. I concurrently cleaned the temporary tree of a completed pytest run. Legacy _code_refs uses rglob to traverse artifacts before filtering, so it encountered a removed directory and raised FileNotFoundError. This operational race was unrelated to numerical training or cache errors. The full_matrix_resume_v2.log and resume_v2/controller_scan_race.json records were preserved. Reverification confirmed that the 71 success receipts and all interrupted file SHA digests were unchanged. Runtime version verification passed.
 
-清理仅涉及resume_v2/_test_tmp共211184809字节（约201.40MiB），599符号链接仅删除链接、未跟随目标，正式证据和用户文件均保留。清理已结束，后续运行期间不再删除任何目录。原runtime_resume_v2修订、计划和计算源码完全不变；根据本次“继续训练”授权重新执行只读验收并继续尚未消耗的一次attempt_002，不自动重试任何新失败fit。独立后台进程新日志/状态为orchestration_resume_v3_status.json、full_matrix_resume_v3.log，原v2停止现场保留。此处v3仅表示控制器启动记录，训练计算版本仍为runtime_resume_v2。
+Cleanup affected only resume_v2/_test_tmp, totaling 211184809 bytes (approximately 201.40 MiB). Only the 599 links were removed, without following their targets. Formal evidence and user files were preserved. Cleanup is complete and no directories will be removed during subsequent execution. The original runtime_resume_v2 amendment, plan and computational code are entirely unchanged. Under the “continue training” authorization, rerun read-only verification and proceed with the one unused attempt_002. Do not automatically retry any newly failed fit. New status and logs for the independent background process are orchestration_resume_v3_status.json and full_matrix_resume_v3.log. The previous v2 stop record remains intact. Here v3 identifies only the controller launch. Training still uses runtime_resume_v2.
 
 
-Prompt 8H已实际恢复训练（Codex，2026-10-30）：orchestration_resume_v3控制器完成71份历史结果复用验收后，已启动第72项reentrancy_node/fold7/seed1/G3，worker PID 1333914，输出attempt_002；新start绑定runtime_resume_v2，仍使用原fit_seed=1010007。原attempt_001及其32轮历史、best.pt和日志保留原路径。后台supervisor PID 1333862采用独立会话；后续99项按原矩阵顺序串行、每项独立进程，失败停止。新计算接入已提交本地02db061c，未push；训练期间不修改代码、不再清理目录。此条只确认恢复，不代表170项完成，最终统计仍须全部验收后生成。
+Prompt 8H training resumed (Codex, 2026-10-30): after accepting 71 historical results for reuse, the orchestration_resume_v3 controller started job 72, reentrancy_node/fold7/seed1/G3, worker PID 1333914, output attempt_002. Its start record binds runtime_resume_v2 with the original fit_seed=1010007. The original attempt_001, its 32 epochs of history, best.pt and logs remain at their original paths. Background supervisor PID 1333862 runs in a separate session. The 99 remaining jobs run serially in the original matrix order, each in an independent process, stopping on failure. The revised computational integration was committed locally as 02db061c without a push. Neither code changes nor directory cleanup will occur during training. This entry confirms resumption only. Completion of all 170 jobs and final statistics require full acceptance.
 
 
-### 2026-10-31 Prompt 8H 全部完成（修改 AI：Codex）
+### 2026-10-31 Prompt 8H fully completed (edited by Codex)
 
-Prompt 8H本批已完成170/170并生成完整报告，重入/访问控制合约各25项、节点各60项；全部成功收据与16份汇总文件SHA复核通过，当前没有训练进程。71项历史成功结果复用，99项后续完成；获准的fold7/G3 attempt_002成功，原中断尝试保留。训练计算及原封存计划未变。
+Prompt 8H completed 170/170 jobs in this batch and generated a full report. Reentrancy and access control each accounted for 25 contract jobs and 60 node jobs. SHA reverification passed for all success receipts and 16 aggregate files. No training process is active. We reused 71 successful historical results and subsequently completed 99 jobs. The approved fold7/G3 attempt_002 succeeded. The interrupted attempt was preserved. The training computations and original sealed plan remain unchanged.
 
-L-audit主口径、best等权折均值BF1：G0→G3R，重入合约93.6807→95.0159、访问控制合约91.0199→93.0075、重入节点98.0885→99.1246、访问控制节点97.7105→98.3536。节点分别10/10折提升、9升1平。预注册主终点重入节点+1.0361个百分点，Holm p=0.0078125；仅单seed，折统计有相关性。inner验证选出的G*为G3，不用outer结果改选型。访问控制关键词pooled BF1仍99.5114，高于G3R的98.3736；nonSolidiFI仍18/20正例漏报，不能宣称数据捷径或真实样本问题已解决。
+Under the primary L-audit evaluation, the equally weighted fold mean of best-checkpoint BF1 changed from G0 to G3R as follows. Reentrancy contracts 93.6807→95.0159, access control contracts 91.0199→93.0075, reentrancy nodes 98.0885→99.1246 and access control nodes 97.7105→98.3536. Node performance improved in 10/10 folds for reentrancy and improved in 9 with 1 tie for access control. The preregistered primary endpoint, reentrancy node performance, increased by +1.0361 percentage points, Holm-adjusted p=0.0078125. Only a single seed was used, and fold statistics are correlated. Inner validation selected G* as G3. Outer results were excluded from model selection. The access control keyword baseline still achieved a pooled BF1 of 99.5114, exceeding G3R at 98.3736. For nonSolidiFI, 18/20 positives were still missed. These results do not establish that dataset shortcuts or issues with real-world samples have been resolved.
 
-这是匿名特征、分组nested CV、L-audit诊断视图结果，非论文同协议数字、非独立外部测试；节点仍按HCG节点计分。best/last、原标签辅助与pooled分别保存。报告：scripts/DFG/experiments/artifacts/dfg_v2/prompt8h_v1/reports/REPORT.md；详录见training_changes§70.14。完成核验记录final_review_2026-10-31.json。未启动额外训练或push。
+These results use anonymized features, grouped nested CV and the L-audit diagnostic view. They neither reproduce the paper’s evaluation protocol nor constitute independent external testing. Node scores still use HCG nodes as the unit of evaluation. Best/last results, auxiliary evaluations with original labels and pooled results are stored separately. See scripts/DFG/experiments/artifacts/dfg_v2/prompt8h_v1/reports/REPORT.md and the detailed record in training_changes §70.14. The completion verification record is final_review_2026-10-31.json. No additional training or push was initiated.
 
-最终实验仍计划使用显存充足的服务器；当前批次是在本机RTX3050 4GiB上运行，显存限制属于本地开发条件。恢复前2876项唯一测试通过，完成后仅文档追加和SHA核验，未重跑整套训练。
+Final experiments are still planned on a server with sufficient GPU memory. This batch ran locally on an RTX3050 with 4 GiB. The GPU memory constraint applies to local development. Before resumption, 2876 distinct tests passed. After completion, only documentation updates and SHA checks were performed. The full training procedure was not repeated.
 
 
 ### 2026-10-31 Prompt 8H GitHub archive (Codex)
@@ -2337,877 +2337,877 @@ origin/dfg-v2, then verify remote HEAD. No extra training, deletion or model
 changes. Final sufficient-VRAM server plans remain; this batch is local.
 
 
-### 2026-11-01 NodeSem NS-P0完成（修改 AI：Codex）
+### 2026-11-01 NodeSem NS-P0 completed (edited by Codex)
 
-在node-sem分支完成只读侦察，已读更新后的设计介绍和5.1共享上下文。新增scripts/node_sem/RECON.md、recon.json及5份recon脚本，追加PROGRESS与训练变化§71；原DFG/HGT/tokenizer和所有冻结输入/结果未修改。
+Completed the read-only assessment on node-sem after reading the updated design introduction and shared context in 5.1. Added scripts/node_sem/RECON.md, recon.json and 5 assessment scripts. Appended to PROGRESS and training changes §71. The original DFG/HGT/tokenizer and all frozen inputs/results remain unchanged.
 
-60份G0/G3R收据、2137个不同文件SHA通过；600维token载体、17个适配Linear替换后的注册/binding、G0零层节点和合约前向反向均通过。四任务原节点匿名文本全覆盖。已有回归2653+223=2876通过，0失败/跳过；按用户批准用探针断言完成NS-P0自检，专用测试目录留NS-P1。
+Verified 60 G0/G3R receipts and 2137 distinct file SHA digests. Checks passed for the 600-dimensional token carrier, registration/binding after replacement of 17 adapter Linear modules and G0 zero-layer forward and backward passes for nodes and contracts. Anonymized text covers every original node across all four tasks. Existing regressions yielded 2653+223=2876 passes, 0 failures/skips. As approved by the user, probe assertions completed NS-P0 self-checks. A dedicated test directory is deferred to NS-P1.
 
-下一阶段先澄清：结构性label只作身份的边界、M2标量变量名来自已封存L1 sidecar、普通条件支配不能等同守卫通过。仅提出建议，未自行替换方案。8H原plan/seal保留，实际运行版本按此前获批runtime_resume_v2核对，execution.load通过。自动审批拒绝torch.load后改用SHA/静态ZIP头核验，未重载历史模型或独立重算tensor digest。
+Clarify three issues before the next stage. Structural label use is restricted to identity. M2 scalar variable names derive from the sealed L1 sidecar. Ordinary conditional dominance does not establish that a guard passed. Recommendations only, with no independent design replacement. The 8H original plan/seal were retained. Actual runtime verification used the previously approved runtime_resume_v2, and execution.load passed. After automatic approval review rejected torch.load, verification switched to SHA/static ZIP headers. Historical models were not reloaded and tensor digests were not independently recomputed.
 
-最终实验按用户安排使用显存充足的服务器；当前RTX3050 4GiB限制只是本机开发条件。本轮没有新的真实训练、下载或安装；停止于NS-P0，本地提交但不自动push。详见RECON与training_changes§71。
+The user plans final experiments on a server with sufficient GPU memory. The current RTX3050 4 GiB limit applies only to local development. No new real training, downloads or installations occurred. Work stopped at NS-P0 with a local commit and no automatic push. See RECON and training_changes §71.
 
 
-### 2026-11-01 NodeSem NS-P1 完成（修改 AI：Codex）
+### 2026-11-01 NodeSem NS-P1 completed (edited by Codex)
 
-在node-sem、27ea6617输入上完成r4的NS-P1。新增逻辑均在scripts/node_sem：FeatureSpec、S0/S1配置、严格载体、模型共享EmbeddingBag、适配器、初值、SHA限制加载、独立执行器及CPU等价验收。原DFG/HGT/tokenizer、图/特征/标签/划分、8H计划和结果均未改。S0保留原512维Linear；S1仅一张V=32100、64维共享表，逐类型Linear，不提前实现M1/M2、LLM或多模态融合。
+On node-sem at input 27ea6617, completed the r4 specification for NS-P1. All new logic resides in scripts/node_sem, including FeatureSpec, S0/S1 configurations, strict carriers, a model-wide shared EmbeddingBag, adapters, initialization, SHA-restricted loading, an independent executor and CPU equivalence acceptance. The original DFG/HGT/tokenizer, graphs/features/labels/splits and 8H plan and results remain unchanged. S0 retains the original 512-dimensional Linear. S1 uses only one shared V=32100 table of dimension 64 and per-type Linear modules. M1/M2, LLM and multimodal fusion were not implemented ahead of schedule.
 
-用户批准SHA边界内torch.load后，60/60历史零步初值独立张量摘要通过；60/60历史S0收据完整只读验收通过。真实四任务16组载体通过。两个指定任务（重入节点fold0/G3R、访问控制合约fold0/G0）各旧/新入口2轮，共4次CPU检查：初值、输入、每轮损失、最终/best/last参数、Adam、scheduler数值和预测一致；不是新增正式成绩。
+After user approval of SHA-bounded torch.load, 60/60 historical zero-step initial states passed independent tensor digest checks. All 60/60 historical S0 receipts passed full read-only acceptance. All 16 carrier groups across the four real tasks passed. For the two designated tasks (reentrancy nodes fold0/G3R and access control contracts fold0/G0), the old and new entry points each ran 2 epochs, totaling 4 CPU checks. Initial states, inputs, per-epoch losses, final/best/last parameters, Adam and scheduler values and predictions matched. These are checks only, excluded from formal scores.
 
-批准的验收调整均有记录：扰动测试仅在临时manifest重绑图指纹，生产校验保持；scheduler的绑定方法核验同类同实现，其余零容差。首组比较曾因Python方法对象身份停止；旧seal/failure/重入产物保留，独立acceptance_revision1复核后只补访问控制，没有重训重入。另修复两个父目录创建接入问题并补回归。详细选择、证据与命令见training_changes§72及scripts/node_sem/NS_P1_REPORT.md。
+All approved acceptance adjustments are documented. The perturbation test rebinds graph fingerprints only in a temporary manifest, preserving production validation. Scheduler bound methods are checked for the same class and implementation, with zero tolerance elsewhere. The first comparison stopped on Python method object identity. Previous seal/failure/reentrancy artifacts were preserved. Independent acceptance_revision1 verification was followed by completion of access control only, without retraining reentrancy. Two parent-directory creation integration issues were corrected and covered by regression tests. See training_changes §72 and scripts/node_sem/NS_P1_REPORT.md for detailed decisions, evidence and commands.
 
-最终184 NodeSem＋2653 DFG v2＋223原回归＝3060项唯一通过，0失败/跳过。原/新CPU构造秒：重入15.969/30.813、访问控制15.040/31.461。机器证据见artifacts/ns_p1_equivalence/equivalence.json；现行验收计划在acceptance_revision1/batch，旧batch仅归档。二进制载体/短检查权重保留本地，源码与文本验收记录随本轮本地提交；未自动push。
+Final testing recorded 184 NodeSem + 2653 DFG v2 + 223 original regressions = 3060 distinct passes with 0 failures/skips. Original/new CPU construction times in seconds were reentrancy 15.969/30.813 and access control 15.040/31.461. See artifacts/ns_p1_equivalence/equivalence.json for machine-readable evidence. The current acceptance plan is in acceptance_revision1/batch. The earlier batch is archived only. Binary carriers and short-check weights remain local. Source and textual acceptance records accompany the local commit. No automatic push.
 
-最终实验按用户安排在显存充足服务器执行；目前RTX3050 4GiB仅是本机开发限制，服务器尚未部署实测。尚无S1正式效果或GPU显存结论。停止在NS-P1，不自动推进NS-P2。
+The user plans final experiments on a server with sufficient GPU memory. The current RTX3050 4 GiB constraint applies only to local development. Server deployment and empirical testing remain pending. Formal S1 performance and GPU memory conclusions are unavailable. Stop at NS-P1 without automatically advancing to NS-P2.
 
 
-### 2026-11-01 NodeSem NS-P1b完成（修改 AI：Codex）
+### 2026-11-01 NodeSem NS-P1b completed (edited by Codex)
 
-按r5修正两点：显式8模块训练runtime，execute严格核当前代码、verify核历史启动/收据/产物；新计划v2，旧v1只读保留，S0仍核8H有效运行版本。S1改为N(0,1)共享EmbeddingBag＋仅作用非空行的共享LayerNorm(64)，仅增加128参数；S0原路径不变。代码与新产物全部在scripts/node_sem，旧DFG/作者代码/图/标签/折/8H及NS-P1产物未改。
+Two corrections under r5. An explicit 8-module training runtime lets execute strictly verify current code and verify check historical launches/receipts/artifacts. The new plan is v2. Previous v1 remains read-only. S0 still verifies the effective 8H runtime. S1 now uses a shared N(0,1) EmbeddingBag + shared LayerNorm(64) applied only to nonempty rows, adding only 128 parameters. The original S0 path is unchanged. All code and new artifacts reside in scripts/node_sem. Legacy DFG/author code, graphs/labels/folds, 8H and NS-P1 artifacts remain unchanged.
 
-3074项测试通过。重入节点fold0/G3R的r5 h0逐类型std 0.433–0.540，通过尺度门槛；S0旧/新各两轮CPU严格等价，S1单轮CPU的37个输入参数张量梯度有限且非零、checkpoint重载通过。合计3次CPU fit/5轮，非正式结果。60个旧S0结果只读核验通过，原118个产物SHA未改。
+All 3074 tests passed. For reentrancy nodes fold0/G3R, r5 h0 per-type std was 0.433–0.540, meeting the scale threshold. Old and new S0 CPU runs of two epochs each were strictly equivalent. In one S1 CPU epoch, gradients for all 37 input parameter tensors were finite and nonzero, and checkpoint reload passed. The total was 3 CPU fits/5 epochs, excluded from formal results. Read-only checks passed for 60 historical S0 results, with SHA digests unchanged for all 118 original artifacts.
 
-用户批准保留冻结装配中的标签完整性读取，诊断统计与门槛不使用标签/评分，详见diagnostic_scope_approval.json。r4输入小但第一层归一化后std也接近1，本轮不据此断言其无法学习或宣称S1提升。完整实施/选择见training_changes§73、PROGRESS及NS_P1B_REPORT.md。新空行单测的矩阵形状舍入问题已修，未放宽逐位断言。
+The user approved retaining label integrity reads in frozen assembly. Diagnostic statistics and thresholds exclude labels/scores. See diagnostic_scope_approval.json. Although r4 inputs were small, std after first-layer normalization was also close to 1. This round does not infer inability to learn or claim S1 improvement. See training_changes §73, PROGRESS and NS_P1B_REPORT.md for implementation and choices. A matrix-shape rounding issue in the new empty-row unit test was corrected without relaxing bitwise assertions.
 
-最终实验按用户安排使用显存充足服务器，本机RTX3050 4GiB仅为当前开发限制，未部署实测服务器。本轮仅本地NS-P1b提交，不自动push或推进NS-P2；权重和NPZ留本地WSL，代码与文本证据提交。
+The user plans final experiments on a server with sufficient GPU memory. The local RTX3050 4 GiB is only a current development constraint. The server has yet to be deployed or tested. This round includes only a local NS-P1b commit without an automatic push or transition to NS-P2. Weights and NPZ remain in local WSL. Code and textual evidence are included in the commit.
 
 
-### 2026-11-01 NodeSem NS-P2 完成（2026-11-02 NS-P2b 校正，修改 AI：Codex）
+### 2026-11-01 NodeSem NS-P2 completed (corrected 2026-11-02 in NS-P2b, edited by Codex)
 
-本节原中文损坏，已归档原始字节后替换；该节前后内容保持不变。实现 AST 节点文本、独立 CodeT5 离线编码、F3 全集 manifest 对 F0/F3 的载体超集对齐与 S2 配置。代码、测试、资产清单与说明均在 scripts/node_sem；原 DFG/HGT、标签、折和 8H 产物未改。
+The original Chinese in this section was corrupted. After archiving its original bytes, we replaced the section while preserving all preceding and following content. Implemented AST node text, separate CodeT5 offline encoding, carrier superset alignment of the complete F3 manifest with F0/F3 and the S2 configuration. Code, tests, asset inventories and documentation reside in scripts/node_sem. Original DFG/HGT, labels, folds and 8H artifacts were unchanged.
 
-用户已批准创建独立 nodesem，实际 Python 3.10.21/torch 2.6.0+cu118/transformers 4.46.3，mando 不变。安装时涉及的 user-site 三包已按原版本恢复，后续 python -s/PYTHONNOUSERSITE=1；官方资产、revision 与 SHA 清单和副作用记录完整保留。
+The user approved a separate nodesem environment. Actual versions are Python 3.10.21/torch 2.6.0+cu118/transformers 4.46.3. The mando environment remains unchanged. Three affected user-site packages were restored to their original versions. Subsequent execution uses python -s/PYTHONNOUSERSITE=1. Official asset, revision and SHA inventories and side effect records were retained in full.
 
-四任务×原名/匿名共 8 组，F3 行数为 12223/7892/18610/13693；共 104836 行向量，0 截取回退。两遍独立编码逐位一致，max error=0，编码墙钟合计 218.936 秒，peak allocated 最大 419.496 MiB。24 项生产者检查、8 模态加载/16 行对齐通过；原验收 3110 测试通过。逐任务截取分布、去重率、截断、显存、耗时与命令见 NS_P2_REPORT.md 及 training_changes 第 74 节。
+Four tasks × original/anonymized names yielded 8 sets, with F3 row counts of 12223/7892/18610/13693. The total was 104836 vector rows with 0 extraction fallbacks. Two independent encoding passes were bitwise identical, max error=0. Total encoding wall time was 218.936 seconds and maximum peak allocated memory was 419.496 MiB. All 24 producer checks, 8 modality loads/16 row alignment checks and 3110 original acceptance tests passed. See NS_P2_REPORT.md and training_changes section 74 for per-task extraction distributions, deduplication rates, truncation, GPU memory, timings and commands.
 
-本阶段不训练 HGT，S2 concat 在 NS-P4 实现；未完成 M2、LLM 或蒸馏。最终实验拟在显存充足服务器进行，本机 RTX3050 4 GiB 仅为开发限制，未部署实测服务器。
+This stage excludes HGT training. S2 concat will be implemented in NS-P4. M2, LLM and distillation remain incomplete. Final experiments are planned on a server with sufficient GPU memory. The local RTX3050 4 GiB limit applies only to development. Server deployment and empirical testing remain pending.
 
 
-### 2026-11-02 NodeSem NS-P2 编码问题核验与更正（修改 AI：Codex）
+### 2026-11-02 NodeSem NS-P2 character encoding issue verified and corrected (edited by Codex)
 
-前一条 NS-P2 记录和独立报告的中文已写成 ASCII 问号，f049d18e 推送的版本同样受影响；不是仅终端显示问题。已复现 PowerShell ASCII 管道替换，原报告为 2,058 个问号、0 中文字符。此前字节一致性检查未检查可读性，属于 Codex 文档验收遗漏。本条保留旧文，补充可读记录；独立 NS_P2_REPORT.md 根据源码/JSON/CSV 重写，原报告保留在 Git 历史中。
+The Chinese text in the preceding NS-P2 entry and the standalone report was written as ASCII question marks. The version pushed at f049d18e was also affected, ruling out a display-only issue in the terminal. We reproduced the substitution in the PowerShell ASCII pipeline. The original report contained 2,058 question marks and 0 Chinese characters. The previous byte consistency check omitted readability, an oversight in Codex’s document acceptance review. This entry retains the earlier text and adds a readable account. NS_P2_REPORT.md was rewritten from source code, JSON and CSV evidence. The original report remains in Git history.
 
-NS-P2 实际完成 8 组文本/CodeT5 256 维向量，104,836 行、0 截取回退、两次编码逐位一致；原验收 3110 测试通过。独立 nodesem 安装获用户批准，mando 不变；安装时涉及的 3 个 user-site 包已按原版本恢复，详细选择与副作用记录见 training_changes 第 75 节及 environment/installation_scope.json。未运行 HGT 训练，S2 concat 尚待 NS-P4。
+NS-P2 completed 8 sets of text and CodeT5 vectors of dimension 256, covering 104,836 rows with 0 extraction fallbacks and bitwise-identical results across two encoding runs. The original acceptance suite recorded 3110 passing tests. The user approved a separate nodesem installation. The mando environment remained unchanged. The 3 user-site packages affected during installation were restored to their original versions. See training_changes section 75 and environment/installation_scope.json for detailed decisions and side effects. No HGT training ran. S2 concatenation awaits NS-P4.
 
-本次 75 个 JSON/JSONL、33 个封存引用、全部文本行及 8 个向量文件 SHA 核验通过；跨任务 19,746 组相同源码节点无文本冲突。跨文件同语句的匿名编号不同是冻结 8G 文件级规则的结果，未修改方案；这仍是特征可比较性的限制，不能推断模型收益。审计见 scripts/node_sem/artifacts/ns_p2_review_20261102/；本轮只改文档与新增审计记录，未改代码或封存产物，未自动推送。
+SHA verification passed for 75 JSON/JSONL files, 33 sealed references, all text rows and 8 vector files. No text conflicts occurred across 19,746 groups of identical source nodes shared across tasks. Differences in anonymized numbering for identical statements across files follow the frozen 8G file-level rule. The plan remained unchanged. This still limits feature comparability and provides no basis for inferring model gains. See scripts/node_sem/artifacts/ns_p2_review_20261102/ for the audit. This round changed only documentation and added audit records. Code and sealed artifacts remained unchanged. No automatic push occurred.
 
-最终实验按用户计划在显存充足服务器执行；本机 RTX 3050 4 GiB 仅为当前开发限制，服务器尚未部署实测。
+The user plans to conduct the final experiments on a server with sufficient GPU memory. The local RTX 3050 with 4 GiB constrains only current development. Deployment and empirical testing on the server remain pending.
 
 
-### 2026-11-02 NodeSem NS-P2b 完成（修改 AI：Codex）
+### 2026-11-02 NodeSem NS-P2b completed (edited by Codex)
 
-四处损坏文档已归档原字节并原位重写；用户批准保留三份历史文档损坏节前后的全部字节。新增 doc_check（不进入训练 runtime），对 UTF-8、连续问号、替换字符及显式 --expect-cjk 做校验，21 项定向测试通过。保护写入采用纯 ASCII 转义载荷＋Python UTF-8，不再将中文直接经 Windows stdin 传输。
+Archived the original bytes of four corrupted document sections and rewrote them in place. The user approved preserving all bytes before and after damaged sections in three historical documents. Added doc_check outside the training runtime to validate UTF-8, consecutive question marks, replacement characters and explicit --expect-cjk. All 21 targeted tests passed. Protected writes now use ASCII-only escaped payloads + Python UTF-8, eliminating direct transmission of Chinese through Windows stdin.
 
-CPU 编号诊断：四任务同语句匿名变体余弦均值依次 0.903835/0.922279/0.902175/0.912641，同类型不同原文随机对照 0.601283/0.624942/0.615706/0.637461；原名同语句向量逐位相同、余弦为 1。编号有可量化影响，但不足以推断 F1 或改变冻结 8G 决定。
+CPU numbering diagnostics. Across four tasks, mean cosine similarities for anonymized variants of identical statements were 0.903835/0.922279/0.902175/0.912641. Random controls of the same type with different original text yielded 0.601283/0.624942/0.615706/0.637461. Original-name vectors for identical statements matched bitwise with cosine similarity 1. Numbering has a measurable effect, but this evidence is insufficient to infer F1 or revise the frozen 8G decision.
 
-残留词统计：四任务的非 vN、非保留代码名称均为 0，没有 re_ent/txorigin 标记；data/number/min/max/sig/interfaceId 实际是 identifier 且位于保留表，并非模板所说的“不是 identifier”，已在报告更正。字符串词汇单列。
+Residual vocabulary statistics. All four tasks had 0 non-vN, non-reserved code names and no re_ent/txorigin markers. The report corrects the template’s “not an identifier” description of data/number/min/max/sig/interfaceId. These are identifier nodes on the reserved list. String vocabulary is reported separately.
 
-3113 passed; 0 failed; 0 skipped; 42 warnings. 8 个旧模态与 8H 只读核验通过，原代码/特征/计划保持不变；本地提交、不自动推送、不推进 NS-P3。详细记录见 training_changes 第 76 节、NS_P2B_REPORT.md 和 artifacts/ns_p2b/。最终实验拟在显存充足服务器开展；本机 RTX3050 4 GiB 仅为当前开发限制。
+3113 passed, 0 failed, 0 skipped, 42 warnings. Read-only verification of 8 previous modalities and 8H passed. Original code/features/plans remain unchanged. Local commit only, with no automatic push or progression to NS-P3. See training_changes section 76, NS_P2B_REPORT.md and artifacts/ns_p2b/. Final experiments are planned on a server with sufficient GPU memory. The local RTX3050 4 GiB limit applies only to current development.
 
 
-提交前补充：通用 `git diff --cached --check` 对原始 `preexisting_document_edits.patch` 的空白上下文行报尾空格。这是原始 diff 语法的一部分；为保留归档字节，仅该历史归档免于尾空格格式检查，其 SHA 与暂存字节仍严格核验。其余新增代码、可读文档和 JSON 的暂存格式检查通过。原失败与限定复核记录保存于 artifacts/ns_p2b/commit_validation.json；未改算法或实验产物。
+Precommit note. The generic `git diff --cached --check` flagged trailing spaces on blank context lines in the original `preexisting_document_edits.patch`. These spaces are part of the diff syntax. Only this historical archive was exempted from the trailing-space check to preserve the original bytes. Its SHA digest and staged bytes remained subject to strict checks. All other new code, readable documents and JSON passed staged formatting checks. The initial failure and restricted recheck are recorded in artifacts/ns_p2b/commit_validation.json. No algorithm or experimental output changed.
 
 
-### 2026-11-02 NodeSem NS-P3a 完成（修改 AI：Codex）
+### 2026-11-02 NodeSem NS-P3a completed (edited by Codex)
 
-完成原名 StatementFacts：AST声明/作用域、通用行为、词法守卫、一层运算检查、冻结L1/L2/L3精确证据、语义CFG顺序和声明/函数/合约汇总。新代码和测试仅在scripts/node_sem；原DFG/HGT/tokenizer、图、标签、折、8H计划/结果不变。用户明确后续用original，旧匿名结果仅留历史；后续需原名S0配对基线。详情及批准选择见training_changes§77、EXPERIMENT_POLICY.md。
+Completed original-name StatementFacts, covering AST declarations/scopes, general behavior, lexical guards, one-level operation checks, exact frozen L1/L2/L3 evidence, semantic CFG order and declaration/function/contract summaries. New code and tests are confined to scripts/node_sem. The original DFG/HGT/tokenizer, graphs, labels, folds and 8H plan/results remain unchanged. The user specified original for future work. Previous anonymized results remain historical only. A paired original-name S0 baseline is required. See training_changes §77 and EXPERIMENT_POLICY.md for details and approved choices.
 
-最终事实路径为scripts/node_sem/artifacts/facts_v1/accepted_attempt2/，由CURRENT.json指向；根original/首次产物已被替代但保留。四任务52418行与原名text_v1身份/顺序/SHA一致；另外五类50源码、2098函数冒烟0异常。全套3372测试通过，42条既有警告；22813冻结文件与8H生效runtime核验通过。报告：NS_P3A_REPORT.md。
+The final fact path is scripts/node_sem/artifacts/facts_v1/accepted_attempt2/, referenced by CURRENT.json. Initial artifacts in the root original/ were superseded and retained. Across four tasks, 52418 rows matched original-name text_v1 identities/order/SHA. Smoke testing on five additional categories with 50 source files and 2098 functions yielded 0 exceptions. All 3372 tests passed with 42 existing warnings. Verification of 22813 frozen files and the effective 8H runtime passed. Report NS_P3A_REPORT.md.
 
-修复了共享继承授权与完整性、未知modifier、库调用分类、缺失状态写和别名导致的顺序误判。未知仍明确保留，不能声称完整Solidity分析；未执行编译验证、向量编码或训练，无F1结论，不推进NS-P3b。最终实验按用户安排在显存充足服务器执行，本机RTX3050 4GiB仅是开发限制；服务器尚未部署实测。本轮CPU、本地提交、不自动推送。
+Corrected shared inheritance authorization and integrity, unknown modifiers, library call classification, missing state writes and ordering errors caused by aliases. Unknowns remain explicit. No claim of complete Solidity analysis is warranted. No compilation verification, vector encoding or training occurred. There are no F1 conclusions or progression to NS-P3b. The user plans final experiments on a server with sufficient GPU memory. The local RTX3050 4 GiB limit applies only to development. Server deployment and testing remain pending. CPU-only execution and a local commit this round, without automatic push.
 
-### 2026-11-02 NodeSem NS-P3a2 完成（修改 AI：Codex）
+### 2026-11-02 NodeSem NS-P3a2 completed (edited by Codex)
 
-修复 L2 非状态诊断导致整函数未知、未投影节点导致整组汇总未知的问题；加入逐字段 unknown_fields、全 AST 汇总和析取发送者守卫。冻结 DFG/HGT/tokenizer、原图/标签/折/8H保持不变，后续仍用original。三项用户批准调整详见 training_changes§78、NS_P3A2_REPORT.md。
+Fixed L2 non-state diagnostics marking entire functions unknown and unprojected nodes rendering whole summary groups unknown. Added per-field unknown_fields, full AST summaries and disjunctive sender guards. Frozen DFG/HGT/tokenizer, original graphs/labels/folds and 8H remain unchanged. Continue using original. See training_changes §78 and NS_P3A2_REPORT.md for three user-approved adjustments.
 
-accepted_attempt3 四任务52418行验收通过，非允许差异0；state unknown分别降至78/10067、32/6635、75/7858、29/4664（重入合约/节点、访问控制合约/节点）。CURRENT已切换，旧attempt2的36文件SHA保持原样。3463测试通过，另五类50文件冒烟0异常；22813冻结文件、8H运行版本与所有输入身份通过核验。
+The accepted_attempt3 acceptance checks passed for 52418 rows across four tasks, with 0 unauthorized differences. State unknown counts fell to 78/10067, 32/6635, 75/7858 and 29/4664 (reentrancy contracts/nodes, access control contracts/nodes). CURRENT was switched. The earlier attempt2 retains unchanged SHA digests for all 36 files. All 3463 tests passed. Smoke testing on 50 files from five other categories yielded 0 exceptions. Verification passed for 22813 frozen files, the 8H runtime version and all input identities.
 
-NS-P3b需按unknown_fields逐字段编码；未知别名、声明歧义、缺失投影、assembly仍保守保留。没有训练/GPU/编译或新F1，不自动推进下一阶段或推送。最终实验将在用户安排的显存充足服务器执行；当前RTX3050 4GiB限制仅来自本机开发环境，服务器尚未部署实测。
+NS-P3b must encode each field according to unknown_fields. Unknown aliases, ambiguous declarations, missing projections and assembly retain conservative handling. No training/GPU use/compilation or new F1. Do not advance automatically or push. The user plans final experiments on a server with sufficient GPU memory. The current RTX3050 4 GiB constraint is local to development. Server deployment and testing remain pending.
 
-### 2026-11-02 NodeSem NS-P3a3 完成（修改 AI：Codex）
+### 2026-11-02 NodeSem NS-P3a3 completed (edited by Codex)
 
-修复正极性合取漏识别发送者守卫、throw 被误计未知状态读取、K/L/M 已知证据被未知贡献覆盖，以及 K 未知作用域过宽；补齐缺少 entry 的支配树返回值兼容。用户批准保留原有非发送者有效相等组合，并将数组 base 跨布尔运算纳入误解析判据；原判据差异和源码证据均保留。
+Corrected missed sender guards in positive-polarity conjunctions, erroneous counting of throw as an unknown state read, overwriting of known K/L/M evidence by unknown contributions and excessive scope of K unknowns. Added compatibility for dominator tree returns lacking entry. The user approved retaining valid existing non-sender equality combinations and treating array bases spanning Boolean operations as misparsing criteria. Differences under the earlier criteria and source evidence were retained.
 
-accepted_attempt4 四任务52,418行验收通过，1,400个任务内行实例有授权范围内变化，非允许差异0。state unknown变为68/22/43/21，K unknown变为105/85/33/15（重入合约/节点、访问控制合约/节点，分母同前）；buggy_2/3 changeOwner 的未保护写入函数数2→1，未改标签。CURRENT已切换，旧attempt3的23文件SHA不变。
+The accepted_attempt4 checks passed for 52,418 rows across four tasks. Changes affected 1,400 within-task row instances, with 0 unauthorized differences. State unknown counts became 68/22/43/21 and K unknown counts 105/85/33/15 (reentrancy contracts/nodes, access control contracts/nodes, same denominators as before). For buggy_2/3 changeOwner, unprotected write function counts changed from 2→1. Labels were unchanged. CURRENT was switched. The earlier attempt3 retains unchanged SHA digests for all 23 files.
 
-650+2653+223=3526测试通过，0失败/跳过，42条既有警告；52 Oracle、五类50文件冒烟通过，正确分组条件一致性差异0。22,813冻结文件及8H运行版本只读验收通过。详细分母、每项影响、选择和命令见NS_P3A3_REPORT.md与training_changes§79。
+All 650+2653+223=3526 tests passed with 0 failures/skips and 42 existing warnings. The 52 Oracle cases and smoke tests across five categories and 50 files passed, with 0 consistency differences for correctly grouped conditions. Read-only verification passed for 22,813 frozen files and the 8H runtime. See NS_P3A3_REPORT.md and training_changes §79 for detailed denominators, individual effects, decisions and commands.
 
-后续仍使用original，NS-P3b需消费逐字段unknown_fields，原匿名8H成绩不是原名实验的配对基线。无训练/GPU/编码/编译，不自动推进下一阶段或推送。最终实验按用户安排使用显存充足服务器，RTX3050 4GiB只是本机开发限制；本轮未部署服务器。
+Continue using original. NS-P3b must consume per-field unknown_fields. Earlier anonymized 8H scores cannot serve as the paired baseline for original-name experiments. No training/GPU use/encoding/compilation or automatic progression or push. The user plans final experiments on a server with sufficient GPU memory. The RTX3050 4 GiB limit applies only to local development. No server deployment this round.
 
 
-### 2026-11-02 NodeSem NS-P3b 完成（修改 AI：Codex）
+### 2026-11-02 NodeSem NS-P3b completed (edited by Codex)
 
-原名accepted_attempt4事实生成原名/局部masked CTX各52,418行，8套256维编码；STATIC四套243维。用户批准独立encode_ctx保留旧CODE源码SHA、只读AST签名/标识符辅助对齐、保留标签的最终限长兜底。中断后获准保留现场、复用首份成功并在新attempt完成余7项，未换模型/参数。详情见training_changes§80、decisions.json。
+Original-name accepted_attempt4 facts yielded 52,418 rows each for original-name and locally masked CTX, with 8 sets of 256-dimensional encodings. STATIC comprised four sets of dimension 243. The user approved separate encode_ctx to preserve the previous CODE source SHA, read-only auxiliary alignment of AST signatures/identifiers and a final length fallback retaining tags. Following interruption, approval covered preserving the state, reusing the first success and completing the remaining 7 items in a new attempt without changing models or parameters. See training_changes §80 and decisions.json.
 
-8套两遍编码逐位一致、max error=0；全量masked标识符残留0。S3/S4=514/758维，G0/G3R两种CTX共32次真实装配通过；3609测试通过，42条既有警告。旧CODE、8H及22,813冻结文件核验通过。报告NS_P3B_REPORT，产物CURRENT连接明确的复用/新编码索引。
+All 8 sets matched bitwise across two encoding passes, max error=0. Residual masked identifiers totaled 0 in the full scan. S3/S4 dimensions were 514/758. Across G0/G3R and both CTX variants, all 32 actual assembly checks passed. All 3609 tests passed with 42 existing warnings. Verification of prior CODE, 8H and 22,813 frozen files passed. See NS_P3B_REPORT. The artifact CURRENT links to an explicit index of reused/new encodings.
 
-仍以original为主，保留匿名接口供以后比较，masked仅局部CTX对照。checked_call摘要未在本轮字段表中、尚未消费；没有HGT训练/F1/NS-P4。最终实验按用户安排使用显存充足服务器，4GiB只是本机开发限制；本轮未部署服务器。本地提交、不自动推送。
+The primary view remains original, with the anonymized interface retained for future comparisons. Masked is only a local CTX control. The checked_call summary was absent from this round’s field table and remains unused. No HGT training/F1/NS-P4. The user plans final experiments on a server with sufficient GPU memory. The 4 GiB limit applies only to local development. No server deployment this round. Local commit without automatic push.
 
 
-### 2026-11-02 NodeSem NS-P3b2完成（修改 AI：Codex）
+### 2026-11-02 NodeSem NS-P3b2 completed (edited by Codex)
 
-按r13完成STATIC检查运算两列与B/C/D三值修正，243→245维；CTX函数入口及参数来源unknown→entry。原名与局部masked各52418行重编码，8份均两遍逐位一致；旧facts/图/标签/DFG/HGT/tokenizer/8H不改。4任务helper=214/103/271/105，所有非授权列/文本差异为0。
+Following r13, two STATIC columns for checked operations and three-valued corrections for B/C/D increased dimensionality from 243→245. CTX function entries and parameter origins changed from unknown→entry. Original-name and locally masked views each had 52418 rows re-encoded. All 8 sets matched bitwise over two passes. Existing facts, graphs, labels, DFG, HGT, tokenizer and 8H remained unchanged. For the 4 tasks, helper counts were 214/103/271/105, with 0 unauthorized column or text differences.
 
-3628测试通过，42条既有警告；32组合真实载体验收，S3/S4=514/760，旧CODE与8H有效runtime、22813冻结文件核验通过。新CURRENT指向ns_p3/attempt_b2，旧产物保留，详细选择、命令和失败夹具记录见training_changes§81及NS_P3B2_REPORT。重入FROM剩余468未知中439为L1回退、29为循环更新无相对距离，未伪造entry。
+Tests yielded 3628 passes and 42 existing warnings. All 32 real carrier combinations passed, with S3/S4=514/760. Previous CODE, the effective 8H runtime and 22813 frozen files passed verification. The new CURRENT points to ns_p3/attempt_b2 and prior artifacts remain intact. See training_changes §81 and NS_P3B2_REPORT for decisions, commands and failed fixtures. Of 468 remaining unknown FROM values for reentrancy, 439 reflected L1 fallback and 29 were loop updates without relative distances. None was arbitrarily labeled entry.
 
-仍以original为主，masked仅CTX名字对照；本轮无HGT训练/新F1，不推进NS-P4，仅本地提交、不自动推送。最终实验将在用户安排的显存充足服务器执行，RTX3050 4GiB仅当前本机限制，服务器未实测。
+The primary view remains original. The masked view controls only CTX names. There was no HGT training, new F1 result or progression to NS-P4. Changes were committed locally without automatic push. Final experiments will use a server with sufficient GPU memory arranged by the user. The RTX3050 4 GiB limit is local only. The server remains untested.
 
 
-### 2026-11-03 NodeSem NS-P4 融合与单轮验收（修改 AI：Codex）
+### 2026-11-03 NodeSem NS-P4 fusion and single-epoch acceptance (edited by Codex)
 
-完成原名融合配置S2/S3/S4/S4g/S4-noG、局部masked CTX对照S3m/S4m，以及原名S0o/S1o登记。concat/gated、缺失掩码、局部RNG模态dropout与layers=0已接入；旧S0/S1参数和前向路径保留。STATIC沿用NS-P3b2的245维，S3/S4载体为514/760维。
+Completed original-name fusion configurations S2/S3/S4/S4g/S4-noG, locally masked CTX controls S3m/S4m and registration of original-name S0o/S1o. Integration covers concat/gated fusion, missingness masks, modality dropout with local RNG and layers=0. Existing S0/S1 parameters and forward paths remain intact. STATIC retains the 245 dimensions from NS-P3b2. S3/S4 carriers have 514/760 dimensions.
 
-用户批准浮点数学等价与同实现逐位确定性分开验收，并授权CPU通过后的两次GPU单轮探针。四任务G0/G3R共8次原token逐位核验通过；重入节点S0o全部初值与8H S0逐位相同。7个真实重入节点fold0配置的CPU单轮检查均通过，loss有限、各模态有非零投影梯度、共同初值和best/last重载预测一致。正式拟合0次。
+The user approved separate acceptance checks for mathematical equivalence under floating-point arithmetic and bitwise determinism within the same implementation. Two single-epoch GPU probes were authorized after CPU acceptance. All 8 original-token bitwise checks passed across four tasks with G0/G3R. Reentrancy node S0o initializations matched 8H S0 bitwise. All 7 real reentrancy node fold 0 configurations passed single-epoch CPU checks with finite losses, nonzero projection gradients in each modality, matching shared initializations and matching predictions after best/last reload. Formal fits totaled 0.
 
-本轮GPU验收未通过：S1o已完成1轮训练/inner_val计算并保存best，但在随后资源检查处因最低空闲88MiB停止；last、最终评分及重载一致性验收尚未完成。PyTorch峰值allocated=1852.972MiB、reserved=2074MiB，启动前空闲3456MiB；未发生已记录的OOM。S4按规则未启动，未重试。完整现场和111次采样保留，gpu_stop_audit.json只证明停止规则正确，不代表GPU模型验收通过。
+GPU acceptance failed at this stage. S1o completed 1 training epoch and inner_val computation and saved best. The next resource check stopped execution when minimum free memory reached 88 MiB. Last checkpoint, final scoring and reload consistency checks remain pending. PyTorch peak allocated=1852.972 MiB and reserved=2074 MiB, with 3456 MiB free before launch. No OOM was recorded. S4 did not start under the rules and no retry occurred. The complete state and 111 samples are preserved. The gpu_stop_audit.json record verifies only that the stopping rule worked. GPU model acceptance remains outstanding.
 
-因此当前结论是“代码和CPU验收完成，GPU资源验收受阻”，不能称NS-P4全部验收通过；后续在合适资源环境中经明确安排补验，本轮不解除阈值或自动重跑。
+Implementation and CPU acceptance are complete, while GPU resource constraints block full NS-P4 acceptance. Further verification requires explicit scheduling in an appropriate resource environment. This stage retained the thresholds and performed no automatic retries.
 
 
 GPU resource probes accepted 0/2. S1o: min_free=88.0 MiB; stopped: MemoryGateError('Whole-card free memory below 100 MiB: 88.0 MiB'); S4: min_free=not run MiB;
 
-最终784+2653+223=3660测试通过，0失败/跳过，42条既有警告。夹具list+tuple错误与prepare缺少目录的失败记录保留；准备错误发生于fit之前，修复后新建attempt2。详细文件、批准选择、耗时/内存/梯度/收据和命令见NS_P4_REPORT及training_changes第82节。
+Final tests yielded 784+2653+223=3660 passes, 0 failures or skips and 42 existing warnings. Failure records for the fixture list+tuple error and missing prepare directory were retained. The preparation error preceded fitting. A new attempt2 was created after correction. See NS_P4_REPORT and training_changes Section 82 for detailed files, approved choices, timings, memory, gradients, receipts and commands.
 
-原DFG/HGT/tokenizer、图、标签、划分及既有特征不改。本轮为实现验收，不据一轮结果判断提升。S4-noG仅无HGT消息传递，CTX/STATIC仍含语义信息；S3m/S4m只对CTX局部masked，CODE仍原名。正式原名计划和基线接入留给NS-P5，旧匿名8H成绩不能充当原名配对基线，不自动推进下一阶段。
+Original DFG/HGT/tokenizer, graphs, labels, splits and existing features remain unchanged. Single-epoch implementation checks provide no basis for claiming improvement. S4-noG disables only HGT message passing, while CTX/STATIC retain semantic information. S3m/S4m mask only local CTX and CODE retains original names. Formal original-name planning and baseline integration are deferred to NS-P5. Previous anonymized 8H results cannot serve as a paired original-name baseline. No automatic progression occurred.
 
-最终实验将在用户安排的显存充足服务器执行；RTX3050 4GiB仅是当前本机开发限制，服务器本轮未部署或实测。产物在WSL工作树，不额外复制到C盘。三份记录仅追加，UTF-8/CJK和旧前缀SHA核验；本地提交，不自动推送。
+Final experiments will use a server with sufficient GPU memory arranged by the user. The RTX3050 4 GiB limit applies only to local development. This stage included no server deployment or testing. Artifacts remain in the WSL worktree without extra copies on drive C. The three records received append-only updates, UTF-8/CJK checks and verification of prior prefix SHA digests. Changes were committed locally without automatic push.
 
 
-## 2026-11-03 NS-P4b dropout修正及GPU验收（修改 AI：Codex）
+## 2026-11-03 NS-P4b dropout correction and GPU acceptance (modified by Codex)
 
-按PROMPTS r15执行，输入48d83d1b。dropout种子加入ntype，保留同类型可复现/eval计数/全局RNG不变。原attempt2全部274文件保持SHA不变；新入口复用冻结fit和零步初值，不改DFG/HGT/tokenizer/原图/标签/特征/划分。旧100MiB停止门槛仅在新计划取消，改为local_dev提醒；启动仍≥3000MiB，reserved超过对应8H的1.25倍只提示，错误仍停止。
+Execution followed PROMPTS r15 with input 48d83d1b. Adding ntype to the dropout seed preserved reproducibility within types, evaluation counters and the global RNG state. All 274 previous attempt2 files retained their SHA digests. The new entry point reuses the frozen fit procedure and step-zero initializations without changing DFG/HGT/tokenizer, original graphs, labels, features or splits. Only the new plan replaces the earlier 100 MiB stop threshold with a local_dev warning. Launch still requires ≥3000 MiB. Reserved memory above 1.25 times the corresponding 8H value triggers only a warning. Errors still halt execution.
 
-用户批准logits张量尺度相对差公式并另报逐元素差；首次S3因阶段日志create-only接入失败，训练前0步。修复JSONL追加并经明确批准在attempt3/resume2恢复，原计划/失败/初值不覆盖。6项CPU和6项节点GPU单轮全部验收通过，共同初值、模态梯度、best/last和两评分分区重载一致；S4/S4g在GPU临时关闭TF32的eval中通过两项1e-4门槛，last_gates在CPU且有效行归一化。
+The user approved a tensor-scale relative difference formula for logits, with elementwise differences separately reported. The first S3 attempt failed at step 0 before training because stage logging used create-only writes. JSONL appending was fixed and execution resumed in attempt3/resume2 with explicit approval. The original plan, failure and initializations remain intact. All 6 CPU and 6 node-level GPU single-epoch checks passed, covering shared initializations, modality gradients, best/last checkpoints and matching reloads on both scoring splits. S4/S4g passed both 1e-4 thresholds in GPU evaluation with TF32 temporarily disabled. The last_gates tensor resided on CPU and valid rows were normalized.
 
 Contract GPU passed: 2; OOM: 0. Tests: 805+2653+223=3681 passed; 0 failed/skipped; 42 existing warnings.
 
-完整资源差值、参数量、耗时、原始记录和命令见NS_P4B_REPORT.md、attempt3/resume2及training_changes§83。历史资源CSV与原收据SHA一致，8H生效354源码及load只读通过；启动显存并不证明无其他进程，历史资源差值也不是纯特征因果比较。仅非正式1epoch功能验收，不选择模型、不推进NS-P5。
+See NS_P4B_REPORT.md, attempt3/resume2 and training_changes §83 for full resource differences, parameter counts, timings, raw records and commands. Historical resource CSV hashes matched original receipts. Read-only checks passed for 354 effective 8H source files and load. Free memory at launch cannot rule out other processes. Historical resource differences cannot isolate causal feature effects. These were informal 1-epoch functional checks only, without model selection or progression to NS-P5.
 
-主视图仍original，局部masked仅CTX对照，旧匿名8H成绩不是原名配对基线。最终实验按用户安排在显存充足服务器运行，RTX3050 4GiB只是本机开发限制；本轮未部署/实测服务器。三文档仅追加；WSL产物不另复制到C盘。本地提交，不自动推送。
-
-
-## TF32 诊断与第二次明确恢复
-
-恢复1的S1o/S2 GPU已成功；S4在零步默认精度前向验收失败，最大绝对差0.00106704235、张量尺度相对差0.000577034082，尚未执行训练，后五项未启动。用户授权独立诊断：1次CPU和3次GPU eval，无优化器。默认GPU重复结果逐位一致；关闭TF32后绝对差8.34465027e-7、相对差4.51261152e-7，参数digest不变，原TF32设置已恢复。这支持本例差异主要来自精度设置，不能据此宣称所有CUDA运算逐位等价。
-
-用户先误选“停止”，随后明确更正“刚才点错了，按照你推荐的方式进行”。依据更正授权，新resume2计划保留旧失败、plan/seal及精确旧driver源码，复用6CPU和2GPU成功收据，只继续6项剩余GPU。1e-4的绝对/张量相对门槛仍保持，但验收前提改为同初值CPU与临时关闭TF32的GPU eval。默认TF32下的差异单列，不能称默认GPU也通过该门槛。训练前用finally恢复matmul/cudnn的原TF32设置（均true），完整fit后再次核验；训练计算、参数、随机种子、模型及数据保持原样，未把训练改成禁用TF32。
-
-独立诊断入口p4b_parity_diagnostic.py未调用训练器。参数、原计划和证据保留；零步诊断与单轮fit分别计数，不作为新的seed实验。若诊断或fit出错仍停止，未自动放宽容差。
+The primary view remains original. Local masking controls only CTX. Historical anonymized 8H scores cannot serve as paired original-name baselines. The user plans final experiments on a server with sufficient GPU memory. The RTX3050 4 GiB constraint applies only to local development. This stage included no server deployment or testing. Three documents received append-only updates. WSL artifacts were not copied separately to drive C. Changes were committed locally without automatic push.
 
 
-## 2026-11-03 NodeSem NS-P5：N-A原名计划完成（修改 AI：Codex）
+## TF32 diagnostics and second explicitly authorized resumption
 
-按r16封存artifacts/batch_NA_v1：{S0o,S1o,S2,S4}×{G0,G3R}×30折=240个新fit计划；本轮训练0次、CUDA未初始化。32套载体、240份零步初值逐一CPU严格重载；32组fresh fold1证明参数逐位一致，16组原token一致。S0o全参数及其他配置共同参数取对应8H零步锚点，旧匿名分数不作原名配对基线。
+During resumption 1, S1o/S2 GPU runs succeeded. S4 failed step-zero forward acceptance at default precision with maximum absolute difference 0.00106704235 and tensor-scale relative difference 0.000577034082. Training had not begun and the next five tasks remained unstarted. The user authorized independent diagnostics with 1 CPU and 3 GPU evaluations and no optimizer. Default GPU repetitions agreed bitwise. Disabling TF32 yielded absolute difference 8.34465027e-7 and relative difference 4.51261152e-7. Parameter digests remained unchanged and original TF32 settings were restored. Precision settings therefore appear to explain most of this discrepancy, without establishing bitwise equivalence for all CUDA operations.
 
-用户批准本机RTX3050先导、服务器另建，以及先证明再复用未训练结构。保留分组嵌套协议、inner_val选best/outer_test最终评分、L-audit/seed1/默认TF32，同一比较族不混设备。G0+S4仍含DFG派生特征，不是无DFG对照。非SolidiFI节点正例32/20核对通过。
+The user initially selected “Stop” by mistake and then explicitly corrected the choice to “I clicked the wrong option. Proceed as you recommended.” Under this corrected authorization, the new resume2 plan preserved the earlier failure, plan/seal and exact previous driver sources. It reused 6 CPU and 2 GPU success receipts and continued only the remaining 6 GPU tasks. Both absolute and tensor-relative thresholds remained 1e-4, but acceptance now compared identical initializations during CPU evaluation and GPU evaluation with TF32 temporarily disabled. Default TF32 differences are reported separately. Default GPU precision did not pass this threshold. A finally block restored the original matmul/cudnn TF32 settings (both true) before training. The settings were rechecked after the complete fit. Training computations, parameters, seeds, model and data remained unchanged, with TF32 enabled for training.
 
-3722测试通过，0失败/跳过，42既有警告；8H、旧P4和三文档前缀核验通过。准备52.6分钟，正式fit名义估算8.03–8.68小时，仅假设估算；合约S4单轮最低空闲44MiB，不能保证全量稳定。
-
-新增batch_na.py/p5_prepare.py/test_batch_na.py，旧执行器/冻结代码不变；授权模板false，NS-P5A另绑worker与授权，不改旧seal。报告NS_P5_REPORT、详细选择/命令见training_changes§84。最终实验使用用户安排的显存充足服务器，本机4GiB仅开发限制，服务器未部署实测。重产物留WSL、不额外写C盘；本地提交，不自动推送、不启动训练。
+The independent p4b_parity_diagnostic.py entry point never called the trainer. Parameters, the original plan and evidence remain available. Step-zero diagnostics and single-epoch fits were counted separately and excluded from new seed experiments. Diagnostic or fit errors still halt execution without automatic tolerance relaxation.
 
 
-## 2026-11-03 NodeSem NS-P5A 接入与开训前检查进行中（修改 AI：Codex）
+## 2026-11-03 NodeSem NS-P5 original-name N-A plan completed (modified by Codex)
 
-按PROMPTS r18新增原名N-A worker、封存载体直接加载、独立进程串行控制器及最终统计/注意力入口；旧plan/seal、初值、图、特征、DFG/HGT/tokenizer/训练器不改。240项是本轮目标，尚不能称训练完成。
+Under r16, artifacts/batch_NA_v1 was sealed with {S0o,S1o,S2,S4} × {G0,G3R} × 30 folds = 240 planned new fits. Training runs totaled 0 and CUDA was never initialized. Strict CPU reloading covered 32 carrier sets and 240 step-zero initializations. For 32 fresh fold1 comparisons, parameters matched bitwise. Original tokens matched in 16 comparisons. All S0o parameters and parameters shared by other configurations used the corresponding 8H step-zero anchors. Earlier anonymized scores do not serve as paired original-name baselines.
 
-用户批准两个正式pilot先行，再补完主比较40项；仅确认的外部SIGTERM/SIGHUP允许保留现场后同初值重跑一次，其他错误或原因不明中断停止。决策原文在decisions_P5A.json，详细实现与命令见training_changes§85。正式配置没有P4的1epoch覆盖。
+The user authorized a local RTX 3050 pilot, a separate server batch and reuse of untrained structures after demonstrating equivalence. The plan retains the grouped nested protocol, inner_val selection of best, final outer_test scoring, L-audit, seed 1 and default TF32. Devices remain fixed within comparison families. G0+S4 includes DFG-derived features, precluding its use as a DFG-free control. Non-SolidiFI positive node counts of 32/20 were verified.
 
-3759单元回归通过，0失败/跳过，42既有警告；32组载体及6次非正式CPU拟合验收仍在进行，正式GPU训练尚未开始。Windows已接电且自动睡眠/休眠为从不，未改电源设置。后续由tmux后台执行，status/progress保留进度，不依赖对话或网络。
+All 3722 tests passed with 0 failures/skips and 42 existing warnings. Verification of 8H, earlier P4 and three document prefixes passed. Preparation took 52.6 minutes. The nominal formal fit estimate of 8.03–8.68 hours depends on assumptions only. For contracts, S4 minimum free memory during one epoch was 44 MiB. Full-run stability cannot be guaranteed.
 
-最终实验按用户安排在显存充足服务器开展；本机RTX3050 4GiB仅当前开发限制。本机与服务器另建批次、不合并、不择优；服务器本轮未部署实测。原名为主，匿名8H仅零步锚点和历史参考，不作配对基线；产物留WSL，不另复制C盘。
-
-
-## 2026-11-04 NS-P5A 正式批次运行中（修改 AI：Codex）
-
-开训门槛现已全部通过：32/32 封存载体与现算载体、同种子模型逐位一致，6/6 非正式 CPU 等价 fit 通过；3759 单元回归通过，0 失败/跳过，42 既有警告。此记录补充前一时间点“尚未开训”的状态，不改旧文。
-
-正式运行已封存 execution_revision 与独立 authorization；旧 plan/seal 未改。两个正式 pilot 均验收通过：重入节点 G3R/S4/fold0 约179.5秒，22轮，最小空闲397MiB；重入合约 G3R/S4/fold0 约218.2秒，17轮，最小空闲74MiB。两者 best/last 重载预测一致，默认TF32保持开启，计入240次。74MiB按local_dev_v1记录memory_tight，不触发未经批准的降配或停止。
-
-截至本次追加，控制器已验收40/240次，正在重入节点G3R/S1o/fold9；进度以batch_NA_v1/controller_status.json为准。前4个重入节点fit平均约162.66秒，外推整批拟合10.84小时仅为初期估计，不包括120次训练后注意力eval；不得据此保证完成时间。训练期间不汇总F1。
-
-训练在tmux nodesem-na-v1中单GPU串行执行，与Codex会话和网络独立；Windows已接电、交流睡眠/休眠为从不，设置未被修改。失败停止且保留现场；仅已批准并确认的外部SIGTERM/SIGHUP最多重跑一次。当前没有训练失败记录。
-
-新增独立finish_delivery.py仅在controller complete、240个正式收据、120个注意力结果及全部引用SHA通过后写NS_P5A_REPORT并追加三份最终记录、按显式小文件清单本地提交；不启动训练、不读取中途F1、不push。收尾源码和文档前缀另由delivery_revision记录；若用户随后改变文档、HEAD或暂存区，收尾拒绝自动提交，保留结果供核对。该脚本不属于正式计算路径，不改变已封存运行源码。
-
-最终服务器实验使用用户安排的充足显存设备，另建批次并保持相同预登记；本机RTX3050 4GiB只是当前开发限制，两批不合并、不择优。原名为主，匿名8H仅历史参考和零步锚点；本轮不运行N-B、多seed或服务器实验。产物留WSL，不另复制到C盘。
+New files include batch_na.py, p5_prepare.py and test_batch_na.py. Earlier runners and frozen code remain unchanged. The authorization template defaults to false. NS-P5A binds its worker and authorization separately without changing earlier seals. See NS_P5_REPORT and training_changes §84 for choices and commands. The user plans to use a server with sufficient GPU memory for final experiments. The local 4 GiB limit applies to development. The server has yet to be deployed and tested. Large artifacts stay in WSL without extra writes to drive C. The commit is local with no automatic push or training.
 
 
-## NS-P5A N-A 全量完成（修改 AI：Codex）
+## 2026-11-03 NodeSem NS-P5A integration and pretraining checks in progress (modified by Codex, AI)
+
+Under PROMPTS r18, additions include an original-name N-A worker, direct loading of sealed carriers, a serial controller with separate processes, and entry points for final statistics and attention analysis. Earlier plan/seal, initializations, graphs, features, DFG/HGT/tokenizer and trainer remain unchanged. The target is 240 jobs. Training remains incomplete.
+
+The user approved running two formal pilots first and then completing the 40 primary comparison jobs. Only a confirmed external SIGTERM/SIGHUP permits one rerun from the same initialization after preserving the original state. Stop for any other error or interruption of unknown cause. decisions_P5A.json records the original decisions. See training_changes §85 for the implementation and commands. The formal configuration excludes the P4 override of 1 epoch.
+
+Unit regression tests recorded 3759 passes, 0 failures/skips and 42 existing warnings. Verification of 32 carrier groups and 6 nonformal CPU fits continues. Formal GPU training has yet to start. The Windows machine is plugged in with automatic sleep and hibernation set to Never. Power settings were unchanged. Subsequent execution will run in the background under tmux, with status/progress records independent of the conversation and network.
+
+The user plans to run final experiments on a server with sufficient GPU memory. The local RTX 3050 4 GiB limit concerns development only. Local and server batches will remain separate without pooling or selection by performance. The server was neither deployed nor tested here. Original names are primary. Anonymized 8H provides only a step-zero anchor and historical reference, outside the paired comparison. Artifacts remain in WSL without additional copies on drive C.
+
+
+## 2026-11-04 NS-P5A formal batch in progress (modified by Codex, AI)
+
+All training prerequisites now pass. In 32/32 groups, sealed and freshly computed carriers matched bitwise, as did models initialized with the same seed. All 6/6 nonformal CPU equivalence fits passed. Unit regression tests recorded 3759 passes, 0 failures/skips and 42 existing warnings. This entry updates the earlier prelaunch status without altering the original text.
+
+The formal run has a sealed execution_revision and separate authorization. The earlier plan/seal remains unchanged. Both formal pilots passed verification. Reentrancy node G3R/S4/fold0 took approximately 179.5 seconds over 22 epochs with at least 397 MiB free. Reentrancy contract G3R/S4/fold0 took approximately 218.2 seconds over 17 epochs with at least 74 MiB free. Reloading best/last reproduced both sets of predictions. Default TF32 remained enabled. Both pilots count toward the 240 fits. Under local_dev_v1, 74 MiB triggered memory_tight without an unauthorized configuration reduction or stop.
+
+At this update, the controller has accepted 40/240 fits and is running reentrancy node G3R/S1o/fold9. See batch_NA_v1/controller_status.json for authoritative progress. The first 4 reentrancy node fits averaged about 162.66 seconds. Extrapolating to 10.84 hours for the batch provides only an early estimate, excluding 120 post-training attention evaluations. No completion time is guaranteed. No F1 aggregation occurs during training.
+
+Training runs serially on one GPU in the nodesem-na-v1 tmux session, independently of the Codex session and network. The Windows machine is plugged in with AC sleep and hibernation set to Never. No settings were changed. Failures stop execution and preserve the current state. Only an approved, confirmed external SIGTERM/SIGHUP permits at most one rerun. No training failure has been recorded so far.
+
+The new standalone finish_delivery.py writes NS_P5A_REPORT, appends three final records and commits an explicit list of small files locally only after controller completion and successful verification of 240 formal receipts, 120 attention results and all referenced SHA digests. It cannot initiate training, read interim F1 or push. delivery_revision separately records finalization source files and document prefixes. If the user subsequently changes documents, HEAD or the staging area, finalization refuses to commit automatically and retains results for review. The script operates outside formal computation and preserves the sealed runtime sources.
+
+The final server experiment will use a separate batch on a device with sufficient GPU memory under the same preregistration. The RTX 3050 4 GiB constraint applies to current local development only. The two batches will remain separate without pooling or selective reporting. Original names are primary. Anonymous 8H serves only as historical reference and step-zero anchor. N-B, multiple seeds and server experiments are outside this stage. Artifacts remain in WSL with no additional copies on drive C.
+
+
+## NS-P5A N-A complete (modified by Codex, AI)
 
 <!-- NS-P5A_FINAL_DELIVERY_V1 -->
 
-240/240 原名正式 fit、120/120 G3R best 注意力 eval 已验收；两个正式 pilot 计入 240，不重复训练。32 组载体/模型逐位证明和 6 次 CPU 等价 fit 已通过；3759 单元回归通过，0 失败/跳过，42 既有警告。正式配置与计划逐字段相同，全部 checkpoint/预测重载和设备/TF32 一致性通过。
+All 240/240 original-name formal fits and 120/120 G3R best-checkpoint attention evaluations passed verification. The two formal pilots counted toward the 240 without retraining. Bitwise comparisons of 32 carrier/model groups and 6 CPU equivalence fits passed. Unit regression tests recorded 3759 passes, 0 failures/skips and 42 existing warnings. Every formal configuration field matched the plan. All checkpoint/prediction reload and device/TF32 consistency checks passed.
 
-主终点重入节点 G3R 的 S4−S0o 为 +0.1474 个百分点，提升/持平/下降 8/0/2 折；Holm 校正 p=0.0742188。S*=S2 仅按 inner_val 选择；best/last、折均值/OOF、原标签与 L-audit 分开。完整表、统计边界和命令见 NS_P5A_REPORT.md 与 batch_NA_v1/reports。
+For the primary endpoint, reentrancy node G3R, S4−S0o was +0.1474 percentage points, with 8/0/2 improved/tied/declined folds and Holm-adjusted p=0.0742188. Selection of S*=S2 used only inner_val. Reporting distinguishes best from last, fold means from OOF, and original labels from L-audit. See NS_P5A_REPORT.md and batch_NA_v1/reports for full tables, statistical limitations and commands.
 
-最终服务器另建批次并按相同预登记复现；本机 4GiB 仅当前限制，两批不混合、不择优。本轮没有 N-B、多 seed、七类扩展或服务器运行；没有自动 push。
+The final server replication will use a separate batch under the same preregistration. The local 4 GiB constraint applies only to current development. Results will remain separate without pooling or selection by performance. No N-B run, multiple seeds, seven-category extension, server run or automatic push occurred.
 
 
-## 2026-11-04 NS-P5A 收尾核验补充（修改 AI：Codex）
+## 2026-11-04 NS-P5A supplementary finalization checks (modified by Codex, AI)
 
-240次正式训练和120次注意力eval全部完成，失败/外部中断/重试均为0。独立收尾脚本已经生成报告及三文档最终记录，但本地提交在git diff --cached --check处退出：冻结CSV使用标准CRLF，Git默认将行末CR提示为trailing whitespace。使用仅本次命令的git -c core.whitespace=cr-at-eol diff --cached --check复查通过；未转换CSV、未修改训练/报告统计源码、旧seal或结果字节，也未重训。保留delivery_failure_295895.json和旧日志，另写delivery_recovery.json，再完成本地提交；不自动push。
+All 240 formal fits and 120 attention evaluations completed with 0 failures, external interruptions or retries. The independent finalization script generated the report and final entries in three documents. The local commit stopped at git diff --cached --check because the frozen CSV uses standard CRLF and Git flags the final CR as trailing whitespace by default. The command-specific check git -c core.whitespace=cr-at-eol diff --cached --check passed. No CSV conversion, training or reporting code changes, changes to existing seals or result bytes, or retraining occurred. delivery_failure_295895.json and earlier logs were retained. delivery_recovery.json was written separately before the local commit was completed. There was no automatic push.
 
-结果解读：G3R上的S4相对S0o，重入合约/访问控制合约/重入节点/访问控制节点best折均BF1分别增加1.6789/0.3284/0.1474/0.0076个百分点。主终点重入节点8升2降，Holm p=0.07421875，不能声称通过0.05的校正显著性标准。仅CODE的S2在重入节点达到99.8265%，高于S4的99.7721%；inner_val选出的参考S*也是S2，因此现有证据未证明CTX+STATIC联合增强优于CODE。
+Interpretation. On G3R, S4 increased mean best BF1 relative to S0o by 1.6789/0.3284/0.1474/0.0076 percentage points for reentrancy contracts, access control contracts, reentrancy nodes and access control nodes, respectively. The primary reentrancy node endpoint improved on 8 folds and declined on 2. Holm p=0.07421875 fails the adjusted significance criterion of 0.05. CODE-only S2 achieved 99.8265% on reentrancy nodes, exceeding the S4 score of 99.7721%. The reference S* selected by inner_val was also S2. The evidence therefore does not establish that joint CTX+STATIC augmentation outperforms CODE.
 
-非SolidiFI节点pool单列：重入S0o→S4为TP20→25、FP11→7、FN12→7，BF1 63.49%→78.13%；访问控制为TP0→2、FP3→10、FN20→18，BF1 0%→12.5%，仍然漏掉18/20个正例。总体99%以上不能等同真实来源文件已解决。该分层是小样本诊断，并非独立重复。best预登记主结果不因last更好而替换；重入节点last的S4−S0o为-0.0326个百分点，与best的小正向不同。
+Pooled non-SolidiFI nodes are reported separately. For reentrancy, S0o→S4 changed TP 20→25, FP 11→7, FN 12→7 and BF1 63.49%→78.13%. Access control changed TP 0→2, FP 3→10, FN 20→18 and BF1 0%→12.5%, still missing 18/20 positives. Overall scores above 99% do not establish adequate performance on real-world source files. This stratum provides small-sample diagnostic evidence without independent replication. The preregistered primary best result stands even when last scores higher. At last, reentrancy node S4−S0o was -0.0326 percentage points, reversing the small positive change at best.
 
 
-## 2026-11-04 NodeSem NS-P6计划封存完成（修改 AI：Codex）
+## 2026-11-04 NodeSem NS-P6 plan sealing completed (edited by Codex)
 
-N-B准备门槛完成：S3/S4g/S4m×G3R、S4-noG×G0（0层）共120项，16套载体与120份零步初值已CPU严格重载；16组新建/复用未训练结构和16组装配快路径逐位证明通过。N-A240份正式收据及引用只读验收；旧源码、计划、结果不改。3801测试通过，0失败/跳过，42既有警告；8H354冻结源码及生效修订保持一致。
+N-B preparation criteria were met. S3/S4g/S4m×G3R and S4-noG×G0 (0 layers) total 120 jobs. All 16 carrier sets and 120 zero-step initial states underwent strict CPU reloads. Bitwise verification passed for 16 sets comparing fresh/reused untrained structures and 16 sets checking fast assembly paths. All 240 N-A formal receipts and references passed read-only acceptance. Earlier source code, plans and results were unchanged. All 3801 tests passed with 0 failures/skips and 42 existing warnings. For 8H, 354 frozen source files and the effective amendment remained consistent.
 
-用户已同意独立N-B调度适配，复用原construct/run_core/收据核验；S3−S2整体与r19新增事后分层按历史来源区分。主视图original，S4m仅CTX masked，S4-noG仍含依赖派生特征。详细实现和选择见training_changes§86、NS_P6_REPORT及NS_P6_README。
+The user approved separate N-B scheduling adaptation reusing the original construct/run_core/receipt verification. Overall S3−S2 and the additional post hoc stratification in r19 are distinguished by historical provenance. The primary view is original. S4m masks only CTX, and S4-noG still contains dependency-derived features. See training_changes §86, NS_P6_REPORT and NS_P6_README for detailed implementation and decisions.
 
-新批次artifacts/batch_NB_v1已保存plan/seal，授权模板false；正式fit与GPU前向均0。按PROMPTS §5.9需另行授权再开训；后续门控/注意力和N-B专用汇总仍须接入，不把120fit齐备冒充报告完成。按N-A估算拟合4.93–9.25小时，仅供资源规划。
+The new batch artifacts/batch_NB_v1 contains the plan/seal with a false authorization template. Formal fits and GPU forward passes both totaled 0. PROMPTS §5.9 requires separate authorization before training. Gate/attention reporting and N-B-specific aggregation still require integration. Readiness of 120 fits cannot establish report completion. The N-A-based fit estimate of 4.93–9.25 hours serves only for resource planning.
 
-最终实验会按用户安排在显存充足服务器开展；当前RTX30504GiB仅本机开发限制，服务器尚未实测并须另建批次，不混用结果。PT/NPZ留WSL，三文档只追加，本轮本地提交、不自动push、不推进NS-P7。
+The user plans final experiments on a server with sufficient GPU memory. The current RTX3050 4 GiB limit applies only to local development. The server remains untested and requires a separate batch. Do not combine results. PT/NPZ remain in WSL. Updates to three documents were append-only. Local commit this round without automatic push or advancement to NS-P7.
 
 
-## 2026-11-05 N-A 测试权重定向清理（修改 AI：Codex）
+## 2026-11-05 Targeted cleanup of N-A test weights (edited by Codex)
 
-用户要求按建议删除不需要的权重。核对后仅删除 batch_NA_v1/acceptance/cpu 下6次已完成、非正式CPU短检查的12个best/last文件，共984,787,764字节（约939.17 MiB）。删除前逐文件核验SHA、路径和完成状态；N-A/N-B JSON中没有这些文件的结构化路径引用。保留cpu_proof、预测、日志、摘要和原验收记录，原计划/执行修订不变。原CPU测试权重已释放，不能直接重载这些旧短检查；正式结果不受影响。
+The user requested deletion of unnecessary weights as recommended. After verification, under batch_NA_v1/acceptance/cpu, the 6 completed informal CPU short checks had only their 12 best/last files removed, totaling 984,787,764 bytes (approximately 939.17 MiB). Verified SHA, path and completion status per file before deletion. N-A/N-B JSON contained no structured path references to these files. Retained cpu_proof, predictions, logs, summaries and original acceptance records. Original plans/execution amendments remain unchanged. Storage used by the original CPU test weights has been released. Those short checks can no longer be reloaded directly. Formal results are unaffected.
 
-N-A正式best240、last240、零步初值240全部保留；N-B权重及其他数据未删除。清理后N-B仍运行，检查时48/120完成，无错误；用户此前已明确授权“训练”，启动记录在batch_NB_v1/execution_decisions、authorization及launch_execution.json。此处不是完整训练或最终报告验收。清理清单及验证见scripts/node_sem/artifacts/cleanup_NA_cpu_weights_20261105/。
+All N-A formal best 240, last 240 and zero-step initial states 240 were retained. No N-B weights or other data were deleted. N-B remained active after cleanup, with 48/120 complete at inspection and no errors. The user had explicitly authorized “training”. Launch records appear in batch_NB_v1/execution_decisions, authorization and launch_execution.json. This entry does not establish full training or final report acceptance. See scripts/node_sem/artifacts/cleanup_NA_cpu_weights_20261105/ for the cleanup inventory and verification.
 
-空间释放发生在WSL文件系统内，未关闭WSL或压缩VHD；宿主磁盘空闲不保证立即增加。最终服务器另建批次，本机4GiB只是当前开发限制；训练期间不改计算版本、不提交或推送。
+Space was released inside the WSL filesystem without shutting down WSL or compacting the VHD. Host disk free space may not increase immediately. The final server run requires a separate batch. The local 4 GiB limit applies only to current development. Do not change computational versions, commit or push during training.
 
 
-## 2026-11-05 N-A/N-B对照设计独立复核（修改 AI：Codex）
+## 2026-11-05 Independent review of the N-A/N-B comparison design (modified by Codex, AI)
 
-本次只评估并记录方案，不改变正在运行的N-B、配置、划分、训练计算或既有结论。依据已完成N-A的reports/report.json、NS_P5A_REPORT、两批plan/spec及init.py/adapter.py；未读取N-B中途评分作选型。
+This review only evaluates and documents the design. It leaves the active N-B run, configuration, splits, training computations and earlier conclusions intact. Evidence includes completed N-A reports/report.json, NS_P5A_REPORT, both batches’ plan/spec and init.py/adapter.py. Selection used no interim N-B scores.
 
-判断：S0o原输入基线、S1o简单可学习token基线、S2仅CODE强基线和S4完整方案均有独立作用；当前S3能拆解CTX与STATIC的条件增量，S4g检验融合方式，S4-noG检验消息传递必要性，S4m为局部CTX名称诊断。问题主要是对照用途层级和比较解释，而非配置数量本身。全部变体同时交叉全部图/任务会提高成本，未来不必机械扩展；本批已冻结的完整折与任务继续保留。
+Assessment. The S0o original-input baseline, S1o simple learnable token baseline, S2 strong CODE-only baseline and S4 complete design each serve a distinct purpose. S3 separates conditional CTX and STATIC increments. S4g examines fusion. S4-noG tests the need for message passing. S4m diagnoses names locally within CTX. The main issues concern the roles and interpretation of comparisons more than the number of configurations. Crossing all variants with all graphs and tasks increases costs and need not be repeated mechanically. Retain every frozen fold and task in this batch.
 
-已核实的重要边界：S2 modality_dropout=0，S3/S4=0.1，故S3−S2同时改变输入和模态正则化；不能写成纯CTX因果贡献。HGT/分类器共用初值，但新增适配器种子包含spec.digest，不保证跨配置共同适配器逐位相同，单seed微小差异须谨慎。S4-noG仍保留DFG派生CTX/STATIC，只去除消息传递；S4m只mask CTX，CODE原名保留，不能证明整个模型不依赖名称。S4−S3仅是已有CTX条件下加入STATIC的增量，不测STATIC单独或与CTX的完整交互；目前无需自动补齐所有组合。
+Verified limitations. S2 has modality_dropout=0 and S3/S4 have 0.1. Thus S3−S2 changes both inputs and modality regularization and cannot isolate a causal effect of CTX. HGT and classifier initializations are shared, but seeds for new adapters include spec.digest. Common adapters need not match bitwise across configurations, warranting caution with small single-seed differences. S4-noG retains DFG-derived CTX/STATIC and removes only message passing. S4m masks only CTX and retains original CODE names, so it cannot establish name independence of the complete model. S4−S3 measures only the increment from adding STATIC with CTX already present. It tests neither STATIC alone nor its full interaction with CTX. There is no current need to add every combination automatically.
 
-N-A的G3R best折均BF1中，S4−S2：重入合约−0.6371、访问控制合约−0.7333、重入节点−0.0544、访问控制节点−0.0520个百分点。这些是单seed描述，尚不能认定STATIC或CTX本身有害；但不能只报S4胜S0o而忽略强基线S2。主终点S4−S0o Holm p=0.07421875，不能声称校正显著。
+For N-A on G3R, differences in mean best BF1 for S4−S2 were −0.6371 percentage points for reentrancy contracts, −0.7333 for access control contracts, −0.0544 for reentrancy nodes and −0.0520 for access control nodes. These single-seed descriptions cannot establish that STATIC or CTX is harmful in itself. Reporting only S4 gains over S0o would overlook the strong S2 baseline. The primary endpoint S4−S0o had Holm p=0.07421875 and did not reach adjusted significance.
 
-建议完成本批120项并关闭扩展入口，集中判断S2→S3→S4及S4g是否有稳定、可解释的收益，原标签辅助与L-audit、best/last、两来源分层继续分开。后续服务器计划先区分主结果、组件消融、诊断附表；只在需要语义归因时申请统一相关正则化和共同适配器初始化，再独立封存，不能在当前批次静默修改。最终模型选择须基于inner_val；不可看同一outer结果不断改进后仍称独立确认。未来资源优先用于少量关键方法的复现和更有区分度的评估，任何新seed/数据或方案变更均另行授权。
+Complete the current 120 jobs and close further expansion. Focus on whether S2→S3→S4 and S4g yield consistent, interpretable benefits. Continue separating supplementary original-label metrics from L-audit, best from last and the two source strata. For server planning, distinguish primary results, component ablations and supplementary diagnostics first. Only if semantic attribution is required, request harmonization of the relevant regularization and shared adapter initializations, then seal a separate plan. Do not silently modify the current batch. Final selection must use inner_val. Iterative changes informed by the same outer results preclude claims of independent confirmation. Prioritize replication of a few key methods and more discriminating evaluation. New seeds, data or design changes require separate authorization.
 
 
-## 2026-11-05 NS-P6 N-B完成汇报（修改 AI：Codex）
+## 2026-11-05 NS-P6 N-B completion report (modified by Codex, AI)
 
-N-B120/120正式结果验收，引用N-A240项，共360结果；新增90次只读best诊断（含30份S4g门控），本轮新增训练0。3837项回归通过，8H354冻结源码不变。详细结果、命令和限制见scripts/node_sem/NS_P6_REPORT.md及batch_NB_v1/reports/。
+All 120/120 formal N-B results passed verification. Including 240 N-A references gives 360 results. New read-only best diagnostics totaled 90, including 30 S4g gating analyses. Additional training in this reporting stage totaled 0. All 3837 regression tests passed. The 354 frozen 8H sources remained unchanged. See scripts/node_sem/NS_P6_REPORT.md and batch_NB_v1/reports/ for detailed results, commands and limitations.
 
-S3相对S2收益很小；S4相对S3四任务best均下降；门控不一致改善；重入节点S4相对零层版提高1.5981pp，10折均升。S4m节点微升、合约下降，不代表全量匿名更优。best/last、非SolidiFI子集单列，不按outer分数重新选型。保留dropout与adapter种子混杂边界，暂停扩展。
+S3 gains over S2 were very small. S4 declined relative to S3 at best in all four tasks. Gating improvements were inconsistent. On reentrancy nodes, S4 improved by 1.5981 pp over the zero-layer version, with gains in all 10 folds. S4m showed small node-level gains and contract-level declines, which cannot establish superiority of full anonymization. Report best/last and the non-SolidiFI subset separately without reselection by outer scores. Retain the qualifications about dropout and adapter seed confounding. Further expansion is paused.
 
-正式唯一失败为访问控制节点S4m fold8显存采样失败，经单独授权同初值重跑一次成功，旧attempt与115项前序成功保留。当前N-A480个正式best/last权重缺失、原因未查明；收据及非权重产物SHA通过，指标据封存预测复算，不能宣称当前可重载N-A。此前12个CPU测试权重清理记录不能解释此缺失。N-B240正式checkpoint核验通过。
+The sole formal failure involved GPU memory sampling on access control node S4m fold8. Separate authorization allowed one successful rerun from the same initialization. The original attempt and 115 preceding successes remain intact. Currently 480 formal N-A best/last checkpoints are missing for reasons yet to be determined. Receipts and non-weight artifact SHA checks passed. Metrics were recomputed from sealed predictions. N-A reloadability cannot currently be claimed. The earlier record of removing 12 CPU test weights cannot explain this absence. Verification passed for 240 formal N-B checkpoints.
 
-原计划/输入/训练计算不改，新增分析单独封存。最终服务器显存充足安排保留，但另建批次、不混合本机结果；本轮不进入NS-P7或新训练，不自动push。
+The original plan, inputs and training computations remain intact. New analyses are sealed separately. The planned final server experiment retains a separate batch with sufficient GPU memory and no pooling with local results. This stage starts neither NS-P7 nor new training. There is no automatic push.
 
-补充：S4g的CODE平均门控为0.357–0.495，没有普遍退化为CODE-only；多邻居首层注意力比例已按同口径汇总，N-A部分只读历史摘要。360份训练日志再次核实best严格按最低inner_val loss选择，未按外层F1选checkpoint。详细表见NS_P6_REPORT完成节第12项。
+Supplement. Mean CODE gates for S4g ranged from 0.357 to 0.495, showing no general collapse to CODE-only. First-layer attention proportions for multiple neighbors were summarized consistently. The N-A portion uses historical summaries in read-only mode. Rechecking 360 training logs confirmed that best strictly minimized inner_val loss and checkpoint selection did not use outer F1. See item 12 in the completion section of NS_P6_REPORT for detailed tables.
 
 
-## 2026-11-05 NS-P6c 权重来源更正（修改 AI：Codex）
+## 2026-11-05 NS-P6c correction to weight provenance (modified by Codex, AI)
 
-根据用户提供的 PROMPTS.md r20 §5.9c 中的说明，N-A 的480个正式 best.pt/last.pt 是用户本人为节省空间主动删除的。此前“原因未查明”记录保留为当时检查事实，本条补充后续确认的原因，不追溯修改旧文。删除的具体时刻未提供，不编造时间。N-A的收据、预测和指标仍有SHA绑定，已报告数值不因删除权重而改变；注意力诊断在删除前已完成并封存。当前不能重载N-A模型，服务器批次需重新训练。batch_NB_v1/historical_weight_availability.json保持原样，新说明在artifacts/ns_p6c/na_checkpoint_note.json。
+According to the user-provided explanation in PROMPTS.md r20 §5.9c, the user personally deleted the 480 formal N-A best.pt/last.pt files to save space. The earlier entry stating that the cause was unknown retains the facts available at that time. This entry documents the subsequently confirmed explanation without rewriting earlier text. The exact deletion time was not supplied and is left unspecified. N-A receipts, predictions and metrics retain SHA bindings. Weight deletion leaves the reported values unchanged. Attention diagnostics were completed and sealed before deletion. N-A models cannot currently be reloaded and require retraining in the server batch. batch_NB_v1/historical_weight_availability.json remains intact. The new explanation resides in artifacts/ns_p6c/na_checkpoint_note.json.
 
-### 后续权重保留和 Git 固定规则
+### Subsequent weight retention and Git archiving rules
 
-N-B best 权重至少保留到 NS-P6c 诊断完成，完成后仍由用户决定是否删除；本轮不删除。删除前必须生成逐文件路径、大小、SHA256索引并核对，删除后追加实际范围和不可重载的限制。当前120份成功N-B best已索引，旧失败attempt中的文件仍保留，不当作新的正式模型。
+Retain N-B best weights at least until NS-P6c diagnostics are complete. The user will decide on deletion afterward. No deletion this round. Before deletion, generate and verify a per-file path, size and SHA256 index. After deletion, append the actual scope and reload limitations. All 120 successful N-B best files are indexed. Files from previous failed attempts remain preserved and are excluded from the count of new formal models.
 
-以后Git只归档代码、计划/封存、收据、报告与SHA索引。逐行载体manifest、百万行索引等可重建大JSON保留本地，Git记录其SHA和生成命令；权重、NPZ和预训练模型不上传。不改写既有Git历史、不自动清理旧产物。检查时共享.git实际体积809,223,604字节（约771.74 MiB），这不是本工作树全部运行产物的大小。
+Future Git archives include only code, plans/seals, receipts, reports and SHA indices. Keep large reconstructable JSON files such as per-row carrier manifests and million-row indices local, recording SHA digests and generation commands in Git. Do not upload weights, NPZ files or pretrained models. Do not rewrite existing Git history or automatically remove previous artifacts. At inspection, shared .git occupied 809,223,604 bytes (approximately 771.74 MiB). This excludes other runtime artifacts in this working tree.
 
-最终正式实验按用户安排在显存充足的服务器开展；本机RTX3050 4GiB只限制当前本地开发与先导实验。服务器仍须另行核验并封存独立批次，不将本机和服务器结果混合或择优。
+The user plans formal final experiments on a server with sufficient GPU memory. The local RTX3050 4 GiB limit applies only to current local development and pilot experiments. Verify the server separately and seal an independent batch. Do not combine local and server results or selectively report the better scores.
 
 
-## 2026-11-08 NS-P6c 完成（修改 AI：Codex）
+## 2026-11-08 NS-P6c complete (modified by Codex, AI)
 
-门控机制在工作，门控权重与投影范数的乘积已逐模型核验。同时去掉CTX和STATIC时，四任务共改变476个外层预测，其中非SolidiFI正例节点改变9个；是否使用这些输入应看各任务干预敏感性，不能只看门控权重。STATIC与CODE/CTX的可线性预测程度、非SolidiFI额外信号见下表；这些是条件性描述证据，不是语义因果证明。 STATIC位的折均AUC≥0.95数/可估位数为重入合约: code 92/118, ctx 107/118；访问控制合约: code 84/119, ctx 99/119；重入节点: code 89/115, ctx 103/115；访问控制节点: code 75/111, ctx 87/111。非SolidiFI的CODE+STATIC相对CODE平均BF1差为重入节点: 2.1818pp (10/10可估折)；访问控制节点: -0.3968pp (9/10可估折)；不能用少量可估折证明稳定增益。
+The gating mechanism is active. Products of gate weights and projection norms were verified for each model. Joint removal of CTX and STATIC changed 476 outer predictions across four tasks, including 9 positive non-SolidiFI nodes. Decisions about using these inputs should consider task-specific intervention sensitivity in addition to gate weights. The figures below describe the linear predictability of STATIC from CODE/CTX and additional signals outside SolidiFI. They provide conditional descriptive evidence without establishing semantic causality. Counts of STATIC bits with mean fold AUC ≥0.95 relative to estimable bits were as follows. Reentrancy contracts had code 92/118, ctx 107/118. Access control contracts had code 84/119, ctx 99/119. Reentrancy nodes had code 89/115, ctx 103/115. Access control nodes had code 75/111, ctx 87/111. Outside SolidiFI, mean BF1 differences for CODE+STATIC relative to CODE were 2.1818 pp for reentrancy nodes (10/10 estimable folds) and -0.3968 pp for access control nodes (9/10 estimable folds). A small number of estimable folds cannot establish stable gains.
 
-30个S4g best完成120次只读前向，原full预测复现、SHA/state/binding及前后参数一致；S4权重不可用按批准跳过。四任务冗余探针及两个节点任务非SolidiFI信号探针完成，空/单类别折明确标记，未修改划分。3853测试通过、42既有警告，8H354冻结源码不变。新增代码/命令/逐折结果和限制见scripts/node_sem/NS_P6C_REPORT.md、artifacts/ns_p6c/。用户确认的三项澄清与N-A权重删除原因已留证。
+The 30 S4g best checkpoints completed 120 read-only forward passes. Full predictions were reproduced and SHA/state/binding and parameter consistency before and after execution were verified. Unavailable S4 weights were skipped as approved. Redundancy probes for four tasks and non-SolidiFI signal probes for both node tasks finished. Empty and single-class folds were explicitly marked without changing splits. Regression tests recorded 3853 passes with 42 existing warnings. The 354 frozen 8H sources were unchanged. See scripts/node_sem/NS_P6C_REPORT.md and artifacts/ns_p6c/ for new code, commands, fold-level results and limitations. Evidence records the three user-confirmed clarifications and the reason for deletion of N-A weights.
 
-HGT新增训练0，不进入NS-P7；权重未删除，保留120份成功N-B best的SHA索引。服务器实验按用户安排另建显存充足批次，本机4GiB只属开发限制，不混合结果。
+Additional HGT training totaled 0. NS-P7 did not start. No weights were deleted. The SHA index covers 120 successful N-B best checkpoints. The user plans a separate server batch with sufficient GPU memory. The local 4 GiB limit applies to development only. Results remain separate.
 
 
-报告拼装修订（2026-11-08，Codex）：首个报告入口因metrics和预测变化统计都含样本数n而报重复关键字错误。失败发生在写出汇总前，不涉及评估或探针。原入口、原plan/seal与finalization_binding保留；v2报告入口先断言两边n相同，再合并字段，对样本数不一致及意外重叠字段补回归。仅重新执行报告生成，未重跑任何模型或探针。报告修订绑定见reporting_revision.json。
+Report assembly revision (2026-11-08, Codex). The first reporting entry point raised a duplicate keyword error because metrics and prediction change statistics both included sample count n. The failure preceded summary output and did not affect evaluation or probes. The original entry point, plan/seal and finalization_binding remain intact. The v2 entry point checks equality of n before combining fields. New regression tests cover inconsistent sample sizes and unexpected field overlaps. Only report generation was repeated. No model or probe was rerun. See reporting_revision.json for the revision binding.
 
 
-CPU调度修订：用户批准保留首轮现场，复用已完成的访问控制节点fold0，其余29折并行执行。原plan/seal与p6c_core.logistic_probe不变；特征缓存逐位相同，调度入口输出与原函数逐项相同测试通过。旧4个串行CPU进程经明确授权终止，未完成的中间计算不进入结果；表中探针拟合次数仅指进入最终报告的已完成C候选。修订、原进程与文件SHA、日志在cpu_parallel_revision/，不称新seed重复或HGT续训。
+CPU scheduling revision. The user approved preserving the original attempt, reusing completed access control node fold0 and running the remaining 29 folds in parallel. The original plan/seal and p6c_core.logistic_probe remain unchanged. The feature cache matched bitwise, and tests confirmed item-by-item agreement between the scheduler entry point and original function. The earlier 4 serial CPU processes were terminated with explicit authorization. Results exclude incomplete intermediate computations. The table counts only completed C candidate fits included in the final report. See cpu_parallel_revision/ for the revision, original processes, file SHA digests and logs. This work involved neither repetition under a new seed nor resumed HGT training.
 
 
-## 2026-11-08 NS-P6c2 完成（修改 AI：Codex）
+## 2026-11-08 NS-P6c2 complete (modified by Codex, AI)
 
-按适用节点计算，CODE折均AUC≥0.95的STATIC位数/可估位数为：访问控制合约 66/136（48.53%，合格136位）；访问控制节点 67/134（50.00%，合格137位）；重入合约 81/142（57.04%，合格142位）；重入节点 85/136（62.50%，合格137位）。当前探针较弱的语义父组（组内位的折均AUC中位数最低三组）为重入合约: H=0.8214, D=0.8641, M=0.9001；访问控制合约: H=0.7761, I=0.8771, D=0.8787；重入节点: H=0.8613, D=0.9023, I=0.9106；访问控制节点: H=0.8331, C=0.8678, D=0.8921。这些低值不能证明CODE中不存在该信息；不可估组也不能称为无法预测。只保留非SolidiFI语句/条件节点后，重入节点 static minus code：BF1 2.1429pp，AUC 0.0681（10/10折）；重入节点 code_static minus code：BF1 4.1429pp，AUC 0.0442（10/10折）；访问控制节点 static minus code：BF1 -1.8519pp，AUC 0.0485（9/10折）；访问控制节点 code_static minus code：BF1 -1.0582pp，AUC 0.0650（9/10折）。这是小样本、固定seed的描述性诊断，不能直接当作HGT增益或确定的因果结论。
+Among applicable nodes, the counts of STATIC bits with CODE mean fold AUC ≥0.95 relative to estimable bits were 66/136 for access control contracts (48.53%, 136 eligible bits), 67/134 for access control nodes (50.00%, 137 eligible bits), 81/142 for reentrancy contracts (57.04%, 142 eligible bits) and 85/136 for reentrancy nodes (62.50%, 137 eligible bits). The three weakest semantic parent groups per task were ranked by the median of the mean fold AUCs of their bits. Reentrancy contracts had H=0.8214, D=0.8641, M=0.9001. Access control contracts had H=0.7761, I=0.8771, D=0.8787. Reentrancy nodes had H=0.8613, D=0.9023, I=0.9106. Access control nodes had H=0.8331, C=0.8678, D=0.8921. Low values cannot establish absence of this information in CODE. Nonestimable groups cannot be classified as unpredictable. Restricting the analysis to non-SolidiFI statement and condition nodes yielded the following contrasts. For reentrancy nodes, static minus code gave BF1 2.1429 pp and AUC 0.0681 (10/10 folds). For reentrancy nodes, code_static minus code gave BF1 4.1429 pp and AUC 0.0442 (10/10 folds). For access control nodes, static minus code gave BF1 -1.8519 pp and AUC 0.0485 (9/10 folds). For access control nodes, code_static minus code gave BF1 -1.0582 pp and AUC 0.0650 (9/10 folds). This small-sample, fixed-seed descriptive diagnostic cannot establish HGT gains or definitive causal effects.
 
-按schema.applicable修正旧全部行探针的节点种类混杂；CTX改称facts编码保真度。30折CPU诊断完成，未加载HGT、未新增HGT训练；旧图、特征和NS-P6c结果保持不变。3973项测试通过；详情见scripts/node_sem/NS_P6C2_REPORT.md与artifacts/ns_p6c2。最终实验在显存充足服务器另建批次，本机显存只属开发限制。NS-P7暂缓。
+Using schema.applicable corrected the node-type confounding of the earlier all-row probe. The CTX measure is now termed facts encoding fidelity. CPU diagnostics completed across 30 folds without loading or training HGT. Earlier graphs, features and NS-P6c results remain unchanged. All 3973 tests passed. See scripts/node_sem/NS_P6C2_REPORT.md and artifacts/ns_p6c2. Final experiments will use a separate server batch with sufficient GPU memory. Local GPU memory limits affect development only. NS-P7 remains deferred.
 
 
-## 2026-11-08 NS-P7 50函数试点完成、门槛未通过（修改 AI：Codex）
+## 2026-11-08 NS-P7 pilot on 50 functions complete, acceptance threshold missed (modified by Codex, AI)
 
-在原名源码上实现LLM提示层a_k编号，原图/CODE/CTX/STATIC/HGT/标签/划分不变。254个源码SHA、7,670个唯一函数形成4,485个唯一提示。固定50函数（26非SolidiFI，含10个正例所在函数）使用本地Qwen2.5-Coder-3B-Instruct Q4_K_M完成，约242.35秒、50/50 JSON成功、0重试/0OOM。faithfulness中位0.6667、≥0.5为80/123=65.04%，external_call精确率75%、state_update72.34%，未达预定门槛，停止全量生成和后续教师/学生工作。
+LLM prompt-layer a_k numbering was implemented over original-name sources. Graphs, CODE/CTX/STATIC, HGT, labels and splits remained unchanged. From 254 source SHA identities, 7,670 distinct functions yielded 4,485 distinct prompts. The fixed sample of 50 functions (26 outside SolidiFI, including 10 functions containing positives) ran locally on Qwen2.5-Coder-3B-Instruct Q4_K_M in approximately 242.35 seconds. JSON generation succeeded in 50/50 cases with 0 retries and 0 OOM events. Median faithfulness was 0.6667. The proportion ≥0.5 was 80/123=65.04%. Precision was 75% for external_call and 72.34% for state_update. The prespecified gate was missed. Full generation and subsequent teacher/student work stopped.
 
-用户批准后端最小安装、role分母及unknown保守处理；只新增nodesem后端与本批独立CUDA库，原包与mando不变。access_check原诊断误用了保护范围guards，0%不可解释为识别准确率；更正状态见NS_P7_REPORT.md及独立审核记录。3993项最终回归通过、42条既有警告，8H及354冻结源码一致。详见scripts/node_sem/NS_P7_REPORT.md、artifacts/llm_v1。最终实验仍在显存充足服务器另建批次，本机显存只是开发限制；没有启动NS-P8。
+The user approved minimal backend installation, the role denominator and conservative handling of unknowns. Additions were confined to the nodesem backend and batch-specific CUDA libraries. Existing packages and mando remained unchanged. The original access_check diagnostic incorrectly used guards describing protected scope. The 0% result cannot be interpreted as recognition accuracy. See NS_P7_REPORT.md and the independent review record for the correction status. Final regressions recorded 3993 passes and 42 existing warnings. 8H and 354 frozen source files matched. See scripts/node_sem/NS_P7_REPORT.md and artifacts/llm_v1 for details. Final experiments still require a separate server batch with sufficient GPU memory. Local memory limits affect development only. NS-P8 did not start.
 
 
-## 2026-11-08 NS-P7b 第二次50函数试点（修改 AI：Codex）
+## 2026-11-08 NS-P7b second pilot on 50 functions (modified by Codex, AI)
 
-未通过预先封存门槛。原50函数响应只作事后诊断，不改第一次未通过；新seed=2样本无源码函数SHA重叠，保持模型/后端/推理参数。新度量处理下标读取、external布尔主指标与self_condition；describe_v2补根变量口径及合约头，judge_v2仅登记。详见scripts/node_sem/NS_P7B_REPORT.md。
+The pilot missed the previously sealed threshold. Responses from the original 50 functions served only for post hoc diagnostics, preserving the first failure. The new seed=2 sample shared no source-function SHA identities with the first. Model, backend and inference settings were retained. Revised metrics address subscript reads, the external Boolean primary metric and self_condition. describe_v2 adds root variable conventions and contract headers. judge_v2 was registered only. See scripts/node_sem/NS_P7B_REPORT.md.
 
-最终测试4033通过，旧256份产物及354份冻结源码核验一致。没有全量生成、教师编码或训练；最终实验仍在显存充足服务器另建批次，本机4GiB仅开发限制。
+Final tests recorded 4033 passes. The earlier 256 artifacts and 354 frozen source files passed verification. No full generation, teacher encoding or training occurred. Final experiments still require a separate server batch with sufficient GPU memory. The local 4 GiB limit applies only to development.
 
 
-## 2026-11-08 NS-P7c 全量执行中（修改 AI：Codex）
+## 2026-11-08 NS-P7c full run in progress (modified by Codex, AI)
 
-按 PROMPTS r26 和用户“暂时继续当前的训练”的指令，继续现有 NS-P7c 批次，保留当前分组内外层划分、L-audit 和原名主输入设置。当前 GPU 工作为冻结 3B LLM 的 describe_v2 推理，不是 HGT 或 LLM 参数训练。两次试点未通过的结论保持，用户知情后决定全量运行。
+Under PROMPTS r26 and the user's instruction to “continue the current training for now,” the existing NS-P7c batch is proceeding with the current grouped inner/outer splits, L-audit and original names as primary inputs. The GPU is performing describe_v2 inference with the frozen 3B LLM. No HGT or LLM parameter training is involved. Both pilot failures remain on record. The user elected to proceed with full execution after being informed.
 
-独立后台生成 PID 718695；后续控制器 PID 719581 等待生成正常结束，再串行完成后处理、BGE 教师向量编码、CPU 岭回归与逻辑回归诊断和报告。失败停止，不自动重试、不进入 NS-P8a。当前尚未完成全量结果，不提前报告诊断分数。
+Independent background generation runs under PID 718695. Follow-up controller PID 719581 waits for successful generation before serial postprocessing, BGE teacher vector encoding, CPU ridge and logistic regression diagnostics and reporting. Failure stops execution without automatic retry or entry into NS-P8a. Full results remain pending. No diagnostic scores are reported prematurely.
 
-本轮回归：NodeSem 1190、DFG v2 2653、旧 DDG/graph_utils 223，共4066项通过；8H只读装载与354份冻结源码核验通过。用户已批准岭回归alpha网格和逐任务teacher.npz/manifest＋总索引的接入方式。最终实验将在显存充足服务器另建批次，本机RTX3050 4GiB是当前开发限制。
+Regressions recorded 1190 NodeSem, 2653 DFG v2 and 223 earlier DDG/graph_utils passes, totaling 4066. Read-only 8H loading and verification of 354 frozen source files passed. The user approved the ridge alpha grid and integration of per-task teacher.npz/manifest files with an overall index. Final experiments will run as a separate server batch with sufficient GPU memory. The local RTX 3050 4 GiB limit concerns current development only.
 
 
-## 2026-11-08 NS-P7c 完成（修改 AI：Codex）
+## 2026-11-08 NS-P7c complete (modified by Codex, AI)
 
-access_control_contract 岭回归余弦 0.8790 / 同类型均值 0.8181；access_control_node 岭回归余弦 0.8772 / 同类型均值 0.8298；reentrancy_contract 岭回归余弦 0.8784 / 同类型均值 0.8162；reentrancy_node 岭回归余弦 0.8854 / 同类型均值 0.8254。access_control_node STATIC+TEACHER−STATIC：BF1 1.4815pp，AUC 0.0730；reentrancy_node STATIC+TEACHER−STATIC：BF1 2.7143pp，AUC -0.0196。
+Ridge regression cosine similarity versus the same-type mean was 0.8790 / 0.8181 for access_control_contract, 0.8772 / 0.8298 for access_control_node, 0.8784 / 0.8162 for reentrancy_contract and 0.8854 / 0.8254 for reentrancy_node. For access_control_node, STATIC+TEACHER−STATIC yielded BF1 1.4815 pp and AUC 0.0730. For reentrancy_node, STATIC+TEACHER−STATIC yielded BF1 2.7143 pp and AUC -0.0196.
 
-两次试点未通过的结论保持；本次按用户r26决定完成3B全量describe_v2、无role教师向量及必要CPU诊断。未训练HGT或学生，未运行judge，不进入NS-P8a。详细记录见scripts/node_sem/NS_P7C_REPORT.md。用户确认岭回归网格和逐任务教师产物布局。最终实验将在显存充足服务器另建批次，本机4GiB只属开发限制。
+Both pilot failures remain on record. Following the user's r26 decision, this stage completed full 3B describe_v2 generation, teacher vectors excluding role and the required CPU diagnostics. Neither HGT nor a student was trained. No judge ran and NS-P8a did not start. See scripts/node_sem/NS_P7C_REPORT.md. The user confirmed the ridge regression grid and per-task teacher artifact layout. Final experiments will use a separate server batch with sufficient GPU memory. The local 4 GiB limit applies to development only.
 
 
-## 2026-11-08 NS-P8a N-C1准备与封存完成（修改 AI：Codex）
+## 2026-11-08 NS-P8a N-C1 preparation and sealing complete (modified by Codex, AI)
 
-已准备30个S6/G3R任务（重入节点10、访问控制节点10、访问控制合约5、重入合约5），原名S4基础上增加384维TEACHER及存在位，载体760→1145维。30份N-A S4零步初值均存在、SHA及摘要通过；全部共同参数逐位复制核验，4组载体/快路径与新建结构证明通过。已删除的60份历史best/last仅按封存预测和收据作指标参照，不宣称可重载。
+Preparation covered 30 S6/G3R jobs (10 reentrancy node, 10 access control node, 5 access control contract and 5 reentrancy contract). The original-name S4 carrier gained a 384-dimensional TEACHER vector and a presence indicator, expanding from 760 to 1145 dimensions. All 30 N-A S4 step-zero initializations existed and passed SHA and digest checks. All shared parameters were copied and verified bitwise. Checks passed for 4 carrier groups, the fast path and freshly constructed structures. For the 60 deleted historical best/last checkpoints, only sealed predictions and receipts provide metric references. Reloadability cannot be claimed.
 
-独立N-C1接入获用户批准，复用冻结训练核心；继续条件未变，未达时仅说明预登记资源停止，不称学生不可能更好。4115测试通过，8H和354份冻结源码不变。本轮正式训练0/30，authorization.template=false，按PROMPTS §5.11等待单独训练授权；NS-P8b不自动运行。详细设计、选择、限制及实际命令见scripts/node_sem/NS_P8A_REPORT.md与NS_P8A_README.md。
+The user approved independent N-C1 integration reusing the frozen training core. Continuation conditions remain unchanged. Failure to meet them indicates only a preregistered resource stop, without establishing that a student could never perform better. All 4115 tests passed. 8H and 354 frozen sources remain unchanged. Formal training stands at 0/30 with authorization.template=false pending separate training authorization under PROMPTS §5.11. NS-P8b does not start automatically. See scripts/node_sem/NS_P8A_REPORT.md and NS_P8A_README.md for design details, decisions, limitations and commands.
 
-历史30次S4共约1.60小时，S6尚未实测；重入合约历史最低空闲44MiB，OOM按原规则停止，不调整计算。最终实验将在显存充足服务器另建批次，本机4GiB仅属当前开发限制，不混合设备结果。本轮不自动push。
+The 30 historical S4 fits totaled approximately 1.60 hours. S6 remains unmeasured. Historical minimum free memory for reentrancy contracts was 44 MiB. Any OOM will halt execution under the original rules without computational adjustments. Final experiments will use a separate server batch with sufficient GPU memory. The local 4 GiB limitation applies only to current development. Results remain separate across devices. No automatic push occurs.
 
 
-## 2026-11-08 NS-P8a N-C1获授权并后台启动（修改 AI：Codex）
+## 2026-11-08 NS-P8a N-C1 authorized and launched in the background (modified by Codex, AI)
 
-用户明确授权“授权训练，可以在后台训练就行”。已新建execution_decisions、execution_revision与authorization，绑定原30项plan/seal；原authorization.template=false保持不变。后台控制器PID 725002，独立WSL会话、日志重定向、单GPU锁串行；已进入重入节点G3R/S6 fold0。此处记录为启动状态，尚非30项完成或效果结论。
+The user explicitly stated, “I authorize training. Running it in the background is fine.” The new execution_decisions, execution_revision and authorization bind the original 30-job plan/seal. The original authorization.template=false remains unchanged. Background controller PID 725002 runs serially in a separate WSL session with redirected logs and a single GPU lock. It has reached reentrancy node G3R/S6 fold0. This entry records launch status and establishes neither completion of the 30 jobs nor a performance conclusion.
 
-启动前确认插电、禁睡眠、禁休眠，GPU空闲约3391MiB；没有修改Windows电源设置。训练沿用冻结配置和零步初值，OOM等错误停止并保留attempt，不自动重试、不启动NS-P8b。进度看scripts/node_sem/artifacts/batch_NC1_v1/controller_status.json，逐项日志与收据在runs/。正式服务器实验仍另建显存充足批次，本机限制不改变本轮计算。
+Before launch, checks confirmed AC power, disabled sleep and hibernation, and approximately 3391 MiB free GPU memory. Windows power settings were unchanged. Training retains the frozen configuration and step-zero initialization. Errors such as OOM stop execution and preserve the attempt without automatic retry or NS-P8b launch. See scripts/node_sem/artifacts/batch_NC1_v1/controller_status.json for progress and runs/ for per-job logs and receipts. Formal server experiments still require a separate batch with adequate GPU memory. The local limit leaves this stage's computations unchanged.
 
 
-## 2026-11-09 NS-P8a N-C1完成（修改 AI：Codex）
+## 2026-11-09 NS-P8a N-C1 complete (modified by Codex, AI)
 
-30/30次S6正式训练与收据验收完成，失败0、重试0；只读引用30个S4，60份S6 best/last完整。总墙钟约1小时46分钟。best BF1折均S6−S4：重入节点−0.0490pp（主比较p=0.9592）、访问控制节点+0.1617pp、访问控制合约−0.0638pp、重入合约+0.6437pp。
+All 30/30 S6 formal fits and receipts passed verification, with 0 failures and 0 retries. The 30 S4 references were read-only. All 60 S6 best/last checkpoints are intact. Total wall time was about 1 hour 46 minutes. Mean best BF1 differences across folds for S6−S4 were −0.0490 pp for reentrancy nodes (primary comparison p=0.9592), +0.1617 pp for access control nodes, −0.0638 pp for access control contracts and +0.6437 pp for reentrancy contracts.
 
-预登记继续条件由重入非SolidiFI pooled BF1的+0.6629pp触发：TP25→26且FP7→8，FN7→6；错误总数不变，不能宣称稳定增益，last该子集反降2.4420pp。访问控制非SolidiFI节点BF1 12.50%→34.48%，TP2→5、FP10→4，但仍漏15/20正例。32/20正例已按源码SHA和节点身份逐一对齐，学生阶段未启动。
+A +0.6629 pp increase in pooled BF1 for non-SolidiFI reentrancy triggered the preregistered continuation condition. TP rose from 25 to 26 and FP from 7 to 8, while FN fell from 7 to 6. Total errors were unchanged. No stable gain can be claimed, and last declined by 2.4420 pp on this subset. Non-SolidiFI access control node BF1 rose from 12.50% to 34.48%, with TP 2→5 and FP 10→4, but 15/20 positives were still missed. All 32/20 positive examples were aligned individually by source SHA and node identity. The student stage did not start.
 
-只读报告入口与24项回归新增，全套4139项通过；375份运行源码、旧图/输入/计划不变，UTF-8记录检查继续执行。完整数字与边界见scripts/node_sem/NS_P8A_REPORT.md及batch_NC1_v1/reports/。最终服务器实验另建显存充足批次，不混合本机结果。准备报告已原样归档；本轮本地提交，不自动push或NS-P8b。
+A read-only reporting entry point and 24 regression tests were added. The full suite recorded 4139 passes. All 375 runtime sources, earlier graphs, inputs and plans remain unchanged. UTF-8 checks of records continue. See scripts/node_sem/NS_P8A_REPORT.md and batch_NC1_v1/reports/ for full figures and limitations. Final experiments require a separate server batch with sufficient GPU memory and no pooling with local results. The original preparation report was archived intact. This stage used a local commit without automatically pushing or starting NS-P8b.
 
 
-## 2026-11-09 NS-P8b N-C2学生与计划准备完成（修改 AI：Codex）
+## 2026-11-09 NS-P8b N-C2 student and plan preparation complete (modified by Codex, AI)
 
-30/30个CPU学生蒸馏、全节点导出和诊断已完成；30项S5＋30项条件S8的逐折载体、零步初值和plan/seal已封存。正式HGT训练0次，授权模板false，按PROMPTS §5.11b等待本批独立训练授权。原名视图、S4/G3R、冻结标签/划分/配置保持。
+All 30/30 CPU student distillations, all-node exports and diagnostics are complete. Per-fold carriers, step-zero initializations and plan/seal are frozen for 30 S5 and 30 conditional S8 jobs. Formal HGT fits total 0. The authorization template is false pending separate batch training authorization under PROMPTS §5.11b. The original-name view, S4/G3R and frozen labels, splits and configurations remain intact.
 
-学生outer教师余弦均值：重入节点0.895862、访问控制节点0.890985、访问控制合约0.890789、重入合约0.888804，均略高于原岭回归；这是向量拟合诊断，不是漏洞检测提升。学生全部节点存在，教师仅有效描述节点存在，后续S5/S6差异含覆盖变化。
+Mean outer student–teacher cosine similarities were 0.895862 for reentrancy nodes, 0.890985 for access control nodes, 0.890789 for access control contracts and 0.888804 for reentrancy contracts. Each was slightly higher than the original ridge regression value. These figures assess vector fit and cannot establish vulnerability detection gains. Student vectors exist for every node, whereas teacher vectors exist only where descriptions are valid. Subsequent S5/S6 differences therefore include a coverage change.
 
-用户批准3文件两折防泄漏测试、S5/S8共享全部初值与随机起点、完整验收后复用冻结S4载体与未训练结构。4196项回归通过，8H354与N-C1原375份源码不变；失败0/重试0。S8只在重入节点best的S5−S4等权折均差>0时全体运行，否则全体跳过。详情见scripts/node_sem/NS_P8B_REPORT.md、NS_P8B_README.md及batch_NC2_v1。
+The user approved a 3-file, two-fold leakage prevention test, shared initial values and random starting states for S5/S8, and reuse of frozen S4 carriers and untrained structures after full verification. All 4196 regressions passed. The 354 frozen 8H and 375 original N-C1 source files remained unchanged. Failures totaled 0 and retries 0. Run all S8 jobs only if the equally weighted fold mean of S5−S4 at best for reentrancy nodes is >0. Otherwise skip all. See scripts/node_sem/NS_P8B_REPORT.md, NS_P8B_README.md and batch_NC2_v1.
 
-最终服务器实验另建显存充足批次；本机RTX3050 4GiB仅开发限制。本轮不启动下一阶段、不自动推送。
+Final experiments will use a separate server batch with sufficient GPU memory. The local RTX 3050 4 GiB limit concerns development only. This stage initiates neither the next phase nor an automatic push.
 
 
-## 2026-11-09 NS-P8b N-C2获授权并后台启动（修改 AI：Codex）
+## 2026-11-09 NS-P8b N-C2 authorized and launched in the background (modified by Codex, AI)
 
-用户明确回复“授权执行”。新增execution_decisions、execution_revision、authorization，绑定原plan/seal，原准备授权模板false保留。独立WSL后台控制器PID 743872，首项为重入节点G3R/S5 fold0；此处记录启动，不代表30项已经完成。
+The user explicitly replied, “I authorize execution.” New execution_decisions, execution_revision and authorization records bind the original plan/seal. The previous preparation authorization template remains false. Standalone WSL background controller PID 743872 starts with reentrancy node G3R/S5 fold0. This entry documents launch. Completion of the 30 jobs remains pending.
 
-执行30项S5，全部验收后仅当重入节点best外层BF1的S5−S4等权折均差严格大于0时执行全部30项S8，否则全部跳过。保持原名视图、冻结初值/图/划分/训练配置，单GPU串行，错误停止保留现场且不自动重试。运行状态见scripts/node_sem/artifacts/batch_NC2_v1/controller_status.json。
+Run the 30 S5 jobs. After all pass verification, execute all 30 S8 jobs only if the equally weighted mean fold difference S5−S4 in reentrancy node best outer BF1 is strictly greater than 0. Otherwise skip all. Retain the original-name view, frozen initialization, graphs, splits and training configuration. Run serially on one GPU. Stop on error, preserve the state and do not retry automatically. See scripts/node_sem/artifacts/batch_NC2_v1/controller_status.json for status.
 
-启动前确认插电、睡眠及休眠超时均禁用，GPU空闲3514MiB；没有修改Windows设置或关闭其他程序。最终实验仍将在显存充足服务器另建批次，本机4GiB仅开发限制，不混合设备结果。
+Before launch, checks confirmed AC power, disabled sleep and hibernation timeouts and 3514 MiB of free GPU memory. Windows settings were unchanged and no other programs were closed. Final experiments still require a separate server batch with sufficient GPU memory. The local 4 GiB limit applies to development only. Keep results separate across devices.
 
 
-## 2026-11-09 NS-P8b N-C2完整训练与汇总完成（修改 AI：Codex）
+## 2026-11-09 NS-P8b N-C2 full training and aggregation complete (modified by Codex, AI)
 
-60/60次正式拟合及验收完成（S5/S8各30），失败0、重试0，后台墙钟约3小时35分钟。原名G3R/L-audit，30个S4及30个S6只读参照；best折均BF1的S5−S4：重入节点+0.008145pp、访问控制节点+0.177842pp、访问控制合约−0.948617pp、重入合约−0.045977pp。主比较Holm p=0.645603，S5−S8为0.273677，没有稳定主任务改善的证据。
+All 60/60 formal fits passed verification (30 each for S5/S8), with 0 failures, 0 retries and approximately 3 hours 35 minutes of background wall time. The original-name G3R/L-audit comparison used 30 S4 and 30 S6 results as read-only references. Mean fold differences in best BF1 for S5−S4 were +0.008145 pp for reentrancy nodes, +0.177842 pp for access control nodes, −0.948617 pp for access control contracts and −0.045977 pp for reentrancy contracts. The primary comparison yielded Holm p=0.645603. The value for S5−S8 was 0.273677. There is no evidence of consistent improvement on the primary task.
 
-非SolidiFI节点best：重入TP仍25、FP7→9，BF1下降；访问控制TP仍2/20、FP10→0，主要减少误报，仍漏18/20。S5未保留教师的召回收益；best与last部分方向不同。完整表、逐节点变化及资源见NS_P8B_REPORT.md和batch_NC2_v1/reports/，原准备报告已原字节归档。
+At best on non-SolidiFI nodes, reentrancy TP remained at 25 while FP rose from 7 to 9, reducing BF1. Access control TP remained at 2/20 and FP fell from 10 to 0. The main benefit was fewer false positives, with 18/20 positives still missed. S5 did not retain the teacher's recall gain. Best and last differed in direction for some comparisons. See NS_P8B_REPORT.md and batch_NC2_v1/reports/ for complete tables, per-node changes and resources. The original preparation report was archived byte for byte.
 
-新增只读nc2_reporting.py及21项报告测试；完整4217测试通过。8H/N-C1/N-C2冻结源码及旧计划不变，S4删除的60份历史权重不宣称可重载。最终显存充足服务器另建批次，本机4GiB仅开发限制；本轮停止，不自动下一阶段或push。
+Added read-only nc2_reporting.py and 21 reporting tests. All 4217 tests passed. Frozen 8H/N-C1/N-C2 source files and earlier plans remain intact. The 60 deleted historical S4 weights cannot be considered reloadable. Final experiments require a separate server batch with sufficient GPU memory. The local 4 GiB limit concerns development only. This stage stops without automatically starting another phase or pushing.
 
 
-## 2026-11-09 NS-P9 本机NodeSem只读汇总完成（修改 AI：Codex）
+## 2026-11-09 NS-P9 local read-only NodeSem summary complete (modified by Codex, AI)
 
-汇总450次已有正式拟合、900条best/last折记录，660条历史重复引用和来源聚合逐位一致；无新训练/正式推理/LLM/特征。按用户批准将S3m标为未运行，S4-noG保留G0、零HGT层真实身份。报告见scripts/node_sem/NODESEM_REPORT.md，机器表与SHA见scripts/node_sem/artifacts/summary_NS_v1/。
+The summary covers 450 existing formal fits and 900 best/last fold records. The 660 repeated historical references matched source aggregates bitwise. No new training, formal inference, LLM execution or feature generation occurred. As approved by the user, S3m is marked as unrun and S4-noG retains its actual identity as G0 with zero HGT layers. See scripts/node_sem/NODESEM_REPORT.md for the report and scripts/node_sem/artifacts/summary_NS_v1/ for machine-readable tables and SHA digests.
 
-六配置共同漏报：重入6、访问控制15个HCG正例；访问控制S5相对S4去掉10个非SolidiFI误报但仍漏18/20正例。21例均核对源码AST、STATIC/facts、标签来源、G3R消息路径及每折训练支持，不能统一归因于缺边：有的缺modifier/调用效果，有的已有敏感操作和状态信息。初步分类不是因果结论，也不改标签。
+All six configurations missed 6 positive HCG nodes for reentrancy and 15 for access control. Relative to S4, S5 removed 10 non-SolidiFI access control false positives while still missing 18/20 positives. Checks of all 21 cases covered source ASTs, STATIC/facts, label provenance, G3R message paths and training support by fold. Missing edges cannot explain every case. Some lack modifier or call effects, whereas others already include sensitive operations and state information. The preliminary classification establishes no causal conclusion and leaves labels intact.
 
-S2对S0o在原主终点Holm p=0.03906；S4对S0o p=0.07422；S5对S4 p=0.64560，未证明稳定学生增益。保留原家族，不新增检验；S0o/S2/S4/S5/S6仅列为下一基线候选，由用户决定。三套回归、冻结8H/354计算源码与UTF-8检查记录随批次交付。
+For the original primary endpoint, S2 versus S0o had Holm p=0.03906, S4 versus S0o had p=0.07422 and S5 versus S4 had p=0.64560. Stable student gains remain unproven. The original family is retained without new tests. S0o/S2/S4/S5/S6 are candidates only for the next baseline, subject to user choice. Batch deliverables include records for three regression suites, frozen 8H/354 computation source files and UTF-8 checks.
 
-最终实验将在显存充足服务器另建批次；当前4GiB限制仅属本机。N-A权重已删除，只引用封存预测。本轮本地提交后停止，不自动push、训练或扩展关系。
+Final experiments will run in a separate server batch with sufficient GPU memory. The current 4 GiB limit applies only to the local machine. N-A weights have been deleted, so only sealed predictions are referenced. This stage stops after a local commit without automatic push, training or relation extension.
 
-验收补记（Codex）：最终1353+2653+223=4229项回归通过，新增NS-P9测试12项；独立summary_verify.py重新核对899份来源（1,982,269,021字节）、原节点身份及折、概率、旧文档前缀和354份冻结计算源码。新增验证入口未加载任何正式模型；合成回归中的前向不计为新增正式实验。
+Supplementary verification entry (Codex). Final regressions recorded 1353+2653+223=4229 passes, including 12 new NS-P9 tests. Independent summary_verify.py rechecked 899 sources (1,982,269,021 bytes), original node identities and folds, probabilities, earlier document prefixes and 354 frozen computation source files. The new verification entry point loaded no formal model. Forward passes in synthetic regressions do not count as additional formal experiments.
 
 
-## 2026-11-10 EdgeSem EP0侦察完成（修改 AI：Codex）
+## 2026-11-10 EdgeSem EP0 preliminary assessment completed (edited by Codex)
 
-按scripts/edge_sem/PROMPTS.md r3完成输入、四任务语义覆盖和CPU接入侦察；已获用户授权快进同步edge-sem至ce8fa93a。EP0仅新增侦察脚本/报告与记录，无正式训练、GPU运行、optimizer step或F4图生成；DFG、NodeSem、作者代码和旧产物保持。
+Completed the assessment of inputs, semantic coverage for four tasks and CPU integration under scripts/edge_sem/PROMPTS.md r3. The user authorized fast-forward synchronization of edge-sem to ce8fa93a. EP0 added only assessment scripts/reports and records. No formal training, GPU execution, optimizer step or F4 graph generation occurred. DFG, NodeSem, author code and earlier artifacts were preserved.
 
-重入/访问控制节点：merge→typed关系数212→220、225→234；每层增加32832/36936参数。可投影next_line回边26/29，按50门槛均不启用cf_back；L1无strong/weak字段，第15位保持0。MOD_APPLY预计178/195正向边，CALL_SITE180/186；当前可映射GUARDS6305/3787。modifier守卫616/715条全部无法映射：冻结_anchor实际指向modifier_invocation，非修饰器体内守卫。
+For reentrancy/access control nodes, merge→typed relation counts were 212→220 and 225→234, adding 32832/36936 parameters per layer. Projectable next_line back edges totaled 26/29. Both fell below the threshold of 50, so cf_back remained disabled. L1 lacks a strong/weak field, keeping bit 15 at 0. Projected forward edges were MOD_APPLY 178/195 and CALL_SITE 180/186. Currently mappable GUARDS totaled 6305/3787. All 616/715 modifier guards were unmappable because the frozen _anchor points to modifier_invocation rather than the guard in the modifier body.
 
-A原样重建state/前向逐位一致；B typed前后向和梯度通过，但旧checkpoint深验不接受typed拓扑；C随机同文件边仅估算CPU规模，峰值RSS约2878.14MiB，不代表GPU显存或完整G4R上界。384/384匿名临时代码副本映射一致，未改变主视图政策。
+A reproduced the state and forward pass bitwise under exact reconstruction. B passed the typed forward, backward, and gradient checks, but the earlier deep checkpoint verification rejects typed topology. C used random within-file edges only to estimate CPU requirements. Peak RSS of approximately 2878.14 MiB represents neither GPU memory nor an upper bound for the complete G4R. Mappings matched for 384/384 temporary anonymized source copies. The primary view policy was unchanged.
 
-报告RECON.md/recon.json列出六项接口/来源差异；后续需确认modifier来源、独立绑定适配和属性来源规则，本轮停在EP0，不自动进入EP1。D1匿名主视图、D2跑满50轮、D3七类冻结仍未获本轮批准。测试与哈希见artifacts/ep0_v1/verification.json；本地提交，不自动push。
+The RECON.md/recon.json reports list six interface and provenance discrepancies. Subsequent work requires confirmation of modifier provenance, independent binding adaptation, and attribute provenance rules. Stop at EP0 without automatically entering EP1. This round did not approve D1 (anonymized primary view), D2 (all 50 epochs), or D3 (freezing all seven classes). See artifacts/ep0_v1/verification.json for tests and hashes. Commit locally without an automatic push.
 
-最终实验将在显存充足的服务器另建批次；当前RTX3050 4GiB只限制本机开发，服务器尚未在本轮部署或验收，不混合两处成绩。
+The final experiments will use a separate batch on a server with sufficient GPU memory. The current RTX3050 with 4GiB constrains local development only. No server deployment or acceptance checks occurred this round. Keep scores from the two environments separate.
 
 
-## 2026-11-10 EdgeSem EP0b完成，CALL_SITE门槛未通过（修改 AI：Codex）
+## 2026-11-10 EdgeSem EP0b complete, CALL_SITE threshold unmet (AI editor: Codex)
 
-按PROMPTS r4完成modifier内层来源、调用覆盖和属性计数。guard_source.py与冻结_modifiers在四任务12285个函数实例上记录序列、unresolved/audit完全一致；两节点任务616/715条modifier守卫均精确映射，预计GUARDS正向总数6921/4502（只计数）。
+Under PROMPTS r4, work covered inner modifier provenance, call coverage, and attribute counts. The record sequences and unresolved/audit outputs of guard_source.py and frozen _modifiers matched exactly across 12285 function instances in four tasks. All 616/715 modifier guards in the two node tasks mapped exactly. Projected forward GUARDS totals are 6921/4502 (counts only).
 
-internal_call覆盖178/464、197/591；扣除无表达式76/76后45.88%/38.25%，低于预登记80%。停在EP0b，不自动实现后续调用边或训练；需审查范围排除、AST形状和HCG对应关系。诊断分类修正了取反/组合上下文调用的定位，首轮输出、源码与逐条变化均保留，EP0候选和门槛不改。
+Coverage for internal_call was 178/464 and 197/591. Excluding 76/76 cases without expressions yielded 45.88%/38.25%, below the preregistered 80%. Stop at EP0b without automatically implementing subsequent call edges or training. Review scope exclusions, AST forms, and HCG correspondences. Diagnostic classification corrected the localization of calls in negated and compound contexts. The initial outputs, source code, and individual changes were preserved. EP0 candidates and thresholds remained unchanged.
 
-r4类型解析成功率89.57%–99.03%，未确认项保留unknown；真实shape_safe差异为空，反例测试通过。34+1353+2653=4040项测试通过，冻结代码/输入与EP0产物保持。详见RECON.md§9、ep0b_v1/summary.json与verification.json。
+Type resolution under r4 succeeded in 89.57%–99.03% of cases. Unconfirmed cases remained unknown. The actual shape_safe difference set was empty, and negative tests passed. A total of 34+1353+2653=4040 tests passed. Frozen code, inputs, and EP0 artifacts were preserved. See RECON.md §9, ep0b_v1/summary.json, and verification.json.
 
-最终实验在显存充足服务器另建批次，本机RTX3050 4GiB仅限制开发；本轮未部署服务器、未训练。本地提交，不自动推送。
+The final experiments will use a separate batch on a server with sufficient GPU memory. The local RTX3050 with 4GiB constrains development only. No server deployment or training occurred this round. Commit locally without an automatic push.
 
 
-## 2026-11-10 EdgeSem EP0c完成，未知比例门槛未通过（修改 AI：Codex）
+## 2026-11-10 EdgeSem EP0c complete, unknown proportion threshold unmet (AI editor: Codex)
 
-按 PROMPTS r5 完成 call_resolve.py（冻结绑定＋库函数＋裸标识符重载参数个数消歧）及两个节点任务的只读参照集审计。独立产物 scripts/edge_sem/artifacts/ep0c_v1；RECON.md §10 给出完整口径。未生成 F4、属性向量或训练结果。
+Under PROMPTS r5, completed call_resolve.py (frozen bindings, library functions, and arity-based disambiguation of overloaded bare identifiers) and a read-only reference-set audit for both node tasks. Separate artifacts reside in scripts/edge_sem/artifacts/ep0c_v1. See RECON.md §10 for the full methodology. No F4, attribute vectors, or training results were generated.
 
-重入/访问控制：参照集 internal_confirmed 221/229，r5 投影覆盖 219/221=99.10%、227/229=99.13%；但 unknown 占比 54/221=24.43%、53/229=23.14%，超过20%，因此停止 EP1 准入。约99%只是已解析集合内的投影覆盖，不是语义召回。主要缺口是复合 callee、同参数数目重载及 super；没有自行扩大解析或改门槛。
+For reentrancy/access control, the reference sets contained 221/229 internal_confirmed cases, with r5 projection coverage of 219/221=99.10% and 227/229=99.13%. However, unknown proportions of 54/221=24.43% and 53/229=23.14% exceeded 20%, blocking admission to EP1. Approximately 99% measures only projection coverage within the resolved set and does not measure semantic recall. Major gaps involve compound callees, overloads of equal arity, and super. Neither the resolver scope nor the thresholds were changed unilaterally.
 
-语句级候选322/321，较EP0增加142/135（库139/132＋重载3/3）；只计数不写边。各2条已绑定调用在emit语句缺精确投影。r5粗分类208/329未完整复现，严格对照181/301；原粗分类逐边清单未提供，报告保留全部1055条新旧类别与身份，不虚构对应差异。
+Statement-level candidates totaled 322/321, increases of 142/135 over EP0 (libraries 139/132 + overloads 3/3). Candidates were counted without writing edges. Each task had 2 bound calls lacking exact projection in emit statements. The coarse r5 counts of 208/329 were not fully reproduced. The strict reference counts were 181/301. The original per-edge list for the coarse classification was unavailable. The report preserves previous and current categories and identities for all 1055 edges without inventing corresponding differences.
 
-59+1353+2653=4065项CPU回归通过，旧DFG、NodeSem、作者代码和历史输入/产物保持。开发AST接口失败日志与初版源码保留；正式核验无自动重试。详细选择、限制和命令见训练变更文档§101与verification.json。本轮本地提交，不自动推送。
+A total of 59+1353+2653=4065 CPU regression tests passed. Previous DFG, NodeSem, and original authors’ code and historical inputs/artifacts were preserved. The development AST interface failure log and initial source were retained. Formal verification used no automatic retries. See §101 of the training change document and verification.json for detailed choices, limitations, and commands. Commit locally without an automatic push.
 
-最终实验将在显存充足的服务器另建批次；RTX3050 4GiB仅是当前本机限制，本轮未部署服务器。D1/D2/D3及进一步解析扩展仍须后续审查。
+The final experiments will use a separate batch on a server with sufficient GPU memory. The RTX3050 with 4GiB is a local constraint only. No server deployment occurred this round. D1/D2/D3 and further extensions to resolution still require review.
 
 
-## 2026-11-10 EdgeSem EP0d完成，调用覆盖门槛通过（修改 AI：Codex）
+## 2026-11-10 EdgeSem EP0d complete, call coverage thresholds met (AI editor: Codex)
 
-按PROMPTS r6完成复合callee后缀绑定，并按用户批准增加受限address_builtin接收者适配。冻结NodeSem/DFG/作者代码未改，EP0c产物保留，新证据写入scripts/edge_sem/artifacts/ep0d_v1，报告RECON.md §11。
+Under PROMPTS r6, completed suffix binding for compound callees and added restricted address_builtin receiver adaptation with user approval. Frozen NodeSem, DFG, and original authors’ code remained unchanged. EP0c artifacts were retained. New evidence is in scripts/edge_sem/artifacts/ep0d_v1, with the report in RECON.md §11.
 
-重入/访问控制分别有38/39条原未确定HCG调用边得到准确目标；已确认参照集259/268，投影覆盖257/259=99.23%、266/268=99.25%，未确定比例16/259=6.18%、14/268=5.22%。80%/20%两项原门槛均通过。候选360/354，较EP0c新增38/33；旧候选与旧成功绑定全部保留。99%是已确认集合内的投影覆盖，不是语义召回或检测F1。
+For reentrancy/access control, 38/39 previously undetermined HCG call edges received exact targets. The confirmed reference sets contained 259/268 cases. Projection coverage was 257/259=99.23% and 266/268=99.25%, with undetermined ratios of 16/259=6.18% and 14/268=5.22%. Both original 80%/20% thresholds were met. There were 360/354 candidates, 38/33 more than in EP0c. All earlier candidates and successful bindings were retained. The 99% figure measures projection coverage within the confirmed sets, without establishing semantic recall or detection F1.
 
-6707项普通callee绑定与冻结解析器完全一致；完整CPU回归75+1353+2653=4081通过。首次receiver测试失败及获批修复保留，详细选择见训练变更文档§102。剩余同参数个数重载、super、少量接收者不确定项和emit投影缺口没有猜测补边。
+All 6707 ordinary callee bindings matched the frozen resolver exactly. The full CPU regression suites yielded 75+1353+2653=4081 passes. Records preserve the initial receiver test failure and approved fix. See §102 of the training change document for detailed choices. No speculative edges were added for remaining equal-arity overloads, super, the few uncertain receivers, or emit projection gaps.
 
-本轮没有建图/属性向量/正式训练，完成本地提交后停止，不自动EP1或push。最终实验在显存充足服务器另建批次，本机RTX3050 4GiB仅限制当前开发。
+This round involved no graph construction, attribute vector generation, or formal training. Stop after the local commit without automatically starting EP1 or pushing. The final experiments will use a separate batch on a server with sufficient GPU memory. The local RTX3050 with 4GiB constrains current development only.
 
 
-## 2026-11-10 EdgeSem EP0e实现与审计完成，库召回门槛未通过（修改 AI：Codex）
+## 2026-11-10 EdgeSem EP0e implementation and audit complete, library recall threshold unmet (AI editor: Codex)
 
-按 edge-sem 最新 r7（起点 `6e95c9d7`）实现受限接收者类型、using-for 解析、call_option 和 ABI 分类。用户批准只修正 `using L for *` 的 source 比较，首参数类型等约束不变，冻结 NodeSem/DFG 未改；授权与例外均已记录。
+Following the latest edge-sem revision r7 (starting at `6e95c9d7`), implemented restricted receiver typing, using-for resolution, and call_option and ABI classification. The user approved only a correction to the source comparison for `using L for *`. Constraints including the first parameter type remained unchanged, as did frozen NodeSem/DFG. Both authorization and exceptions were recorded.
 
-两个节点任务各绑定 **312/347＝89.9135%**，未达预登记 90%，候选集外绑定均为 0。各新增 188 个语句级 CALL_SITE 候选，旧已解析目标保持不变，EP0d 两项覆盖门槛仍通过。停止在 EP0e，不自动进入 EP1；不能把本轮称为阶段准入通过。
+Both node tasks achieved **312/347=89.9135%** binding, below the preregistered 90% threshold. Each had 0 bindings outside the candidate set and 188 additional statement-level CALL_SITE candidates. Previously resolved targets remained unchanged. Both EP0d coverage thresholds continued to pass. Stop at EP0e without automatically proceeding to EP1. Do not describe this round as passing the stage admission criterion.
 
-三套 CPU 回归共 **4,121 passed**。详细结果与剩余 35 项原因见 `scripts/edge_sem/RECON.md` §12，证据见 `scripts/edge_sem/artifacts/ep0e_v1/`。本轮无训练、无生产图或属性向量，历史产物、输入与四份旧文档内容保持不变；按共享流程本地提交，本轮不推送。
+The three CPU regression suites yielded **4,121 passed** in total. See `scripts/edge_sem/RECON.md` §12 for detailed results and reasons for the remaining 35 cases and `scripts/edge_sem/artifacts/ep0e_v1/` for evidence. There was no training, production graph construction, or attribute vector generation. Historical artifacts, inputs, and the contents of four existing documents remained unchanged. Commit locally under the shared procedure without pushing this round.
 
-最终实验将使用显存充足的服务器；当前 RTX3050 4GiB 仅为本机开发限制。本轮产物仍在 WSL，不向 C 盘另存大文件。
+The final experiments will use a server with sufficient GPU memory. The current RTX3050 with 4GiB constrains local development only. Artifacts remain in WSL without storing additional large files on drive C.
 
 
-## 2026-11-10 EdgeSem EP1结构接入与等价闸门完成（修改 AI：Codex）
+## 2026-11-10 EdgeSem EP1 structural integration and equivalence gate complete (AI editor: Codex)
 
-依据 PROMPTS r8、起点 a71b2bc1，实现8剖面注册、typed显式REV_、语义参数复制与独立模型深校验。重入节点fold0/9关闭增强时，规范键、端点、全部参数和eval前向逐位复现原G3R；两任务G3R-T均完成CPU前后向且有限，未训练、optimizer step=0、未用GPU。
+Under PROMPTS r8, starting at a71b2bc1, implemented registration of 8 profiles, explicit typed REV_ relations, semantic parameter copying, and independent deep model validation. With augmentation disabled for reentrancy nodes in fold0/9, canonical keys, endpoints, all parameters, and eval forward passes reproduced the original G3R bitwise. G3R-T on both tasks yielded finite CPU forward and backward passes. No training or GPU use occurred, and optimizer step=0.
 
-重入typed关系220、参数5,176,676；访问控制234、参数5,291,588。三套回归149+1353+2653=4155通过。详见scripts/edge_sem/EP1_REPORT.md、artifacts/ep1_v1及PROGRESS中的完整低支持关系清单。首次新registry漏if_true/if_false的失败日志保留，修复仅增加control别名。
+Reentrancy had 220 typed relations and 5,176,676 parameters. Access control had 234 and 5,291,588. The three regression suites yielded 149+1353+2653=4155 passes. See scripts/edge_sem/EP1_REPORT.md, artifacts/ep1_v1, and the complete list of low-support relations in PROGRESS. The initial failure log for the new registry’s omission of if_true/if_false was retained. The fix added only control aliases.
 
-旧DFG/NodeSem/作者代码、输入和历史产物不改；三文档只追加。8H N-anon-s仅作为本次等价验收的历史夹具，不决定后续主视图。dfg_profile=G3R记录锚来源，edge_profile记录实际结构；typed不绕过冻结checkpoint，正式绑定留EP7。
+Previous DFG, NodeSem, and original authors’ code, inputs, and historical artifacts remained unchanged. Updates to the three documents were append-only. The 8H N-anon-s view served only as a historical fixture for this equivalence check and does not determine the subsequent primary view. The field dfg_profile=G3R records anchor provenance, while edge_profile records actual structure. The typed path does not bypass frozen checkpoint checks. Formal binding is deferred to EP7.
 
-EP0e 312/347的历史库召回门槛仍未通过；r8允许独立EP1，本轮没有实施或批准EP2的解析调整。属性/安慰剂模型仅注册且当前入口拒绝构造，cf_back仍禁用。按流程本地提交，停在EP1，不自动push或训练。
+The historical EP0e library recall of 312/347 still falls short of the threshold. Revision r8 permits an independent EP1. This round neither implemented nor approved the EP2 resolution adjustment. Attribute and placebo models are registered only. The current entry point rejects their construction, and cf_back remains disabled. Commit locally under the procedure and stop at EP1 without automatic pushing or training.
 
-最终实验将在显存充足服务器进行；RTX3050 4GiB仅为当前本机开发限制，本轮不部署服务器。产物保留WSL，不向C盘另写大型缓存。
+The final experiments will run on a server with sufficient GPU memory. The RTX3050 with 4GiB constrains current local development only. No server deployment is planned this round. Keep artifacts in WSL without writing additional large caches to drive C.
 
 
-## 2026-11-10 EdgeSem EP2完成：修饰器应用与调用站点边（修改AI：Codex）
+## 2026-11-10 EdgeSem EP2 complete: Modifier application and call-site edges (AI editor: Codex)
 
-按PROMPTS r9完成调用解析修正及MOD_APPLY/CALL_SITE构建，报告scripts/edge_sem/EP2_REPORT.md，独立证据artifacts/ep2_v1。重入71个文件实例生成178+570=748条正向边；访问控制57个文件实例生成195+564=759条。原节点、原边、属性、F3文件和所有冻结代码/历史产物保持。
+Under PROMPTS r9, completed the call resolution correction and MOD_APPLY/CALL_SITE construction. See scripts/edge_sem/EP2_REPORT.md for the report and artifacts/ep2_v1 for separate evidence. The 71 reentrancy file instances yielded 178+570=748 forward edges. The 57 access control file instances yielded 195+564=759. Original nodes, edges, attributes, F3 files, and all frozen code and historical artifacts were preserved.
 
-冻结using候选各从312/347增至334/347（96.2536%），候选集外绑定0，旧成功绑定558/558及552/552不变；EP0d两项门槛继续通过。r9预计18个直接修复，既有递归类型推断自然另恢复4个链式调用，用户已批准保留实际22个新增与13个剩余。历史EP0e门槛仍记失败，新值只作事后描述。
+Bindings within the frozen using candidate sets increased from 312/347 to 334/347 (96.2536%) for each task, with 0 bindings outside the sets. Earlier successful bindings remained unchanged at 558/558 and 552/552. Both EP0d thresholds still passed. Revision r9 predicted 18 direct fixes. Existing recursive type inference naturally recovered another 4 chained calls. The user approved retaining the observed 22 additions and 13 residual cases. The historical EP0e threshold remains recorded as failed. The new figure is descriptive and post hoc only.
 
-用户另批准冻结Projector仅读取label中的AST结构身份；建边不使用漏洞标签或预测。add_edges返回独立深拷贝，JSONL保留精确锚点、kind与重复调用证据。每任务2个绑定调用缺图节点、9个modifier绑定失败等均留审计，不猜测补边。三次开发测试失败现场与修正记录保留，详见训练变更文档§105。
+The user separately approved allowing the frozen Projector to read only AST structural identities from label. Edge construction uses neither vulnerability labels nor predictions. The add_edges function returns an independent deep copy. JSONL preserves exact anchors, kind, and evidence of repeated calls. Audit records retain the 2 bound calls without graph nodes and 9 failed modifier bindings per task, among other issues. No speculative edges were added. The three development test failure states and corrections were preserved. See §105 of the training change document.
 
-两任务G4R空E1与G3R-T逐位等价；加边后canonical数232/246、参数5,275,172/5,390,084，共享参数与新关系语义种子均通过，CPU前后向有限、optimizer step=0。三套回归177+1353+2653=4183通过。8H特征只作历史等价夹具，不重新决定匿名主视图。
+For both tasks, G4R with an empty E1 was bitwise equivalent to G3R-T. After adding edges, canonical counts reached 232/246 and parameter counts 5,275,172/5,390,084. Checks passed for shared parameters and semantic seeds for new relations. CPU forward and backward passes were finite, and optimizer step=0. The three regression suites yielded 177+1353+2653=4183 passes. The 8H features served only as historical equivalence fixtures and did not establish anonymization as the primary view anew.
 
-本轮没有训练或GPU运行，尚不判断检测改善；GUARDS、边属性与后续模型/训练接入待各自Prompt，停在EP2。本地提交，不自动push。最终实验将在显存充足服务器另建批次；当前RTX3050 4GiB仅为本机开发限制。本轮产物留WSL，未另占C盘大文件。
+No training or GPU execution occurred in this round. Detection improvements remain unevaluated. GUARDS, edge attributes, and subsequent model and training integration are deferred to their respective Prompts. Stop at EP2. Commit locally without an automatic push. The final experiments will use a separate batch on a server with sufficient GPU memory. The current RTX3050 with 4GiB constrains local development only. Artifacts remain in WSL without additional large files on drive C.
 
 
-## 2026-11-10 EdgeSem EP3完成：GUARDS接入（修改AI：Codex）
+## 2026-11-10 EdgeSem EP3 complete: GUARDS integration (AI editor: Codex)
 
-按PROMPTS r10完成GUARDS构建。重入71个文件实例得到6921条GUARDS，访问控制57个文件实例得到4502条；6956/4537条记录逐文件复现EP0/RECON，非修饰器和修饰器均100%精确映射，无自环或映射缺失。EP2的MOD_APPLY/CALL_SITE逐行不变，完整E1共7669/5261条正向边。
+Completed GUARDS construction under PROMPTS r10. The 71 reentrancy file instances yielded 6921 GUARDS edges, and the 57 access control file instances yielded 4502. The 6956/4537 records reproduced EP0/RECON file by file. Exact mapping reached 100% for both nonmodifier and modifier cases, without self-loops or missing mappings. The EP2 MOD_APPLY/CALL_SITE rows were unchanged. Complete E1 totals were 7669/5261 forward edges.
 
-每任务31条多证据边均为internal_check，35条重复记录保留在evidence。12个unknown目标未被过滤，其中2个仍保留已确认边；9个未解析modifier应用均确认为基类构造调用，只补描述。全部F3节点GUARDS平均入度0.566228/0.570451，中位0，最大13；最大值都在各任务buggy_24.sol的invest，source SHA不同，报告已分开列出。
+All 31 edges with multiple evidence records per task were internal_check. The evidence field retained 35 duplicate records. None of the 12 unknown targets was filtered out, and 2 still retained confirmed edges. All 9 unresolved modifier applications were confirmed as base constructor calls. Only their descriptions were supplemented. Across all F3 nodes, mean GUARDS in-degree was 0.566228/0.570451, with median 0 and maximum 13. Both maxima occurred in invest in buggy_24.sol for the respective tasks. The report lists them separately because their source SHA digests differ.
 
-用户批准显式EP2归档核验（call_77a0cd9dcd464ce3b3ab20d7ad8bb54f），核对旧收据与改动前源码快照，旧manifest/seal不改，默认生产加载仍严格检查当前源码SHA。第一次小测试的构造函数描述查询错误已修正，失败现场保留；冻结解析器及边选择规则未变。
+The user approved explicit EP2 archive verification (call_77a0cd9dcd464ce3b3ab20d7ad8bb54f). Earlier receipts and pre-change source snapshots were checked, leaving the original manifest/seal unchanged. Default production loading still strictly checks the current source SHA. The constructor description query error in the first small test was corrected, and the failure state was retained. The frozen resolver and edge selection rules were unchanged.
 
-两任务G4R规范关系274/292、参数5,619,908/5,767,652；空E1逐位等价、共享参数、新关系语义种子和有限前后向全部通过。完整CPU回归共4204项通过，optimizer step=0，未用GPU。旧图、标签、特征、DFG/NodeSem/作者代码及历史产物保持。
+G4R had 274/292 canonical relations and 5,619,908/5,767,652 parameters across the two tasks. All checks passed for empty-E1 bitwise equivalence, shared parameters, semantic seeds for new relations, and finite forward and backward passes. Full CPU regression yielded 4204 passes, with optimizer step=0 and no GPU use. Earlier graphs, labels, features, DFG/NodeSem/original authors’ code, and historical artifacts were preserved.
 
-详见scripts/edge_sem/EP3_REPORT.md、artifacts/ep3_v1和训练变更文档§106。GUARDS仍是有界词法证据，不证明访问控制或检测收益；边属性与EdgeAware层留后续，停在EP3。本地提交，不自动push。最终实验将在显存充足服务器另建批次，当前RTX3050 4GiB仅为本机开发限制；本轮产物留WSL。
+See scripts/edge_sem/EP3_REPORT.md, artifacts/ep3_v1, and §106 of the training change document. GUARDS remains bounded lexical evidence and establishes neither access control nor detection benefits. Edge attributes and the EdgeAware layer are deferred. Stop at EP3. Commit locally without an automatic push. The final experiments will use a separate batch on a server with sufficient GPU memory. The current RTX3050 with 4GiB constrains local development only. Artifacts remain in WSL.
 
 
-## 2026-11-10 EdgeSem EP4完成：通用F4与74维属性（修改AI：Codex）
+## 2026-11-10 EdgeSem EP4 complete: General F4 and 74-dimensional attributes (AI editor: Codex)
 
-按PROMPTS.md r11完成EP4：通用F4构建、74维边属性、两任务端点检验与共同核心位。属性从原名源码、冻结事实和封存L1–L3证据计算；反向边留模型接入时复制正向向量。本轮未训练、未用GPU，没有检测性能或显存结论。旧图、标签、折、特征、初值、checkpoint和计划不改。
+EP4 was completed in accordance with PROMPTS.md r11, covering generic F4 construction, 74-dimensional edge attributes, endpoint tests for both tasks and a common set of core bits. Attributes were computed from original-name source code, frozen facts and sealed L1–L3 evidence. At model integration, reverse edges will receive copies of the corresponding forward vectors. No training or GPU use occurred, so no conclusions can be drawn about detection performance or GPU memory consumption. Previous graphs, labels, folds, features, initial values, checkpoints and plans remain unchanged.
 
-| 任务 | 属性行 | 全零行 | 全零比例 | 诊断行 |
+| Task | Attribute rows | All-zero rows | All-zero proportion | Diagnostic rows |
 |---|---|---|---|---|
 | access_control_node | 21830 | 2728 | 12.497% | 9530 |
 | reentrancy_node | 31372 | 2786 | 8.881% | 14562 |
 
-核心46维，上下文26维，unknown位可共享。两个节点任务F4与EP3逐字节一致，两合约任务只作构建冒烟。两次属性失败保留，用户批准后在第三目录完成；全部调整、统计与命令见scripts/edge_sem/EP4_REPORT.md及训练变更文档§107。
+There are 46 core dimensions and 26 context dimensions, with shared unknown bits permitted. F4 for both node tasks was byte-identical to EP3. Both contract tasks underwent construction smoke tests only. The two attribute failures were preserved. After user approval, work was completed in a third directory. See scripts/edge_sem/EP4_REPORT.md and §107 of the training change document for all adjustments, statistics, and commands.
 
-冻结代码/历史产物、8H load与DFG引用核验通过，三套CPU回归和文档检查完成。后续EP5/EP6未执行，D1–D3尚待训练前确认。最终实验将在显存充足服务器另建批次，RTX3050 4GiB仅为当前本机限制；产物留WSL。本地提交，不自动push。
+Frozen code and historical artifacts, the 8H load, and DFG references passed verification. Three CPU regression suites and document checks were completed. Neither EP5 nor EP6 was executed. D1–D3 still await confirmation before training. The final experiments will use a separate batch on a server with sufficient GPU memory. The RTX3050 with 4GiB is a current local constraint only. Artifacts remain in WSL. Commit locally without an automatic push.
 
 
-## 2026-11-11 EdgeSem EP5完成：不变性、可达性与安慰剂（修改AI：Codex）
+## 2026-11-11 EdgeSem EP5 completed — invariance, reachability and placebos (modified by Codex)
 
-完成EP5，未训练或用GPU。第20位重入311→61、访问控制322→68；edge_keys及其他73列严格不变。核心46→50，新增全零候选6/14/33/38，上下文26维不变；后续EP6–EP9读取ep5_v1/attributes。
+EP5 was completed without training or GPU use. Counts for bit 20 changed from 311 to 61 for reentrancy and from 322 to 68 for access control. The edge_keys and all other 73 columns remained strictly unchanged. The core expanded from 46 to 50 dimensions with the addition of the all-zero candidates 6/14/33/38. The 26 context dimensions remained unchanged. EP6–EP9 will read ep5_v1/attributes.
 
-128个实例均检查通过：54个实际改名、74个原文回退；回退不作为非平凡不变性证据。用户批准状态初始化callable和唯一neg_next/AST锚定end_if适配，冻结模块未改。49条循环头上下文例外保留；统计按历史store双摘要修复后在新目录恢复。所有失败、快照和批准记录保留。
+All 128 instances passed, including 54 actual renamings and 74 fallbacks to the original text. Fallbacks provide no evidence of nontrivial invariance. The user approved adaptations for state initializer callables and anchoring end_if with a unique neg_next/AST match. Frozen modules remained unchanged. The 49 loop-header context exceptions were retained. Statistics generation resumed in a new directory after a correction to use both digests from the historical store. All failure records, snapshots and approvals were preserved.
 
-21例中，重入modifier_reentrancy.sol节点8498及reentrancy_bonus.sol节点12各增加2个两跳证据节点；其余19个不变，访问控制15个均无增量。仅为路径诊断，不证明检测改善。两种安慰剂分别保持逐节点canonical度数和关系内属性多重集，未变化的分组和向量均披露。
+Among 21 cases, reentrancy node 8498 in modifier_reentrancy.sol and node 12 in reentrancy_bonus.sol each gained 2 evidence nodes within two hops. The other 19 cases were unchanged, and none of the 15 access control cases showed an increase. These path diagnostics provide no proof of improved detection. The two placebos preserve per-node canonical degrees and within-relation attribute multisets, respectively. All unchanged groups and vectors were disclosed.
 
-三套CPU回归4274项通过。详见EP5_REPORT.md、训练变更§108及ep5_v1/verification.json。最终实验在显存充足服务器另建批次，RTX3050 4GiB仅为当前本机限制；产物留WSL。停在EP5，本地提交，不自动push。
+The three CPU regression suites recorded 4274 passes. See EP5_REPORT.md, §108 of the training change log and ep5_v1/verification.json. Final experiments will run in a separate batch on a server with sufficient GPU memory. The RTX3050 4 GiB limit applies only to the current local machine. Artifacts remain in WSL. Work stopped at EP5 with a local commit and no automatic push.
 
 
-### EP5 收尾验收修正与恢复批准（2026-11-11，Codex）
+### EP5 final acceptance correction and approval to resume (2026-11-11, Codex)
 
-报告写入曾两次遇到自动审批服务超时；经正常审批的短WSL命令及临时文件写入/回读/删除成功，改为分段写入后已恢复。未修改审批、沙箱或代理设置，服务端根因没有证据，不能称审批服务本身已修复。
+The automated approval service timed out twice while the report was being written. Short WSL commands approved through the normal process and operations to write, read back and delete temporary files succeeded. Writing resumed successfully in smaller segments. Approval, sandbox and proxy settings remained unchanged. There is no evidence identifying the server-side root cause or establishing that the approval service itself was repaired.
 
-最终验收首次因逐文件数字摘要的行顺序不同而停止：原闸门使用文件子图遍历顺序，验收器错误使用整图过滤顺序。只读核对发现80/128个文件顺序不同；恢复原生成顺序后128/128份封存摘要全部匹配，边身份和向量不变。新增3项定向回归通过，覆盖顺序差异、向量篡改/缺失及空文件。原三套回归4274项通过记录保留。
+The first final acceptance check stopped because the row order used for the per-file numerical digests differed. The original gate used file-subgraph traversal order, whereas the verifier incorrectly used the order obtained by filtering the full graph. Read-only checks found order differences in 80/128 files. Once the original generation order was restored, all 128/128 sealed digests matched, with edge identities and vectors unchanged. The 3 new targeted regression tests passed, covering order differences, altered or missing vectors, and empty files. The record of 4274 passes across the original three regression suites was retained.
 
-用户批准保留首次验收收据、旧验收器及诊断，在verify_attempt2收据下继续最终验收和本地提交。批准见ep5_v1/verification_resume1.json；最终结果见execution/verify_attempt2.json和verification.json。未重算属性、未重跑匿名闸门、未训练。EP5_REPORT.md及initial summary保持写入时字节；本段补充其后发生的验收修正。
+The user approved retention of the first acceptance receipt, the previous verifier and the diagnostics, and continuation of final acceptance and the local commit under the verify_attempt2 receipt. See ep5_v1/verification_resume1.json for approval and execution/verify_attempt2.json and verification.json for the final results. No attributes were recomputed, the anonymization gate was not rerun, and no training took place. EP5_REPORT.md and the initial summary retain their original bytes. This addendum documents the subsequent acceptance correction.
 
 
-## EP6完成：r14前置修正与边感知HGT（2026-11-11）
+## EP6 complete — prerequisite corrections for r14 and edge-aware HGT (2026-11-11)
 
-已完成四任务f4_v2、两节点任务新属性和名字不变性核验，接通G4R-A / G4R-Api / G4R-AC / G3R-TA。用户批准call_1c4fc0064fb94266be56b656e6399928，按封存符号调用冻结sink补齐参数入口，已有记录严格比对。原图、旧产物与冻结实现保留。报告：scripts/edge_sem/EP6_REPORT.md。
+Verification covered f4_v2 for all four tasks, new attributes for both node tasks and invariance under renaming. G4R-A / G4R-Api / G4R-AC / G3R-TA were integrated. Under user approval call_1c4fc0064fb94266be56b656e6399928, the frozen sink was invoked using the sealed symbols to complete the parameter entries, with strict comparisons against existing records. The original graphs, previous artifacts and frozen implementation were preserved. See scripts/edge_sem/EP6_REPORT.md.
 
-四任务F4边集合均不变；访问控制合约的1个fallback修饰器绑定成功，但冻结投影为not_in_graph，因此未加边。补齐重入1,727条、访问控制2,941条边；仅指定列0→1，其余逐位相同。实际改名54文件通过，74回退只作原文对照；core/context仍50/26位。
+The F4 edge sets remained unchanged for all four tasks. Binding succeeded for 1 fallback modifier in the access control contract task, but the frozen projection returned not_in_graph, so no edge was added. Attribute completion covered 1,727 reentrancy edges and 2,941 access control edges. Only the designated columns changed from 0→1. All other bits were identical. Checks passed for 54 files with actual renaming. The 74 fallback cases served only as original-text controls. The core/context widths remain 50/26 bits.
 
-真实重入fold0 CPU：新增92,784参数、零初值最大差0、前向1.43秒、反向2.28秒，共享参数逐位一致，optimizer_steps=0，未用GPU。最终4,300项测试通过（EdgeSem294、NodeSem1353、DFG2653）；归档SHA失败保留，修复只读快照核验后定向复核。没有正式训练或检测收益结论。
+On the actual reentrancy fold 0 CPU run, the implementation added 92,784 parameters. The maximum difference at zero initialization was 0. The forward pass took 1.43 seconds and the backward pass 2.28 seconds. Shared parameters were bitwise identical, optimizer_steps=0, and no GPU was used. The final 4,300 tests passed (EdgeSem 294, NodeSem 1353, DFG 2653). The archive SHA failure was preserved, and targeted checks followed the correction to read-only snapshot verification. No formal training took place, and no conclusion was drawn about detection gains.
 
-最终实验将在显存充足的服务器运行；当前限制仅来自本机。EP7须独立计划与授权，本轮本地提交，不自动推送。
+The final experiments will run on a server with sufficient GPU memory. Current constraints apply only to the local machine. EP7 requires a separate plan and authorization. This stage uses a local commit without automatic push.
 
 
-## 2026-11-11 — EdgeSem EP7 实现与训练前封存
+## 2026-11-11 — EdgeSem EP7 implementation and sealing before training
 
-已完成 G4R-P、P2 执行器及训练前 CPU 验收；报告 scripts/edge_sem/EP7_REPORT.md，命令 scripts/edge_sem/EP7_README.md。尚未启动 GPU：探针0/8、范数试点0/1、正式G3R 0/20，D1–D3和本轮训练授权待确认。registration.json须先提交；计划保持execution_authorized=false，批准后另建decisions和执行授权，不修改旧seal。
+G4R-P, the P2 executor and CPU acceptance checks before training are complete. See scripts/edge_sem/EP7_REPORT.md for the report and scripts/edge_sem/EP7_README.md for commands. GPU execution has yet to begin, with probes at 0/8, the norm pilot at 0/1 and formal G3R fits at 0/20. D1–D3 and authorization for this training stage await confirmation. Commit registration.json first. The plan retains execution_authorized=false. Following approval, create separate decisions and execution authorization records, leaving the previous seal unchanged.
 
-用户批准call_fa9553b4bee0410b8b1dfa2fcc7c490b的两项接入调整：冻结trainer无校验替换接口，允许EdgeSem中带来源SHA的最小适配副本（只换校验/审计导入）；范数试点另设train_only，禁止验证/测试评分及best选择。正式_fit/fit的AST与原版相同，小图CPU三轮参数、损失、预测、Adam及OneCycle状态逐位一致。冻结源码、图、标签、折和历史产物未改。
+The user approved two integration adjustments in call_fa9553b4bee0410b8b1dfa2fcc7c490b. Because the frozen trainer provides no interface for replacing verification, EdgeSem may use a minimally adapted copy recording the source SHA, changing only verification and audit imports. The norm pilot has a separate train_only mode that prohibits validation/test scoring and best checkpoint selection. The ASTs of the formal _fit/fit functions match the originals. Across three CPU epochs on a small graph, parameters, losses, predictions, Adam state and OneCycle state were bitwise identical. Frozen source code, graphs, labels, folds and historical artifacts remained unchanged.
 
-三套回归4318通过（EdgeSem312、NodeSem1353、DFG2653）。两任务G4R-P逐节点规范度数保持，初值与G4R逐位相同；改边5834/7669与3487/5261。26份零步初值已封存并重载，约524.6 MiB，本地权重不纳入普通Git上传。核验750份冻结源码、1134份历史产物，8H入口仍通过，历史文档前缀不变。
+All 4318 tests in three regression suites passed (EdgeSem 312, NodeSem 1353, DFG 2653). For both tasks, G4R-P preserves per-node degrees by canonical relation and has initializations bitwise identical to G4R. Edge changes totaled 5834/7669 and 3487/5261. The 26 zero-step initializations were sealed and reloaded, occupying approximately 524.6 MiB. Local weights are excluded from ordinary Git uploads. Verification covered 750 frozen source files and 1134 historical artifacts. The 8H entry point still passed, and historical document prefixes remained unchanged.
 
-本轮新鲜G3R锚初值与8H配对初值不同，按原设计保留；将来与8H只作描述性对照，不能把差异全归因于P2取消早停。P2有效配置只改patience 7→51，完整50轮、严格最低inner_val loss选best。D1提案为N-anon-s主视图（不是沿用NodeSem原名主视图的授权）；D2为P2及新G3R基线；D3为EP9后冻结并供七类复用。
+The new G3R anchor initialization differs from the paired 8H initialization, as intended in the original design. Future comparisons with 8H are descriptive only. The entire difference cannot be attributed to the removal of early stopping in P2. The only effective configuration change in P2 is patience 7→51. Training runs for all 50 epochs, and best is selected by strictly minimizing inner_val loss. D1 proposes N-anon-s as the primary view and does not carry forward authorization for NodeSem's original-name primary view. D2 covers P2 and the new G3R baseline. D3 specifies freezing after EP9 for reuse across seven categories.
 
-最终实验将在显存充足的服务器运行，当前限制仅来自本机RTX3050 4GiB。后续若获授权，依次运行8个单轮显存探针、1个50轮仅训练范数试点、20个G3R正式fit；资源/数值/输入错误即停，不自动重试，不自动进入EP8/9。只进行本地提交，未获推送指令。
+The final experiments will run on a server with sufficient GPU memory. Current constraints arise solely from the local RTX3050 with 4 GiB. If authorized, run 8 single-epoch GPU memory probes, 1 training-only norm pilot of 50 epochs and 20 formal G3R fits in sequence. Stop on resource, numerical or input errors without automatic retries or automatic progression to EP8/9. Only a local commit is planned. No push instruction was received.
 
 
-## 2026-11-11 — EP7改为原名主视图并获顺序训练授权
+## 2026-11-11 — EP7 switches to the original-name primary view and receives authorization for sequential training
 
-用户在call_f3878be032dc4782ae2d23b4a5711b9b选择“先调整主视图，再封存执行方案”，同时授权8个GPU探针→1个50轮范数试点→20个G3R正式fit。结合此前明确的原名主视图要求，D1改为original S0；D2的P2与D3的EP9冻结规则保留。匿名接口保留，本轮不执行匿名计划。原始答复与解释见ep7_original_v1/user_decision.json。
+In call_f3878be032dc4782ae2d23b4a5711b9b, the user selected “Adjust the primary view first, then seal the execution plan” and authorized 8 GPU probes → 1 norm pilot of 50 epochs → 20 formal G3R fits. In line with the earlier explicit requirement for an original-name primary view, D1 was changed to original S0. The D2 proposal for P2 and the D3 freezing rule for EP9 were retained. The anonymized interface remains available, but this stage excludes execution of the anonymized plan. See ep7_original_v1/user_decision.json for the original response and interpretation.
 
-新建scripts/edge_sem/artifacts/ep7_original_v1，保留ep7_v1及旧registration/plan/seal/初值不变。原名特征从8H封存source_preparation索引取得，复用冻结assemble；两任务分别12036/7710行，其中11224/7436行向量相对匿名视图改变。图、节点、标签、划分、边属性、配置和种子不变。26项原名准备全部证明新构造参数与旧零步初值逐位一致，直接复用26份旧初值，没有新增权重文件。
+A new directory, scripts/edge_sem/artifacts/ep7_original_v1, was created. The ep7_v1 directory and prior registration, plan, seal and initializations remain unchanged. Original-name features were retrieved from the sealed 8H source_preparation index using the frozen assemble routine. The two tasks contain 12036/7710 rows, respectively, of which 11224/7436 have vectors that differ from the anonymized view. Graphs, nodes, labels, splits, edge attributes, configurations and seeds remained unchanged. All 26 original-name preparation checks established bitwise identity between the newly constructed parameters and the previous zero-step initializations. The 26 prior initializations were reused directly without creating additional weight files.
 
-原4318项回归保留，本轮26项定向测试通过；封存后G3R和G4R-A真实CPU装配/绑定通过。旧3个匿名计划只读核验通过，299份旧EP7文件、750份冻结源码和1134份更早产物均不变。新runtime共382项（28 EdgeSem+354冻结）。新P2登记提交后另写decisions/执行授权，再实际启动；不需要重复索取本轮顺序训练授权。
+The previous 4318 regression test results were retained. All 26 targeted tests passed in this stage. After sealing, actual CPU assembly and binding succeeded for G3R and G4R-A. Read-only checks passed for the 3 previous anonymized plans. All 299 prior EP7 files, 750 frozen source files and 1134 earlier artifacts remained unchanged. The new runtime contains 382 entries (28 EdgeSem + 354 frozen). After committing the new P2 registration, write separate decisions and execution authorization records before starting execution. The existing authorization for sequential training in this stage remains sufficient.
 
-报告：scripts/edge_sem/EP7_ORIGINAL_REPORT.md。与8H比较同时涉及视图、初值、停止规则差异，只能描述，不作单因素归因。最终实验在显存充足的服务器运行，当前限制仅来自本机；未自动授权EP8/9或GitHub推送。
+See scripts/edge_sem/EP7_ORIGINAL_REPORT.md. Comparisons with 8H involve simultaneous differences in view, initialization and stopping rules, limiting interpretation to description without single-factor attribution. The final experiments will run on a server with sufficient GPU memory. Current constraints apply only to the local machine. No automatic authorization was granted for EP8/9 or a GitHub push.
 
 
-## EP7 原名主视图执行完成（2026-11-11）
+## EP7 execution with the original-name primary view complete (2026-11-11)
 
-8/8显存探针、1/1 G4R-A 50轮范数试点、20/20正式G3R全部完成验收。正式各50轮，共1000轮，无训练失败/重试。原名S0主视图，匿名接口备用。best BF1十折均值±样本SD：重入99.729±0.206%、访问控制99.203±1.080%；last分别99.788±0.171%、99.568±0.269%，主结果仍取best。
+All 8/8 GPU memory probes, 1/1 G4R-A norm pilot of 50 epochs and 20/20 formal G3R fits passed acceptance. Each formal fit ran for 50 epochs, totaling 1000 epochs with no training failures or retries. Original-name S0 served as the primary view, with the anonymized interface held in reserve. The ten-fold mean BF1 ± sample SD for best was 99.729±0.206% for reentrancy and 99.203±1.080% for access control. The corresponding last values were 99.788±0.171% and 99.568±0.269%. The primary results continue to use best.
 
-报告：scripts/edge_sem/EP7_ORIGINAL_REPORT.md；逐折/OOF：scripts/edge_sem/artifacts/ep7_original_v1/results/；资源、独立复算和完整性收据：同批次completion_attempt2/。当前是后续边增强需要的新G3R基线，尚未证明边增强分类收益。与8H差值同时受原名/匿名、初值和停止规则影响，仅描述。最终实验上显存充足的服务器，本机限制仅属本地试验。未启动EP8/EP9，未推送GitHub。
+The report is in scripts/edge_sem/EP7_ORIGINAL_REPORT.md. Per-fold and OOF results are in scripts/edge_sem/artifacts/ep7_original_v1/results/. Resource, independent recomputation and integrity receipts are in completion_attempt2/ for the same batch. These results establish the new G3R baseline required for subsequent edge augmentation. Classification gains from edge augmentation remain unproven. Differences from 8H reflect simultaneous changes in original-name versus anonymized inputs, initialization and stopping rules and are descriptive only. The final experiments will run on a server with sufficient GPU memory. Local constraints apply only to local trials. Neither EP8 nor EP9 was started, and no push to GitHub occurred.
 
 
-## 2026-11-11 — EP8 原名主批与匿名敏感性批：登记及准备恢复
+## 2026-11-11 — EP8 original-name primary batch and anonymized sensitivity batch: Registration and resumption of preparation
 
-按用户更新的 PROMPTS r16 继续 EP8。原名是唯一主终点：2个节点任务×3个剖面（G3R-T、G4R、G4R-P）×10折，新增60次；复用EP7原名G3R的20次。N-anon-s为描述性敏感性批：2×4剖面×10折，新增80次，不进入Holm族。先主批再敏感性批，独立plan/seal/authorization，不自动进入EP9。选择原文“Original + anonymized check”及来源已写入ep8_v1/decisions.json，新登记在protocol_p2/registration.json，历史EP7文件不改。
+Continue EP8 under the user’s updated PROMPTS r16. Original names constitute the sole primary endpoint: 2 node tasks × 3 profiles (G3R-T, G4R, G4R-P) × 10 folds, yielding 60 new runs. Reuse 20 original-name G3R runs from EP7. The descriptive N-anon-s sensitivity batch comprises 2 × 4 profiles × 10 folds, yielding 80 new runs outside the Holm family. Execute the primary batch first, then the sensitivity batch, with separate plans, seals, and authorizations. Do not automatically proceed to EP9. The exact choice “Original + anonymized check” and its source are recorded in ep8_v1/decisions.json. The new registration is in protocol_p2/registration.json. Historical EP7 files remain unchanged.
 
-用户已批准两项接入：call_068df1e5a5b44c43930a9e7fb1018a34允许显式区分E-A主批/敏感性批，保留旧EP7校验分支；call_545e729cd68640a39272d166dc807d0e允许仅在CPU准备中从未训练原名模型安装封存匿名token，每个任务/剖面先对比完整装配，逐位核对参数、特征、边张量、图指纹、绑定及support。正式训练仍独立进程、使用原完整装配和冻结数值路径。
+The user approved two integration changes. Under call_068df1e5a5b44c43930a9e7fb1018a34, explicitly distinguish the E-A primary and sensitivity batches while retaining the previous EP7 verification branch. Under call_545e729cd68640a39272d166dc807d0e, install sealed anonymized tokens into an untrained original-name model only during CPU preparation. First compare against full assembly for each task/profile, checking parameters, features, edge tensors, graph fingerprints, bindings, and support bitwise. Formal training retains independent processes, the original full assembly, and the frozen numerical path.
 
-当前已验收EP7的20个原名基线，三套CPU回归通过：EdgeSem 340、NodeSem 1353、DFG 2653；优化后的定向测试37项通过。初始准备目录保留16份完整job记录，其中6对双视图已完成；经用户批准停止旧CPU准备，在preparation_attempt2继续，绝不覆盖旧产物。首个重入G3R-T真实装配一致性已通过，其余证明及140项准备仍在运行，尚无EP8正式fit结果。
+The 20 EP7 original-name baselines have passed acceptance. All three CPU regression suites passed with 340 EdgeSem, 1353 NodeSem, and 2653 DFG tests. All 37 optimized targeted tests passed. The initial preparation directory retains 16 complete job records, including 6 completed dual-view pairs. With user approval, the original CPU preparation was stopped and resumed in preparation_attempt2, preserving all earlier artifacts. The first real assembly consistency check for reentrancy G3R-T passed. Remaining proofs and preparation for 140 jobs are in progress. No formal EP8 fit results are available yet.
 
-恢复入口：python -B -m scripts.edge_sem.recon.ep8_run prepare --root scripts/edge_sem/artifacts/ep8_v1 --preparation-name preparation_attempt2。该命令已在独立后台进程运行，勿重复启动；查preparation_attempt2_process.json与同名log。完成后将写preparation_index.json指向验收通过的新索引，再封存两批计划。任何失败保留现场并停止，不自动重试。
+Resumption command: python -B -m scripts.edge_sem.recon.ep8_run prepare --root scripts/edge_sem/artifacts/ep8_v1 --preparation-name preparation_attempt2. This command is already running in a separate background process. Do not launch it twice. Check preparation_attempt2_process.json and the log of the same name. After completion, write preparation_index.json pointing to the new accepted index, then seal the two batch plans. On any failure, preserve the state and stop without automatic retries.
 
-最终实验将使用显存充足的服务器；当前显存限制仅来自本机RTX3050 4GiB。本批只做两个节点先导任务，不自动扩展合约任务、其余类别、seed或模型。当前未推送GitHub。
+The final experiments will use a server with sufficient GPU memory. The current memory constraint arises solely from the local RTX3050 with 4GiB. This batch covers only two pilot node tasks, without automatic expansion to contract tasks, other classes, seeds, or models. No push to GitHub has occurred yet.
 
 
-EP8恢复补记：同一recon入口增加finish-preparation后台衔接，等待已批准的CPU准备结束；只有六组逐位证明、80份唯一零步初值、三套回归、39项最终定向检查和冻结文件核验通过，才封存并按本轮“实现EP8、继续中断任务”的指令生成独立执行授权。登记提交在授权之前。衔接直接调用既有seal/authorize/run与执行器，不另造训练路径；失败与重复启动反例通过。全部初值及准备记录完成前不启动GPU拟合。此处记录的是执行顺序，不是结果已完成。
+EP8 recovery addendum. The same recon entry point now provides a background finish-preparation step that waits for the approved CPU preparation to finish. Sealing and creation of a separate execution authorization under this round’s instruction to “implement EP8 and resume the interrupted task” require all six sets of bitwise equivalence proofs, 80 unique sets of step-zero initial values, three regression suites, 39 final targeted checks, and frozen-file verification to pass. The registration commit precedes authorization. This step directly invokes the existing seal/authorize/run operations and executor, introducing no separate training path. Negative tests for failure and duplicate launches passed. GPU fitting cannot begin until all initial values and preparation records are complete. This entry documents the order of execution only. Results are still pending.
 
 
-## EP8 GitHub 同步快照（2026-11-12 06:01 UTC）
+## EP8 GitHub synchronization snapshot (2026-11-12 06:01 UTC)
 
-140项初值准备及CPU验收已完成，6组真实任务/剖面的快捷装配与完整装配逐位一致。两个计划分别封存为原名主批60次和匿名敏感性批80次。后台当前正在执行原名主批；本次固定快照收录11个已完成正式拟合，匿名批为0个。该数量仅表示快照时刻，不是EP8完成结论；最终报告尚未生成。
+All 140 initializations and CPU checks completed. Fast and full assembly matched bitwise across 6 actual task/profile combinations. Separate sealed plans cover 60 original-name primary runs and 80 anonymized sensitivity runs. The primary batch is running in the background. This snapshot contains 11 completed formal fits and 0 anonymized fits. These counts apply only at the snapshot time. EP8 remains incomplete and the final report has yet to be generated.
 
-同步范围包括已提交的EP8实现、测试及文档，以及准备索引、初值身份摘要、独立计划/seal、执行授权和上述11次的完整文本收据、预测、指标与资源记录。逐份核对收据/seal、任务归属和所有收据产物SHA（含仅留本地的权重）；没有重训或修改运行代码。未完成attempt、活动日志和锁不纳入快照；pt权重/初值张量仍保留本地，不上传。明细见 scripts/edge_sem/artifacts/ep8_v1/github_sync_20261112T060127Z.json。
+The snapshot covers committed EP8 implementation files, tests and documentation, the preparation index, initialization identity digests, separate plans and seals, execution authorizations and complete text receipts, predictions, metrics and resource records for the 11 fits. Each receipt/seal, task assignment and SHA digest of every recorded artifact, including local-only weights, was checked. No retraining or runtime changes occurred. Incomplete attempts, active logs and locks are excluded. The pt weights and initialization tensors remain local. See scripts/edge_sem/artifacts/ep8_v1/github_sync_20261112T060127Z.json.
 
-后台仍按原名60次验收后再执行匿名80次的既定顺序运行，失败停止，不自动重试。最终实验将在显存充足的服务器运行；当前资源限制仅来自本机，本次未更改模型、训练设置或批次身份。
+The background process still follows the specified order, verifying the 60 original-name runs before starting the 80 anonymized runs. Failures halt execution without automatic retries. Final experiments will use a server with sufficient GPU memory. Current limitations are local. The model, training settings and batch identity remain unchanged.
 
 
-## EP8 E-A 完成验收（2026-11-13 UTC）
+## EP8 E-A completion checks (2026-11-13 UTC)
 
-训练与汇总均已完成：原名主批60/60、N-anon-s敏感性批80/80，另只读复用EP7原名G3R的20份结果，总计160份正式结果。两批complete、pipeline_complete与followup_complete均为passed=true，后台进程已退出；最终报告于2026-11-12 20:27 UTC生成。本节取代前文“仍在训练”的时点状态，不改历史记录。
+Training and aggregation completed for 60/60 original-name primary runs and 80/80 N-anon-s sensitivity runs. Read-only reuse of 20 original-name G3R results from EP7 brings the total to 160 formal results. Both complete records, pipeline_complete and followup_complete report passed=true. Background processes have exited. The final report was generated on 2026-11-12 at 20:27 UTC. This section supersedes earlier in-progress status while retaining the historical record.
 
-结果采用节点级L-audit、10折seed1、P2完整50轮，best主终点、last辅助，不是合约级或论文同协议复现。原名G4R−G3R-T的best BF1：重入+0.0188pp、访问控制+0.3986pp；匿名分别+0.3083pp、+0.1328pp。重入H1两项均值均正，但原名H1原始p=0.1996767915，匿名描述性p=0.16015625；均不能宣称H1显著，Holm等待EP9的H2，匿名不进入检验族。访问控制last不保持全部优势。匿名nonSolidiFI重入G4R pooled best BF1=63.1579，低于G3R的72.7273和G4R-P的75.0000；不能以整体高分宣称困难样本或泛化已解决。
+The results use node-level L-audit, 10 folds, seed 1 and all 50 P2 epochs, with best as the primary endpoint and last as secondary. The experiment covers neither contract-level detection nor reproduction under the exact published protocol. Original-name G4R−G3R-T differences in best BF1 were +0.0188 pp for reentrancy and +0.3986 pp for access control. Anonymized differences were +0.3083 pp and +0.1328 pp, respectively. Both mean reentrancy H1 contrasts were positive. The original-name raw H1 p-value was 0.1996767915 and the anonymized descriptive p-value was 0.16015625. Neither supports a significance claim for H1. Holm adjustment awaits H2 from EP9 and excludes anonymized results. Access control did not retain all advantages at last. For anonymized non-SolidiFI reentrancy, G4R pooled best BF1 was 63.1579, below G3R at 72.7273 and G4R-P at 75.0000. High aggregate scores do not resolve difficult cases or establish generalization.
 
-交付：scripts/edge_sem/EP8_REPORT.md；ep8_v1/results/内的逐折、均值、配对、零差折、错误变化、pooled混淆矩阵、SolidiFI分层及Wilson P/R区间、词法与两条无学习边规则、非SolidiFI逐节点、持续案例与资源表（JSON/CSV），以及封存summary。新增最终复核记录保存本轮完成链和报告SHA；已核验160份收据/seal、汇总表及分析/评分源码SHA。CPU执行 ep8_run frozen 成功，冻结源码、历史产物、旧_code_refs及文档前缀仍保持。此前340项EdgeSem、1353项NodeSem、2653项DFG回归及39项最终定向测试的证据保留；本次收尾只追加文档和验收记录，没有改变训练代码或重复拟合。
+Deliverables include scripts/edge_sem/EP8_REPORT.md and the sealed summary in ep8_v1/results/, with JSON/CSV tables of fold results, means, paired contrasts, zero-difference folds, error changes, pooled confusion matrices, SolidiFI strata and Wilson intervals for precision and recall, lexical rules and two nonlearned edge rules, individual non-SolidiFI nodes, persistent cases and resource usage. The new final review record preserves the completion chain and report SHA. Checks covered 160 receipts and seals, summary tables and the SHA digests of analysis and scoring source files. The CPU check ep8_run frozen succeeded. Frozen source files, historical artifacts, earlier _code_refs and document prefixes remain intact. Records of 340 EdgeSem, 1353 NodeSem and 2653 DFG regression tests and 39 final targeted tests are retained. Closeout added only documentation and verification records without changing training code or repeating fits.
 
-保留所有历史attempt和已批准调整。此处停止在EP8，不自动启动EP9；EP9视图安排等待用户确认。最终七类实验将另建显存充足的服务器批次，当前资源限制仅属于本机。权重保留本地，完成报告与收尾记录本地提交，尚未进行新的GitHub推送。
+All historical attempts and approved adjustments are preserved. Work stops at EP8 without automatically starting EP9. The selection of views for EP9 awaits user confirmation. The final seven-class experiments will use a separate batch on a server with sufficient GPU memory. The current resource constraints apply only to the local machine. The weights remain local. The completion report and closing records have been committed locally, with no new push to GitHub yet.
 
 
-## EP8 最终同步与 r17 记录更正（2026-11-13 UTC）
+## EP8 final synchronization and correction of r17 records (2026-11-13 UTC)
 
-已合并远端PROMPTS r17审查更新。按其要求新增 github_sync_20261112T060127Z.correction.json，逐一核验并更正早期11条同步索引的剖面身份：原profile字段是DFG基础剖面job.profile，实际EdgeSem剖面为job.edge_profile。原快照字节保持不变，正式收据和分析本来即使用正确的edge_profile，因此训练与结果均不受影响。最终同步清单统一明确记录edge_profile与base_profile。
+The remote PROMPTS r17 review update has been merged. As required, github_sync_20261112T060127Z.correction.json was added after individually verifying and correcting the profile identities in the 11 early synchronization index entries. The original profile field held the base DFG profile job.profile, whereas the actual EdgeSem profile is job.edge_profile. The original snapshot remains byte-for-byte unchanged. The formal receipts and analysis had used the correct edge_profile from the outset, so training and results are unaffected. The final synchronization manifest explicitly records both edge_profile and base_profile throughout.
 
-本次补齐此前未同步的129次完整文本结果，覆盖原名60次和匿名80次全部完成训练；2800份收据绑定的文本产物SHA核验通过。最终清单见 ep8_v1/github_sync_final_20261113T010949Z.json，包含剩余预测、best/last指标、审计、history、资源记录及上述更正。权重、零步张量、锁和空进程日志仍留本地；没有启动训练或修改已有计划/seal。此次仅记录层更新，不重复运行训练回归。
+This synchronization adds the complete textual results of the 129 previously unsynchronized runs, completing coverage of all 60 original-name and 80 anonymized training runs. SHA verification passed for 2800 text artifacts bound to receipts. The final manifest at ep8_v1/github_sync_final_20261113T010949Z.json includes the remaining predictions, best/last metrics, audits, history, resource records, and the correction above. Weights, step-zero tensors, locks, and empty process logs remain local. No training was launched, and the existing plans and seals are unchanged. Only records were updated, so the training regression tests were not repeated.
 
 
-## EP9 启动：E-B 原名主批与匿名敏感性批
+## EP9 launch of the E-B original-name primary batch and anonymized sensitivity batch
 
-2026-11-13 UTC，按用户“完成EP9”及 PROMPTS r18 开始。起点 HEAD 为 65034b16f6c2013d56b9431ba74bb21dfc0817b2，edge-sem 快进同步已确认最新。用户登记选择原文为“Original + anonymized (Recommended)”：原名为唯一主终点，匿名是预登记描述性敏感性检验。两个节点任务、G4R-A/G4R-Api/G3R-TA，各视图60次新拟合；旧G3R/G3R-T/G4R按各自原计划复用，不补训。
+Work began on 2026-11-13 UTC under the user’s instruction to “complete EP9” and PROMPTS r18. The initial HEAD was 65034b16f6c2013d56b9431ba74bb21dfc0817b2. Fast-forward synchronization confirmed that edge-sem was up to date. The user’s registered choice was “Original + anonymized (Recommended)”. The original-name view provides the sole primary endpoint. The anonymized view serves as a preregistered descriptive sensitivity analysis. Across the two node-level tasks and G4R-A/G4R-Api/G3R-TA, each view requires 60 new fits. Existing G3R/G3R-T/G4R results are reused under their respective original plans, with no supplementary training.
 
-已新增 analysis_eb.py 与 recon/ep9_run.py，复用 analysis_ea/ep8_run 的辅助函数，原文件不改；现有 execution/feature_views/protocol_p2/runtime 只扩展 E-B 身份、60+60矩阵及源码封存。训练数值函数的AST与原版一致。H2按原名重入节点best BF1的两项对比取较大p，与EP8封存H1组成两项Holm族；H1原始p=0.19967679150643913，已不显著，后续不会改写。机制描述读取各fit的best权重，按outer_test目标节点入边的关系族/头/标签汇总偏置；无节点独立性显著性判断。
+The new analysis_eb.py and recon/ep9_run.py reuse helper functions from analysis_ea/ep8_run without changing those files. Extensions to the existing execution/feature_views/protocol_p2/runtime modules cover only E-B identity, the 60+60 matrix, and source-code sealing. The ASTs of the numerical training functions match the originals. H2 uses the larger p-value from two comparisons of best BF1 for original-name reentrancy nodes. Together with H1 sealed in EP8, it forms a two-hypothesis Holm family. The unadjusted H1 result of p=0.19967679150643913 is already nonsignificant and will remain unchanged. The descriptive mechanism analysis reads the best weights for each fit and summarizes biases on incoming edges of outer_test target nodes by relation family, head, and label. It makes no significance claims based on an assumption of independent nodes.
 
-截至本记录：120个旧基线结果已只读验收；重入fold0的A/G4R和TA/G3R-T在两视图下初始logits均逐位一致，最大差0；首轮59项定向测试通过。其余CPU准备与完整EdgeSem/NodeSem/DFG回归正在运行，尚未启动正式拟合，尚未宣称EP9完成或创建最终冻结schema。每次失败保留现场并停止，不自动重试或降配。
+At the time of this entry, 120 previous baseline results had passed read-only acceptance checks. For reentrancy fold0, the initial logits for A/G4R and TA/G3R-T were bitwise identical in both views, with a maximum difference of 0. The first 59 targeted tests passed. The remaining CPU preparation and full EdgeSem/NodeSem/DFG regression suites are running. Formal fitting has yet to start. EP9 has not been declared complete, and no final frozen schema has been created. Each failure triggers a stop while preserving the state at failure, with no automatic retries or reductions in configuration.
 
-三份记录只追加；旧代码/产物及文档前缀指纹保存在 scripts/edge_sem/artifacts/ep9_v1/before.json。Windows命令长度限制由分段/base64标准输入写文件解决，不改变实验；正在运行的准备函数在补齐CLI前保存原始源码，验收比较准备调用路径的AST。新权重和checkpoint留在本地，不纳入Git。
+All three records are append-only. Fingerprints of the earlier code, artifacts, and document prefixes are stored in scripts/edge_sem/artifacts/ep9_v1/before.json. Writing files in chunks or via base64-encoded standard input resolved the Windows command-length limit without changing the experiment. The original source code of the running preparation functions was saved before completion of the CLI. Acceptance checks compare the ASTs along the preparation call path. New weights and checkpoints remain local and outside Git.
 
-运行：python -B -m scripts.edge_sem.recon.ep9_run register / prepare / tests；后续 accept → seal → 本地提交登记 → authorize → run。独立用户授权记录绑定“完成EP9”的本轮120次任务及串行顺序，旧授权不复用作本批授权。最终七类实验将在显存充足的服务器另建批次；当前显存限制仅由本机造成，本轮不自动进入服务器阶段。
+Run python -B -m scripts.edge_sem.recon.ep9_run register / prepare / tests, followed by accept → seal → local registration commit → authorize → run. A separate record of the user’s authorization binds the instruction to “complete EP9” to the 120 jobs in this round and their serial execution order. Earlier authorizations do not apply to this batch. The final seven-class experiments will use a separate batch on a server with sufficient GPU memory. The current GPU memory constraint is local to this machine. This round will not automatically proceed to the server stage.
 
 
-## EP9 补充：已批准的无损压缩交付（2026-11-12）
+## EP9 addendum on approved lossless compression for delivery (2026-11-12)
 
-用户已明确选择“同意压缩交付，保留完整内容（推荐）”（call_f85c9465a8e84af5809fb817c3ae9a67）。实际原因是边属性绑定使单项任务 JSON 达约4–7MB，聚合计划和准备索引可达数百MB。仅 Git 交付规则调整：大于等于1MiB的 JSON 生成确定性 gzip（level 6、mtime=0、无内嵌文件名），逐文件校验解压后的原始 SHA256 和字节数，记录压缩件 SHA、原路径与恢复命令；本地原文件、plan/seal、初值和训练计算不变。
+The user explicitly selected “Approve compressed delivery while preserving all content (recommended)” (call_f85c9465a8e84af5809fb817c3ae9a67). Binding edge attributes increases each job’s JSON file to approximately 4–7MB, and aggregate plans and preparation indices can reach hundreds of MB. The change applies only to Git delivery. JSON files of at least 1MiB are compressed deterministically with gzip (level 6, mtime=0, no embedded filename). For each file, verification after decompression checks the original SHA256 and byte count. The compressed file’s SHA, original path, and restoration command are recorded. Local originals, plans and seals, initial values, and training computations remain unchanged.
 
-恢复入口为 python -B -m scripts.edge_sem.recon.ep9_run restore-delivery --manifest <github_delivery/manifest_*.json>；只恢复缺失的 JSON，已有且内容相同则只验收，已有且内容不同则拒绝覆盖，并拒绝越界路径和符号链接。权重、NPZ、NPY不进入交付。仓库忽略了JSON等扩展名，因此仅对列明的交付路径使用 git add -f，不使用全仓库强制添加。实时监督日志留在本地；逐次任务、回归日志及审计记录仍按原规则保存。
+The restoration command is python -B -m scripts.edge_sem.recon.ep9_run restore-delivery --manifest <github_delivery/manifest_*.json>. It restores only missing JSON files. Identical existing files undergo verification only. The command refuses to overwrite files with differing content and rejects out-of-bounds paths and symbolic links. Delivery excludes weights, NPZ, and NPY files. Because the repository ignores extensions including JSON, git add -f applies only to the listed delivery paths. Files are never forcibly added across the entire repository. Live monitoring logs remain local. Individual job records, regression logs, and audit records continue to follow the original retention rules.
 
-为接入这项已批准变化，仅终止了尚在等待CPU准备的旧调度进程，保留旧进程记录和源码；初值准备没有中断，没有执行或重跑任何正式fit。新调度与来源见 ep9_v1/delivery_revision1/，继续等待完整CPU验收后提交登记并按已授权顺序执行。
+To incorporate this approved change, only the old scheduler process, which was still waiting for CPU preparation, was terminated. Its process records and source code were retained. Initial-value preparation continued uninterrupted, and no formal fit was executed or repeated. See ep9_v1/delivery_revision1/ for the new scheduler and its provenance. It continues to await full CPU acceptance before committing the registration and proceeding in the authorized order.
 
-交付修订前的完整CPU回归：EdgeSem 368、NodeSem 1353、DFG 2653，共4374项通过。修订后 EP9 初值/统计/交付的36项定向测试通过；修订版本的完整三套回归正在 cpu_tests_delivery1/ 独立执行，不覆盖首轮记录。准备函数及其调用的初始化/基线核验算法经AST对比不变，所有冻结源码仍按原SHA核验。
+Before the delivery revision, the full CPU regression suites recorded 368 EdgeSem, 1353 NodeSem, and 2653 DFG passes, totaling 4374. After the revision, 36 targeted tests of EP9 initial values, statistics, and delivery passed. The three full regression suites for the revised version are running separately in cpu_tests_delivery1/ to preserve the first-round records. AST comparisons confirmed that the preparation functions and the initialization and baseline verification algorithms they invoke remain unchanged. Verification of all frozen source files continues to use their original SHA digests.
 
-本条是进行中的接入记录，不代表120次正式训练已完成。最终七类实验将在显存充足的服务器另建批次，当前显存限制仅来自本机；本轮不自动启动服务器实验，也不推送GitHub。
+This entry documents integration in progress. It does not establish completion of the 120 formal training runs. The final seven-class experiments will use a separate batch on a server with sufficient GPU memory. The current GPU memory constraint applies only to the local machine. This round will neither launch server experiments automatically nor push to GitHub.
 
 
-## EP9 交付停止定位与修正（2026-11-13）
+## Diagnosis and correction of the EP9 delivery interruption (2026-11-13)
 
-CPU准备已完成120个任务；8项真实fold0零步logits与6项跨视图完整/快捷装配均逐位通过。当前运行版本三套回归为 EdgeSem 381、NodeSem 1353、DFG 2653，共4387项通过。两个60任务的plan/seal已生成。
+CPU preparation is complete for 120 jobs. All 8 checks of actual fold0 step-zero logits and 6 cross-view comparisons of full and fast assembly passed bitwise verification. For the current runtime version, 381 EdgeSem, 1353 NodeSem, and 2653 DFG regression tests passed, totaling 4387. Both plans and their seals have been generated, each covering 60 jobs.
 
-训练前的本地登记提交被新交付入口的 git diff --cached --check 拦下：10份归档文本存在末尾空行，包括9份封存源码快照和1份本轮实现草稿。原因是交付检查误将必须逐字保留的归档当成新编写源码检查。这属于交付配置错误；当时尚未提交登记、生成执行授权或启动任何正式fit（0/120），不是训练结果。
+Before training, git diff --cached --check in the new delivery entry point blocked the local registration commit because 10 archived text files had trailing blank lines. These comprised 9 sealed source snapshots and 1 implementation draft from this round. The delivery check had incorrectly treated archives requiring verbatim preservation as newly written source code. This was a delivery configuration error. At that point, no registration commit had been made, no execution authorization had been generated, and no formal fit had started (0/120). This event conveys no training result.
 
-修正仅增加本批 artifacts/ep9_v1/.gitattributes，对明确列出的10份文件设置 whitespace=-blank-at-eof。9份封存快照均与引用SHA、原源码及暂存内容完全一致；实现草稿也与当前实现中的完整片段一致，所有归档字节保持不变。其余文件仍接受完整Git空白检查。独立临时仓库的3项验证通过：普通源码末尾空行仍被拒绝、归档行尾空格仍被拒绝、精确归档的末尾空行可提交。当前暂存内容检查已通过。
+The sole correction added artifacts/ep9_v1/.gitattributes for this batch, setting whitespace=-blank-at-eof for the 10 explicitly listed files. All 9 sealed snapshots matched the referenced SHA digests, original source files, and staged content exactly. The implementation draft also matched a complete section of the current implementation. Every archived byte remains unchanged. All other files remain subject to the full Git whitespace checks. In an independent temporary repository, 3 checks passed. Trailing blank lines in ordinary source files and trailing spaces on archive lines were still rejected, while the specifically listed archives could be committed with trailing blank lines. The current staged content has passed verification.
 
-未修改模型、训练器、运行版本、初值、plan/seal或数值规则；此前完整回归结果仍对应当前运行版本，不重建初值、不重复训练。原失败收据与日志保留于 delivery_revision1，修正证据及恢复就绪检查见 delivery_revision2。按 PROMPTS.md §4.1“失败就停，保留现场，不自动重试”，本条记录时正式训练仍停止，待用户确认后从已有计划继续。最终服务器实验显存充足的安排不变；不自动进入服务器阶段，不推送GitHub。
+The model, trainer, runtime version, initial values, plans and seals, and numerical rules remain unchanged. The earlier full regression results still apply to the current runtime version. Initial values were not regenerated, and training was not repeated. The original failure receipt and logs remain in delivery_revision1. See delivery_revision2 for evidence of the correction and checks of readiness to resume. Under PROMPTS.md §4.1, “stop on failure, preserve the state at failure, and do not retry automatically,” formal training remains halted at the time of this entry, pending user confirmation to resume from the existing plans. The arrangement to use a server with sufficient GPU memory for the final experiments remains in place. There is no automatic transition to the server stage or push to GitHub.
 
 
-## EP9 明确授权恢复（2026-11-13）
+## Explicit authorization to resume EP9 (2026-11-13)
 
-用户在 call_fe100bc6a54f421ca3bcc890d744e8b9 明确选择“同意保留现场，恢复原计划（推荐）”。旧交付失败、计划、初值及既有CPU验收全部保留；恢复记录见 ep9_v1/delivery_revision2/resume1/authorization.json。登记与修正已本地提交 0aa2327564a444ebd7c185642a175315b68b1145。
+In call_fe100bc6a54f421ca3bcc890d744e8b9, the user explicitly selected “Preserve the existing state and resume the original plan (recommended).” The prior delivery failure, plans, initial states, and all existing CPU acceptance records were preserved. See ep9_v1/delivery_revision2/resume1/authorization.json for the resumption record. The registration and corrections were committed locally as 0aa2327564a444ebd7c185642a175315b68b1145.
 
-已使用原 recon/ep9_run.py 的 authorize 入口生成原名与匿名两批各60项的独立执行授权，绑定本次确认及原登记提交。随后启动独立后台 run 进程（记录见同目录 pipeline_process.json）：原名60次全部验收后再运行匿名60次，之后执行配对统计、机制描述、报告与版本冻结。本条只表示已恢复调度，不表示训练完成。运行版本SHA保持 a90a8ea587964eff8a6682217cfc31d638405693692059491449107e3d84ef19，未重复初值准备或改变模型/训练参数。任何新的失败仍停止，不自动重试。
+The original authorize entry point in recon/ep9_run.py generated separate execution authorizations for the original-name and anonymized batches of 60 jobs each, binding this confirmation to the original registration commit. A separate background run process was then launched (see pipeline_process.json in the same directory). Once all 60 original-name runs pass acceptance, the 60 anonymized runs will proceed, followed by paired statistical analysis, mechanism descriptions, reporting, and version freezing. This entry records the resumption of scheduling only. Training remains incomplete. The runtime revision SHA remains a90a8ea587964eff8a6682217cfc31d638405693692059491449107e3d84ef19. Initial state preparation was not repeated, and model/training parameters were unchanged. Any new failure still halts execution without automatic retry.
 
-实际命令：
+Commands executed
 python -B -m scripts.edge_sem.recon.ep9_run authorize --commit 0aa2327564a444ebd7c185642a175315b68b1145 --request scripts/edge_sem/artifacts/ep9_v1/delivery_revision2/resume1/authorization.json
 python -B -m scripts.edge_sem.recon.ep9_run run
 
-执行前GPU检查：RTX3050 Laptop，整卡4096MiB，空闲3480MiB；正式worker仍执行自己的资源采样与闸门。最终七类实验仍在显存充足的服务器另建批次；当前限制仅来自本机，不自动启动服务器阶段。
+The pre-execution GPU check identified an RTX3050 Laptop with 4096 MiB total and 3480 MiB free. The formal worker still performs its own resource sampling and eligibility checks. The final experiments across seven categories will use a separate batch on a server with sufficient GPU memory. The current limitation is local, and the server phase will not start automatically.
 
 
 
-## EP9：显存采样故障修复与恢复登记（2026-11-13）
+## EP9 — GPU memory sampling failure correction and resumption registration (2026-11-13)
 
-用户明确要求：“当前的训练是在EP9的任务中吗，如果不是就停止，如果是就修复失败完成EP9”。核对确认当前为 EP9 / E-B，原名60次后匿名60次；本轮按该授权修复并恢复，未切换实验。恢复前已有4份正式成功收据，第5项为原名 reentrancy_node / fold1 / G4R-Api，完成14轮后在下一轮开始前的显存监控检查停止。
+The user explicitly requested, “Is the current training part of EP9? If it is not, stop. If it is, fix the failure and complete EP9.” Verification confirmed that the current experiment was EP9 / E-B, with 60 original-name runs followed by 60 anonymized runs. The correction and resumption proceeded under this authorization without switching experiments. Before resumption, 4 formal success receipts existed. The 5th job, original-name reentrancy_node / fold1 / G4R-Api, completed 14 epochs before stopping at the GPU memory monitoring check preceding the next epoch.
 
-已知原因仅为监控没有取得当次有效读数；此前170条成功采样最低185 MiB、最后191 MiB。旧采样器将底层错误只保存在进程内存，失败文件没有保存该列表，因此不能确证为超时，也没有 OOM 证据。查询变慢支持“可能超时”的推测，不作为已证实根因。
+The only established cause was that the monitor failed to obtain a valid reading at that point. The preceding 170 successful samples had a minimum of 185 MiB and a final value of 191 MiB. The previous sampler stored underlying errors only in process memory. The failure file omitted that list, so a timeout cannot be confirmed. There is also no evidence of OOM. Slower queries support the hypothesis of a possible timeout, but the root cause remains unconfirmed.
 
-修复限于 EdgeSem 的 execution.py、runtime.py、recon/ep9_run.py，冻结 DFG / NodeSem / 原作者代码不改。仅对 nvidia-smi 查询的 TimeoutExpired / CalledProcessError 最多尝试3次，保留原5秒查询超时，间隔0.5/1秒；错误类型、原始异常、stderr及恢复事件即时落盘。格式或GPU身份错误、日志写入错误不重试，连续查询失败停止。监控线程退出后才封存日志，防止后台线程继续写入已封存文件。训练、OOM、非有限值及输入错误仍停止，不自动重跑 fit。
+The correction was confined to EdgeSem execution.py, runtime.py, and recon/ep9_run.py. Frozen DFG / NodeSem / original author code remained unchanged. Only TimeoutExpired / CalledProcessError from nvidia-smi queries permit up to 3 attempts, retaining the original 5-second query timeout with intervals of 0.5/1 second. Error types, original exceptions, stderr, and recovery events are written to disk immediately. Format or GPU identity errors and log write errors are never retried. Persistent query failures halt execution. Logs are sealed only after the monitoring thread exits to prevent background writes to sealed files. Training errors, OOM, nonfinite values, and input errors still halt execution without automatically rerunning the fit.
 
-旧 plan/seal、初值和失败产物不变；独立恢复记录在 scripts/edge_sem/artifacts/ep9_v1/recovery_sampling_v1。显式运行修订绑定两个原计划、仅允许上述3个源码变更、三套回归和旧成功收据。4份成功结果核验后复用；仅已失败的第5项使用新的 attempt_002，从同一封存零步初值重跑50轮，不从中途 best.pt 续训；其余任务按原顺序。原名批60次通过后才启动匿名60次，最后执行分析、两份报告与版本冻结。本轮未授权自动启动其他阶段或推送GitHub。
+Previous plans/seals, initial states, and failure artifacts remain unchanged. Separate recovery records are in scripts/edge_sem/artifacts/ep9_v1/recovery_sampling_v1. An explicit runtime revision binds both original plans, permits changes only to the 3 source files listed above, and binds the three regression suites and previous success receipts. The 4 successful results are reused after verification. Only the failed 5th job receives a new attempt_002, rerunning 50 epochs from the same sealed step-zero initial state without resuming from an intermediate best.pt. The remaining jobs retain their original order. All 60 original-name runs must pass before the 60 anonymized runs start, followed by analysis, two reports, and version freezing. This round provided no authorization to start other phases automatically or push to GitHub.
 
-针对性CPU测试80项已通过，三套完整回归及恢复封存仍在执行，最终状态以 recovery_sampling_v1/cpu_tests、runtime_revision.json 和 pipeline记录为准。本节不宣称120次训练已完成。最终七类实验仍将在显存充足的服务器另建批次，当前显存约束仅来自本机。
-
-
-## EP9：监控修复验收通过并恢复原批次（2026-11-13）
-
-recovery_sampling_v1 的完整回归保留为失败现场：409项通过，唯一失败是旧EP8测试要求监控包装函数也完全不变。按本轮已授权的监控修复更新该测试边界，训练块、模型构造与所有旧结果校验继续严格比对；修正后相关31项定向检查通过。自动审批曾将第二个CPU验收目录误判为另需授权，补充用户本轮原文和只读证据后已放行，未绕过审批。
-
-最终采用 recovery_sampling_v2。完整CPU回归：{"scripts/edge_sem/tests": 411, "scripts/node_sem/tests": 1353, "scripts/DFG/dfg_v2/tests": 2653}；4份成功fit的收据、权重、预测及指标已复核并复用；冻结源码、旧产物和文档前缀核验通过。独立 runtime_revision.json / seal 绑定新的监控实现与原120个任务，只有失败的第5项登记 attempt_002，从同一零步初值重跑。本地提交后按原名60次→匿名60次执行；不重跑已成功项，不修改模型、初值、图、标签、折或P2训练规则。此处是恢复记录，完整完成以 ep9_v1/pipeline_complete.json、EP9_REPORT.md 和 EDGESEM_REPORT.md 为准。
-
-实际命令：python -B -m scripts.edge_sem.recon.ep9_run tests --recovery scripts/edge_sem/artifacts/ep9_v1/recovery_sampling_v2；seal-recovery 同 --recovery；run 同 --recovery。最终实验仍在显存充足的服务器另建批次，本轮仅本机EP9。
+The 80 targeted CPU tests passed. The three full regression suites and recovery sealing are still in progress. See recovery_sampling_v1/cpu_tests, runtime_revision.json, and the pipeline records for the final status. This section makes no claim that all 120 training runs are complete. The final experiments across seven categories will still use a separate batch on a server with sufficient GPU memory. Current GPU memory constraints are local.
 
 
-EP9 恢复封存后，本地交付检查因3份冻结源码副本的既有末尾空行、首次失败pytest日志的既有行尾空格而停止（尚未重启GPU）。核对SHA确认归档与原文件完全相同，仅在 ep9_v1/.gitattributes 为这4个精确归档路径登记对应空白例外，保留全部原始字节和失败记录。运行源码、plan/seal、零步初值、4417项回归及4份成功结果的验收均未变化；继续执行同一已批准的 recovery_sampling_v2，不新增训练任务。
+## EP9 — Monitoring correction accepted and original batch resumed (2026-11-13)
+
+The full regression run in recovery_sampling_v1 was preserved as a failure record. There were 409 passes and a single failure. An earlier EP8 test required even the monitoring wrapper to remain entirely unchanged. The test scope was updated to accommodate the monitoring correction authorized in this round, while retaining strict comparisons of the training block, model construction, and all prior result checks. The 31 relevant targeted checks then passed. Automatic approval initially misclassified the second CPU acceptance directory as requiring separate authorization. Approval was granted after the user’s exact instructions for this round and read-only evidence were supplied. The approval process was not bypassed.
+
+The final recovery used recovery_sampling_v2. Full CPU regression results were {"scripts/edge_sem/tests": 411, "scripts/node_sem/tests": 1353, "scripts/DFG/dfg_v2/tests": 2653}. The receipts, weights, predictions, and metrics from 4 successful fits were rechecked and reused. Verification passed for frozen source files, prior artifacts, and document prefixes. A separate runtime_revision.json / seal binds the new monitoring implementation to the original 120 jobs. Only the failed 5th job was registered for attempt_002, rerunning from the same step-zero initial state. After the local commit, execution proceeds in the order of 60 original-name runs → 60 anonymized runs. Successful jobs are not rerun. The model, initial states, graphs, labels, folds, and P2 training rules remain unchanged. This is a resumption record. See ep9_v1/pipeline_complete.json, EP9_REPORT.md, and EDGESEM_REPORT.md for evidence of full completion.
+
+The command executed was python -B -m scripts.edge_sem.recon.ep9_run tests --recovery scripts/edge_sem/artifacts/ep9_v1/recovery_sampling_v2. Both seal-recovery and run used the same --recovery argument. Final experiments will still use a separate batch on a server with sufficient GPU memory. This round covers only local EP9.
 
 
-EP9 后台恢复已实际进入训练（本地修复提交9ccdc5f2）：recovery_sampling_v2/training_process.json 记录当前主管进程；早先 followup_failure.json 只是Git归档空白检查的已处理历史错误。原名 reentrancy_node/fold1/G4R-Api 的 attempt_002 已完成至少1轮，实测一次 nvidia-smi 5秒 TimeoutExpired 后第2次查询成功，匹配到了新的实时读数，训练继续；证据见 live_recovery_check.json。旧失败的具体底层原因仍不能从历史记录确定，不因本次超时而追认。当前仍为4/120份正式完成结果，其余在原顺序后台执行，未宣称EP9全部完成。
+After EP9 recovery sealing, local delivery checks stopped because of pre-existing trailing blank lines in 3 frozen source copies and pre-existing trailing spaces in the first failed pytest log. GPU execution had not yet restarted. SHA checks confirmed that the archives were identical to the originals. The corresponding whitespace exceptions were registered in ep9_v1/.gitattributes only for these 4 exact archive paths, preserving all original bytes and failure records. Acceptance of the runtime source, plan/seal, step-zero initial states, 4417 regression tests, and 4 successful results remained unchanged. The same approved recovery_sampling_v2 continued without adding training jobs.
 
 
-EP9 监控修复已完成真实任务闭环验证：原名重入节点 fold1/G4R-Api 的 attempt_002 跑满50轮并通过完整收据验收，best/last 在 inner_val/outer_test 的重载均逐位一致。该fit记录1次查询超时且成功恢复，无终止采样错误；控制器已自动启动第6次 reentrancy_node/fold1/G3R-TA。此时正式完成5/120，EP9仍在后台继续；证据见 recovery_sampling_v2/recovered_fit_acceptance.json，不把阶段性恢复验收当作EP9全批完成。
+Background EP9 recovery has entered training (local correction commit 9ccdc5f2). recovery_sampling_v2/training_process.json records the current supervisor process. The earlier followup_failure.json records only a resolved historical error in Git archive whitespace checks. Original-name reentrancy_node/fold1/G4R-Api attempt_002 has completed at least 1 epoch. An observed nvidia-smi query raised TimeoutExpired after 5 seconds. The 2nd query succeeded, matching a new live reading, and training continued. See live_recovery_check.json for evidence. The specific underlying cause of the prior failure remains indeterminable from historical records. This timeout does not establish it retrospectively. Formal results still stand at 4/120, with the remainder running in the background in the original order. EP9 remains incomplete.
 
 
-## 2026-11-14 EP9 显存采样与加载效率恢复（v3）
-用户授权：“修复同时优化训练的时间，不要再出现中途停止的问题”。已完成39/120个正式结果；第40项 access_control_node/fold_3/G4R-A 在6轮后因 nvidia-smi 连续3次5秒超时停止，最后有效空闲694 MiB，无已记录OOM。失败与旧收据完整保留。
-新执行修订采用10秒后台查询：TimeoutExpired/CalledProcessError只记录显式监控缺口，轮内检查不调用或等待外部查询；不将上下文读数伪装成训练期间的新观测。监控结果披露缺口、覆盖数及采样周期。设备身份、记录写入、输入、非有限数值与真实CUDA错误仍报错。保持原名60→匿名60的120项矩阵、原初值与P2训练核心。
-一次plan加载内共享文件首次SHA核验，复用时及结束时核对inode/大小/mtime/ctime；冻结历史loader在两端核验。checkpoint反序列化仍即时SHA核验。真实两组60项均通过原/新校验：原名24.53→6.62秒，匿名13.88→3.12秒；这是加载环节顺序实测，不宣称整次拟合同比提速。
-新运行121项定向测试通过（含3轮CPU数值等价）；NodeSem 1353项与DFG 2653项沿用上一轮通过记录并核验冻结源码未变，明确没有重跑。生产修改仅execution.py、runtime.py、recon/ep9_run.py；构造、binding与完整guarded训练块AST一致，trainer SHA不变。
-本轮证据目录：scripts/edge_sem/artifacts/ep9_v1/recovery_sampling_v3/。39个成功结果继续复用，失败项从封存初值进入attempt_002；余81次按原计划后台串行。此记录为恢复准备，实际启动与完成状态以新training_process、pipeline_started/complete和正式收据为准。
-最终七类实验将另建显存充足的服务器批次；当前显存限制仅来自本地电脑。
-
-恢复实测补记：首个恢复项 access_control_node/fold_3/G4R-A 的50轮及best/last重载验收均通过，控制器已启动第41项 G4R-Api；目前40/120个正式结果完成。fit函数耗时236.39秒，之前同任务同剖面三个折平均436.34秒，下降45.8%；启动至收据写入295.59秒，原平均524.44秒，下降43.6%（不包含随后控制器验收与下项切换）。不同折/选best次数可能影响耗时，此处是描述性实测，非同折受控重跑。新任务记录24次后台查询、0个监控缺口、0个终止错误。证据：recovery_sampling_v3/live_recovery_acceptance.json。余80项继续后台运行；EP9尚未全部完成。代码提交b1d324fd，恢复证据提交b11e7b11，均未推送。
+The EP9 monitoring correction has passed end-to-end verification on an actual job. Original-name reentrancy node fold1/G4R-Api attempt_002 completed all 50 epochs and passed full receipt acceptance. Reloaded best/last outputs were bitwise identical on both inner_val/outer_test. This fit recorded 1 query timeout followed by successful recovery, with no terminal sampling errors. The controller automatically launched the 6th run, reentrancy_node/fold1/G3R-TA. Formal completion now stands at 5/120. EP9 continues in the background. See recovery_sampling_v2/recovered_fit_acceptance.json for evidence. This interim recovery acceptance does not establish completion of the full EP9 batch.
 
 
-### EP9：重启中断恢复（2026-11-14）
+## 2026-11-14 EP9 GPU memory sampling and loading efficiency recovery (v3)
+The user authorized the following work. “Fix the problem and optimize training time as well. Prevent further interruptions during training.” Of the formal results, 39/120 were complete. The 40th job, access_control_node/fold_3/G4R-A, stopped after 6 epochs because nvidia-smi timed out on 3 consecutive queries of 5 seconds each. The last valid reading showed 694 MiB free, with no recorded OOM. The failure and previous receipts were preserved in full.
+The new execution revision uses 10-second background queries. TimeoutExpired/CalledProcessError are recorded only as explicit monitoring gaps. Intra-epoch checks neither invoke nor await external queries. Contextual readings are never presented as new observations during training. Monitoring results disclose gaps, coverage counts, and the sampling interval. Device identity errors, record write failures, input errors, nonfinite values, and actual CUDA errors still raise errors. The matrix of 60 original-name → 60 anonymized runs totaling 120 jobs, the original initial states, and the P2 training core remain unchanged.
+Within each plan load, shared files undergo SHA verification on first use, followed by inode/size/mtime/ctime checks on reuse and at the end. The frozen historical loader is verified at both ends. Checkpoint deserialization still includes immediate SHA verification. Both actual batches of 60 jobs passed the original and new checks. Loading times changed from 24.53→6.62 seconds for original names and 13.88→3.12 seconds for anonymized names. These are sequential measurements of loading alone, with no claim of proportional acceleration for a complete fit.
+The 121 newly executed targeted tests passed, including 3 epochs of CPU numerical equivalence testing. The previous passing records for 1353 NodeSem and 2653 DFG tests were reused after confirming that frozen source files were unchanged. Those suites were explicitly not rerun. Production changes were limited to execution.py, runtime.py, and recon/ep9_run.py. The ASTs for construction, binding, and the complete guarded training block were identical, and the trainer SHA was unchanged.
+Evidence for this round is in scripts/edge_sem/artifacts/ep9_v1/recovery_sampling_v3/. The 39 successful results continue to be reused. The failed job enters attempt_002 from its sealed initial state. The remaining 81 runs proceed serially in the background under the original plan. This record covers recovery preparation. Actual launch and completion status are established by the new training_process, pipeline_started/complete, and formal receipts.
+The final experiments across seven categories will use a separate batch on a server with sufficient GPU memory. Current memory limitations arise solely from the local computer.
 
-用户明确要求“启动之前因为重启造成的训练中断”。恢复检查发现原名主批60/60、匿名敏感性批17/60已生成封存收据，共77/120；原后台进程均不存在。匿名 reentrancy_node/fold_5/G3R-TA 的 attempt_001 开始时间早于当前 WSL 启动时间，没有 history.jsonl 或完成收据，也没有 Python 异常文件。该现场完整保留，另增 attempt_001.interruption.json：记录用户报告的重启、启动时间、旧PID、全部现场文件SHA；遥测缺口不当作重启原因的证明。
-
-恢复目录为 scripts/edge_sem/artifacts/ep9_v1/recovery_reboot_20261114T133748Z。新建独立恢复授权与 retry 审批，从原封存零步初值启动 attempt_002；成功的77次不重训，原120次计划仍剩43次。运行代码及配置无变化，复用 recovery_sampling_v3 已验收的异步显存监测和计划加载优化；新目录中的 runtime_revision.json 与 v3 原文件字节完全相同，单独生成路径对应的 seal，并用 resume_authorization.json 绑定本次恢复。旧版本中的39次历史验收仅表示当时的验收范围，本次77份收据先核对收据seal/SHA，完整产物、指标与权重仍由原 controller.verify_one 在复用前逐项验收。
-
-原 plan/seal、初值、图、特征、折、50轮训练、P2选 best 与评分规则均保持不变。不新增算法、执行器、对照或GPU并行；本次为明确授权的外部中断恢复，不设置自动训练重试。最终七类实验仍计划在有充足显存的服务器执行，本机4GiB限制仅影响当前先导批次。
-
-
-## EP9：E-B 完成与 EdgeSem v1 冻结
-
-本轮按 PROMPTS r18 完成原名60次、匿名60次 P2 正式拟合；只读复用120个基线结果。原名为唯一主终点，匿名只作预登记描述性敏感性分析。H2采用两项配对p的较大者，与封存H1组成两项Holm族；H1原始p约0.1997，仍不显著。
-
-所有初值共享参数逐位核验，A/Api全部初值相同，u/U为零；8项真实fold0零步输出与6项跨视图装配核验通过。训练计算不变；新增 analysis_eb.py 和 recon/ep9_run.py，现有入口增加E-B身份、矩阵核验及显式监控恢复修订。三套CPU回归和全部收据核验见 ep9_v1/cpu_tests 与 cpu_tests_delivery1、cpu_acceptance.json 与 results/summary.json。
-
-结果报告：scripts/edge_sem/EP9_REPORT.md；综合报告：scripts/edge_sem/EDGESEM_REPORT.md；冻结：scripts/edge_sem/artifacts/frozen_schema/schema.json。机制描述只读取best权重，按outer_test目标入边汇总，不把节点/边当作独立实验。原图、标签、折、旧产物及冻结DFG/NodeSem均保持原SHA。
-
-最终七类实验将在显存充足的服务器另建批次；当前限制仅因本机，不自动启动服务器阶段。已批准的交付调整：大于等于1MiB的JSON以确定性gzip副本交付，原文件、SHA、恢复入口完整保留；本地训练继续读取原JSON，plan/seal与计算不变。Windows长命令写入改用base64标准输入，仅为文件传输方式。
-
-采样恢复修订见 ep9_v1/recovery_sampling_v2：原计划不变，已完成4次结果复用，第5次从封存初值重跑；查询失败保存原异常，最多3次查询，持续失败停止；修订后三套回归在 recovery_sampling_v2/cpu_tests。实际恢复命令：python -B -m scripts.edge_sem.recon.ep9_run run --recovery scripts/edge_sem/artifacts/ep9_v1/recovery_sampling_v2；初值 prepare，登记 register，验收 accept，封存 seal，授权 authorize，各在独立记录中。
+Additional recovery measurements. The first resumed job, access_control_node/fold_3/G4R-A, completed 50 epochs and passed best/last reload acceptance. The controller has launched the 41st job, G4R-Api. Formal results now stand at 40/120. The fit function took 236.39 seconds, compared with a mean of 436.34 seconds across three previous folds of the same task and profile, a decrease of 45.8%. The interval from launch to receipt writing was 295.59 seconds, compared with the previous mean of 524.44 seconds, a decrease of 43.6% (excluding subsequent controller acceptance and transition to the next job). Fold differences and the number of best selections may affect duration. These descriptive measurements were obtained without a controlled rerun of the same fold. The new job recorded 24 background queries, 0 monitoring gaps, and 0 terminal errors. See recovery_sampling_v3/live_recovery_acceptance.json for evidence. The remaining 80 jobs continue in the background. EP9 is still incomplete. Neither code commit b1d324fd nor recovery evidence commit b11e7b11 was pushed.
 
 
-## 2026-11-14：RTX 5080 全创新整合分支（Codex）
+### EP9 — Recovery from a reboot interruption (2026-11-14)
 
-用户要求新建包含所有既有创新的分支。已在独立工作树 /home/zhao/SmartContract/ge-sc-llm-rtx5080 创建 rtx5080-rebuild，以 edge-sem@88cc13a7 为基，合入 DFG v2 最新方案、compile-repair@0e6830ed（CP2.2）和 main 历史；NodeSem 最新远程提交及 DDG v1.1 已在祖先链内。来源完整 SHA、逐文件对象核验和冲突处理见 docs/rtx5080_branch_manifest.json，入口 MIGRATION_5080.md。
+The user explicitly requested, “Resume the training that was interrupted by the earlier reboot.” Recovery checks found sealed receipts for 60/60 jobs in the primary original-name batch and 17/60 in the anonymized sensitivity batch, totaling 77/120. None of the original background processes remained. Anonymized reentrancy_node/fold_5/G3R-TA attempt_001 began before the current WSL startup time. There was no history.jsonl, completion receipt, or Python exception file. The state was preserved in full. A separate attempt_001.interruption.json records the user-reported reboot, startup time, previous PID, and SHA values of all files present at interruption. The telemetry gap does not establish that the reboot caused the interruption.
 
-原分支保留。main 的两个历史交接正文已完整包含在当前文档中；README 保留当前集成入口，原 auto_version_solc.py 字节保留。没有修改算法或训练计算。compile_repair 子树与其原分支一致；本轮仅完成整合，不表示 5080 环境或从源码到训练已验收，也不自动推进 CP3。外部基础模型按固定版本另行准备，项目权重在新批次重训；原名主视图与匿名对比接口按后续新计划登记。最终服务器实验独立建批次，原本机显存限制不继承为新机器固定规则。
+The recovery directory is scripts/edge_sem/artifacts/ep9_v1/recovery_reboot_20261114T133748Z. Separate recovery authorization and retry approval were created to launch attempt_002 from the original sealed step-zero initial state. The 77 successful runs will not be retrained. Of the original 120 planned runs, 43 remain. Runtime code and configuration are unchanged, reusing the asynchronous GPU memory monitoring and optimized plan loading accepted in recovery_sampling_v3. The new directory’s runtime_revision.json is byte-identical to the v3 original. A separate seal was generated for the new path, and resume_authorization.json binds this resumption. The 39 historical acceptances in the previous revision reflect only the scope at that time. For the current 77 receipts, receipt seals/SHA values are checked first. The original controller.verify_one still verifies complete artifacts, metrics, and weights individually before reuse.
 
-
-## 2026-11-15：hcg 上游构图包（Claude）
-
-新增根目录包 `hcg/`（入口 `python -m hcg build`，说明见 hcg/README.md），从原始 .sol 为 Dataset A 七类构建合约级/行级图、合约标签和 512 维 tokenizer 特征。七类重建结果在按合约名对齐后与 data/upstream_mando_llm 的作者图逐节点、逐边、逐属性完全一致，合约标签也一致；节点标签采用 Test_code/label_pipeline（2026-10-10）的公开标注政策，七类 annotations_preprocessed 与 label_differences 均逐项复现。作者边名依据 CFG_solidity.py 的边创建位置映射（表在 hcg/cfg/author_schema.py，绑定该文件 SHA-256）。process_graphs、DFG v2、NodeSem、EdgeSem、compile_repair、sco_models 未修改。
-
-删除 scripts/ 下被 hcg 取代的构图脚本和一次性诊断脚本（共 46 个文件）以及 access_control_test、author_label_audit_20261009、reentrancy_ablation 三个实验目录；删除前后全部测试套件的失败集合逐项相同。被引用的 encode_tokenizer_features.py、line_mapping.py、labeling_v2、verify_*_archive.py 保留。下游模块接入新图与其余五类登记为第二阶段，未进行。
+The original plan/seal, initial states, graphs, features, folds, 50 training epochs, and P2 best selection and scoring rules remain unchanged. No algorithms, executors, comparisons, or GPU parallelism were added. This explicitly authorized recovery from an external interruption does not enable automatic training retries. Final experiments across seven categories are still planned for a server with sufficient GPU memory. The local 4 GiB limit affects only the current pilot batch.
 
 
-## 2026-11-29 至 11-30：MANDO-HGT 忠实复现（mandohgt/，分支 mandohgt）（Claude）
+## EP9 — E-B completion and EdgeSem v1 freeze
 
-目的：MANDO-HGT 迁移的基线。上游 `MANDO-Project/ge-sc-transformer` 固定在 f791a855，代码原样放在 `mandohgt/upstream/`（逐文件核对 git blob id）。上游文件一行未改，所有改动都在其外。入口 `python -m mandohgt {fetch,build,verify,train,report,check-batching}`，说明见 mandohgt/README.md。
+Under PROMPTS r18, this round completed 60 original-name and 60 anonymized formal P2 fits. It reused 120 baseline results in read-only mode. The original-name evaluation is the sole primary endpoint. The anonymized evaluation serves only as a preregistered descriptive sensitivity analysis. H2 uses the larger of the two paired p-values and forms a two-hypothesis Holm family with the sealed H1. The raw p-value for H1 was approximately 0.1997 and remained nonsignificant.
 
-- **图。** 上游没有发布源码轨道的图，用上游自带的 Slither 0.8.0 生成器重建。`verify` 以作者发布的节点嵌入矩阵和误提交的拒绝服务行级图为准，135 项检查全部通过；423/423、846/846 个合约可编译。
-- **复现条件（坑 1：编译器）。** 作者的编译器目录中没有 0.4.10、0.4.11、0.4.13、0.4.16、0.4.18、0.4.20。装上任何一个，就会有作者已编译的合约失败；0.4.10 还会使上游 CFG 生成器崩溃。
-- **坑 2：标签。** 上游取同名的最后一条，且不按类别过滤；实测只影响 `0x627fa62c…`。`--labels category` 按类别过滤，比较方法时统一使用；`authors` 仍是默认值，即论文基线。
-- **训练协议。** 按论文：行级 100 轮；合约级 Adam 0.0005、OneCycle 至 0.01。OneCycle 实际生效的曲线是 0.0004 → 0.01 → 4e-8，作者自己的训练器也是如此。每个配置一个 `runs/<id>/` 目录，图内容变化后拒绝续跑。
-- **坑 3：合约级梯度。** 上游合约级模型的池化切断了梯度，只训练最后的线性层。`--pooling differentiable` 是修正版。基线决定是新方法用作者的模型（`authors`）评估。
-- **环境。** `mandohgt/env/setup.sh` 默认把 `mando` 克隆为 `mandohgt`，原环境不动。
-- **结果。** 3050 上 Codex 完成了 5 次重复的忠实运行（行级 35 次 48 分钟，合约级 35 次 14 分钟）。
+Shared parameters were verified bitwise across all initial states. All A/Api initial states were identical, and u/U were zero. Checks passed for 8 actual fold0 step-zero outputs and 6 cross-view assemblies. Training computations remained unchanged. The additions were analysis_eb.py and recon/ep9_run.py, with E-B identity, matrix verification, and explicit monitoring recovery revisions added to existing entry points. For the three CPU regression suites and verification of all receipts, see ep9_v1/cpu_tests and cpu_tests_delivery1, cpu_acceptance.json, and results/summary.json.
 
-详细记录：docs/migration_5080.md 的 2026-11-29 节；训练改动见 docs/history/training_changes_2026-12-02.md 第 1–3 节。
+The results report is scripts/edge_sem/EP9_REPORT.md, the consolidated report is scripts/edge_sem/EDGESEM_REPORT.md, and the frozen schema is scripts/edge_sem/artifacts/frozen_schema/schema.json. Mechanism descriptions use only best weights and aggregate incoming edges of outer_test targets without treating nodes/edges as independent experiments. The original graphs, labels, folds, prior artifacts, and frozen DFG/NodeSem retain their original SHA values.
 
-`mandohgt` 分支后来快进到 `dataset-b-compile`（ed124a65），加入另一会话的 Dataset B 提交。快进不改写历史；若要只含 Dataset A 的分支状态，旧提交是 7ce8034c。
+Final experiments across seven categories will use a separate batch on a server with sufficient GPU memory. Current limitations are local, and the server phase will not start automatically. Under the approved delivery adjustment, JSON files of at least 1 MiB are delivered as deterministic gzip copies, with original files, SHA values, and recovery entry points fully preserved. Local training continues to read the original JSON. The plan/seal and computations remain unchanged. Long Windows commands now use base64 standard input for writes solely as a file transfer mechanism.
+
+See ep9_v1/recovery_sampling_v2 for the sampling recovery revision. The original plan remained unchanged. The 4 completed results were reused, and the 5th run restarted from its sealed initial state. Failed queries retain the original exception. Up to 3 query attempts are permitted, with persistent failure halting execution. The three post-revision regression suites are in recovery_sampling_v2/cpu_tests. The actual recovery command was python -B -m scripts.edge_sem.recon.ep9_run run --recovery scripts/edge_sem/artifacts/ep9_v1/recovery_sampling_v2. Separate records cover initial state preparation (prepare), registration (register), acceptance (accept), sealing (seal), and authorization (authorize).
 
 
-## 2026-12-02：失败感知语义层与配对训练（semgraph/，分支 semgraph）（Claude）
+## 2026-11-14: RTX 5080 branch integrating all methodological contributions (Codex)
 
-**做了什么。** 在 mandohgt 重建的 MANDO-HGT 图上加一层语义边。节点、节点类型、标签和上游边都不变；V1 起每个文件加一个无标签的 REVERT 节点。各层（`semgraph/layers/`）：
+The user requested a new branch containing all existing methodological contributions. Created rtx5080-rebuild in a separate working tree at /home/zhao/SmartContract/ge-sc-llm-rtx5080, based on edge-sem@88cc13a7. Merged the latest DFG v2 design, compile-repair@0e6830ed (CP2.2), and main history. The latest remote NodeSem commit and DDG v1.1 were already ancestors. See docs/rtx5080_branch_manifest.json for full source SHA digests, per-file object verification, and conflict resolution. The entry point is MIGRATION_5080.md.
+
+The original branches were retained. The full text of both historical handovers from main is already included in this document. README retains the current integration entry point, and the original bytes of auto_version_solc.py are preserved. No algorithms or training computations changed. The compile_repair subtree matches its original branch. This round completed integration only. Acceptance of the 5080 environment and the source-to-training workflow remains outstanding. CP3 does not advance automatically. Prepare external foundation models separately at pinned versions and retrain project weights in new batches. Register the original-name primary view and anonymized comparison interface under a subsequent new plan. Use an independent batch for the final server experiments. Do not impose the original local GPU memory constraint as a fixed rule on the new machine.
+
+
+## 2026-11-15: Upstream hcg graph construction package (Claude)
+
+Added the root-level `hcg/` package (entry point `python -m hcg build`, documented in hcg/README.md) to build contract-level and line-level graphs, contract labels, and 512-dimensional tokenizer features from raw .sol files for all seven Dataset A classes. After alignment by contract name, the seven reconstructed classes matched the authors’ graphs in data/upstream_mando_llm exactly for every node, edge, and attribute. Contract labels also matched. Node labels follow the public annotation policy in Test_code/label_pipeline (2026-10-10). Both annotations_preprocessed and label_differences were reproduced item by item for all seven classes. The authors’ edge names were mapped by edge creation sites in CFG_solidity.py (table in hcg/cfg/author_schema.py, bound to that file’s SHA-256). No changes were made to process_graphs, DFG v2, NodeSem, EdgeSem, compile_repair, or sco_models.
+
+Removed the graph construction scripts superseded by hcg and one-off diagnostic scripts under scripts/ (46 files in total), together with three experiment directories: access_control_test, author_label_audit_20261009, and reentrancy_ablation. The failure sets of all test suites matched item by item before and after deletion. Referenced files encode_tokenizer_features.py, line_mapping.py, labeling_v2, and verify_*_archive.py were retained. Integration of the new graphs with downstream modules and the remaining five classes was registered as the second stage and has yet to be performed.
+
+
+## 2026-11-29 to 11-30: Faithful MANDO-HGT reproduction (mandohgt/, branch mandohgt) (Claude)
+
+Purpose: Establish a baseline for the MANDO-HGT migration. Upstream `MANDO-Project/ge-sc-transformer` was pinned at f791a855. The code was placed unchanged in `mandohgt/upstream/` (git blob id verified for every file). No line of upstream code was modified. All changes are external to it. The entry point is `python -m mandohgt {fetch,build,verify,train,report,check-batching}`. See mandohgt/README.md for instructions.
+
+- **Graphs.** Upstream did not release the graphs for the source-code track. They were rebuilt using the bundled Slither 0.8.0 generator. The `verify` command used the authors’ published node embedding matrices and inadvertently committed line-level denial-of-service graph as references. All 135 checks passed, and 423/423 and 846/846 contracts compiled.
+- **Reproduction conditions (pitfall 1, compilers).** The authors’ compiler directory lacks 0.4.10, 0.4.11, 0.4.13, 0.4.16, 0.4.18, and 0.4.20. Installing any one causes failures for contracts that the authors successfully compiled. Version 0.4.10 also crashes the upstream CFG generator.
+- **Pitfall 2, labels.** Upstream selects the last entry with a matching name without filtering by class. In practice, this affected only `0x627fa62c…`. The `--labels category` option filters by class and must be used consistently when comparing methods. The paper baseline `authors` remains the default.
+- **Training protocol.** Following the paper, use 100 epochs at line level and Adam at 0.0005 with OneCycle to 0.01 at contract level. The effective OneCycle schedule is 0.0004 → 0.01 → 4e-8, including in the authors’ own trainer. Each configuration has a separate `runs/<id>/` directory. Resumption is rejected after graph content changes.
+- **Pitfall 3, contract-level gradients.** Pooling in the upstream contract-level model breaks gradient flow, leaving only the final linear layer trainable. The corrected version is `--pooling differentiable`. The baseline decision specifies evaluation of new methods using the authors’ model (`authors`).
+- **Environment.** By default, `mandohgt/env/setup.sh` clones `mando` to `mandohgt`, preserving the original environment.
+- **Results.** Codex completed a faithful run with 5 repetitions on the 3050 (35 line-level runs in 48 minutes and 35 contract-level runs in 14 minutes).
+
+For detailed records, see the 2026-11-29 section of docs/migration_5080.md. For training changes, see Sections 1–3 of docs/history/training_changes_2026-12-02.md.
+
+The `mandohgt` branch was subsequently fast-forwarded to `dataset-b-compile` (ed124a65), incorporating Dataset B commits from another session. The fast-forward preserved history. The earlier commit 7ce8034c provides the branch state containing only Dataset A.
+
+
+## 2026-12-02: Failure-aware semantic layer and paired training (semgraph/, branch semgraph) (Claude)
+
+**Work completed.** Added a layer of semantic edges to the MANDO-HGT graphs reconstructed by mandohgt. Existing nodes, node types, labels, and upstream edges remain unchanged. Starting with V1, each file receives one unlabeled REVERT node. The layers in `semgraph/layers/` are listed below.
 
 - ICFG：`call`、`ret`、`mod_enter`、`placeholder`、`mod_exit`。
-- 经典 CDG：`cdep`。
-- 失败感知 CDG：`cdep_abort`，即仅在建模失败语义后才出现的控制依赖。
+- Classical CDG: `cdep`.
+- Failure-aware CDG: `cdep_abort`, representing control dependencies that arise only when failure semantics are modeled.
 - DFG：`ddep`、`param`、`retval`。
-- 失败边：`abort`（失败点 → REVERT）、`catch`。
+- Failure edges: `abort` (failure site → REVERT) and `catch`.
 
-失败点按 Solidity 规范定义：require/assert、revert、throw、external、transfer、create、checked_arith、div_mod、index、enum_conv、callee。
+Failure sites are defined according to the Solidity specification: require/assert, revert, throw, external, transfer, create, checked_arith, div_mod, index, enum_conv, and callee.
 
-变体：V1（ICFG）、V2（V1 + 经典 CDG + DFG）、V3（方法）、V3noDFG、P（安慰剂：V3 的失败边在文件内按源、目标节点类型随机重连，关系三元组与边数与 V3 相同）。入口 `python -m semgraph {build,audit,check-batching,train,report,compare}`，设计、门槛与数字见 semgraph/README.md，训练改动见 docs/history/training_changes_2026-12-02.md 第 4–6 节。
+Variants include V1 (ICFG), V2 (V1 + classical CDG + DFG), V3 (proposed method), V3noDFG, and P (placebo, randomly rewiring V3 failure edges within each file by source and target node type while matching V3 relation triples and edge counts). The entry point is `python -m semgraph {build,audit,check-batching,train,report,compare}`. See semgraph/README.md for the design, thresholds, and figures, and Sections 4–6 of docs/history/training_changes_2026-12-02.md for training changes.
 
-**当晚的修订（89d71bc4）。** 用一个专门的探针合约复查时，发现两处缺陷：
+**Revisions that evening (89d71bc4).** A dedicated probe contract exposed two defects during reexamination.
 
-1. **CDG 漏了 Ferrante 的 ENTRY→END 扩充。** 函数中总会执行的语句不依赖入口，系统依赖图中“调用点 → 被调函数入口 → 被调函数语句”的过程间控制依赖链因此断开。已补上。
-2. **坑 4：Slither 的 SSA 不跨内部调用为状态变量编版本。** 在 `total = a; bump(3); t = total;` 中，`bump` 覆盖了 `total`，旧图却有 `total = a → t = total`；同时缺少流入、流出 `bump` 的边。
-   - 状态变量现改为在拼接后的函数单元上做到达定义分析，按调用图不动点计算被调函数摘要。
-   - 内部调用、库调用和 `this.f()` 共享存储；写入值类型变量的整体才杀死先前定义，mapping、数组、结构体的写入不杀死；revert/throw 路径上的写入不向后传播。
-   - 跨交易的存储流不建边，这是计划中唯一排除的依赖。
+1. **The CDG omitted Ferrante’s ENTRY→END augmentation.** Statements always executed within a function had no dependence on the entry, breaking the interprocedural control dependence chain “call site → callee entry → callee statement” in the system dependence graph. The augmentation was added.
+2. **Pitfall 4, Slither SSA does not version state variables across internal calls.** In `total = a; bump(3); t = total;`, `bump` overwrites `total`, yet the previous graph contained `total = a → t = total` and lacked edges into and out of `bump`.
+   - State variables now undergo reaching definitions analysis on the assembled function units, with callee summaries computed to a fixed point over the call graph.
+   - Internal calls, library calls, and `this.f()` share storage. Only writes to an entire value-type variable kill prior definitions. Writes to mappings, arrays, or structs do not. Writes on revert/throw paths do not propagate forward.
+   - No edges model storage flows across transactions. This is the sole dependency excluded by the plan.
 
-修订后 Dataset A 重建，所有门槛重新通过。
+Dataset A was rebuilt after the revision, and all gates passed again.
 
-**验证（云端 CPU）。**
+**Verification (cloud CPU).**
 
-- 匹配：Dataset A 7 类 × 2 层级，语句匹配 100%，没有缺少事实的文件。
-- 安慰剂：P 的关系三元组在全部 14 个集合中与 V3 相同。
-- 分批等价：整图与分批的 logits 差 ≤ 5e-7，梯度差 ≤ 最大梯度的 2e-6。
-- 端到端：V0、V3 合约级 50 轮可训练。
-- 单元测试 38 项通过。tests/semgraph/fixtures/probe_ip.sol 覆盖虚函数分派、super、库、外部调用、基类构造函数、经调用的存储流、mapping 写入不杀死和入口依赖。
+- Matching: Across Dataset A’s 7 classes × 2 levels, statement matching reached 100%, with no files missing facts.
+- Placebo: Relation triples for P matched V3 across all 14 sets.
+- Batching equivalence: Full-graph and batched logits differed by ≤ 5e-7, and gradients differed by ≤ 2e-6 times the maximum gradient.
+- End-to-end: V0 and V3 supported 50 epochs of contract-level training.
+- All 38 unit tests passed. The fixture tests/semgraph/fixtures/probe_ip.sol covers virtual dispatch, super, libraries, external calls, base constructors, storage flow through calls, preservation of prior definitions on mapping writes, and entry dependence.
 
-**坑 6：Slither 的 SSA 与 Python 版本。** Slither 0.8.0 借 `safe-pysha3` 能装在 Python 3.12 上，但 60 个合约中有 5 个的数据依赖不同。根因是 Slither 自身的缺陷：`is_used_later` 的遍历顺序依赖对象地址，循环头的 φ 时有时无，0.11.6 同样如此。
+**Pitfall 6, Slither SSA and Python versions.** Slither 0.8.0 can be installed on Python 3.12 using `safe-pysha3`, but data dependencies differed for 5 of 60 contracts. The root cause is a defect in Slither itself. Traversal order in `is_used_later` depends on object addresses, causing inconsistent inclusion of φ at loop headers. Version 0.11.6 exhibits the same issue.
 
-2026-12-03 起，semgraph 的局部数据依赖改为自己做到达定义分析（事实格式 v4），不再依赖 SSA，3.8 与 3.12 结果一致。上游图不用 SSA，V0 不受影响。构图仍留在 Python 3.7/3.8 环境：新版 Slither 会改变 MANDO-HGT 的图，例如节点类型名和隐式 RETURN 节点（详见 docs/migration_5080.md 2026-12-03 节）。5080 上构图与训练分两个环境。
+Since 2026-12-03, semgraph has used its own reaching definitions analysis for local data dependencies (fact format v4), eliminating the dependence on SSA. Results agree between 3.8 and 3.12. The upstream graph does not use SSA, so V0 is unaffected. Graph construction remains in a Python 3.7/3.8 environment because newer Slither releases change MANDO-HGT graphs, including node type names and implicit RETURN nodes (see the 2026-12-03 section of docs/migration_5080.md). The 5080 uses separate environments for graph construction and training.
 
-**坑 5：显存与时间。** HGT 每层的开销随“关系三元组数 × 节点数”增长，V3 有 302–384 个关系类型（V0 为 104–126）。V3 合约级整图前向加反向在 CPU 上超过 8 GB，所以用 `--batch-files 16`，结果与整图完全一致。比较的各变体必须用相同的 `--split`、`--batch-files`、`--reflect`、`--pooling`。
+**Pitfall 5, GPU memory and time.** The cost per HGT layer grows with “number of relation triples × number of nodes”. V3 has 302–384 relation types (104–126 in V0). The contract-level full-graph forward and backward passes for V3 require more than 8 GB on CPU, so use `--batch-files 16`, which reproduces the full-graph results exactly. All variants in a comparison must use identical `--split`, `--batch-files`, `--reflect`, and `--pooling`.
 
-**当前状态与下一步。**
+**Current status and next steps.**
 
-1. 实验已精简为 V0、V3、P，两个配对检验：V3 vs P（主）、V3 vs V0（次）。
-2. 3050 开发运行（5 次重复，约 8 小时）的步骤见 semgraph/README.md“Development runs on the RTX 3050 (Codex)”，交给 Codex 后台运行；最终 20 次约 33 小时。
-3. 5080 需要新的 DGL 栈（CUDA 12.8 及以上、PyTorch 2.7 及以上，DGL 无官方 50 系列构建），只有复现 Dataset A 忠实结果并通过 `check-batching` 后才采用，用于最终运行与 Dataset B。
+1. The experiment has been streamlined to V0, V3, and P, with two paired tests: V3 versus P (primary) and V3 versus V0 (secondary).
+2. See “Development runs on the RTX 3050 (Codex)” in semgraph/README.md for the 3050 development procedure (5 repetitions, approximately 8 hours). Assign background execution to Codex. The final 20 repetitions will take approximately 33 hours.
+3. The 5080 requires a new DGL stack (CUDA 12.8 or later, PyTorch 2.7 or later, no official DGL build for the 50 series). Adopt it for the final runs and Dataset B only after reproducing the faithful Dataset A results and passing `check-batching`.
 
-**未完成。**
+**Outstanding work.**
 
-- Dataset B 的 semgraph 图尚未构建。
-- 跨交易存储依赖是否加入，待定。
-- A-HCG 按约定在这一层之上后续整合。
-- 仓库目前仍为公开，工作完成后应改为私有。
+- The semgraph graphs for Dataset B have yet to be built.
+- Whether to include storage dependencies across transactions remains undecided.
+- As agreed, integrate A-HCG on top of this layer later.
+- The repository remains public and should be made private after completion.
 
 
-## 2026-12-03：MANDO-HGT / semgraph 训练迁移到 5080（Claude）
+## 2026-12-03: Migration of MANDO-HGT / semgraph training to the 5080 (Claude)
 
-**做了什么。** 5080 训练与构图分两个环境：
+**Work completed.** Training and graph construction on the 5080 use separate environments.
 
-- **构图环境。** 宿主机上的 Python 3.8 CPU 环境，跑 Slither 0.8.0 和上游生成器；
-- **训练环境。** 现有镜像 `mando-llm:5080`，无需重建。
+- **Graph construction environment.** The host Python 3.8 CPU environment runs Slither 0.8.0 and the upstream generator.
+- **Training environment.** Use the existing image `mando-llm:5080` without rebuilding it.
 
-两者共用工作目录 `data/mandohgt/`，其中的链接改为相对路径（`graphs._relink`），所以宿主机和容器（检出挂在 `/work/repo`）解析到同一目录。新增：
+Both environments share the working directory `data/mandohgt/`. Links in it now use relative paths (`graphs._relink`), so the host and container (checkout mounted at `/work/repo`) resolve them to the same directory. Additions include the following.
 
-- `mandohgt/compat.py`：只补缺失的接口，目前是 networkx 3 的 `read_gpickle`；
-- `mandohgt/crosscheck.py`：图摘要与模型指纹；
-- `run.json` 的软件栈记录与续跑保护；
+- `mandohgt/compat.py` supplies only missing interfaces, currently `read_gpickle` for networkx 3.
+- `mandohgt/crosscheck.py` provides graph digests and model fingerprints.
+- Software stack records and resumption safeguards in `run.json`.
 - `semgraph crosscheck graphs|export|compare`；
 - `semgraph compare --baseline-work`；
-- `semgraph/reference/` 参考数据。
+- Reference data in `semgraph/reference/`.
 
-**坑 7：零梯度与无梯度。** 新栈对未参与损失的节点类型返回全零梯度，旧栈返回 None。按集合比较会误报，所以比较时把没有梯度视为零梯度，按数值容差判断。数学上等价：训练文件固定，Adam 不会移动这些参数。
+**Pitfall 7, zero gradients and absent gradients.** For node types that do not contribute to the loss, the new stack returns all-zero gradients and the old stack returns None. Set comparison would produce false alarms, so comparisons treat absent gradients as zero and apply numerical tolerances. The treatments are mathematically equivalent because training files are fixed and Adam will not update these parameters.
 
-**坑 8：json 与 results 被忽略。** `.gitignore` 忽略 `*.json` 和 `results/`。参考文件已加例外 `!semgraph/reference/*.json`；3050/5080 的结果仍按惯例推送到 `results/...` 分支并 `git add -f`。
+**Pitfall 8, ignored json and results.** The `.gitignore` file ignores `*.json` and `results/`. The exception `!semgraph/reference/*.json` was added for reference files. Continue using `git add -f` for 3050/5080 results and pushing them to `results/...` branches as usual.
 
-**验证（云端新栈 CPU：Python 3.12.3、PyTorch 2.2.1、DGL 2.1.0）。**
+**Verification (new cloud CPU stack: Python 3.12.3, PyTorch 2.2.1, DGL 2.1.0).**
 
-- G2：42/42 一致。
-- G3：4 个用例 logits 差 ≤ 1.7e-6，梯度相对差 ≤ 1.3e-6。
-- 分批等价通过。
-- V3 两层级训练通过；换回旧栈续跑被拒绝。
-- 测试 53/53 通过。
+- G2: 42/42 matched.
+- G3: Across 4 cases, logits differences were ≤ 1.7e-6 and relative gradient differences were ≤ 1.3e-6.
+- Batching equivalence passed.
+- V3 training passed at both levels. Resumption after switching back to the old stack was rejected.
+- Tests: 53/53 passed.
 
-参考文件重复导出逐字节相同。
+Repeated exports of the reference files were byte-identical.
 
-**下一步（Codex，5080）。** 按 docker/README.md 第 7 节：
+**Next steps (Codex, 5080).** Follow Section 7 of docker/README.md.
 
-1. 建 `semgraph` worktree；
-2. 宿主机建图并跑 G2；
-3. 容器内跑 G1、G3、G4；
-4. 取 3050 结果分支跑 G5；
-5. 通过后测时，并跑 20 次最终运行。
+1. Create a `semgraph` worktree.
+2. Build graphs on the host and run G2.
+3. Run G1, G3, and G4 inside the container.
+4. Retrieve the 3050 results branch and run G5.
+5. After passing, measure runtime and perform 20 final repetitions.
 
-镜像的 DGL 2.5 / CUDA 由 G1、G3–G5 在 5080 上验证。Dataset B 等 Dataset A 最终结果出来后再定。
+Verify the image’s DGL 2.5 / CUDA combination on the 5080 using G1 and G3–G5. Decide on Dataset B after the final Dataset A results become available.
 
-**2026-12-03 补记。**
+**2026-12-03 addendum.**
 
-- **运行方式。** 5080 上没有 Codex，改用 `docker/semgraph.sh`：
-  - `accept`：G1–G4，含建图；
-  - `g5`：与 3050 比较；
-  - `final`：测时后 20 次正式运行；
-  - `publish <名称>`：推送结果分支。
+- **Execution.** Codex is unavailable on the 5080. Use `docker/semgraph.sh` instead.
+  - `accept`: G1–G4, including graph construction.
+  - `g5`: Comparison with the 3050.
+  - `final`: Runtime measurement followed by 20 formal repetitions.
+  - `publish <name>`: Push the results branch.
 
-  每阶段遇错即停、写日志、可续跑。
-- **坑 9：节点编号每次构建不同。** 模型指纹的行级 logits 必须按节点内容排序，否则重建后的图（5080 上必然重建）会让 G3 误报失败。已修正，并用随机重编号验证。
-- **坑 10：`mandohgt build` 不是增量的。** 每次重建全部集合，内容相同，云端 2 核约 25 分钟。
+  Each stage stops on error, writes logs, and supports resumption.
+- **Pitfall 9, node numbering changes with each build.** Sort line-level logits in model fingerprints by node content. Otherwise, a rebuilt graph (required on the 5080) will cause a spurious G3 failure. The correction was verified by random renumbering.
+- **Pitfall 10, `mandohgt build` is nonincremental.** Every invocation rebuilds all sets with identical content, taking approximately 25 minutes on 2 cloud cores.
 
-**2026-12-03 审查补记。** 迁移相关代码已全部复查，问题与修正见 training_changes_2026-12-02.md 第 10 节。最重要的两处：
-- **坑 11：比较只配对双方都有的重复。** 结果不完整时会得出看似完整的结论，现默认拒绝。
-- **坑 12：验收标记不随代码失效。** 拉取新代码后，后续阶段会在未验收的代码上运行，现与提交绑定。
+**2026-12-03 review addendum.** All migration code has been reviewed. See Section 10 of training_changes_2026-12-02.md for issues and fixes. The two most important are below.
+- **Pitfall 11, comparisons paired only repetitions available on both sides.** This could yield apparently complete conclusions from incomplete results. Such comparisons are now rejected by default.
+- **Pitfall 12, code changes did not invalidate acceptance markers.** After pulling new code, subsequent stages could run on code that had not passed acceptance. Markers are now bound to the commit.
 
-5080 最终运行用单批（`--batch-files 0`）。
+The final run on the 5080 uses a single batch (`--batch-files 0`).
 
-**2026-12-03 外部审查问题补记（Claude）。** 针对 061f4e24 的三个问题均已复现并修正，详见 training_changes_2026-12-02.md 第 11 节。
-- **坑 13：p ≥ 0.05 不是“相同”。** 差异检验未拒绝只说明没检出差异；1 对时 p 恒为 1，结果越嘈杂越容易通过。G5 改为等价性检验，边界 `G5_MARGIN` 必须由研究者给出（`G5_MARGIN=<点数> bash docker/semgraph.sh g5`），无默认值。配对同时检查双方的重复序号与划分摘要。
-- **坑 14：SlithIR 的 `Length` 也只是“命名位置”。** `Index`、`Member`、`Length`、`Balance` 的左值都是引用变量，本身不是写；只排除前两者会让 `if (a.length != 0)` 成为对 `a` 的部分写。Dataset A 中 210 个文件受影响，V3、P 全部 28 个图已用事实 v5 重建，G2 与 V3 的 G3 参考已重写。另：Slither 的 `local_variables` 来自集合，局部变量现按源码位置编号。
-- **坑 15：运行级的软件栈记录可被“继承”。** 复制来的旧运行没有栈记录时，原代码直接写入当前栈并按已完成计数跳过训练。现在每个结果单独记录栈，无记录的结果拒绝续跑，只在原机器原环境上用 `--adopt-stack` 认领。不要把 3050 结果复制进 5080 工作目录，G5 用 `--baseline-work` 读取。
-- **3050：** 现有 V3、P 结果作废，需用新代码重建图后重跑；V0 不受影响。新代码在 3050 上续跑旧 V0 运行需加 `--adopt-stack`。
+**2026-12-03 external review addendum (Claude).** All three issues raised against 061f4e24 were reproduced and corrected. See Section 11 of training_changes_2026-12-02.md.
+- **Pitfall 13, p ≥ 0.05 does not establish equality.** Failure to reject in a difference test establishes only that no difference was detected. With 1 pair, p is always 1, and noisier results are more likely to pass. G5 now uses an equivalence test. The researcher must specify the margin `G5_MARGIN` (`G5_MARGIN=<points> bash docker/semgraph.sh g5`), with no default. Pairing also checks repetition indices and split digests on both sides.
+- **Pitfall 14, SlithIR `Length` also merely “names a location”.** The lvalues of `Index`, `Member`, `Length`, and `Balance` are reference variables and do not themselves constitute writes. Excluding only the first two makes `if (a.length != 0)` count as a partial write to `a`. This affected 210 files in Dataset A. All 28 V3 and P graphs were rebuilt with facts v5. The G2 references and G3 references for V3 were rewritten. Additionally, Slither derives `local_variables` from a set, so local variables are now numbered by source position.
+- **Pitfall 15, run-level software stack records could be “inherited”.** When a copied legacy run lacked a stack record, the previous code recorded the current stack and skipped training based on the completed count. Each result now records its own stack. Results lacking records cannot resume and may be adopted with `--adopt-stack` only on the original machine in the original environment. Do not copy 3050 results into the 5080 working directory. G5 reads them using `--baseline-work`.
+- **3050.** Existing V3 and P results are invalid. Rebuild the graphs using the new code and rerun these variants. V0 is unaffected. To resume earlier V0 runs on the 3050 using the new code, add `--adopt-stack`.
 
 
 
@@ -3321,3 +3321,8 @@ Modified by Codex. This revision translates the following files or shared sectio
 - `compile_repair/docs/CHANGE_LOG.md`
 - `docs/history/handover.md` (shared sections only)
 - `docs/history/training_changes_2026-10-07.md` (shared sections only)
+
+
+## English translation | 2026-12-13
+
+Translated by Codex. The historical decisions, measurements and permissions above apply to their original experiments. No new experiment was performed. See [the previous revision](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/4d7db568882b599f52d7219c058d7041f83dd850/docs/history/handover.md) for the source text.
