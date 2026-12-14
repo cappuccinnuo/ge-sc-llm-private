@@ -1106,3 +1106,19 @@ Modified by Codex. This revision translates the documents below. The English tre
 - `compile_repair/artifacts/cp4_1_v1/d6_routes.json`
 - `compile_repair/artifacts/cp4_2_v1/README.md`
 - `compile_repair/artifacts/cp4_v1/README.md`
+
+
+## English translations of NodeSem and DFG experimental records (en-v1) | 2026-12-13
+
+Modified by Codex. This revision translates the documents below. Historical digests identify the original bytes. Reported results, plans and authorization records refer to their original experiments. No training, sample selection, relabeling or changes to the data splits occurred. For the original bytes and historical checksums, see [the source revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/5851ee18a1bd0b5c30c9fb874692e6a88aaacc7f).
+
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/documentation_draft.json`
+- `scripts/node_sem/artifacts/ns_p2b/document_prose.json`
+- `scripts/node_sem/artifacts/ns_p2b/document_rewrite.json`
+- `scripts/node_sem/artifacts/ns_p2b/document_templates.json`
+- `scripts/node_sem/artifacts/ns_p2b/preexisting_document_edits.patch`
+- `scripts/node_sem/artifacts/ns_p4/report_sections.json`
+- `scripts/node_sem/artifacts/ns_p6_checks/delivery_text.json`
+- `scripts/node_sem/artifacts/summary_NS_v1/case_review_notes.json`
+- `scripts/node_sem/artifacts/summary_NS_v1/reports/reviewed_cases.csv`
+- `scripts/node_sem/artifacts/summary_NS_v1/reports/reviewed_cases.json`
