@@ -3662,3 +3662,8 @@ Modified by Codex. Translated `scripts/node_sem/PROMPTS.md`, `scripts/node_sem/a
 ## English translation | 2026-12-13
 
 Translated by Codex. The historical decisions, measurements and permissions above apply to their original experiments. No new experiment was performed. See [the previous revision](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/3a01118d0350a1dcbd10a04d89091a65fad2a905/compile_repair/docs/CHANGE_LOG.md) for the source text.
+
+
+## English CompileRepair protocol
+
+Codex translated PROMPTS.md into English and preserved the historical revision notes, validation criteria and reproduction commands. The new text describes the existing protocol. See the original text in [the preceding revision](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/0a3fb35fd4ef250e5d6cb957700fbeaec8bed68d/compile_repair/PROMPTS.md).
