@@ -1,131 +1,131 @@
-# Prompt 7b.2：数值诊断实现、静态验收与 CPU 内存停止记录
+# Prompt 7b.2 — Implementation of numerical diagnostics, static validation and interruption due to CPU memory exhaustion
 
-日期：2026-10-26。实施、复核与记录 AI：Codex。基线 a2957d6，分支 dfg-v2。
-本轮先读更新 §4.1/P7b.2，git pull --ff-only 确认最新。
+Codex implemented, reviewed and documented this work on 2026-10-26. Baseline a2957d6 on branch dfg-v2.
+We first read the revised §4.1/P7b.2. Running `git pull --ff-only` confirmed that the branch was current.
 
-**状态：代码与回归通过；6/6 真实静态数值检查通过；1/6 三轮轨迹对通过，第二对因 WSL CPU OOM 中断。Prompt 7b.2 整体未验收通过，不进入 GPU/pilot/Prompt 8。**
+**Status. The code and regression tests passed. Real-graph static numerical checks passed in 6/6 cases. Of the three-epoch trajectory pairs, 1/6 passed. The second pair was interrupted by a WSL CPU OOM event. Prompt 7b.2 did not pass overall acceptance. GPU runs, pilots and Prompt 8 remain on hold.**
 
-## 1. 文件、范围及授权来源
+## 1. Files, scope and authorization
 
-仅新增以下实现/测试，未修改任何已有 Python 计算文件：
+We added only the following implementation and test files and left all existing Python computation files unchanged.
 
-| 新文件 | 用途/测试 |
+| New file | Purpose or test coverage |
 |---|---|
-| experiment/precision_gate.py | 全局尺度混合容差、双端零梯度核验、小图证据重判 |
-| experiment/precision_real.py | 无损 float64 副本、输入身份、静态与隔离三轮循环 |
-| experiment/precision_gpu.py | 六 CPU 案例 gate、GPU 噪声与 pilot 附加验收 |
-| tests/test_precision_gate.py | 53项，边界/缺失/非有限/近零/非零扰动/负例 |
-| tests/test_precision_real.py | 32项，dtype恢复、双身份、监督/图绑定、循环与证据 |
-| tests/test_precision_gpu.py | 53项，CPU gate、GPU规则、资源、磁盘checkpoint |
+| experiment/precision_gate.py | Mixed tolerance using a global scale, zero-gradient checks on both sides and reassessment of small-graph evidence |
+| experiment/precision_real.py | Lossless float64 copies, input identity, static checks and an isolated three-epoch loop |
+| experiment/precision_gpu.py | Prerequisite checks for six CPU cases, GPU noise and supplementary pilot acceptance |
+| tests/test_precision_gate.py | 53 tests covering boundaries, missing and nonfinite values, near-zero values, nonzero perturbations and negative controls |
+| tests/test_precision_real.py | 32 tests covering dtype restoration, dual identities, supervision and graph binding, the loop and evidence |
+| tests/test_precision_gpu.py | 53 tests covering CPU prerequisites, GPU rules, resources and on-disk checkpoints |
 
-新增本报告；追加 PROGRESS.md、HANDOVER.md、docs/training_changes_2026-10-07.md（§57）。
-hgt_layer.py、model.py、trainer.py、model_validation.py、DDG/tokenizer/优化器/图/标签/fold/旧计划均不改。
+We added this report and appended records to PROGRESS.md, HANDOVER.md and docs/training_changes_2026-10-07.md (§57).
+The files hgt_layer.py, model.py, trainer.py and model_validation.py, as well as the DDG, tokenizer, optimizer, graphs, labels, folds and existing plans, remained unchanged.
 
-更新后的用户模板已授权新容差及隔离 float64 循环，运行前已登记 PROGRESS；没有事后改门槛，也没有另行替换实验方案。
-审查补齐新验收器的一处缺口：GPU 汇总重新核验 best.pt/last.pt、sidecar 与 model_input 的磁盘 SHA/绑定/epoch，不只相信“重载成功”布尔记录。补了13项合成缺失/篡改测试；不改任何训练数值规则。
+The revised user template authorized the new tolerance and isolated float64 loop. We registered both in PROGRESS before execution. No thresholds were changed retrospectively and the experimental design was retained.
+Review identified a gap in the new validation tool. The GPU summary now independently verifies on-disk SHA digests, bindings and epochs for best.pt/last.pt, sidecar files and model_input in addition to the Boolean reload-success record. We added 13 synthetic tests for missing or tampered data. All numerical training rules remained unchanged.
 
-## 2. 固定判据与隔离路径
+## 2. Fixed criteria and isolated procedure
 
-每案例 G=max 所有参考参数梯度的 maxabs；每张量要求：
+For each case, G is the maximum of maxabs across all reference parameter gradients. Each tensor must satisfy the following criterion.
 
     maxabs(g_shared - g_original)
         <= 1e-12 * G + 1e-10 * maxabs(g_original)
 
-纯相对差保留但不单独判定。参考端 <=1e-12*G 的张量，候选端也须 <=1e-12*G；不排除 key bias。逐层/全 logits 前向差 <=1e-12，三轮 train/inner_val 损失差 <=1e-9。非有限、缺失或身份不符拒绝。
+We retain the relative-only difference for reporting. It cannot determine acceptance on its own. For any reference tensor with magnitude <=1e-12*G, its candidate counterpart must also satisfy <=1e-12*G. Key biases are included. Forward differences at each layer and across all logits must be <=1e-12. Differences in train and inner_val losses across three epochs must be <=1e-9. Nonfinite values, missing data and identity mismatches trigger rejection.
 
-正常 float32 构造/加载/校验后深拷贝，无损拓宽权重和 DGL inp；记录 float32 原摘要与 float64 诊断摘要。NX token、节点、边、标签、mask/schema/原对象不变。
-临时默认 float64 让继承 forward 中未指定 dtype 的 zeros 相容，正常/异常退出均恢复 float32。生产校验仍拒绝不符的 float64 输入。
+After normal float32 construction, loading and validation, we made a deep copy and losslessly widened weights and DGL inp. We recorded the original float32 digest and diagnostic float64 digest. NX tokens, nodes, edges, labels, masks, schemas and original objects remained unchanged.
+A temporary float64 default keeps zeros created without an explicit dtype in the inherited forward pass compatible. The default returns to float32 on normal and exceptional exit. Production validation continues to reject incompatible float64 inputs.
 
-三轮隔离循环读取任务冻结配置：Adam/OneCycle、50步schedule、patience7/delta.001、固定fit seed；full graph前向，nested inner_train更新、inner_val损失。两个实现共用此循环，所以结论是该循环内等价性；不声称以此逐行证明生产trainer的float64行为。
-不访问outer标签，不写生产checkpoint，不报告漏洞F1。
+The isolated three-epoch loop uses the frozen task configuration with Adam/OneCycle, a 50-step schedule, patience 7, delta .001 and a fixed fit seed. It performs full-graph forward passes, updates on nested inner_train and measures inner_val loss. Both implementations use this loop. Equivalence claims apply within it and do not constitute a line-by-line proof of production trainer behavior under float64.
+We accessed no outer labels, wrote no production checkpoints and reported no vulnerability F1.
 
-## 3. 小图与六组静态结果
+## 3. Small graph and six static cases
 
-7b.1 小图按新规则重判通过：G=24.020718399476486，绝对项2.4020718399476484e-11。旧strict失败原件保留。
-漏一个canonical消息的mean/nonempty负例仍拒绝，前向差约0.06952/0.10319。
+Under the revised rule, the 7b.1 small graph passed with G=24.020718399476486 and an absolute term of 2.4020718399476484e-11. We retained the original strict failure record.
+The mean/nonempty negative controls omitting one canonical relation's messages still failed, with forward differences of approximately 0.06952/0.10319.
 
-六组两层输出及logits均逐位相同，最大绝对差0；梯度全部通过。近零双端不一致0，缺失/未用梯度0。
+In all six cases, both layers' outputs and the logits were bitwise identical, with a maximum absolute difference of 0. All gradient checks passed. There were 0 disagreements in near-zero classification between the two sides and 0 missing or unused gradients.
 
-| 任务/剖面/reducer | 梯度最大绝对差 | 近零张量数 |
+| Task/profile/reducer | Maximum absolute gradient difference | Near-zero tensors |
 |---|---:|---:|
-| 重入合约 G0 mean | 5.03141889e-17 | 76 |
-| 重入合约 G3R mean | 1.00087635e-16 | 74 |
-| 访问控制节点 G0 mean | 1.69510007e-16 | 82 |
-| 访问控制节点 G3R mean | 5.55111512e-17 | 81 |
-| 重入合约 G0 nonempty_mean | 4.22852820e-16 | 76 |
-| 重入合约 G3R nonempty_mean | 1.24699700e-16 | 74 |
+| Contract-level reentrancy G0 mean | 5.03141889e-17 | 76 |
+| Contract-level reentrancy G3R mean | 1.00087635e-16 | 74 |
+| Node-level access control G0 mean | 1.69510007e-16 | 82 |
+| Node-level access control G3R mean | 5.55111512e-17 | 81 |
+| Contract-level reentrancy G0 nonempty_mean | 4.22852820e-16 | 76 |
+| Contract-level reentrancy G3R nonempty_mean | 1.24699700e-16 | 74 |
 
-所有张量diff/允许门槛最大比例约0.000253323。五个有历史记录案例的图/初值身份相同；R/G3R/nonempty无旧案例。
-完整逐参数证据：cpu/static/<case>/static.json。
+Across all tensors, the largest ratio of observed difference to permitted threshold was approximately 0.000253323. Graph and initialization identities matched for the five cases with historical records. R/G3R/nonempty had no earlier counterpart.
+See `cpu/static/<case>/static.json` for complete parameter-level evidence.
 
-## 4. 零梯度解释及待完成部分
+## 4. Interpretation of zero gradients and remaining work
 
-模板“预期只有key bias”与真实图不符；阈值内不等于数学上恒零。
-- key bias：同canonical/目标/头上加共同常数，softmax平移不变。
-- 单一不同来源注意力：包括同源多重边，key/query不能改变聚合值。
-- G3R最后一层未监督env/source目标：相关目标参数无最终监督路径。
-- 初始softmax饱和：是很小的非零梯度，不是恒零。
+Real graphs contradicted the template's expectation that only key biases would be affected. A value within the threshold need not be mathematically identical to zero.
+- Key bias adds a common constant for a given canonical tuple, destination and head. Softmax is translation invariant.
+- With only one distinct attention source, including parallel edges from that source, the key and query cannot change the aggregate value.
+- For unsupervised env/source destinations in the last G3R layer, the corresponding destination parameters have no path to final supervision.
+- Initial softmax saturation produces very small nonzero gradients.
 
-静态记录逐项列清单及拓扑说明。额外只读前向完成：
-- R/G0/mean额外14项：4单来源/平行边不变性，10初始饱和；不同源非胜出权重最高约2.41e-13。
-- AC/G0/mean额外22项：4单来源不变性，18饱和，最高约1.20e-27。
+The static records list individual tensors and their topological explanations. Additional read-only forward passes gave the following results.
+- R/G0/mean had 14 additional cases, including 4 due to single-source or parallel-edge invariance and 10 due to initial saturation. The largest nonwinning weight among distinct sources was approximately 2.41e-13.
+- AC/G0/mean had 22 additional cases, including 4 due to single-source invariance and 18 due to saturation, with a maximum of approximately 1.20e-27.
 
-共3次完成的no-grad前向（R首次按边、细化为不同源、AC一次），0backward/optimizer，初值前后相同。AC/G3R取证因内存压力主动SIGTERM，保留日志；它不是后来的正式轨迹OOM。
-其余4案例额外近零项尚未逐项完成动态解释，保留numerical-zero/待核验，不套用G0饱和结论。OOM后未继续取证。zero_audit/保留脚本、结果与attempt_inventory/resource_stop。
+We completed 3 no-grad forward passes (R by edge, R refined by distinct source and one AC pass), with 0 backward passes or optimizer updates. Initial values matched before and after execution. We intentionally sent SIGTERM during AC/G3R evidence collection because of memory pressure and retained the log. This was separate from the subsequent OOM event in the formal trajectory run.
+Individual dynamic explanations for additional near-zero tensors in the remaining 4 cases are incomplete. These retain numerical-zero/pending-verification status. We did not extrapolate saturation findings from G0. Evidence collection stopped after the OOM event. The `zero_audit/` directory retains scripts, results and attempt_inventory/resource_stop.
 
-## 5. 三轮轨迹与资源停止
+## 5. Three-epoch trajectories and resource-related stopping point
 
-先运行R/G0/mean，再运行R/G3R/mean；第二对失败后另四对未启动。
+R/G0/mean ran first, followed by R/G3R/mean. After the second pair failed, the remaining four pairs were never started.
 
-R/G0/mean原/共享各完成3epoch：
-- train差每轮0；
-- inner_val差1.11022302e-16、7.77156117e-16、1.55431223e-15；
-- 最大1.5543122344752192e-15 <1e-9，通过；
-- 循环耗时68.88/26.20秒，不含构造；不是性能基准。
+Both the original and shared implementations of R/G0/mean completed 3 epochs.
+- The training loss difference was 0 at each epoch.
+- The inner_val differences were 1.11022302e-16, 7.77156117e-16 and 1.55431223e-15.
+- The maximum of 1.5543122344752192e-15 was <1e-9, meeting the criterion.
+- Loop times were 68.88/26.20 seconds excluding construction. These figures are descriptive and do not constitute a performance benchmark.
 
-26项身份核验后，仅描述这个完成案例的历史对照：
-原float32 vs原float64最大损失差1.4534227625873086e-6；旧float32原/共享差2.9206275939941406e-6；新float64原/共享差1.5543122344752192e-15。
-支持此案例的浮点累加解释，但不改写7b旧失败，也不替代剩余CPU/GPU门槛；其余缺失/未完成明确单列。
+Following 26 identity checks, we report the historical comparison only for this completed case.
+The maximum loss difference between original float32 and original float64 was 1.4534227625873086e-6. The earlier float32 original/shared difference was 2.9206275939941406e-6. The new float64 original/shared difference was 1.5543122344752192e-15.
+These observations support a floating-point accumulation explanation for this case. The earlier 7b failure stands and the remaining CPU/GPU criteria still apply. Missing and incomplete cases are reported separately.
 
-**R/G3R/mean在original三轮诊断中被内核OOM killer杀死，returncode=-9。**
-内核2026-10-26 04:43:42：Out of memory: Killed process ... anon-rss:7595332kB。
-WSL可见RAM7865MiB、swap2048MiB；被杀进程匿名驻留约7.24GiB。这是CPU/WSL系统内存不足，不是CUDA OOM，也不是梯度/损失门槛失败。
-Windows宿主约16GiB，故障后可用约4.14GiB，不能未经核实就承诺给WSL分配更多物理内存。
+**The kernel OOM killer terminated R/G3R/mean during the three-epoch diagnostic for the original implementation, with returncode=-9.**
+Kernel record at 2026-10-26 04:43:42 — `Out of memory: Killed process ... anon-rss:7595332kB`.
+WSL had access to 7865 MiB RAM and 2048 MiB swap. The terminated process had approximately 7.24 GiB of anonymous resident memory. CPU/WSL system memory was exhausted. There was no CUDA OOM event or gradient/loss threshold failure.
+The Windows host had approximately 16 GiB of RAM, with about 4.14 GiB available after the failure. Additional physical memory for WSL cannot be assumed available without verification.
 
-未写出original.json，shared未开始；具体完成epoch没有持久化证据，不臆报。SIGKILL不能被Python捕获，partial trajectory.json保留running现场；独立resource_failure.json绑定其SHA、cpu_execution_state与cpu_oom_kernel.log，明确终止，不能解释为仍在后台训练。
-未重试、改模型/门槛、切设备、调整WSL或重启服务。短暂WSL service超时随内存释放恢复。
+No original.json was written and shared never started. There is no persistent evidence of the exact number of completed epochs. Python cannot catch SIGKILL, so the partial trajectory.json preserves the running state at interruption. A separate resource_failure.json binds its SHA digest, cpu_execution_state and cpu_oom_kernel.log and explicitly records termination. No background training remained active.
+We performed no retries, model or threshold changes, device switches, WSL adjustments or service restarts. A brief WSL service timeout resolved as memory was released.
 
-## 6. 未执行事项与后续门槛
+## 6. Unexecuted work and subsequent requirements
 
-新GPU入口要求六组CPU static+trajectory的SHA清单及seal，并重算原始数值/核对源码、输入、初值、配置、分区后才放行。
-噪声门槛max(1e-4,3*original重复差)，资源最低100MiB、低于300提醒；pilot仍调用原runner/fit/receipt。真实GPU功能尚未验收，只有合成测试通过。
+The new GPU entry point requires the SHA manifest and seal for the static and trajectory results of all six CPU cases. It then recomputes the original numerical metrics and checks source code, inputs, initializations, configurations and partitions before permitting execution.
+The noise threshold is `max(1e-4,3*original repeat difference)`. The minimum resource requirement is 100 MiB, with a warning below 300 MiB. The pilot still calls the original runner/fit/receipt. Only synthetic tests have passed. Actual GPU functionality awaits acceptance.
 
-本轮实际：
-- 6静态案例/12次forward-backward，0参数更新；
-- 1轨迹对成功（2完整诊断fit/6个完成epoch），1对中断，4对未启动；
-- GPU噪声/历史fit=0；显存探针=0；pilot=0/8；无新pilot plan；
-- 无“CPU全部通过”seal，没有跳过gate；
-- 无正式F1、GPU显存改善或Prompt8总时长结论。
+Actual execution in this phase
+- 6 static cases, 12 forward-backward passes and 0 parameter updates.
+- 1 successful trajectory pair (2 complete diagnostic fits and 6 completed epochs), 1 interrupted pair and 4 unstarted pairs.
+- GPU noise/historical fits=0, GPU memory probes=0, pilots=0/8 and no new pilot plan.
+- No seal certifying that all CPU checks passed. No prerequisite was bypassed.
+- No formal F1, evidence of GPU memory improvement or estimate of total Prompt 8 runtime.
 
-后续需先经用户同意处理WSL内存/交换空间，或另行批准仅诊断路径的内存方案，再用新attempt完成失败与未执行项；不覆盖旧目录，不把重跑称epoch续训。四组零梯度动态解释也待补。不能直接跳到pilot。
+Further work requires user approval for WSL memory/swap changes or separate authorization for a diagnostic-only memory strategy. Use new attempts for failed and unstarted cases. Preserve existing directories and identify fresh runs accurately without describing them as epoch-level resumptions. Dynamic explanations of zero gradients are still pending for four cases. The pilot cannot begin directly.
 
-## 7. 测试与不变量
+## 7. Tests and invariants
 
-| 检查 | 通过 | 失败/跳过 | 警告 |
+| Check | Passed | Failed/skipped | Warnings |
 |---|---:|---:|---:|
-| 新测试（已包含在下一行） | 138 | 0/0 | 4 |
-| 全部dfg_v2/tests | 1531 | 0/0 | 8 |
-| 旧DDG与graph_utils | 223 | 0/0 | 29 |
+| New tests (included in the next row) | 138 | 0/0 | 4 |
+| Full dfg_v2/tests suite | 1531 | 0/0 | 8 |
+| Legacy DDG and graph_utils | 223 | 0/0 | 29 |
 
-不重复计数总计1754 passed。已有DGL distutils/NetworkX read_gpickle弃用警告。v2耗时98.89s、旧回归3.22s。测试通过不等于真实训练门槛全通过；中间版本日志保留。
+A total of 1754 distinct tests passed. Existing warnings concerned DGL distutils and NetworkX read_gpickle deprecations. The v2 suite took 98.89 s and legacy regression took 3.22 s. Passing these tests leaves actual training acceptance criteria to be verified. Intermediate logs were retained.
 
-11,254个非三文档旧跟踪文件SHA相同；7b/7b.1共184旧产物相同；固定store34引用SHA相同，覆盖16图/20schema。
-store SHA：ed02ad029392db4a142e1a17a0a1a3577bc9f104377bf304bc64f630c6d286c4。
-三文档只追加、旧前缀核验另存；新代码/报告本地commit，不自动push，已有未跟踪产物不提交。
+SHA digests matched for 11,254 previously tracked files excluding the three documents. For 7b/7b.1, all 184 earlier artifacts matched. SHA digests also matched for the fixed store's 34 references covering 16 graphs and 20 schemas.
+store SHA — ed02ad029392db4a142e1a17a0a1a3577bc9f104377bf304bc64f630c6d286c4.
+The three documents received append-only updates. Verification of the original prefixes is stored separately. New code and the report were committed locally without automatic push. Existing untracked artifacts were excluded.
 
-## 8. 实际命令及产物
+## 8. Commands and artifacts
 
-已执行命令示例；已有输出拒绝覆盖，不可直接重跑同一目录。
+Examples of commands executed follow. Existing outputs are protected against overwriting. Do not rerun in the same directory.
 
 ~~~bash
 conda activate mando
@@ -141,6 +141,6 @@ python -B -m pytest -q -p no:cacheprovider scripts/DFG/dfg_v2/tests
 python -B -m pytest -q -p no:cacheprovider scripts/DFG/tests tests/test_graph_utils.py
 ~~~
 
-O在现有WSL工作树。static_commands.json、trajectory_commands.json、test_commands.json保存实际argv；trajectory清单六行是计划，实际只启动前两对，不能以清单数充当完成数。
-small_rejudgment、cpu/static、cpu/trajectory、resource_failure/kernel/state、float32_float64_comparison、zero_audit、*_tests_final.log/xml、invariants_before_docs及final_acceptance保存本轮证据。
-最终状态以resource_failure/final_acceptance补充partial原件，不重写原始文件来伪装成功。
+O is located in the existing WSL worktree. `static_commands.json`, `trajectory_commands.json` and `test_commands.json` record actual argv values. The six rows in the trajectory manifest describe the plan. Only the first two pairs started, so the manifest length cannot establish completion.
+Evidence is stored in `small_rejudgment`, `cpu/static`, `cpu/trajectory`, `resource_failure/kernel/state`, `float32_float64_comparison`, `zero_audit`, `*_tests_final.log/xml`, `invariants_before_docs` and `final_acceptance`.
+The final status records in resource_failure/final_acceptance supplement the partial originals. We retained the original files without rewriting them to imply success.

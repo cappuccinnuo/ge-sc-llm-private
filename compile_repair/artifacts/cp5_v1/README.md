@@ -1,21 +1,21 @@
-# CP5 中途检查点
+# CP5 interim checkpoint
 
-修改 AI 为 Codex。输入提交 `26f44492`，方案 r2.22。本批次保存已完成的前置审计、注册表查询、149 份发布版收据、真实图回归和开发探针。完整报告在 [CP5_REPORT.md](../../CP5_REPORT.md)。
+Modified by Codex. The input commit was `26f44492` under specification r2.22. This batch preserves completed preliminary audits, registry queries, receipts for 149 releases, real-graph regression tests and development probes. See the full [CP5_REPORT.md](../../CP5_REPORT.md).
 
-| 检查 | 可复核文件 |
+| Check | Evidence |
 |---|---|
-| 16,136 个基础图自比、历史名称状态 | `self_summary.json`、`self_scores.jsonl.gz`、`historical_status.json` |
-| 9,144 个单元及项目清单、目录与 pragma | `measurement.json`、`measurement_units.jsonl.gz`、`measurement_verification.json` |
-| D22、元数据授权、D23 精确发布版与硬上限 | `authorization.json`、`registry_metadata_request.json`、`d23_download_request.json`、`d23/authorization.json` |
-| 官方元数据与停止位置 | `registry_get_summary.json`、`registry_head_summary.json`、`d23/download.jsonl`、`d23/download.log`、`d23/transport_stop.json` |
-| 参数范围待确认 | `optimizer_request.json` 与 `measurement.json` 中的包装设置 |
-| 命名空间、附加源、三条修复路径 | `project_probe.py`、`multi_input_probe.json`、`step_probes.log`、`implementation_checks/` |
-| MANDO 的 846 项逐项结果 | `mando_regression.py`、`mando_regression.jsonl`、`mando_regression.json` |
-| 开发、测试划分及四个开发探针 | `benchmark_inventory.json`、`dev_probes.jsonl`、`dev_probes.log` |
-| 源文件数、旧评分器、DFG 引用、SHA 与文档 | `checkpoint_audit.json`、`checkpoint_doc_check.json`、`checkpoint_seal.json` |
+| Self-comparison of 16,136 base graphs and historical naming status | `self_summary.json`, `self_scores.jsonl.gz`, `historical_status.json` |
+| 9,144 units and project manifests, directories and pragmas | `measurement.json`, `measurement_units.jsonl.gz`, `measurement_verification.json` |
+| D22, metadata authorization, exact D23 releases and hard limits | `authorization.json`, `registry_metadata_request.json`, `d23_download_request.json`, `d23/authorization.json` |
+| Official metadata and stopping point | `registry_get_summary.json`, `registry_head_summary.json`, `d23/download.jsonl`, `d23/download.log`, `d23/transport_stop.json` |
+| Parameter ranges awaiting confirmation | Wrapper settings in `optimizer_request.json` and `measurement.json` |
+| Namespaces, additional sources and three repair paths | `project_probe.py`, `multi_input_probe.json`, `step_probes.log`, `implementation_checks/` |
+| Individual results for 846 MANDO inputs | `mando_regression.py`, `mando_regression.jsonl`, `mando_regression.json` |
+| Development and test splits and four development probes | `benchmark_inventory.json`, `dev_probes.jsonl`, `dev_probes.log` |
+| Source count, earlier scorer, DFG references, SHA digests and documentation | `checkpoint_audit.json`, `checkpoint_doc_check.json`, `checkpoint_seal.json` |
 
-工作树外的 `corpora/compile-repair-npm-cp5-v1/archives/` 保存压缩包。`compile-repair-local/cp5_v1/` 保存运行副本与逐次工具输出。第 150 个 URL 在取得 HTTP 状态前断开，等待用户决定是否续传剩余 23 份。`d23/download_remaining.py` 的入口核对续传授权、原日志 SHA 和已收取的每个文件。完整发布版清单与开发规则就绪后再统计真实修复效果。
+Archives reside outside the working tree under `corpora/compile-repair-npm-cp5-v1/archives/`. The directory `compile-repair-local/cp5_v1/` contains run copies and individual tool outputs. The connection to URL 150 closed before an HTTP status arrived. Resumption of the remaining 23 downloads awaits the user’s decision. The entry point in `d23/download_remaining.py` checks authorization to resume, the original log SHA and every file already received. Evaluation of actual repair performance requires the complete release list and development policy.
 
-`checkpoint_seal.json` 记录本次检查点的文件 SHA256。后续结果另加独立记录。
+The file `checkpoint_seal.json` records SHA256 digests for this checkpoint. Subsequent results receive separate records.
 
-与当前生产文件 SHA 完全对应的最终 MANDO 回归在 `final_mando/summary.json` 和 `final_mando/rows.jsonl`。完整开发集、测试集与外部主因重跑的入口是 `run_benchmark.py dev`、`run_benchmark.py test`、`run_external.py`，本次只检查了驱动语法。运行条件包括 172 个发布版的完整索引，测试与外部运行另外读取开发集冻结的策略。最终六份文档的检查见 `checkpoint_doc_final.json`。
+See `final_mando/summary.json` and `final_mando/rows.jsonl` for the final MANDO regression matching the current production file digests exactly. The entry points for full development, test and external primary-cause reruns are `run_benchmark.py dev`, `run_benchmark.py test` and `run_external.py`. This checkpoint checked only the syntax of those drivers. Execution requires the complete index of 172 releases. Test and external runs also read the policy frozen on development data. The final six document checks appear in `checkpoint_doc_final.json`.

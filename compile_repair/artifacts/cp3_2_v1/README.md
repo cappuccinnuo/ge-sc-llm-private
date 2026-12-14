@@ -1,21 +1,21 @@
-# CP3.2 输入语言、包装和版本阻碍
+# CP3.2 Input language, wrappers and version constraints
 
-修改 AI 为 Codex。分支 `compile-repair` 的基线为 `992bec094fb5c3b25a70612e611e203e16198075`。批次只存判定、运行记录、哈希、计数及诊断模板。外部语料仅供本机只读研究。正式报告在 ../../CP3_REPORT.md 的 CP3.2，记录在 ../../docs/CHANGE_LOG.md §39。
+Modified by Codex. The baseline on `compile-repair` was `992bec094fb5c3b25a70612e611e203e16198075`. This batch stores only decisions, execution records, hashes, counts and diagnostic templates. External corpora are restricted to local read-only research. See CP3.2 in ../../CP3_REPORT.md and §39 in ../../docs/CHANGE_LOG.md.
 
-| 阅读顺序 | 证据 |
+| Reading order | Evidence |
 |---|---|
-| 原规则停止 | input_census.py、input_gate.json、input_observations.jsonl.gz、explain_gate.py、decision_request.json。31,307 个入口全部核对，8 个旧成功被误排 |
-| 用户决定 | authorization.json 记录 2026-11-22 原话“批准三态判定及新旧统计口径”与请求 SHA |
-| 生产入口与替换 | classify_inputs.py、language_acceptance.json、language_classifications.jsonl.gz、input_results.jsonl.gz、replacement_provenance.json。23 条替换各有原 SHA、所选旧结果、新结果文件与 SHA |
-| 新旧统计口径 | aggregate.py、unit_attributions.jsonl.gz、failure_summary.json、non_solidity.json、unmeasured.jsonl.gz。23 项排除、236 项未测、31,048 项有工具测量；每个原始单元均保留身份 |
-| 版本与路线 | version_blockers.json 含交集表、示例和前三个版本组合。taxonomy.json、d6_cp4_final.json 给出范围和顺序 |
-| 检查 | scope_check.json 为生产改动前快照。run_suite.py、三个 *_tests.json 和日志记录完整套件。audit_results.py、verification.json 重核旧清单和 221 个原始诊断。doc_check.json、seal.json 记录文档和批次文件哈希 |
+| Initial halt under the original rule | input_census.py, input_gate.json, input_observations.jsonl.gz, explain_gate.py and decision_request.json. Checks covered 31,307 entries and identified 8 incorrectly excluded prior successes. |
+| User decision | authorization.json records the request SHA and the response on 2026-11-22, translated as “Approve the three-way classification and the old and new reporting conventions.” |
+| Production entry and replacements | classify_inputs.py, language_acceptance.json, language_classifications.jsonl.gz, input_results.jsonl.gz and replacement_provenance.json. Each of the 23 replacements records the source SHA, selected earlier result, new result file and its SHA. |
+| Previous and revised statistics | aggregate.py, unit_attributions.jsonl.gz, failure_summary.json, non_solidity.json and unmeasured.jsonl.gz. The counts were 23 exclusions, 236 unmeasured units and 31,048 units measured by tools. All original unit identities are retained. |
+| Versions and routes | version_blockers.json contains the intersection table, examples and top three version combinations. taxonomy.json and d6_cp4_final.json specify scope and order. |
+| Checks | scope_check.json preserves the state before production changes. The file run_suite.py, three *_tests.json files and logs document the full suites. The files audit_results.py and verification.json cover rechecking earlier inventories and 221 raw diagnostics. The files doc_check.json and seal.json record document and batch file digests. |
 
-新语言状态直接从 `language_classifications.jsonl.gz` 的 `language.status` 读取。按 `corpus=MANDO` 过滤可取得 846 项逐条结果。已确认的 23 项均为 Trace on-chain。判定未定的 316 项包括旧成功 8 项、既有失败 72 项和旧排除 236 项。236 项均没有历史工具测量。对每个版本依赖单元，逐条归因的 `parseable_blockers` 为空列表表示 `none`，其他主因没有这列。
+Read the new language status directly from `language.status` in `language_classifications.jsonl.gz`. Filtering by `corpus=MANDO` yields 846 individual results. All 23 confirmed cases come from Trace on-chain. The 316 indeterminate cases comprise 8 prior successes, 72 prior failures and 236 earlier exclusions. None of the 236 exclusions had historical tool measurements. For units affected by version dependencies, an empty `parseable_blockers` list denotes `none` in the individual attribution. Other primary causes omit this field.
 
-## 只读复现
+## Read-only reproduction
 
-从仓库根执行以下命令。脚本使用独占创建；临时结果放入新建目录。需要本机原语料及其固定 SHA 和 CP3.1 的归档路径。原规则脚本在首次判据不通过时按设计返回 2，结果保存在独立文件中。
+Run the following commands from the repository root. The scripts use exclusive creation. Direct temporary output to a new directory. The original local corpora, their pinned SHA digests and the CP3.1 archive paths are required. The original rule script deliberately exits with code 2 when the first criterion fails. Results are stored separately.
 
 ```bash
 b=compile_repair/artifacts/cp3_2_v1
@@ -33,4 +33,4 @@ export TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64
 "$mando" -B -m pytest -x -q -p no:cacheprovider scripts/DFG/dfg_v2/tests --basetemp="$scratch/test_dfg"
 ```
 
-生产语言判定放行全部 21,223 个既有成功输入。前后两个统计分母及原始工具记录足以复核统计变化。以上聚合只读取已保存的诊断；模块套件另含既有小型编译探针。指定新的临时目录会令含绝对路径的替换引用不同，比较时按单元 ID、原输入 SHA、旧引用、判定和统计复核。正式批次的逐文件身份以 seal.json 为准。
+The production language check accepted all 21,223 previously successful inputs. The previous and revised denominators and raw tool records support verification of the statistical changes. Aggregation reads only saved diagnostics. The module suites also include earlier small compilation probes. A different temporary directory changes absolute paths in replacement references. Compare unit IDs, original input SHA digests, previous references, decisions and statistics. The file seal.json establishes individual file identities for the formal batch.

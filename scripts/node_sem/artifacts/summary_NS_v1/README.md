@@ -1,48 +1,48 @@
-# NS-P9 复现与产物说明（Codex）
+# NS-P9 reproduction and artifacts (Codex)
 
-本轮只读汇总已有450次正式拟合；没有新增正式训练、模型推理、LLM调用或特征。原名original为主视图，四任务分别报告，best主、last辅。
+This read-only synthesis covers 450 existing formal fits. It introduced no formal training, inference, LLM calls or new features. Original spelling (original) defines the primary view. The four tasks are reported separately, with best as the primary checkpoint and last as secondary.
 
-## 执行环境
+## Execution environment
 
 WSL Ubuntu22.04；mando Python3.7.12 / PyTorch1.8.1 / DGL0.6.1。
-CPU执行，CUDA_VISIBLE_DEVICES为空；OMP/MKL线程数2。
+Execution used CPU with an empty CUDA_VISIBLE_DEVICES and 2 OMP/MKL threads.
 TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64。
-所有新产物留在WSL，未写入C盘模型/运行缓存。
+New artifacts remain in WSL. No model or run caches were written to drive C.
 
-## 本次有效命令
+## Commands used for the accepted results
 
-在仓库根目录执行：
+Run from the repository root.
     python -B -m scripts.node_sem.summary --out scripts/node_sem/artifacts/summary_NS_v1/collection_attempt3
     python -B -m scripts.node_sem.summary_cases
     python -B -m scripts.node_sem.summary_edges
     python -B -m scripts.node_sem.summary_report
 
-命令拒绝覆盖已有目录/文件；不要在已完成目录上再次运行。这里记录的是本次实际有效阶段，不是要求再运行。需要复现时用独立root、依次执行全部阶段并保持阶段名称；report输出同样拒绝覆盖，先在独立工作树复现。
+The commands refuse to overwrite existing directories or files. Do not repeat them in a completed directory. This record documents the stages that produced the accepted results. For reproduction, use a separate root and execute every stage in order without changing stage names. Report generation also rejects overwrites, so start with a separate working tree.
 
-有效中间数据位于collection_attempt3、cases_attempt2、edge_review。正式机器表位于reports；NODESEM_REPORT.md位于scripts/node_sem根目录。根目录complete.json为最终完成记录；report_complete.json只对应报告生成阶段。
+Accepted intermediate data are in collection_attempt3, cases_attempt2 and edge_review. Machine-readable tables are in reports. NODESEM_REPORT.md is at the root of scripts/node_sem. The top-level complete.json records final completion. The report_complete.json file covers only report generation.
 
-collection_attempt1_failure.json、collection_attempt2/failure.json、cases/failure.json保留开发期三处汇总器接入失败。失败没有触碰旧模型/图/标签/预测；不是正式训练失败或新seed。失败目录不作为有效结果。
+The files collection_attempt1_failure.json, collection_attempt2/failure.json and cases/failure.json preserve three integration failures during development of the aggregator. These did not affect earlier models, graphs, labels or predictions. They represent neither formal training failures nor new seeds. Failed directories are excluded from accepted results.
 
-## 核验
+## Verification
 
-- 封存plan/seal、成功收据、报告引用、输入/事实来源逐一核SHA；缺失或不匹配拒绝。
-- 来源四指标重复记录、等权均值和样本标准差按binary64逐位比较；原标签辅助行先按冻结validate_records保留规定四指标，来源额外混淆矩阵不参与格式比较。
-- 900条主指标、660条重复引用；104条正例宽表与N-C1 104/N-C2 312条配对表一致。
-- 21个持续FN和10个移除FP精确AST投影、原源码/图坐标分列；STATIC只解码既有245维，不重新生成。
-- 图路径使用冻结materialize；原F3正向关系、G3R消息反向分别输出；不是可执行路径或因果证明。
-- 保存原Holm家族和p值及SciPy1.7.3，不做新检验。
-- 三套回归和冻结8H只读核验、354源码核验见verification。
-- doc_check检查新报告及三份追加文档，旧前缀字节不变。
+- SHA checks covered each frozen plan/seal, successful receipt, report reference and source of inputs and facts. Missing or mismatched entries were rejected.
+- Repeated records of the four source metrics, equally weighted means and sample standard deviations were compared bitwise in binary64. For supplementary original-label rows, the frozen validate_records procedure retained the four required metrics. Additional source confusion matrices were excluded from format comparisons.
+- The records include 900 primary metric entries and 660 repeated references. The wide table of 104 positive cases agrees with the paired tables containing 104 N-C1 and 312 N-C2 records.
+- Exact AST projection covered 21 persistent false negatives and 10 eliminated false positives. Source and graph coordinates appear in separate columns. STATIC decoding used the existing 245 dimensions without regeneration.
+- Graph paths use frozen materialize. Forward F3 relations and reverse G3R message directions are reported separately. These paths do not establish executability or causality.
+- The original Holm families, p-values and SciPy 1.7.3 version are retained. No new tests of significance were conducted.
+- See verification for three regression suites, read-only checks of frozen 8H and verification of 354 source files.
+- doc_check covered the new report and three appended documents. Existing prefixes remained byte-identical.
 
-## 范围与限制
+## Scope and limitations
 
-用户批准S3m标为未运行、S4-noG保持G0/零HGT层；不补训、不替代。
-N-A历史权重删除事实不变，只能引用预测/收据；本轮不声称重载这些权重。
-下一阶段候选为S0o/S2/S4/S5/S6，用户决定；不自动扩展模型、seed或漏洞。
-最终服务器实验使用充足显存并另建批次；本机RTX3050显存只限制当前开发，结果不与服务器批次混合。
+The user approved listing S3m as unrun and retaining S4-noG at G0 with zero HGT layers. No additional training or substitutions were made.
+The historical N-A weights remain deleted. Only predictions and receipts are available for citation. This stage makes no claim of reloading the weights.
+Candidates for the next stage are S0o/S2/S4/S5/S6, subject to the user’s decision. The model, seeds and vulnerability categories do not expand automatically.
+The final server experiments will run separately with sufficient GPU memory. The local RTX 3050 limit applies only to this development phase. Results will remain separate from the server batch.
 
-## 最终验证
+## Final verification
 
-新增最终只读入口：python -B -m scripts.node_sem.summary_verify；当前输出也排他创建。独立核对899份来源、节点fold/身份及旧文件前缀。最终回归1353+2653+223=4229项，通过；NS-P9新增12项测试。冻结8H354份计算源码不变。
+The new read-only verification entry point is python -B -m scripts.node_sem.summary_verify. It also creates output exclusively. Independent checks covered 899 sources, node folds and identities, and earlier file prefixes. All 1353+2653+223=4229 final regression checks passed. NS-P9 added 12 tests. The 354 frozen 8H computation source files remained unchanged.
 
-主报告：[NODESEM_REPORT.md](../../NODESEM_REPORT.md)。所有来源清单见source_inventory.json；实验输出与合成单元测试分开计数。
+See [NODESEM_REPORT.md](../../NODESEM_REPORT.md) for the main report and source_inventory.json for the source inventory. Experimental outputs and synthetic unit tests are counted separately.

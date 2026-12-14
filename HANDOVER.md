@@ -3230,3 +3230,53 @@ Modified by Codex. This revision translates the documents below. Reported result
 - `scripts/DFG/state/stage_k/README.md`
 - `scripts/node_sem/EXPERIMENT_POLICY.md`
 - `scripts/node_sem/behavior_coverage.md`
+
+
+## Additional English methods and results | 2026-12-13
+
+Modified by Codex. This revision translates the documents below. Reported results, plans and authorization records refer to their original experiments. No training, sample selection, relabeling or changes to the data splits occurred. For the original bytes and historical checksums, see [the source revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/e1745caa84274346a3108b85809b8d90eedcc907).
+
+- `compile_repair/CP7_REPORT.md`
+- `compile_repair/CP8_REPORT.md`
+- `compile_repair/CP9_REPORT.md`
+- `compile_repair/artifacts/cp10_v1/README.md`
+- `compile_repair/artifacts/cp3_2_v1/README.md`
+- `compile_repair/artifacts/cp3_delivery_v1/README.md`
+- `compile_repair/artifacts/cp5_1_v1/final_tables.md`
+- `compile_repair/artifacts/cp5_v1/README.md`
+- `compile_repair/artifacts/cr_store_mando_v5/README.md`
+- `scripts/DFG/dfg_v2/PROMPT6BC_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT6D1_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT6D2_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT6_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT7B1_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT7B2_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT7B3_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT7B4_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT7B_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT7C_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT7_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT8A_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT8B0_REPORT.md`
+- `scripts/node_sem/NS_P1B_REPORT.md`
+- `scripts/node_sem/NS_P1_REPORT.md`
+- `scripts/node_sem/NS_P2B_REPORT.md`
+- `scripts/node_sem/NS_P2_REPORT.md`
+- `scripts/node_sem/NS_P3A2_REPORT.md`
+- `scripts/node_sem/NS_P3A3_REPORT.md`
+- `scripts/node_sem/NS_P3A_REPORT.md`
+- `scripts/node_sem/NS_P4B_REPORT.md`
+- `scripts/node_sem/NS_P4_REPORT.md`
+- `scripts/node_sem/NS_P5_REPORT.md`
+- `scripts/node_sem/NS_P6_README.md`
+- `scripts/node_sem/NS_P8A_README.md`
+- `scripts/node_sem/NS_P8A_REPORT.md`
+- `scripts/node_sem/NS_P8B_README.md`
+- `scripts/node_sem/artifacts/batch_NA_v1/inputs/EXPERIMENT_POLICY.md`
+- `scripts/node_sem/artifacts/batch_NA_v1/reports/REPORT.md`
+- `scripts/node_sem/artifacts/batch_NB_v1/inputs/EXPERIMENT_POLICY.md`
+- `scripts/node_sem/artifacts/batch_NC1_v1/inputs/EXPERIMENT_POLICY.md`
+- `scripts/node_sem/artifacts/batch_NC2_v1/inputs/EXPERIMENT_POLICY.md`
+- `scripts/node_sem/artifacts/ns_p5/handover.template.md`
+- `scripts/node_sem/artifacts/ns_p5/progress.template.md`
+- `scripts/node_sem/artifacts/summary_NS_v1/README.md`

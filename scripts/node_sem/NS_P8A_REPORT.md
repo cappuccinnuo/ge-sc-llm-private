@@ -1,89 +1,89 @@
-# NS-P8a：N-C1完成报告——S4增加教师向量
+# NS-P8a — N-C1 completion report on adding teacher vectors to S4
 
-2026-11-09，修改与执行：Codex。
+Modified and executed by Codex on 2026-11-09.
 
-**本机RTX3050、3B模型教师向量先导批次已完成30/30次S6训练并验收；预登记判定为“可以继续NS-P8b”，但尚未启动学生阶段。** 重入节点best折均BF1差为 **−0.0490个百分点**，不满足条件(a)；非SolidiFI pooled BF1差为 **+0.6629个百分点**，满足条件(b)。主比较双侧Wilcoxon **p=0.9592**，没有观察到整体显著提升。触发继续规则不等于证明稳定收益，更不等于证明教师是学生的严格性能上限。
+**The pilot using teacher vectors from a 3B model on the local RTX3050 completed and verified 30/30 S6 fits. The preregistered decision permits progression to NS-P8b, although the student phase has yet to begin.** For reentrancy nodes, the best-checkpoint fold-mean BF1 difference was **−0.0490 percentage points**, failing criterion (a). The non-SolidiFI pooled BF1 difference was **+0.6629 percentage points**, meeting criterion (b). The primary two-sided Wilcoxon test yielded **p=0.9592**, with no statistically significant overall improvement. Meeting the continuation rule establishes neither consistent gains nor a strict upper bound on student performance from the teacher.
 
-## 1. 实际完成范围
+## 1. Completed work
 
-新增30次S6/G3R，引用30份原名N-A S4/G3R历史结果；合约各5折、节点各10折，固定seed。没有重训S4、LLM或学生，没有修改图、CODE/CTX/STATIC、教师向量、标签、划分或训练参数。30份共同零步初值在准备阶段逐张量一致；此次每折均从对应封存初值启动。
+The batch added 30 S6/G3R fits and referenced 30 historical original-name N-A S4/G3R results, using 5 folds per contract task and 10 per node task with a fixed seed. No S4, LLM or student retraining occurred. Graphs, CODE/CTX/STATIC, teacher vectors, labels, splits and training parameters remained unchanged. Preparation verified exact shared tensor agreement across 30 step-zero initializations. Every fold began from its corresponding sealed initialization.
 
-30份S6成功收据、60个best/last权重及非权重产物完成SHA核验，checkpoint往返一致记录通过，失败0、重试0。设备族和TF32与N-A一致。N-A对应60份best/last曾由用户删除，本轮只按封存预测、指标及收据复用，不宣称可重新加载这些历史模型。
+SHA verification covered 30 S6 success receipts, 60 best/last weight files and all non-weight artifacts. Checkpoint round-trip records passed with 0 failures and 0 retries. The device family and TF32 settings matched N-A. The user had deleted the corresponding 60 N-A best/last files. Historical reuse relied only on sealed predictions, metrics and receipts without claiming that these models could be reloaded.
 
-评分使用原名视图、分组内外层划分与L-audit：inner_val选择best，outer_test只在拟合后评分；完整固定图前向，属于图上的转导式分组评估，不是独立外部测试。L-audit仍是诊断标签视图，不能称已确认的漏洞金标准。作者原标签辅助分数另表，不能与主结果混算。
+Scoring used original names, grouped inner/outer splits and L-audit. The inner_val subset selected best. The outer_test subset supported only post-fit scoring. Full fixed-graph propagation makes this a transductive grouped evaluation within a graph. It provides no independent external test. L-audit remains a diagnostic label view without validated gold-standard status. Supplementary scores from the authors’ original labels are tabulated separately and must remain distinct from primary results.
 
-## 2. Best主结果：等权折均值
+## 2. Primary best-checkpoint results — equally weighted fold means
 
-|任务|S4 BF1均值±样本SD|S6 BF1均值±样本SD|S6−S4（pp）|提升/持平/下降折|
+|Task|S4 BF1 mean ± sample SD|S6 BF1 mean ± sample SD|S6−S4 (pp)|Improved/tied/declined folds|
 |---|---:|---:|---:|---:|
-|重入节点|99.7721 ± 0.1885|99.7231 ± 0.2728|-0.0490|4/3/3|
-|访问控制节点|99.5074 ± 0.3519|99.6691 ± 0.2264|+0.1617|6/3/1|
-|访问控制合约|92.2245 ± 3.3468|92.1607 ± 1.9882|-0.0638|2/1/2|
-|重入合约|96.5977 ± 2.3579|97.2414 ± 1.5421|+0.6437|2/2/1|
+|Reentrancy (node)|99.7721 ± 0.1885|99.7231 ± 0.2728|-0.0490|4/3/3|
+|Access control (node)|99.5074 ± 0.3519|99.6691 ± 0.2264|+0.1617|6/3/1|
+|Access control (contract)|92.2245 ± 3.3468|92.1607 ± 1.9882|-0.0638|2/1/2|
+|Reentrancy (contract)|96.5977 ± 2.3579|97.2414 ± 1.5421|+0.6437|2/2/1|
 
-四项指标（BF1、Macro-F1、Precision、Recall）的逐折数值、混淆矩阵、配对差值及样本标准差见 reports/fold_counts.csv、paired_folds.csv、best_fold_means.csv 和 report.json。pp为百分点；fold SD不代表多seed方差。
+See reports/fold_counts.csv, paired_folds.csv, best_fold_means.csv and report.json for fold-level BF1, Macro-F1, precision and recall, confusion matrices, paired differences and sample standard deviations. The unit pp denotes percentage points. Fold SD does not measure variance across seeds.
 
-唯一推断检验是预登记的重入节点best BF1：10折，zsplit、双侧、mode=auto，统计量27，p=0.9592477380。有零差/并列，SciPy 1.7.3自动使用近似法，原警告保留在report.json；其他任务与last只描述，不另做检验或事后扩大检验族。原统计函数输出的paired bootstrap区间仅作描述，不作新的决策门槛。
+The only inferential test addressed preregistered best BF1 for reentrancy nodes over 10 folds, using zsplit, a two-sided alternative and mode=auto. The statistic was 27 with p=0.9592477380. With zero differences and ties, SciPy 1.7.3 automatically selected an approximation. See report.json for the original warning. Other tasks and last scores remain descriptive without further tests or post hoc expansion of the test family. Paired bootstrap intervals from the original statistical function are descriptive only and introduce no decision threshold.
 
-## 3. 非SolidiFI：pooled OOF（与折均值分开）
+## 3. Non-SolidiFI pooled OOF results, separate from fold means
 
-|任务|样本/正例|S4 TP/FP/FN|S6 TP/FP/FN|S4→S6 BF1（%）|差值pp|
+|Task|Observations/positives|S4 TP/FP/FN|S6 TP/FP/FN|S4→S6 BF1 (%)|Difference (pp)|
 |---|---:|---:|---:|---:|---:|
-|重入节点|1051/32|25/7/7|26/8/6|78.1250 → 78.7879|+0.6629|
-|访问控制节点|264/20|2/10/18|5/4/15|12.5000 → 34.4828|+21.9828|
-|访问控制合约|74/17|13/5/4|13/5/4|74.2857 → 74.2857|+0.0000|
-|重入合约|102/31|30/4/1|30/3/1|92.3077 → 93.7500|+1.4423|
+|Reentrancy (node)|1051/32|25/7/7|26/8/6|78.1250 → 78.7879|+0.6629|
+|Access control (node)|264/20|2/10/18|5/4/15|12.5000 → 34.4828|+21.9828|
+|Access control (contract)|74/17|13/5/4|13/5/4|74.2857 → 74.2857|+0.0000|
+|Reentrancy (contract)|102/31|30/4/1|30/3/1|92.3077 → 93.7500|+1.4423|
 
-两种来源的全部pooled TP/FP/FN/BF1在pooled_oof.csv；这张表按每个样本外层预测合并，不能与等权折均值互换。P/R的Wilson区间仅为描述性比例区间，不能当成F1区间或独立节点的推断证据。
+pooled_oof.csv contains pooled TP/FP/FN/BF1 for both sources. It aggregates outer-fold predictions by observation and cannot substitute for equally weighted fold means. Wilson intervals for P/R describe proportions only. They provide neither F1 intervals nor inferential evidence assuming independent nodes.
 
-重入节点的微小提升来自一个漏报恢复，同时净增加一个误报：TP25→26、FP7→8、FN7→6。全子集6个分类翻转，3个旧错误被纠正、3个新错误；错误总数不变，F1因错误类别变化而小幅提高。唯一新检出的正例位于simple_dao.sol，原图节点16637，正类概率0.062282→0.648837。32个正例逐一保留，未删除困难样本。
+The small reentrancy node gain reflects one recovered false negative and a net increase of one false positive, with TP 25→26, FP 7→8 and FN 7→6. Across the subset, 6 class changes corrected 3 prior errors and introduced 3 new ones. The total error count remained constant while F1 rose slightly because the error mix changed. The sole newly detected positive was original graph node 16637 in simple_dao.sol, with positive-class probability 0.062282→0.648837. All 32 positives were retained, including difficult samples.
 
-访问控制节点非SolidiFI的改善较明显：TP2→5、FP10→4、FN18→15。新检出的3个正例分别位于incorrect_constructor_name1.sol、incorrect_constructor_name2.sol、incorrect_constructor_name3.sol，原图节点7886、8372、8497；概率约0.00516→0.97840、0.00698→0.98753、0.00536→0.96542。仍有15/20正例漏报，不能写成该类漏洞已解决，也不能将相近错误构造函数样本当作三个独立重复实验。
+Non-SolidiFI access control nodes showed a larger improvement, with TP 2→5, FP 10→4 and FN 18→15. The 3 newly detected positives occurred in incorrect_constructor_name1.sol, incorrect_constructor_name2.sol and incorrect_constructor_name3.sol at original graph nodes 7886, 8372 and 8497, respectively. Approximate probability changes were 0.00516→0.97840, 0.00698→0.98753 and 0.00536→0.96542. Detection still missed 15/20 positives. This category remains unresolved, and similar misnamed constructor examples cannot count as three independent experimental replications.
 
-全部32＋20个非SolidiFI正例的best/last概率、预测、fold、源码SHA及原图节点ID见nonSolidiFI_positive_pairs.csv；报告中的文件简称仅为阅读方便，CSV中的完整身份用于比较。
+nonSolidiFI_positive_pairs.csv lists best/last probabilities, predictions, folds, source SHA and original graph node IDs for all 32+20 non-SolidiFI positives. Short filenames aid reading only. Comparisons use complete identities from the CSV.
 
-## 4. 分类变化、困难文件与Last
+## 4. Class changes, difficult files and last checkpoints
 
-Best全体样本：重入节点纠正5、新增错误12（17次分类翻转）；访问控制节点纠正13、新增错误3（16次翻转）；重入合约纠正3、新增错误2；访问控制合约纠正2、新增错误2。大量节点只有概率改变，不能把每个微小概率差都当作检测收益。
+Across all best-checkpoint observations, reentrancy nodes had 5 corrected and 12 new errors (17 class changes), access control nodes 13 corrected and 3 new errors (16 changes), reentrancy contracts 3 corrected and 2 new errors and access control contracts 2 corrected and 2 new errors. Many nodes showed only probability changes. Small differences in probability alone cannot establish detection gains.
 
-重入buggy_18.sol（SHA b9e23563…）纠正1个节点错误；重入buggy_36.sol、访问控制buggy_18.sol（d8505eec…）和buggy_26.sol（129a0b43…）没有best分类变化。它们仍有概率变化，不能据此宣称困难文件问题全部解决。完整文件级变化见file_error_changes.csv。
+Reentrancy buggy_18.sol (SHA b9e23563…) had 1 corrected node error. Reentrancy buggy_36.sol, access control buggy_18.sol (d8505eec…) and buggy_26.sol (129a0b43…) showed no best-checkpoint class changes. Their probabilities still changed, providing no basis to claim resolution of all difficult cases. See file_error_changes.csv for complete file-level changes.
 
-Last为辅助结果，不能替换best：
+Last-checkpoint results are supplementary and cannot replace best.
 
-|任务|S4 BF1均值±样本SD|S6 BF1均值±样本SD|S6−S4（pp）|提升/持平/下降折|
+|Task|S4 BF1 mean ± sample SD|S6 BF1 mean ± sample SD|S6−S4 (pp)|Improved/tied/declined folds|
 |---|---:|---:|---:|---:|
-|重入节点|99.7562 ± 0.1872|99.7348 ± 0.1868|-0.0214|1/6/3|
-|访问控制节点|99.5859 ± 0.2732|99.6338 ± 0.3044|+0.0479|3/5/2|
-|访问控制合约|91.8361 ± 4.0156|89.7512 ± 6.5032|-2.0849|1/0/4|
-|重入合约|94.4335 ± 3.1136|95.8588 ± 2.8939|+1.4253|2/3/0|
+|Reentrancy (node)|99.7562 ± 0.1872|99.7348 ± 0.1868|-0.0214|1/6/3|
+|Access control (node)|99.5859 ± 0.2732|99.6338 ± 0.3044|+0.0479|3/5/2|
+|Access control (contract)|91.8361 ± 4.0156|89.7512 ± 6.5032|-2.0849|1/0/4|
+|Reentrancy (contract)|94.4335 ± 3.1136|95.8588 ± 2.8939|+1.4253|2/3/0|
 
-四任务折均差的方向与best一致，但幅度不同。关键的重入节点非SolidiFI pooled BF1在last由79.3651%降至76.9231%，差−2.4420pp，与best的微升方向不同；不能挑last或best中更有利的一种重新制定继续规则。访问控制节点非SolidiFI的last BF1由14.2857%升至40.0000%，仍只是本批小样本描述。
+Across all four tasks the fold-mean differences had the same directions as best but different magnitudes. For the key non-SolidiFI reentrancy node subset, pooled BF1 at last fell from 79.3651% to 76.9231%, a difference of −2.4420 pp, reversing the small increase at best. Choosing the more favorable checkpoint to redefine the continuation rule would be inappropriate. Non-SolidiFI access control node BF1 at last rose from 14.2857% to 40.0000%, still a descriptive result for this small sample.
 
-## 5. 关系支持、显存与耗时
+## 5. Relation support, GPU memory and elapsed time
 
-本批只增加节点教师模态，不增加DFG边；S4/S6相同fold的图、schema、关系训练/验证/外层支持量与原计划一致。已有正反关系和训练未见关系均保留。每fold各canonical关系的支持、最大梯度、非零梯度epoch数及参数更新见relation_support_gradients.json；这不证明每条关系对分数有因果贡献，也不因监督未见而删除关系。
+This batch added only the node teacher modality. DFG edges were unchanged. For matched S4/S6 folds, graphs, schemas and relation support in training, validation and outer partitions agreed with the original plan. Existing forward and reverse relations and relations unseen during training were retained. relation_support_gradients.json provides support, maximum gradient, number of epochs with nonzero gradients and parameter updates by canonical relation and fold. These records do not establish that every relation causally affects the score. Relations remain even without observed supervision.
 
-|任务|S6训练轮数范围|拟合总墙钟分钟|peak allocated MiB|peak reserved MiB|整卡最低空闲MiB|
+|Task|S6 epoch range|Total fit wall time (minutes)|Peak allocated MiB|Peak reserved MiB|Minimum device-wide free MiB|
 |---|---:|---:|---:|---:|---:|
-|重入节点|20–28|32.85|1355.66|1690|122|
-|访问控制节点|18–37|31.08|920.93|1014|660|
-|访问控制合约|15–21|16.84|1508.03|1694|72|
-|重入合约|14–23|22.00|2031.81|2422|42|
+|Reentrancy (node)|20–28|32.85|1355.66|1690|122|
+|Access control (node)|18–37|31.08|920.93|1014|660|
+|Access control (contract)|15–21|16.84|1508.03|1694|72|
+|Reentrancy (contract)|14–23|22.00|2031.81|2422|42|
 
-控制器从启动到30次验收完成约1小时45分41秒（各fit墙钟合计约102.78分钟，其余为调度/验收开销）。重入合约最低空闲42MiB，未OOM；按已批准local_dev_v1记录紧张，不因低于100MiB自动改参或停止。没有降维、删图、换CPU或混用设备。
+The controller took approximately 1 hour 45 minutes 41 seconds from startup to verification of all 30 fits. Individual wall times totaled approximately 102.78 minutes, with scheduling and verification accounting for the remainder. Minimum free memory for reentrancy contracts was 42 MiB without OOM. The approved local_dev_v1 rule flagged memory pressure without automatic parameter changes or stopping below 100 MiB. No dimensionality reduction, graph removal, CPU fallback or mixing of devices occurred.
 
-每个S6模型相对S4增加848,640个参数；载体760→1145维。共同初值一致，但S6的spec使原有模态dropout随机流不同，新增参数也改变优化，因此结果不是教师语义的纯因果贡献。摘要/函数意图仍可能错误，去掉role不保证教师完全忠实；unverified存在规则沿用NS-P7c未改。
+Each S6 model adds 848,640 parameters relative to S4, increasing input width from 760→1145. Shared initial values agree, but the S6 spec changes dropout streams for existing modalities and the extra parameters alter optimization. The results therefore cannot isolate the causal contribution of teacher semantics. Summaries and inferred function intent may remain inaccurate. Removing role does not guarantee full teacher fidelity. The unverified presence rule remains as in NS-P7c.
 
-最终实验按用户安排在显存充足服务器另建批次；本机4GiB只限制当前开发。服务器与本机不能混合或择优报告；此次本机全部完成，不需要因OOM迁移某个单边结果。
+The user plans a separate final batch on a server with sufficient GPU memory. The local 4 GiB limit concerns current development only. Do not combine server and local results or selectively report the better outcome. All local jobs finished without any need for one-sided OOM migration.
 
-## 6. 实施、验收与结论边界
+## 6. Implementation, verification and limits of interpretation
 
-独立N-C1调度、收紧“学生不可能改善”的措辞均按用户批准实现；本轮报告没有再改门槛。新增nc1_reporting.py只读取结果，复用原标签对齐、scored、配对描述和统计函数；独立reporting_revision.json绑定报告源码与原plan/执行修订，未修改375份封存运行源码或旧seal。
+User-approved changes included independent N-C1 scheduling and qualification of the assertion that student improvement was impossible. The report retained the existing decision thresholds. The new nc1_reporting.py reads results only and reuses the original label alignment, scored, paired summary and statistical functions. Separate reporting_revision.json binds reporting source code to the original plan and execution revision, preserving all 375 sealed runtime source files and the earlier seal.
 
-24项报告定向测试通过，新增后全套NodeSem1263＋DFG v2 2653＋旧模块223＝**4139项通过**，42条既有警告。完整性、原名/L-audit独立复算、跨fold OOF唯一身份、相同源码/标签/设备与32/20正例数核验通过。没有新增模型加载或前向，报告失败0。
+All 24 targeted reporting tests passed. The expanded full suite included 1263 NodeSem + 2653 DFG v2 + 223 legacy tests, totaling **4139 passes** with 42 existing warnings. Checks passed for integrity, independent original-name/L-audit recalculation, unique OOF identities across folds, matching source/labels/device and positive counts of 32/20. No additional model loading or forward passes occurred. Reporting failures totaled 0.
 
-本批最有价值的观察是访问控制非SolidiFI节点上的漏报和误报同时减少；主任务重入节点总体没有收益，继续条件依赖一个正例与一个误报的净变化，且last不支持同一子集方向。按预登记规则保留进入学生验证的资格，但尚不能认定教师信息提供稳定的普遍增益，更不能把后续学生验证当作已经成功。后续若开展NS-P8b，仍须独立计划与授权，本轮不自动启动。
+The strongest observation is the simultaneous reduction in false negatives and false positives for non-SolidiFI access control nodes. The primary reentrancy node task showed no overall gain. Continuation depends on net changes of one detected positive and one false positive, with last scores moving in the opposite direction for that subset. The preregistered rule preserves eligibility for student verification. Consistent general benefits from teacher information remain unproven, and student verification has yet to succeed. Any subsequent NS-P8b work requires a separate plan and authorization. There is no automatic launch.
 
-产物入口：artifacts/batch_NC1_v1/reports/report.json、receipt.json、integrity.json；全部逐折/分层/错误/资源表在reports/。计算报告、训练收据、初值和权重均保留。权重/NPZ/完整变化明细/大关系明细留在WSL，Git保存紧凑表、收据和SHA索引。准备阶段报告已原样保存到final_checks/report_before_finalization.md；运行命令与重建约束见NS_P8A_README.md。
+See artifacts/batch_NC1_v1/reports/report.json, receipt.json and integrity.json. All fold, stratum, error and resource tables reside in reports/. Computation reports, training receipts, initializations and weights are retained. Weights, NPZ, complete change records and large relation details remain in WSL. Git stores compact tables, receipts and SHA indices. The preparation report was preserved verbatim in final_checks/report_before_finalization.md. See NS_P8A_README.md for commands and reconstruction constraints.
 
-只读报告实际命令：mando环境下 `CUDA_VISIBLE_DEVICES='' python -B -u -m scripts.node_sem.nc1_reporting`。该入口拒绝覆盖已有reports，不能原地重复执行。完成后本地提交，不自动推送。
+The read-only reporting command in the mando environment was `CUDA_VISIBLE_DEVICES='' python -B -u -m scripts.node_sem.nc1_reporting`. This entry point refuses to overwrite existing reports and cannot be rerun in place. Completion was followed by a local commit without automatic push.

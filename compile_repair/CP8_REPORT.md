@@ -1,31 +1,31 @@
-# CompileRepair CP8 报告：第一阶段代理（修改 AI：Claude，2026-11-27；本报告于同日文档核对时补写）
+# CompileRepair CP8 report on the first-stage agent (modified by Claude on 2026-11-27 and documented during the review that day)
 
-规格：PROMPTS r2.38–r2.39 §4.8；记录：docs/CHANGE_LOG.md §85；证据：artifacts/cp8_v1/；接口说明：docs/AGENT_INTERFACE.md。
+See PROMPTS r2.38–r2.39 §4.8 for the specification, docs/CHANGE_LOG.md §85 for the record, artifacts/cp8_v1/ for evidence and docs/AGENT_INTERFACE.md for the interface.
 
-## 实现
-- `agents/llm.py`（新增）：预算在发送前检查、按请求哈希缓存、逐次调用记录；Anthropic 与 OpenAI 兼容 HTTP 客户端；测试用的脚本客户端。
-- `agents/prompt.py`（新增）：D10 视图、错误窗口与声明位置、K1–K3、唯一模板、语言核对提示。
-- `agents/patch.py`（新增）：REPLACE / INSERT 块、原文校验、D7 检查、写回字节补丁。
-- `agents/stage1.py`（新增）：N 个候选、语言核对、被拒候选反馈、停止条件。
-- `pipeline.py`、`cli.py`：只在传入代理时运行代理轮；`--agent-config`；`llm_calls.json`。
-- 测试 `tests/test_cp8.py` 22 项；文件数 23 → 28。
-- 用户决定（2026-11-27）：D10 确认；D12 模型与 API 暂不指定、接口保留，首次授权运行上限 US$10。
+## Implementation
+- New `agents/llm.py` checks the budget before sending requests, caches by request hash and records individual calls. It provides Anthropic and OpenAI-compatible HTTP clients and a scripted test client.
+- New `agents/prompt.py` covers the D10 view, error windows, declaration locations, K1–K3, a single template and the language verification prompt.
+- New `agents/patch.py` handles REPLACE / INSERT blocks, source verification, D7 checks and byte-level patch application.
+- New `agents/stage1.py` covers N candidates, language verification, feedback on rejected candidates and stopping criteria.
+- `pipeline.py` and `cli.py` run agent rounds only when an agent is supplied. They support `--agent-config` and `llm_calls.json`.
+- The 22 tests in `tests/test_cp8.py` accompany an increase in file count from 23 to 28.
+- User decision on 2026-11-27 confirmed D10. D12 deferred model and API selection while retaining the interface and a US$10 cap for the first authorized run.
 
-## 真实验收
+## Empirical checks
 
-| 项 | 实际 | 来源 |
+| Check | Observation | Source |
 |---|---|---|
-| 补丁原文校验、D7、匿名化与注释遮蔽 | 测试全部通过 | tests/test_cp8.py |
-| 生产测试 | 1,335 passed / 6 skipped | artifacts/cp8_v1/production_tests_cloud.json |
-| MANDO（不传代理） | 843 个图不变 | artifacts/cp8_v1/mando_check_cloud.json |
-| 模拟代理 40 个真实失败单元 | 全部构造提示、0 泄露 | artifacts/cp8_v1/dry_run_cloud.json |
-| 基准与外部语料的修复率、费用 | 未运行（等 D12 接入模型） | — |
+| Patch source verification, D7, anonymization and comment masking | All tests passed | tests/test_cp8.py |
+| Production tests | 1,335 passed / 6 skipped | artifacts/cp8_v1/production_tests_cloud.json |
+| MANDO without an agent | 843 graphs unchanged | artifacts/cp8_v1/mando_check_cloud.json |
+| Simulated agent on 40 actual failing units | All prompts constructed, 0 leaks | artifacts/cp8_v1/dry_run_cloud.json |
+| Repair rate and cost on benchmark and external corpora | Pending model integration under D12 | — |
 
-## 测试与开发记录
-修正：入口相对路径；语言核对改按 D27 阶段表；cli 不直接依赖 agents；泄露检查改为路径形式的秘密。
+## Testing and development
+Revisions corrected relative paths at the entry point, aligned language verification with the D27 stage table, removed the direct dependency of cli on agents and used path-shaped secrets for leakage checks.
 
-## 归档与复现
-`artifacts/cp8_v1/`：build_knowledge.py、dry_run.py 与云端结果；配置模板已在 CP9 改为 `artifacts/cp9_v1/agent_config.example.json`。
+## Archiving and reproduction
+`artifacts/cp8_v1/` contains build_knowledge.py, dry_run.py and cloud results. CP9 moved the configuration template to `artifacts/cp9_v1/agent_config.example.json`.
 
-## 停止位置与后续边界
-代码与模拟验收完成；真实小样本运行（确定 window、N、轮数并报告修复率与费用）在接入模型后进行。
+## Status and next step
+Implementation and simulation checks are complete. After model integration, a small empirical run will determine window size, N and the number of rounds and report repair rate and cost.

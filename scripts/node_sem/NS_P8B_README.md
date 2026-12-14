@@ -1,10 +1,10 @@
-# NS-P8b / N-C2 操作说明
+# NS-P8b / N-C2 operating guide
 
-修改与实现：Codex，2026-11-09。
+Revision and implementation by Codex on 2026-11-09.
 
-本批在原名 S4、冻结 G3R 图上增加按折训练的 STUDENT 向量。每任务外层折一个 CPU 学生，全部节点导出；HGT 的 S5 有30项，S8有30项条件任务。当前停在计划、初值和验收封存阶段，正式 HGT 拟合需要另行授权。
+This batch adds fold-specific STUDENT vectors to original-name S4 on the frozen G3R graph. Each task has one CPU student per outer fold, exporting vectors for all nodes. HGT includes 30 S5 jobs and 30 conditional S8 jobs. Work is paused after sealing the plan, initializations and verification records. Formal HGT fitting requires separate authorization.
 
-## 环境与已执行的准备命令
+## Environment and preparation commands already executed
 
 ```bash
 conda activate mando
@@ -15,19 +15,19 @@ CUDA_VISIBLE_DEVICES='' python -B -u -m scripts.node_sem.p8b_students
 CUDA_VISIBLE_DEVICES='' python -B -u -m scripts.node_sem.p8b_prepare
 ```
 
-两个入口拒绝覆盖已有目录。第一步封存学生训练输入并完成30个CPU学生；第二步只准备载体和HGT零步初值，不训练HGT。不得原地重复运行，也不得把准备过程当作HGT训练成绩。已批准的准备优化依据保存在 preparation_decisions.json，学生阶段原 decisions.json 不回写。
+Both entry points refuse to overwrite existing directories. The first seals student training inputs and completes 30 CPU students. The second prepares only the input representations and step-zero HGT initializations without training HGT. Do not repeat these steps in place or report preparation as HGT training results. The rationale for approved preparation optimizations is recorded in preparation_decisions.json. The original student-stage decisions.json remains unchanged.
 
-只读核验：
+Read-only verification
 
 ```bash
 CUDA_VISIBLE_DEVICES='' python -B -c "from scripts.node_sem.batch_nc2 import load,DEFAULT; load(DEFAULT/'plan.json',deep=True)"
 ```
 
-## 后续授权入口（当前未执行）
+## Subsequent authorization procedure (pending at this stage)
 
-用户批准后，在 batch_NC2_v1 新建 execution_decisions.json，绑定 plan.json 的 path/SHA、jobs=60、view=original、用户原文、execution_authorized=true，以及当时实际的电源检查引用。jobs=60表示30项S5加最多30项条件S8，不表示无条件执行60次。不得改写原 authorization.template.json 或旧 seal。
+After user approval, create execution_decisions.json in batch_NC2_v1. Bind the plan.json path/SHA, jobs=60, view=original, verbatim user response, execution_authorized=true and a reference to the actual power check at that time. The setting jobs=60 covers 30 S5 jobs plus up to 30 conditional S8 jobs. It does not authorize 60 unconditional runs. Preserve the original authorization.template.json and earlier seal.
 
-启动前按原规则检查插电、禁睡眠/休眠、GPU设备及TF32、GPU锁和资源；有错误停止，不自动降配或重试。单次运行必须有新 execution_revision 与 authorization：
+Before launch, check AC power, disabled sleep and hibernation, GPU device and TF32, GPU lock and resources under the original rules. Stop on error without automatic downscaling or retries. Each run requires a fresh execution_revision and authorization.
 
 ```bash
 python -B -m scripts.node_sem.batch_nc2_controller seal
@@ -35,27 +35,27 @@ python -B -u -m scripts.node_sem.batch_nc2_controller run
 python -B -m scripts.node_sem.batch_nc2_controller verify
 ```
 
-后台运行应由独立会话启动、stdout/stderr保存到WSL产物目录；上述命令本身没有授权任何自动运行。S5顺序为重入节点10折、访问控制节点10折、访问控制合约5折、重入合约5折。全部30份S5收据通过后，只读取预登记的重入节点best外层BF1等权折均差；严格大于0才执行全体30项S8，否则明确跳过。不能按有利fold选择性补跑。
+Start background execution in a separate session and save stdout/stderr under the WSL artifacts directory. These commands alone grant no automatic execution authority. The S5 order is reentrancy nodes (10 folds), access control nodes (10 folds), access control contracts (5 folds) and reentrancy contracts (5 folds). Once all 30 S5 receipts pass, consult only the preregistered equally weighted mean outer-fold difference in best BF1 for reentrancy nodes. Run all 30 S8 jobs only if this difference strictly exceeds 0. Otherwise explicitly skip them. Never select favorable folds for additional runs.
 
-S8重新使用同折S5的全套初始参数及训练/模态dropout随机身份。S8的真实spec、特征manifest与checkpoint绑定仍独立保存；随机身份的复用仅影响随机流，不覆盖实际输入身份。学生向量在同任务、同折、同节点类型内置换，可能跨该折的文件分区；没有使用标签或outer_test教师进行学生拟合。
+S8 reuses the entire S5 initialization and training and modality dropout random identities for the same fold. The actual S8 spec, feature manifest and checkpoint bindings remain separate. Reusing random identities affects only random streams and preserves input identity. Student vectors are permuted within task, fold and node type, potentially across file partitions within the fold. Student fitting uses neither labels nor outer_test teacher data.
 
-## 产物及边界
+## Artifacts and scope
 
-- student_plan.json / student_plan.seal.json：CPU学生输入和训练协议。
-- students/<task>/fold_n/：state.npz、scaler.npz、逐轮诊断、S5/S8向量与manifest、置换映射；全部保留本地。
-- plan.json / plan.seal.json：30项S5＋30项条件S8的固定矩阵。
-- prepared/<task>/fold_n/{S5,S8}/：独立载体、spec、HGT零步initial.pt及核验记录。
-- checks/ 与 regressions.json：回归、文档和历史冻结版本核验。
-- student_diagnostics.csv / preparation_summary.json：学生诊断和准备结果。
-- NS_P8B_REPORT.md：当前阶段说明；正式结果必须在授权训练和收据验收完成后另行汇总。
+- student_plan.json / student_plan.seal.json record CPU student inputs and training protocol.
+- students/<task>/fold_n/ contains state.npz, scaler.npz, epoch diagnostics, S5/S8 vectors and manifests, and permutation mappings. All remain local.
+- plan.json / plan.seal.json define the fixed matrix of 30 S5 and 30 conditional S8 jobs.
+- prepared/<task>/fold_n/{S5,S8}/ holds separate input representations, specs, step-zero HGT initial.pt files and verification records.
+- checks/ and regressions.json document regression, documentation and frozen historical version checks.
+- student_diagnostics.csv / preparation_summary.json provide student diagnostics and preparation results.
+- NS_P8B_REPORT.md documents this phase. Formal results require a separate summary after authorized training and receipt verification.
 
-HGT训练核心复用 N-A 的 construct/run_core/verify_attempt；S8仅在构造后的新适配层中绑定S5的模态dropout种子身份。未修改旧 HGT、DFG、图、标签、划分、特征文件、训练配置或旧计划。
+HGT training reuses N-A construct/run_core/verify_attempt. S8 binds the S5 modality dropout seed identity only in a new adapter after construction. The earlier HGT, DFG, graphs, labels, splits, feature files, training configuration and plans are unchanged.
 
-主比较为重入节点 S5−S4，best为主、last辅助，按冻结L-audit及分组内外层协议评分。另报告S5−S6；S6是经验参照，不是数学上限。S6−S4为零或负时，不解释“保留比例”。若运行S8，S5−S8与S5−S4共同做Holm校正，仍披露按结果触发S8的探索性选择。
+The primary comparison is S5−S4 for reentrancy nodes under the frozen L-audit and grouped inner/outer protocol. Best is primary and last supplementary. Also report S5−S6. The S6 model is an empirical reference without a mathematical upper-bound guarantee. Do not interpret a retention ratio when S6−S4 is zero or negative. If S8 runs, apply Holm adjustment jointly to S5−S8 and S5−S4, disclosing the exploratory outcome-dependent triggering of S8.
 
-最终实验将在显存充足服务器另建批次。本机RTX3050 4GiB只是开发限制，不将本机与服务器结果混合，不自动迁移或重跑。
+Final experiments require a separate batch on a server with sufficient GPU memory. The local RTX3050 4 GiB limit applies only to development. Do not mix local and server results or automatically migrate or rerun jobs.
 
 
-## 执行状态更新（2026-11-09，Codex）
+## Execution update (2026-11-09, Codex)
 
-用户授权后，60次S5/S8已全部完成并验收，报告已生成。上文“未执行”描述保留为准备时历史记录。报告入口为python -B -m scripts.node_sem.nc2_reporting（CPU、只读输入，已有输出拒绝覆盖）；机器报告在batch_NC2_v1/reports，说明见NS_P8B_REPORT.md。4217项回归通过。未启动下一阶段。
+Following user authorization, all 60 S5/S8 fits were completed and verified, and the report was generated. Pending status above preserves the historical preparation record. The reporting entry point is python -B -m scripts.node_sem.nc2_reporting (CPU, read-only inputs, no overwriting of existing outputs). Machine-readable reports reside in batch_NC2_v1/reports. See NS_P8B_REPORT.md for details. All 4217 regression checks passed. The next stage was not launched.

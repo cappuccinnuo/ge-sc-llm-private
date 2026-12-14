@@ -1,28 +1,28 @@
-### 开发选版与每单元组合上限
+### Version selection on development data and the per-unit combination limit
 
-固定规则为 `oldest`，每个单元最多实际编译 21 个依赖版本组合。以三个规则在真实开发集上的 D3 成功数为首要指标，缺包开发样本的编译、主 kept 和库文件字节用于次级比较。K 取所选规则下全部成功开发单元实际编译的最大组合数，覆盖其检查过的每个位置。
+The fixed policy is `oldest`. At most 21 combinations of dependency versions are compiled per unit. The primary criterion compares D3 successes under three policies on the real development set. Secondary comparisons use compilation, primary kept and library file bytes for development examples with missing packages. K is the maximum number of combinations actually compiled across successful development units under the chosen policy, covering every position they examined.
 
-| 规则 | 真实开发集 D3 | 实际编译组合总数 | 基准成功 / 8 | 主 kept | 相同库文件 |
+| Policy | Real development D3 | Total combinations compiled | Benchmark successes / 8 | Primary kept | Identical library files |
 | --- | --- | --- | --- | --- | --- |
 | closest | 1130/2316 | 1617 | 7 | 213/232 | 1/23 |
 | latest | 1130/2316 | 1460 | 7 | 213/232 | 1/23 |
 | oldest | 1131/2316 | 1323 | 7 | 213/232 | 2/23 |
 
-各单元的首个成功位置、实际尝试清单、耗时及分布见 `real_dev.jsonl` 与 `policy.json`。
+See `real_dev.jsonl` and `policy.json` for the first successful position per unit, attempted combinations, elapsed times and distributions.
 
-下表统计第 3 步记录了耗时、实际编译组合数为 0 的开发运行。时间包含依赖筛选、组装及收据写入。K 只限制实际编译次数。
+The table covers development runs with a recorded time for step 3 and 0 compiled combinations. Timing includes dependency filtering, assembly and receipt writing. K limits only actual compilations.
 
-| 规则 | 运行数 | 第 3 步累计秒数 | 最长单次秒数 |
+| Policy | Runs | Total seconds in step 3 | Longest run in seconds |
 | --- | --- | --- | --- |
 | closest | 1105 | 356.51 | 150.83 |
 | latest | 1105 | 355.1 | 149.51 |
 | oldest | 1105 | 360.78 | 153.93 |
 
-### 冻结规则后的损坏基准
+### Damage benchmark after freezing the policy
 
-下表采用汇总分子和分母。CFG 边和调用的分母是保留事实的并集。逐单元均值、改动等级、逐样本分数见 `benchmark_summary.json` 与 `benchmark.jsonl`。
+The table uses aggregate numerators and denominators. The denominators for CFG edges and calls are unions of retained facts. See `benchmark_summary.json` and `benchmark.jsonl` for per-unit means, modification levels and individual scores.
 
-| 划分 | 算子 | 单元 | 编译及 D3 | 主 kept | 存活 kept | 主 CFG | 存活 CFG | 主调用 | 存活调用 | 修复删除 | exact |
+| Split | Operator | Units | Compilation and D3 | Primary kept | Surviving kept | Primary CFG | Surviving CFG | Primary calls | Surviving calls | Repair deletions | exact |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | dev | closure_version_conflict | 78 | 0 | 0/23951 | 0/23951 | 0/19752 | 0/19752 | 0/10379 | 0/10379 | 0 | 0/78 (0.0%) |
 | dev | io_error | 91 | 0 | 0/29392 | 0/29392 | 0/24166 | 0/24166 | 0/12911 | 0/12911 | 0 | 0/91 (0.0%) |
@@ -35,14 +35,14 @@
 | test | missing_relative_file_moved | 306 | 149 | 24137/77682 | 24137/77682 | 20800/67253 | 20800/67253 | 9276/33347 | 9276/33347 | 0 | 1/306 (0.3%) |
 | test | unresolved_package_import | 106 | 94 | 3929/5836 | 3929/5836 | 4451/4853 | 4451/4853 | 1832/3650 | 1394/3097 | 0 | 2/106 (1.9%) |
 
-standard JSON 包装的统计如下。
+The following statistics cover standard JSON wrappers.
 
-| 划分 | 单元 | 编译及 D3 | 恢复节点 | lost | added | exact |
+| Split | Units | Compilation and D3 | Recovered nodes | lost | added | exact |
 | --- | --- | --- | --- | --- | --- | --- |
 | dev | 189 | 189 | 18272 | 0 | 0 | 77/189 (40.7%) |
 | test | 761 | 761 | 71202 | 0 | 0 | 323/761 (42.4%) |
 
-| 划分 | 算子 | 名称状态 | 改动等级 |
+| Split | Operator | Name status | Modification level |
 | --- | --- | --- | --- |
 | dev | closure_version_conflict | rejected 78 | none 78 |
 | dev | io_error | rejected 91 | none 91 |
@@ -57,20 +57,20 @@ standard JSON 包装的统计如下。
 | test | standard_json_input | identical 761 | none 761 |
 | test | unresolved_package_import | identical 34、rejected 28、verified 44 | additive 95、none 11 |
 
-| 缺包划分 | 字节相同文件 | 原库文件 | 比例 |
+| Missing-package split | Byte-identical files | Original library files | Proportion |
 | --- | --- | --- | --- |
 | dev | 2 | 23 | 0.087 |
 | test | 66 | 398 | 0.1658 |
 
-第 2–4 步利用项目内文件、离线发布版和可验证的导入路径。这三个步骤通常保留删除源文件、无效 I/O 路径和修改 pragma 所致的失败。三个对照算子共有 0 个成功样本。原改动和逐条路径依据见 `benchmark_summary.json` 的 `negative_control_successes`。
+Steps 2–4 use project files, offline releases and verifiable import paths. Failures caused by source deletion, invalid I/O paths and pragma changes usually persist through these steps. The three control operators yielded 0 successful examples. See `negative_control_successes` in `benchmark_summary.json` for the original changes and evidence for each path.
 
-本轮三个对照算子中，因项目内已有同名文件而成功的样本为 0 个。
+Across the three control operators, 0 examples succeeded because the project already contained a file of the same name.
 
-### 真实语料与锁版本参照
+### Real corpora and locked-version reference
 
-9,138 个原主因目标中有 5880 个通过生产 D3，14 个触发实际编译组合上限。下表按最后接纳步骤和本次使用的最低身份等级统计。
+Of 9,138 targets identified by original primary cause, 5880 passed production D3 and 14 reached the limit on compiled combinations. The table groups results by the last accepted step and the lowest identity tier used in this run.
 
-| 语料 | 最后步骤 | 身份 | 单元 | D3 | 截断 |
+| Corpus | Last step | Identity | Units | D3 | Truncated |
 | --- | --- | --- | --- | --- | --- |
 | DAppSCAN | 1 | no_release | 2109 | 0 | 8 |
 | DAppSCAN | 2 | T3 | 20 | 10 | 0 |
@@ -88,17 +88,17 @@ standard JSON 包装的统计如下。
 | Trace_repo | 2 | no_release | 7 | 5 | 0 |
 | Trace_repo | 3 | T3 | 701 | 648 | 0 |
 
-73 个 T1 单元来自同一测试项目。三种规则都在隐藏版本和清单范围后运行，参照分母包括未修复的单元。
+All 73 T1 units came from one test project. All three policies ran with versions and manifest ranges hidden. The reference denominator includes unrepaired units.
 
-| 规则 | 参照数 | D3 | 同锁版本 | 同版本或闭包文件字节相同 | 截断 |
+| Policy | Reference count | D3 | Same locked version | Same version or byte-identical closure files | Truncated |
 | --- | --- | --- | --- | --- | --- |
 | closest | 73 | 73 | 8 | 10 | 0 |
 | latest | 73 | 73 | 8 | 10 | 0 |
 | oldest | 73 | 73 | 70 | 73 | 0 |
 
-另按成功单元实际接受的步骤计数。一次修复可先后采用多个步骤，所以下表各行不能相加作为成功总数。
+The next table counts accepted steps among successful units. A repair may use several steps in sequence, so summing the rows would overcount successes.
 
-| 语料 | 接受的步骤 | 最终通过 D3 的单元 |
+| Corpus | Accepted step | Units ultimately passing D3 |
 | --- | --- | --- |
 | DAppSCAN | 2 | 652 |
 | DAppSCAN | 3 | 4248 |
@@ -109,9 +109,9 @@ standard JSON 包装的统计如下。
 | Trace_repo | 2 | 7 |
 | Trace_repo | 3 | 648 |
 
-按 CP3.1 对同一批 31,307 个输入重新统计，可计量分母由 31048 至 31048。修复前有 9825 个失败单元，修复后有 3945 个。一个单元可有多个主因。语言排除项和未测单元分开留存在 `external_summary.json`。
+Recounting the same 31,307 inputs under CP3.1 left the measurable denominator unchanged at 31048 before and 31048 after repair. Failed units decreased from 9825 to 3945. A unit may have multiple primary causes. The file `external_summary.json` records language exclusions and unmeasured units separately.
 
-| 剩余主因 | 修复前 | 修复后 |
+| Remaining primary cause | Before repair | After repair |
 | --- | --- | --- |
 | abi_coder_required | 0 | 0 |
 | closure_version_conflict | 4 | 4 |
