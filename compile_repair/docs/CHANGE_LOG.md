@@ -3606,3 +3606,14 @@ Modified by Codex. This revision translates the documents below. Historical dige
 ## CP3 English inventory (en-v1) | 2026-12-13
 
 Modified by Codex. The English inventory in `artifacts/cp3_continue_v1/unit_inventory.en-v1.jsonl.gz` preserves record order and changes only the SlowMist audit directory name. See `unit_inventory.en-v1.manifest.json` for digests and provenance. The original inventory remains at the path used by historical scripts. No experiments were rerun.
+
+
+## English translations of compilation repair decisions and historical snapshots (en-v1) | 2026-12-13
+
+Modified by Codex. This revision translates the documents below. Historical digests identify the original bytes. Reported results, plans and authorization records refer to their original experiments. No training, sample selection, relabeling or changes to the data splits occurred. For the original bytes and historical checksums, see [the source revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/f07c614d36a764ecb55bbdfd3071318e05598dd7).
+
+- `compile_repair/artifacts/cp3_binding_v1/before/docs/DECISIONS.md`
+- `compile_repair/artifacts/cp3_entry_resume_v1/before/docs/DECISIONS.md`
+- `compile_repair/artifacts/cp3_entry_v1/before/docs/DECISIONS.md`
+- `compile_repair/artifacts/cp3_paths_v1/before/docs/DECISIONS.md`
+- `compile_repair/docs/DECISIONS.md`
