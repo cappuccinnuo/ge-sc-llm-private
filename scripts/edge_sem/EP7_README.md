@@ -1,10 +1,10 @@
-# EP7 执行说明
+# EP7 execution instructions
 
-当前状态：实现与 CPU 验收完成，GPU/正式训练尚未授权。详细结果见 [EP7_REPORT.md](EP7_REPORT.md)。已有输出目录禁止覆盖；以下已完成命令仅作复现记录，不能直接对同目录重复运行。
+Implementation and CPU verification are complete. GPU work and formal training have yet to be authorized. See [EP7_REPORT.md](EP7_REPORT.md). Preserve the existing output directories. The commands below document completed runs for reproducibility and must not be repeated in the same directories.
 
-## 环境
+## Environment
 
-在 WSL Ubuntu-22.04 工作树中执行：
+Run in the WSL Ubuntu-22.04 working tree.
 
 ```bash
 conda activate mando
@@ -13,9 +13,9 @@ export TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64
 export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
 ```
 
-本机为 RTX 3050 4 GiB。最终实验将运行于显存充足的服务器，当前资源限制只属于本机阶段。
+The local RTX 3050 has 4 GiB. This constraint applies only to local development. Final experiments will use a server with sufficient GPU memory.
 
-## 已完成命令
+## Completed commands
 
 ```bash
 CUDA_VISIBLE_DEVICES= python -B -m scripts.edge_sem.recon.ep7_checks nodesem
@@ -26,38 +26,38 @@ CUDA_VISIBLE_DEVICES= python -B -m scripts.edge_sem.recon.ep7_prepare seal
 CUDA_VISIBLE_DEVICES= python -B -m scripts.edge_sem.recon.ep7_verify accept
 ```
 
-真实安慰剂闸门由 test_model_relations.py 写入 placebo_probes。封存后两剖面重载记录见 sealed_plan_cpu.json。定向回归：
+test_model_relations.py writes the actual placebo checks to placebo_probes. See sealed_plan_cpu.json for reload records of both profiles after sealing. The targeted regression command follows.
 
 ```bash
 CUDA_VISIBLE_DEVICES= python -B -m pytest -q scripts/edge_sem/tests/test_execution_core.py scripts/edge_sem/tests/test_execution_policy.py
 ```
 
-可重复执行的只读历史验收：
+Repeatable read-only checks of historical records
 
 ```bash
 CUDA_VISIBLE_DEVICES= python -B -m scripts.edge_sem.recon.ep7_verify frozen
 ```
 
-## 授权后才可执行
+## Execution subject to authorization
 
-1. 先将 protocol_p2/registration.json 按原字节本地提交。
-2. 用户确认 D1–D3 和本轮 8 个 GPU 探针、1 个范数试点、20 个正式 G3R fit。
-3. 将实际用户回复另存为批准记录，含 user_request 和明确的 D1_D2_D3_confirmed、gpu_probes_authorized、norm_pilot_authorized、formal_20_fits_authorized；不能由脚本自行推断授权。
-4. 以下入口新建 decisions 与独立执行授权；原 plan/seal/authorization 不改：
+1. First commit the exact bytes of protocol_p2/registration.json locally.
+2. Obtain user confirmation of D1–D3 and the 8 GPU probes, 1 norm pilot and 20 formal G3R fits in this batch.
+3. Save the actual response as a separate approval record with user_request and explicit D1_D2_D3_confirmed, gpu_probes_authorized, norm_pilot_authorized and formal_20_fits_authorized fields. Scripts must never infer authorization.
+4. The following entry point creates decisions and separate execution authorization while preserving the original plan/seal/authorization.
 
 ```bash
 python -B -m scripts.edge_sem.recon.ep7_authorize \
-  --approval-file <实际用户批准记录.json> \
-  --registration-commit <含登记文件的真实提交SHA>
+  --approval-file <actual_user_approval_record.json> \
+  --registration-commit <actual_commit_SHA_containing_registration>
 ```
 
-串行执行（确保没有继承 CPU 检查用的空 CUDA_VISIBLE_DEVICES）：
+Execute serially. Ensure that the empty CUDA_VISIBLE_DEVICES setting used for CPU checks was not inherited.
 
 ```bash
 python -B -m scripts.edge_sem.recon.ep7_run \
   --root scripts/edge_sem/artifacts/ep7_v1
 ```
 
-顺序固定：8 次单轮探针 → 50 轮仅训练范数试点 → 20 次正式 G3R → 完整结果汇总。每次 GPU 工作使用独立子进程和原训练锁。任一门槛失败保留现场并停止；不自动重试、降维或更换设备。
+The fixed sequence is 8 single-epoch probes, a 50-epoch training-only norm pilot, 20 formal G3R fits and a full results summary. Each GPU job uses a separate subprocess and the original training lock. If any check fails, preserve the current state and stop. Do not retry automatically, reduce dimensionality or change devices.
 
-权重保存在本地 WSL；计划、初始化摘要、收据、日志和源码快照用于审查。禁止将后续正式结果写回已有 CPU 收据或历史报告。
+Weights remain in local WSL storage. The plan, initialization digests, receipts, logs and source snapshots support review. Keep future formal results separate from existing CPU receipts and historical reports.

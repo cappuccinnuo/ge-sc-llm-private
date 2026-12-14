@@ -11327,3 +11327,15 @@ Modified by Codex. This revision translates the following files or shared sectio
 - `scripts/edge_sem/recon/report.py`
 - `scripts/labeling_v2/history/HANDOVER.md.before`
 - `scripts/labeling_v2/history/training_changes_2026-10-07.md.before`
+
+
+## English research documentation | 2026-12-13
+
+Modified by Codex. This revision translates the documents below. Reported results, plans and authorization records refer to their original experiments. No training, sample selection, relabeling or changes to the data splits occurred. For the original bytes and historical checksums, see [the source revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/0ab9970d581b3e31c4243b9bd4e136a99e3e02c4).
+
+- `scripts/edge_sem/EP7_README.md`
+- `scripts/edge_sem/artifacts/ep2_v1/call_fix/REPORT.md`
+- `scripts/edge_sem/artifacts/ep6_v1/README.md`
+- `scripts/edge_sem/artifacts/ep6_v1/documentation_revision1/before/scripts/edge_sem/artifacts/ep6_v1/README.md`
+- `scripts/edge_sem/artifacts/ep8_v1/README.md`
+- `scripts/edge_sem/artifacts/ep9_v1/README.md`
