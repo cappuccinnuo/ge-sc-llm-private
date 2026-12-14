@@ -1,29 +1,33 @@
-# 训练变更及问题记录
+# Training changes and issues
 
-## 授权范围与参数
+## Authorized scope and parameters
 
-用户要求执行 Claude 分支流程，作为本地先前结果的对照；重复次数由默认 20 改为命令行 --repeat 5。后续明确要求使用现有 mando 环境并补齐依赖。除上述环境和次数选择外，沿用分支默认行为，未改训练、模型、标签或数据集源码。
+The user requested execution of Claude's branch workflow for comparison with earlier local results. The command-line setting --repeat 5 replaced the default of 20. The user subsequently specified the existing mando environment and requested installation of missing dependencies. All other branch defaults were retained. Training, model, labeling and dataset source code remained unchanged.
 
-## 环境处理
+## Environment
 
-- 系统原缺 libgraphviz-dev，已通过 WSL root 执行用户指定 apt 安装；build-essential 原已安装。
-- 新环境 setup.sh cu111 在下载 PyTorch 时按用户要求停止。未在该新环境启动实验。
-- 原 mando 为 Python 3.7.12、torch 1.8.1+cu111、DGL 0.6.1。
-- 新增 pygraphviz 1.7、py-solc 3.2.0、semantic-version 2.10.0，详见 mando_package_changes.json；原有包未升级或降级。
-- pip 下载曾出现 SSL EOF，pip 自带重试后成功，最终退出码 0；日志完整保留。
-- 之前的 ModuleNotFoundError: No module named pygraphviz/solc 已通过补依赖解决，入口导入验收通过。
+- The missing libgraphviz-dev package was installed as root in WSL using the apt command specified by the user. The system already had build-essential.
+- At the user's request, setup.sh cu111 for the new environment was stopped during the PyTorch download. No experiments ran in that environment.
+- The original mando environment used Python 3.7.12, torch 1.8.1+cu111 and DGL 0.6.1.
+- The additions were pygraphviz 1.7, py-solc 3.2.0 and semantic-version 2.10.0. See mando_package_changes.json. No existing package was upgraded or downgraded.
+- A pip download encountered SSL EOF and succeeded after pip's built-in retry. The final exit code was 0. Complete logs were retained.
+- Adding the dependencies resolved the earlier ModuleNotFoundError: No module named pygraphviz/solc. Entry-point imports passed verification.
 
-## 对照边界
+## Limits of comparison
 
-- Claude authors 标签不是本地早期 A：它读取各类别 SolidiFI 文件，但保留 SmartBugs 同名记录取最后一条的行为；本地 B 会合并并按当前类别筛选。
-- 本地最近一轮限制 OneCycle 在论文上下限内；Claude 保留默认调度器参数，合约实际起点 0.0004、峰值 0.01、调度最低值 4e-8；节点起点 0.0002、峰值 0.005、最低值 2e-8。本次不更改。
-- 两者当前均使用作者 .tolist() 截断池化梯度。
-- 本次五次均值与本地一次 seed=1 是描述性对照，标签、学习率、划分和运行次数不同，不能把分数差异归因为单一因素。
-- 保留作者划分和重复样本；不将结果称为去重后的泛化评估。
-- 本次 Python 及部分依赖版本不同于 Claude 的新建 3.8 环境，需以实际构图 verify 验收，不宣称逐包环境一致。
+- Claude's authors labels differ from the earlier local A configuration. They use category-specific SolidiFI files but retain the last SmartBugs record for each repeated filename. Local B merges records and filters by the current category.
+- The latest local run constrained OneCycle to the bounds reported in the paper. Claude retained the scheduler defaults. Contract training starts at 0.0004, peaks at 0.01 and has a scheduled minimum of 4e-8. Node training starts at 0.0002, peaks at 0.005 and has a minimum of 2e-8. These settings were retained.
+- Both implementations currently use the authors' .tolist() operation, which interrupts gradient propagation through pooling.
+- The five-run mean and the single local run with seed=1 provide a descriptive comparison. Differences in labels, learning rates, splits and run counts preclude attributing score differences to any single factor.
+- The authors' splits and duplicate samples were retained. These results cannot establish generalization after deduplication.
+- Python and some dependencies differ from Claude's newly created 3.8 environment. Acceptance depends on verify after actual graph construction. Package-level equivalence is not claimed.
 
-## 原始输入缓存复用
+## Reuse of cached original inputs
 
-原始 fetch 的部分克隆在逐个补取对象。本地 ge-sc-transformer 保存同一作者提交 f791a855 的全部 1256 个所需 blob，缺失 0 个。通过 Git pack-objects/index-pack 将这些已提交内容补入新 checkout 的对象库；未复制工作区修改、旧生成图或旧权重，也未修改 Claude fetch 源码。原 fetch 继续完成 checkout 及编译器哈希校验；详见 git_object_cache_reuse.json。
+The partial clone from the original fetch was retrieving missing objects individually. The local ge-sc-transformer repository contained all 1256 required blobs from the same author commit f791a855, with 0 missing. Git pack-objects/index-pack transferred these committed objects into the new checkout's object database. No working-tree edits, previously generated graphs or prior weights were copied. Claude's fetch source remained unchanged. The original fetch continued through checkout and compiler hash verification. See git_object_cache_reuse.json.
 
-编译器缓存：已有或复制的二进制均逐个比对 Claude config.py 指定的 SHA256，20/20 通过。只复用原始输入和工具缓存；图仍由 Claude 原始生成器新建，模型仍从头初始化。
+Compiler cache: Each existing or copied binary was checked against the SHA256 digest specified in Claude's config.py. All 20/20 passed. Reuse was limited to original inputs and cached tools. Claude's original generator built fresh graphs and the models were initialized from scratch.
+
+---
+
+English translation by Codex, 2026-12-13. The entries above describe historical work. This translation does not change the experiments, training code or measured results.

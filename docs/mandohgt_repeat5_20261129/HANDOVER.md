@@ -1,34 +1,38 @@
-# Claude MANDO-HGT 五次重复实验交接
+# Handover for Claude's five-run MANDO-HGT experiment
 
-- 源码仓库：cappuccinnuo/ge-sc-llm-private，mandohgt 分支。
-- 固定提交：8acd68606d09ada10081fcd80ace28c7904545d8。
-- 独立工作目录：/home/zhao/SmartContract/ge-sc-llm-mandohgt。
-- 环境：现有 /home/zhao/miniconda3/envs/mando；用户要求沿用 MANDO-LLM 环境。
-- 范围：仅源码；七类 × 节点/合约两级 × 每类五次，共 70 次。
-- 参数：node 100 epoch，contract 50 epoch，--repeat 5，--seed 1（默认），--labels authors（默认）。
-- 每次模型重新初始化；repeat=5 不表示逐次显式使用种子 1～5。
-- 原始作者代码和 Claude 封装不作修改。
-- 基线：b_paper_range_seed1_20261129_v1，七类两级共 14 次、seed=1；指标及输入哈希见 baseline_comparison_input.json。
+- Source repository cappuccinnuo/ge-sc-llm-private, branch mandohgt.
+- Pinned commit 8acd68606d09ada10081fcd80ace28c7904545d8.
+- Separate working directory /home/zhao/SmartContract/ge-sc-llm-mandohgt.
+- Existing environment /home/zhao/miniconda3/envs/mando. The user requested reuse of the MANDO-LLM environment.
+- Scope limited to source code. Seven categories × two levels (node and contract) × five repetitions per category and level, totaling 70 runs.
+- Parameters: node 100 epochs, contract 50 epochs, --repeat 5, --seed 1 (default), --labels authors (default).
+- Each run initializes the model anew. Setting repeat=5 does not explicitly assign seeds 1–5 to successive runs.
+- Preserve the original authors' code and Claude's wrappers.
+- Baseline b_paper_range_seed1_20261129_v1 comprised 14 runs across seven categories and two levels with seed=1. See baseline_comparison_input.json for metrics and input hashes.
 
-## 当前进展
+## Progress
 
-1. 已拉取并固定分支，独立 worktree 创建成功。
-2. 已安装系统 Graphviz 开发库及 uv。
-3. 按用户后续要求停止新 Python 3.8 环境安装；未删除其已下载文件。
-4. 已在原 mando 环境补齐两个直接依赖及一个传递依赖；原有包版本未变。
-5. 作者构图模块、节点/合约训练入口均导入成功，CUDA 识别 RTX 3050 Laptop 4GB。
-6. 正在执行 python -m mandohgt fetch；构图、verify、正式训练尚未开始。
+1. The branch was fetched and pinned, and a separate worktree was created.
+2. The system Graphviz development libraries and uv were installed.
+3. Installation of the new Python 3.8 environment was stopped at the user's subsequent request. Downloaded files were retained.
+4. Two direct dependencies and one transitive dependency were added to the original mando environment. Existing package versions were unchanged.
+5. The authors' graph construction module and both training entry points imported successfully. CUDA detected the RTX 3050 Laptop 4GB.
+6. The command python -m mandohgt fetch is running. Graph construction, verification and formal training have yet to begin.
 
-## 执行约定
+## Execution protocol
 
-联网阶段全部完成且 verify 输出 all checks passed 后，才启动 tmux 内的离线训练。模型训练及报告生成只读取本地文件；GitHub 发布需要联网。Windows AC/DC 自动睡眠和休眠超时均已核验为 0。任一步骤失败即保存原始日志并停止；仅按用户预先指定的 CUDA 故障/OOM 处理 CPU 回退。
+Start offline training in tmux only after completing all network-dependent steps and obtaining all checks passed from verify. Model training and report generation use only local files. GitHub publication requires network access. Windows automatic sleep and hibernation timeouts were verified as 0 on AC and battery power. On any failed step, save the original logs and stop. Apply CPU fallback only under the CUDA failure/OOM conditions specified in advance by the user.
 
-日志与状态：execution.json、各阶段 .log/.exit 文件；正式结果使用 Claude 原生 report.json、run.json、test_report.json。
+Logs and status are recorded in execution.json and per-stage .log/.exit files. Official results use Claude's native report.json, run.json and test_report.json.
 
-已建立 tmux 会话 mandohgt-repeat5-20261129：等待 fetch 成功后依次 build → verify → node/contract 各 --repeat 5 → report → 与旧结果对照。任一步骤失败即停；仅 CUDA OOM 按原指令回退 CPU。完成后发布结果分支需要联网。
+The tmux session mandohgt-repeat5-20261129 was created to await successful completion of fetch, then run build → verify → node and contract training with --repeat 5 each → report → comparison with prior results. Stop on any failed step. Fall back to the CPU only on CUDA OOM under the original instructions. Publishing the results branch requires network access.
 
-联网准备完成：fetch 退出码 0，作者提交一致，vendored 文件无差异，20 个编译器 SHA256 全部通过。剩余构图、验收、训练和报告可离线执行；当前处于构图阶段。离线就绪记录见 offline_readiness.json。
+Online preparation finished. Fetch exited with code 0, the authors' commit matched, vendored files showed no differences and SHA256 verification passed for all 20 compilers. Graph construction is underway. The remaining graph construction, validation, training and reporting can proceed offline. See offline_readiness.json.
 
-正式训练及报告生成完成：14 组各 5 次，共 70 次；report.json、comparison.json、COMPARISON.md 已生成，结果分支发布待联网执行。
+Formal training and reporting finished, with 14 groups of 5 runs each, totaling 70 runs. The files report.json, comparison.json and COMPARISON.md were generated. Publication of the results branch awaits connectivity.
 
-补充验收：70/70 完成，全程 RTX3050；重新读取 14 份原始 test_report.json，各有 5 次记录，重算均值/样本标准差均与 report.json 一致；全部阶段退出码为 0，源码无修改。训练约 62 分钟，构图约 19分43秒。未声称逐次检查点独立复算；原作者仅覆盖保存最终权重。
+Additional verification confirmed 70/70 runs on the RTX 3050. Each of the 14 original test_report.json files contained 5 records. Recalculated means and sample standard deviations matched report.json. Every stage exited with code 0 and the source was unchanged. Training took approximately 62 minutes and graph construction approximately 19 minutes 43 seconds. No independent recalculation from individual checkpoints is claimed. The authors' implementation overwrites earlier weights and retains only the final weights.
+
+---
+
+English translation by Codex, 2026-12-13. The entries above describe historical work. This translation does not change the experiments, training code or measured results.
