@@ -1,7 +1,7 @@
 # NS-P5A N-A results
 
-本批为本机 RTX3050、默认 TF32 的原名视图实验，240/240 正式拟合通过验收。
-最终服务器实验另行封存并按同一预先登记复现；两批不合并、不择优，结论不一致时都报告。
+All 240/240 formal fits passed verification on the local RTX 3050 using the original-name view and default TF32 settings.
+The final server experiment will be sealed separately under the same preregistration. The two batches will be reported separately without selecting the more favorable result. Any disagreement will be reported.
 
 | Task | Graph / configuration | Best BF1 mean | Sample SD |
 |---|---|---:|---:|
@@ -38,8 +38,8 @@
 | reentrancy_node | G3R/S2 | 99.8265 | 0.1151 |
 | reentrancy_node | G3R/S4 | 99.7721 | 0.1885 |
 
-S*（只用 inner_val，参考项）：S2
+S* selected on inner_val alone for reference was S2.
 
-主终点为重入节点 G3R、S4−S0o；best 按最低 inner_val loss 选择，outer_test 仅在拟合后评分。
-best/last、折均值/pooled OOF、原标签辅助结果分别报告。Wilson 区间仅用于 Precision/Recall。
-详见 report.json、paired.csv、nonSolidifi_nodes.csv、errors.csv 和注意力验收索引。
+The primary endpoint is S4−S0o for reentrancy nodes under G3R. The best checkpoint minimizes inner_val loss. The outer_test split is scored only after fitting.
+Results are presented separately for best and last, fold means and pooled OOF estimates, and supplementary analyses using the original labels. Wilson intervals apply only to precision and recall.
+See report.json, paired.csv, nonSolidifi_nodes.csv, errors.csv and the attention verification index.
