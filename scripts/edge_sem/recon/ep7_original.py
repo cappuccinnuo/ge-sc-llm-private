@@ -144,7 +144,7 @@ def authorize(commit):
         raise ValueError("CPU revision acceptance missing")
     request=read(OUT/"user_decision.json")
     if ([r["answer"] for r in request["answers"]]!=[
-        "\u5148\u8c03\u6574\u4e3b\u89c6\u56fe\uff0c\u518d\u5c01\u5b58\u6267\u884c\u65b9\u6848","\u6388\u6743\u6309\u987a\u5e8f\u6267\u884c\u4e0a\u8ff0\u68c0\u67e5\u4e0e\u8bad\u7ec3\uff08\u63a8\u8350\uff09"]  # Translation: Adjust the primary view before sealing the execution plan. Authorize the above checks and training in order (recommended).
+        "Adjust the primary view first, then seal the execution plan.","I authorize the checks and training specified above in the stated order (recommended)."]  # English translation of the historical record.
         or request["execution"]!={**request["execution"],"gpu_probe_jobs":8,"norm_pilot_jobs":1,"formal_G3R_jobs":20}):
         raise PermissionError("Recorded user scope differs")
     reg=OUT/"protocol_p2/registration.json"
