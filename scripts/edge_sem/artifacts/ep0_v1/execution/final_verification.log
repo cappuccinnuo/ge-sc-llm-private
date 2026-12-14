@@ -1,51 +1,51 @@
 scripts/edge_sem/PROMPTS.md:1: trailing whitespace.
-+# EdgeSem v1：MANDO-LLM 第三个创新点（边语义增强）方案与 Codex Prompts
++# EdgeSem v1 — Plan and Codex Prompts for the Third MANDO-LLM Contribution (Edge Semantic Enhancement)
 scripts/edge_sem/PROMPTS.md:2: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:3: trailing whitespace.
-+版本：r3（2026-11-10）。分支：`edge-sem`，从 `node-sem@306c135b` 切出。
++Version r3 (2026-11-10). Branch `edge-sem` was created from `node-sem@306c135b`.
 scripts/edge_sem/PROMPTS.md:4: trailing whitespace.
-+设计文档（可评论）：MANDO-LLM Edge Semantic Enhancement — Design v3（https://claude.ai/artifact/DoZLiFncW2mrxWJwWfKaFn）。本文第 1–3 节是该设计在代码层面的落地版本；两者不一致时以本文为准，并在 PROGRESS.md 记录。
++The design document, MANDO-LLM Edge Semantic Enhancement — Design v3 (https://claude.ai/artifact/DoZLiFncW2mrxWJwWfKaFn), is open for comments. Sections 1–3 of this document specify the implementation of that design in code. In the event of a discrepancy, this document takes precedence. Record the discrepancy in PROGRESS.md.
 scripts/edge_sem/PROMPTS.md:5: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:6: trailing whitespace.
-+**r3 相对 r2 的修改**（对 r2 的独立复核；r2 的 11 项修改与第 6、7 项的实测数字已从封存事实复算确认）：
++**Changes in r3 relative to r2** (independent review of r2, with all of r2’s 11 revisions and the measurements in items 6 and 7 confirmed by recomputation from sealed facts)
 scripts/edge_sem/PROMPTS.md:7: trailing whitespace.
-+1. 端点检验改为“出现 1 时是否恒为 1”：r2 的写法下，几乎处处为 0 的稀疏位（如 def_loop_carried）在每个节点上都“恒定”，会被全部移出核心；只统计至少 2 条同关系边的节点也使合格节点很少。新规则见 3.3，EP4 同步修改。
++1. The endpoint test now asks “Whenever a 1 occurs, is the bit invariably 1?” Under the r2 formulation, sparse bits that are 0 almost everywhere (e.g., def_loop_carried) would be “constant” at every node and would all be removed from the core. Restricting the analysis to nodes with at least 2 edges of the same relation also left very few eligible nodes. See 3.3 for the new rule. EP4 was updated accordingly.
 scripts/edge_sem/PROMPTS.md:8: trailing whitespace.
-+2. 无来源关系行的初始化写明界：`xavier_uniform_` 对 `[R, H, d_k, d_k]` 的 fan_out = R·d_k²，界随关系数 R 变化（R=30 时 0.025，R=60 时 0.019）。一律用锚模型（G3R）层的 R 计算界，使新行与复制行同一尺度；PyTorch 1.8.1 的 `xavier_uniform_` 与 `uniform_` 不接受 generator，用 `torch.rand(shape, generator=g)` 线性变换到 [−b, b]。
++2. Specify the initialization bound for relation rows without a source. For `xavier_uniform_` on `[R, H, d_k, d_k]`, fan_out = R·d_k², so the bound varies with the number of relations R (R=30 gives 0.025, R=60 gives 0.019). Always calculate the bound using R from the corresponding anchor model (G3R) layer so that new and copied rows share a scale. In PyTorch 1.8.1, `xavier_uniform_` and `uniform_` do not accept a generator. Apply a linear transformation to `torch.rand(shape, generator=g)` to obtain values in [−b, b].
 scripts/edge_sem/PROMPTS.md:9: trailing whitespace.
-+3. 更正 r2 第 9 项的数字：0.26 是合约任务（max_lr = 0.01）的值；E-A、E-B 只跑节点任务（max_lr = 0.005），50 步累积步长约 0.12，现行停止点（18–37 轮）约 0.05–0.11。结论不变。
++3. Correct the figures in r2 item 9. The value 0.26 applies to contract tasks (max_lr = 0.01). E-A and E-B run only node tasks (max_lr = 0.005). Over 50 steps, the cumulative step size is approximately 0.12, while at the current stopping points (epochs 18–37) it is approximately 0.05–0.11. The conclusion is unchanged.
 scripts/edge_sem/PROMPTS.md:10: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:11: trailing whitespace.
-+**r2 相对 r1 的修改**（独立复核“Mando-LLM node-augmentation scheme”对话最后一条消息提出的 11 项问题；逐项对照代码或封存数据核实后修改；其中第 6、9 项经实测不成立或被高估，只做记录或缩小范围）：
++**Changes in r2 relative to r1** (independent review of the 11 issues raised in the final message of the “Mando-LLM node-augmentation scheme” conversation, with each revision checked against code or sealed data. Measurements showed that items 6 and 9 were unsupported or overstated, so they were only documented or narrowed in scope.)
 scripts/edge_sem/PROMPTS.md:12: trailing whitespace.
-+1. 共享参数复制：`copy_common_layer_parameters` 要求锚模型的全部关系键都在新模型中，typed 模式下被反射出的 `(B, e, A)` 键会消失并报错；它还把新关系行填 0（`relation_pri` 填 1），与“按名字种子初始化”矛盾。改为 edge_sem 自己的映射复制函数（EP1）。
++1. Shared parameter copying. `copy_common_layer_parameters` requires all relation keys of the anchor model to be present in the new model. In typed mode, reflected `(B, e, A)` keys disappear, triggering an error. The function also fills new relation rows with 0 (`relation_pri` with 1), contradicting “initialization with name-based seeds.” Replace it with a dedicated mapping and copying function in edge_sem (EP1).
 scripts/edge_sem/PROMPTS.md:13: trailing whitespace.
-+2. 稀疏关系共享从未接入 `HGTLayer`（每个关系键一行参数），本地阶段取消，`min_edges = 0`，只报告计数。
++2. Sparse relation sharing was never integrated into `HGTLayer` (one parameter row per relation key). Omit it in the local phase, set `min_edges = 0`, and report counts only.
 scripts/edge_sem/PROMPTS.md:14: trailing whitespace.
-+3. 名字不变性闸门改为在图节点空间比较：`anon_binding.replace_spans` 把名字换成长度不同的 `vN`，字节锚点必然偏移。
++3. Compare name invariance in graph node space. `anon_binding.replace_spans` replaces names with `vN` strings of different lengths, so byte anchors necessarily shift.
 scripts/edge_sem/PROMPTS.md:15: trailing whitespace.
-+4. 统计检验更正为 `experiment/stats.py` 实际使用的双侧 zsplit Wilcoxon；每个联合假设的 p 值取两项中的较大者，再对 H1、H2 做 Holm。
++4. Correct the statistical test to the two-sided Wilcoxon test with zsplit actually used in `experiment/stats.py`. For each joint hypothesis, take the larger of the two p-values, then apply Holm adjustment to H1 and H2.
 scripts/edge_sem/PROMPTS.md:16: trailing whitespace.
-+5. H1 改为 G4R 对 G3R-T（而不是 G3R），去掉方向修正的混杂；G3R-A 改为 G3R-TA（建在 G3R-T 上）。
++5. Change H1 to G4R versus G3R-T (previously G3R) to eliminate confounding from direction correction. Change G3R-A to G3R-TA (built on G3R-T).
 scripts/edge_sem/PROMPTS.md:17: trailing whitespace.
-+6. GUARDS 扇出：封存事实实测每条语句约 1.0 条守卫记录（reentrancy_node 6956/6635，access_control_node 4537/4664，最多 13），不构成问题；保留“守卫 → 全部被保护语句”，因为只连敏感语句会漏掉受算术边界检查保护的语句。
++6. GUARDS fan-out. Measurements of sealed facts yielded approximately 1.0 guard record per statement (reentrancy_node 6956/6635, access_control_node 4537/4664, maximum 13), posing no problem. Retain “guard → all guarded statements” because connecting only sensitive statements would omit statements protected by arithmetic bounds checks.
 scripts/edge_sem/PROMPTS.md:18: trailing whitespace.
-+7. 增加 5 个未知位（unk_cfg、unk_dfg、unk_order、unk_state、unk_guard）：封存事实中 order 为 unknown 的语句占 5.6–9.6%，dfg 占 6.6–11.4%；规则基线排除 guard_status 为 unknown 的语句并报告数量。
++7. Add 5 unknown bits (unk_cfg, unk_dfg, unk_order, unk_state, unk_guard). In the sealed facts, 5.6–9.6% of statements have unknown order and 6.6–11.4% have unknown dfg. The rule-based baseline excludes statements with unknown guard_status and reports their count.
 scripts/edge_sem/PROMPTS.md:19: trailing whitespace.
-+8. 核心位由 EP4 的端点检验在训练前确定：对每个源节点的全部出边（或每个目标节点的全部入边）恒定的位视为端点事实，移入上下文组。预计调用位与被调函数位会移出。
++8. The EP4 endpoint test determines core bits before training. Treat bits constant across all outgoing edges of each source node (or all incoming edges of each target node) as endpoint facts and move them to the context group. Call and callee function bits are expected to move out of the core.
 scripts/edge_sem/PROMPTS.md:20: trailing whitespace.
-+9. P2 的理由只保留“完成退火阶段”：按本协议计算，节点任务（max_lr = 0.005）50 步的累积 Adam 步长约 0.12，现行停止点为 0.05–0.11（r3 更正；r2 原写 0.26 与 0.11–0.24，是合约任务 max_lr = 0.01 的值），P2 不会显著改变零初始化参数能移动的幅度，也不是“零初始化必然无效”的补救。EP7 增加一折试点，报告 u、U 的范数。
++9. Retain only “completion of the annealing phase” as the rationale for P2. Under this protocol, node tasks (max_lr = 0.005) have a cumulative Adam step size over 50 steps of approximately 0.12, versus 0.05–0.11 at the current stopping points (corrected in r3. The original r2 values of 0.26 and 0.11–0.24 apply to contract tasks with max_lr = 0.01). P2 will not substantially change how far zero-initialized parameters can move, nor does it remedy a supposed “inevitable failure of zero initialization.” Add a single-fold pilot in EP7 and report the norms of u and U.
 scripts/edge_sem/PROMPTS.md:21: trailing whitespace.
-+10. D1–D3 在 EP7 之前必须有用户确认记录；未确认不得开始训练。
++10. User confirmation of D1–D3 must be recorded before EP7. Training must not begin without confirmation.
 scripts/edge_sem/PROMPTS.md:22: trailing whitespace.
-+11. 措辞修正（recursive_method_call 一句）；u 按关系键各一行。
++11. Correct the wording of the sentence on recursive_method_call. Allocate one row of u per relation key.
 scripts/edge_sem/PROMPTS.md:23: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:24: trailing whitespace.
-+使用方式：每次开新会话，先贴第 4.1 节共享上下文，再贴一个 Prompt。顺序：EP0 → EP1 → EP2 → EP3 → EP4 → EP5 → EP6 → EP7 → EP8 → EP9。每个 Prompt 结束后先交审查，通过后再进下一个。
++Usage: At the start of each new session, paste the shared context from Section 4.1 followed by one prompt. Proceed in order EP0 → EP1 → EP2 → EP3 → EP4 → EP5 → EP6 → EP7 → EP8 → EP9. Submit each completed prompt for review and proceed only after approval.
 scripts/edge_sem/PROMPTS.md:25: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:26: trailing whitespace.
@@ -53,91 +53,91 @@ scripts/edge_sem/PROMPTS.md:26: trailing whitespace.
 scripts/edge_sem/PROMPTS.md:27: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:28: trailing whitespace.
-+## 1. 现状（2026-11-10 逐项核对代码与数据）
++## 1. Current status (code and data checked item by item on 2026-11-10)
 scripts/edge_sem/PROMPTS.md:29: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:30: trailing whitespace.
-+### 1.1 作者图的边类型（不是“几乎全是 next”）
++### 1.1 Edge types in the authors’ graphs (the claim that “almost all edges are next” is incorrect)
 scripts/edge_sem/PROMPTS.md:31: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:32: trailing whitespace.
-+benchmark v2 训练使用的是作者预编译图（DFG v2 的 F0，F3 = F0 + DFG v2 关系）。`scripts/DFG/dfg_v2/RECON.md` 记录的重入合约任务边计数：
++Training in benchmark v2 uses the authors’ precompiled graphs (DFG v2 profile F0, F3 = F0 + DFG v2 relations). `scripts/DFG/dfg_v2/RECON.md` records the following edge counts for the reentrancy contract task.
 scripts/edge_sem/PROMPTS.md:33: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:34: trailing whitespace.
-+| 边类型 | 数量 | 含义 |
++| Edge type | Count | Meaning |
 scripts/edge_sem/PROMPTS.md:35: trailing whitespace.
 +|---|---:|---|
 scripts/edge_sem/PROMPTS.md:36: trailing whitespace.
-+| next_line | 10161 | 顺序控制流（循环回边也在其中） |
++| next_line | 10161 | Sequential control flow (including loop back edges) |
 scripts/edge_sem/PROMPTS.md:37: trailing whitespace.
-+| neg_next / pos_next | 1260 / 578 | 假分支 / 真分支 |
++| neg_next / pos_next | 1260 / 578 | False branch / true branch |
 scripts/edge_sem/PROMPTS.md:38: trailing whitespace.
-+| end_if | 568 | 分支汇合 |
++| end_if | 568 | Branch merge |
 scripts/edge_sem/PROMPTS.md:39: trailing whitespace.
-+| first_next_line | 157 | 函数入口 → 第一条语句 |
++| first_next_line | 157 | Function entry → first statement |
 scripts/edge_sem/PROMPTS.md:40: trailing whitespace.
-+| external_call / internal_call | 1589 / 973 | 函数 → 函数调用（不同合约 / 同一合约） |
++| external_call / internal_call | 1589 / 973 | Function → function call (different contracts / same contract) |
 scripts/edge_sem/PROMPTS.md:41: trailing whitespace.
-+| recursive_method_call | 3981 | 合约 → 函数的归属边（数量 = 函数 3651 + 构造函数 165 + 修饰器 165） |
++| recursive_method_call | 3981 | Contract → function membership edge (count = 3651 functions + 165 constructors + 165 modifiers) |
 scripts/edge_sem/PROMPTS.md:42: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:43: trailing whitespace.
-+仓库里的 tree-sitter 建图器 `process_graphs/.../CFG_solidity.py` 确实把多数边写成 `next`，但只有用它重建图时才有影响，不属于本阶段。
++The repository’s tree-sitter graph builder `process_graphs/.../CFG_solidity.py` does label most edges as `next`. This matters only when rebuilding graphs with that tool, which lies outside this phase.
 scripts/edge_sem/PROMPTS.md:44: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:45: trailing whitespace.
-+### 1.2 方向丢失
++### 1.2 Loss of directionality
 scripts/edge_sem/PROMPTS.md:46: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:47: trailing whitespace.
-+`sco_models/graph_utils.py::reflect_graph`（426–446 行）：两端节点类型相同时，正反向边拼进同一关系；类型不同时，反向边用同名 `(B, e, A)`，与图中本就存在的同名正向关系合并。只有 `DATA_DEF_USE` 被本地补丁豁免。DFG v2 的 `model_input.py::materialize` 为自己的四种关系加了 `REV_*`，基础边仍走 `reflect_graph`。
++In `sco_models/graph_utils.py::reflect_graph` (lines 426–446), forward and reverse edges are concatenated into the same relation when both endpoint types are identical. When the types differ, reverse edges use the same relation name in `(B, e, A)` and merge with any existing forward relation of that name in the graph. The local patch exempts only `DATA_DEF_USE`. DFG v2’s `model_input.py::materialize` adds `REV_*` for its own four relations. Base edges still pass through `reflect_graph`.
 scripts/edge_sem/PROMPTS.md:48: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:49: trailing whitespace.
-+### 1.3 模型路径
++### 1.3 Model path
 scripts/edge_sem/PROMPTS.md:50: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:51: trailing whitespace.
-+- G3R 基线固定为 `layer_impl="shared_projection"`、`reducer="mean"`（`experiment/batch_plan.py` 第 57、200、273 行），对应 `dfg_v2/hgt_layer.py::HGTLayerSharedProjection`。
++- The G3R baseline is fixed at `layer_impl="shared_projection"` and `reducer="mean"` (lines 57, 200, and 273 of `experiment/batch_plan.py`), corresponding to `dfg_v2/hgt_layer.py::HGTLayerSharedProjection`.
 scripts/edge_sem/PROMPTS.md:52: trailing whitespace.
-+- `dfg_v2/model.py::_construct` 调用 `materialize(edge_data(nx), profile)`，`profile` 必须在 DFG v2 的 `PROFILES` 中；`validate_registration` 会重新 `materialize` 并逐条比较端点，还检查 `type(layer) is expected_layer`。所以新剖面不能直接走 `make_model`。
++- `dfg_v2/model.py::_construct` calls `materialize(edge_data(nx), profile)`. The `profile` must be in DFG v2’s `PROFILES`. `validate_registration` calls `materialize` again, compares endpoints individually, and checks `type(layer) is expected_layer`. Consequently, new profiles cannot use `make_model` directly.
 scripts/edge_sem/PROMPTS.md:53: trailing whitespace.
-+- 可直接借鉴的先例：8H 的 G0P 安慰剂（`benchmark_v2/runtime_model.py`）。它从新鲜的 G0 锚模型深拷贝，换图数据，按新 etypes 重建层，用 `diagnostics8c/placebo.py::copy_common_layer_parameters` 复制共享参数，再用自己的 `validate_registration`（非 G0P 时委托原函数）。EdgeSem 的派生模型完全照此模式。
++- The 8H G0P placebo (`benchmark_v2/runtime_model.py`) provides a directly applicable precedent. It deep-copies a fresh G0 anchor model, replaces the graph data, rebuilds the layers for the new etypes, copies shared parameters using `diagnostics8c/placebo.py::copy_common_layer_parameters` and supplies its own `validate_registration` (delegating to the original function outside G0P). Derived EdgeSem models follow this pattern exactly.
 scripts/edge_sem/PROMPTS.md:54: trailing whitespace.
-+- 视图：`benchmark_v2/feature_view.py` 只替换 token 数组；节点、节点顺序、边在原名与 N-anon-s 视图下完全相同。所以边与边属性只需在原图上计算一次。
++- Views. `benchmark_v2/feature_view.py` replaces only the token arrays. The original-name and N-anon-s views have identical nodes, node order and edges. Edges and edge attributes therefore need to be computed only once on the original graph.
 scripts/edge_sem/PROMPTS.md:55: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:56: trailing whitespace.
-+### 1.4 训练协议（8H）
++### 1.4 Training protocol (8H)
 scripts/edge_sem/PROMPTS.md:57: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:58: trailing whitespace.
-+Adam + OneCycle，`schedule_epochs`=50，`maximum_training_epochs`=50，initial_lr 0.0005，max_lr 0.01，div_factor 20，final_div_factor 1，patience 7，delta 0.001，hidden 128，2 层，8 头，seed=1，节点任务 10 折、合约任务 5 折，每个 epoch 一次全图更新，按 inner_val loss 选 best（`experiments/checkpoint.py::StopMonitor` 保存每一个严格的新最小值，patience 大于 50 即等于不早停）。早停使节点任务停在第 18–37 轮，退火阶段基本不执行。统计检验：`experiment/stats.py` 对节点任务用双侧、zsplit、不校正连续性的 Wilcoxon（mode=auto）。
++Adam + OneCycle, `schedule_epochs`=50, `maximum_training_epochs`=50, initial_lr 0.0005, max_lr 0.01, div_factor 20, final_div_factor 1, patience 7, delta 0.001, hidden dimension 128, 2 layers, 8 heads, seed=1, 10 folds for node tasks and 5 for contract tasks, with one full-graph update per epoch. Select best by inner_val loss (`experiments/checkpoint.py::StopMonitor` saves every strictly lower minimum. A patience greater than 50 effectively disables early stopping). Early stopping terminates node tasks at epochs 18–37, leaving most of the annealing phase unused. Statistical testing in `experiment/stats.py` uses a two-sided Wilcoxon test for node tasks with zsplit and no continuity correction (mode=auto).
 scripts/edge_sem/PROMPTS.md:59: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:60: trailing whitespace.
-+### 1.5 可复用的语义事实（NodeSem）
++### 1.5 Reusable semantic facts (NodeSem)
 scripts/edge_sem/PROMPTS.md:61: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:62: trailing whitespace.
-+- `scripts/node_sem/facts.py::extract(task_id)` 输出每个节点的 `StatementFacts`（`facts_schema.py`）：`external`（调用种类、带值、返回值处理）、`state`（读写）、`dfg`（defs/uses 的 kind，to 的 sink）、`order`（外部调用前后）、`arith`（运算符、unchecked）、`loop`、`function_ctx`、`fn_summary`（函数级：写状态、外部调用等）、`env`、`guards`。
++- `scripts/node_sem/facts.py::extract(task_id)` returns `StatementFacts` (`facts_schema.py`) for each node. Fields include `external` (call kinds, attached value and return value handling), `state` (reads and writes), `dfg` (kind for defs/uses, sink for to), `order` (before or after an external call), `arith` (operators and unchecked status), `loop`, `function_ctx`, `fn_summary` (function-level state writes, external calls and related information), `env` and `guards`.
 scripts/edge_sem/PROMPTS.md:63: trailing whitespace.
-+- `extract` 只允许 `view="original"`（实验政策）。`extract_source(source_text, ...)` 接受任意源码文本，可用于名字不变性闸门。
++- Experimental policy restricts `extract` to `view="original"`. The function `extract_source(source_text, ...)` accepts arbitrary source text and can be used for the name-invariance check.
 scripts/edge_sem/PROMPTS.md:64: trailing whitespace.
-+- 守卫：`facts_guards.GuardAnalyzer.for_node(node)` 返回守卫记录，`kind` ∈ {require, if_branch, early_exit, loop_cond, modifier, internal_check}，含 `operand_classes`、`is_sender_guard`，以及内部字段 `_anchor`（守卫条件的 AST 节点）。修饰器守卫的 `_anchor` 位于修饰器体内；序列化时 `facts.py::_relative` 要求同一 owner，所以修饰器守卫的 `offset` 为 None——**从序列化事实无法恢复修饰器守卫的源节点**，GUARDS 必须在进程内用 `GuardAnalyzer` 构建。
++- Guards: `facts_guards.GuardAnalyzer.for_node(node)` returns guard records with `kind` ∈ {require, if_branch, early_exit, loop_cond, modifier, internal_check}, `operand_classes`, `is_sender_guard` and the internal field `_anchor` (the AST node for the guard condition). For modifier guards, `_anchor` lies inside the modifier body. During serialization, `facts.py::_relative` requires a common owner, so the `offset` of a modifier guard is None. **Serialized facts cannot recover the source node of a modifier guard.** Construct GUARDS in process with `GuardAnalyzer`.
 scripts/edge_sem/PROMPTS.md:65: trailing whitespace.
-+- `facts_io.load_context(task_id)` 读取 8H plan 与 `graphs_v2_r1/store.json` 的 F0/F3 图、源码和 L1–L3 证据，全部带 SHA 校验。
++- `facts_io.load_context(task_id)` reads the 8H plan, the F0/F3 graphs from `graphs_v2_r1/store.json`, source code and L1–L3 evidence, all with SHA verification.
 scripts/edge_sem/PROMPTS.md:66: trailing whitespace.
-+- 修饰器解析统计：`GuardAnalyzer.audit`（modifier_resolved / modifier_unresolved / modifier_inherited）。
++- Modifier resolution statistics are available through `GuardAnalyzer.audit` (modifier_resolved / modifier_unresolved / modifier_inherited).
 scripts/edge_sem/PROMPTS.md:67: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:68: trailing whitespace.
-+### 1.6 尚未具备的条件（影响七类推广）
++### 1.6 Outstanding prerequisites for extension to seven categories
 scripts/edge_sem/PROMPTS.md:69: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:70: trailing whitespace.
-+DFG v2 图存储、benchmark v2（分组折、L-audit、匿名化）与 NodeSem 事实只覆盖重入与访问控制。其余五类（算术、拒绝服务、抢先交易、时间操纵、未检查低级调用）需要在服务器阶段先完成 E-C0 移植，包括对 `_intou`、`_tmstmp`、`_TOD`、`_unchk` 等 SolidiFI 注入名做匿名化。本文的 EP0–EP9 不包含 E-C0。
++The DFG v2 graph store, benchmark v2 (grouped folds, L-audit and anonymization) and NodeSem facts cover only reentrancy and access control. The other five categories (arithmetic, denial of service, front-running, time manipulation and unchecked low-level calls) first require the E-C0 port during the server phase, including anonymization of SolidiFI injection names such as `_intou`, `_tmstmp`, `_TOD` and `_unchk`. EP0–EP9 in this document exclude E-C0.
 scripts/edge_sem/PROMPTS.md:71: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:72: trailing whitespace.
@@ -145,25 +145,25 @@ scripts/edge_sem/PROMPTS.md:72: trailing whitespace.
 scripts/edge_sem/PROMPTS.md:73: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:74: trailing whitespace.
-+## 2. 决策
++## 2. Decisions
 scripts/edge_sem/PROMPTS.md:75: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:76: trailing whitespace.
-+| 编号 | 决策 | 状态 |
++| ID | Decision | Status |
 scripts/edge_sem/PROMPTS.md:77: trailing whitespace.
 +|---|---|---|
 scripts/edge_sem/PROMPTS.md:78: trailing whitespace.
-+| D1 | 主终点视图：N-anon-s（与 DFG 8H 一致），原名视图仅在服务器阶段作描述性次要终点。注意：这与 NodeSem 阶段用户选定的“原名为主视图”不同 | 建议；EP7 之前必须有用户确认记录，未确认不得训练 |
++| D1 | Primary endpoint view N-anon-s (consistent with DFG 8H). Use the original-name view only for a descriptive secondary endpoint during the server phase. This differs from the user's choice of original names as the primary view in NodeSem | Proposed. Record user confirmation before EP7. Training requires confirmation |
 scripts/edge_sem/PROMPTS.md:79: trailing whitespace.
-+| D2 | 训练协议 P2：跑满 50 轮，保留 inner_val loss 最好的 checkpoint；其他配置与 8H 相同；G3R 基线在 P2 下重跑，不复用 8H 结果。理由只是完成退火阶段、不在学习率峰值附近选模型 | 建议；EP7 之前必须有用户确认记录 |
++| D2 | Training protocol P2 runs all 50 epochs and retains the checkpoint with the lowest inner_val loss. All other settings match 8H. Rerun the G3R baseline under P2 without reusing 8H results. The sole rationale is to complete annealing and avoid model selection near the peak learning rate | Proposed. User confirmation must be documented before EP7 |
 scripts/edge_sem/PROMPTS.md:80: trailing whitespace.
-+| D3 | 通用性规则：EP9 结束后冻结关系列表、属性布局和超参数，原样用于七类，不做按类别的特征选择或调参 | 建议；EP7 之前必须有用户确认记录 |
++| D3 | Generality rule. Freeze the relation list, attribute layout and hyperparameters after EP9. Apply them unchanged to all seven categories without category-specific feature selection or tuning | Proposed. User confirmation must be documented before EP7 |
 scripts/edge_sem/PROMPTS.md:81: trailing whitespace.
-+| D4 | 节点特征：主比较用 S0（8H 的匿名 token 特征），NodeSem 特征不进入本阶段；服务器阶段加 S2 臂 | 已定 |
++| D4 | The primary comparison uses S0 node features (anonymized token features from 8H). This phase excludes NodeSem features. Add an S2 arm in the server phase | Decided |
 scripts/edge_sem/PROMPTS.md:82: trailing whitespace.
-+| D5 | 新关系只有 MOD_APPLY、CALL_SITE、GUARDS 三种；不加“外部调用后写状态”这类单一漏洞规则边 | 已定 |
++| D5 | The only new relations are MOD_APPLY, CALL_SITE and GUARDS. Exclude edges encoding rules specific to a single vulnerability, such as “state write after an external call” | Decided |
 scripts/edge_sem/PROMPTS.md:83: trailing whitespace.
-+| D6 | E3 两项（注意力偏置、加性边消息）全部零初始化；不使用乘性 FiLM | 已定 |
++| D6 | Initialize both E3 components (attention bias and additive edge messages) to zero. Do not use multiplicative FiLM | Decided |
 scripts/edge_sem/PROMPTS.md:84: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:85: trailing whitespace.
@@ -171,221 +171,221 @@ scripts/edge_sem/PROMPTS.md:85: trailing whitespace.
 scripts/edge_sem/PROMPTS.md:86: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:87: trailing whitespace.
-+## 3. EdgeSem v1 方案
++## 3. EdgeSem v1 design
 scripts/edge_sem/PROMPTS.md:88: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:89: trailing whitespace.
-+### 3.1 E0：方向
++### 3.1 E0 — Direction
 scripts/edge_sem/PROMPTS.md:90: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:91: trailing whitespace.
-+- **typed 反向**：每个基础关系 `(A, e, B)` 额外生成 `(B, "REV_" + e, A)`，正反向永不合并。模式 `merge` 调用作者 `reflect_graph`，必须与 G3R 逐元素一致；模式 `typed` 是新行为。DFG v2 的四种关系及其 `REV_*` 保持 DFG v2 的处理。
++- **Typed reverse edges**. For each base relation `(A, e, B)`, additionally generate `(B, "REV_" + e, A)`. Never merge forward and reverse directions. Mode `merge` calls the original authors’ `reflect_graph` and must match G3R element by element. Mode `typed` introduces the new behavior. Retain the DFG v2 treatment of the four DFG v2 relations and their `REV_*` counterparts.
 scripts/edge_sem/PROMPTS.md:92: trailing whitespace.
-+- **cf_back（可选）**：在 DFG v2 语义 CFG 上用支配关系识别循环回边（目标支配源），把对应的 `next_line` 改为 `cf_back`；不得用行号。EP0 统计数量，少于 50 条/任务则不启用，记录理由。
++- **Optional cf_back**. Use dominance in the DFG v2 semantic CFG to identify loop back edges (target dominates source) and relabel the corresponding `next_line` edges as `cf_back`. Do not use line numbers. EP0 counts these edges. If there are fewer than 50 edges per task, leave the option disabled and document the reason.
 scripts/edge_sem/PROMPTS.md:93: trailing whitespace.
-+- **参数初始化（r2）**：`HGTLayer` 为每个关系键分配一行 `relation_att`/`relation_msg`/`relation_pri`。typed 模型的参数由锚模型（G3R）映射得到：typed 键 `(A, e, B)` 与 `(B, REV_e, A)` 都从 G3R 中承载这些边的合并键复制（同类型两端时是 `(A, e, A)`，不同类型时分别是 `(A, e, B)` 与 `(B, e, A)`）；DFG v2 关系逐键复制；只有 G3R 中没有对应来源的新关系（E1 及其 REV_）才按 sha256(规范键字符串) 派生的种子初始化：att、msg 取 U(−b, b)，b = sqrt(6 / ((H + R_anchor)·d_k²))，R_anchor 为锚模型该层的关系数（与 `xavier_uniform_` 对锚层的界相同，使新行与复制行同一尺度）；pri 为 1（r3）。
++- **Parameter initialization (r2)**. `HGTLayer` allocates one row of `relation_att`/`relation_msg`/`relation_pri` per relation key. Map parameters from the anchor model (G3R) to the typed model. Copy the typed keys `(A, e, B)` and `(B, REV_e, A)` from the merged keys carrying these edges in G3R. For identical endpoint types, the source key is `(A, e, A)`. For different types, the respective keys are `(A, e, B)` and `(B, e, A)`. Copy DFG v2 relations key by key. Only new relations without a corresponding source in G3R (E1 and their REV_ counterparts) use initialization seeds derived from sha256(canonical key string). Sample att and msg from U(−b, b), where b = sqrt(6 / ((H + R_anchor)·d_k²)) and R_anchor is the number of relations in that anchor layer. This matches the `xavier_uniform_` bound for the anchor layer and keeps new and copied rows on the same scale. Set pri to 1 (r3).
 scripts/edge_sem/PROMPTS.md:94: trailing whitespace.
-+- **稀疏关系共享**：本地阶段不启用（`min_edges = 0`，每个关系键一行参数）；EP0 报告每关系边数，服务器阶段若需要再单独设计并登记。
++- **Parameter sharing for sparse relations**. Disable sharing during the local phase (`min_edges = 0`, one parameter row per relation key). EP0 reports edge counts by relation. If necessary, design and register sharing separately in the server phase.
 scripts/edge_sem/PROMPTS.md:95: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:96: trailing whitespace.
-+### 3.2 E1：三种新关系（各带 REV_）
++### 3.2 E1 — Three new relations, each with REV_
 scripts/edge_sem/PROMPTS.md:97: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:98: trailing whitespace.
-+| 关系 | 方向 | 构建方式 |
++| Relation | Direction | Construction |
 scripts/edge_sem/PROMPTS.md:99: trailing whitespace.
 +|---|---|---|
 scripts/edge_sem/PROMPTS.md:100: trailing whitespace.
-+| MOD_APPLY | 函数/构造函数定义节点 → 被应用的修饰器定义节点 | 函数头 `modifier_invocation`，按 `GuardAnalyzer._modifiers` 同样的规则解析（含继承）；解析失败不建边并计数 |
++| MOD_APPLY | Function/constructor definition node → applied modifier definition node | Resolve `modifier_invocation` in the function header using the same rules as `GuardAnalyzer._modifiers`, including inheritance. Count resolution failures and create no edge for them |
 scripts/edge_sem/PROMPTS.md:101: trailing whitespace.
-+| CALL_SITE | 含内部调用的语句节点 → 被调函数定义节点 | `AstSemantics` 的调用解析；只连到同一文件内能唯一解析的 function/modifier/constructor 定义；外部合约调用、低级调用、库调用不建边 |
++| CALL_SITE | Statement node containing an internal call → definition node of the called function | Resolve calls with `AstSemantics`. Connect only uniquely resolved function/modifier/constructor definitions in the same file. Exclude external contract calls, low-level calls and library calls |
 scripts/edge_sem/PROMPTS.md:102: trailing whitespace.
-+| GUARDS | 守卫条件所在节点 → 它保护的语句节点 | 进程内 `GuardAnalyzer.for_node`，把每条守卫记录的 `_anchor` 经 Projector/AST 身份映射到图节点；修饰器守卫直接连到被修饰函数内的语句；映射不到的守卫丢弃并计数。目标包括全部被保护语句（封存事实中每条语句约 1.0 条守卫记录，最多 13），不只连状态写或外部调用 |
++| GUARDS | Node containing the guard condition → protected statement node | Use in-process `GuardAnalyzer.for_node` and map each guard record's `_anchor` to a graph node via Projector/AST identity. Connect modifier guards directly to statements in the modified function. Discard and count unmapped guards. Include all protected statements (approximately 1.0 guard record per statement in the sealed facts, maximum 13), including those without state writes or external calls |
 scripts/edge_sem/PROMPTS.md:103: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:104: trailing whitespace.
-+自环、重复边：同一 (源, 目标, 关系) 只保留一条，计数。
++For self-loops and duplicates, retain only one edge per (source, target, relation) and record counts.
 scripts/edge_sem/PROMPTS.md:105: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:106: trailing whitespace.
-+### 3.3 E2：边属性（uint8[73]）
++### 3.3 E2: Edge attributes (uint8[73])
 scripts/edge_sem/PROMPTS.md:107: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:108: trailing whitespace.
-+准入规则：(1) 在同一关系内会变化；(2) 描述两端的关系而不是单个端点；(3) HGT 两层内难以从拓扑恢复。0–54 与 68–72 是**核心候选**，55–67 是节点上下文组（只在剖面 G4R-AC 中启用）。核心候选是否真正进入核心，由 EP4 的端点检验在任何训练之前决定（见下文），结果写入 attrs manifest 的 `core_indices` 并在 EP9 冻结。反向边复制正向边的向量。
++Admission criteria: (1) variation within a relation, (2) description of the relationship between endpoints rather than a single endpoint and (3) difficulty of recovery from topology within two HGT layers. Bits 0–54 and 68–72 are **core candidates**. Bits 55–67 form the node context group (enabled only in profile G4R-AC). The EP4 endpoint test below determines final core membership before any training. Record the result in `core_indices` in the attrs manifest and freeze it in EP9. Reverse edges copy the vectors of their forward counterparts.
 scripts/edge_sem/PROMPTS.md:109: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:110: trailing whitespace.
-+| 索引 | 名称 | 适用边 | 来源 |
++| Index | Name | Applicable edges | Source |
 scripts/edge_sem/PROMPTS.md:111: trailing whitespace.
 +|---|---|---|---|
 scripts/edge_sem/PROMPTS.md:112: trailing whitespace.
-+| 0 | ctrl_src_dominates_dst | 控制边 | 语义 CFG 支配树 |
++| 0 | ctrl_src_dominates_dst | Control edges | Dominator tree of the semantic CFG |
 scripts/edge_sem/PROMPTS.md:113: trailing whitespace.
-+| 1 | ctrl_dst_postdominates_src | 控制边 | 语义 CFG 后支配树 |
++| 1 | ctrl_dst_postdominates_src | Control edges | Postdominator tree of the semantic CFG |
 scripts/edge_sem/PROMPTS.md:114: trailing whitespace.
-+| 2 | ctrl_branch_contains_ext_call | pos_next/neg_next | 分支内语句 `external.kinds` 非空 |
++| 2 | ctrl_branch_contains_ext_call | pos_next/neg_next | A statement in the branch has nonempty `external.kinds` |
 scripts/edge_sem/PROMPTS.md:115: trailing whitespace.
-+| 3–6 | var_kind {state, local, parameter, environment} | 数据边 | `dfg.uses/defs[].kind`；ENV_FLOW 为 environment |
++| 3–6 | var_kind {state, local, parameter, environment} | Data edges | `dfg.uses/defs[].kind`. ENV_FLOW uses environment |
 scripts/edge_sem/PROMPTS.md:116: trailing whitespace.
-+| 7–14 | value_shape {mapping, array, address, integer, bool, bytes_string, struct_contract, other} | 数据边 | `facts_schema.SHAPES`（变量的声明类型） |
++| 7–14 | value_shape {mapping, array, address, integer, bool, bytes_string, struct_contract, other} | Data edges | `facts_schema.SHAPES` (declared variable type) |
 scripts/edge_sem/PROMPTS.md:117: trailing whitespace.
-+| 15 | def_weak_update | DATA_DEF_USE、WRITES_STATE | DFG v2 L1 证据中的 strong/weak；若证据中没有该字段，此位恒 0 并在 EP0 报告 |
++| 15 | def_weak_update | DATA_DEF_USE, WRITES_STATE | Strong/weak status from DFG v2 L1 evidence. If absent, keep this bit at 0 and report the omission in EP0 |
 scripts/edge_sem/PROMPTS.md:118: trailing whitespace.
-+| 16–19 | def_kind {assign, compound, decl_or_param, incdec_or_delete} | DATA_DEF_USE | 定义语句的 `syntax` |
++| 16–19 | def_kind {assign, compound, decl_or_param, incdec_or_delete} | DATA_DEF_USE | `syntax` of the defining statement |
 scripts/edge_sem/PROMPTS.md:119: trailing whitespace.
-+| 20 | def_loop_carried | DATA_DEF_USE | def 到 use 的语义 CFG 路径经过回边 |
++| 20 | def_loop_carried | DATA_DEF_USE | The semantic CFG path from def to use traverses a back edge |
 scripts/edge_sem/PROMPTS.md:120: trailing whitespace.
-+| 21 | use_path_crosses_ext_call | DATA_DEF_USE、READS_STATE | 存在外部调用语句 x：x 从 def 可达且 use 从 x 可达（同一函数） |
++| 21 | use_path_crosses_ext_call | DATA_DEF_USE, READS_STATE | An external call statement x is reachable from def and use is reachable from x within the same function |
 scripts/edge_sem/PROMPTS.md:121: trailing whitespace.
-+| 22–26 | use_context {condition, call, arithmetic, state_write_value, return} | 数据边 | `dfg.to[].sink`：guard/loop_bound→condition；call_arg/call_target/call_value/value→call；arith→arithmetic；state_write/state→state_write_value；return→return |
++| 22–26 | use_context {condition, call, arithmetic, state_write_value, return} | Data edges | `dfg.to[].sink`: guard/loop_bound→condition, call_arg/call_target/call_value/value→call, arith→arithmetic, state_write/state→state_write_value, return→return |
 scripts/edge_sem/PROMPTS.md:122: trailing whitespace.
-+| 27–29 | arith_op {additive, multiplicative, exponent} | 数据边（use_context 含 arithmetic） | `arith.ops` |
++| 27–29 | arith_op {additive, multiplicative, exponent} | Data edges with arithmetic in use_context | `arith.ops` |
 scripts/edge_sem/PROMPTS.md:123: trailing whitespace.
-+| 30–33 | write_shape {scalar, mapping, array, struct_member} | WRITES_STATE | `state.writes` 与声明形态 |
++| 30–33 | write_shape {scalar, mapping, array, struct_member} | WRITES_STATE | `state.writes` and declaration form |
 scripts/edge_sem/PROMPTS.md:124: trailing whitespace.
 +| 34–36 | write_op {assign, increase, decrease} | WRITES_STATE | `syntax`：assign / add_assign / sub_assign |
 scripts/edge_sem/PROMPTS.md:125: trailing whitespace.
-+| 37 | call_low_level | use_context=call 的数据边 | `external.kinds` ∩ {call, send, delegatecall, staticcall} |
++| 37 | call_low_level | Data edges with use_context=call | `external.kinds` ∩ {call, send, delegatecall, staticcall} |
 scripts/edge_sem/PROMPTS.md:126: trailing whitespace.
-+| 38 | call_delegatecall | 同上 | `external.kinds` |
++| 38 | call_delegatecall | Same as above | `external.kinds` |
 scripts/edge_sem/PROMPTS.md:127: trailing whitespace.
-+| 39 | call_sends_value | 同上 | `external.value_attached` |
++| 39 | call_sends_value | Same as above | `external.value_attached` |
 scripts/edge_sem/PROMPTS.md:128: trailing whitespace.
-+| 40 | call_return_checked | 同上 | `external.return_handling` ∈ {checked_in_require, checked_in_if, assigned_checked} |
++| 40 | call_return_checked | Same as above | `external.return_handling` ∈ {checked_in_require, checked_in_if, assigned_checked} |
 scripts/edge_sem/PROMPTS.md:129: trailing whitespace.
-+| 41 | call_callee_writes_state | CALL_SITE、internal_call、external_call | 被调函数 `fn_summary.state_write` |
++| 41 | call_callee_writes_state | CALL_SITE, internal_call, external_call | Callee’s `fn_summary.state_write` |
 scripts/edge_sem/PROMPTS.md:130: trailing whitespace.
-+| 42 | call_callee_external_call | 同上 | 被调函数 `fn_summary.external_call` |
++| 42 | call_callee_external_call | Same as above | Callee’s `fn_summary.external_call` |
 scripts/edge_sem/PROMPTS.md:131: trailing whitespace.
-+| 43–48 | guard_kind {require, if_branch, early_exit, loop_cond, modifier, internal_check} | GUARDS；MOD_APPLY（修饰器内守卫的并集） | 守卫记录 `kind` |
++| 43–48 | guard_kind {require, if_branch, early_exit, loop_cond, modifier, internal_check} | GUARDS, MOD_APPLY (union of guards in the modifier) | Guard record `kind` |
 scripts/edge_sem/PROMPTS.md:132: trailing whitespace.
-+| 49–54 | guard_operands {caller_identity, block_time, amount_balance, external_result, hash, state} | 同上 | `operand_classes`：msg.sender/tx.origin→caller_identity；timestamp/block→block_time；msg.value/balance→amount_balance；external_result；hash；state |
++| 49–54 | guard_operands {caller_identity, block_time, amount_balance, external_result, hash, state} | Same as above | Map `operand_classes` as msg.sender/tx.origin→caller_identity, timestamp/block→block_time, msg.value/balance→amount_balance, external_result, hash, state |
 scripts/edge_sem/PROMPTS.md:133: trailing whitespace.
-+| 55 | ctx_src_is_ext_call | 全部 | 源节点 `external.kinds` 非空 |
++| 55 | ctx_src_is_ext_call | All | Nonempty `external.kinds` at the source node |
 scripts/edge_sem/PROMPTS.md:134: trailing whitespace.
-+| 56 | ctx_dst_is_ext_call | 全部 | 目标节点 |
++| 56 | ctx_dst_is_ext_call | All | Target node |
 scripts/edge_sem/PROMPTS.md:135: trailing whitespace.
-+| 57 | ctx_src_after_ext_call | 全部 | 源节点 `order.reachable_from_ext_call` |
++| 57 | ctx_src_after_ext_call | All | Source node `order.reachable_from_ext_call` |
 scripts/edge_sem/PROMPTS.md:136: trailing whitespace.
-+| 58 | ctx_dst_after_ext_call | 全部 | 目标节点 |
++| 58 | ctx_dst_after_ext_call | All | Target node |
 scripts/edge_sem/PROMPTS.md:137: trailing whitespace.
-+| 59 | ctx_in_loop | 全部 | 目标节点 `loop.bound` ≠ none |
++| 59 | ctx_in_loop | All | Target node `loop.bound` ≠ none |
 scripts/edge_sem/PROMPTS.md:138: trailing whitespace.
-+| 60 | ctx_leads_to_exit | 控制边 | 目标节点 `syntax` 含 exit 或 return |
++| 60 | ctx_leads_to_exit | Control edges | Target node `syntax` contains exit or return |
 scripts/edge_sem/PROMPTS.md:139: trailing whitespace.
-+| 61 | ctx_unchecked_arith | 数据边 | 目标节点 `arith.in_unchecked` 或文件 pragma < 0.8 |
++| 61 | ctx_unchecked_arith | Data edges | Target node `arith.in_unchecked` or file pragma < 0.8 |
 scripts/edge_sem/PROMPTS.md:140: trailing whitespace.
-+| 62 | ctx_fn_externally_visible | 全部 | 目标节点 `function_ctx.visibility` ∈ {public, external, default} |
++| 62 | ctx_fn_externally_visible | All | Target node `function_ctx.visibility` ∈ {public, external, default} |
 scripts/edge_sem/PROMPTS.md:141: trailing whitespace.
-+| 63 | ctx_call_in_loop | 全部 | 目标节点 `order.ext_call_in_loop` |
++| 63 | ctx_call_in_loop | All | Target node `order.ext_call_in_loop` |
 scripts/edge_sem/PROMPTS.md:142: trailing whitespace.
-+| 64–67 | env_kind {caller_identity, value, block_time_number, blockhash} | ENV_FLOW | env_source 节点的 `code` |
++| 64–67 | env_kind {caller_identity, value, block_time_number, blockhash} | ENV_FLOW | `code` of the env_source node |
 scripts/edge_sem/PROMPTS.md:143: trailing whitespace.
-+| 68 | unk_cfg | 用到支配、后支配或可达性的边 | 所在函数不在语义 CFG 覆盖范围内，或端点映射不到语义 CFG |
++| 68 | unk_cfg | Edges using dominance, postdominance or reachability | The enclosing function falls outside semantic CFG coverage or an endpoint cannot be mapped to the semantic CFG |
 scripts/edge_sem/PROMPTS.md:144: trailing whitespace.
-+| 69 | unk_dfg | 数据边 | 任一端点 `dfg.status` = unknown |
++| 69 | unk_dfg | Data edges | Either endpoint has `dfg.status` = unknown |
 scripts/edge_sem/PROMPTS.md:145: trailing whitespace.
-+| 70 | unk_order | 用到 order 字段的位所在的边 | 相关端点 `order.status` = unknown |
++| 70 | unk_order | Edges with bits that use order fields | The relevant endpoint has `order.status` = unknown |
 scripts/edge_sem/PROMPTS.md:146: trailing whitespace.
-+| 71 | unk_state | WRITES_STATE、READS_STATE | 相关端点 `state.status` = unknown |
++| 71 | unk_state | WRITES_STATE, READS_STATE | The relevant endpoint has `state.status` = unknown |
 scripts/edge_sem/PROMPTS.md:147: trailing whitespace.
-+| 72 | unk_guard | GUARDS、MOD_APPLY，以及所有以 guard_status 为 unknown 的语句为目标的边 | `guard_status` = unknown |
++| 72 | unk_guard | GUARDS, MOD_APPLY and all edges targeting statements with unknown guard_status | `guard_status` = unknown |
 scripts/edge_sem/PROMPTS.md:148: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:149: trailing whitespace.
-+**未知值规则（r2）**：某一位依赖的事实为 unknown 时，该位写 0，同时对应的 unk 位写 1；不得把 unknown 当作 false 用在规则基线中。规则基线“没有 caller_identity GUARDS 入边的状态写语句”排除 guard_status 为 unknown 的语句，并报告被排除的数量。封存事实中 order 为 unknown 的语句约 5.6–9.6%，dfg 约 6.6–11.4%，guard 为 12 条（每任务）。
++**Unknown values (r2)**. If a fact required by a bit is unknown, write 0 to that bit and 1 to the corresponding unk bit. Rule-based baselines must never treat unknown as false. The baseline “state writes with no incoming caller_identity GUARDS edge” excludes statements with unknown guard_status and reports the number excluded. In the sealed facts, order is unknown for approximately 5.6–9.6% of statements, dfg for approximately 6.6–11.4% and guard for 12 statements per task.
 scripts/edge_sem/PROMPTS.md:150: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:151: trailing whitespace.
-+**端点检验（r3，EP4 执行，训练前完成）**：判断一个核心候选位 b 是否只是某个端点的性质。对每种适用关系 r 和每一侧（源侧：每个源节点的 r 出边；目标侧：每个目标节点的 r 入边），合格节点 = 该侧至少有 2 条 r 边、且其中至少一条 b = 1 的节点；恒定节点 = 合格节点中所有 r 边都是 b = 1 的节点。把各关系的合格数与恒定数分别相加（按节点计数合并），得到每侧的恒定比例。某一侧合格节点 ≥ 30 且恒定比例 ≥ 99% 时，b 判定为端点事实，移入上下文组；两侧合格节点都 < 30 时，b 留在核心并标为“未判定”，在报告中列出。阈值 99% 与 30 现在登记，不得根据结果调整。只看“出现 1 时是否恒为 1”，是因为几乎处处为 0 的稀疏位在任何节点上都“恒定”，按 r2 的写法会被全部误判为端点。预计调用位（37–42）与守卫操作数位（49–54）会被移出；守卫种类位（43–48）不一定，因为同一个修饰器内的 `require` 对修饰器内语句是 require、对被修饰函数的语句是 modifier。未知位（68–72）不参加端点检验：每个未知位进入它所限定的位所在的组（限定的位分属两组时两组都含它）。
++**Endpoint test (r3, performed in EP4 before training)**: Determine whether core candidate bit b describes only one endpoint. For each applicable relation r, consider each side separately (outgoing r edges per source node and incoming r edges per target node). A node qualifies if it has at least 2 such edges on that side and at least one has b = 1. A qualifying node is constant if all its r edges have b = 1. Sum qualifying and constant node counts separately across relations to obtain the pooled constant fraction on each side. If either side has ≥ 30 qualifying nodes and a constant fraction ≥ 99%, classify b as an endpoint fact and move it to the context group. If both sides have < 30 qualifying nodes, retain b in the core, mark it as undetermined and list it in the report. The thresholds of 99% and 30 are preregistered here and must not change in response to results. We test whether a bit is always 1 given at least one occurrence of 1 because sparse bits that are almost always 0 would otherwise appear constant at every node and would all be misclassified as endpoint attributes under r2. Call bits (37–42) and guard operand bits (49–54) are expected to move out of the core. Guard kind bits (43–48) may remain because the same `require` in a modifier has kind require for statements within the modifier and modifier for statements in the modified function. Exclude unknown bits (68–72) from the test. Assign each to the group of the bits it qualifies, including both groups if applicable.
 scripts/edge_sem/PROMPTS.md:152: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:153: trailing whitespace.
-+`recursive_method_call` 边的全部位为 0；其他每种边只填表中“适用边”列包含它的位，其余为 0。名称常量写成 `EDGE_FEATURE_NAMES`（长度 73）；核心位的索引列表 `core_indices` 由端点检验决定，不写成常量。不允许读取任何标识符拼写来计算任何一位。
++All bits on `recursive_method_call` edges are 0. For each other edge type, populate only the bits listed for it in the applicable edges column and set the rest to 0. Define `EDGE_FEATURE_NAMES` as a constant of length 73. Derive `core_indices` from the endpoint test without hard-coding it. No bit may depend on identifier spelling.
 scripts/edge_sem/PROMPTS.md:154: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:155: trailing whitespace.
-+### 3.4 E3：边感知层
++### 3.4 E3 — Edge-aware layer
 scripts/edge_sem/PROMPTS.md:156: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:157: trailing whitespace.
-+`EdgeAwareHGTLayer(HGTLayerSharedProjection)`：文件头写明来源 `scripts/DFG/dfg_v2/hgt_layer.py` 与 `sco_models/model_hgt.py` 的 SHA256，并在导入时核对。
++For `EdgeAwareHGTLayer(HGTLayerSharedProjection)`, record the SHA256 digests of the source files `scripts/DFG/dfg_v2/hgt_layer.py` and `sco_models/model_hgt.py` in the file header and verify them at import time.
 scripts/edge_sem/PROMPTS.md:158: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:159: trailing whitespace.
-+- 共享编码器（模型级一个，各层共用，每次前向每个关系计算一次）：`φ_e = W2·GELU(W1·a_e)`，a_e 为 float（uint8 转换），只取 `core_indices`（G4R-AC 时再加上下文组），隐层 32，输出 16，dropout 0.1。
++- Use one shared encoder per model across all layers. Compute `φ_e = W2·GELU(W1·a_e)` once per relation per forward pass. Convert a_e from uint8 to float and select only `core_indices` (also include the context group for G4R-AC). Use hidden dimension 32, output dimension 16 and dropout 0.1.
 scripts/edge_sem/PROMPTS.md:160: trailing whitespace.
-+- 每层每个关系 r：注意力 `s̃_e = s_e + u_rᵀ φ_e`（u_r：16×heads，每个关系键一行，不共享），在 `edge_softmax` 之前加；消息 `m_e = α̃_e · (v_src W_r^MSG + U_{f(r)} φ_e)`，U 按关系族共享（族：control、call、data、guard、structure），16 → heads×d_k。
++- For each relation r in each layer, compute attention `s̃_e = s_e + u_rᵀ φ_e` (u_r has shape 16×heads, one unshared row per relation key). Add the bias before `edge_softmax`. Compute the message `m_e = α̃_e · (v_src W_r^MSG + U_{f(r)} φ_e)`, sharing U within each relation family (control, call, data, guard, structure), with mapping 16 → heads×d_k.
 scripts/edge_sem/PROMPTS.md:161: trailing whitespace.
-+- u_r、U 全部零初始化；W1、W2 用默认初始化，但在零初始化下不影响输出。
++- Initialize u_r and U entirely to zero. Use default initialization for W1 and W2, which have no effect on the output under this zero initialization.
 scripts/edge_sem/PROMPTS.md:162: trailing whitespace.
-+- 实现：把原来的 `fn.u_mul_e('v_%d', 't', 'm')` 换成 `apply_edges` 逐边算 `m`，再 `multi_update_all({etype: (fn.copy_e('m','m'), fn.sum('m','t'))}, cross_reducer='mean')`。共享投影、残差、dropout、LayerNorm 与父类逐行相同。
++- Replace the original `fn.u_mul_e('v_%d', 't', 'm')` with `apply_edges` to compute `m` per edge, followed by `multi_update_all({etype: (fn.copy_e('m','m'), fn.sum('m','t'))}, cross_reducer='mean')`. Keep shared projection, residual connections, dropout and LayerNorm identical to the parent class line by line.
 scripts/edge_sem/PROMPTS.md:163: trailing whitespace.
-+- 闸门：关闭边特征时必须走父类 forward（逐位相同）；开启且处于初始化状态时，输出与父类最大绝对差 ≤ 1e-6。
++- Acceptance criteria. When edge features are disabled, invoke the parent forward method and require bitwise identity. When enabled at initialization, require a maximum absolute output difference of ≤ 1e-6 from the parent class.
 scripts/edge_sem/PROMPTS.md:164: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:165: trailing whitespace.
-+### 3.5 剖面
++### 3.5 Profiles
 scripts/edge_sem/PROMPTS.md:166: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:167: trailing whitespace.
-+| 剖面 | 内容 |
++| Profile | Specification |
 scripts/edge_sem/PROMPTS.md:168: trailing whitespace.
 +|---|---|
 scripts/edge_sem/PROMPTS.md:169: trailing whitespace.
-+| G3R | DFG v2 基线（merge），P2 下重跑 |
++| G3R | DFG v2 baseline (merge), rerun under P2 |
 scripts/edge_sem/PROMPTS.md:170: trailing whitespace.
-+| G3R-T | G3R + typed 反向（+ cf_back，若启用） |
++| G3R-T | G3R + typed reverse edges (+ cf_back if enabled) |
 scripts/edge_sem/PROMPTS.md:171: trailing whitespace.
-+| G4R | G3R-T + MOD_APPLY、CALL_SITE、GUARDS |
++| G4R | G3R-T + MOD_APPLY, CALL_SITE, GUARDS |
 scripts/edge_sem/PROMPTS.md:172: trailing whitespace.
-+| G4R-P | G4R，但三种新关系的边换成同类型、同数量、按文件与 (源类型, 目标类型) 保度数的随机边（种子固定） |
++| G4R-P | G4R with edges of the three new relations replaced by random edges of the same types and counts, preserving degrees by file and (source type, target type) with a fixed seed |
 scripts/edge_sem/PROMPTS.md:173: trailing whitespace.
-+| G4R-A | G4R + E2 核心 + E3 |
++| G4R-A | G4R + E2 core + E3 |
 scripts/edge_sem/PROMPTS.md:174: trailing whitespace.
-+| G4R-Aπ | G4R-A，属性向量在同一关系的边之间随机置换（种子固定） |
++| G4R-Aπ | G4R-A with attribute vectors randomly permuted among edges of the same relation using a fixed seed |
 scripts/edge_sem/PROMPTS.md:175: trailing whitespace.
-+| G4R-AC | G4R-A + 节点上下文组（服务器阶段） |
++| G4R-AC | G4R-A + node context group (server phase) |
 scripts/edge_sem/PROMPTS.md:176: trailing whitespace.
-+| G3R-TA | G3R-T + E2 核心 + E3（只用已有关系，建在 typed 方向之上） |
++| G3R-TA | G3R-T + E2 core + E3 (existing relations only, with typed directions) |
 scripts/edge_sem/PROMPTS.md:177: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:178: trailing whitespace.
-+### 3.6 实验与统计
++### 3.6 Experiments and statistical analysis
 scripts/edge_sem/PROMPTS.md:179: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:180: trailing whitespace.
-+| 阶段 | 地点 | 剖面 | 任务 | fit 数 |
++| Phase | Location | Profiles | Tasks | Number of fits |
 scripts/edge_sem/PROMPTS.md:181: trailing whitespace.
 +|---|---|---|---|---:|
 scripts/edge_sem/PROMPTS.md:182: trailing whitespace.
-+| E-A | 本机 | G3R、G3R-T、G4R、G4R-P | reentrancy_node、access_control_node | 80 |
++| E-A | Local | G3R, G3R-T, G4R, G4R-P | reentrancy_node, access_control_node | 80 |
 scripts/edge_sem/PROMPTS.md:183: trailing whitespace.
-+| E-B | 本机 | G4R-A、G4R-Aπ、G3R-TA | 同上 | 60 |
++| E-B | Local | G4R-A, G4R-Aπ, G3R-TA | Same as above | 60 |
 scripts/edge_sem/PROMPTS.md:184: trailing whitespace.
-+| E-C0 | 服务器 | 数据移植（见 1.6） | 五类 | 0 |
++| E-C0 | Server | Data port (see 1.6) | Five categories | 0 |
 scripts/edge_sem/PROMPTS.md:185: trailing whitespace.
-+| E-C | 服务器 | G3R、G3R-T、G4R、G4R-A、两种安慰剂；S0 与 S2 | 七类，节点与合约，5 个种子 | E-B 后定 |
++| E-C | Server | G3R, G3R-T, G4R, G4R-A and both placebos, using S0 and S2 | Seven categories, node and contract tasks, 5 seeds | To be determined after E-B |
 scripts/edge_sem/PROMPTS.md:186: trailing whitespace.
-+| E-D | 服务器 | G4R−r、G4R-A−g、G4R-AC、门控与解释 | 七类 | E-C 后定 |
++| E-D | Server | G4R−r, G4R-A−g, G4R-AC, gating and interpretation | Seven categories | To be determined after E-C |
 scripts/edge_sem/PROMPTS.md:187: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:188: trailing whitespace.
-+主假设（reentrancy_node，L-audit，best，BF1，N-anon-s；逐折配对，使用 `experiment/stats.py` 现有的双侧、zsplit Wilcoxon，与 8H 相同）：
++Primary hypothesis (reentrancy_node, L-audit, best, BF1, N-anon-s, paired by fold using the existing two-sided zsplit Wilcoxon test in `experiment/stats.py`, as in 8H):
 scripts/edge_sem/PROMPTS.md:189: trailing whitespace.
-+- H1（新关系）：G4R − G3R-T 与 G4R − G4R-P 两项的均值差都为正。H1 的 p 值取两项检验 p 值中的较大者。
++- H1 (new relations). The mean differences G4R − G3R-T and G4R − G4R-P are both positive. The H1 p-value is the larger of the two test p-values.
 scripts/edge_sem/PROMPTS.md:190: trailing whitespace.
-+- H2（边属性）：G4R-A − G4R 与 G4R-A − G4R-Aπ 两项的均值差都为正。H2 的 p 值取两项中的较大者。
++- H2 (edge attributes). The mean differences G4R-A − G4R and G4R-A − G4R-Aπ are both positive. The H2 p-value is the larger of the two test p-values.
 scripts/edge_sem/PROMPTS.md:191: trailing whitespace.
-+- 对 H1、H2 两个 p 值做 Holm 校正（α = 0.05）。
++- Apply the Holm correction to the two p-values for H1 and H2 (α = 0.05).
 scripts/edge_sem/PROMPTS.md:192: trailing whitespace.
-+- G3R-T − G3R（方向修正）与 G3R-TA − G3R-T（只加属性）为次要对比，作为描述报告。
++- Report G3R-T − G3R (direction correction) and G3R-TA − G3R-T (attributes alone) descriptively as secondary contrasts.
 scripts/edge_sem/PROMPTS.md:193: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:194: trailing whitespace.
-+必报（描述性）：access_control_node 结果；两类任务的非 SolidiFI 正例逐节点表（TP/FP/FN）；scripts/node_sem/artifacts/summary_NS_v1/cases_attempt2/persistent_cases.json 中的持续漏报节点逐案例表（涉及修饰器、语句级调用或无保护状态写的案例单独标出）；规则基线（“没有任何 caller_identity GUARDS 入边的状态写语句”；“带 use_path_crosses_ext_call 的边指向状态写”）；每关系边数；峰值显存；每 fit 时间；E3 的 u_r、U 训练后范数。
++Required descriptive reporting includes access_control_node results, node-level tables for non-SolidiFI positives in both tasks (TP/FP/FN), and a case-level table of persistently missed nodes in scripts/node_sem/artifacts/summary_NS_v1/cases_attempt2/persistent_cases.json (separately flag cases involving modifiers, statement-level calls or unguarded state writes). Also report the rule-based baselines (“state writes with no incoming caller_identity GUARDS edge” and “edges with use_path_crosses_ext_call targeting a state write”), edge counts by relation, peak GPU memory, time per fit and post-training norms of u_r and U in E3.
 scripts/edge_sem/PROMPTS.md:195: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:196: trailing whitespace.
@@ -397,33 +397,33 @@ scripts/edge_sem/PROMPTS.md:198: trailing whitespace.
 scripts/edge_sem/PROMPTS.md:199: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:200: trailing whitespace.
-+### 4.1 共享上下文（每个会话先贴这一段）
++### 4.1 Shared context (paste this section first in every session)
 scripts/edge_sem/PROMPTS.md:201: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:202: trailing whitespace.
 +```text
 scripts/edge_sem/PROMPTS.md:203: trailing whitespace.
-+# 共享上下文（EdgeSem v1）
++# Shared context (EdgeSem v1)
 scripts/edge_sem/PROMPTS.md:204: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:205: trailing whitespace.
-+## 项目
++## Project
 scripts/edge_sem/PROMPTS.md:206: trailing whitespace.
-+在 MANDO-LLM 私有仓库上实现边语义增强（EdgeSem v1）：在 DFG v2（scripts/DFG/dfg_v2，含 benchmark_v2 执行器）之上，给 HCG 增加 typed 反向边、三种新关系（MOD_APPLY、CALL_SITE、GUARDS）、每条边的确定性属性向量和边感知 HGT 层，并用基准 v2 协议（P2 训练协议）评估。方案全文在 scripts/edge_sem/PROMPTS.md（第 1–3 节设计，第 4 节各 Prompt），有疑问先查它。
++Implement edge semantic augmentation (EdgeSem v1) in the private MANDO-LLM repository. Build on DFG v2 (scripts/DFG/dfg_v2, including the benchmark_v2 runner) to add typed reverse edges, three new relations (MOD_APPLY, CALL_SITE, GUARDS), a deterministic attribute vector for each edge and an edge-aware HGT layer to the HCG. Evaluate using the benchmark v2 protocol (P2 training protocol). The full design is in scripts/edge_sem/PROMPTS.md (sections 1–3 cover the design, section 4 contains the individual prompts). Consult it first when questions arise.
 scripts/edge_sem/PROMPTS.md:207: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:208: trailing whitespace.
-+工作树：/home/zhao/SmartContract/ge-sc-llm-ddg-v11。第一次开始前：
++Use the working tree /home/zhao/SmartContract/ge-sc-llm-ddg-v11. Before starting for the first time, run
 scripts/edge_sem/PROMPTS.md:209: trailing whitespace.
 +  git fetch origin edge-sem
 scripts/edge_sem/PROMPTS.md:210: trailing whitespace.
 +  git checkout -b edge-sem origin/edge-sem
 scripts/edge_sem/PROMPTS.md:211: trailing whitespace.
-+之后的提交都在 edge-sem 上。不要 push，除非用户明确要求。每个 Prompt 开始前先 git pull --ff-only origin edge-sem，读取最新的 PROMPTS.md。
++Make all subsequent commits on edge-sem. Do not push unless the user explicitly requests it. Before starting each prompt, run git pull --ff-only origin edge-sem and read the latest PROMPTS.md.
 scripts/edge_sem/PROMPTS.md:212: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:213: trailing whitespace.
-+环境（WSL）：
++Configure the WSL environment as follows.
 scripts/edge_sem/PROMPTS.md:214: trailing whitespace.
 +  conda activate mando
 scripts/edge_sem/PROMPTS.md:215: trailing whitespace.
@@ -433,87 +433,87 @@ scripts/edge_sem/PROMPTS.md:216: trailing whitespace.
 scripts/edge_sem/PROMPTS.md:217: trailing whitespace.
 +  export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
 scripts/edge_sem/PROMPTS.md:218: trailing whitespace.
-+Python 3.7.12、PyTorch 1.8.1+cu111、DGL 0.6.1、tree_sitter 0.20.4、RTX 3050 4GiB。
++Python 3.7.12, PyTorch 1.8.1+cu111, DGL 0.6.1, tree_sitter 0.20.4, RTX 3050 4GiB.
 scripts/edge_sem/PROMPTS.md:219: trailing whitespace.
-+代码必须兼容 Python 3.7：不要用 :=、list[str]/dict[str,int] 运行时注解、dict | dict、dataclass(slots=...)、match。
++Code must support Python 3.7. Do not use :=, runtime annotations such as list[str]/dict[str,int], dict | dict, dataclass(slots=...) or match.
 scripts/edge_sem/PROMPTS.md:220: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:221: trailing whitespace.
-+## 新代码位置
++## Locations for new code
 scripts/edge_sem/PROMPTS.md:222: trailing whitespace.
-+- 代码：scripts/edge_sem/（含 __init__.py）
++- Put code in scripts/edge_sem/ (including __init__.py).
 scripts/edge_sem/PROMPTS.md:223: trailing whitespace.
-+- 测试：scripts/edge_sem/tests/（fixtures 在 scripts/edge_sem/tests/fixtures/）
++- Put tests in scripts/edge_sem/tests/ and fixtures in scripts/edge_sem/tests/fixtures/.
 scripts/edge_sem/PROMPTS.md:224: trailing whitespace.
-+- 产物：scripts/edge_sem/artifacts/<批次名>/，拒绝覆盖已存在目录。
++- Write artifacts to scripts/edge_sem/artifacts/<batch-name>/ and reject attempts to overwrite existing directories.
 scripts/edge_sem/PROMPTS.md:225: trailing whitespace.
-+- 进度：scripts/edge_sem/PROGRESS.md，每个 Prompt 结束追加一节（做了什么、文件清单、测试命令与结果、验收数字、遗留问题、与 PROMPTS.md 不一致之处及处理）。同时在 HANDOVER.md 与 docs/training_changes_2026-10-07.md 末尾追加简短记录。三份文件只追加，不改旧文。
++- Append a section to scripts/edge_sem/PROGRESS.md after each prompt covering work completed, file inventory, test commands and results, acceptance figures, outstanding issues and any discrepancies with PROMPTS.md and their resolution. Also append brief records to HANDOVER.md and docs/training_changes_2026-10-07.md. All three files are append-only. Leave existing text unchanged.
 scripts/edge_sem/PROMPTS.md:226: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:227: trailing whitespace.
-+## 禁止修改（以及禁止新增）
++## Prohibited modifications and additions
 scripts/edge_sem/PROMPTS.md:228: trailing whitespace.
-+1. scripts/DFG/** 下的任何文件，也不得在其中新增文件（experiment/run.py::_code_refs() 枚举其中的 .py，8B/8H 的 seal 绑定了这份清单）。
++1. Do not change or add any files under scripts/DFG/** (experiment/run.py::_code_refs() enumerates the .py files there, and the 8B/8H seals bind this inventory).
 scripts/edge_sem/PROMPTS.md:229: trailing whitespace.
-+2. scripts/node_sem/** 下的任何文件（NodeSem 已封存；只允许 import）。
++2. Do not change or add any files under scripts/node_sem/** (NodeSem is sealed and may only be imported).
 scripts/edge_sem/PROMPTS.md:230: trailing whitespace.
-+3. 原作者代码：process_graphs/**、sco_models/**、node_classifier.py、graph_classifier.py、infer_smart_contract.py、experiments/*.py（含已有本地修改）。
++3. Preserve the original authors’ code in process_graphs/**, sco_models/**, node_classifier.py, graph_classifier.py, infer_smart_contract.py and experiments/*.py, including existing local modifications.
 scripts/edge_sem/PROMPTS.md:231: trailing whitespace.
-+4. 所有已有产物、图、标签、折、特征 NPZ、初值、checkpoint、plan/seal。
++4. Preserve all existing artifacts, graphs, labels, folds, feature NPZ files, initial values, checkpoints and plans/seals.
 scripts/edge_sem/PROMPTS.md:232: trailing whitespace.
-+复用时用 import、子类化或组合。必须改变冻结函数的行为时，复制到 scripts/edge_sem，文件头写明来源路径与原文件 SHA256，并加测试证明在旧输入上与原函数输出相同。禁止 monkeypatch 冻结模块，禁止重新绑定字节码。
++Reuse code through imports, subclassing or composition. If a frozen function’s behavior must change, copy it to scripts/edge_sem, document its source path and original file SHA256 in the header, and add tests demonstrating identical outputs on legacy inputs. Do not monkeypatch frozen modules or rebind bytecode.
 scripts/edge_sem/PROMPTS.md:233: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:234: trailing whitespace.
-+## 不变量
++## Invariants
 scripts/edge_sem/PROMPTS.md:235: trailing whitespace.
-+- 原图（F3）的节点、节点顺序、节点属性、原有边完全不变。新边与边属性只在内存深拷贝或 scripts/edge_sem/artifacts 下的新图文件中出现；装配前后原图指纹（benchmark_v2.feature_view.graph_fingerprint）相同。
++- Preserve all nodes, node ordering, node attributes and existing edges of the original graph (F3) exactly. New edges and edge attributes may appear only in in-memory deep copies or new graph files under scripts/edge_sem/artifacts. The original graph fingerprint (benchmark_v2.feature_view.graph_fingerprint) must be identical before and after assembly.
 scripts/edge_sem/PROMPTS.md:236: trailing whitespace.
-+- 边的构建与属性计算只允许使用：AST 结构与内置名（msg、tx、block、this 等）、NodeSem StatementFacts、GuardAnalyzer 守卫记录、DFG v2 已封存的 L1–L3 证据与语义 CFG、编译器 pragma 版本。禁止读取任何标识符拼写来决定边或属性；禁止读取 type_label、node_info_vulnerabilities、method、label 文本、任何标签或预测文件。
++- Edge construction and attribute computation may use only AST structure and built-in names (msg, tx, block, this, etc.), NodeSem StatementFacts, GuardAnalyzer guard records, sealed DFG v2 L1–L3 evidence and semantic CFGs, and compiler pragma versions. Do not read identifier spellings to determine edges or attributes. Do not read type_label, node_info_vulnerabilities, method, label text or any label or prediction files.
 scripts/edge_sem/PROMPTS.md:237: trailing whitespace.
-+- 名字不变性：同一文件用原名源码与 8G 匿名源码分别运行边构建器，得到的新边与属性向量必须逐位相同（EP5 闸门）。
++- Name invariance. Running the edge builder on the original-name and 8G anonymized sources of the same file must produce bitwise-identical new edges and attribute vectors (EP5 acceptance check).
 scripts/edge_sem/PROMPTS.md:238: trailing whitespace.
-+- 每条新边都有出处记录：关系、源节点、目标节点、规则编号、AST 锚点字节范围（不写源码文本），以及解析失败的计数。
++- Record provenance for every new edge, including relation, source node, target node, rule ID and AST anchor byte range (omit source text). Also record counts of resolution failures.
 scripts/edge_sem/PROMPTS.md:239: trailing whitespace.
-+- 关闭全部 EdgeSem 开关时，模型与 dfg_v2.model.make_model(profile="G3R") 在规范关系键、端点张量、初值与前向输出上逐位相同（EP1 闸门）。
++- With all EdgeSem switches disabled, the model must match dfg_v2.model.make_model(profile="G3R") bitwise in canonical relation keys, endpoint tensors, initial values and forward outputs (EP1 acceptance check).
 scripts/edge_sem/PROMPTS.md:240: trailing whitespace.
-+- 训练沿用基准 v2：8D 分组折、L-audit、seed=1、8H 训练配置；只有 P2 一处不同（跑满 50 轮，按 inner_val loss 选 best，不早停）。outer_test 只在训练结束后评分。
++- Follow benchmark v2 for training, including 8D grouped folds, L-audit, seed=1 and the 8H training configuration. The only difference is P2 (run all 50 epochs, select best by inner_val loss and disable early stopping). Score outer_test only after training ends.
 scripts/edge_sem/PROMPTS.md:241: trailing whitespace.
-+- 构造器种子与 8H 相同（constructor = 10000 + fold + 1000·[合约任务]，fit = constructor + 1000000）。派生模型的共享参数从同种子的新鲜 G3R 锚模型复制；新关系参数按 sha256(关系名) 派生的种子初始化；E3 的 u_r、U 为零。
++- Use the same constructor seeds as 8H (constructor = 10000 + fold + 1000·[contract task], fit = constructor + 1000000). Copy shared parameters for each derived model from a fresh G3R anchor model with the same seed. Initialize new relation parameters with seeds derived from sha256(relation name). Set u_r and U in E3 to zero.
 scripts/edge_sem/PROMPTS.md:242: trailing whitespace.
-+- 使用与 8H 相同的 GPU 锁：scripts/DFG/experiments/artifacts/dfg_v2/.training.lock（experiment.run._Lock）。
++- Use the same GPU lock as 8H at scripts/DFG/experiments/artifacts/dfg_v2/.training.lock (experiment.run._Lock).
 scripts/edge_sem/PROMPTS.md:243: trailing whitespace.
-+- 文档一律 UTF-8 写入，用 Python 写文件；写完运行 python -B -m scripts.node_sem.doc_check --expect-cjk <文件>:<追加前字节数> ...（新文件不带字节数），不通过不得提交。
++- Write all documents in UTF-8 using Python. After writing, run python -B -m scripts.node_sem.doc_check --expect-cjk <file>:<byte-count-before-append> ... (omit the byte count for new files). Do not commit if validation fails.
 scripts/edge_sem/PROMPTS.md:244: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:245: trailing whitespace.
-+## 接入方式
++## Integration
 scripts/edge_sem/PROMPTS.md:246: trailing whitespace.
-+照 benchmark_v2/runtime_model.py 中 G0P 的模式：先用 dfg_v2.model.make_model 构造同种子的新鲜 G3R 锚模型，再由 edge_sem 派生：深拷贝锚模型，用 edge_sem 的 materialize 得到新图数据，按新 etypes 重建层（EdgeAwareHGTLayer 或 HGTLayerSharedProjection），用 diagnostics8c/placebo.py::copy_common_layer_parameters 复制共享参数，并提供 edge_sem 自己的 validate_registration（剖面不属于 EdgeSem 时委托 dfg_v2.model.validate_registration）。执行器参照 scripts/node_sem/execution.py（它本身改写自 benchmark_v2/execution.py）。
++Follow the G0P pattern in benchmark_v2/runtime_model.py. First use dfg_v2.model.make_model to construct a fresh G3R anchor model with the same seed. Then derive the model in edge_sem by deep-copying the anchor, obtaining new graph data via materialize in edge_sem, rebuilding layers (EdgeAwareHGTLayer or HGTLayerSharedProjection) for the new etypes and copying shared parameters with diagnostics8c/placebo.py::copy_common_layer_parameters. Provide a separate validate_registration in edge_sem that delegates to dfg_v2.model.validate_registration for profiles outside EdgeSem. Model the runner on scripts/node_sem/execution.py, itself adapted from benchmark_v2/execution.py.
 scripts/edge_sem/PROMPTS.md:247: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:248: trailing whitespace.
-+## 关键可复用模块（先读再用）
++## Key reusable modules (read before use)
 scripts/edge_sem/PROMPTS.md:249: trailing whitespace.
-+- dfg_v2：__init__.py（关系名、PROFILES、AUX_NODE_TYPES）、model.py（make_model、_construct、_features、validate_registration）、model_input.py（edge_data、materialize、build_dgl）、hgt_layer.py（HGTLayerSharedProjection）、l1_cfg.py、env.py
++- In dfg_v2, consult __init__.py (relation names, PROFILES, AUX_NODE_TYPES), model.py (make_model, _construct, _features, validate_registration), model_input.py (edge_data, materialize, build_dgl), hgt_layer.py (HGTLayerSharedProjection), l1_cfg.py and env.py.
 scripts/edge_sem/PROMPTS.md:250: trailing whitespace.
-+- dfg_v2/benchmark_v2：runtime_model.py（G0P 派生先例）、execution.py、trainer.py、checkpoint.py、input_guard.py、audit_supervision.py、support.py、reporting.py、feature_view.py、spelling_features.py、prepare_spelling.py、anon_binding.py
++- In dfg_v2/benchmark_v2, consult runtime_model.py (G0P derivation precedent), execution.py, trainer.py, checkpoint.py, input_guard.py, audit_supervision.py, support.py, reporting.py, feature_view.py, spelling_features.py, prepare_spelling.py and anon_binding.py.
 scripts/edge_sem/PROMPTS.md:251: trailing whitespace.
-+- dfg_v2/diagnostics8c/placebo.py（make_placebo_data、copy_common_layer_parameters）
++- dfg_v2/diagnostics8c/placebo.py (make_placebo_data, copy_common_layer_parameters)
 scripts/edge_sem/PROMPTS.md:252: trailing whitespace.
-+- dfg_v2/experiment：init.py（种子）、run.py（_Lock、_code_refs）、stats.py
++- dfg_v2/experiment — init.py (seeds), run.py (_Lock, _code_refs), stats.py
 scripts/edge_sem/PROMPTS.md:253: trailing whitespace.
-+- node_sem：facts.py（extract、extract_source、kind_of）、facts_io.py（load_context）、facts_ast.py（AstSemantics）、facts_guards.py（GuardAnalyzer）、facts_cfg.py（FileCFG）、facts_schema.py、execution.py（执行器先例）、carrier.py（row_key）
++- node_sem — facts.py (extract, extract_source, kind_of), facts_io.py (load_context), facts_ast.py (AstSemantics), facts_guards.py (GuardAnalyzer), facts_cfg.py (FileCFG), facts_schema.py, execution.py (precedent for the executor), carrier.py (row_key)
 scripts/edge_sem/PROMPTS.md:254: trailing whitespace.
-+- scripts/DFG/projection.py::Projector、dfg_v2/projection_view.py、scripts/DFG/semantic_cfg.py
++- scripts/DFG/projection.py::Projector, dfg_v2/projection_view.py, scripts/DFG/semantic_cfg.py
 scripts/edge_sem/PROMPTS.md:255: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:256: trailing whitespace.
-+## 工作方式
++## Working procedure
 scripts/edge_sem/PROMPTS.md:257: trailing whitespace.
-+- 每个 Prompt 只做它的范围。代码事实与本文不一致时以代码为准，在 PROGRESS.md 记录；如果影响方案（某个接入点不成立），停下来报告，不自行换方案。
++- Stay within the scope of each prompt. Where the code differs from this document, follow the code and record the discrepancy in PROGRESS.md. If the discrepancy affects the design (for instance, an integration point is unavailable), stop and report it. Do not substitute another design independently.
 scripts/edge_sem/PROMPTS.md:258: trailing whitespace.
-+- 每个 Prompt 结束时运行（CPU）：
++- At the end of each prompt, run the following on the CPU.
 scripts/edge_sem/PROMPTS.md:259: trailing whitespace.
 +  CUDA_VISIBLE_DEVICES='' python -B -m pytest -q -p no:cacheprovider scripts/edge_sem/tests
 scripts/edge_sem/PROMPTS.md:260: trailing whitespace.
@@ -521,117 +521,117 @@ scripts/edge_sem/PROMPTS.md:260: trailing whitespace.
 scripts/edge_sem/PROMPTS.md:261: trailing whitespace.
 +  CUDA_VISIBLE_DEVICES='' python -B -m pytest -q -p no:cacheprovider scripts/DFG/dfg_v2/tests
 scripts/edge_sem/PROMPTS.md:262: trailing whitespace.
-+  并核对：git status 中除 scripts/edge_sem/ 与三份记录文档外没有已跟踪文件改动；benchmark_v2.execution.load(8H plan) 只读通过；experiment.run._code_refs() 未变化。
++  Also verify that git status shows no tracked changes outside scripts/edge_sem/ and the three record documents, that benchmark_v2.execution.load(8H plan) succeeds in read-only mode and that experiment.run._code_refs() remains unchanged.
 scripts/edge_sem/PROMPTS.md:263: trailing whitespace.
-+  全部通过后 git commit，提交信息以 EPn 开头。
++  Once all checks pass, run git commit with a message beginning with EPn.
 scripts/edge_sem/PROMPTS.md:264: trailing whitespace.
-+- 除了明确写着“训练”的步骤，不启动任何 HGT 训练。正式批次必须先有用户授权记录（scripts/edge_sem/artifacts/<批次>/authorization.json）。
++- Do not start HGT training except in steps explicitly marked “training”. Formal batches require a prior record of user authorization (scripts/edge_sem/artifacts/<batch>/authorization.json).
 scripts/edge_sem/PROMPTS.md:265: trailing whitespace.
-+- 失败就停，保留现场，不自动重试。
++- On failure, stop and preserve the state of the run. Do not retry automatically.
 scripts/edge_sem/PROMPTS.md:266: trailing whitespace.
 +```
 scripts/edge_sem/PROMPTS.md:267: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:268: trailing whitespace.
-+### 4.2 EP0：侦察（只读）
++### 4.2 EP0 — Reconnaissance (read-only)
 scripts/edge_sem/PROMPTS.md:269: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:270: trailing whitespace.
 +```text
 scripts/edge_sem/PROMPTS.md:271: trailing whitespace.
-+# EP0：侦察（只读，不写算法代码）
++# EP0 — Reconnaissance (read-only, no algorithm implementation)
 scripts/edge_sem/PROMPTS.md:272: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:273: trailing whitespace.
-+产出 scripts/edge_sem/RECON.md 与 scripts/edge_sem/recon.json；只读脚本放 scripts/edge_sem/recon/*.py。每条结论附命令、路径、SHA 或计数。
++Produce scripts/edge_sem/RECON.md and scripts/edge_sem/recon.json. Place read-only scripts in scripts/edge_sem/recon/*.py. Support each conclusion with a command, path, SHA digest or count.
 scripts/edge_sem/PROMPTS.md:274: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:275: trailing whitespace.
-+## 1. 输入身份
++## 1. Input identity
 scripts/edge_sem/PROMPTS.md:276: trailing whitespace.
-+- 8H plan/plan.seal 的 SHA；graphs_v2_r1/store.json 与 store.seal.json；reentrancy_node、access_control_node（以及两个合约任务，只作记录）的 F0/F3 图路径与 SHA；N-anon-s 特征 manifest/NPZ；分组折；label_view。
++- Record SHA digests for the 8H plan/plan.seal, graphs_v2_r1/store.json and store.seal.json, the F0/F3 graph paths and SHA digests for reentrancy_node and access_control_node (and both contract tasks for documentation only), the N-anon-s feature manifest/NPZ, grouped folds and label_view.
 scripts/edge_sem/PROMPTS.md:277: trailing whitespace.
-+- 8H 的训练配置逐项列出（确认 schedule_epochs、maximum_training_epochs、patience、delta、max_lr、layer_impl、reducer）。
++- List the 8H training configuration item by item, confirming schedule_epochs, maximum_training_epochs, patience, delta, max_lr, layer_impl and reducer.
 scripts/edge_sem/PROMPTS.md:278: trailing whitespace.
-+- 8H 节点任务 G3R 各折实际停止轮数与 best 轮数分布（用于 P2 成本估计）。
++- Report the distributions of actual stopping epochs and best epochs across folds for the 8H node tasks under G3R (for P2 cost estimation).
 scripts/edge_sem/PROMPTS.md:279: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:280: trailing whitespace.
-+## 2. 基础边与方向
++## 2. Base edges and direction
 scripts/edge_sem/PROMPTS.md:281: trailing whitespace.
-+- 每个任务 F3 图的规范关系 (源类型, 边类型, 目标类型) 及边数（反射前）。
++- For each task, list the canonical relations (source type, edge type, target type) in the F3 graph and their edge counts before reflection.
 scripts/edge_sem/PROMPTS.md:282: trailing whitespace.
-+- 用 reflect_graph 反射后：每个关系的边数；其中“同类型两端合并”的关系与“反向键与已有正向键合并”的关系，各列出数量与边数。
++- After reflection with reflect_graph, report the edge count for each relation. For relations that merge endpoints of the same type and relations whose reverse keys merge with existing forward keys, report the number of relations and edges in each category separately.
 scripts/edge_sem/PROMPTS.md:283: trailing whitespace.
-+- typed 模式下的关系总数与每关系边数分布（边数 < 20 的关系单列）。本地阶段不做稀疏共享，只报告。
++- Report the total relation count and the distribution of edge counts per relation in typed mode. List relations with fewer than 20 edges separately. At the local stage, report only. Do not implement sharing for sparse relations.
 scripts/edge_sem/PROMPTS.md:284: trailing whitespace.
-+- 每层 HGT 新增参数量（typed 相对 merge）。
++- Report the additional parameter count per HGT layer for typed relative to merge.
 scripts/edge_sem/PROMPTS.md:285: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:286: trailing whitespace.
-+## 3. 循环与支配
++## 3. Loops and dominance
 scripts/edge_sem/PROMPTS.md:287: trailing whitespace.
-+- 各任务 for/while/do 节点数；用 DFG v2 语义 CFG（scripts/DFG/semantic_cfg.py 或 dfg_v2/l1_cfg.py，哪个能映射到 HCG 节点就用哪个，说明理由）识别的回边数，以及它们在 HCG 中对应的 next_line 边数。按 3.1 规则给出 cf_back 是否启用。
++- For each task, count for/while/do nodes, back edges identified using the DFG v2 semantic CFG (use whichever of scripts/DFG/semantic_cfg.py and dfg_v2/l1_cfg.py maps to HCG nodes and explain the choice) and corresponding next_line edges in the HCG. Determine whether to enable cf_back under the rules in 3.1.
 scripts/edge_sem/PROMPTS.md:288: trailing whitespace.
-+- 支配树与后支配树能覆盖的函数比例；映射不到 HCG 的语句数。
++- Report the proportion of functions covered by dominator and postdominator trees and the number of statements that cannot be mapped to the HCG.
 scripts/edge_sem/PROMPTS.md:289: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:290: trailing whitespace.
-+## 4. 新关系的可行性（只统计，不写边）
++## 4. Feasibility of new relations (counts only, no edge writes)
 scripts/edge_sem/PROMPTS.md:291: trailing whitespace.
-+- MOD_APPLY：函数头修饰器调用总数；解析成功、失败、经继承解析的数量（与 GuardAnalyzer.audit 对照）；修饰器定义节点能在图中找到的比例。
++- For MOD_APPLY, report total modifier invocations in function headers, the numbers resolved successfully, unresolved and resolved through inheritance (compare with GuardAnalyzer.audit), and the proportion of modifier definition nodes found in the graph.
 scripts/edge_sem/PROMPTS.md:292: trailing whitespace.
-+- CALL_SITE：语句中内部调用总数；能唯一解析到同文件定义节点的数量；无法解析的原因分类。
++- For CALL_SITE, report total internal calls in statements, the number uniquely resolvable to same-file definition nodes and a breakdown of reasons for unresolved calls.
 scripts/edge_sem/PROMPTS.md:293: trailing whitespace.
-+- GUARDS：每种守卫 kind 的记录数；_anchor 能映射到图节点的比例（分 kind 统计，修饰器守卫单列）；每条语句的守卫数分布。
++- For GUARDS, report record counts for each guard kind, the proportion of _anchor values mappable to graph nodes (by kind, with modifier guards listed separately) and the distribution of guard counts per statement.
 scripts/edge_sem/PROMPTS.md:294: trailing whitespace.
-+- 预计每种新关系（含 REV_）的边数。
++- Estimate the edge count for each new relation, including REV_ relations.
 scripts/edge_sem/PROMPTS.md:295: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:296: trailing whitespace.
-+## 5. 属性来源核对
++## 5. Verification of attribute sources
 scripts/edge_sem/PROMPTS.md:297: trailing whitespace.
-+- 逐项核对 3.3 表中每个来源字段在 StatementFacts 中确实存在、取值范围与本文假设一致：dfg.uses/defs[].kind 的取值；dfg.to[].sink 的取值；SHAPES；syntax 的取值；external.return_handling；arith.ops；fn_summary 字段。
++- Verify individually that each source field in the table in 3.3 exists in StatementFacts and its value range agrees with the assumptions here. Check the values of dfg.uses/defs[].kind, dfg.to[].sink, SHAPES, syntax, external.return_handling, arith.ops and the fn_summary fields.
 scripts/edge_sem/PROMPTS.md:298: trailing whitespace.
-+- DFG v2 L1 证据中是否有 strong/weak 更新标记（字段名、位置）。没有就写明，第 15 位将恒为 0。
++- Determine whether DFG v2 L1 evidence includes a strong/weak update marker. Provide the field name and location. If absent, state this explicitly. Bit 15 will then always be 0.
 scripts/edge_sem/PROMPTS.md:299: trailing whitespace.
-+- env_source 节点 code 的取值集合与每文件数量。
++- Report the set of code values for env_source nodes and counts per file.
 scripts/edge_sem/PROMPTS.md:300: trailing whitespace.
-+- 编译器 pragma：每个文件的版本约束，能否判定 < 0.8。
++- For the compiler pragma, list the version constraint for each file and whether it establishes a version < 0.8.
 scripts/edge_sem/PROMPTS.md:301: trailing whitespace.
-+- 8G 匿名源码是否已经物化（路径），若没有，prepare_spelling.load_result / anon_binding.replace_spans 能否在内存中重建。
++- Determine whether the 8G anonymized source has been materialized and provide the path. If unavailable, determine whether prepare_spelling.load_result / anon_binding.replace_spans can reconstruct it in memory.
 scripts/edge_sem/PROMPTS.md:302: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:303: trailing whitespace.
-+## 6. 接入点核实（CPU）
++## 6. Verification of integration points (CPU)
 scripts/edge_sem/PROMPTS.md:304: trailing whitespace.
-+- 逐行引用 runtime_model.py::make_placebo 与其 validate_registration、checkpoint.py::validate_binding 中与 profile、etypes、layer 类型有关的检查；说明 EdgeSem 派生模型要通过 checkpoint 绑定需要哪些字段（例如 dfg_profile 取值）。
++- Cite line by line the checks concerning profile, etypes and layer type in runtime_model.py::make_placebo, its validate_registration and checkpoint.py::validate_binding. Specify the fields required for derived EdgeSem models to pass checkpoint binding, including the value of dfg_profile.
 scripts/edge_sem/PROMPTS.md:305: trailing whitespace.
-+- 实验 A：对 reentrancy_node 某一折，构造 G3R 锚模型，深拷贝后用 reflect_graph 的结果原样重建图与层并复制共享参数，前向输出是否与锚模型逐位相同。
++- Experiment A. For one fold of reentrancy_node, construct a G3R anchor model and make a deep copy. Reconstruct the graph and layers from the unmodified output of reflect_graph and copy the shared parameters. Determine whether the forward output is bitwise identical to that of the anchor model.
 scripts/edge_sem/PROMPTS.md:306: trailing whitespace.
-+- 实验 B：在实验 A 的模型上，把关系换成 typed 模式（只用反射数据，不训练），能否构造并完成一次 forward/backward；gradient_audit（support.py）是否通过或需要什么输入。
++- Experiment B. Switch the relations of the model in Experiment A to typed mode using only the reflected data, without training. Determine whether construction and one forward/backward pass succeed. Assess whether gradient_audit (support.py) passes or specify the inputs it requires.
 scripts/edge_sem/PROMPTS.md:307: trailing whitespace.
-+- 实验 C：在 CPU 上估计 G4R 规模（按第 4 节预计边数加随机边）下一次前向的内存峰值；GPU 显存探针留到 EP7。
++- Experiment C. Estimate peak CPU memory for one forward pass at G4R scale by adding random edges according to the expected counts in Section 4. Defer the GPU memory probe to EP7.
 scripts/edge_sem/PROMPTS.md:308: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:309: trailing whitespace.
-+## 7. 结论
++## 7. Conclusions
 scripts/edge_sem/PROMPTS.md:310: trailing whitespace.
-+- 列出与本文第 1–3 节不一致之处；每一处说明是否影响方案。影响方案的，停下报告。
++- List all discrepancies with Sections 1–3 of this document. For each, explain whether it affects the design. Stop and report any discrepancy that affects the design.
 scripts/edge_sem/PROMPTS.md:311: trailing whitespace.
-+- 给出 cf_back 是否启用、第 15 位是否可用、GUARDS 映射率、MOD_APPLY 与 CALL_SITE 的解析率、8G 匿名源码能否经 ProjectionView + Projector 投影到与原名源码相同的图节点（逐文件统计），作为 EP1–EP5 的参数。
++- Determine whether cf_back is enabled, whether bit 15 is available, the GUARDS mapping rate, the MOD_APPLY and CALL_SITE resolution rates, and whether ProjectionView + Projector maps 8G anonymized source to the same graph nodes as the original-name source. Report the projection statistics by file. Use these results as parameters for EP1–EP5.
 scripts/edge_sem/PROMPTS.md:312: trailing whitespace.
 +```
 scripts/edge_sem/PROMPTS.md:313: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:314: trailing whitespace.
-+### 4.3 EP1：关系注册与 materialize（E0）
++### 4.3 EP1 — Relation registration and materialize (E0)
 scripts/edge_sem/PROMPTS.md:315: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:316: trailing whitespace.
 +```text
 scripts/edge_sem/PROMPTS.md:317: trailing whitespace.
-+# EP1：关系注册、typed 反向与等价闸门
++# EP1 — Relation registration, typed reverse relations and equivalence checks
 scripts/edge_sem/PROMPTS.md:318: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:319: trailing whitespace.
@@ -639,13 +639,13 @@ scripts/edge_sem/PROMPTS.md:319: trailing whitespace.
 scripts/edge_sem/PROMPTS.md:320: trailing whitespace.
 +- VERSION = "edgesem-v1"
 scripts/edge_sem/PROMPTS.md:321: trailing whitespace.
-+- NEW_RELATIONS = ("MOD_APPLY", "CALL_SITE", "GUARDS")；REVERSE_PREFIX = "REV_"
++- NEW_RELATIONS = ("MOD_APPLY", "CALL_SITE", "GUARDS"), REVERSE_PREFIX = "REV_"
 scripts/edge_sem/PROMPTS.md:322: trailing whitespace.
-+- RELATION_FAMILY：给出每个基础边类型、DFG v2 关系、新关系所属的族（control、call、data、guard、structure）。recursive_method_call 属于 structure。
++- RELATION_FAMILY maps each base edge type, DFG v2 relation and new relation to its family (control, call, data, guard, structure). Assign recursive_method_call to structure.
 scripts/edge_sem/PROMPTS.md:323: trailing whitespace.
-+- PROFILES：G3R、G3R-T、G4R、G4R-P、G4R-A、G4R-Aπ（代码中写成 "G4R-Api"）、G4R-AC、G3R-TA，每个剖面声明：direction_mode（merge/typed）、cf_back（bool）、new_relations（集合）、edge_features（none/core/core_context）、placebo（none/relations/attributes）。
++- PROFILES includes G3R, G3R-T, G4R, G4R-P, G4R-A, G4R-Aπ (written as "G4R-Api" in code), G4R-AC and G3R-TA. Each profile declares direction_mode (merge/typed), cf_back (bool), new_relations (set), edge_features (none/core/core_context) and placebo (none/relations/attributes).
 scripts/edge_sem/PROMPTS.md:324: trailing whitespace.
-+- 剖面校验：G4R 系列必须 typed；edge_features ≠ none 时必须使用 EdgeAwareHGTLayer。
++- Profile validation requires typed mode for the G4R family. If edge_features ≠ none, EdgeAwareHGTLayer is mandatory.
 scripts/edge_sem/PROMPTS.md:325: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:326: trailing whitespace.
@@ -653,73 +653,73 @@ scripts/edge_sem/PROMPTS.md:326: trailing whitespace.
 scripts/edge_sem/PROMPTS.md:327: trailing whitespace.
 +materialize(data, profile) -> (symmetrical_data, rel_meta)
 scripts/edge_sem/PROMPTS.md:328: trailing whitespace.
-+- data 来自 dfg_v2.model_input.edge_data(nx_graph)（保持原插入顺序）。
++- Obtain data from dfg_v2.model_input.edge_data(nx_graph), preserving the original insertion order.
 scripts/edge_sem/PROMPTS.md:329: trailing whitespace.
-+- DFG v2 关系（DATA_DEF_USE 等）与它们的 REV_* 按 dfg_v2.model_input.materialize 的规则处理（调用它处理这部分，不要重写）。
++- Process DFG v2 relations (DATA_DEF_USE, etc.) and their REV_* counterparts according to dfg_v2.model_input.materialize. Call that function for this portion without reimplementing it.
 scripts/edge_sem/PROMPTS.md:330: trailing whitespace.
-+- 基础边：merge 模式调用 gu.reflect_graph；typed 模式对每个 (A, e, B) 生成正向键与 (B, "REV_"+e, A)，同键多次出现时按原迭代顺序拼接。
++- Base edges. In merge mode, call gu.reflect_graph. In typed mode, generate the forward key and (B, "REV_"+e, A) for each (A, e, B). Concatenate repeated occurrences of the same key in the original iteration order.
 scripts/edge_sem/PROMPTS.md:331: trailing whitespace.
-+- 新关系：正向键与 REV_ 键，任何键与已有键冲突就报错。
++- New relations. Generate forward and REV_ keys. Raise an error if any key conflicts with an existing key.
 scripts/edge_sem/PROMPTS.md:332: trailing whitespace.
-+- rel_meta：{canonical: {"base": 基础类型, "reverse": bool, "family": 族}}。
++- rel_meta = {canonical: {"base": base_type, "reverse": bool, "family": family}}.
 scripts/edge_sem/PROMPTS.md:333: trailing whitespace.
-+- 不实现稀疏关系共享（r2：本地阶段每个关系键一行参数）。
++- Do not implement parameter sharing for sparse relations (r2 allocates one parameter row per relation key during the local phase).
 scripts/edge_sem/PROMPTS.md:334: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:335: trailing whitespace.
-+## 3. scripts/edge_sem/model.py（本步只做结构，不含 E3）
++## 3. scripts/edge_sem/model.py (structure only in this step, excluding E3)
 scripts/edge_sem/PROMPTS.md:336: trailing whitespace.
 +make_edge_model(task, graph_or_path, profile, device, fold, ...)：
 scripts/edge_sem/PROMPTS.md:337: trailing whitespace.
-+- 用 dfg_v2.model.make_model(profile="G3R", layer_impl="shared_projection", reducer="mean", 8H 的其余配置) 构造锚模型，种子按 dfg_v2/experiment/init.py 的 8H 规则。
++- Construct the anchor model with dfg_v2.model.make_model(profile="G3R", layer_impl="shared_projection", reducer="mean", remaining 8H settings). Set the seed according to dfg_v2/experiment/init.py and its 8H rules.
 scripts/edge_sem/PROMPTS.md:338: trailing whitespace.
-+- 按 runtime_model.make_placebo 的模式派生：深拷贝，用 edge_sem.materialize 的结果建 DGL 图（节点特征 inp 从锚模型复制），重建 etypes_dict 与 edges[c].data["id"]，按新 etypes 重建 gcs（本步一律 HGTLayerSharedProjection）。
++- Follow the derivation pattern of runtime_model.make_placebo. Make a deep copy, construct a DGL graph from the output of edge_sem.materialize (copying node features inp from the anchor model), rebuild etypes_dict and edges[c].data["id"], and reconstruct gcs using the new etypes. Use HGTLayerSharedProjection throughout this step.
 scripts/edge_sem/PROMPTS.md:339: trailing whitespace.
-+- 参数复制：不要直接用 copy_common_layer_parameters（它要求锚模型的全部关系键都在新模型中，typed 模式下被反射出的 (B, e, A) 键会消失而报错；它还把新关系行填 0/1）。写 edge_sem/init.py::copy_typed_layer_parameters(anchor_layer, new_layer, key_map)，文件头写明参考来源 diagnostics8c/placebo.py 与其 SHA256：
++- Parameter copying. Do not use copy_common_layer_parameters directly. It requires all anchor model relation keys to exist in the new model. In typed mode, reflected (B, e, A) keys disappear, causing an error. It also fills new relation rows with 0/1. Implement edge_sem/init.py::copy_typed_layer_parameters(anchor_layer, new_layer, key_map). Cite diagnostics8c/placebo.py and its SHA256 in the file header.
 scripts/edge_sem/PROMPTS.md:340: trailing whitespace.
-+  * key_map 由 materialize 给出：每个新键 → 锚模型中承载这些边的键（typed 正向键 (A,e,B) → G3R 的 (A,e,B)；(B,REV_e,A) → 同类型两端时 G3R 的 (A,e,A)，不同类型时 G3R 的 (B,e,A)；DFG v2 关系 → 同名键；merge 模式 → 同名键）；没有来源的键（E1 及其 REV_）不在 key_map 中。
++  * Obtain key_map from materialize. Map each new key to the anchor model key carrying its edges. A typed forward key (A,e,B) maps to G3R’s (A,e,B). For (B,REV_e,A), equal endpoint types map to G3R’s (A,e,A), and different types map to G3R’s (B,e,A). DFG v2 relations and merge mode keys map to identically named keys. Omit keys without a source (E1 and corresponding REV_ keys) from key_map.
 scripts/edge_sem/PROMPTS.md:341: trailing whitespace.
-+  * 非关系参数逐个复制，形状不同就报错；relation_att/msg/pri 按 key_map 逐行复制；无来源的行用 torch.Generator 以 int(sha256(规范键字符串)[:16], 16) 为种子，att、msg 取 U(−b, b)，b = sqrt(6 / ((H + R_anchor)·d_k²))，R_anchor 为锚层的关系数（len(anchor_layer.edge_dict)），用 `torch.rand(shape, generator=g) * 2b − b` 生成（PyTorch 1.8.1 的 xavier_uniform_/uniform_ 不接受 generator）；pri 置 1。不消耗全局 RNG。
++  * Copy non-relation parameters individually, raising an error on shape mismatch. Copy relation_att/msg/pri row by row according to key_map. For rows without a source, seed a torch.Generator with int(sha256(canonical_key_string)[:16], 16). Sample att and msg from U(−b, b), where b = sqrt(6 / ((H + R_anchor)·d_k²)) and R_anchor is the number of relations in the anchor layer (len(anchor_layer.edge_dict)). Generate values with `torch.rand(shape, generator=g) * 2b − b` because xavier_uniform_/uniform_ in PyTorch 1.8.1 do not accept generator. Set pri to 1. Do not consume the global RNG state.
 scripts/edge_sem/PROMPTS.md:342: trailing whitespace.
-+  * 复制后断言：每个有来源的行与来源逐位相同；锚模型的全部非关系参数逐位相同。
++  * After copying, assert that each row with a source is bitwise identical to that source and all non-relation parameters are bitwise identical to their anchor model counterparts.
 scripts/edge_sem/PROMPTS.md:343: trailing whitespace.
-+- model.edge_profile = profile；model.dfg_profile 的取值按 EP0 第 6 节的结论设定，使 checkpoint 绑定可用。
++- Set model.edge_profile = profile. Set model.dfg_profile according to the conclusions in EP0 section 6 to support checkpoint binding.
 scripts/edge_sem/PROMPTS.md:344: trailing whitespace.
-+- validate_registration(model, ...)：edge_profile 为 G3R 时委托 dfg_v2.model.validate_registration；否则复用其中与剖面无关的检查（复制时写明来源与 SHA），并用 edge_sem.materialize 重新计算期望的规范键与端点逐条比较。
++- validate_registration(model, ...): For edge_profile G3R, delegate to dfg_v2.model.validate_registration. Otherwise reuse its profile-independent checks (cite the source and SHA when copying), recompute the expected canonical keys and endpoints with edge_sem.materialize and compare them individually.
 scripts/edge_sem/PROMPTS.md:345: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:346: trailing whitespace.
-+## 4. 测试 scripts/edge_sem/tests/test_materialize.py、test_model_equivalence.py
++## 4. Tests in scripts/edge_sem/tests/test_materialize.py and test_model_equivalence.py
 scripts/edge_sem/PROMPTS.md:347: trailing whitespace.
-+- 小图：节点类型 X、Y；基础关系 (X,next_line,X)×3、(X,a,Y)×2、(Y,a,X)×1；DFG 关系 (X,DATA_DEF_USE,X)×1。merge 模式与 dfg_v2.model_input.materialize(…, "G3R") 的键和端点逐元素相同；typed 模式下每个 REV_ 关系的边恰好是正向边的反转，正向关系中没有混入反向边。
++- Small graph with node types X and Y, base relations (X,next_line,X)×3, (X,a,Y)×2 and (Y,a,X)×1, and DFG relation (X,DATA_DEF_USE,X)×1. In merge mode, keys and endpoints must match dfg_v2.model_input.materialize(…, "G3R") element by element. In typed mode, the edges of each REV_ relation must exactly reverse the forward edges. Forward relations must contain no reverse edges.
 scripts/edge_sem/PROMPTS.md:348: trailing whitespace.
-+- 新关系与已有键冲突时报错。
++- Raise an error when a new relation conflicts with an existing key.
 scripts/edge_sem/PROMPTS.md:349: trailing whitespace.
-+- copy_typed_layer_parameters：用小图构造 merge 与 typed 两个层，检查 key_map 覆盖、逐行复制、无来源行的确定性（两次调用逐位相同、不同键不同）与不消耗全局 RNG（调用前后 torch.random.get_rng_state() 相同）。
++- For copy_typed_layer_parameters, construct merge and typed layers from the small graph. Check key_map coverage, row-wise copying, determinism of rows without sources (bitwise identical across two calls, different for different keys) and preservation of the global RNG state (torch.random.get_rng_state() identical before and after invocation).
 scripts/edge_sem/PROMPTS.md:350: trailing whitespace.
-+- merge 模式派生模型经 copy_typed_layer_parameters 后与锚模型逐位相同（key_map 为恒等映射）。
++- After copy_typed_layer_parameters, the model derived in merge mode must be bitwise identical to the anchor model (key_map is the identity mapping).
 scripts/edge_sem/PROMPTS.md:351: trailing whitespace.
-+- 闸门 1（真实任务 reentrancy_node，fold 0 与 fold 9，CPU）：make_edge_model(profile="G3R") 与 dfg_v2.model.make_model(profile="G3R") 的规范键、端点、全部参数张量逐位相同，eval 模式下一次前向逐位相同。
++- Gate 1 (actual reentrancy_node task, fold 0 and fold 9, CPU). The canonical keys, endpoints and all parameter tensors of make_edge_model(profile="G3R") and dfg_v2.model.make_model(profile="G3R") must be bitwise identical. A single forward pass in eval mode must also yield bitwise-identical outputs.
 scripts/edge_sem/PROMPTS.md:352: trailing whitespace.
-+- G3R-T 模型能构造，typed 后关系数与 EP0 的统计一致，forward/backward 成功。
++- The G3R-T model must be constructible, its typed relation count must match EP0 statistics, and forward/backward passes must succeed.
 scripts/edge_sem/PROMPTS.md:353: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:354: trailing whitespace.
-+## 验收
++## Acceptance
 scripts/edge_sem/PROMPTS.md:355: trailing whitespace.
-+测试通过；PROGRESS.md 记录 G3R-T 的关系数、参数量、构造耗时，以及边数 < 20 的关系清单。
++All tests pass. Record the G3R-T relation count, parameter count, construction time and list of relations with < 20 edges in PROGRESS.md.
 scripts/edge_sem/PROMPTS.md:356: trailing whitespace.
 +```
 scripts/edge_sem/PROMPTS.md:357: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:358: trailing whitespace.
-+### 4.4 EP2：F4 边构建器（MOD_APPLY、CALL_SITE）
++### 4.4 EP2 F4 edge builder (MOD_APPLY and CALL_SITE)
 scripts/edge_sem/PROMPTS.md:359: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:360: trailing whitespace.
 +```text
 scripts/edge_sem/PROMPTS.md:361: trailing whitespace.
-+# EP2：F4 边构建器——MOD_APPLY 与 CALL_SITE
++# EP2 F4 edge builder for MOD_APPLY and CALL_SITE
 scripts/edge_sem/PROMPTS.md:362: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:363: trailing whitespace.
@@ -727,43 +727,43 @@ scripts/edge_sem/PROMPTS.md:363: trailing whitespace.
 scripts/edge_sem/PROMPTS.md:364: trailing whitespace.
 +build_task(task_id, out_dir) -> manifest
 scripts/edge_sem/PROMPTS.md:365: trailing whitespace.
-+- 输入：node_sem.facts_io.load_context(task_id) 的 F3 图、源码与证据。只读。
++- Inputs are the F3 graph, source code and evidence from node_sem.facts_io.load_context(task_id). Read-only access.
 scripts/edge_sem/PROMPTS.md:366: trailing whitespace.
-+- 对每个 source_file：用 node_sem.facts_ast.AstSemantics 与 ProjectionView/Projector 建立 “AST 节点身份 → 图节点” 映射（与 facts.py 相同的方法，可调用其内部函数；需要改行为就复制并写明来源 SHA）。
++- For each source_file, use node_sem.facts_ast.AstSemantics and ProjectionView/Projector to construct the mapping “AST node identity → graph node” using the same method as facts.py. Its internal functions may be called. If behavior must change, copy the relevant code and document the source SHA.
 scripts/edge_sem/PROMPTS.md:367: trailing whitespace.
-+- MOD_APPLY：对每个 function_definition/constructor_definition 节点，取函数头的 modifier_invocation，按 GuardAnalyzer._modifiers 的解析规则（含继承、参数绑定检查）找到唯一的 modifier_definition，映射到图节点后建边。解析失败的按原因计数（unresolved / not_unique / not_in_graph）。
++- MOD_APPLY. For each function_definition/constructor_definition node, extract modifier_invocation from the function header. Apply the resolution rules of GuardAnalyzer._modifiers, including inheritance and argument binding checks, to locate a unique modifier_definition. Map it to a graph node and create the edge. Count resolution failures by reason (unresolved / not_unique / not_in_graph).
 scripts/edge_sem/PROMPTS.md:368: trailing whitespace.
-+- CALL_SITE：对每个语句节点，枚举其 AST 子树中的 call_expression，用 AstSemantics 的调用解析找到唯一的同文件 function/modifier/constructor 定义；外部合约调用、低级调用（external.kinds 非空的成员调用）、库与接口调用、事件 emit 不建边，分类计数。同一语句到同一定义只建一条边。
++- CALL_SITE: For each statement node, enumerate call_expression nodes in its AST subtree. Resolve calls with AstSemantics to unique function/modifier/constructor definitions in the same file. Exclude and separately count external contract calls, low-level calls (member calls with nonempty external.kinds), library and interface calls and event emissions. Create only one edge per statement–definition pair.
 scripts/edge_sem/PROMPTS.md:369: trailing whitespace.
-+- 输出：out_dir/f4_edges.jsonl，每行 {"relation", "src", "dst", "rule", "src_anchor": [start_byte, end_byte, type], "dst_anchor": [...], "file"}；out_dir/f4_audit.json（各类计数）；out_dir/manifest.json（输入 SHA、实现文件 SHA、行数、jsonl 的 SHA）。不写新的 gpickle；模型侧按 jsonl 在内存副本上加边。
++- Outputs are out_dir/f4_edges.jsonl with one record per line {"relation", "src", "dst", "rule", "src_anchor": [start_byte, end_byte, type], "dst_anchor": [...], "file"}, out_dir/f4_audit.json (counts by category) and out_dir/manifest.json (input SHA, implementation file SHA, line count and jsonl SHA). Do not write a new gpickle. The model adds edges from jsonl to an in-memory copy.
 scripts/edge_sem/PROMPTS.md:370: trailing whitespace.
-+- add_edges(nx_graph_copy, edges) -> nx_graph_copy：只在深拷贝上加边，edge_type 为关系名；加边前后原图指纹不变。
++- add_edges(nx_graph_copy, edges) -> nx_graph_copy. Add edges only to a deep copy, setting edge_type to the relation name. The original graph fingerprint must be identical before and after edge addition.
 scripts/edge_sem/PROMPTS.md:371: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:372: trailing whitespace.
-+## 2. 测试 scripts/edge_sem/tests/test_build_f4_calls.py
++## 2. Tests in scripts/edge_sem/tests/test_build_f4_calls.py
 scripts/edge_sem/PROMPTS.md:373: trailing whitespace.
-+fixtures（tests/fixtures/*.sol，自写小合约）：
++Fixtures (small manually written contracts in tests/fixtures/*.sol)
 scripts/edge_sem/PROMPTS.md:374: trailing whitespace.
-+- 带两个修饰器的函数（其中一个继承自父合约）→ 两条 MOD_APPLY；修饰器名拼写不存在 → 计入 unresolved，不建边。
++- A function with two modifiers, one inherited from a parent contract, yields two MOD_APPLY edges. A modifier name that does not exist counts as unresolved and produces no edge.
 scripts/edge_sem/PROMPTS.md:375: trailing whitespace.
-+- 语句 `x = helper(a);` 调用同文件 helper → 一条 CALL_SITE 到 helper 定义；`token.transfer(a, b)` 与 `msg.sender.call.value(v)("")` → 不建边，分别计入 external 与 low_level。
++- The statement `x = helper(a);` calling a same-file helper produces one CALL_SITE edge to the helper definition. Neither `token.transfer(a, b)` nor `msg.sender.call.value(v)("")` produces an edge. Count these as external and low_level, respectively.
 scripts/edge_sem/PROMPTS.md:376: trailing whitespace.
-+- 同一语句两次调用同一函数 → 一条边。
++- Two calls to the same function in a single statement produce one edge.
 scripts/edge_sem/PROMPTS.md:377: trailing whitespace.
-+- 真实文件：reentrancy 数据中的 reentrancy_bonus、access_control 中的 rubixi 与 unprotected0（按 source_file 名在 F3 中查找；找不到就报告），人工核对后把期望边写成测试。
++- Real files. Locate reentrancy_bonus in the reentrancy data and rubixi and unprotected0 in access_control by source_file name in F3. Report any missing files. After manual verification, encode the expected edges as tests.
 scripts/edge_sem/PROMPTS.md:378: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:379: trailing whitespace.
-+## 验收
++## Acceptance
 scripts/edge_sem/PROMPTS.md:380: trailing whitespace.
-+两个节点任务全部文件运行完成；PROGRESS.md 记录每种关系的边数、解析率与失败原因分布，与 EP0 第 4 节的预计对照。
++Finish processing all files for both node tasks. In PROGRESS.md, record edge counts, resolution rates and failure distributions by reason for each relation and compare them with projections in EP0 section 4.
 scripts/edge_sem/PROMPTS.md:381: trailing whitespace.
 +```
 scripts/edge_sem/PROMPTS.md:382: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:383: trailing whitespace.
-+### 4.5 EP3：F4 边构建器（GUARDS）
++### 4.5 EP3 F4 edge builder (GUARDS)
 scripts/edge_sem/PROMPTS.md:384: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:385: trailing whitespace.
@@ -773,161 +773,161 @@ scripts/edge_sem/PROMPTS.md:386: trailing whitespace.
 scripts/edge_sem/PROMPTS.md:387: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:388: trailing whitespace.
-+## 1. build_f4.py 增加 GUARDS
++## 1. Add GUARDS to build_f4.py
 scripts/edge_sem/PROMPTS.md:389: trailing whitespace.
-+- 对每个语句与条件节点，调用 node_sem.facts_guards.GuardAnalyzer(semantics).for_node(ast_node)，逐条取守卫记录的 _anchor（守卫条件的 AST 节点），映射到图节点（守卫条件所在的语句或 if/while 节点）。映射规则：先找 AST 身份完全相同的图节点；没有就找包含该 AST 节点的最小语句节点；都没有就丢弃并按 kind 计数。
++- For each statement and condition node, invoke node_sem.facts_guards.GuardAnalyzer(semantics).for_node(ast_node). Map each guard record's _anchor (the guard condition AST node) to a graph node (the enclosing statement or if/while node). First seek an exact AST identity match, then the smallest statement node containing the AST node. If neither exists, discard the record and count it by kind.
 scripts/edge_sem/PROMPTS.md:390: trailing whitespace.
-+- 建边：守卫节点 → 被保护语句节点，edge_type = GUARDS。修饰器守卫的源节点位于修饰器体内，目标是被修饰函数内的语句，不经过 MOD_APPLY。
++- Create an edge from the guard node to the protected statement node with edge_type = GUARDS. For modifier guards, the source lies within the modifier body and the target is a statement in the modified function. The edge bypasses MOD_APPLY.
 scripts/edge_sem/PROMPTS.md:391: trailing whitespace.
-+- 同一 (守卫节点, 语句) 只保留一条边；边记录中保留该守卫的 kind、operand_classes、is_sender_guard（供 EP4 计算属性），以及 rule 编号。
++- Retain one edge per (guard node, statement) pair. Store the guard's kind, operand_classes, is_sender_guard (for EP4 attribute computation) and rule number in the edge record.
 scripts/edge_sem/PROMPTS.md:392: trailing whitespace.
-+- loop_cond 守卫也建边（覆盖拒绝服务与循环），kind 记为 loop_cond。
++- Include loop_cond guards for denial of service and loops, recording kind as loop_cond.
 scripts/edge_sem/PROMPTS.md:393: trailing whitespace.
-+- 守卫节点自身不连自己。
++- Exclude self-loops on guard nodes.
 scripts/edge_sem/PROMPTS.md:394: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:395: trailing whitespace.
-+## 2. 测试 scripts/edge_sem/tests/test_build_f4_guards.py
++## 2. Tests in scripts/edge_sem/tests/test_build_f4_guards.py
 scripts/edge_sem/PROMPTS.md:396: trailing whitespace.
 +fixtures：
 scripts/edge_sem/PROMPTS.md:397: trailing whitespace.
-+- require(msg.sender == owner); owner = n; → GUARDS(require 语句 → 赋值)，kind=require，operands 含 caller_identity。
++- require(msg.sender == owner); owner = n; → GUARDS(require statement → assignment), kind=require, operands include caller_identity.
 scripts/edge_sem/PROMPTS.md:398: trailing whitespace.
-+- if (now > deadline) { x = 1; } → GUARDS(if → x=1)，kind=if_branch，operands 含 block_time。
++- if (now > deadline) { x = 1; } → GUARDS(if → x=1), kind=if_branch, operands include block_time.
 scripts/edge_sem/PROMPTS.md:399: trailing whitespace.
-+- if (!ok) revert(); y = 2; → early_exit 守卫连到 y=2。
++- if (!ok) revert(); y = 2; → an early_exit guard connects to y=2.
 scripts/edge_sem/PROMPTS.md:400: trailing whitespace.
-+- 修饰器 onlyOwner 内 require(msg.sender == owner); _; 应用于函数 f → 修饰器内 require 语句 → f 内每条语句各一条 GUARDS，kind=modifier。
++- Applying the onlyOwner modifier containing require(msg.sender == owner); _; to function f yields one GUARDS edge from the modifier's require statement to each statement in f, with kind=modifier.
 scripts/edge_sem/PROMPTS.md:401: trailing whitespace.
-+- 内部检查函数 _check() 中的 require 被调用 → kind=internal_check 的记录能映射时建边；映射不到时计数。
++- When an internal check function _check() containing require is called, create edges for mappable records with kind=internal_check and count unmappable records.
 scripts/edge_sem/PROMPTS.md:402: trailing whitespace.
-+- require(a + b >= a) → operands 不含 caller_identity。
++- require(a + b >= a) → operands excludes caller_identity.
 scripts/edge_sem/PROMPTS.md:403: trailing whitespace.
-+- for (i = 0; i < arr.length; i++) { arr[i].transfer(1); } → loop_cond 守卫连到循环体语句。
++- for (i = 0; i < arr.length; i++) { arr[i].transfer(1); } → a loop_cond guard connects to the loop body statement.
 scripts/edge_sem/PROMPTS.md:404: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:405: trailing whitespace.
-+## 验收
++## Acceptance
 scripts/edge_sem/PROMPTS.md:406: trailing whitespace.
-+两个节点任务全部完成；PROGRESS.md 记录每种 kind 的记录数、映射率（修饰器单列）、GUARDS 边数，以及每个原节点的入边 GUARDS 数分布。
++Complete both node tasks. Record counts by kind, mapping rates (separately for modifiers), GUARDS edge counts and the distribution of incoming GUARDS counts per original node in PROGRESS.md.
 scripts/edge_sem/PROMPTS.md:407: trailing whitespace.
 +```
 scripts/edge_sem/PROMPTS.md:408: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:409: trailing whitespace.
-+### 4.6 EP4：E2 边属性
++### 4.6 EP4 E2 edge attributes
 scripts/edge_sem/PROMPTS.md:410: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:411: trailing whitespace.
 +```text
 scripts/edge_sem/PROMPTS.md:412: trailing whitespace.
-+# EP4：边属性（uint8[73]）与端点检验
++# EP4: Edge attributes (uint8[73]) and endpoint test
 scripts/edge_sem/PROMPTS.md:413: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:414: trailing whitespace.
 +## 1. scripts/edge_sem/attrs.py
 scripts/edge_sem/PROMPTS.md:415: trailing whitespace.
-+- EDGE_FEATURE_NAMES（长度 73，顺序与 PROMPTS.md 3.3 表完全一致）；CORE_CANDIDATES（0–54 与 68–72）；CONTEXT（55–67）；GROUPS（名称 → 索引列表）；ONE_HOT_GROUPS（var_kind、value_shape、def_kind、write_shape、write_op 为单热：适用时恰好一个 1，不适用时全 0）。
++- EDGE_FEATURE_NAMES (length 73, ordered exactly as in the PROMPTS.md 3.3 table), CORE_CANDIDATES (0–54 and 68–72), CONTEXT (55–67), GROUPS (name → index list), ONE_HOT_GROUPS (var_kind, value_shape, def_kind, write_shape and write_op are one-hot, with exactly one 1 when applicable and all 0 otherwise).
 scripts/edge_sem/PROMPTS.md:416: trailing whitespace.
 +- compute_attributes(context, f3_graph, f4_edges, facts) -> {edge_key: uint8[73]}
 scripts/edge_sem/PROMPTS.md:417: trailing whitespace.
-+  - edge_key = f"{source_file}::{src}->{dst}::{edge_type}::{k}"，k 为同一对节点同一类型的多重边序号（按 nx 的 key 排序编号）。
++  - edge_key = f"{source_file}::{src}->{dst}::{edge_type}::{k}", where k is the ordinal of a multiedge of the same type between the same pair of nodes (numbered in sorted nx key order).
 scripts/edge_sem/PROMPTS.md:418: trailing whitespace.
-+  - facts 来自 node_sem.facts.extract(task_id)（原名视图）；守卫字段来自 EP3 的边记录。
++  - Obtain facts from node_sem.facts.extract(task_id) in the original-name view and guard fields from EP3 edge records.
 scripts/edge_sem/PROMPTS.md:419: trailing whitespace.
-+  - 支配、后支配、可达性用 EP0 选定的语义 CFG，按函数缓存。
++  - Compute dominance, postdominance and reachability using the semantic CFG selected in EP0, caching results by function.
 scripts/edge_sem/PROMPTS.md:420: trailing whitespace.
-+  - 每一位严格按 3.3 表的来源计算；表中写“若没有就恒为 0”的位按 EP0 结论处理。依赖的事实为 unknown 时按 3.3 的未知值规则写对应 unk 位。
++  - Compute each bit strictly from the source specified in table 3.3. For bits designated “always 0 if absent”, follow the EP0 conclusions. When a required fact is unknown, set the corresponding unk bit according to the unknown-value rules in 3.3.
 scripts/edge_sem/PROMPTS.md:421: trailing whitespace.
-+  - 不读取任何标识符拼写。代码审查要求：attrs.py 中不得出现对节点 code/label 文本的字符串匹配；env_kind 只能比较保留环境表达式（与 dfg_v2/env.py 的 14 个键对应）。
++  - Read no identifier spellings. Code review must ensure that attrs.py performs no string matching on node code/label text. Only reserved environment expressions may be compared for env_kind (corresponding to dfg_v2/env.py and its 14 keys).
 scripts/edge_sem/PROMPTS.md:422: trailing whitespace.
-+- reverse 边不在这里计算；模型侧复制正向边的向量。
++- Do not compute reverse edges here. The model copies the forward edge vector.
 scripts/edge_sem/PROMPTS.md:423: trailing whitespace.
-+- explain_edge(vec) -> list[str]；validate_vector(vec, relation) 检查单热组合法、不适用组为 0。
++- explain_edge(vec) -> list[str]. The function validate_vector(vec, relation) checks one-hot group validity and requires inapplicable groups to be 0.
 scripts/edge_sem/PROMPTS.md:424: trailing whitespace.
-+- endpoint_test(attrs, f4_edges, f3_graph) -> {bit: {"source": (合格节点数, 恒定节点数, 比例), "target": (...), "per_relation": {...}, "verdict": core/endpoint/undetermined}}，按 3.3 的端点检验规则（r3：合格节点 = 至少 2 条同关系边且至少一条 b = 1；各关系计数相加；合格 ≥ 30 且比例 ≥ 99% 判为端点；两侧合格都 < 30 为未判定、留在核心）给出 core_indices。
++- endpoint_test(attrs, f4_edges, f3_graph) -> {bit: {"source": (eligible_node_count, constant_node_count, proportion), "target": (...), "per_relation": {...}, "verdict": core/endpoint/undetermined}}. Derive core_indices under the endpoint test rules in 3.3 (r3). An eligible node has at least 2 edges of the same relation and at least one with b = 1. Sum counts across relations. Classify a bit as endpoint when the eligible count is ≥ 30 and the proportion is ≥ 99%. If the eligible counts on both sides are < 30, classify it as undetermined and retain it in the core.
 scripts/edge_sem/PROMPTS.md:425: trailing whitespace.
-+- write_attributes(task_id, out_dir)：输出 attrs.npz（edge_keys 与 uint8 矩阵）、manifest.json（输入与实现 SHA，以及两个节点任务合并后的端点检验结果与 core_indices；两个任务的检验都在这一步完成，core_indices 取两任务都判定为非端点的位）、stats.json（每一位在每种关系上取 1 的比例，以及在正样本目标节点入边与负样本目标节点入边中的比例——只作描述，读取标签只允许在这个统计函数中，并且该函数的输出不得被任何特征代码 import）。
++- write_attributes(task_id, out_dir). Output attrs.npz (edge_keys and a uint8 matrix), manifest.json (input and implementation SHA digests, combined endpoint test results for both node tasks and core_indices, completing both tests at this step and taking bits classified as non-endpoint in both tasks for core_indices) and stats.json (proportion of values equal to 1 for every bit in each relation and separately among incoming edges to positive and negative target nodes). These statistics are descriptive only. Label access is permitted solely within this statistics function, and no feature code may import its output.
 scripts/edge_sem/PROMPTS.md:426: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:427: trailing whitespace.
-+## 2. 测试 scripts/edge_sem/tests/test_attrs.py
++## 2. Tests in scripts/edge_sem/tests/test_attrs.py
 scripts/edge_sem/PROMPTS.md:428: trailing whitespace.
-+- len(EDGE_FEATURE_NAMES) == 68；单热组校验对合法/非法向量判断正确；explain_edge 往返一致。
++- len(EDGE_FEATURE_NAMES) == 68. The one-hot group validator correctly classifies valid and invalid vectors. Verify round-trip consistency of explain_edge.
 scripts/edge_sem/PROMPTS.md:429: trailing whitespace.
-+- 每个核心组至少一个 fixture 用例：
++- Include at least one fixture case per core group.
 scripts/edge_sem/PROMPTS.md:430: trailing whitespace.
-+  * 重入样例 var acc = Acc[msg.sender]; if (acc.balance >= _am) { if (msg.sender.call.value(_am)()) { acc.balance -= _am; } }：从读取 acc.balance 的语句到 acc.balance -= _am 的数据边 use_path_crosses_ext_call=1；WRITES_STATE 边 write_op=decrease；指向 call 语句的数据边 call_low_level=1、call_sends_value=1、use_context=call。
++  * Reentrancy example var acc = Acc[msg.sender]; if (acc.balance >= _am) { if (msg.sender.call.value(_am)()) { acc.balance -= _am; } }. The data edge from the statement reading acc.balance to acc.balance -= _am has use_path_crosses_ext_call=1. The WRITES_STATE edge has write_op=decrease. Data edges targeting the call statement have call_low_level=1, call_sends_value=1 and use_context=call.
 scripts/edge_sem/PROMPTS.md:431: trailing whitespace.
-+  * 循环 i++ 到 i < n 的数据边 def_loop_carried=1。
++  * The data edge from i++ to i < n in a loop has def_loop_carried=1.
 scripts/edge_sem/PROMPTS.md:432: trailing whitespace.
-+  * unchecked { c = a * b; } 或 pragma ^0.4.24 下的 c = a * b：数据边 arith_op=multiplicative；ctx_unchecked_arith=1（上下文组）。
++  * For unchecked { c = a * b; } or c = a * b under pragma ^0.4.24, the data edge has arith_op=multiplicative and ctx_unchecked_arith=1 (context group).
 scripts/edge_sem/PROMPTS.md:433: trailing whitespace.
-+  * (bool ok, ) = a.call(d); 后续无条件使用：指向调用的边 call_return_checked=0；if (!a.send(x)) revert(); → 1。
++  * For (bool ok, ) = a.call(d); followed by unconditional use, the edge targeting the call has call_return_checked=0. For if (!a.send(x)) revert(); → 1.
 scripts/edge_sem/PROMPTS.md:434: trailing whitespace.
-+  * require(msg.sender == owner) 的 GUARDS 边：guard_kind=require，guard_operands 含 caller_identity。
++  * The GUARDS edge for require(msg.sender == owner) has guard_kind=require and guard_operands includes caller_identity.
 scripts/edge_sem/PROMPTS.md:435: trailing whitespace.
-+  * CALL_SITE 到写状态的 helper：call_callee_writes_state=1。
++  * A CALL_SITE edge to a helper that writes state has call_callee_writes_state=1.
 scripts/edge_sem/PROMPTS.md:436: trailing whitespace.
-+- 未知值：构造 dfg.status=unknown 的语句，相关位为 0 且 unk_dfg=1；guard_status=unknown 的语句作为目标时 unk_guard=1。
++- Unknown values. Construct a statement with dfg.status=unknown. The relevant bits must be 0 and unk_dfg=1. A target statement with guard_status=unknown yields unk_guard=1.
 scripts/edge_sem/PROMPTS.md:437: trailing whitespace.
-+- 端点检验：构造一个位只依赖目标节点的小图，判定为端点；一个位随边变化的小图，判定为非端点；一个几乎处处为 0、只在少数边上为 1 且随边变化的稀疏位，判定为非端点（r3 回归测试）；合格节点不足 30 时判定为未判定。
++- Endpoint tests. Construct a small graph with a bit dependent only on the target node and classify it as endpoint. In a small graph with a bit varying by edge, classify it as non-endpoint. Classify a sparse bit that is 0 almost everywhere, equals 1 on only a few edges and varies by edge as non-endpoint (r3 regression test). With fewer than 30 eligible nodes, classify it as undetermined.
 scripts/edge_sem/PROMPTS.md:438: trailing whitespace.
-+- 名字无关性（快速版，正式闸门在 EP5）：把 fixture 中所有非保留标识符改名后重算，向量逐位相同。
++- Name independence (quick check, with the formal gate in EP5). Rename all non-reserved identifiers in the fixture and recompute. Vectors must be bitwise identical.
 scripts/edge_sem/PROMPTS.md:439: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:440: trailing whitespace.
-+## 验收
++## Acceptance
 scripts/edge_sem/PROMPTS.md:441: trailing whitespace.
-+两个节点任务的 attrs.npz 生成完成；PROGRESS.md 贴 stats.json 的关键数字（每关系每组的非零比例；全零向量的边占比）。
++Generate attrs.npz for both node tasks. Include key statistics from stats.json in PROGRESS.md (nonzero fractions by relation and group, and the fraction of edges with all-zero vectors).
 scripts/edge_sem/PROMPTS.md:442: trailing whitespace.
 +```
 scripts/edge_sem/PROMPTS.md:443: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:444: trailing whitespace.
-+### 4.7 EP5：闸门与边统计（只读）
++### 4.7 EP5 gates and edge statistics (read-only)
 scripts/edge_sem/PROMPTS.md:445: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:446: trailing whitespace.
 +```text
 scripts/edge_sem/PROMPTS.md:447: trailing whitespace.
-+# EP5：名字不变性、可达性与边统计
++# EP5 name invariance, reachability and edge statistics
 scripts/edge_sem/PROMPTS.md:448: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:449: trailing whitespace.
-+## 1. 名字不变性闸门
++## 1. Name invariance gate
 scripts/edge_sem/PROMPTS.md:450: trailing whitespace.
-+- 对两个节点任务的每个 source_file：用 8G 匿名源码（EP0 第 5 节给出的来源）调用 node_sem.facts.extract_source 与 edge_sem 的构建器（GUARDS、MOD_APPLY、CALL_SITE、attrs），与原名结果比较。比较必须在图节点空间进行：新边集合按 (源图节点, 目标图节点, 关系) 比较，属性向量按同一键比较，逐位相同。不得比较 AST 字节锚点（anon_binding.replace_spans 改变标识符长度，字节偏移必然不同）。匿名源码投影不到同一图节点的文件按 EP0 的结论处理：列出并停下报告。
++- For each source_file in both node-level tasks, invoke node_sem.facts.extract_source and the edge_sem builders (GUARDS, MOD_APPLY, CALL_SITE, attrs) on the 8G anonymized source (provenance specified in EP0 Section 5) and compare the results with those for the original names. Compare in graph-node space. Compare new edge sets by (source graph node, target graph node, relation) and attribute vectors by the same key, requiring bitwise identity. Do not compare AST byte anchors (anon_binding.replace_spans changes identifier lengths, so byte offsets necessarily differ). For files whose anonymized source cannot be projected onto the same graph nodes, follow the EP0 finding. List them, stop, and report.
 scripts/edge_sem/PROMPTS.md:451: trailing whitespace.
-+- 任何差异：列出文件、边、差异位，停下报告，不得继续 EP6。
++- For any discrepancy, list the file, edge, and differing bits, then stop and report. Do not proceed to EP6.
 scripts/edge_sem/PROMPTS.md:452: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:453: trailing whitespace.
-+## 2. 两跳可达
++## 2. Two-hop reachability
 scripts/edge_sem/PROMPTS.md:454: trailing whitespace.
-+- scripts/node_sem/artifacts/summary_NS_v1/cases_attempt2/persistent_cases.json 中的持续漏报节点（重入与访问控制），在 G3R、G3R-T、G4R 三种图上（反射后）计算：从该节点出发两跳内能到达的“证据节点”（外部调用语句、状态写、守卫条件、修饰器定义）数量。输出逐案例表。
++- For each persistent false-negative node (reentrancy and access control) in scripts/node_sem/artifacts/summary_NS_v1/cases_attempt2/persistent_cases.json, compute the number of evidence nodes (external call statements, state writes, guard conditions, and modifier definitions) reachable within two hops from that node in each of G3R, G3R-T, and G4R after reflection. Produce a case-by-case table.
 scripts/edge_sem/PROMPTS.md:455: trailing whitespace.
-+- 这是描述性检查，不改变方案；只在 G4R 相对 G3R 对任何案例都没有增加可达证据时，在 PROGRESS.md 标红。
++- This descriptive check leaves the design unchanged. Flag the result in red in PROGRESS.md only if G4R increases the amount of reachable evidence relative to G3R in none of the cases.
 scripts/edge_sem/PROMPTS.md:456: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:457: trailing whitespace.
-+## 3. 边统计
++## 3. Edge statistics
 scripts/edge_sem/PROMPTS.md:458: trailing whitespace.
-+- 每任务：每种关系的边数、每节点平均入度（按节点类型）、反射后关系数；G4R-P 的随机边生成函数（保持文件内、(源类型, 目标类型) 与度数）及其统计与 G4R 的对照。
++- For each task, report the edge count by relation, mean in-degree per node by node type, and relation count after reflection. Provide the random edge generation function for G4R-P (preserving within-file connectivity constraints, (source type, target type) pairs, and degrees) and compare its statistics with G4R.
 scripts/edge_sem/PROMPTS.md:459: trailing whitespace.
-+- G4R-Aπ 的置换函数（同一关系内置换，种子固定）。两个安慰剂函数写在 scripts/edge_sem/placebo.py，带测试：边数、类型分布、每节点度数保持不变；置换后每个关系内向量的多重集不变。
++- Provide the permutation function for G4R-Aπ (permutation within each relation, fixed seed). Implement both placebo functions in scripts/edge_sem/placebo.py. Test that edge counts, type distributions, and per-node degrees are preserved and that the multiset of vectors within each relation remains unchanged after permutation.
 scripts/edge_sem/PROMPTS.md:460: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:461: trailing whitespace.
-+## 验收
++## Acceptance
 scripts/edge_sem/PROMPTS.md:462: trailing whitespace.
-+闸门通过；PROGRESS.md 记录可达表与统计；安慰剂测试通过。
++The gate passes, PROGRESS.md records the reachability table and statistics, and the placebo tests pass.
 scripts/edge_sem/PROMPTS.md:463: trailing whitespace.
 +```
 scripts/edge_sem/PROMPTS.md:464: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:465: trailing whitespace.
-+### 4.8 EP6：E3 边感知层
++### 4.8 EP6: E3 edge-aware layer
 scripts/edge_sem/PROMPTS.md:466: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:467: trailing whitespace.
@@ -939,151 +939,151 @@ scripts/edge_sem/PROMPTS.md:469: trailing whitespace.
 scripts/edge_sem/PROMPTS.md:470: trailing whitespace.
 +## 1. scripts/edge_sem/hgt_edge.py
 scripts/edge_sem/PROMPTS.md:471: trailing whitespace.
-+- 导入时核对 scripts/DFG/dfg_v2/hgt_layer.py 与 sco_models/model_hgt.py 的 SHA256（写成常量），不一致就报错。
++- At import time, check the SHA256 digests of scripts/DFG/dfg_v2/hgt_layer.py and sco_models/model_hgt.py against hard-coded constants. Raise an error on mismatch.
 scripts/edge_sem/PROMPTS.md:472: trailing whitespace.
-+- class EdgeAttrEncoder(nn.Module)：__init__(in_dim, hidden=32, out_dim=16, dropout=0.1)；forward(a_uint8[E, in_dim]) -> [E, 16]。模型级一个实例。
++- class EdgeAttrEncoder(nn.Module): __init__(in_dim, hidden=32, out_dim=16, dropout=0.1) and forward(a_uint8[E, in_dim]) -> [E, 16]. Use one instance per model.
 scripts/edge_sem/PROMPTS.md:473: trailing whitespace.
 +- class EdgeAwareHGTLayer(HGTLayerSharedProjection)：
 scripts/edge_sem/PROMPTS.md:474: trailing whitespace.
-+  - __init__ 先调用父类（参数分配顺序与 RNG 消耗与父类完全相同），之后才创建 u（[R, 16, heads]，零）与 U（ModuleDict 或参数，按族，[16, heads*d_k]，零），R 为关系数。
++  - In __init__, invoke the parent constructor first (matching its parameter allocation order and RNG consumption exactly). Only then create u ([R, 16, heads], zeros) and U (a ModuleDict or parameters by family, [16, heads*d_k], zeros), where R is the number of relations.
 scripts/edge_sem/PROMPTS.md:475: trailing whitespace.
-+  - forward(G, h, psi=None)：psi 为 None 时直接 return super().forward(G, h)。否则复制父类 forward（写明来源行号），只做两处改动：(1) edge_softmax 之前 attn += (psi_r @ u[e_id])；(2) 消息改为逐边 m = attn * (v_src + (psi_r @ U[family]).view(-1, heads, d_k))，用 apply_edges 写入 edata，再 multi_update_all({etype: (fn.copy_e("m","m"), fn.sum("m","t"))}, cross_reducer="mean")。其余（共享投影、残差、dropout、LayerNorm）与父类逐行相同。
++  - forward(G, h, psi=None): when psi is None, directly return super().forward(G, h). Otherwise, copy the parent forward method (cite the source line numbers) with only two changes. (1) Before edge_softmax, apply attn += (psi_r @ u[e_id]). (2) Compute messages per edge as m = attn * (v_src + (psi_r @ U[family]).view(-1, heads, d_k)), write them to edata with apply_edges, then invoke multi_update_all({etype: (fn.copy_e("m","m"), fn.sum("m","t"))}, cross_reducer="mean"). Keep all other operations (shared projections, residuals, dropout, LayerNorm) identical to the parent method line by line.
 scripts/edge_sem/PROMPTS.md:476: trailing whitespace.
-+- model.py：G4R-A、G4R-Api、G4R-AC、G3R-TA 剖面用 EdgeAwareHGTLayer 重建 gcs（共享参数照 EP1 复制），图上写入 edges[c].data["ea"]（uint8，按 edge_key 对齐；REV_ 边复制正向边；无属性的关系全零）；前向时先算一次 psi 再传给每层。需要包一层 forward 时，按 runtime_model 的方式复制作者 forward 并写明来源 SHA。
++- In model.py, rebuild gcs with EdgeAwareHGTLayer for the G4R-A, G4R-Api, G4R-AC, and G3R-TA profiles (copy shared parameters as in EP1). Write edges[c].data["ea"] to the graph (uint8, aligned by edge_key. REV_ edges copy the corresponding forward edges. Relations without attributes receive all zeros). During the forward pass, compute psi once and pass it to each layer. If forward requires a wrapper, copy the authors’ forward method as in runtime_model and document the source SHA.
 scripts/edge_sem/PROMPTS.md:477: trailing whitespace.
-+- validate_registration 增加：ea 张量与 attrs.npz 逐行一致；层类型与剖面一致。
++- Extend validate_registration to require row-by-row agreement between the ea tensor and attrs.npz and consistency between layer type and profile.
 scripts/edge_sem/PROMPTS.md:478: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:479: trailing whitespace.
-+## 2. 测试 scripts/edge_sem/tests/test_hgt_edge.py
++## 2. Tests in scripts/edge_sem/tests/test_hgt_edge.py
 scripts/edge_sem/PROMPTS.md:480: trailing whitespace.
-+- 闸门 2a：同一输入，EdgeAwareHGTLayer(psi=None) 与 HGTLayerSharedProjection 输出逐位相同（参数从同一 state_dict 加载）。
++- Gate 2a. For identical input, EdgeAwareHGTLayer(psi=None) and HGTLayerSharedProjection produce bitwise identical outputs (parameters loaded from the same state_dict).
 scripts/edge_sem/PROMPTS.md:481: trailing whitespace.
-+- 闸门 2b：psi 非空、u 与 U 为零时，最大绝对差 ≤ 1e-6（CPU，float32）。
++- Gate 2b. With nonempty psi and zero u and U, the maximum absolute difference is ≤ 1e-6 (CPU, float32).
 scripts/edge_sem/PROMPTS.md:482: trailing whitespace.
-+- u、U 非零时输出改变，且梯度能流到 u、U、EdgeAttrEncoder。
++- With nonzero u and U, the output changes and gradients reach u, U, and EdgeAttrEncoder.
 scripts/edge_sem/PROMPTS.md:483: trailing whitespace.
-+- 属性与端点对齐：构造每条边属性唯一编码的小图，经 typed 反向后，检查每条 REV_ 边的属性等于其正向边的属性。
++- Attribute and endpoint alignment. Construct a small graph with a unique attribute encoding for each edge. After typed reversal, check that every REV_ edge has the same attributes as its forward counterpart.
 scripts/edge_sem/PROMPTS.md:484: trailing whitespace.
-+- 真实任务 reentrancy_node fold 0：G4R-A 构造、validate_registration、一次 forward/backward（CPU）。
++- For the real task reentrancy_node, fold 0, construct G4R-A, run validate_registration, and perform one forward/backward pass (CPU).
 scripts/edge_sem/PROMPTS.md:485: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:486: trailing whitespace.
-+## 验收
++## Acceptance
 scripts/edge_sem/PROMPTS.md:487: trailing whitespace.
-+测试通过；PROGRESS.md 记录 G4R-A 新增参数量与 CPU 前向时间。
++All tests pass, and PROGRESS.md records the number of additional G4R-A parameters and CPU forward-pass time.
 scripts/edge_sem/PROMPTS.md:488: trailing whitespace.
 +```
 scripts/edge_sem/PROMPTS.md:489: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:490: trailing whitespace.
-+### 4.9 EP7：执行器、P2 与 G3R 重跑（训练）
++### 4.9 EP7: Executor, P2, and G3R rerun (training)
 scripts/edge_sem/PROMPTS.md:491: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:492: trailing whitespace.
 +```text
 scripts/edge_sem/PROMPTS.md:493: trailing whitespace.
-+# EP7：执行器、P2 协议与 G3R 基线（训练）
++# EP7: Executor, P2 protocol, and G3R baseline (training)
 scripts/edge_sem/PROMPTS.md:494: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:495: trailing whitespace.
 +## 1. scripts/edge_sem/execution.py
 scripts/edge_sem/PROMPTS.md:496: trailing whitespace.
-+参照 scripts/node_sem/execution.py 改写（文件头写明来源与 SHA）：plan/seal/authorization、construct（调用 edge_sem.model.make_edge_model）、binding（新增 edge_profile、f4 manifest SHA、attrs manifest SHA、core_indices、P2 标识）、fit_one、verify_one、controller。训练函数 benchmark_v2.trainer.fit 原样调用；P2 通过配置实现：patience = maximum_training_epochs + 1（StopMonitor 在 patience ≥ 1 时接受任意值，并保存每一个严格的新最小值，所以不会早停，best 仍按 inner_val loss 选择）；不得复制或修改 trainer。
++Adapt scripts/node_sem/execution.py (document the source and SHA in the file header) to implement plan/seal/authorization, construct (invoking edge_sem.model.make_edge_model), binding (add edge_profile, f4 manifest SHA, attrs manifest SHA, core_indices, and the P2 identifier), fit_one, verify_one, and controller. Invoke the training function benchmark_v2.trainer.fit unchanged. Implement P2 through the configuration patience = maximum_training_epochs + 1 (StopMonitor accepts any patience ≥ 1 and saves each strictly lower minimum, preventing early stopping under this setting while still selecting best by inner_val loss). Do not copy or modify the trainer.
 scripts/edge_sem/PROMPTS.md:497: trailing whitespace.
-+- 节点特征：N-anon-s 的 S0（8H 匿名 token NPZ），装配方式与 8H 相同。
++- Node features: S0 for N-anon-s (8H anonymous token NPZ), assembled as in 8H.
 scripts/edge_sem/PROMPTS.md:498: trailing whitespace.
-+- 运行版本：只绑定 scripts/edge_sem 下训练路径上的模块清单（照 NS-P1b 的做法），只读核验已完成 fit 时比较封存记录，不比较当前代码。
++- Runtime version. Bind only the list of modules on the training path under scripts/edge_sem (as in NS-P1b). For read-only verification of completed fits, compare against sealed records, excluding current code from the comparison.
 scripts/edge_sem/PROMPTS.md:499: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:500: trailing whitespace.
-+## 2. P2 登记
++## 2. P2 registration
 scripts/edge_sem/PROMPTS.md:501: trailing whitespace.
-+在任何训练之前写 scripts/edge_sem/artifacts/protocol_p2/registration.json：P2 的定义、与 8H 配置的逐项差异、主假设 H1/H2、Holm 族、必报项、D1–D3 的状态。提交后才能开始训练。
++Before any training, write scripts/edge_sem/artifacts/protocol_p2/registration.json with the definition of P2, itemized differences from the 8H configuration, primary hypotheses H1/H2, the Holm family, mandatory reporting items, and the status of D1–D3. Training may begin only after this file has been committed.
 scripts/edge_sem/PROMPTS.md:502: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:503: trailing whitespace.
-+## 3. 显存探针（GPU，需授权）
++## 3. GPU memory probe (GPU, authorization required)
 scripts/edge_sem/PROMPTS.md:504: trailing whitespace.
-+reentrancy_node 与 access_control_node 各一折：G3R、G3R-T、G4R、G4R-A 的峰值显存；超过 3.5 GiB 时停下报告，按 3.1 的共享规则或分块计算 psi 提出方案。
++Measure peak GPU memory usage for G3R, G3R-T, G4R, and G4R-A on one fold each of reentrancy_node and access_control_node. If usage exceeds 3.5 GiB, stop and report. Propose a solution using the sharing rules in 3.1 or computing psi in blocks.
 scripts/edge_sem/PROMPTS.md:505: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:506: trailing whitespace.
-+## 4. 用户确认（r2）
++## 4. User confirmation (r2)
 scripts/edge_sem/PROMPTS.md:507: trailing whitespace.
-+训练前必须存在 scripts/edge_sem/artifacts/protocol_p2/decisions.json，逐项记录 D1–D3 的用户决定（确认或改为何种方案）与日期。没有这份文件，或任何一项不是“确认”且没有对应的替代方案，就停下，不得训练。
++Before training, scripts/edge_sem/artifacts/protocol_p2/decisions.json must exist and record the user’s decision for each of D1–D3 (confirmation or the specified alternative) and the date. If this file is missing, or if any item lacks both confirmation and a corresponding alternative, stop. Do not train.
 scripts/edge_sem/PROMPTS.md:508: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:509: trailing whitespace.
-+## 5. 边参数试点（训练，单折，只看范数）
++## 5. Edge parameter pilot (training, single fold, norms only)
 scripts/edge_sem/PROMPTS.md:510: trailing whitespace.
-+reentrancy_node 第 0 折训练一次 G4R-A（P2）。只报告每层 u、U 的 Frobenius 范数随 epoch 的变化与最终值，不读取、不报告任何 outer_test 或 inner_val 指标；该 fit 不进入任何比较。预先登记的规则：若全部 u、U 的最终范数 < 1e-3，停下报告；否则照常进行。
++Train G4R-A once on fold 0 of reentrancy_node (P2). Report only the evolution by epoch and final values of the Frobenius norms of u and U for each layer. Do not read or report any outer_test or inner_val metrics. Exclude this fit from all comparisons. Apply the preregistered rule that if all final norms of u and U are < 1e-3, stop and report. Otherwise proceed as usual.
 scripts/edge_sem/PROMPTS.md:511: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:512: trailing whitespace.
-+## 6. 训练
++## 6. Training
 scripts/edge_sem/PROMPTS.md:513: trailing whitespace.
-+G3R × 2 个节点任务 × 10 折 = 20 fits（P2）。授权文件就绪后执行。完成后报告逐折 BF1、best 轮数分布，并与 8H 的 G3R 对照（只作描述）。
++G3R × 2 node-level tasks × 10 folds = 20 fits (P2). Execute once the authorization file is ready. Upon completion, report BF1 by fold and the distribution of best epochs, and compare with G3R from 8H (descriptive only).
 scripts/edge_sem/PROMPTS.md:514: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:515: trailing whitespace.
-+## 验收
++## Acceptance
 scripts/edge_sem/PROMPTS.md:516: trailing whitespace.
-+20 个 fit 全部成功并只读核验通过；PROGRESS.md 记录显存、每 fit 时间与结果。
++All 20 fits succeed and pass read-only verification. PROGRESS.md records GPU memory usage, time per fit, and results.
 scripts/edge_sem/PROMPTS.md:517: trailing whitespace.
 +```
 scripts/edge_sem/PROMPTS.md:518: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:519: trailing whitespace.
-+### 4.10 EP8：阶段 E-A（训练）
++### 4.10 EP8: Stage E-A (training)
 scripts/edge_sem/PROMPTS.md:520: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:521: trailing whitespace.
 +```text
 scripts/edge_sem/PROMPTS.md:522: trailing whitespace.
-+# EP8：阶段 E-A（G3R-T、G4R、G4R-P；训练）
++# EP8: Stage E-A (G3R-T, G4R, G4R-P, training)
 scripts/edge_sem/PROMPTS.md:523: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:524: trailing whitespace.
-+- 2 个节点任务 × 3 个剖面 × 10 折 = 60 fits，P2，授权后执行。G4R-P 的随机边种子 = 构造器种子。
++- 2 node tasks × 3 profiles × 10 folds = 60 fits under P2. Execute after authorization. For G4R-P, use the constructor seed as the random edge seed.
 scripts/edge_sem/PROMPTS.md:525: trailing whitespace.
-+- 分析脚本 scripts/edge_sem/analysis_ea.py：按 3.6 计算 H1（G4R − G3R 与 G4R − G4R-P，reentrancy_node），G3R-T − G3R 次要对比，access_control_node 描述性结果；逐折错误数与相对错误减少率；非 SolidiFI 正例逐节点表；持续漏报案例逐案例表；两条规则基线（只用 F4 边与 attrs，无学习）的 BF1。
++- Analysis script scripts/edge_sem/analysis_ea.py: Compute H1 as specified in 3.6 (G4R − G3R and G4R − G4R-P, reentrancy_node), the secondary contrast G3R-T − G3R and descriptive results for access_control_node. Report per-fold error counts and relative error reductions, a node-level table of non-SolidiFI positives, a case-level table of persistent false negatives and BF1 for two rule baselines using only F4 edges and attrs without learning.
 scripts/edge_sem/PROMPTS.md:526: trailing whitespace.
-+- 输出 scripts/edge_sem/EP8_REPORT.md。Holm 校正时 H2 尚无结果，按登记的两项族在 EP9 统一校正；这里先报告未校正 p 值。
++- Write scripts/edge_sem/EP8_REPORT.md. H2 results are still pending, so report unadjusted p-values here and apply the Holm correction jointly in EP9 for the preregistered family of two tests.
 scripts/edge_sem/PROMPTS.md:527: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:528: trailing whitespace.
-+## 验收
++## Acceptance
 scripts/edge_sem/PROMPTS.md:529: trailing whitespace.
-+60 个 fit 成功并核验；报告完成。不论结果如何，都不修改已登记的假设与剖面。
++Verify successful completion of all 60 fits and the report. Preserve the registered hypotheses and profiles regardless of results.
 scripts/edge_sem/PROMPTS.md:530: trailing whitespace.
 +```
 scripts/edge_sem/PROMPTS.md:531: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:532: trailing whitespace.
-+### 4.11 EP9：阶段 E-B 与冻结（训练）
++### 4.11 EP9: Stage E-B and freezing (training)
 scripts/edge_sem/PROMPTS.md:533: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:534: trailing whitespace.
 +```text
 scripts/edge_sem/PROMPTS.md:535: trailing whitespace.
-+# EP9：阶段 E-B（G4R-A、G4R-Aπ、G3R-TA；训练）与方案冻结
++# EP9: Stage E-B (G4R-A, G4R-Aπ, G3R-TA, training) and protocol freeze
 scripts/edge_sem/PROMPTS.md:536: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:537: trailing whitespace.
-+- 2 个节点任务 × 3 个剖面 × 10 折 = 60 fits，P2，授权后执行。
++- 2 node tasks × 3 profiles × 10 folds = 60 fits under P2. Execute after authorization.
 scripts/edge_sem/PROMPTS.md:538: trailing whitespace.
-+- 分析：H2（G4R-A − G4R 与 G4R-A − G4R-Aπ，取较大 p 值），H1/H2 两项 Holm 校正；G3R-TA − G3R-T；训练后 u_r 与 U 的范数（按关系与族）；注意力偏置 u_rᵀφ_e 在正负样本目标节点入边上的分布（描述）。
++- Analysis: H2 (G4R-A − G4R and G4R-A − G4R-Aπ, taking the larger p-value), Holm correction for H1/H2, G3R-TA − G3R-T, post-training norms of u_r and U by relation and family, and descriptive distributions of attention bias u_rᵀφ_e on incoming edges of positive and negative target nodes.
 scripts/edge_sem/PROMPTS.md:539: trailing whitespace.
-+- 输出 scripts/edge_sem/EP9_REPORT.md 与 scripts/edge_sem/EDGESEM_REPORT.md（汇总 E-A 与 E-B）。
++- Write scripts/edge_sem/EP9_REPORT.md and scripts/edge_sem/EDGESEM_REPORT.md (combined E-A and E-B results).
 scripts/edge_sem/PROMPTS.md:540: trailing whitespace.
-+- 冻结：写 scripts/edge_sem/artifacts/frozen_schema/schema.json，包含关系列表、EDGE_FEATURE_NAMES、core_indices、E3 超参数、P2 定义，以及所有实现文件的 SHA。服务器阶段（E-C0、E-C、E-D）只能使用这份冻结内容；任何改动都要新版本号与理由。
++- Freeze the relation list, EDGE_FEATURE_NAMES, core_indices, E3 hyperparameters, P2 definition and SHA digests of all implementation files in scripts/edge_sem/artifacts/frozen_schema/schema.json. The server stages (E-C0, E-C, E-D) may use only this frozen specification. Any change requires a new version number and rationale.
 scripts/edge_sem/PROMPTS.md:541: trailing whitespace.
 +
 scripts/edge_sem/PROMPTS.md:542: trailing whitespace.
-+## 验收
++## Acceptance
 scripts/edge_sem/PROMPTS.md:543: trailing whitespace.
-+60 个 fit 成功并核验；两份报告完成；冻结文件提交。
++Verify all 60 successful fits, complete both reports and commit the frozen files.
 scripts/edge_sem/PROMPTS.md:544: trailing whitespace.
 +```
 Using backend: pytorch
