@@ -1,61 +1,61 @@
-# 下一阶段：先验证合约读出是否能利用已有语义
+# Next stage. Can the contract readout exploit existing semantic information?
 
-设计/记录：Codex，2026-10-20。当前仅完成诊断和实验设计；本文件不是训练授权、冻结执行 plan 或新增训练 CLI。
+Designed and documented by Codex on 2026-10-20. Only diagnostics and experimental design are complete. This document provides no training authorization, frozen execution plan or new training CLI.
 
-## 1. 本轮明确保留与暂缓的事项
+## 1. Retained and deferred elements
 
-继续使用下载作者 CFG+CG 图、固定作者标签、既有 512 维 inside_token、文件折与已核验训练规则。DDG 已有四类关系及 CONTROL_DEPENDENCE 不再为了提高分数继续追加。困难节点保留，公共标注分歧作为旁路上下文，不替换正式 target 或删除样本。
+Retain the authors’ downloaded CFG+CG graphs, fixed labels, current 512-dimensional inside_token representation, file folds and verified training rules. Freeze the four existing DDG relation types and CONTROL_DEPENDENCE without adding relations to improve scores. Retain difficult nodes and use disagreements with public annotations as supplementary context only. Keep the formal targets and all samples intact.
 
-合约诊断使用两个任务完整五折、三配置的 best。节点三分层对比包含 best/last，但不从中挑选更有利 checkpoint。全部属于 CV validation，不能解释为独立测试。
+Contract diagnostics used the best checkpoints across all five folds for both tasks and all three configurations. The comparison across three node strata included both best and last without selecting whichever checkpoint scored higher. All results concern CV validation and cannot be interpreted as independent test results.
 
-## 2. 从诊断到可检验假设
+## 2. From diagnostics to a testable hypothesis
 
-均值读出可能使局部证据与其他节点互相抵消，但正向局部证据在良性合约也可能很常见。因此，本轮只检验读出是否值得作为下一个整体实验变量，不能通过一个漏报例子认定平均汇聚是唯一根因。
+Mean readout may allow contributions from other nodes to cancel local evidence. However, benign contracts may also frequently exhibit positive local evidence. The present analysis therefore asks only whether readout warrants investigation as the next experimental variable. A single false negative cannot establish mean pooling as the sole cause.
 
-不将现有隐藏向量的最大局部分数当作新模型成绩；不搜索 top-k、阈值、节点类型白名单或多种 pooling 后选择最好的 validation 分数。分类器每个节点的局部线性分数不是独立节点漏洞预测。
+Do not report the maximum local score computed from existing hidden vectors as a new model result. Do not search over top-k, thresholds, node-type allowlists or pooling methods to select the highest validation score. The classifier’s local linear score at each node is not an independent prediction of node vulnerability.
 
-## 3. 建议只保留一个可学习读出候选
+## 3. A single candidate for learnable readout
 
-后续如开展正式验证，选择最小的、按文件归一化的注意力读出：
+If formal verification proceeds, evaluate a minimal attention readout normalized within each file.
 
-- HGT 输出保持 `h_i`；每个文件内 `s_i = a^T h_i`，`alpha = softmax(s)`。
-- 合约向量 `g = sum(alpha_i h_i)`，仍为原隐藏维度，复用原二分类线性层。
-- 不加入额外 MLP、节点标签引导、漏洞类别规则、位置规则、max 分支或可调 top-k。
-- a 以全零初始化，不消耗额外随机数；初始权重均匀，数学上退化到 mean。128 维隐藏时仅新增 128 个参数，无需不可辨识的公共 score bias。
-- 不冻结 HGT 或借用训练后的 encoder。仍从对应原未训练初值开始，全部既有可训练参数按原规则更新。
+- Retain the HGT output `h_i`. Within each file, compute `s_i = a^T h_i` and `alpha = softmax(s)`.
+- The contract vector `g = sum(alpha_i h_i)` retains the original hidden dimension. Reuse the original linear binary classifier.
+- Exclude additional MLPs, guidance from node labels, vulnerability-specific rules, position rules, a max branch and tunable top-k.
+- Initialize a to zero without drawing additional random numbers. The initial weights are uniform, making the readout mathematically equivalent to mean pooling. A hidden dimension of 128 requires only 128 additional parameters. A shared score bias would be unidentifiable and is unnecessary.
+- Keep HGT trainable and use no previously trained encoder. Start from the corresponding original untrained initialization and update all existing trainable parameters under the original rules.
 
-选择它的理由是允许模型在合约监督下学习权重；不是因为本轮已证明其一定优于 mean。朴素最大值会保留良性合约中的偶发高分，本轮不把它设为首选。增加注意力参数也会改变优化轨迹，收益不能全部写成依赖语义的因果贡献。
+The rationale is to let the model learn weights under contract-level supervision. The diagnostics have yet to establish superiority over mean pooling. A simple maximum would retain occasional high scores in benign contracts, making it a lower priority. Additional attention parameters also alter the optimization trajectory. Any improvement therefore cannot be attributed entirely to the causal effect of dependency semantics.
 
-该候选尚未编码；现有训练脚本没有 `--readout attention` 参数，不能直接使用假定参数启动。
+The candidate has yet to be implemented. Current training scripts lack a `--readout attention` argument, so that hypothetical option cannot launch a run.
 
-## 4. 最小 2×2 受控矩阵
+## 4. Minimal 2×2 controlled comparison
 
-| 固定图 | 原 mean | 单一注意力读出候选 |
+| Fixed graph | Original mean readout | Single attention readout candidate |
 | --- | --- | --- |
-| 作者 HCG | 引用已有完整 5 折 | 新 5 折 |
-| 作者 HCG + 整体 DDG + CONTROL_DEPENDENCE | 引用已有完整 5 折 | 新 5 折 |
+| Authors’ HCG | Reuse all 5 completed folds | 5 new folds |
+| Authors’ HCG + integrated DDG + CONTROL_DEPENDENCE | Reuse all 5 completed folds | 5 new folds |
 
-重入、访问控制分别执行该矩阵。若历史 mean 条件与输入、划分、共同初值、训练配置、拟合随机状态完全一致，可引用 20 个 mean 结果，新增 20 次合约拟合（两图 × 两任务 × 五折）。不新增节点训练；节点模型并不使用该合约读出。
+Run this matrix separately for reentrancy and access control. If the historical mean runs match exactly in inputs, splits, common initial values, training configuration and random state at fit time, reuse 20 mean results and add 20 contract fits (two graphs × two tasks × five folds). No additional node training is needed because the node model does not use the contract readout.
 
-下一次执行前须新增独立调度/绑定，不改旧 seal 或旧模型源文件。若无法复用，先报告具体不一致，不默默扩大训练数量。
+Before execution, add independent scheduling and binding while preserving the old seal and model source files. If reuse fails, first report the exact discrepancies. Do not silently increase the number of fits.
 
-## 5. 实施顺序与验收
+## 5. Implementation sequence and acceptance criteria
 
-1. 旁路实现读出适配器，复用原 HGT、训练器和监督逻辑。核验每文件权重和为 1、没有串文件汇聚、梯度能达到 a 和 HGT。
-2. 确定性核验零初值与 mean 的数学等价、同 dtype/device 下的有限数值误差；不得为逐位一致而在零初值时绕开 attention 梯度。
-3. 按保存的未训练 checkpoint 和语义字典对齐共同参数。零初始化读出不改变原 RNG；fit 前显式恢复原 fit_seed。
-4. 输入、标签、特征、关系 schema、fold、训练配置和 best/last 规则全部绑定；旧成功结果只读引用。
-5. 先单折接口/显存检查，正式 fold0 可计入后续全折；输入、梯度或数值错误才停止，不因 F1 下降删折。
-6. 正式实验最多新增 20 次串行拟合。best 按原最低 validation loss，last 独立辅助报告，不改变早停、学习率或 epoch 上限。
+1. Implement a separate readout adapter that reuses the original HGT, trainer and supervision logic. Verify that the weights sum to 1 per file, that pooling never crosses file boundaries and that gradients reach both a and HGT.
+2. Deterministically verify mathematical equivalence to mean pooling at zero initialization and finite numerical error on the same dtype and device. Preserve attention gradients at zero initialization even if bypassing them would yield bitwise agreement.
+3. Align common parameters using the saved untrained checkpoint and semantic dictionaries. Zero initialization of the readout must preserve the original RNG state. Explicitly restore the original fit_seed before fitting.
+4. Bind inputs, labels, features, relation schema, fold, training configuration and best/last rules. Access previous successful results only as read-only references.
+5. Begin with a single-fold interface and GPU memory check. A formal fold0 run may count toward the full evaluation. Stop only for input, gradient or numerical errors. Retain folds even if F1 declines.
+6. Add at most 20 serial fits in the formal experiment. Select best by the original minimum validation loss and report last separately as a supplementary result. Keep early stopping, learning rate and the epoch cap unchanged.
 
-## 6. 应回答的问题
+## 6. Questions for evaluation
 
-分别报告两任务逐折 Buggy-F1/Macro-F1、Precision/Recall、混淆矩阵、等权折均值、样本标准差、paired 差值、OOF、错误变化、概率变化、参数/显存/时间。
+For each task, report per-fold Buggy-F1/Macro-F1 and precision/recall, confusion matrices, equally weighted fold means, sample standard deviations, paired differences, OOF results, changes in errors and probabilities, parameter counts, GPU memory usage and execution time.
 
-关键增量是：
+The key quantity is the following difference in differences.
 
-`(增强图attention − HCG attention) − (增强图mean − HCG mean)`。
+`(augmented graph attention − HCG attention) − (augmented graph mean − HCG mean)`.
 
-两图同时改善，只说明读出改进；增强图相对 HCG 的收益增加，才支持读出更有效利用新增关系的假设。仍需保留参数量和优化差异的解释边界。若各折不稳定或误报增加，应报告负结果，不继续堆关系来追分。
+Improvement on both graphs alone indicates a general readout benefit. Evidence that the readout uses the added relations more effectively requires a larger advantage of the augmented graph over HCG. Interpretation must still account for differences in parameter counts and optimization. Report unstable fold results or increased false positives as negative findings. Do not add more relations to pursue higher scores.
 
-完成本轮诊断后不会自动执行这些拟合。当前只覆盖两个漏洞，七类通用性、额外 seed 和独立泛化评估尚无新证据。现有控制分析的接收者嵌套调用绑定边界另列后续正确性修复，当前封存图已核验命中函数均回退；读出实验不重新构图、不借此改历史数据。
+Completing these diagnostics will not trigger the fits automatically. The study covers only two vulnerability categories. It provides no new evidence on applicability across all seven categories, additional seeds or independent generalization. A binding limitation involving nested calls on the receiver in the current control analysis is recorded separately for a future correctness fix. Verification of the sealed graphs confirmed that all affected functions triggered fallback. The readout experiment will preserve existing graphs and historical data without rebuilding them.

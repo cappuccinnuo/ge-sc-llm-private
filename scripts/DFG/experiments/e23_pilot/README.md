@@ -1,24 +1,24 @@
-# Stage G：E2/E3a/E3b 固定 fold 0 试验
+# Stage G pilot of E2/E3a/E3b on fixed fold 0
 
-修改 AI：Codex；日期：2026-10-14。
+Modified by Codex on 2026-10-14.
 
-本入口位于开发工作树 `/home/zhao/SmartContract/ge-sc-llm-ddg-v11`。
-仅运行重入、访问控制的合约/节点四任务，每任务三个模型，共 12 次正式拟合。
-原图、标签、tokenizer、DDG 算法、HGT、原训练脚本和旧归档不修改。
+This entry point resides in the development worktree at `/home/zhao/SmartContract/ge-sc-llm-ddg-v11`.
+The pilot covers only four tasks, contract- and node-level detection of reentrancy and access control vulnerabilities, with three models per task and 12 formal fits in total.
+The original graphs, labels, tokenizer, DDG algorithm, HGT, training scripts and archives remain unchanged.
 
-| 配置 | 固定输入 |
+| Configuration | Fixed inputs |
 |---|---|
-| E2 | 作者 HCG/标签 + 已核验 512 维 tokenizer IDs + v1.1 修复后的标量 DATA_DEF_USE |
-| E3a | E2 + Stage F 已生成的 STATE_DEF_USE |
+| E2 | Authors’ HCG and labels + verified 512-dimensional tokenizer IDs + scalar DATA_DEF_USE corrected in v1.1 |
+| E3a | E2 + STATE_DEF_USE from Stage F |
 | E3b | E3a + STATE_ACCESS_ORDER + EXTERNAL_CALL_BEFORE_STATE_WRITE |
 
-顺序关系不是 Def–Use，也不是漏洞证明。关系方向使用 Stage F 显式适配器；
-继承原分类器 forward 和 HGT 核心。新增模型不会把状态关系反射成反向边。
-三者共同参数按节点类型和 canonical relation 对齐；
-全部未训练初值在 CPU 封存，E2→E3a→E3b 顺序复制共同参数。
-这不是从训练完成的 E2 暖启动 E3。
+Ordering relations encode neither def–use dependencies nor proof of vulnerability. The explicit Stage F adapter handles edge direction.
+The models inherit the original classifier forward pass and HGT core. The new models do not reflect state relations into reverse edges.
+Shared parameters across the three models are aligned by node type and canonical relation.
+All untrained initializations are sealed on the CPU. Shared parameters are copied in the order E2 → E3a → E3b.
+E3 never uses a trained E2 as a warm start.
 
-## 运行方式
+## Execution
 
 ```bash
 conda activate mando
@@ -28,11 +28,11 @@ export TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64
 export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
 ```
 
-默认输出：
-`scripts/DFG/experiments/artifacts/paper_kfold/e23_pilot_v1/`。
+The default output directory is
+`scripts/DFG/experiments/artifacts/paper_kfold/e23_pilot_v1/`.
 
-`prepare` 和 `seal` 只在新批次首次调用；已经存在的初始化和计划拒绝覆盖。
-封存前需全部新测试及原回归通过，且 `integration_tests.json` 记录成功。
+Invoke `prepare` and `seal` only once for a new batch. Existing initializations and plans cannot be overwritten.
+All new tests and existing regressions must pass before sealing, with success recorded in `integration_tests.json`.
 
 ```bash
 python -B -m scripts.DFG.experiments.e23_pilot.control prepare
@@ -43,38 +43,38 @@ python -B -m scripts.DFG.experiments.e23_pilot.control verify
 python -B -m scripts.DFG.experiments.e23_pilot.control summarize
 ```
 
-在本轮已经完成的输出上，通常只需 `verify` / `summarize`。
-不要重新 prepare、seal 或改旧 plan；不要并行启动两个控制器。
-运行版本 HEAD 或代码变化时校验拒绝，不能为了重跑而改写 seal。
+For this completed batch, `verify` and `summarize` generally suffice.
+Do not repeat prepare or seal, edit an existing plan or launch two controllers concurrently.
+Verification rejects changes to the execution HEAD or code. Never rewrite a seal to permit a rerun.
 
-## 保持的计算规则
+## Retained computational protocol
 
-- paper_kfold / ddg-paper-kfold-v1；仅冻结 fold 0，seed 1。
-- 完整固定任务图前向，节点 mask 或合约文件监督；train 更新参数。
-- 同一 CV val 用于最低 loss 选择 best、早停和评分；结果称 **CV validation**。
-- 最大 50 epoch，patience 7、delta 0.001；严格最小 loss 存 best。
-- 三轮 smoke 保持 50 步 OneCycleLR，正式拟合重新加载同一未训练初值。
-- 合约 initial LR 0.0005 / max LR 0.01；节点 0.0002 / 0.005。
-- best/last 分开导出。节点指标按 HCG 节点计算，不冒称去重源码行 F1。
-- 所有库版本由 worker 实测并与冻结配置对比；每模型 GPU 峰值单独重置。
-- 验证独有关系可以有零训练梯度；记录支持量，不临时创建或借用参数。
+- paper_kfold / ddg-paper-kfold-v1, frozen fold 0 only, seed 1.
+- Each forward pass uses the entire fixed task graph. Supervision uses node masks or contract files. Only the training split updates parameters.
+- The same CV validation split determines the best checkpoint by minimum loss, governs early stopping and provides the scores. Results are designated **CV validation**.
+- Training runs for at most 50 epochs with patience 7 and delta 0.001. The strict minimum loss determines the best checkpoint.
+- The three-epoch smoke test retains the 50-step OneCycleLR schedule. Formal fits reload the same untrained initialization.
+- Initial and maximum learning rates are 0.0005 / 0.01 for contracts and 0.0002 / 0.005 for nodes.
+- Best and last outputs are exported separately. Node metrics measure HCG nodes and cannot be reported as F1 over distinct source lines.
+- Workers measure all library versions and compare them against the frozen configuration. GPU peak statistics are reset per model.
+- Relations exclusive to validation may have zero training gradients. Support counts are recorded without creating or borrowing parameters on demand.
 
-## 恢复、产物与限制
+## Recovery, artifacts and limitations
 
-一个 worker 仅加载一个 GPU 模型。OOM 或其他错误立即停止，禁止自动改超参、
-删图、切 CPU 或无限重试。成功 attempt 完整校验后复用；失败保留日志、
-异常、部分权重，诊断后才显式用 `--retry TASK_ID/VARIANT` 重跑该模型。
-不是 epoch 断点恢复。smoke 和正式输出位于不同目录。
+Each worker loads only one GPU model. An OOM event or any other error stops execution immediately. Automatic hyperparameter changes,
+graph removal, CPU fallback and unbounded retries are prohibited. Successful attempts are reused after full verification. Failed attempts retain logs,
+exceptions and partial weights. After diagnosis, use `--retry TASK_ID/VARIANT` explicitly to rerun that model.
+Retries restart the fit from the beginning. Smoke tests and formal fits write to separate directories.
 
-每次拟合有 best.pt / last.pt、有效配置、模型输入、支持与梯度审计、
-绑定、逐轮历史、验证预测、资源记录及收据。汇总器独立按冻结标签重算指标，
-分别输出 summary.csv、last_summary.csv、paired_deltas.csv、error_changes.csv。
+Each fit produces best.pt and last.pt, the effective configuration, model inputs, support and gradient audits,
+bindings, epoch histories, validation predictions, resource records and a receipt. The summarizer independently recomputes metrics against frozen labels
+and writes summary.csv, last_summary.csv, paired_deltas.csv and error_changes.csv.
 
-`review/` 保存有限静态审查：20 Oracle、17 条合约图 STATE_DEF_USE、
-各 8 条分层抽样顺序边。独立人工批准和 solc 编译验证均未完成；
-这是明确披露的限制，不将 Tree-sitter 解析通过当成 Solidity 编译验证。
-单折内部探索不能证明泛化收益或七类漏洞均有效；未授权其余 78 次训练。
+The limited static review in `review/` covers 20 oracle cases, 17 STATE_DEF_USE edges in contract graphs
+and stratified samples of 8 edges from each ordering relation. Independent human approval and solc compilation checks remain outstanding.
+Successful Tree-sitter parsing does not establish that Solidity compilation succeeds.
+A single exploratory fold cannot establish generalization gains or efficacy across seven vulnerability categories. The remaining 78 fits were not authorized.
 
-## 本批完成状态
+## Batch status
 
-12次正式fold0已完成并验收。结果、限制与剩余78次的计划边界见[IMPLEMENTATION_REPORT.md](IMPLEMENTATION_REPORT.md)。当前run不会启动其他折。
+All 12 formal fold 0 fits passed acceptance. See [IMPLEMENTATION_REPORT.md](IMPLEMENTATION_REPORT.md) for results, limitations and the planned scope of the remaining 78 fits. The current run command does not start other folds.

@@ -1,9 +1,9 @@
-# Prompt 8D 完整推理汇总独立验收
+# Prompt 8D independent verification of the complete inference summary
 
-状态：通过。验收无模型前向、无训练。
+Verification passed without a model forward pass or training.
 
-300份结果/状态及SHA完整；orig/C1标签和source/fold身份一致。独立从预测重算3600逐折、360 pooled、240折均值、1980变化表、1200逐折配对、120 pooled配对和80配对均值。
+All 300 results, status records and SHA digests were present. Labels under orig/C1 and source/fold identities aligned. Independent recalculation from predictions yielded 3600 fold results, 360 pooled results, 240 fold means, 1980 change records, 1200 fold pairs, 120 pooled pairs and 80 paired means.
 
-配对方向为B_full−8C_idN、C_matched−B_matched；两种标签/三种cohort不混用。非SolidiFI逐节点分类和float32概率完全不变；不输出非SolidiFI折均值。
+The contrasts were B_full−8C_idN and C_matched−B_matched. The two label sets and three cohorts were kept separate. For non-SolidiFI nodes, classifications and float32 probabilities remained identical. No non-SolidiFI fold means were reported.
 
-report_facts 状态：checked。详细SHA与逐项检查见review.json。该验收验证统计与身份，不证明诊断差异具有纯因果解释。
+The report_facts status is checked. See review.json for SHA digests and individual checks. This verification establishes statistical and identity consistency without establishing a purely causal interpretation of the diagnostic differences.

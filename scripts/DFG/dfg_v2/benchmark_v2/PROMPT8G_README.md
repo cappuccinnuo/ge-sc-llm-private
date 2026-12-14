@@ -1,8 +1,8 @@
-# Prompt 8G 操作说明
+# Prompt 8G operating instructions
 
-这是 N-anon-s 特征与170项实验计划的**准备入口**。不包含授权训练入口，不修改冻结图/标签/折，不接受部分文件通过后继续。
+This entry point **prepares** the N-anon-s features and the 170-experiment plan. It cannot authorize training. Frozen graphs, labels and folds remain unchanged. All files must pass before processing can continue.
 
-实际执行环境：
+## Execution environment
 
 ```bash
 conda activate mando
@@ -14,7 +14,7 @@ ART=scripts/DFG/experiments/artifacts/dfg_v2
 BATCH="$ART/prompt8g_v1"
 ```
 
-以下是本次实际运行次序。该批目录已存在，**不要直接覆盖重跑**；复现实验应先指定全新 BATCH 并同步所有新引用。入口排他创建输出目录。
+The commands below follow the actual execution order. **Do not overwrite the existing batch.** For reproduction, specify a fresh BATCH and update all references consistently. The entry point creates output directories exclusively.
 
 ```bash
 python -B -m scripts.DFG.dfg_v2.benchmark_v2.prepare_spelling names \
@@ -42,17 +42,17 @@ python -B -m scripts.DFG.dfg_v2.benchmark_v2.spelling_plan \
   --model-proof "$BATCH/model_proof_attempt2" --output "$BATCH/plan"
 ```
 
-原 model_proof/ 尝试因会话中断不完整，原样保留。model_proof_attempt2/ 是完成验收的独立目录；不是从训练中断点续训。verify只用CPU eval、已有零步初值；正式训练须另建新初值。
+The original model_proof/ attempt was interrupted and remains intact. Verification completed independently in model_proof_attempt2/. This did not resume training from a checkpoint. Verification uses only CPU evaluation with existing step-zero initializations. Formal training requires new initializations.
 
-语义检查失败可用 prepare_spelling decision 保存阻断决定；通过语义并不授权训练。探针失败时停止，不修改规则/门槛重试。本批384项语义与P2/P3全部通过；无需调用阻断入口。
+If a semantic check fails, record the decision to stop with prepare_spelling decision. Passing semantic checks does not authorize training. Stop on probe failure without changing rules or thresholds for a retry. All 384 semantic checks and P2/P3 passed for this batch, so the stop procedure was unnecessary.
 
-只读检查已封存的计划：
+## Read-only inspection of the sealed plan
 
 ```bash
 python -B -c "from scripts.DFG.dfg_v2.benchmark_v2.spelling_plan import verify_plan; print(verify_plan('scripts/DFG/experiments/artifacts/dfg_v2/prompt8g_v1/plan/plan.json'))"
 ```
 
-测试（需创建专用临时父目录；本次临时树已在测试结束后清理）：
+Tests. Create a dedicated temporary parent directory. The temporary tree for this run was removed after testing.
 
 ```bash
 mkdir -p "$BATCH/_test_tmp_recheck"
@@ -70,8 +70,8 @@ python -B -m pytest -q -p no:cacheprovider scripts/DFG/tests tests/test_graph_ut
   --basetemp "$BATCH/_test_tmp_recheck/legacy"
 ```
 
-输出：naming/逐文件双射与保留计数；semantic/384项事实与投影证据及36节点恢复；probes/冻结OOF预测与角色AUC；features/四任务新旧NPZ；model_proof_attempt2/20项装配检查；plan/计划、seal、false授权模板；*.command.json/实际命令与退出记录。
+Outputs include per-file bijections and retention counts in naming/, evidence for 384 semantic facts and projections and the recovery of 36 nodes in semantic/, frozen OOF predictions and role AUC in probes/, old and new NPZ files for four tasks in features/, 20 assembly checks in model_proof_attempt2/, the plan, seal and authorization template set to false in plan/, and commands and exit records in *.command.json.
 
-原源码与图 code 字节不改。特征装配仅在内存模型副本中替换原节点 token，env_source及其他属性保留。512维数组是冻结 tokenizer IDs，不加载CodeT5模型权重。需保留原清单所引用的本地图、tokenizer资产和零步初值；仅克隆源码不能自动获得全部大文件。
+The original source and graph code bytes remain unchanged. Feature assembly replaces original-node tokens only in an in-memory model copy, retaining env_source and all other attributes. The 512-dimensional arrays contain frozen tokenizer IDs. CodeT5 weights are not loaded. Retain the local graphs, tokenizer assets and step-zero initializations referenced by the original manifest. Cloning the source alone does not retrieve all large assets.
 
-本轮正式HGT训练0次；P3有5次CPU逻辑回归诊断。170项准备计划不得直接传给旧CLI。后续先确认L-orig/L-audit、seed数量、执行位置，再完成运行绑定验证。报告见 ../PROMPT8G_REPORT.md，详细记录见 training_changes §69。
+This stage performed 0 formal HGT training runs. P3 comprised 5 CPU logistic regression diagnostics. Do not pass the 170-job preparation plan directly to the old CLI. Confirm L-orig/L-audit, the number of seeds and the execution environment before verifying run bindings. See ../PROMPT8G_REPORT.md and training_changes §69.

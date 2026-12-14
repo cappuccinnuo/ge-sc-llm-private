@@ -1,60 +1,60 @@
-# F 选择性 idN 改名的残留标记风险
+# Residual marker risk after selective idN renaming in F
 
-记录者：codex。本审计只创建本目录新证据，不修改 F 计划/特征、原图/标签、旧改名映射或运行中 B/C worker；无模型前向、无训练。
+Recorded by Codex. The audit created evidence only in this directory. It left the F plan and features, original graphs and labels, earlier renaming maps and active B/C workers unchanged. It involved no model forward passes or training.
 
-**已确认：只将注入标记名换成 idN，并没有消除可识别的注入标记类别，而是产生了新的规则性名称族。** F 的现有 feature_view.py 直接复用冻结 8C replacement_map/rewrite_code：仅 txorigin/re_ent 标记名称被改为 id0、id1……，普通名称不改。跨 train/val/test 一致执行可以消除“只在测试集改名”的分布差异，却仍允许模型重新学习 idN 与注入标签的相关性。按克隆组划分也不会自动消除这种跨组规则。
+**Selective replacement of injection markers with idN left the marker category identifiable through a new naming pattern.** The existing F feature_view.py directly reuses the frozen 8C replacement_map/rewrite_code. Only txorigin/re_ent marker names become id0, id1 and so on. Ordinary names remain unchanged. Applying this procedure consistently across training, validation and testing avoids the distribution shift induced by test-only renaming. The model can still learn associations between idN and injection labels. Splitting by clone group does not automatically remove a pattern shared across groups.
 
-## 证据与复核
+## Evidence and verification
 
-本审计读取 A_v2 精确作用域、旧 8C 的100份推理报告映射、原始图 code、已冻结源文件与 node_views。所有剖面的同文件映射必须一致；逐文件检查原 source SHA、映射与旧结果一致、idN 无命名碰撞。全部19,746节点的原 code 改写必须等于 A_v2；函数原文本由冻结 function_compat_span 从同一预处理源码提取，再核对改写后的精确文本，未用反向猜测或近邻行号。
+The audit read the exact A_v2 scope, mappings from 100 earlier 8C inference reports, original graph code, frozen source files and node_views. Each file had to use the same mapping across profiles. Checks covered the source SHA, agreement with prior mappings and absence of idN collisions for each file. Rewriting original code for all 19,746 nodes had to reproduce A_v2. The frozen function_compat_span extracted original function text from the same preprocessed source for exact comparison after rewriting. The audit used neither reverse inference nor approximate line matching.
 
-识别规则为完整标识符 id[0-9]+（对应 idN 名称族，排除注释、字符串和长标识符中的子串）。原源码、原节点 code、原函数文本中此类名称均为0；所有新增命中都可追溯到标记名映射，未发现自然存在 idN 的混杂。
+The rule matches complete identifiers of the form `id[0-9]+` in the idN family. It excludes comments, strings and substrings of longer identifiers. The original source, node code and function text each contained 0 matches. Every new match was traceable to a mapped marker. No naturally occurring idN confounder was found.
 
-|任务/来源|文件身份数|新增名称数（按文件计）|原源码 idN 次数|改名后源码次数|改名后节点 code 次数|OR命中节点|
+|Task/source|File identities|New names counted per file|Original source idN occurrences|Rewritten source occurrences|Rewritten node code occurrences|Nodes matching OR|
 |---|---:|---:|---:|---:|---:|---:|
-|访问控制/SolidiFI|40|2222|0|3333|7777|3160|
-|访问控制/nonSolidiFI|17|0|0|0|0|0|
-|重入/SolidiFI|40|2585|0|5517|14790|6860|
-|重入/nonSolidiFI|31|0|0|0|0|0|
+|Access control/SolidiFI|40|2222|0|3333|7777|3160|
+|Access control/nonSolidiFI|17|0|0|0|0|0|
+|Reentrancy/SolidiFI|40|2585|0|5517|14790|6860|
+|Reentrancy/nonSolidiFI|31|0|0|0|0|0|
 
-节点 code 计数可能重复原源码内容（例如容器/函数节点包含子语句）；不等于独立源码位置。文件身份总计128，含同名不同任务的独立身份；其中SolidiFI80。
+Node code counts may repeat source content because container and function nodes can include nested statements. They do not count independent source locations. The 128 file identities include separate identities for same-named files in different tasks. SolidiFI accounts for 80.
 
-## 无学习基线
+## Baseline without learning
 
-预测：当前节点或其 AST 所属函数出现任意 idN 就预测正例。分别导出 node_text、function_text、OR；原始文本、改名后文本、仅新引入名称三个视图均保留。下表为改名后 OR 的 pooled HCG节点指标，不是等权折均值。orig/C1/C2 原样复用冻结诊断标签/掩码，不宣称 C1/C2 为真值。
+The rule predicts a positive label when any idN appears in the current node or its enclosing function in the AST. Outputs include node_text, function_text and OR for original text, rewritten text and newly introduced names alone. The table reports pooled HCG node metrics for OR after renaming. It does not average folds equally. The orig/C1/C2 analyses reuse frozen diagnostic labels and masks without treating C1/C2 as ground truth.
 
-|任务|来源|标签|评分节点|BF1|Precision|Recall|TN/FP/FN/TP|
+|Task|Source|Labels|Scored nodes|BF1|Precision|Recall|TN/FP/FN/TP|
 |---|---|---|---:|---:|---:|---:|---|
-|访问控制|SolidiFI|orig|7191|95.733203|92.658228|99.019276|4002/232/29/2928|
-|访问控制|nonSolidiFI|orig|519|0.000000|0.000000|0.000000|499/0/20/0|
-|访问控制|SolidiFI|C1|7191|97.952655|96.898734|99.029754|4001/98/30/3062|
-|访问控制|nonSolidiFI|C1|519|0.000000|0.000000|0.000000|499/0/20/0|
-|访问控制|SolidiFI|C2|7025|99.983625|99.967256|100.000000|3971/1/0/3053|
-|访问控制|nonSolidiFI|C2|264|0.000000|0.000000|0.000000|244/0/20/0|
-|重入|SolidiFI|orig|10891|97.589012|95.291545|100.000000|4031/323/0/6537|
-|重入|nonSolidiFI|orig|1145|0.000000|0.000000|0.000000|1112/0/33/0|
-|重入|SolidiFI|C1|10891|99.199177|98.411079|100.000000|4031/109/0/6751|
-|重入|nonSolidiFI|C1|1145|0.000000|0.000000|0.000000|1112/0/33/0|
-|重入|SolidiFI|C2|10755|99.977786|99.955582|100.000000|4001/3/0/6751|
-|重入|nonSolidiFI|C2|1051|0.000000|0.000000|0.000000|1019/0/32/0|
+|Access control|SolidiFI|orig|7191|95.733203|92.658228|99.019276|4002/232/29/2928|
+|Access control|nonSolidiFI|orig|519|0.000000|0.000000|0.000000|499/0/20/0|
+|Access control|SolidiFI|C1|7191|97.952655|96.898734|99.029754|4001/98/30/3062|
+|Access control|nonSolidiFI|C1|519|0.000000|0.000000|0.000000|499/0/20/0|
+|Access control|SolidiFI|C2|7025|99.983625|99.967256|100.000000|3971/1/0/3053|
+|Access control|nonSolidiFI|C2|264|0.000000|0.000000|0.000000|244/0/20/0|
+|Reentrancy|SolidiFI|orig|10891|97.589012|95.291545|100.000000|4031/323/0/6537|
+|Reentrancy|nonSolidiFI|orig|1145|0.000000|0.000000|0.000000|1112/0/33/0|
+|Reentrancy|SolidiFI|C1|10891|99.199177|98.411079|100.000000|4031/109/0/6751|
+|Reentrancy|nonSolidiFI|C1|1145|0.000000|0.000000|0.000000|1112/0/33/0|
+|Reentrancy|SolidiFI|C2|10755|99.977786|99.955582|100.000000|4001/3/0/6751|
+|Reentrancy|nonSolidiFI|C2|1051|0.000000|0.000000|0.000000|1019/0/32/0|
 
-原文本 idN 规则全部预测负例；改名后与“只检测新引入名称”规则逐节点完全相同。已独立用混淆矩阵重算全部108行 BF1，误差低于1e-12。规则无需训练便在SolidiFI C2上达到访问控制99.983625、重入99.977786，而非SolidiFI始终为0。
+The idN rule predicted only negatives on original text. After renaming, every prediction matched the rule that detects only newly introduced names. Independent BF1 calculations from the confusion matrices for all 108 rows differed by less than 1e-12. Without training, the rule achieved 99.983625 for access control and 99.977786 for reentrancy on SolidiFI C2, and consistently scored 0 outside SolidiFI.
 
-这证明 idN 变体仍有强烈的合成注入可识别性；**不证明某个 GNN 训练后一定取得上述分数**，也不是未来分组折中的正式成绩。函数 OR 使用完整词法作用域，不能等同于任意模型有限层消息可见范围；仍需保留 node_text/function_text 分解。C2排除了部分节点，不能把接近100的值当成未筛选任务性能。
+Synthetic injections thus remain highly recognizable under idN. **These scores do not predict the performance of a particular trained GNN.** They are not formal results for the future grouped folds. Function-level OR covers the entire lexical scope, which may exceed the receptive field of a model with a finite number of message-passing layers. Retain the node_text/function_text breakdown. C2 excludes some nodes, so scores near 100 cannot represent performance on the unfiltered task.
 
-## 对现有 F 计划的影响
+## Implications for the existing F plan
 
-- 现有准备产物应解释为“选择性标记名替换后的分组基准”，不可解释为已剔除全部注入词法捷径的基准。
-- 旧8C测试时干预仍可用于判断原模型对原始标记拼写/特征的敏感性；本风险不否定已冻结的诊断结果。
-- 若后续研究目标是去除标记捷径，应先向用户说明该风险并确认新的、对普通名称与注入名称一致适用的方案及审计标准。不得在已封存F计划内静默修改映射或重生成特征；本审计未实施任何替代方案。
-- 在该决定前，不能用原有“中性化”措辞暗示已经完成 shortcut-free 验收；仍需明确标签视图、seed、执行位置和训练授权。
+- The prepared artifacts define a grouped benchmark with selective marker replacement. Lexical shortcuts associated with injection may remain.
+- The earlier 8C test-time intervention still measures sensitivity of the original model to marker spelling and features. These findings do not invalidate the frozen diagnostic results.
+- If subsequent research aims to remove marker shortcuts, explain the risk to the user and confirm a new procedure and audit criteria that apply uniformly to ordinary and injected names. Do not silently change mappings or regenerate features within the sealed F plan. This audit implemented no alternative.
+- Pending that decision, earlier references to neutralization must not imply successful verification that shortcuts have been eliminated. The label view, seeds, execution environment and training authorization still require specification.
 
-本目录提供 audit.py、risk.json、pooled_metrics.csv、file_counts.csv、totals.csv。本结果不使用 GPU，不影响运行中300次推理。
+This directory contains audit.py, risk.json, pooled_metrics.csv, file_counts.csv and totals.csv. The audit used no GPU and did not interfere with the 300 ongoing inference runs.
 
-复现（已有产物拒绝覆盖）：
+## Reproduction without overwriting existing artifacts
 
     cd /home/zhao/SmartContract/ge-sc-llm-ddg-v11
     PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. CUDA_VISIBLE_DEVICES='' python -B scripts/DFG/experiments/artifacts/dfg_v2/prompt8d_v1/F_naming_risk/audit.py
 
-risk.json SHA256：335c349c222d0b171df7cc0871e1a066a5debfd3dc2fda2bbc0fb11fda267537
-脚本 SHA256：5fb557bc560a526a6dfd338e8b90c475ed142bc3e0d9ea4839d6b1ff80740d8a
+risk.json SHA256 335c349c222d0b171df7cc0871e1a066a5debfd3dc2fda2bbc0fb11fda267537
+Script SHA256 5fb557bc560a526a6dfd338e8b90c475ed142bc3e0d9ea4839d6b1ff80740d8a
