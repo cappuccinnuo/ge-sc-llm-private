@@ -1,49 +1,49 @@
-# Claude 分支：源码复现结果（每类五次）
+# Reproducing the Claude branch from source code (five runs per category)
 
-本页全部实测指标来自 Claude 编写的 `mandohgt` 分支实现，由 Codex 在现有 `mando` 环境执行。训练源码固定在 `8acd68606d09ada10081fcd80ace28c7904545d8`，未修改训练代码。
+Codex ran the implementation written by Claude on the `mandohgt` branch in the existing `mando` environment. All measurements on this page use the unmodified training code at commit `8acd68606d09ada10081fcd80ace28c7904545d8`.
 
-- 范围：七类源码漏洞 × 节点级/合约级 × 每类五次，共 **70 次，全部完成**。
-- 设备：RTX 3050 Laptop GPU；所有训练使用 CUDA。
-- 参数：节点 100 epoch，合约 50 epoch；`--repeat 5 --seed 1 --labels authors`。
-- 环境：Python 3.7.12、PyTorch 1.8.1+cu111、DGL 0.6.1，现有 mando 环境。
-- 训练时间：节点约 48 分 26 秒，合约约 13 分 34 秒，合计约 62 分钟；不含构图。
-- 每次重新初始化模型。`--seed 1` 不代表五次分别显式使用种子 1～5，也未固定合约脚本的 NumPy 划分种子。
+- **All 70 runs completed** across seven source-code vulnerability categories, two detection levels (node and contract) and five repetitions per category at each level.
+- All runs used CUDA on an RTX 3050 Laptop GPU.
+- Node-level runs lasted 100 epochs and contract-level runs lasted 50 epochs, with `--repeat 5 --seed 1 --labels authors`.
+- The existing mando environment used Python 3.7.12, PyTorch 1.8.1+cu111 and DGL 0.6.1.
+- Excluding graph construction, training took approximately 48 minutes 26 seconds for nodes and 13 minutes 34 seconds for contracts, or about 62 minutes in total.
+- Each run reinitialized the model. The option `--seed 1` does not assign explicit seeds 1–5 to the five runs. The contract script also left the NumPy seed for splitting the data unspecified.
 
-## 指标含义
+## Metric definitions
 
-以下均为漏洞正类 **Buggy-F1，单位 %**。主结果为全部五次的算术平均，`±` 后为五次结果的样本标准差。最后一列为作者汇总代码的选择规则：将五次 F1 排序，仅取最好的两次平均；该列不代表全部五次的平均。两种指标均由同一批原始报告计算，没有新增训练。
+All scores are **Buggy-F1 (%)** for the vulnerable class. The primary estimate is the arithmetic mean across all five runs, followed by ± one sample standard deviation. The final column follows the authors’ aggregation code, which sorts the five scores and averages only the two highest. Both summaries use the same raw reports, with no additional training.
 
-## 节点级
+## Node-level detection
 
-| 漏洞类别 | 全部五次平均 ± 标准差 | 作者汇总规则：最佳两次平均 |
+| Vulnerability category | Mean ± SD over five runs | Authors’ rule, mean of the top two |
 |---|---:|---:|
-| 权限访问控制 | 88.69 ± 1.07 | 89.67 |
-| 算术 | 91.24 ± 0.26 | 91.50 |
-| 拒绝服务 | 87.50 ± 0.59 | 88.07 |
-| 抢跑 | 94.08 ± 0.43 | 94.37 |
-| 重入 | 92.32 ± 0.63 | 92.93 |
-| 时间操纵 | 95.93 ± 0.14 | 96.04 |
-| 未检查的低级调用 | 93.10 ± 0.93 | 93.78 |
+| Access control | 88.69 ± 1.07 | 89.67 |
+| Arithmetic | 91.24 ± 0.26 | 91.50 |
+| Denial of service | 87.50 ± 0.59 | 88.07 |
+| Front-running | 94.08 ± 0.43 | 94.37 |
+| Reentrancy | 92.32 ± 0.63 | 92.93 |
+| Time manipulation | 95.93 ± 0.14 | 96.04 |
+| Unchecked low-level calls | 93.10 ± 0.93 | 93.78 |
 
-## 合约级
+## Contract-level detection
 
-| 漏洞类别 | 全部五次平均 ± 标准差 | 作者汇总规则：最佳两次平均 |
+| Vulnerability category | Mean ± SD over five runs | Authors’ rule, mean of the top two |
 |---|---:|---:|
-| 权限访问控制 | 74.46 ± 7.50 | 80.69 |
-| 算术 | 92.60 ± 5.01 | 97.04 |
-| 拒绝服务 | 85.76 ± 4.17 | 88.83 |
-| 抢跑 | 88.42 ± 6.29 | 94.11 |
-| 重入 | 89.71 ± 4.53 | 94.07 |
-| 时间操纵 | 91.13 ± 5.82 | 96.01 |
-| 未检查的低级调用 | 81.74 ± 4.17 | 86.02 |
+| Access control | 74.46 ± 7.50 | 80.69 |
+| Arithmetic | 92.60 ± 5.01 | 97.04 |
+| Denial of service | 85.76 ± 4.17 | 88.83 |
+| Front-running | 88.42 ± 6.29 | 94.11 |
+| Reentrancy | 89.71 ± 4.53 | 94.07 |
+| Time manipulation | 91.13 ± 5.82 | 96.01 |
+| Unchecked low-level calls | 81.74 ± 4.17 | 86.02 |
 
-## 原始结果与复核
+## Raw results and verification
 
-[report.json](report.json) 保存全部 14 组汇总结果，包括 `buggy_f1_mean`、`buggy_f1_sd` 和 `buggy_f1_upstream`。下面两个目录各含七份 `test_report.json`，每份五条记录，合计 70 条；`run.json` 保存运行配置。
+[report.json](report.json) contains all 14 summaries, including `buggy_f1_mean`, `buggy_f1_sd` and `buggy_f1_upstream`. Each directory below contains seven `test_report.json` files with five records each, for 70 records in total. Each `run.json` records the run configuration.
 
-- [节点级运行目录](data/mandohgt/runs/node-authors-e100-lr0.0002-0.005-s1-6191783f/)，[节点级配置](data/mandohgt/runs/node-authors-e100-lr0.0002-0.005-s1-6191783f/run.json)。
-- [合约级运行目录](data/mandohgt/runs/contract-authors-e50-lr0.0005-0.01-s1-fd487190/)，[合约级配置](data/mandohgt/runs/contract-authors-e50-lr0.0005-0.01-s1-fd487190/run.json)。
+- [Node-level runs](data/mandohgt/runs/node-authors-e100-lr0.0002-0.005-s1-6191783f/), [Node configuration](data/mandohgt/runs/node-authors-e100-lr0.0002-0.005-s1-6191783f/run.json).
+- [Contract-level runs](data/mandohgt/runs/contract-authors-e50-lr0.0005-0.01-s1-fd487190/), [Contract configuration](data/mandohgt/runs/contract-authors-e50-lr0.0005-0.01-s1-fd487190/run.json).
 
-原始报告、运行配置及汇总已与本地封存结果逐文件核对一致。此前的验收记录见 [postrun_acceptance.json](docs/mandohgt_repeat5_20261129/postrun_acceptance.json)，结果哈希见 [RESULT_MANIFEST.json](docs/mandohgt_repeat5_20261129/RESULT_MANIFEST.json)。该清单封存原始结果批次，本新增汇总页由 Git 提交标识。
+The raw reports, run configurations and summaries matched the locally archived results file by file. See [postrun_acceptance.json](docs/mandohgt_repeat5_20261129/postrun_acceptance.json) for the earlier acceptance checks and [RESULT_MANIFEST.json](docs/mandohgt_repeat5_20261129/RESULT_MANIFEST.json) for the result hashes. The manifest covers the original batch. The Git commit identifies this additional summary.
 
-复现边界：保留作者的合约池化 `.tolist()` 梯度截断、划分及重复样本处理；结果不是去重后的泛化评估。入口只保留最后一次模型权重，不能据此声称全部五次检查点均独立重放验证。
+The reproduction retains the authors’ gradient interruption through `.tolist()` in contract pooling, splitting procedure and handling of repeated samples. The results do not measure generalization after deduplication. The entry point retains only the final run’s model weights, so independent replay of all five checkpoints cannot be claimed.
