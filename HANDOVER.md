@@ -2617,3 +2617,10 @@ Modified by Codex. This revision translates the documents below. Reported result
 - `scripts/DFG/dfg_v2/REVIEW_8B_LABELS_AND_LEAKAGE.md`
 - `scripts/DFG/experiments/artifacts/dfg_v2/prompt8d_v1/documentation_drafts/ADE.md`
 - `scripts/DFG/experiments/artifacts/dfg_v2/prompt8d_v1/documentation_drafts/report_fixed.md`
+
+
+## English translations of research histories and compilation studies | 2026-12-13
+
+Modified by Codex. This revision translates the documents below. Reported results, plans and authorization records refer to their original experiments. No training, sample selection, relabeling or changes to the data splits occurred. For the original bytes and historical checksums, see [the source revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/f6a8119c37d1add61454119132f32a4aac5ac7e4).
+
+- `scripts/DFG/dfg_v2/PROGRESS.md`
