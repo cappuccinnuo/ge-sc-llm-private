@@ -1,46 +1,46 @@
-# Claude 合约级恢复池化梯度：五次复现结果
+# Restoring gradients through contract-level pooling in the Claude implementation
 
-本批执行 Claude mandohgt 分支提交 3a7dd07c8f2504aca24fe15376c68f8cf4ce4aea，使用现有 mando 环境。仅合约级，七类各五次、每次 50 epoch，共 35 次全部完成；全程 RTX 3050，无 CPU 回退，训练耗时 29 分 22 秒。
+The existing mando environment ran commit `3a7dd07c8f2504aca24fe15376c68f8cf4ce4aea` from Claude’s mandohgt branch. All 35 contract-level runs completed, with five 50-epoch runs per category across seven categories. Training took 29 minutes 22 seconds on an RTX 3050 with no CPU fallback.
 
-新方案为 --pooling differentiable，以 torch.stack 保留均值池化梯度。复用上一轮相同源码融合图与 authors 标签，未改训练源码；每次模型重新初始化。旧结果为 Claude authors 池化的上一轮五次实验。种子参数仍为 1，原入口未固定 NumPy 划分种子。
+The new setting `--pooling differentiable` uses `torch.stack` to preserve gradients through mean pooling. The runs reused the previous source-code fusion graphs and `authors` labels without changing the training source. Each run reinitialized the model. The comparison uses the previous five runs with Claude’s implementation of the authors’ pooling method. The seed argument remained 1. The original entry point did not fix the NumPy seed for splitting.
 
-## 全部五次平均
+## Mean across all five runs
 
-指标均为漏洞正类 Buggy-F1（%）。本轮列为五次全部均值 ± 样本标准差，变化单位为百分点。论文列来自 Table II 源码 NodeType One-Hot。
+The metric is Buggy-F1 (%) for the vulnerable class. The current results show the mean ± sample standard deviation over five runs. Changes are in percentage points. The published values correspond to the source-code NodeType One-Hot configuration in Table II.
 
-|类别|论文|上轮截断梯度|本轮恢复梯度|变化|
+|Category|Published|Previous, gradients interrupted|Current, gradients restored|Change|
 |---|---:|---:|---:|---:|
-|权限访问控制|82.86|74.46|89.41 ± 9.76|+14.95|
-|算术|88.13|92.60|91.93 ± 2.47|-0.67|
-|拒绝服务|89.33|85.76|93.48 ± 3.60|+7.71|
-|抢跑|92.69|88.42|94.90 ± 4.01|+6.48|
-|重入|93.84|89.71|95.27 ± 2.40|+5.56|
-|时间操纵|95.68|91.13|93.30 ± 2.49|+2.17|
-|未检查的低级调用|80.11|81.74|85.21 ± 6.84|+3.47|
-|七类均值|88.95|86.26|91.93|+5.67|
+|Access control|82.86|74.46|89.41 ± 9.76|+14.95|
+|Arithmetic|88.13|92.60|91.93 ± 2.47|-0.67|
+|Denial of service|89.33|85.76|93.48 ± 3.60|+7.71|
+|Front-running|92.69|88.42|94.90 ± 4.01|+6.48|
+|Reentrancy|93.84|89.71|95.27 ± 2.40|+5.56|
+|Time manipulation|95.68|91.13|93.30 ± 2.49|+2.17|
+|Unchecked low-level calls|80.11|81.74|85.21 ± 6.84|+3.47|
+|Mean across seven categories|88.95|86.26|91.93|+5.67|
 
-## 原始五次及作者择优汇总
+## Individual scores and the authors’ selection rule
 
-作者公开汇总函数选择最佳一半；五次时取最佳两次。下列最后一列仅作口径对照，不代替全部均值。
+The authors’ published aggregation function selects the upper half of the scores, retaining the top two for five runs. The final column illustrates the effect of this convention. The primary estimate remains the mean of all five runs.
 
-|类别|五次原始 F1 %|最佳两次平均|
+|Category|Five individual F1 scores (%)|Mean of the top two|
 |---|---|---:|
-|权限访问控制|100.00 / 84.85 / 97.44 / 75.86 / 88.89|98.72|
-|算术|92.31 / 94.44 / 88.24 / 90.91 / 93.75|94.10|
-|拒绝服务|97.30 / 90.91 / 96.55 / 88.89 / 93.75|96.92|
-|抢跑|96.55 / 89.66 / 100.00 / 92.31 / 96.00|98.28|
-|重入|95.65 / 93.33 / 92.31 / 97.30 / 97.78|97.54|
-|时间操纵|92.86 / 91.67 / 93.75 / 90.91 / 97.30|95.52|
-|未检查的低级调用|88.46 / 92.31 / 88.46 / 75.00 / 81.82|90.38|
+|Access control|100.00 / 84.85 / 97.44 / 75.86 / 88.89|98.72|
+|Arithmetic|92.31 / 94.44 / 88.24 / 90.91 / 93.75|94.10|
+|Denial of service|97.30 / 90.91 / 96.55 / 88.89 / 93.75|96.92|
+|Front-running|96.55 / 89.66 / 100.00 / 92.31 / 96.00|98.28|
+|Reentrancy|95.65 / 93.33 / 92.31 / 97.30 / 97.78|97.54|
+|Time manipulation|92.86 / 91.67 / 93.75 / 90.91 / 97.30|95.52|
+|Unchecked low-level calls|88.46 / 92.31 / 88.46 / 75.00 / 81.82|90.38|
 
-## 验收与边界
+## Verification and limitations
 
-全部阶段退出码 0；35 条原始分类报告已重算均值、样本标准差及最佳两次，均与报告一致；七类图和合约标签、旧原始报告哈希未变。保留作者的重复样本及随机划分，新旧划分不配对，因此不能把全部分差单独归因于池化，也不是去重后的泛化评估。权限访问控制第一次与抢跑第三次出现 100% F1，这是原始小测试集结果；因各类别只保留最后一次权重/测试名单，这两个历史轮次不能完整逐样本重放审计。
+All stages exited with code 0. Means, sample standard deviations and top-two means recalculated from the 35 raw classification reports matched the reported values. Hashes of the graphs and contract labels for all seven categories and of the previous raw reports remained unchanged. The experiment retained the authors’ repeated samples and random splits. The two batches used unpaired splits, so pooling alone cannot account for the full difference by inference. The results do not measure generalization after deduplication. Access control in the first run and front-running in the third achieved 100% F1 on the original small test sets. Only the final weights and test list for each category were retained, precluding complete sample-level replay of those two earlier runs.
 
-实际学习率仍为默认 OneCycle：0.0004 → 峰值 0.01 → 最后更新使用 4e-8。报告包含两种汇总字段，不把最佳两次称为全部平均。
+The default OneCycle learning rate started at 0.0004, peaked at 0.01 and reached 4e-8 for the last update. The report stores both summaries and distinguishes the top-two mean from the full mean.
 
-- [本轮报告](report_differentiable.json)
-- [上轮报告](report_authors.json)
-- [逐次结果及对照数据](comparison_differentiable.json)
-- [验收与哈希](docs/mandohgt_differentiable_20261130/acceptance.json)
-- [论文](https://hoanghnguyen.com/assets/pdf/nguyen2023msr.pdf)
+- [Current report](report_differentiable.json)
+- [Previous report](report_authors.json)
+- [Run-level results and comparison](comparison_differentiable.json)
+- [Verification and hashes](docs/mandohgt_differentiable_20261130/acceptance.json)
+- [Paper](https://hoanghnguyen.com/assets/pdf/nguyen2023msr.pdf)

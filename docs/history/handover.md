@@ -3185,3 +3185,10 @@ Modified by Codex. This revision translates the following files or shared sectio
 - `compile_repair/docs/CHANGE_LOG.md`
 - `docs/history/handover.md` (shared sections only)
 - `docs/history/training_changes_2026-10-07.md` (shared sections only)
+
+
+## English research documentation | 2026-12-13
+
+Modified by Codex. This revision translates the documents below. Reported results, plans and authorization records refer to their original experiments. No training, sample selection, relabeling or changes to the data splits occurred. For the original bytes and historical checksums, see [the source revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/af7835e1e867d4071ff85d28a3c3f63a0c958107).
+
+- `DIFFERENTIABLE_RESULTS.md`
