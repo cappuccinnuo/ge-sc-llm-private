@@ -3647,3 +3647,8 @@ Modified by Codex. This revision translates the documents below. Historical dige
 - `compile_repair/artifacts/cp3_entry_v1/before/docs/HANDOVER.md`
 - `compile_repair/artifacts/cp3_paths_v1/before/docs/CHANGE_LOG.md`
 - `compile_repair/artifacts/cp3_paths_v1/before/docs/HANDOVER.md`
+
+
+## DFG v2 research protocol | 2026-12-13
+
+Modified by Codex. Translated `scripts/DFG/dfg_v2/PROMPTS.md` into English. Historical parameters, authorization records and results remain specific to their original runs. No experiments were repeated. See [the preceding revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/19ec77567dc27aa715a715930c3150f881bf8824) for the original text.
