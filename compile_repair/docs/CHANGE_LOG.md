@@ -3601,3 +3601,8 @@ Modified by Codex. This revision translates the documents below. Historical dige
 - `scripts/node_sem/artifacts/summary_NS_v1/case_review_notes.json`
 - `scripts/node_sem/artifacts/summary_NS_v1/reports/reviewed_cases.csv`
 - `scripts/node_sem/artifacts/summary_NS_v1/reports/reviewed_cases.json`
+
+
+## CP3 English inventory (en-v1) | 2026-12-13
+
+Modified by Codex. The English inventory in `artifacts/cp3_continue_v1/unit_inventory.en-v1.jsonl.gz` preserves record order and changes only the SlowMist audit directory name. See `unit_inventory.en-v1.manifest.json` for digests and provenance. The original inventory remains at the path used by historical scripts. No experiments were rerun.
