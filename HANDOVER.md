@@ -3576,3 +3576,19 @@ Modified by Codex. This revision translates the documents below. Reported result
 
 - `scripts/DFG/dfg_v2/PROGRESS.md`
 - `scripts/node_sem/PROGRESS.md`
+
+
+## English translations of NodeSem and DFG experimental records (en-v1) | 2026-12-13
+
+Modified by Codex. This revision translates the documents below. Historical digests identify the original bytes. Reported results, plans and authorization records refer to their original experiments. No training, sample selection, relabeling or changes to the data splits occurred. For the original bytes and historical checksums, see [the source revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/72baf22e2631f27ff2bfcc353799bb1016977d1b).
+
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/documentation_draft.json`
+- `scripts/node_sem/artifacts/ns_p2b/document_prose.json`
+- `scripts/node_sem/artifacts/ns_p2b/document_rewrite.json`
+- `scripts/node_sem/artifacts/ns_p2b/document_templates.json`
+- `scripts/node_sem/artifacts/ns_p2b/preexisting_document_edits.patch`
+- `scripts/node_sem/artifacts/ns_p4/report_sections.json`
+- `scripts/node_sem/artifacts/ns_p6_checks/delivery_text.json`
+- `scripts/node_sem/artifacts/summary_NS_v1/case_review_notes.json`
+- `scripts/node_sem/artifacts/summary_NS_v1/reports/reviewed_cases.csv`
+- `scripts/node_sem/artifacts/summary_NS_v1/reports/reviewed_cases.json`

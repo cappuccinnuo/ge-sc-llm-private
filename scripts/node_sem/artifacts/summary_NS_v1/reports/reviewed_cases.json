@@ -17,9 +17,9 @@
       ]
     ],
     "category": "b",
-    "category_label": "特定语义关系缺口",
-    "evidence_review": "STATIC已识别delegatecall、state目标和返回值require检查。调用者与同文件FibonacciLib的setFibonacci之间无图路径，库写入对调用者storage上下文的关系也不存在；已有调用→付款一跳CFG。",
-    "candidate": "候选是受限delegatecall目标/存储上下文效果表达；动态目标无法唯一绑定时仍需unknown。",
+    "category_label": "Gap in a specific semantic relation",
+    "evidence_review": "STATIC already identifies delegatecall, a target derived from state, and a require check on the return value. No graph path connects the caller to setFibonacci in FibonacciLib in the same file, and no relation links library writes to the caller's storage context. A one-hop CFG edge already connects the call to the payment.",
+    "candidate": "Consider a restricted representation of delegatecall targets and effects in the caller's storage context. Retain unknown when a dynamic target cannot be uniquely resolved.",
     "support_counts": [
       9,
       8,
@@ -53,9 +53,9 @@
       ]
     ],
     "category": "b",
-    "category_label": "特定语义关系缺口",
-    "evidence_review": "fallback中的delegatecall(msg.data)已被STATIC识别。到同文件库setStart及其写入没有图路径，不能把库中普通状态变量边当成对调用者storage的写入关系。",
-    "candidate": "候选是委托调用的存储上下文，不能无依据把同文件库直接绑定为实际目标。",
+    "category_label": "Gap in a specific semantic relation",
+    "evidence_review": "STATIC already identifies delegatecall(msg.data) in the fallback function. No graph path leads to setStart in the library in the same file or to its write. Ordinary state-variable edges within the library do not establish a write to the caller's storage.",
+    "candidate": "Consider modeling the storage context of delegated calls. Binding the library in the same file as the actual target requires independent evidence.",
     "support_counts": [
       9,
       8,
@@ -89,9 +89,9 @@
       ]
     ],
     "category": "d",
-    "category_label": "当前证据无法定位",
-    "evidence_review": "标注位于 require(0 <= bonusCodes.length)，之后紧邻length--。CFG与状态读写存在，STATIC记录条件的state/literal类别，但没有表示该比较的恒真性、下溢和跨调用存储影响。局部文本仍包含运算符，因此不能称信息从全部输入消失。",
-    "candidate": "候选为数值约束与存储副作用核验；先证实所需语义，再决定边或节点表示。",
+    "category_label": "Cause cannot be determined from the available evidence",
+    "evidence_review": "The annotation is on require(0 <= bonusCodes.length), immediately followed by length--. The CFG and state reads and writes are present. STATIC records the state/literal operand categories in the condition but does not represent the fact that the comparison always holds, the underflow, or the effects on storage across calls. The local text still contains the operator, so the information has not disappeared from all inputs.",
+    "candidate": "Consider checking numerical constraints and storage side effects. First establish which semantics are necessary, then decide whether to represent them with edges or nodes.",
     "support_counts": [
       9,
       8,
@@ -125,9 +125,9 @@
       ]
     ],
     "category": "b",
-    "category_label": "特定语义关系缺口",
-    "evidence_review": "无守卫的数组下标写已经识别，图可经数组声明和普通next_line到owner声明，但没有数组索引写入可能影响owner存储的别名关系。该普通拓扑连接不等于storage alias证明。",
-    "candidate": "候选为受限存储别名/写入效果；不猜测具体EVM槽位，不把普通相邻边当成别名边。",
+    "category_label": "Gap in a specific semantic relation",
+    "evidence_review": "The unguarded write to an array element has been identified. The graph provides a path to the owner declaration via the array declaration and an ordinary next_line edge. It lacks an alias relation indicating that an indexed array write could affect the storage of owner. Ordinary graph connectivity does not establish storage aliasing.",
+    "candidate": "Consider a restricted representation of storage aliasing and write effects. Avoid inferring specific EVM slots without evidence or treating ordinary adjacency edges as alias edges.",
     "support_counts": [
       9,
       8,
@@ -161,9 +161,9 @@
       ]
     ],
     "category": "c",
-    "category_label": "相关输入存在、同类型正例少",
-    "evidence_review": "函数摘要已经给出external、auth_write=true、state_write=true、sender_guard=false。到写owners节点有DATA_DEF_USE，写入到modifier检查有状态中转两跳路径；withdrawAll到onlyOwner则没有直接modifier应用边。当前正例的无保护授权写信息并非完全缺失。",
-    "candidate": "先区分函数摘要学习不足与modifier执行缺口；同类型训练正例5–7个不足以单独确定原因。",
+    "category_label": "Relevant inputs present, few positive examples of the same type",
+    "evidence_review": "The function summary already records external, auth_write=true, state_write=true, and sender_guard=false. A DATA_DEF_USE edge leads to the node that writes to owners. A two-hop path via state connects the write to the modifier check. No direct modifier application edge connects withdrawAll to onlyOwner. Information on the unguarded write to authorization state in this positive example is at least partially present.",
+    "candidate": "First distinguish inadequate learning from function summaries from a gap in the representation of modifier execution. The 5–7 positive training examples of the same type cannot establish the cause on their own.",
     "support_counts": [
       6,
       5,
@@ -197,9 +197,9 @@
       ]
     ],
     "category": "c",
-    "category_label": "相关输入存在、同类型正例少",
-    "evidence_review": "已有param目标的delegatecall、param数据及无守卫事实，public入口到调用为一跳。实际动态callee的执行体未知，不能把未知目标虚构为已绑定函数。",
-    "candidate": "局部敏感调用信息已存在；稀有样本与动态效果均是候选因素，尚不能作因果归因。",
+    "category_label": "Relevant inputs present, few positive examples of the same type",
+    "evidence_review": "The inputs already record a delegatecall with a param target, param data, and no guard. The call is one hop from the public entry point. The body of the actual dynamically selected callee is unknown. Representing an unknown target as a resolved function would be unwarranted.",
+    "candidate": "Local information about the sensitive call is present. Both sample scarcity and dynamic effects are possible factors. Causal attribution remains premature.",
     "support_counts": [
       9,
       8,
@@ -233,9 +233,9 @@
       ]
     ],
     "category": "c",
-    "category_label": "相关输入存在、同类型正例少",
-    "evidence_review": "DynamicPyramid是rubixi里的普通函数，摘要已记录可写授权状态、无sender_guard，且is_constructor=false。入口到creator赋值一跳，creator赋值到onlyowner检查两跳。",
-    "candidate": "不把源码函数名当唯一判据；现有授权写摘要与样本不足分别分析。",
+    "category_label": "Relevant inputs present, few positive examples of the same type",
+    "evidence_review": "DynamicPyramid is an ordinary function in rubixi. The summary already records that it can write to authorization state, that it lacks a sender_guard, and that is_constructor=false. The assignment to creator is one hop from the entry point, and the onlyowner check is two hops from that assignment.",
+    "candidate": "Avoid relying solely on the function name in the source code. Analyze the existing summary of authorization writes and the scarcity of examples separately.",
     "support_counts": [
       6,
       5,
@@ -269,9 +269,9 @@
       ]
     ],
     "category": "c",
-    "category_label": "相关输入存在、同类型正例少",
-    "evidence_review": "creator=msg.sender已标记auth=true的状态写，既没有modifier也没有sender_guard；到onlyowner读取两跳。",
-    "candidate": "相关局部事实已存在，同类型训练正例7–9个；模型未利用或被其他信号掩盖尚无法区分。",
+    "category_label": "Relevant inputs present, few positive examples of the same type",
+    "evidence_review": "The state write creator=msg.sender is marked auth=true. It has neither a modifier nor a sender_guard. The read in onlyowner is two hops away.",
+    "candidate": "The relevant local facts are present, and there are 7–9 positive training examples of the same type. It remains unclear whether the model failed to use these facts or other signals masked them.",
     "support_counts": [
       9,
       8,
@@ -305,9 +305,9 @@
       ]
     ],
     "category": "c",
-    "category_label": "相关输入存在、同类型正例少",
-    "evidence_review": "函数摘要有selfdestruct=true、external_call=true、sender_guard=false，函数到selfdestruct一跳；不需要额外跨函数路径才能看见这一局部模式。",
-    "candidate": "检查稀有危险操作与无保护模式的表示；不能默认更多边能解决。",
+    "category_label": "Relevant inputs present, few positive examples of the same type",
+    "evidence_review": "The function summary records selfdestruct=true, external_call=true, and sender_guard=false. The selfdestruct operation is one hop from the function. This local pattern is visible without an additional interprocedural path.",
+    "candidate": "Examine how rare hazardous operations and unguarded patterns are represented. Do not assume that additional edges will resolve the issue.",
     "support_counts": [
       6,
       5,
@@ -341,9 +341,9 @@
       ]
     ],
     "category": "c",
-    "category_label": "相关输入存在、同类型正例少",
-    "evidence_review": "selfdestruct(msg.sender)及无守卫已在STATIC中，入口CFG与msg.sender环境边存在。",
-    "candidate": "目前没有证据把该漏报归因于缺失跨函数语义。",
+    "category_label": "Relevant inputs present, few positive examples of the same type",
+    "evidence_review": "STATIC already records selfdestruct(msg.sender) and the absence of a guard. The entry CFG edge and the environment edge for msg.sender are present.",
+    "candidate": "There is currently no evidence attributing this false negative to missing interprocedural semantics.",
     "support_counts": [
       9,
       8,
@@ -377,9 +377,9 @@
       ]
     ],
     "category": "c",
-    "category_label": "相关输入存在、同类型正例少",
-    "evidence_review": "changeOwner没有使用源码中已定义的onlyowner，摘要auth_write=true且has_modifier=false。入口到owner赋值一跳；与未使用modifier共享合约形成两跳连接，但这种连接不表示它受modifier保护。",
-    "candidate": "需要区分普通连接与实际保护关系；当前摘要已具有无保护写信息。",
+    "category_label": "Relevant inputs present, few positive examples of the same type",
+    "evidence_review": "changeOwner does not use the onlyowner modifier defined in the source. The summary records auth_write=true and has_modifier=false. The assignment to owner is one hop from the entry point. The enclosing contract provides a two-hop connection to the unused modifier. This connection does not imply protection by the modifier.",
+    "candidate": "Distinguish ordinary connectivity from actual protection. The current summary already records the unguarded write.",
     "support_counts": [
       6,
       5,
@@ -413,9 +413,9 @@
       ]
     ],
     "category": "d",
-    "category_label": "当前证据无法定位",
-    "evidence_review": "refund转出balances且函数内没有对应扣减，STATIC识别state金额transfer。到deposit和另一个withdraw内的写入均有共享声明两跳路径；这不能表达refund必须扣减余额的跨交易不变量，也不能据此将它判为安全。",
-    "candidate": "候选为状态更新完整性与多次调用语义；不能把缺失更新转成一条虚构写入边。",
+    "category_label": "Cause cannot be determined from the available evidence",
+    "evidence_review": "refund transfers the amount in balances without a corresponding deduction within the function. STATIC identifies a transfer with an amount derived from state. Two-hop paths via a shared declaration lead to writes in deposit and in a separate withdraw function. These paths neither express the cross-transaction invariant requiring refund to deduct the amount from the balance nor establish that refund is safe.",
+    "candidate": "Consider the completeness of state updates and the semantics of repeated calls. Do not represent a missing update with a fictitious write edge.",
     "support_counts": [
       9,
       8,
@@ -449,9 +449,9 @@
       ]
     ],
     "category": "c",
-    "category_label": "相关输入存在、同类型正例少",
-    "evidence_review": "initWallet是public普通函数，is_constructor=false，摘要auth_write=true、sender_guard=false，入口到creator赋值一跳。",
-    "candidate": "函数是否可重复调用的局部线索已在输入；需与样本稀缺分开评估。",
+    "category_label": "Relevant inputs present, few positive examples of the same type",
+    "evidence_review": "initWallet is an ordinary public function with is_constructor=false. The summary records auth_write=true and sender_guard=false. The assignment to creator is one hop from the entry point.",
+    "candidate": "The inputs already contain local indications of whether the function can be called repeatedly. Assess these separately from sample scarcity.",
     "support_counts": [
       6,
       5,
@@ -485,9 +485,9 @@
       ]
     ],
     "category": "c",
-    "category_label": "相关输入存在、同类型正例少",
-    "evidence_review": "creator=msg.sender已识别授权状态写且无守卫；到migrateTo授权检查两跳状态关系。",
-    "candidate": "不是所有持续漏报都需要新边；本例已有相关状态与权限事实。",
+    "category_label": "Relevant inputs present, few positive examples of the same type",
+    "evidence_review": "The analysis already identifies creator=msg.sender as an unguarded write to authorization state. A two-hop path through state connects it to the authorization check in migrateTo.",
+    "candidate": "Some persistent false negatives may require no new edges. The relevant state and authorization facts are already present in this case.",
     "support_counts": [
       9,
       8,
@@ -521,9 +521,9 @@
       ]
     ],
     "category": "d",
-    "category_label": "当前证据无法定位",
-    "evidence_review": "源码使用amount >= balances[msg.sender]，与付款和扣减节点分别相距一、两跳。STATIC只保留条件存在及参与者类别，没有专门比较方向位；CODE/CTX文本仍包含>=。",
-    "candidate": "可能需要精细数值条件表示，也可能是学习问题；现有证据不能区分，不修改本批特征。",
+    "category_label": "Cause cannot be determined from the available evidence",
+    "evidence_review": "The source uses amount >= balances[msg.sender]. The payment and deduction nodes are one and two hops away, respectively. STATIC retains only the presence of a condition and the operand categories, with no dedicated bit for the direction of comparison. The CODE/CTX text still contains >=.",
+    "candidate": "A more detailed representation of numerical conditions may be necessary, or the issue may lie in learning. The available evidence cannot distinguish these possibilities. Leave the features for this batch unchanged.",
     "support_counts": [
       9,
       8,
@@ -557,9 +557,9 @@
       ]
     ],
     "category": "a",
-    "category_label": "标签位置/范围待审",
-    "evidence_review": "标签继承作者行级投影。调用和 throw 同在原源码第21行，正例同时落到内层 throw；该节点本身不是外部调用。可见调用条件→throw 的 CFG 边，不能把其漏报直接等同于漏掉一次独立攻击，也不能据此擅改标签。order.status 为 unknown。",
-    "candidate": "先复核语句级评价位置；不需要据此直接增加关系。",
+    "category_label": "Label location or scope requires review",
+    "evidence_review": "The label is inherited from the authors' line-level projection. The call and throw both occur on line 21 of the original source, so the positive label also applies to the inner throw. This node is not itself an external call. A CFG edge leads from the call condition to throw. A false negative at this node cannot be equated directly with missing a separate attack, nor does it justify unilaterally changing the label. The value of order.status is unknown.",
+    "candidate": "First review the statement-level evaluation location. This evidence alone does not warrant adding relations.",
     "support_counts": [
       3,
       2,
@@ -593,9 +593,9 @@
       ]
     ],
     "category": "b",
-    "category_label": "特定语义关系缺口",
-    "evidence_review": "airDrop 的头部有两个 modifier；支持检查包含外部调用，攻击合约中也有回调。图里存在函数级调用边和经 ENV_SOURCE 的两跳连接，但没有 airDrop→modifier 的显式应用/执行顺序关系。函数摘要 external_call=false，说明摘要没有合成 modifier 的外部调用效果。相同函数类型正例在 inner_train 只有0–1个。",
-    "candidate": "候选是受限 modifier 应用与调用效果摘要；不能称节点在图中完全不连通。",
+    "category_label": "Gap in a specific semantic relation",
+    "evidence_review": "The airDrop header specifies two modifiers. The support check includes an external call, and the attack contract also contains a callback. The graph includes a function-level call edge and a two-hop connection via ENV_SOURCE but lacks an explicit airDrop→modifier relation encoding application or execution order. The function summary records external_call=false, indicating that it does not incorporate the external call effects of the modifiers. There are only 0–1 positive examples of the same function type in inner_train.",
+    "candidate": "Consider a restricted representation of modifier application and summaries of call effects. The evidence precludes describing the node as completely disconnected in the graph.",
     "support_counts": [
       0,
       0,
@@ -629,9 +629,9 @@
       ]
     ],
     "category": "b",
-    "category_label": "特定语义关系缺口",
-    "evidence_review": "withdrawReward 内有外部调用，调用者随后写 claimedBonus。已有 caller 9→callee 4 的 internal_call；调用点12到callee4为两跳，callee外部调用7到后续写13为三跳。节点12的 external.kinds 为空、call_then_write=false；缺少调用效果及跨函数返回后顺序的显式表达。",
-    "candidate": "候选是调用点绑定及受限被调函数效果/返回后依赖；三跳只是当前两层消息传递的路径限制，不证明加边必然提升。",
+    "category_label": "Gap in a specific semantic relation",
+    "evidence_review": "withdrawReward contains an external call, after which the caller writes to claimedBonus. An internal_call edge already connects caller 9 to callee 4. Call site 12 is two hops from callee 4, and external call 7 in the callee is three hops from subsequent write 13. At node 12, external.kinds is empty and call_then_write=false. The graph lacks an explicit representation of call effects and interprocedural ordering after return.",
+    "candidate": "Consider binding call sites to callees and modeling a restricted set of callee effects and dependencies after return. The three-hop distance indicates only a reachability limitation of the current two message-passing layers. It does not establish that adding edges will improve performance.",
     "support_counts": [
       3,
       2,
@@ -665,9 +665,9 @@
       ]
     ],
     "category": "c",
-    "category_label": "相关输入存在、同类型正例少",
-    "evidence_review": "调用本身已被识别，金额来自local，assigned_checked、call_then_write=true；到清零节点8317有两跳CFG/DATA_DEF_USE路径。各折同类型非SolidiFI正例仅1–4个。这不支持把漏报直接归因于缺少局部调用后写信息。",
-    "candidate": "检查稀有模式与表示学习；小样本只是描述证据，不能确认为训练不足的因果解释。",
+    "category_label": "Relevant inputs present, few positive examples of the same type",
+    "evidence_review": "The call itself has been identified. The amount comes from a local variable (local), and the recorded attributes include assigned_checked and call_then_write=true. A two-hop CFG/DATA_DEF_USE path leads to node 8317, which resets the value to zero. Each fold contains only 1–4 non-SolidiFI positive examples of the same type. These observations do not support attributing the false negative directly to missing local information about a write after the call.",
+    "candidate": "Examine rare patterns and representation learning. The small sample size is descriptive evidence only and cannot establish insufficient training as the cause.",
     "support_counts": [
       3,
       2,
@@ -701,9 +701,9 @@
       ]
     ],
     "category": "d",
-    "category_label": "当前证据无法定位",
-    "evidence_review": "ETH transfer 与后续 delete 均在原源码，STATIC已标记 call_then_write。到delete12962的两跳最短消息路径经函数参数DATA_DEF_USE形成，并非专门顺序边。需结合回调可执行性与调用类型判断，现有证据不足以定位失败原因。",
-    "candidate": "保留投影/状态诊断 unknown 与原标签；本轮不判断实际可利用性。",
+    "category_label": "Cause cannot be determined from the available evidence",
+    "evidence_review": "The original source contains both the ETH transfer and the subsequent delete. STATIC already records call_then_write. The shortest message-passing path to delete node 12962 spans two hops via DATA_DEF_USE for a function parameter, with no dedicated ordering edge on that path. Assessment requires consideration of the call type and whether a callback can execute. The available evidence is insufficient to identify the cause of the failure.",
+    "candidate": "Retain the unknown projection/status diagnostic and the original label. Leave actual exploitability unassessed in this round.",
     "support_counts": [
       3,
       2,
@@ -737,9 +737,9 @@
       ]
     ],
     "category": "d",
-    "category_label": "当前证据无法定位",
-    "evidence_review": "这是 token.transfer 调用，存在函数级 external_call 到12891，也有到delete的两跳消息路径。已有 facts 将它归入 transfer 且 value_attached=true，与12958原生金额转账共用粗类别；两类调用语义不可仅凭同名方法等同。发送者身份比较在结构成员访问上未识别为 sender_guard，且有投影诊断。",
-    "candidate": "候选是调用接收者类型和受限结构成员守卫的正确性核验；当前无法证明它们造成漏报，不能立即改本批输入。",
+    "category_label": "Cause cannot be determined from the available evidence",
+    "evidence_review": "This node represents a token.transfer call. A function-level external_call edge leads to 12891, and a two-hop message-passing path leads to delete. The existing facts classify the call as transfer with value_attached=true, placing it in the same broad category as the native currency transfer at 12958. The shared method name alone does not establish semantic equivalence between the two call types. The sender identity comparison involving access to a struct member was not recognized as a sender_guard. A projection diagnostic is also present.",
+    "candidate": "Consider verifying the correctness of call receiver typing and the recognition of guards in a restricted set of struct member accesses. The evidence does not establish that either issue caused the false negative, so immediate changes to the inputs for this batch are unwarranted.",
     "support_counts": [
       3,
       2,
