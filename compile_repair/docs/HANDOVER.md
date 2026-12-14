@@ -1138,3 +1138,14 @@ Modified by Codex. This revision translates the documents below. Historical dige
 - `compile_repair/artifacts/cp3_entry_v1/before/docs/DECISIONS.md`
 - `compile_repair/artifacts/cp3_paths_v1/before/docs/DECISIONS.md`
 - `compile_repair/docs/DECISIONS.md`
+
+
+## English translations of compilation repair progress and historical snapshots (en-v1) | 2026-12-13
+
+Modified by Codex. This revision translates the documents below. Historical digests identify the original bytes. Reported results, plans and authorization records refer to their original experiments. No training, sample selection, relabeling or changes to the data splits occurred. For the original bytes and historical checksums, see [the source revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/b457060ae6b2623d483f57e7fc4756a4ef5b3ec2).
+
+- `compile_repair/PROGRESS.md`
+- `compile_repair/artifacts/cp3_binding_v1/before/PROGRESS.md`
+- `compile_repair/artifacts/cp3_entry_resume_v1/before/PROGRESS.md`
+- `compile_repair/artifacts/cp3_entry_v1/before/PROGRESS.md`
+- `compile_repair/artifacts/cp3_paths_v1/before/PROGRESS.md`
