@@ -1,200 +1,200 @@
-# Prompt 8D A/D/E 与 B/C 设计记录草稿
+# Prompt 8D. Draft record of A/D/E and the B/C design
 
-记录者：codex。此草稿供正式报告及训练改变文档合并，不修改已封存报告、图、标签或计划。所有 F1/P/R 为百分数，概率差为 0—1 概率尺度。
+Recorded by codex. This draft is intended for incorporation into the formal report and training change log. It leaves sealed reports, graphs, labels and plans intact. All F1/P/R values are percentages. Probability differences use the 0–1 probability scale.
 
-**A、D、E 已执行；B/C 设计、准备及门槛核验已完成。本文不包含正在进行的 300 次推理的最终结论，不以早期单折结果代表全批。**
+**A, D and E have run. B/C design, preparation and gate verification are complete. This document excludes final conclusions from the 300 inference runs in progress. An early single fold cannot represent the entire batch.**
 
-## 1. 输入绑定与指标口径
+## 1. Input bindings and metric definitions
 
-A 复用 Prompt 8C 的 100 项节点级 best checkpoint 已导出预测，使用原标签 orig 重新分层；A 本身无前向、无训练。D 只读作者图、固定源码/CSV。E 为无学习关键词基线，不调用模型。保留旧计划 outer_test 字段，不因此声称本轮建立了新的独立外部测试集。
+A reused exported predictions from the 100 node-level best checkpoints in Prompt 8C and restratified them by original orig labels. A required no forward passes or training. D used read-only access to the authors’ graphs and fixed sources/CSVs. E is a nonlearned keyword baseline without model calls. Retaining the old plan's outer_test field does not establish a new independent external test set.
 
-节点指标仍按原 HCG node identity 计分，不是注入次数，也未改为源码行去重指标；env_source 不参加节点标签评分。文件必须带 task/cohort、source SHA 和 original_graph_node_id，两个类别同名 buggy_18 不可混合。
+Node scoring retains original HCG node identities. It counts neither injections nor distinct source lines. Node label scoring excludes env_source. Files require task/cohort, source SHA and original_graph_node_id. The two categories' buggy_18 files must remain separate.
 
-|证据|相对产物路径|SHA256|
+|Evidence|Relative artifact path|SHA256|
 |---|---|---|
-|A 最终分层|[A_v2/stratification.json](../A_v2/stratification.json)|9e7b861982ce64616902561b25b43d3c2702a90ecbebd80315db1bfd973904bd|
-|D 行集合来源|[D/line_provenance.json](../D/line_provenance.json)|46d74471307da9c06b721c111f3435da94eec54b6b3be6b3971807e512009e2e|
-|E 关键词基线|[E/keyword_baselines.json](../E/keyword_baselines.json)|0c0f9e2700f2be20f1ea673aab6ed6394118d5dd7cb017abdbb93badcf5c8fe5|
-|B/C 特征清单|[BC_prepared/manifest.json](../BC_prepared/manifest.json)|437e31d5e4980c6b33d7a5c3c260f2bb911dc1c6373c4b106648b90d30c07693|
-|B/C 执行计划|[BC_run/execution_plan.json](../BC_run/execution_plan.json)|2879c4d0bdd332aa29127f034a199afa7a57f7fb34b85fe9a2b021c1ed7e6fa7|
+|A final stratification|[A_v2/stratification.json](../A_v2/stratification.json)|9e7b861982ce64616902561b25b43d3c2702a90ecbebd80315db1bfd973904bd|
+|D line set provenance|[D/line_provenance.json](../D/line_provenance.json)|46d74471307da9c06b721c111f3435da94eec54b6b3be6b3971807e512009e2e|
+|E keyword baseline|[E/keyword_baselines.json](../E/keyword_baselines.json)|0c0f9e2700f2be20f1ea673aab6ed6394118d5dd7cb017abdbb93badcf5c8fe5|
+|B/C feature manifest|[BC_prepared/manifest.json](../BC_prepared/manifest.json)|437e31d5e4980c6b33d7a5c3c260f2bb911dc1c6373c4b106648b90d30c07693|
+|B/C execution plan|[BC_run/execution_plan.json](../BC_run/execution_plan.json)|2879c4d0bdd332aa29127f034a199afa7a57f7fb34b85fe9a2b021c1ed7e6fa7|
 
-原计划 SHA 为 `07f1dbc950a8ca0098e60415f4c5564d89c1dcbde49ab486692dc6afe8ff02de`。A 绑定旧 8C 完整推理汇总；E 绑定旧 node_views 和 A_v2；B/C 绑定原 150 项正式结果验收、原 checkpoint、当前环境门槛及四份推理源码。
+The original plan SHA is `07f1dbc950a8ca0098e60415f4c5564d89c1dcbde49ab486692dc6afe8ff02de`. A binds the complete earlier 8C inference summary. E binds the old node_views and A_v2. B/C bind verification of the original 150 formal results, original checkpoints, the current environment gate and four inference source files.
 
-## 2. A：自身文本变化与图上下文变化
+## 2. A. Changes in node text and graph context
 
-实现：`scripts/DFG/dfg_v2/diagnostics8d/stratification.py`。
+Implementation: `scripts/DFG/dfg_v2/diagnostics8d/stratification.py`.
 
-三个互斥分层，优先 a：
+The three strata are mutually exclusive, with a taking precedence.
 
-- a：该被评分节点 code 经 8C 标记名改写后确实变化。
-- b：该节点 code 不变，但 AST 所属函数的声明名称确实改写。
-- c：其余节点；无法确认的归属必须明确记录，不按近邻行号或相似文本猜测。
+- a. Renaming marker identifiers in 8C changed the scored node's code.
+- b. The node's code remained unchanged but the declaration name of its enclosing function in the AST changed.
+- c. All other nodes. Record unresolved membership explicitly. Never infer membership from nearby line numbers or similar text.
 
-b 不是“所有连通节点”，也不是文本含函数名就算归属。普通节点用 Projector AST 身份，同文本语句在不同函数仍按 AST 祖先区分。字符串/注释里的标记不触发改名。函数归属是词法作用域，不代表完整 Solidity 调用解析。
+Stratum b excludes membership based solely on connectivity or a textual occurrence of the function name. Ordinary nodes use Projector AST identities. AST ancestry distinguishes statements with identical text in different functions. Markers in strings and comments do not trigger renaming. Function membership indicates lexical scope without implying full Solidity call resolution.
 
-### 2.1 全节点作用域审计及开发修正
+### 2.1 Scope audit for all nodes and development correction
 
-|任务|普通 AST 身份|准确匹配的合成控制节点|总节点|未解析|
+|Task|Ordinary AST identities|Exactly matched synthetic control nodes|Total nodes|Unresolved|
 |---|---:|---:|---:|---:|
-|访问控制|7495|215|7710|0|
-|重入|10977|1059|12036|0|
+|Access control|7495|215|7710|0|
+|Reentrancy|10977|1059|12036|0|
 
-合计 19,746 个节点，最终归属未解析数为零；此处准确匹配仅指既有 HCG 身份，不等于 solc 编译验证。
+All 19,746 nodes had resolved membership in the final analysis. Exact matching concerns existing HCG identities only and provides no solc compilation verification.
 
-初次 `A/stratification.json` 访问控制和重入各有 19 个 synthetic 节点未匹配，共 38 个。原构图 else-if 合成节点使用根 if 起始行，却保存末端 else-if 代码；新增审计最初假设起点与代码来自同一个控制节点，造成缺口。这是**新增审计器的问题**，没有修改原图或标签。
+The initial `A/stratification.json` left 19 synthetic nodes unmatched in each of access control and reentrancy, totaling 38. The original graph builder uses the root if start line together with the final else-if code for synthetic else-if nodes. The new audit initially assumed that the start and code belonged to the same control node. This was **an issue in the new auditor**. The original graphs and labels were left intact.
 
-修正仅在新增模块：复用原 `process_graphs.tree_sitter_codeviews.utils.solidity_nodes.return_if_root`，以原 root-if 起点、合成角色、精确 code 核验唯一 AST 身份，未用最近行或模糊范围。补回归后写入独立 `A_v2/`；初次 `A/` 原样保留，E/后续报告绑定 A_v2。
+The correction was confined to the new module. It reused the original `process_graphs.tree_sitter_codeviews.utils.solidity_nodes.return_if_root` and verified unique AST identities by the original root-if start, synthetic role and exact code, without nearest-line or fuzzy-range matching. After adding regression tests, results were written to a separate `A_v2/`. The initial `A/` remains intact. E and subsequent reports bind A_v2.
 
-### 2.2 orig 标签下的分层结果
+### 2.2 Stratification results under orig labels
 
-下表仅 SolidiFI 节点，访问控制 7,191 个、重入 10,891 个；为全部折预测拼接的 pooled 指标，不是等权折均值。选列 G0/G3R；其余剖面和各 node type 详见 A_v2/metrics.csv。
+The table covers only SolidiFI nodes, with 7,191 for access control and 10,891 for reentrancy. Metrics pool predictions across folds without averaging fold scores. G0/G3R are shown. See A_v2/metrics.csv for other profiles and individual node types.
 
-|任务|剖面|分层|节点|正例|原 BF1|8C idN 后 BF1|翻转|ΔP1 中位数|
+|Task|Profile|Stratum|Nodes|Positives|Original BF1|BF1 after 8C idN|Flips|Median ΔP1|
 |---|---|---|---:|---:|---:|---:|---:|---:|
-|访问控制|G0|a：本节点文本改名|2328|2133|97.567692|7.664563|2140|-0.978890|
-|访问控制|G0|b：本节点不改、所在函数名改名|832|795|97.725876|22.707424|711|-0.915867|
-|访问控制|G0|c：其余节点|4031|29|4.878049|0.000000|8|0.000000|
-|访问控制|G3R|a：本节点文本改名|2328|2133|97.166551|3.771849|2167|-0.979900|
-|访问控制|G3R|b：本节点不改、所在函数名改名|832|795|97.725876|28.148148|682|-0.730054|
-|访问控制|G3R|c：其余节点|4031|29|0.000000|0.000000|3|0.000000|
-|重入|G0|a：本节点文本改名|5678|5393|98.032397|14.447495|5099|-0.970005|
-|重入|G0|b：本节点不改、所在函数名改名|1182|1144|98.191214|90.816327|166|-0.000964|
-|重入|G0|c：其余节点|4031|0|0.000000|0.000000|9|0.000000|
-|重入|G3R|a：本节点文本改名|5678|5393|98.256186|17.842742|5001|-0.974713|
-|重入|G3R|b：本节点不改、所在函数名改名|1182|1144|98.366294|90.883850|165|-0.002127|
-|重入|G3R|c：其余节点|4031|0|0.000000|0.000000|3|0.000000|
+|Access control|G0|a. Node text renamed|2328|2133|97.567692|7.664563|2140|-0.978890|
+|Access control|G0|b. Node unchanged, enclosing function renamed|832|795|97.725876|22.707424|711|-0.915867|
+|Access control|G0|c. Remaining nodes|4031|29|4.878049|0.000000|8|0.000000|
+|Access control|G3R|a. Node text renamed|2328|2133|97.166551|3.771849|2167|-0.979900|
+|Access control|G3R|b. Node unchanged, enclosing function renamed|832|795|97.725876|28.148148|682|-0.730054|
+|Access control|G3R|c. Remaining nodes|4031|29|0.000000|0.000000|3|0.000000|
+|Reentrancy|G0|a. Node text renamed|5678|5393|98.032397|14.447495|5099|-0.970005|
+|Reentrancy|G0|b. Node unchanged, enclosing function renamed|1182|1144|98.191214|90.816327|166|-0.000964|
+|Reentrancy|G0|c. Remaining nodes|4031|0|0.000000|0.000000|9|0.000000|
+|Reentrancy|G3R|a. Node text renamed|5678|5393|98.256186|17.842742|5001|-0.974713|
+|Reentrancy|G3R|b. Node unchanged, enclosing function renamed|1182|1144|98.366294|90.883850|165|-0.002127|
+|Reentrancy|G3R|c. Remaining nodes|4031|0|0.000000|0.000000|3|0.000000|
 
-访问控制 G0 b 层节点自身输入不变，但 BF1 97.725876→22.707424，832 个中 711 个翻转；G3R 改名后 28.148148。影响不限于当前语句自带注入标记，图内上下文敏感性有实际表现。重入 b 层较小但非零：G0 98.191214→90.816327，166 个翻转。
+In access control G0 stratum b, node inputs remained unchanged but BF1 fell from 97.725876 to 22.707424. Predictions flipped for 711 of 832 nodes. G3R scored 28.148148 after renaming. This demonstrates sensitivity to graph context beyond injection markers in the current statement. The effect for reentrancy stratum b was smaller but nonzero. G0 changed from 98.191214 to 90.816327 with 166 flips.
 
-这不证明某种边是唯一传播路径，也不能把全部差异归为纯依赖语义。8C idN 同时改变 token 值、长度、后续位置；多个节点及非线性模型共同变化，需由 B/C 进一步诊断。c 层正例稀少，重入 c 无正例，BF1=0 需结合误报及组成解释。
+This finding neither identifies a unique propagation route through any one edge type nor isolates the effect of dependency semantics. The 8C idN intervention simultaneously changes token values, lengths and subsequent positions. Multiple nodes and the nonlinear model response vary together, requiring B/C diagnostics. Positives are rare in stratum c. Reentrancy c contains no positives, so BF1=0 requires interpretation alongside false positives and stratum composition.
 
-## 3. D：作者附带漏洞行集合来源候选
+## 3. D. Candidate origins for the authors’ attached vulnerability line sets
 
-实现：`diagnostics8d/line_provenance.py`。
+Implementation: `diagnostics8d/line_provenance.py`.
 
-固定 SolidiFI commit `4b0573e1b3f7031396de6f48f7f3e7380222ad3a`。从 Git 对象读取 Re-entrancy、tx.origin 各 50 份源码及对应 CSV，共 100 份配对，逐份记录 source/CSV SHA。仍按冻结 8C 的 `[loc,loc+length-1]` 展开后原样复用预处理、行映射。旧 8C 包含的 80 份文件换算集合逐条完全一致。
+The analysis pinned SolidiFI commit `4b0573e1b3f7031396de6f48f7f3e7380222ad3a`. It read 50 source files and corresponding CSVs each for Re-entrancy and tx.origin from Git objects, totaling 100 pairs, and recorded each source and CSV SHA. After expansion under the frozen 8C rule `[loc,loc+length-1]`, it reused the original preprocessing and line mapping unchanged. The converted sets matched exactly for all 80 files included previously in 8C.
 
-查询集合是**作者图正例节点所附 annotation.lines 的并集**，不是正例节点源码行集合，更不是正例节点数量。每个查询分别比较：
+The query set is **the union of annotation.lines attached to positive nodes in the authors’ graphs**. It differs both from the source lines occupied by positive nodes and from their count. Each query was compared with the following sets.
 
-1. 本类别全部 50 份 CSV 换算行集合。
-2. 本类别合约图中各文件正例节点保存的端点/单点集合。
-3. 本类别节点图中同口径集合。
+1. The converted line sets of all 50 CSVs in the same category.
+2. The endpoint/singleton sets stored on positive nodes for each file in the corresponding contract graph.
+3. Equivalent sets in the corresponding node graph.
 
-`[start,end]` 仅保留端点，不扩成范围；合约图和节点图分开报告。Jaccard=交集/并集，保存交集、并集、集合大小、最高行及并列第一。
+Only endpoints of `[start,end]` are retained, without range expansion. Contract and node graphs are reported separately. Jaccard equals the intersection size divided by the union size. Records include intersection, union, set sizes, maximum line and ties for first place.
 
-焦点：重入 buggy_18、访问控制 buggy_18/26。5 个旧 8C 判为非截断的对照按任务排序轮转、数字 ID 升序选定：访问控制 buggy_2、重入 buggy_2、访问控制 buggy_3、重入 buggy_3、访问控制 buggy_4。无按结果择优。
+Focal files were reentrancy buggy_18 and access control buggy_18/26. The 5 controls previously classified as nontruncated by 8C were selected in ascending numeric ID order while rotating through sorted tasks. They were access control buggy_2, reentrancy buggy_2, access control buggy_3, reentrancy buggy_3 and access control buggy_4. Selection was independent of results.
 
-|查询|附带行数/最高行|CSV 最近候选/J|本文件 CSV J|buggy_24 CSV J|本文件正例节点端点 J|
+|Query|Attached line count/highest line|Nearest CSV candidate/J|Same-file CSV J|buggy_24 CSV J|Same-file positive node endpoint J|
 |---|---|---|---:|---:|---:|
-|重入 buggy_18.sol|82 / 840|buggy_39.sol, buggy_49.sol / 0.225564|0.120235|0.063361|0.475610|
-|访问控制 buggy_18.sol|46 / 687|buggy_32.sol / 0.180952|0.134503|0.053763|0.489362|
-|访问控制 buggy_26.sol|47 / 687|buggy_26.sol / 0.269231|0.269231|0.064865|0.583333|
+|Reentrancy buggy_18.sol|82 / 840|buggy_39.sol, buggy_49.sol / 0.225564|0.120235|0.063361|0.475610|
+|Access control buggy_18.sol|46 / 687|buggy_32.sol / 0.180952|0.134503|0.053763|0.489362|
+|Access control buggy_26.sol|47 / 687|buggy_26.sol / 0.269231|0.269231|0.064865|0.583333|
 
-3 个焦点在合约图和节点图正例端点候选中均以本文件为第一，数值相同。5 个对照的附带行与本文件 CSV 映射均 J=1.0，为提取/坐标复用提供核验，但不证明所有标签正确。
+For all 3 focal files, the same file ranked first among positive endpoint candidates in both contract and node graphs with identical scores. For all 5 controls, the attached lines and corresponding CSV mapping had J=1.0. This checks extraction and coordinate reuse without establishing that all labels are correct.
 
-**不能断言异常集合来自 buggy_24。** 重入 buggy_24 映射最高行恰为 840，但与重入 buggy_18 附带行仅交集 23、并集 363，J=0.063361，非最相近。访问控制 buggy_24 映射最高行是 686，不是附带的 687，相似度也低。
+**The anomalous sets cannot be attributed to buggy_24.** The maximum mapped line for reentrancy buggy_24 happens to be 840. Its intersection with the attached lines for reentrancy buggy_18 contains only 23 lines and the union contains 363, giving J=0.063361. It is not the nearest match. Access control buggy_24 reaches line 686 rather than the attached maximum of 687 and also shows low similarity.
 
-结论仍是作者附带集合与本文件公开 CSV 换算不一致；行号数值相似不能恢复作者历史转换代码或确定误拷来源。本轮未修正标签、删除焦点文件或宣称已找到唯一根因。
+The evidence still indicates that the authors’ attached sets disagree with the corresponding public CSV conversions. Similar line numbers cannot recover the authors’ historical conversion code or identify a source of accidental copying. No labels were corrected, focal files removed or unique root cause established.
 
-## 4. E：标记名去除后的无学习规则
+## 4. E. Nonlearned rules after removing marker names
 
-实现：`diagnostics8d/keyword_baselines.py`。
+Implementation: `diagnostics8d/keyword_baselines.py`.
 
-在冻结 8C 逐文件 idN 视图上，排除注释和字符串后识别：
+The frozen 8C per-file idN views were searched after excluding comments and strings.
 
-- 访问控制：`tx.origin`，允许空白。
-- 重入：`.call.value(`、`.send(`、`.transfer(`，允许空白。
-- 导出当前节点文本、所属函数文本、二者 OR。OR 是主基线，另外两项分解范围影响；函数范围用 A_v2 精确 AST 祖先。
+- Access control detects `tx.origin`, allowing whitespace.
+- Reentrancy detects `.call.value(`, `.send(` and `.transfer(`, allowing whitespace.
+- Export separate results for the current node text, enclosing function text and their logical OR. OR is the primary baseline. Individual results distinguish scope effects. Function scope follows exact AST ancestry from A_v2.
 
-没有训练、调参、checkpoint 选择或新 p 值。这不是语义漏洞 oracle；不声称 send/transfer 必然漏洞，也不声称已对同名成员调用完成绑定。orig/C1/C2 全部复用 8C node_views；C1/C2 是诊断假设，C2 仅排除评分节点，不改图、不翻转 C1 标签。
+There was no training, tuning, checkpoint selection or new p-value calculation. This rule cannot serve as a semantic vulnerability oracle. It neither implies that send/transfer always indicate vulnerabilities nor establishes resolution of similarly named member calls. orig/C1/C2 all reuse 8C node_views. C1/C2 are diagnostic hypotheses. C2 only excludes nodes from scoring. The graph and C1 labels remain unchanged.
 
-以下 OR 为 pooled OOF，非等权折均值；混淆矩阵保存于 JSON。
+The OR results below pool OOF predictions without averaging fold scores. The JSON stores confusion matrices.
 
-|任务|来源|标签|评分节点|正例|BF1|Precision|Recall|
+|Task|Source|Labels|Scored nodes|Positives|BF1|Precision|Recall|
 |---|---|---|---:|---:|---:|---:|---:|
-|访问控制|SolidiFI|orig|7191|2957|95.623775|92.453426|99.019276|
-|访问控制|nonSolidiFI|orig|519|20|14.285714|25.000000|10.000000|
-|访问控制|SolidiFI|C1|7191|3092|97.843106|96.684560|99.029754|
-|访问控制|nonSolidiFI|C1|519|20|14.285714|25.000000|10.000000|
-|访问控制|SolidiFI|C2|7025|3053|99.869153|99.738648|100.000000|
-|访问控制|nonSolidiFI|C2|264|20|15.384615|33.333333|10.000000|
-|重入|SolidiFI|orig|10891|6537|85.070785|89.703138|80.893376|
-|重入|nonSolidiFI|orig|1145|33|18.126888|10.067114|90.909091|
-|重入|SolidiFI|C1|10891|6751|86.367231|92.637829|80.891720|
-|重入|nonSolidiFI|C1|1145|33|18.126888|10.067114|90.909091|
-|重入|SolidiFI|C2|10755|6751|87.097289|94.334082|80.891720|
-|重入|nonSolidiFI|C2|1051|32|20.408163|11.450382|93.750000|
+|Access control|SolidiFI|orig|7191|2957|95.623775|92.453426|99.019276|
+|Access control|nonSolidiFI|orig|519|20|14.285714|25.000000|10.000000|
+|Access control|SolidiFI|C1|7191|3092|97.843106|96.684560|99.029754|
+|Access control|nonSolidiFI|C1|519|20|14.285714|25.000000|10.000000|
+|Access control|SolidiFI|C2|7025|3053|99.869153|99.738648|100.000000|
+|Access control|nonSolidiFI|C2|264|20|15.384615|33.333333|10.000000|
+|Reentrancy|SolidiFI|orig|10891|6537|85.070785|89.703138|80.893376|
+|Reentrancy|nonSolidiFI|orig|1145|33|18.126888|10.067114|90.909091|
+|Reentrancy|SolidiFI|C1|10891|6751|86.367231|92.637829|80.891720|
+|Reentrancy|nonSolidiFI|C1|1145|33|18.126888|10.067114|90.909091|
+|Reentrancy|SolidiFI|C2|10755|6751|87.097289|94.334082|80.891720|
+|Reentrancy|nonSolidiFI|C2|1051|32|20.408163|11.450382|93.750000|
 
-访问控制 SolidiFI C2 仅关键词 OR 即 BF1=99.869153，重入 87.097289；非 SolidiFI orig 分别 14.285714、18.126888。重入非 SolidiFI Recall=90.909091 而 Precision=10.067114，显示大量误报。
+The keyword OR rule alone yielded BF1=99.869153 on SolidiFI access control C2 and 87.097289 on reentrancy. Corresponding non-SolidiFI orig results were 14.285714 and 18.126888. Non-SolidiFI reentrancy had Recall=90.909091 but Precision=10.067114, indicating many false positives.
 
-证据支持合成注入标签有很强词法/函数范围可预测性，不代表真实漏洞可由同一规则解决。C2 有评分筛选，99.869153 不属于未筛选原任务成绩，不能与全体节点折均值直接比较。
+The evidence supports strong predictability of synthetic injection labels from lexical and function-scope cues. It does not establish that the same rule can detect real vulnerabilities. C2 filters scoring units. The score of 99.869153 cannot represent the unfiltered original task or be compared directly with fold means for all nodes.
 
-Precision/Recall 给 Wilson95% 描述区间，F1 不套 Wilson；文件内及克隆相关性未消除，不能把节点当独立实验夸大显著性。
+Precision and recall have descriptive Wilson 95% intervals. Wilson intervals do not apply to F1. Within-file and clone correlations remain, so treating nodes as independent experiments could overstate significance.
 
-## 5. 已批准 B/C 方案及已完成准备
+## 5. Approved B/C design and completed preparation
 
-旧模型、DDG/HGT、标签、图、tokenizer 规则和 checkpoint 不修改。只在新增目录执行干预。
+Earlier models, DDG/HGT, labels, graphs, tokenizer rules and checkpoints remain intact. Interventions run exclusively in new directories.
 
-原拟 B/C 各 100 次、共 200 次推理；实际 80 个 SolidiFI 文件在要求 token 长度分层中均没有足量普通用户标识符，无法全量等数匹配。经说明并获用户批准，采用：
+The original proposal specified 100 inferences each for B/C, totaling 200. All 80 SolidiFI files lacked enough ordinary user identifiers in the required token-length strata for full equal-count matching. After explanation and user approval, the following design was adopted.
 
-|模式|内容|次数|
+|Mode|Description|Runs|
 |---|---|---:|
-|B_full|全部注入标记名，保持 token 长度/位置改写|100|
-|B_matched|可与普通名称匹配的标记名子集|100|
-|C_matched|同文件同唯一名称数、同孤立 token 长度直方图的普通名称子集|100|
+|B_full|Rewrite all injection marker names while preserving token lengths and positions|100|
+|B_matched|Subset of marker names that can be matched to ordinary names|100|
+|C_matched|Subset of ordinary names matched within file for distinct name count and isolated token-length histogram|100|
 
-300 是冻结 checkpoint 推理，不是训练；来源为 2 个节点任务×10 折×5 剖面=100 个 best checkpoint，seed=1。独立授权见 user_decisions.json，旧记录不覆盖。
+The 300 runs use frozen checkpoints for inference only. They cover 2 node tasks × 10 folds × 5 profiles = 100 best checkpoints, seed=1. See user_decisions.json for separate authorization. Earlier records are preserved.
 
-### 5.1 准备覆盖（不是模型结果）
+### 5.1 Preparation coverage before model evaluation
 
-|任务|全标记名称|匹配每侧名称|B_full 节点/出现|B_matched 节点/出现|C_matched 节点/出现|
+|Task|All marker names|Matched names per side|B_full nodes/occurrences|B_matched nodes/occurrences|C_matched nodes/occurrences|
 |---|---:|---:|---|---|---|
-|访问控制|2222|146|2328 / 7777|224 / 514|393 / 1115|
-|重入|2585|100|5678 / 14790|310 / 522|845 / 2135|
+|Access control|2222|146|2328 / 7777|224 / 514|393 / 1115|
+|Reentrancy|2585|100|5678 / 14790|310 / 522|845 / 2135|
 
-“出现”在原节点 code 中统计，源码若由多个节点保存可重复计数，不是独立源码位置总数。
+Occurrences are counted in original node code. A source fragment stored by multiple nodes may contribute repeatedly, so these counts differ from the number of distinct source positions.
 
-访问控制匹配为空的 10 文件仍保留：buggy_15、17、26、31、39、4、43、49、6、7；重入无空匹配文件。所有选中名称在 HCG 输入中均有出现，没有用未投影名字充数。
+The 10 access control files with empty matches were retained, namely buggy_15, 17, 26, 31, 39, 4, 43, 49, 6 and 7. No reentrancy file had an empty match. Every selected name occurred in HCG inputs. Unprojected names did not contribute to the counts.
 
-两侧只匹配唯一名称数和长度直方图，**没有匹配出现次数、节点覆盖、语法角色或上下文**。访问控制覆盖 224 对 393，重入 310 对 845，必须明确此暴露差异。
+Matching covered only the distinct name count and length histogram. **Occurrence counts, node coverage, syntactic roles and contexts were unmatched.** Coverage was 224 versus 393 nodes for access control and 310 versus 845 for reentrancy. This exposure difference must be reported explicitly.
 
-### 5.2 不变量和门槛
+### 5.2 Invariants and gates
 
-- 确定性生成候选并避开文件内名称碰撞。注释/字符串不改，普通对照排除受保护内建/环境/调用名称。
-- 不仅检查孤立长度：逐节点检查未截断 token 长度、编辑位置及全部未编辑 token ID；最后仍原 512 维截断/补零 float32 inside_token。超长 tokenizer 提示来自未截断证明，不是改大特征。
-- 仅干预当前折 outer_test 中准备清单包含的原节点；train/val/env_source 和未选节点不变。原 NetworkX 属性不写入，推理副本应用特征；原边/节点/标签不变。
-- 仅加载原 best，不做 backward/optimizer；核验权重摘要、checkpoint 身份、图边和未改特征。
-- 当前环境重入节点 fold0 G0 无干预门槛通过：argmax、float32 正类概率与归档逐位相同，最大差 0，零 optimizer steps。完整汇总重新校验 current_identity_gate 的 SHA、原计划/job/G0 图/feature recipe/实现和 checkpoint/state SHA。
-- 每 job 独立进程、GPU 串行；错误停止保留日志，不自动重试/换 CPU。四份已绑定 worker 源码运行期间冻结。
-- 汇总拒绝缺项、重复、错模式/身份、错 SHA 和部分未实施改写，必须齐 300 项成功状态。
-- 分开比较 B_full−8C idN 与 C_matched−B_matched；不得把 B_full 与 C_matched 当同强度对照。
-- orig/C1、来源 cohort、等权折均值/pooled 分开。非 SolidiFI 不作折均值结论；输出按正负标签翻转率、逐文件暴露、概率及错误变化。
+- Generate candidates deterministically and avoid within-file name collisions. Preserve comments and strings. Exclude protected built-in, environment and call names from ordinary controls.
+- Beyond isolated lengths, verify untruncated token lengths, edit positions and all unedited token IDs per node. Retain the original 512-dimensional float32 inside_token representation with truncation or zero padding. Long-sequence tokenizer notices arise from the untruncated checks. Feature size remains unchanged.
+- Modify only original nodes listed in the preparation manifest for outer_test in the current fold. Keep train/val/env_source and unselected nodes unchanged. Apply features to inference copies without writing original NetworkX attributes. Preserve the original edges, nodes and labels.
+- Load only the original best checkpoints, without backward passes or optimization. Verify weight digests, checkpoint identities, graph edges and unmodified features.
+- In the current environment, the no-intervention gate passed on reentrancy node fold0 G0. Argmax and float32 positive-class probabilities matched the archive bitwise, with maximum difference 0 and zero optimizer steps. Full aggregation rechecks the current_identity_gate SHA, original plan/job/G0 graph/feature recipe/implementation and checkpoint/state SHA.
+- Run each job in its own process, serially on the GPU. Stop on error and retain logs without automatic retries or CPU fallback. Freeze all four bound worker source files throughout execution.
+- Reject missing or duplicate entries, incorrect modes or identities, incorrect SHA and incomplete rewrites during aggregation. Require success for all 300 jobs.
+- Compare B_full−8C idN separately from C_matched−B_matched. B_full and C_matched represent interventions of different intensities.
+- Separate orig/C1, source cohorts, equally weighted fold means and pooled results. Draw no conclusions from fold means outside SolidiFI. Export flip rates by positive and negative label, per-file exposure, probabilities and error changes.
 
-B_full 与 idN 同时改变替换 token 取值和长度/位置，不能把差异全部解释成纯位置效应；匹配子集也未消除频次/上下文差异。本轮是测试时分布变化诊断，不证明中性化后重训效果。未进行改名程序编译验证，不称编译语义等价。此处没有提前填写全批结论。
+B_full and idN differ in both replacement token values and length/position. The difference cannot isolate a pure position effect. Matching also leaves frequency and context differences. This stage diagnoses test-time distribution shifts. It cannot establish performance after retraining with neutralized names. Renamed programs were not compiled for verification, so compilation-level semantic equivalence remains unproven. Full-batch conclusions are left open here.
 
-## 6. 测试与 README 检查
+## 6. Tests and README checks
 
-A/D/E 测试覆盖互斥分层、同文本不同 AST 作用域、else-if 原构造身份、禁止最近行、Jaccard 并列、端点不扩范围、5 对照确定性、注释/字符串排除、C2 掩码不翻转标签；此前该组 24 passed。
+A/D/E tests cover mutually exclusive strata, identical text in different AST scopes, original else-if construction identities, exclusion of nearest-line matching, Jaccard ties, endpoints without interval expansion, deterministic selection of 5 controls, omission of comments and strings and C2 masking without label reversal. This group previously recorded 24 passes.
 
-当前环境门槛新增 17 测试，拒绝错 SHA/缺绑定/错误计划、job、worker、图、特征、checkpoint/state，非 gate-only、非零 optimizer、错误 parity 和非零概率差。与推理接口测试合跑 67 passed，4 条既有 DGL distutils Version 弃用警告。实际 gate 和已产出 G0 checkpoint 亦核验通过。
+The current environment gate added 17 tests rejecting incorrect SHA, missing bindings, wrong plans, jobs, workers, graphs, features or checkpoint/state, failure to enforce gate-only mode, nonzero optimizer steps, incorrect parity and nonzero probability differences. The combined run with inference interface tests recorded 67 passes and 4 existing DGL distutils Version deprecation warnings. The actual gate and available G0 checkpoint also passed verification.
 
 ```bash
 CUDA_VISIBLE_DEVICES='' python -B -m pytest -q -p no:cacheprovider scripts/DFG/dfg_v2/tests/test_prompt8d_summary.py scripts/DFG/dfg_v2/tests/test_prompt8d_inference.py
 ```
 
-总测试和 300 项完整性由主报告完成后填写，本文不假定完成。
+The main report will record the total test count and completeness of the 300 jobs when available. This draft assumes neither.
 
-逐项对照 README 七个模块 argparse，所有列出的 flags 和 prepare/execute 动作均存在，无虚构参数。代码块遗漏了 prepare 所需门槛生成命令（正文有说明），建议主报告补录：
+An itemized comparison with argparse across all seven README modules confirmed that every listed flag and prepare/execute action exists. The code block omitted the gate-generation command required by prepare, although the prose describes it. Include the following command in the main report.
 
 ```bash
 python -B -m scripts.DFG.dfg_v2.diagnostics8c.inference --plan "$PLAN" --task reentrancy_node --fold 0 --profile G0 --gate-only --out "$OUT/current_identity_gate.json"
 ```
 
-这仅是命令核对，本轮不重新运行已完成门槛。旧输出目录拒绝覆盖，不能直接重跑所有已完成命令。
+This was a command review only. The completed gate was not rerun. Existing output directories reject overwrites, so the full sequence of completed commands cannot simply be repeated.
 
-## 7. 停止边界和设备说明
+## 7. Stopping criteria and hardware
 
-未授权新正式模型训练；F 仅准备，标签视图、seed、位置仍须用户选择，不依据 A/D/E 或局部 B/C 成绩自动拟合。
+No new formal model training is authorized. F covers preparation only. The user must still choose the label view, seed and location. Neither A/D/E nor partial B/C results trigger automatic fitting.
 
-用户明确最终实验在显存足够的服务器运行；当前 RTX3050 4 GB 限制只属于本地开发环境，不等于方案最终只能使用 4 GB。服务器本轮尚未实测，不虚报速度，不混合本地/服务器拟合为同批结果。
+The user specified a server with sufficient GPU memory for final experiments. The current RTX 3050 4 GB limit is local to development and places no final 4 GB constraint on the design. Server performance remains unmeasured. Do not claim unverified speeds or combine local and server fits as one batch.
 
