@@ -7603,3 +7603,22 @@ Modified by Codex. This revision translates the documents below. Reported result
 - `scripts/DFG/dfg_v2/PROMPT7_REPORT.md`
 - `scripts/DFG/dfg_v2/PROMPT8A_REPORT.md`
 - `scripts/DFG/dfg_v2/PROMPT8B0_REPORT.md`
+
+
+## English translations of technical specifications and verification reports | 2026-12-13
+
+Modified by Codex. This revision translates the documents below. Reported results, plans and authorization records refer to their original experiments. No training, sample selection, relabeling or changes to the data splits occurred. For the original bytes and historical checksums, see [the source revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/730a7733693de1e9381973d6a3cdbb1b49378846).
+
+- `scripts/DFG/dfg_v2/PROMPT6D_CATEGORY_EXAMPLES.md`
+- `scripts/DFG/dfg_v2/PROMPT6D_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT8B_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT8C_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT8D_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT8E_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT8F_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT8G_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT8H_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT8_REPORT.md`
+- `scripts/DFG/dfg_v2/REVIEW_8B_LABELS_AND_LEAKAGE.md`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8d_v1/documentation_drafts/ADE.md`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8d_v1/documentation_drafts/report_fixed.md`
