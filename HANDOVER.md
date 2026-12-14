@@ -3322,3 +3322,13 @@ Modified by Codex. This revision translates the documents below. Reported result
 - `scripts/edge_sem/artifacts/ep6_v1/documentation_revision1/before/scripts/edge_sem/artifacts/ep6_v1/README.md`
 - `scripts/edge_sem/artifacts/ep8_v1/README.md`
 - `scripts/edge_sem/artifacts/ep9_v1/README.md`
+
+
+## Additional English methods and results | 2026-12-13
+
+Modified by Codex. This revision translates the documents below. Reported results, plans and authorization records refer to their original experiments. No training, sample selection, relabeling or changes to the data splits occurred. For the original bytes and historical checksums, see [the source revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/9560d6e5c028dce924b657f239397e7db764a26d).
+
+- `scripts/edge_sem/EP1_REPORT.md`
+- `scripts/edge_sem/EP2_REPORT.md`
+- `scripts/edge_sem/EP3_REPORT.md`
+- `scripts/edge_sem/EP7_REPORT.md`
