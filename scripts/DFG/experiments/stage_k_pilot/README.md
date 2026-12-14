@@ -1,21 +1,21 @@
-# Stage K：整体DDG修复后的固定单折对照
+# Stage K fixed single-fold comparison after integrated DDG corrections
 
-2026-10-19，Codex。工作树`/home/zhao/SmartContract/ge-sc-llm-ddg-v11`。
+Codex, 2026-10-19. Worktree `/home/zhao/SmartContract/ge-sc-llm-ddg-v11`.
 
-只运行两个节点任务：reentrancy_author_node、access_control_author_node，均为原固定fold0。
+Only two node tasks run, reentrancy_author_node and access_control_author_node, both on the original fixed fold 0.
 
-- B0：旧E3b冻结图（已有标量DDG和旧状态/顺序关系）。
-- B1：冻结E2标量图＋Stage J覆盖恢复＋Stage K版本域修复后的完整状态关系。
-- 共4次新的正式拟合；不为继承、modifier、每个版本检查分别做训练消融。
-- B0是上一版DDG基线，不是完全无DDG的原MANDO。历史E0/E1及H1/H2成绩不作为本轮同初始化的配对数值。
-- 四任务均生成B1候选图；合约级本轮只构图，不训练。
+- B0 uses the previous frozen E3b graph with scalar DDG and earlier state and ordering relations.
+- B1 combines the frozen E2 scalar graph, Stage J coverage recovery and the full state relation set after the Stage K version-domain correction.
+- The 4 new formal fits exclude separate training ablations for inheritance, modifiers or individual version checks.
+- B0 is the previous DDG baseline. Original MANDO without DDG is a different baseline. Historical E0/E1 and H1/H2 scores do not form matched-initialization pairs for this comparison.
+- All four tasks receive B1 candidate graphs. Contract tasks stop at graph construction.
 
-复用原HGT分类器、Stage F正向adapter和语义成对初始化。B0/B1均从CPU新模型开始，共同参数按节点类型/canonical关系对齐；没有读取训练后权重。构造seed=10000，配对关系seed=10077，fit_seed=1010000，均来源于原任务seed策略。原已有E3b checkpoint不被冒充为当前配对基线。
+The pilot reuses the original HGT classifier, Stage F forward adapter and semantically paired initialization. Both B0 and B1 begin with fresh CPU models. Shared parameters align by node type and canonical relation. No trained weights are read. The original task seeding policy supplies construction seed=10000, paired relation seed=10077 and fit_seed=1010000. Prior E3b checkpoints are excluded as paired baselines.
 
-复用原paper_kfold训练函数体和资源记录，仅换独立checkpoint绑定：
-512维inside_token、hidden128、2层、8头；节点Adam lr0.0002/max_lr0.005、OneCycle50步、weight_decay0；最多50epoch、patience7、delta0.001，严格最低验证loss保存best，last独立。完整图前向、train mask监督，同val选模评分；称CV validation、按HCG节点计分。
+The original paper_kfold training function body and resource logging are reused with separate checkpoint bindings.
+The model uses 512-dimensional inside_token features, hidden size 128, 2 layers and 8 heads. Node training uses Adam with lr 0.0002/max_lr 0.005, OneCycle over 50 steps and weight_decay 0. Training runs for at most 50 epochs with patience 7 and delta 0.001. The strict minimum validation loss determines best, with last stored separately. Full-graph forward passes use training-mask supervision. The same validation split selects and scores the model. Results are CV validation scores over HCG nodes.
 
-## 运行与实时日志
+## Execution and live logs
 
 ```bash
 conda activate mando
@@ -30,20 +30,20 @@ python -B -m scripts.DFG.experiments.stage_k_pilot.control verify
 python -B -m scripts.DFG.experiments.stage_k_pilot.control summarize
 ```
 
-默认批次`scripts/DFG/experiments/artifacts/paper_kfold/stage_k_v1/`。prepare已存在时拒绝覆盖；成功fit有收据后run会校验复用。失败保留，只有诊断后显式`--retry task_id/B0`或B1才允许整fit重试，不是epoch续训，不自动降配或切CPU。
+The default batch is `scripts/DFG/experiments/artifacts/paper_kfold/stage_k_v1/`. The prepare command refuses to overwrite existing outputs. The run command verifies and reuses successful fits with receipts. Failed attempts remain available. After diagnosis, explicitly use `--retry task_id/B0` or B1 to rerun an entire fit. Epoch-level resumption, automatic configuration reductions and CPU fallback are disabled.
 
-本次后台实际运行日志：
+Actual background logs for this batch
 ```bash
 tail -F scripts/DFG/experiments/artifacts/paper_kfold/stage_k_v1/run.log
 tail -F scripts/DFG/experiments/artifacts/paper_kfold/stage_k_v1/runs/reentrancy_author_node/B1/attempt_001.log
 ```
 
-一个worker只加载一个GPU模型。新批次plan/seal绑定源码、图、标签、token来源、划分、初值和环境。原Stage G/H/J封存产物不覆盖。不得训练期间更改封存的.py文件。
+Each worker loads one GPU model. The new plan and seal bind source code, graphs, labels, token provenance, splits, initializations and environment. Sealed Stage G/H/J artifacts are preserved. Do not edit sealed .py files during training.
 
-## 交付
+## Deliverables
 
-prepared/<task>/B1.gpickle与graph_audit.json；两个节点任务另有task.json、B0/B1_initial.pt及成对初始化记录。
-runs/<task>/<variant>/attempt_001包含best/last、逐轮history、梯度/关系支持、有效配置、验证预测、资源和receipt。
-results.csv、paired_results.json、prediction_changes.csv由冻结标签和原nodeID独立复算。
+Each task has `prepared/<task>/B1.gpickle` and graph_audit.json. The two node tasks also have task.json, B0/B1_initial.pt and paired initialization records.
+Each `runs/<task>/<variant>/attempt_001` contains best/last checkpoints, epoch history, gradients and relation support, effective configuration, validation predictions, resource records and a receipt.
+The files results.csv, paired_results.json and prediction_changes.csv are independently recomputed from frozen labels and original node IDs.
 
-本批是单seed固定单折的整体对照，不能宣称完整K折稳定收益或独立泛化。几个既有困难文件不在这两个fold0验证集中，不换折挑成绩，不用训练集结果证明它们被修复。
+This integrated single-seed, single-fold comparison cannot establish stable gains across all K folds or independent generalization. Several known difficult files are absent from both fold 0 validation sets. The protocol neither changes folds to select favorable scores nor treats training results as evidence that those cases were resolved.

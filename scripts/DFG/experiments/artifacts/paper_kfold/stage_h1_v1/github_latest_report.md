@@ -1,169 +1,169 @@
-# Stage G 实施与正式单折结果报告
+# Stage G implementation and formal single-fold results
 
-日期：2026-10-14；修改 AI：Codex。
+Date: 2026-10-14. Modified by Codex (AI).
 
-本轮完成有限新关系复核、真实模型接入、12次三轮短检查和12次正式fold0拟合，全部首次attempt成功。主结果为 **CV validation**：同一冻结验证折用于选best/早停及评分，不是独立测试，也不是完整K折成绩。节点任务按原HCG节点计分。
+This stage included a limited review of new relations, integration into the actual model, 12 three-epoch smoke checks and 12 formal fold0 fits. Every run succeeded on its first attempt. The primary results are **CV validation** scores. The same frozen validation fold determined the best checkpoint, early stopping and scores. These figures therefore represent neither independent test performance nor complete K-fold results. Node tasks were scored on the original HCG nodes.
 
-实际新增源码位于开发工作树 `/home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/e23_pilot/`。原工作树 `/home/zhao/SmartContract/ge-sc-llm` 只追加训练变化和交接文档。开发HEAD为 `c311c93927138f3fab3aab94b9afa6e63c90269e`，原工作树HEAD为 `16bcf2d0a786b5448c1ed9e133922e1e82611167`；没有pull/reset/切分支/提交/推送。
+The new source files reside in the development worktree at `/home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/e23_pilot/`. Changes in the original worktree at `/home/zhao/SmartContract/ge-sc-llm` consisted solely of additions to the training change log and handover documentation. HEAD was `c311c93927138f3fab3aab94b9afa6e63c90269e` in the development worktree and `16bcf2d0a786b5448c1ed9e133922e1e82611167` in the original worktree. No pull, reset, branch switch, commit or push occurred.
 
-## 1. 配置与实际改动
+## 1. Configuration and implementation changes
 
-- E2：冻结作者HCG及作者标签，512维CodeT5p-770m tokenizer IDs，v1.1修复后的标量DATA_DEF_USE。
-- E3a：同一E2增加Stage F已生成的STATE_DEF_USE。
-- E3b：同一E3a再增加STATE_ACCESS_ORDER和EXTERNAL_CALL_BEFORE_STATE_WRITE。
-- 不重新生成候选图，不更改DDG/Stage F算法、HGT、tokenizer、标签、折、原训练脚本和超参数。无新增反向状态边、modifier或控制依赖；顺序关系不等于Def–Use，也不是漏洞证明。
+- E2 uses the authors’ frozen HCG and labels, 512-dimensional vectors of CodeT5p-770m tokenizer IDs and scalar DATA_DEF_USE after the v1.1 corrections.
+- E3a adds the STATE_DEF_USE edges generated in Stage F to the same E2 configuration.
+- E3b adds STATE_ACCESS_ORDER and EXTERNAL_CALL_BEFORE_STATE_WRITE to that E3a configuration.
+- Candidate graphs were reused without regeneration. The DDG and Stage F algorithms, HGT, tokenizer, labels, folds, original training scripts and hyperparameters remained unchanged. No reverse state edges, modifiers or control dependencies were added. Ordering relations do not establish Def–Use or prove the presence of a vulnerability.
 
-| 新增位置 | 目的及最小接入方式 |
+| New files or directories | Purpose and minimal integration changes |
 |---|---|
-| model.py | 仅适配构造/装图，继承原分类器forward和HGT；调用Stage F显式正向关系loader；校验schema、端点、特征/标签行；语义初始化链 |
-| runtime.py | 局部复用原监督与完整图前向，扩展四种增强关系的支持/梯度审计；不改原模块globals |
-| checkpoint.py | 复用原保存/重载计算，局部扩展版本和输入绑定，拒绝错图/字典/标签/初值/协议 |
-| training.py | 复用原paper_run.fit_variant的code object，仅替换本入口处理器，追加资源与审计记录；不改优化公式 |
-| inputs.py / prepare.py | 由D1/F3及原折provenance定位资产，校验不变量，CPU预先保存三变体未训练初值 |
-| worker.py / control.py | 单GPU模型串行、封存计划、成功复用、失败留档显式重试、互斥锁、实际库版本验证 |
-| report.py | 从冻结目标/节点身份和预测独立复算指标，拒绝缺失/重复成功/选模不符，best与last分开 |
-| tests/ / review/ | 必要接入/负向测试；有限Oracle与逐边证据审查，不扩展静态分析范围 |
+| model.py | Adapts construction and graph loading only. Inherits the original classifier forward pass and HGT. Uses the Stage F loader for explicit forward relations, checks the schema, endpoints and feature/label rows, and implements the initialization chain by semantic identity. |
+| runtime.py | Locally reuses the original supervision and full-graph forward pass. Extends support and gradient audits to all four additional relations while preserving the original module globals. |
+| checkpoint.py | Reuses the original save and reload computations. Extends version and input binding locally to reject mismatched graphs, dictionaries, labels, initial values or protocols. |
+| training.py | Reuses the code object of the original paper_run.fit_variant. Replaces only the handlers for this entry point and adds resource and audit records. The optimization formulas remain unchanged. |
+| inputs.py / prepare.py | Locates assets using D1/F3 and the original fold provenance, verifies invariants and saves untrained initial states for the three variants on the CPU in advance. |
+| worker.py / control.py | Runs models sequentially on one GPU, seals plans, reuses successful results, archives failures for explicit retry, enforces mutual exclusion and checks actual library versions. |
+| report.py | Independently recomputes metrics from frozen target and node identities and predictions. Rejects missing results, duplicate successes and inconsistent model selection. Reports best and last separately. |
+| tests/ / review/ | Provides the required integration and negative tests, limited oracle checks and edge-level evidence reviews within the existing scope of static analysis. |
 
-上述适配有必要：旧装图逻辑会错误反射新增关系，旧绑定只接受旧初始化版本。未将E2伪装为E0，未放宽旧校验。来源文件SHA、适配版本和全部运行源码摘要封存于plan/input_manifest；具体文件变更理由见两工作树training_changes第20.2节。
+The previous graph loader would incorrectly reflect the added relations, and the previous binding accepted only the earlier initialization version. These constraints required the adaptations above. E2 retained its own identity, distinct from E0, and the original checks remained intact. The plan/input_manifest records the sealed source SHA digests, adaptation versions and digests of all runtime source files. Section 20.2 of training_changes in both worktrees explains each file change.
 
-三变体未训练初始化按E2→E3a→E3b链条进行，保持共同节点/关系参数逐张量一致，尤其E3a/E3b的STATE_DEF_USE切片。三模型参数不共享可训练存储；不是先训练E2再微调E3。四任务E2与原兼容分类器的CPU/eval前向、特征、节点行和边逐位对齐。
+Untrained models were initialized in the sequence E2 → E3a → E3b. Shared node and relation parameters were identical tensor by tensor, including the STATE_DEF_USE slices in E3a and E3b. Each model had separate trainable storage. E3 was initialized without fine-tuning a trained E2. For all four tasks, E2 and the original compatible classifier agreed bitwise on CPU forward outputs in evaluation mode, features, node rows and edges.
 
-## 2. 冻结数据和协议
+## 2. Frozen data and protocol
 
-| 任务 | 文件/节点 | E2边数 | E3a增加STATE | E3b再加ORDER/CALL |
+| Task | Files/nodes | E2 edges | STATE added in E3a | Additional ORDER/CALL in E3b |
 |---|---:|---:|---:|---:|
-| 重入合约 | 142/18312 | 22828 | 6 | 847/547 |
-| 访问控制合约 | 114/13432 | 19570 | 11 | 33/0 |
-| 重入节点 | 71/12036 | 13604 | 3 | 829/547 |
-| 访问控制节点 | 57/7710 | 11676 | 4 | 16/0 |
+| Reentrancy, contract level | 142/18312 | 22828 | 6 | 847/547 |
+| Access control, contract level | 114/13432 | 19570 | 11 | 33/0 |
+| Reentrancy, node level | 71/12036 | 13604 | 3 | 829/547 |
+| Access control, node level | 57/7710 | 11676 | 4 | 16/0 |
 
-所有节点属性、标签、特征、基础多重边和标量DDG保留；剥除新增关系恢复相应基础语义指纹。四增强关系保持正向；CFG/CG仍用原reflect规则。同端点不同canonical关系不混并。验证人口为29文件/23文件/1346节点/600节点，正例15/11/855/282。
+All node attributes, labels, features, base multiedges and scalar DDG edges were retained. Removing the new relations restored the corresponding baseline semantic fingerprints. The four added relations remained forward-only. CFG/CG retained the original reflect rule. Distinct canonical relations with identical endpoints remained separate. In table order, validation covered 29 files, 23 files, 1346 nodes and 600 nodes, with 15/11/855/282 positives.
 
-paper_kfold/ddg-paper-kfold-v1；原合约5折、节点10折文件清单，只取预先固定fold0。完整固定图前向，train文件/节点监督；无inner分割、nested或narrow。seed1、hidden128、2层8头、dropout0.2、LayerNorm、inside_token、Adam、未加权CE不变。合约initial/max LR=0.0005/0.01、weight_decay=5e-6；节点0.0002/0.005、weight_decay=0。
+The paper_kfold/ddg-paper-kfold-v1 protocol used the prespecified fold0 from the original 5-fold contract and 10-fold node file lists. Forward passes used the full fixed graph with supervision restricted to training files or nodes. No inner split, nested protocol or narrow protocol was used. Settings remained fixed at seed 1, hidden size 128, 2 layers, 8 heads, dropout 0.2, LayerNorm, inside_token, Adam and unweighted cross-entropy. Contract tasks used initial/maximum LR = 0.0005/0.01 and weight_decay = 5e-6. Node tasks used 0.0002/0.005 and weight_decay = 0.
 
-正式上限50epoch、patience7、delta0.001。best保存严格最低val loss，delta只控制patience参考；不是按最高F1选择。last辅助单列。smoke最多3轮但保持50步OneCycle，正式fit从相同未训练初值和训练随机状态重新开始。
+Formal training used a cap of 50 epochs, patience of 7 and delta of 0.001. The best checkpoint tracked the strict minimum validation loss. Delta affected only the reference for patience, and F1 did not determine selection. The last checkpoint is reported separately as a supplementary result. Smoke checks ran for at most 3 epochs with the original 50-step OneCycle schedule. Each formal fit restarted from the same untrained initialization and random state for training.
 
-## 3. 有限语义复核
+## 3. Limited semantic review
 
-复核两个合约图全部17条STATE_DEF_USE，以及固定seed语义分层抽样的8条访问顺序、8条调用→写入边；核对20个冻结Oracle、正反例及源码SHA。未确认新的语义阻断。17条状态边有12条位于构造函数、5条位于访问控制定价函数；不是跨函数的构造器→运行期摘要。
+The review covered all 17 STATE_DEF_USE edges in the two contract graphs and a fixed-seed, semantically stratified sample of 8 access-order and 8 call-to-write edges. It checked 20 frozen oracles, positive and negative examples and source SHA digests. No new blocking semantic issue was confirmed. Of the 17 state edges, 12 were in constructors and 5 in pricing functions in the access control task. These edges do not summarize interprocedural dependencies from constructors to runtime functions.
 
-独立人工批准=0，solc编译验证=0。审查由Codex静态核查和自动测试完成，不能称完整Solidity语义认证。没有下载或执行新solc。通用pickle审查读取被自动审批拒绝后，改读既有JSON事件/CFG证据；未绕过拒绝。真实图沿用白名单RestrictedReader。
+Independent human approvals = 0. Compilation checks with solc = 0. Codex performed static review and automated tests, which provide limited assurance about Solidity semantics. No new solc was downloaded or executed. After automated review denied a general-purpose pickle read for inspection, the review used existing JSON events and CFG evidence. The denial was honored. The actual graphs continued to use the allowlisted RestrictedReader.
 
-| 任务 | STATE train/val | ORDER train/val | CALL→WRITE train/val |
+| Task | STATE train/val | ORDER train/val | CALL→WRITE train/val |
 |---|---:|---:|---:|
-| 重入合约 | 5/1 | 675/172 | 427/120 |
-| 访问控制合约 | 11/0 | 29/4 | 0/0 |
-| 重入节点 | 1/2 | 711/118 | 457/90 |
-| 访问控制节点 | 4/0 | 12/4 | 0/0 |
+| Reentrancy, contract level | 5/1 | 675/172 | 427/120 |
+| Access control, contract level | 11/0 | 29/4 | 0/0 |
+| Reentrancy, node level | 1/2 | 711/118 | 457/90 |
+| Access control, node level | 4/0 | 12/4 | 0/0 |
 
-证据见[relation_review.md](review/relation_review.md)及输出目录coverage_note.json/md。原7困难文件仍存在覆盖限制；buggy_18.sol没有进入本批任一任务的验证集，不能宣称本轮评价了它的定位改善。
+See [relation_review.md](review/relation_review.md) and coverage_note.json/md in the output directory. Coverage limitations remain for the original 7 difficult files. No validation set in this batch included buggy_18.sol, so this stage did not evaluate any improvement in localization for that file.
 
-## 4. 正式best结果
+## 4. Formal results at the best checkpoint
 
-以下数值为百分数；epoch在CSV内使用0起始。严格最低验证loss选择，不因last较高而替换。
+Scores are percentages. Epoch indices in the CSV start at 0. Checkpoint selection used the strict minimum validation loss even when the last checkpoint scored higher.
 
-| 任务 | 变体 | Buggy-F1 | Macro-F1 | Precision | Recall |
+| Task | Variant | Buggy-F1 | Macro-F1 | Precision | Recall |
 |---|---|---:|---:|---:|---:|
-| 重入合约 | E2 | 88.8889 | 89.6057 | 100.0000 | 80.0000 |
-| 重入合约 | E3a | 88.8889 | 89.6057 | 100.0000 | 80.0000 |
-| 重入合约 | E3b | 88.8889 | 89.6057 | 100.0000 | 80.0000 |
-| 访问控制合约 | E2 | 90.0000 | 91.1538 | 100.0000 | 81.8182 |
-| 访问控制合约 | E3a | 90.0000 | 91.1538 | 100.0000 | 81.8182 |
-| 访问控制合约 | E3b | 90.0000 | 91.1538 | 100.0000 | 81.8182 |
-| 重入节点 | E2 | 99.7071 | 99.5997 | 99.8826 | 99.5322 |
-| 重入节点 | E3a | 99.6487 | 99.5195 | 99.7655 | 99.5322 |
-| 重入节点 | E3b | 99.6491 | 99.5191 | 99.6491 | 99.6491 |
-| 访问控制节点 | E2 | 99.2883 | 99.3306 | 99.6429 | 98.9362 |
-| 访问控制节点 | E3a | 99.4652 | 99.4979 | 100.0000 | 98.9362 |
-| 访问控制节点 | E3b | 99.4652 | 99.4979 | 100.0000 | 98.9362 |
+| Reentrancy, contract level | E2 | 88.8889 | 89.6057 | 100.0000 | 80.0000 |
+| Reentrancy, contract level | E3a | 88.8889 | 89.6057 | 100.0000 | 80.0000 |
+| Reentrancy, contract level | E3b | 88.8889 | 89.6057 | 100.0000 | 80.0000 |
+| Access control, contract level | E2 | 90.0000 | 91.1538 | 100.0000 | 81.8182 |
+| Access control, contract level | E3a | 90.0000 | 91.1538 | 100.0000 | 81.8182 |
+| Access control, contract level | E3b | 90.0000 | 91.1538 | 100.0000 | 81.8182 |
+| Reentrancy, node level | E2 | 99.7071 | 99.5997 | 99.8826 | 99.5322 |
+| Reentrancy, node level | E3a | 99.6487 | 99.5195 | 99.7655 | 99.5322 |
+| Reentrancy, node level | E3b | 99.6491 | 99.5191 | 99.6491 | 99.6491 |
+| Access control, node level | E2 | 99.2883 | 99.3306 | 99.6429 | 98.9362 |
+| Access control, node level | E3a | 99.4652 | 99.4979 | 100.0000 | 98.9362 |
+| Access control, node level | E3b | 99.4652 | 99.4979 | 100.0000 | 98.9362 |
 
-| 任务 | 比较 | Buggy-F1差值（百分点） | Macro-F1差值（百分点） |
+| Task | Comparison | Buggy-F1 difference (percentage points) | Macro-F1 difference (percentage points) |
 |---|---|---:|---:|
-| 重入合约 | E3a-E2 | +0.000000 | +0.000000 |
-| 重入合约 | E3b-E2 | +0.000000 | +0.000000 |
-| 重入合约 | E3b-E3a | +0.000000 | +0.000000 |
-| 访问控制合约 | E3a-E2 | +0.000000 | +0.000000 |
-| 访问控制合约 | E3b-E2 | +0.000000 | +0.000000 |
-| 访问控制合约 | E3b-E3a | +0.000000 | +0.000000 |
-| 重入节点 | E3a-E2 | -0.058377 | -0.080259 |
-| 重入节点 | E3b-E2 | -0.057966 | -0.080675 |
-| 重入节点 | E3b-E3a | +0.000411 | -0.000416 |
-| 访问控制节点 | E3a-E2 | +0.176984 | +0.167230 |
-| 访问控制节点 | E3b-E2 | +0.176984 | +0.167230 |
-| 访问控制节点 | E3b-E3a | +0.000000 | +0.000000 |
+| Reentrancy, contract level | E3a-E2 | +0.000000 | +0.000000 |
+| Reentrancy, contract level | E3b-E2 | +0.000000 | +0.000000 |
+| Reentrancy, contract level | E3b-E3a | +0.000000 | +0.000000 |
+| Access control, contract level | E3a-E2 | +0.000000 | +0.000000 |
+| Access control, contract level | E3b-E2 | +0.000000 | +0.000000 |
+| Access control, contract level | E3b-E3a | +0.000000 | +0.000000 |
+| Reentrancy, node level | E3a-E2 | -0.058377 | -0.080259 |
+| Reentrancy, node level | E3b-E2 | -0.057966 | -0.080675 |
+| Reentrancy, node level | E3b-E3a | +0.000411 | -0.000416 |
+| Access control, node level | E3a-E2 | +0.176984 | +0.167230 |
+| Access control, node level | E3b-E2 | +0.176984 | +0.167230 |
+| Access control, node level | E3b-E3a | +0.000000 | +0.000000 |
 
-## 5. Last辅助结果
+## 5. Supplementary results at the last checkpoint
 
-| 任务 | E2 last BF/MF | E3a last BF/MF | E3b last BF/MF |
+| Task | E2 last BF/MF | E3a last BF/MF | E3b last BF/MF |
 |---|---:|---:|---:|
-| 重入合约 | 88.8889 / 89.6057 | 88.8889 / 89.6057 | 88.8889 / 89.6057 |
-| 访问控制合约 | 86.9565 / 86.9565 | 86.9565 / 86.9565 | 86.9565 / 86.9565 |
-| 重入节点 | 99.7071 / 99.5997 | 99.6487 / 99.5195 | 99.6487 / 99.5195 |
-| 访问控制节点 | 99.4652 / 99.4979 | 98.5866 / 98.6624 | 96.7185 / 96.8294 |
+| Reentrancy, contract level | 88.8889 / 89.6057 | 88.8889 / 89.6057 | 88.8889 / 89.6057 |
+| Access control, contract level | 86.9565 / 86.9565 | 86.9565 / 86.9565 | 86.9565 / 86.9565 |
+| Reentrancy, node level | 99.7071 / 99.5997 | 99.6487 / 99.5195 | 99.6487 / 99.5195 |
+| Access control, node level | 99.4652 / 99.4979 | 98.5866 / 98.6624 | 96.7185 / 96.8294 |
 
-last不能覆盖best。访问控制节点E2 last高于其best F1，是因为best按loss而不是F1选择；这符合冻结规则。
+The last checkpoint cannot replace the best checkpoint. For access control at the node level, E2 had a higher F1 at last than at best because the frozen rule selected the checkpoint by loss rather than F1.
 
-## 6. 资源、参数与轮数
+## 6. Resources, parameters and epochs
 
-正式控制器耗时 2211.445 秒（36.86分钟），包含输入校验、模型拟合、保存及重载；smoke控制器耗时 1332.464 秒。不能将不同停止轮数的耗时当作纯算法速度比较。所有正式模型按patience触发停止，未修改50轮上限。
+The formal controller took 2211.445 seconds (36.86 minutes), including input verification, fitting, saving and reloading. The smoke controller took 1332.464 seconds. Differences in stopping epochs prevent a direct comparison of algorithmic speed from these durations. All formal models stopped on the patience criterion. The cap remained at 50 epochs.
 
-| 任务 | 变体 | best/last轮（1起始） | 参数量 | 拟合/验收秒 | 峰值allocated/reserved GiB | 整卡最小空闲MiB |
+| Task | Variant | Best/last epoch (starting at 1) | Parameters | Fit and verification time (s) | Peak allocated/reserved GiB | Minimum free memory on device (MiB) |
 |---|---|---:|---:|---:|---:|---:|
-| 重入合约 | E2 | 7/14 | 4641874 | 157.71 | 2.366 / 2.584 | 40 |
-| 重入合约 | E3a | 7/14 | 4650082 | 155.97 | 2.409 / 2.566 | 42 |
-| 重入合约 | E3b | 7/14 | 4715746 | 159.67 | 2.646 / 2.811 | 36 |
-| 访问控制合约 | E2 | 8/15 | 4641874 | 122.61 | 1.775 / 1.918 | 132 |
-| 访问控制合约 | E3a | 8/15 | 4658290 | 125.21 | 1.837 / 1.984 | 67 |
-| 访问控制合约 | E3b | 8/15 | 4715746 | 126.69 | 1.968 / 2.062 | 40 |
-| 重入节点 | E2 | 40/40 | 4485922 | 294.01 | 1.531 / 1.660 | 417 |
-| 重入节点 | E3a | 31/31 | 4494130 | 220.29 | 1.560 / 1.695 | 396 |
-| 重入节点 | E3b | 25/32 | 4559794 | 214.80 | 1.720 / 1.861 | 203 |
-| 访问控制节点 | E2 | 21/28 | 4559794 | 116.68 | 1.062 / 1.148 | 932 |
-| 访问控制节点 | E3a | 13/20 | 4568002 | 95.42 | 1.087 / 1.168 | 912 |
-| 访问控制节点 | E3b | 13/20 | 4592626 | 95.44 | 1.125 / 1.225 | 848 |
+| Reentrancy, contract level | E2 | 7/14 | 4641874 | 157.71 | 2.366 / 2.584 | 40 |
+| Reentrancy, contract level | E3a | 7/14 | 4650082 | 155.97 | 2.409 / 2.566 | 42 |
+| Reentrancy, contract level | E3b | 7/14 | 4715746 | 159.67 | 2.646 / 2.811 | 36 |
+| Access control, contract level | E2 | 8/15 | 4641874 | 122.61 | 1.775 / 1.918 | 132 |
+| Access control, contract level | E3a | 8/15 | 4658290 | 125.21 | 1.837 / 1.984 | 67 |
+| Access control, contract level | E3b | 8/15 | 4715746 | 126.69 | 1.968 / 2.062 | 40 |
+| Reentrancy, node level | E2 | 40/40 | 4485922 | 294.01 | 1.531 / 1.660 | 417 |
+| Reentrancy, node level | E3a | 31/31 | 4494130 | 220.29 | 1.560 / 1.695 | 396 |
+| Reentrancy, node level | E3b | 25/32 | 4559794 | 214.80 | 1.720 / 1.861 | 203 |
+| Access control, node level | E2 | 21/28 | 4559794 | 116.68 | 1.062 / 1.148 | 932 |
+| Access control, node level | E3a | 13/20 | 4568002 | 95.42 | 1.087 / 1.168 | 912 |
+| Access control, node level | E3b | 13/20 | 4592626 | 95.44 | 1.125 / 1.225 | 848 |
 
 
-## 7. 分类变化及可支持的解释
+## 7. Classification changes and interpretation supported by the evidence
 
-两个合约任务三个变体的类别预测完全相同，概率有变化。重入仍漏报modifier_reentrancy.sol、reentrancy_simple.sol、simple_dao.sol；访问控制仍漏报parity_wallet_bug_2.sol、phishable.sol。
+For both contract tasks, all three variants produced identical class predictions, although the probabilities changed. The reentrancy models still missed modifier_reentrancy.sol, reentrancy_simple.sol and simple_dao.sol. The access control models still missed parity_wallet_bug_2.sol and phishable.sol.
 
-重入节点：E3a相对E2新增buggy_40.sol节点10732的误报；E3b相对E2修复buggy_47.sol节点9326的漏报，但新增buggy_40.sol:10732和buggy_28.sol:17439两个误报。故不是“完全没有改变分类”，也不是总体改善。
+For reentrancy at the node level, E3a introduced a false positive at node 10732 in buggy_40.sol relative to E2. Compared with E2, E3b corrected a false negative at node 9326 in buggy_47.sol but introduced false positives at buggy_40.sol:10732 and buggy_28.sol:17439. Classifications therefore changed without an overall improvement.
 
-访问控制节点：E3a/E3b相对E2都只纠正mapping_write.sol节点12964的一个误报，未纠正其余三个漏报。两个增强的best分类完全相同。该任务验证图没有STATE_DEF_USE，不能把这个修复归因为该验证节点获得了状态Def–Use边。
+For access control at the node level, E3a and E3b each corrected only one E2 false positive, node 12964 in mapping_write.sol. The other three false negatives persisted. Both augmented variants produced identical classifications at their best checkpoints. The validation graph for this task contained no STATE_DEF_USE edges, ruling out the direct addition of a state Def–Use edge at that validation node as the explanation.
 
-目前没有稳定明显收益的证据，但不能因此证明状态依赖对这两类漏洞无效：
-1. E2节点级已只有重入5个、访问控制4个错误，指标有明显天花板；不足一个百分点的差异必须结合错误数解释。
-2. 状态Def–Use只增加少数构造器/定价关系，未充分覆盖漏洞关键余额或权限检查路径；访问控制没有CALL→WRITE。
-3. 模型确实读到新增canonical关系并更新关系参数，不是“仅把边存入文件”。有训练支持的增强关系有非零有限梯度；训练未见的注册canonical关系单独记录，零梯度不作为删折依据。
-4. 原HGT跨canonical relation做mean。新增关系可能改变聚合分量及共享参数训练，即使某验证文件没有直接新增边，其logits也可变化。当前对照不能把全部分数变化归为依赖语义贡献。
-5. 同一验证集用于早停、选模、评分，且只有一个fold/seed；无折间方差、显著性或独立测试结论。文件级划分本身也没有消除既有模板相似性，本轮不改既定协议。
-6. last的访问控制节点结果下降，显示训练轨迹/选模影响明显；不能挑选不同checkpoint替换主结果。
+The results provide no evidence of a clear, consistent gain. Several factors preclude concluding that state dependencies are ineffective for these two vulnerability categories.
+1. E2 already made only 5 node-level errors for reentrancy and 4 for access control. Given this ceiling effect, differences of less than one percentage point require interpretation alongside error counts.
+2. State Def–Use added only a few constructor and pricing relations. Coverage of critical balance and permission-check paths remained limited. Access control had no CALL→WRITE edges.
+3. The model consumed the new canonical relations and updated their parameters. Augmented relations supported in training had finite, nonzero gradients. Registered canonical relations absent from training were recorded separately. Zero gradients did not warrant excluding folds.
+4. The original HGT takes the mean across canonical relations. New relations can alter aggregation components and the training of shared parameters. Logits can therefore change even for a validation file with no direct edge additions. This comparison cannot attribute all score changes to dependency semantics.
+5. The same validation set supported early stopping, model selection and scoring with only one fold and seed. These results cannot establish between-fold variance, statistical significance or independent test performance. File-level splitting alone did not eliminate existing template similarities. The established protocol remained unchanged.
+6. Node-level access control scores declined at the last checkpoint, indicating a substantial effect of training trajectory and checkpoint selection. Selectively substituting other checkpoints would violate the primary reporting protocol.
 
-支持量、梯度、参数更新和全部概率变化详见summary.csv、error_changes.csv、coverage_note与各result.json。关系支持是结构计数，不是语义有效性或因果贡献证明。
+See summary.csv, error_changes.csv, coverage_note and each result.json for support counts, gradients, parameter updates and all probability changes. Relation support counts measure structure and cannot establish semantic validity or causal contribution.
 
-## 8. 测试、执行与资产验收
+## 8. Tests, execution and asset verification
 
-591个不同测试通过，0失败、0跳过：原开发目录480，原工作树绝对资源测试1，新入口核心90，新输入20。选择性deselect的资源测试已在正确原目录补跑；16个关系回归包含在480中不重复计数。警告为既有DGL/TensorBoard distutils及NetworkX弃用，未升级依赖。
+A total of 591 distinct tests passed, with 0 failures and 0 skips. These comprised 480 in the original development directory, 1 absolute-path resource test in the original worktree, 90 core tests for the new entry point and 20 new input tests. The initially deselected resource test ran subsequently in the correct original directory. The 16 relation regressions were included in the 480 and counted once. Existing DGL/TensorBoard distutils and NetworkX deprecation warnings remained. No dependency was upgraded.
 
-12次smoke和12次full均attempt_001成功，无训练失败、OOM、数值错误或重试。所有best/last checkpoint重载输出逐位一致。独立复算24组指标/混淆矩阵、严格min选模及早停；180个正式收据产物SHA一致。12对smoke/full初值SHA、fit seed及50步调度一致，前三条完整历史逐值一致，证明本次正式训练没有沿用smoke已训练状态；不据此宣称所有GPU运行必然位确定。
+All 12 smoke and 12 full runs succeeded on attempt_001 with no training failures, OOM events, numerical errors or retries. Reloading every best and last checkpoint reproduced outputs bitwise. Independent checks recomputed 24 sets of metrics and confusion matrices and verified strict-minimum checkpoint selection and early stopping. SHA digests matched for 180 artifacts listed in formal receipts. All 12 smoke/full pairs shared initial SHA digests, fit seeds and 50-step schedules. The first three complete history entries matched value by value, confirming that formal training did not resume from trained smoke states in this batch. This does not establish bitwise determinism for all GPU runs.
 
-旧Stage C的30配对折只读验收通过。protected_before/after核对13710项：13706文件完全未变，4授权文档仅追加；6个完整旧目录无增删、两个HEAD不变。最后文档追加另有documentation_update_phase2.json记录原字节前缀和SHA。
+Read-only verification passed for the 30 paired folds from Stage C. The protected_before/after comparison covered 13710 items. Of these, 13706 files were unchanged and 4 authorized documents received additions only. No files were added to or removed from the 6 complete historical directories, and both HEADs remained unchanged. For the final documentation append, documentation_update_phase2.json separately records original byte prefixes and SHA digests.
 
-测试实际命令及日志在integration_tests.json；执行命令/返回码在smoke_execution.json、formal_execution.json、final_validation_execution.json。输入、划分、初值、schema、前向范围、评分角色、配置与checkpoint均绑定；未在评分时临时造参数。
+integration_tests.json contains the actual test commands and logs. smoke_execution.json, formal_execution.json and final_validation_execution.json record execution commands and exit codes. The bindings covered inputs, splits, initial values, schemas, forward-pass scope, scoring roles, configurations and checkpoints. No parameters were created on demand during scoring.
 
-## 9. 后续78次与停止位置
+## 9. The remaining 78 fits and stopping point
 
-本批已完成12次，不自动运行剩余78次。计算入口及本批资源/重载验证已通过，技术上可以据此准备其余26个配对折×3模型；但**当前control的封存计划只允许四任务fold0的12次**，不能声称再次执行现有run就会运行78次。下一批需要独立输出/计划，引用相同冻结折，逐折封存三变体初值、schema和支持审计；原计划/收据保持不变。
+The batch completed 12 fits. The remaining 78 do not start automatically. Verification of the computational entry point, resources and checkpoint reloads supports preparation for the remaining 26 paired folds × 3 models. However, **the sealed plan in the current controller permits only the 12 fold0 fits across four tasks**. Repeating the existing run command will not execute 78 fits. The next batch requires separate outputs and a separate plan referencing the same frozen folds. Initializations, schemas and support audits for all three variants must be sealed per fold. The existing plan and receipts must remain intact.
 
-4GiB资源余量曾很窄，后续仍需单模型串行和逐折预检，真实OOM停止，不自动改图或超参数。是否投入完整K折，应结合这轮覆盖稀疏和有限错误变化决定；本轮没有提高支持率、添加modifier/控制依赖或改变模型来追分。旧E0/E1仅是历史参考，不与这次E2/E3a/E3b冒称严格配对。
+The 4 GiB device sometimes had very little headroom. Continue running one model at a time and checking each fold in advance. Stop on actual OOM without automatically changing the graph or hyperparameters. Decisions about full K-fold evaluation should weigh the sparse coverage and limited changes in errors observed here. This stage did not increase support, add modifiers or control dependencies, or modify the model in pursuit of higher scores. Earlier E0/E1 results provide historical context only. They were not strictly paired with the present E2/E3a/E3b runs.
 
-## 10. 产物与实际可运行命令
+## 10. Artifacts and executable commands
 
-主要输出位于 `../artifacts/paper_kfold/e23_pilot_v1/`：
-plan.json/seal、input_manifest.json、initialization、smoke、runs、summary.csv、last_summary.csv、paired_deltas.csv、error_changes.csv、report.json/md、fresh_initial_replay_audit、coverage_note及protected_after。
-完整文件改动及过程原因另追加至两工作树的training_changes第20节和HANDOVER（Codex）。
+The main outputs in `../artifacts/paper_kfold/e23_pilot_v1/` include
+plan.json/seal, input_manifest.json, initialization, smoke, runs, summary.csv, last_summary.csv, paired_deltas.csv, error_changes.csv, report.json/md, fresh_initial_replay_audit, coverage_note and protected_after.
+Codex appended the full list of file changes and their rationale to Section 20 of training_changes and to HANDOVER in both worktrees.
 
-只核验和查看当前已完成结果：
+To verify and inspect only the completed results, run the following commands.
 ```bash
 conda activate mando
 cd /home/zhao/SmartContract/ge-sc-llm-ddg-v11
@@ -174,4 +174,4 @@ python -B -m scripts.DFG.experiments.e23_pilot.control verify
 python -B -m scripts.DFG.experiments.e23_pilot.control summarize
 ```
 
-这两个入口已实际执行成功。seal绑定当前HEAD和源码；后续若归档提交，旧计划拒绝HEAD漂移是预期行为，不能改旧seal适配。运行前后均未安装依赖、未改源码图/标签/折、未执行新编译器、未开启全K折。
+Both entry points ran successfully. The seal binds the current HEAD and source code. If a later archival commit changes HEAD, the original plan is expected to reject the change. Leave the original seal intact. No dependencies were installed, no source graphs, labels or folds were modified, no new compiler was run and full K-fold evaluation was not started before or after these runs.

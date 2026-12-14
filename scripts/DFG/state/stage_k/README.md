@@ -1,40 +1,40 @@
-# Stage K：开放pragma的分析范围修复
+# Stage K correction of the analysis domain for open-ended pragmas
 
-2026-10-19，Codex。原Stage F/J源码与已封存图不修改；本目录是新版本入口。
+Codex, 2026-10-19. This directory provides a new versioned entry point. The Stage F/J source code and sealed graphs remain unchanged.
 
-## 修复的问题
+## Problem addressed
 
-原分析器将pragma允许的整个区间用于内建调用判断。对于`>=0.5.9`，上界是未限定的未来版本，而已知内建语义表止于0.9.0之前。结果包括：
-- revert/selfdestruct等终止调用可能使函数回退；
-- 普通require/assert可能被当作未知调用产生HAVOC；
-- transfer/send/call等可能被标为UNKNOWN_CALL_VERSION，失去确定外部调用顺序证据；
-- modifier的guard绑定确认失败。
+The original analyzer assessed built-in calls over the full interval permitted by the pragma. For `>=0.5.9` the upper end extends indefinitely into future versions, while the known built-in semantics table covers only versions before 0.9.0. This led to several consequences.
+- Terminating calls such as revert/selfdestruct could trigger function-level fallback.
+- Ordinary require/assert calls could be treated as unknown calls and generate HAVOC.
+- Calls such as transfer/send/call could receive UNKNOWN_CALL_VERSION, losing definite evidence of external call order.
+- Modifier guard bindings could fail verification.
 
-这些是新增分析器的保守策略，不是Solidity编译失败；原MANDO的tree-sitter路径没有新增编译要求。
+These outcomes reflect conservative choices in the added analyzer. They do not indicate Solidity compilation failure. The original MANDO tree-sitter path has no new compilation requirements.
 
-## 当前策略
+## Current policy
 
-复用已有分析器声明的语义支持域`[0.4.0, 0.9.0)`。将已核验pragma/版本记录与此域求交，明确记录原区间、分析区间和未覆盖未来区间。
+Reuse the analyzer’s declared semantic support domain `[0.4.0, 0.9.0)`. Intersect verified pragma and version records with this domain and explicitly record the original interval, analysis interval and uncovered future interval.
 
-该区间不是作者实际编译版本，也不是宣称每份源码能在区间内所有版本编译。这里只在既有语义子集上分析；不执行solc，不改变源码或pragma。若需要完整语言合法性保证，仍需独立编译器验证。
+This interval identifies neither the compiler version actually used by the authors nor a guarantee that every file compiles under every version in it. Analysis covers the existing semantic subset only. It runs no solc and leaves sources and pragmas unchanged. Full language validity still requires independent compiler verification.
 
-先执行原前端的证据、作用域和源码检查。因此：
-- 缺版本证据、版本记录与pragma冲突、legacy/modern作用域跨度不明仍回退；
-- 纯未来版本、无支持区间仍拒绝；
-- suicide等具有独立版本窗口的调用不会被一概放开；
-- 同名用户函数、函数指针、成员调用及声明绑定保护不变。
+The original front end checks evidence, scope and source code first. The following safeguards therefore remain in effect.
+- Missing version evidence, disagreement between version records and pragmas, or unresolved legacy/modern scope boundaries still trigger fallback.
+- Future-only versions and ranges without supported versions remain excluded.
+- Calls with separate version windows, such as suicide, retain their own restrictions.
+- Safeguards for same-name user functions, function pointers, member calls and declaration bindings remain unchanged.
 
-`profile.py`实现显式支持域；`pipeline.py`通过局部函数上下文复用Stage J原构图函数体，仅替换SourceView和生产者版本。没有全局monkeypatch，没有复制修改HGT或训练代码。
+The explicit support domain is implemented in `profile.py`. Using a local function context, `pipeline.py` reuses the original Stage J graph construction function body, replacing only SourceView and the producer version. This requires no global monkey patching or modified copies of HGT or training code.
 
-调用：
+Example invocation
 ```python
 from scripts.DFG.state.stage_k.pipeline import prepare_graph
 from scripts.DFG.state.stage_j.configuration import DDGConfig
 graph, audit = prepare_graph(e2_graph, sources, DDGConfig(recovery="modifiers"), metadata)
 ```
 
-原HCG可用`add_scalar=True`复用旧标量模块，但本次修复作用于状态分析；已有标量模块的版本判断并未改动。完整原节点、标签、token和CFG/CG保持。use_ddg=False精确复制传入图。
+For the original HCG, `add_scalar=True` reuses the old scalar module. The correction applies to state analysis only. Scalar version checks, all original nodes, labels, tokens and CFG/CG remain unchanged. The use_ddg=False setting copies the input graph exactly.
 
-必要回归包括开放范围修复前函数回退/修复后支持、闭区间不变、未来/跨作用域拒绝、旧内建限制及同名用户函数正常后继。测试为静态解析夹具，未执行编译验证。
+Required regressions cover fallback before the open-range correction and successful analysis afterward, unchanged closed intervals, rejection of future or cross-scope ranges, legacy built-in restrictions and normal successors of same-name user functions. Tests use static parsing fixtures without compilation checks.
 
-本轮不为每个小修复分别训练消融。整体实验见`scripts/DFG/experiments/stage_k_pilot/README.md`。
+This stage excludes separate training ablations for each minor fix. See `scripts/DFG/experiments/stage_k_pilot/README.md` for the integrated experiment.
