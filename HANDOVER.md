@@ -3690,3 +3690,8 @@ Modified by Codex. This revision translates the documents below. The historical 
 ## DFG v2 research protocol | 2026-12-13
 
 Modified by Codex. Translated `scripts/DFG/dfg_v2/PROMPTS.md` into English. Historical parameters, authorization records and results remain specific to their original runs. No experiments were repeated. See [the preceding revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/7070eeba70832120121d61b0f3e4d03136fdec14) for the original text.
+
+
+## NodeSem research protocol and four input snapshots | 2026-12-13
+
+Modified by Codex. Translated `scripts/node_sem/PROMPTS.md`, `scripts/node_sem/artifacts/batch_NA_v1/inputs/PROMPTS.md`, `scripts/node_sem/artifacts/batch_NB_v1/inputs/PROMPTS.md`, `scripts/node_sem/artifacts/batch_NC1_v1/inputs/PROMPTS.md`, `scripts/node_sem/artifacts/batch_NC2_v1/inputs/PROMPTS.md` into English. Historical parameters, authorization records and results remain specific to their original runs. No experiments were repeated. See [the preceding revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/6a35ad117c668920c8dfdde5222b4882f97c3a71) for the original text.
