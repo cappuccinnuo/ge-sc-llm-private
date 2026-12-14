@@ -1,4 +1,4 @@
-# NodeSem NS-P3a 通用行为事实覆盖说明
+# Coverage of general behavioral facts in NodeSem NS-P3a
 
 This document explains generic Solidity behavior. It is documentation only;
 production extraction never imports it or branches on the categories below.

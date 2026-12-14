@@ -1,64 +1,64 @@
-# DDG加入后合约F1持平的运行复核（Codex）
+# Runtime audit of unchanged contract-level F1 after DDG integration (Codex)
 
-用户质疑两个合约任务全部折的best F1持平是否意味着错图、错权重或DDG失效。本轮只进行既有产物检查和已训练模型推理；未训练新模型，未修改DDG/HGT/tokenizer/标签/划分/训练配置及历史结果。
+The user asked whether identical best-checkpoint F1 scores across all folds of both contract tasks indicated an incorrect graph, incorrect weights or an inactive DDG. This audit examined existing artifacts and ran inference on trained models only. No new model was trained. The DDG, HGT, tokenizer, labels, splits, training configuration and historical results remained unchanged.
 
-## 复核结果
+## Audit findings
 
-- 两个合约任务共10对、20个best checkpoint，在原CUDA设备逐个重新构造实际模型并加载对应权重。
-- 20次重算概率与原GPU导出概率的最大绝对差均为0；分类也完全相同。
-- 每对实际图SHA、best checkpoint SHA均不同；图路径/绑定与各自冻结manifest一致。
-- 重入模型参数量4,526,962→4,715,746，新增6,252条正向DDG边、23个DDG canonical relation。
-- 访问控制模型参数量4,510,546→4,723,954，新增4,153条正向DDG边、26个DDG canonical relation。
-- 共同语义参数的训练后张量每折至少707项（重入）/734项（访问控制）不同，不是同一份训练权重。
-- 冻结历史plan/seal/report/delivery manifest和20份best checkpoint在本次检查前后SHA不变。
+- Across 10 pairs from the two contract tasks, the actual models were reconstructed individually on the original CUDA device and loaded with their respective weights from 20 best checkpoints.
+- The maximum absolute difference between recomputed probabilities and the original GPU exports was 0 in all 20 runs. Predicted classes also matched exactly.
+- The two members of each pair had distinct graph SHA digests and distinct best-checkpoint SHA digests. Graph paths and bindings matched their frozen manifests.
+- For reentrancy, the parameter count rose from 4,526,962 to 4,715,746. The graph gained 6,252 forward DDG edges and 23 canonical DDG relations.
+- For access control, the parameter count rose from 4,510,546 to 4,723,954. The graph gained 4,153 forward DDG edges and 26 canonical DDG relations.
+- Among semantically shared parameters, at least 707 trained tensors differed in each reentrancy fold and 734 in each access control fold. The trained weights were distinct.
+- SHA digests for the frozen historical plan, seal, report, delivery manifest and 20 best checkpoints were unchanged after the audit.
 
-## 为什么F1可以完全相同
+## Why F1 can remain identical
 
-F1取决于最终类别构成的TP/FP/FN，不直接使用概率大小。当前二分类使用argmax，正例概率跨过0.5才会改变类别（恰好平局按原argmax规则处理）。改变概率但不跨界，可以使F1完全相同；即使类别改变，在另一些情形下混淆矩阵计数相同也可能同F1。本批合约属于前一种：逐个类别确实完全相同，不只是四舍五入或平均抵消。
+F1 depends on TP, FP and FN counts derived from predicted classes. Probability magnitudes influence it only through those classes. With binary argmax, a change of class requires crossing the positive-class probability threshold of 0.5, with exact ties resolved by the original argmax rule. Probabilities can change without crossing the boundary, leaving F1 unchanged. In other settings, class changes can also preserve F1 when confusion matrix counts stay constant. Here, the first explanation applies. Every contract retained its predicted class, ruling out rounding and cancellation in the mean.
 
-| 任务 | 合约数 | best概率变化数 | best类别变化数 | 平均概率绝对变化 | 最大概率绝对变化 |
+| Task | Contracts | Changed best-checkpoint probabilities | Changed best-checkpoint classes | Mean absolute probability change | Maximum absolute probability change |
 | --- | --- | --- | --- | --- | --- |
-| 重入合约 | 142 | 142 | 0 | 1.20915个百分点 | 23.98611个百分点 |
-| 访问控制合约 | 114 | 114 | 0 | 0.73557个百分点 | 3.83490个百分点 |
+| Reentrancy (contract) | 142 | 142 | 0 | 1.20915 pp | 23.98611 pp |
+| Access control (contract) | 114 | 114 | 0 | 0.73557 pp | 3.83490 pp |
 
-真实例子（正例概率）：
+Examples of positive-class probabilities
 
-| 合约 | 原HCG | HCG+DDG | 两次类别 |
+| Contract | Original HCG | HCG+DDG | Both classifications |
 | --- | --- | --- | --- |
-| reentrancy/spank_chain_payment.sol | 76.4798% | 87.4936% | 都为漏洞，均正确 |
-| reentrancy/reentrancy_bonus.sol | 44.4136% | 40.8495% | 都为正常，均漏报 |
-| access_control/mycontract.sol | 15.2843% | 19.1192% | 都为正常，均漏报 |
+| reentrancy/spank_chain_payment.sol | 76.4798% | 87.4936% | Both vulnerable, both correct |
+| reentrancy/reentrancy_bonus.sol | 44.4136% | 40.8495% | Both clean, both false negatives |
+| access_control/mycontract.sol | 15.2843% | 19.1192% | Both clean, both false negatives |
 
-原预测详见raw_probability_audit.json；重载后逐文件数值见probability_examples.csv。
+See raw_probability_audit.json for the original predictions and probability_examples.csv for per-file values after reloading.
 
-## DDG是否真正参与计算
+## DDG participation in computation
 
-沿实际worker、StageG适配器及生产HGT前向检查：
-- worker按variant选择graph/initial/checkpoint绑定。
-- 模型构造把新canonical relation写入DGL图并创建对应relation参数。
-- sco_models/model_hgt.py:80遍历图canonical relations；第98行用relation_msg变换消息；第116行聚合；合约第606行mean和609行stack保持梯度。
-- 历史正式训练记录中，有训练支持的668个增强canonical/fold记录全部观察到非零message梯度，无支持17项单列。
+The audit followed the actual worker, StageG adapter and production HGT forward pass.
+- The worker selects the graph, initialization and checkpoint bindings by variant.
+- Model construction registers the new canonical relations in the DGL graph and creates the corresponding relation parameters.
+- In sco_models/model_hgt.py, line 80 iterates over canonical graph relations, line 98 transforms messages using relation_msg and line 116 aggregates them. For contracts, mean at line 606 and stack at line 609 preserve gradient flow.
+- Historical formal training records showed nonzero message gradients for all 668 augmented canonical relation/fold entries with training support. The 17 unsupported entries were reported separately.
 
-本轮对每个已训练增强模型做额外诊断：保留原图、schema及全部参数结构，仅在内存中将DDG关系的relation_msg切片置零，eval前向后立即恢复原state_dict。
-- 10/10模型logits改变；重入每折最大绝对logit变化0.21835–1.36658，访问控制0.21268–0.59024。
-- 恢复权重后10/10前向逐值恢复。
-- 此诊断中两类共256个合约的类别仍不变。说明当前best决策在该扰动下未跨界，不能据此声称DDG无全局作用或训练期间完全没用。
-- 消息置零保留关系及聚合分母，不能当作重新训练的无DDG基线，不能作为新的正式性能消融。没有新的拟合成绩。
+A further diagnostic retained the graph, schema and full parameter structure of each trained augmented model. Only the relation_msg slices for DDG relations were zeroed in memory. The original state_dict was restored immediately after the evaluation forward pass.
+- Logits changed in 10/10 models. The maximum absolute logit change per fold ranged from 0.21835–1.36658 for reentrancy and 0.21268–0.59024 for access control.
+- Restoring the weights reproduced all values in 10/10 forward passes.
+- All 256 contracts across the two categories retained their predicted classes. The perturbation left the current best-checkpoint decisions on the same side of the boundary. This does not establish that DDG has no overall effect or played no role during training.
+- Zeroing messages preserves the relations and aggregation denominator. It cannot substitute for a retrained baseline without DDG or serve as a formal performance ablation. There are no new fit results.
 
-## 首次CPU检查和限制
+## Initial CPU check and limitations
 
-第一次CPU推理复核在重入fold0/HCG上出现概率最大误差3.477931e-5，超过预设1e-5容差，脚本停止；原脚本和run.log保留。随后使用原CUDA设备、不放宽容差核验，20个模型最大误差均0。这是CPU路径与原GPU路径的数值不一致，不是本批正式GPU导出与checkpoint不一致的证据。记录见cpu_attempt_note.json、run_gpu.log。
+The first CPU inference check stopped on reentrancy fold0/HCG when the maximum probability error reached 3.477931e-5, exceeding the predefined 1e-5 tolerance. The original script and run.log were retained. Verification on the original CUDA device with the same tolerance yielded a maximum error of 0 for all 20 models. The discrepancy concerns CPU versus GPU numerics and provides no evidence of a mismatch between the formal GPU exports and checkpoints. See cpu_attempt_note.json and run_gpu.log.
 
-本轮已排除已检查范围内的错图、同checkpoint误复用、预测文件与已保存best不符，以及DDG消息完全未进入前向等解释。仍不能据此保证完整Solidity语义已实现，或认定全部新增关系的设计都有效。合约均值池化可能削弱局部改变，但本轮没有独立量化其因果贡献。
+Within the scope examined, the audit ruled out incorrect graphs, inadvertent checkpoint reuse, disagreement between prediction files and saved best checkpoints, and complete omission of DDG messages from the forward pass. It cannot establish full coverage of Solidity semantics or the effectiveness of every added relation. Contract-level mean pooling may attenuate local changes, but its causal contribution was not independently quantified.
 
-持平只针对两个合约任务的best；节点best已经有正负差异，合约last也有变化。总体结论保持：目前整体DDG没有表现出稳定分类增益，不应通过改阈值、选更高last或删困难折制造提升。
+The tie applies only to the best checkpoints for the two contract tasks. Node-level best results already show differences in both directions, and contract-level last results also vary. The overall DDG has yet to show a consistent classification gain. Changing thresholds, choosing higher last scores or removing difficult folds to manufacture an improvement would be inappropriate.
 
-## 文件与执行
+## Files and execution
 
-新增内容仅在scripts/DFG/experiments/artifacts/paper_kfold/overall_ddg_recheck_20261020_v1/：
-recheck.py（保留首次CPU尝试）、recheck_gpu.py、run.log、run_gpu.log、cpu_attempt_note.json、raw_probability_audit.json、recheck.json、probability_examples.csv及本README。progress.json是推理复核中间记录。
+All additions are confined to scripts/DFG/experiments/artifacts/paper_kfold/overall_ddg_recheck_20261020_v1/.
+They include recheck.py (the initial CPU attempt), recheck_gpu.py, run.log, run_gpu.log, cpu_attempt_note.json, raw_probability_audit.json, recheck.json, probability_examples.csv and this README. The intermediate inference audit record is progress.json.
 
-复核命令（已有mando环境，CUDA；不会调用fit）：
+Audit command for the existing mando environment with CUDA. This command does not call fit.
 
 ~~~bash
 cd /home/zhao/SmartContract/ge-sc-llm-ddg-v11
@@ -67,4 +67,4 @@ PYTHONPATH=. PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 \
 python -u -B scripts/DFG/experiments/artifacts/paper_kfold/overall_ddg_recheck_20261020_v1/recheck_gpu.py
 ~~~
 
-该命令只覆盖本复核目录的诊断输出；不改正式训练产物。实施/审查AI：Codex。
+The command overwrites only diagnostic outputs in this audit directory. Formal training artifacts remain unchanged. Implementation and review by Codex (AI).

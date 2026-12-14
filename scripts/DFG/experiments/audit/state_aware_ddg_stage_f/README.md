@@ -1,26 +1,26 @@
-# Stage F：状态 DDG 覆盖与状态访问顺序验证
+# Stage F. State DDG coverage and validation of state access ordering
 
-日期：2026-10-14；执行者：Codex。版本：`state-aware-ddg-stage-f-v1`。
+2026-10-14. Conducted by Codex. Version `state-aware-ddg-stage-f-v1`.
 
-本轮完成 F0–F3，F4 仅完成合成兼容性和接口准备。没有训练、没有新 F1。
-代码位于独立工作树 `/home/zhao/SmartContract/ge-sc-llm-ddg-v11`。
-原工作树 `ge-sc-llm` 只追加训练变化和交接文档。
+This stage completed F0–F3. F4 covered only synthetic compatibility checks and interface preparation. There was no training and no new F1 score.
+The code resides in the separate worktree `/home/zhao/SmartContract/ge-sc-llm-ddg-v11`.
+Only the training change log and handover were extended in the original `ge-sc-llm` worktree.
 
-先读 [实施报告](IMPLEMENTATION_REPORT.md)，再按需查：
-- [全语料盘点](F0_SUMMARY.md)
-- [绑定与版本变更](F1_BINDING_CHANGELOG.md)
-- [Oracle 源码复核](ORACLE_SOURCE_REVIEW.md)
-- [关系定义](F2_RELATION_SPEC.md) 与 [限制](F2_LIMITATIONS.md)
-- [候选图验收](F3_E3_READINESS.md)
-- [HGT 接口与后续计划](F4_MODEL_INTEGRATION.md)
-- [测试结果](REGRESSION_RESULTS.json)、[资产保护](protected_after.json)
+Start with the [implementation report](IMPLEMENTATION_REPORT.md), then consult the following documents as needed.
+- [Full corpus inventory](F0_SUMMARY.md)
+- [Binding and version changes](F1_BINDING_CHANGELOG.md)
+- [Source review of oracle cases](ORACLE_SOURCE_REVIEW.md)
+- [Relation definitions](F2_RELATION_SPEC.md) and [limitations](F2_LIMITATIONS.md)
+- [Candidate graph acceptance](F3_E3_READINESS.md)
+- [HGT interface and follow-up plan](F4_MODEL_INTEGRATION.md)
+- [Test results](REGRESSION_RESULTS.json) and [asset preservation](protected_after.json)
 
-接受的结果为 F0_attempt_001、F1_attempt_002、F3_attempt_002。
-旧 attempt_001 和修复前失败日志保留；不是挑选训练成绩。
-图清单在 F3_attempt_002/GRAPH_MANIFEST.json，8 个 gpickle 是独立候选资产；
-不能用旧 formal 命令直接开始训练。
+The accepted results are F0_attempt_001, F1_attempt_002 and F3_attempt_002.
+Earlier attempt_001 results and pre-correction failure logs were preserved. No training scores were selected.
+The graph manifest is in F3_attempt_002/GRAPH_MANIFEST.json. The 8 gpickle files are separate candidate assets.
+The previous formal commands cannot start training on them directly.
 
-验证命令（已有 mando 环境，不安装依赖）：
+Run the verification commands in the existing mando environment without installing dependencies.
 
 ```bash
 conda activate mando
@@ -33,5 +33,5 @@ python -B -m pytest -q -p no:cacheprovider scripts/DFG/state/stage_f/tests
 python -B scripts/DFG/experiments/audit/state_aware_ddg_stage_f/verify_delivery.py --validate-only
 ```
 
-全量回归命令见 IMPLEMENTATION_REPORT。F0/F1/F3生成脚本要求全新输出目录，
-并且当前旁路明确绑定本批已接受的上游 attempt，不是任意实验版本的通用控制器。
+See IMPLEMENTATION_REPORT for full regression commands. The F0/F1/F3 generation scripts require fresh output directories.
+The current auxiliary workflow binds explicitly to the accepted upstream attempts in this batch. It is not a general controller for arbitrary experiment versions.

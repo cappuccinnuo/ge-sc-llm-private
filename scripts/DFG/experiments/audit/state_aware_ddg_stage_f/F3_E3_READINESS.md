@@ -1,4 +1,4 @@
-# F3 候选图及进入训练的判断
+# F3 candidate graphs and training readiness
 
 | Task | Variant | STATE_DEF_USE | STATE_ACCESS_ORDER | CALL -> WRITE | New two-layer pairs | New context targets |
 |---|---|---|---|---|---|---|
@@ -11,14 +11,14 @@
 | access_control_author/node | E3a | 4 | 0 | 0 | 1 | 1 |
 | access_control_author/node | E3b | 4 | 16 | 0 | 1 | 1 |
 
-E3a = 固定E2 + EXACT STATE_DEF_USE；
-E3b = E3a + STATE_ACCESS_ORDER + 已确认EXTERNAL_CALL_BEFORE_STATE_WRITE。
-8个候选均有真实新增边，不覆盖E2；文件清单/SHA见F3_attempt_002/GRAPH_MANIFEST.json。
+E3a = fixed E2 + EXACT STATE_DEF_USE.
+E3b = E3a + STATE_ACCESS_ORDER + confirmed EXTERNAL_CALL_BEFORE_STATE_WRITE.
+All 8 candidates have additional edges on real data. E2 was preserved. See F3_attempt_002/GRAPH_MANIFEST.json for the file list and SHA digests.
 
-每条新边保留语义证据索引，指向同cohort的F3_EDGE_PROVENANCE.json。
-节点、标签、token、映射、CFG/CG、DATA_DEF_USE全部保留。
-使用精确AST映射；没有最近行号猜测。off恢复E2指纹，DGL未反射新关系。
-EXACT表示位置精确，不表示路径必然执行或写入是所有路径的唯一来源。
+Each new edge retains a semantic evidence index pointing to F3_EDGE_PROVENANCE.json for its cohort.
+Nodes, labels, tokens, mappings, CFG/CG and DATA_DEF_USE were all preserved.
+Projection used exact AST mappings without guessing the nearest source line. The off setting restored the E2 fingerprint. DGL did not reflect the new relations.
+EXACT denotes precise locations without implying inevitable path execution or a unique source write across all paths.
 
 | Task | Relation | Semantic candidates | Missing endpoint | Same HCG node | Projected evidence |
 |---|---|---|---|---|---|
@@ -33,10 +33,10 @@ EXACT表示位置精确，不表示路径必然执行或写入是所有路径的
 | access_control_author/node | STATE_ACCESS_ORDER | 52 | 24 | 12 | 16 |
 | access_control_author/node | STATE_DEF_USE | 10 | 5 | 0 | 5 |
 
-事实、投影证据、去重模型边、两层新增节点对是不同分母。
-已有两跳可达关系仍可能提供类型信息，不能自动称“冗余”；
-新增可达上下文也不能自动换算成检测提升。
+Facts, projected evidence, distinct model edges and newly reachable node pairs within two layers use different denominators.
+Existing two-hop reachability may still convey type information, so it does not automatically imply redundancy.
+Additional reachable context likewise cannot be converted directly into a gain in detection performance.
 
-新候选具备继续语义审核和接口预检的条件；
-尚不具备自动启动完整K折的全部证据：独立Oracle未批准、正式入口未迁移、
-真实模型显存峰值未测。权限控制依赖独立处理。
+The new candidates qualify for further semantic review and preliminary interface checks.
+The evidence remains insufficient to launch full K-fold runs automatically. Independent oracle approval, migration of the formal entry point
+and measurement of peak GPU memory usage for the real model remain outstanding. Authorization control dependencies require separate treatment.

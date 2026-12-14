@@ -1,95 +1,97 @@
-# Stage E：State-aware DDG 原型实现与验收
+# Stage E. Implementation and acceptance of the state-aware DDG prototype
 
-修改 AI：Codex。日期：2026-10-14。开发工作树：/home/zhao/SmartContract/ge-sc-llm-ddg-v11，分支 ddg-v1.1-correctness，起始 HEAD 93c9684302aa964e37ec8ff3342c9f2dafcd16ae。
+Modified by Codex on 2026-10-14. Development worktree /home/zhao/SmartContract/ge-sc-llm-ddg-v11, branch ddg-v1.1-correctness, initial HEAD 93c9684302aa964e37ec8ff3342c9f2dafcd16ae.
 
-本轮完成状态分析旁路原型、自动化语义测试和两类真实困难样本审计；未运行训练。真实样本尚无可物化的 STATE_DEF_USE，因此不满足进入 E3 正式训练的条件。新模块可表达部分通用状态语义，但覆盖率和独立语义验收尚不足。
+This stage delivered a separate state analysis prototype, automated semantic tests and an audit of difficult real-world examples in two categories. No training was performed. The real examples yielded no STATE_DEF_USE relations eligible for materialization, so the criteria for formal E3 training remain unmet. The new module represents some general state semantics, but its coverage and independent semantic validation are still insufficient.
 
-## 1. 实际改动及模板调整
+## 1. Implementation changes and adjustments to the template
 
-全部新逻辑位于 scripts/DFG/state/，审计入口与文档位于本目录。既有标量 DDG、HGT、tokenizer、训练器均未修改。原仓库只追加既有训练变化与交接文档；本工作树也追加同样内容，保留原正文。
+All new logic resides in scripts/DFG/state/. This directory contains the audit entry points and documentation. The existing scalar DDG, HGT, tokenizer and trainer remain unchanged. The only changes to the original repository were appendices to the training change log and handover. The same additions were made in this worktree, preserving the original text.
 
-| 新文件 | 核心逻辑及理由 |
+| New file | Core logic and rationale |
 |---|---|
-| state/__init__.py | 原型版本和 STATE_DEF_USE 常量，与旧标量版本分开 |
-| state/models.py | 声明、位置、事件、事实、结果及独立 StateFunctionIR；不改变原 FunctionIR |
-| state/locations.py | 作用域/声明绑定、简单 mapping 键与 EXACT/MAY/NO_ALIAS |
-| state/access.py | 读写、复合更新、环境读、调用配置和 HAVOC；不猜测模糊求值顺序 |
-| state/reaching_definitions.py | 入口未知、强弱更新、分支 union、循环 fixpoint、KILL 和 CFG witness |
-| state/analyzer.py | 逐函数协调与完整回退，不发布不可信部分结果 |
-| state/projection.py | 复用 v1.1 Projector 精确投影；保护全部旧节点和边 |
-| state/model_adapter.py | 显式旁路关系加载；防止原 reflection 给状态边补反向 |
-| state/audit.py | 状态访问/调用侧表和两层图上下文增量；不直接作为新模型关系 |
-| state/tests/ | 56 项语义、投影、不变量、模型方向/梯度与审计测试 |
-| 本目录 run_stage_e.py / oracle_review.py | 绑定来源、20个Oracle、选定真实文件与最终预期格式，拒绝覆盖旧attempt |
+| state/__init__.py | Prototype version and STATE_DEF_USE constant, separate from the earlier scalar version |
+| state/models.py | Declarations, locations, events, facts, results and an independent StateFunctionIR, leaving FunctionIR unchanged |
+| state/locations.py | Scope and declaration binding, simple mapping keys and EXACT/MAY/NO_ALIAS classifications |
+| state/access.py | Reads, writes, compound updates, environment reads, call configuration and HAVOC, without guessing ambiguous evaluation orders |
+| state/reaching_definitions.py | Unknown entry values, strong and weak updates, unions at branches, loop fixed points, KILL and CFG witnesses |
+| state/analyzer.py | Per-function coordination and complete fallback to prevent the release of unreliable partial results |
+| state/projection.py | Exact projection through the v1.1 Projector, preserving all existing nodes and edges |
+| state/model_adapter.py | Explicit auxiliary relation loading to prevent the original reflection procedure from adding reverse state edges |
+| state/audit.py | Auxiliary tables for state accesses and calls, and changes in two-layer graph context. These are not directly used as new model relations. |
+| state/tests/ | 56 tests of semantics, projection, invariants, model directionality, gradients and auditing |
+| run_stage_e.py / oracle_review.py in this directory | Bind sources, 20 oracle cases, selected real files and the final expectation format. Reject attempts to overwrite earlier runs. |
 
-主要调整：
-1. 当前仅重入和访问控制先导审计；替换模板中的七类全量准备为 TWO_PILOT_EXPERIMENT_PLAN.md。规则不使用漏洞类别或标签，新增6个通用合成规格验证范围。
-2. 采用 state/ 子包而非六个平铺文件，保留独立 Side Table 与原语义 CFG。
-3. StateReadEvent / StateWriteEvent 是同一不可变事件结构的别名，通过已校验 kind 区分，避免重复结构。
-4. CFG witness 只保证结构可达且无强覆盖阻断，不宣称经过 SMT 证明的可行路径。
-5. MAY alias 事实保留侧表，本版不物化；UNKNOWN/HAVOC 不增加模型节点。
-6. 状态访问/调用顺序只交付侧表；modifier/control 不冒充数据依赖。
-7. 没有因零增量放宽原 B1、替换 pragma、修改标签或定制难例规则。
+Principal adjustments
+1. The pilot audit covers only reentrancy and access control. TWO_PILOT_EXPERIMENT_PLAN.md replaces preparation for all seven categories in the template. The rules use neither vulnerability categories nor labels. An additional 6 general synthetic specifications test the scope.
+2. The implementation uses a state/ subpackage in place of six files at the same level, retaining separate auxiliary tables and the original semantic CFG.
+3. StateReadEvent and StateWriteEvent are aliases of the same immutable event structure. A validated kind field distinguishes them, avoiding redundant structures.
+4. A CFG witness establishes only structural reachability without an intervening strong overwrite. It provides no SMT proof of path feasibility.
+5. MAY alias facts remain in auxiliary tables without materialization in this version. UNKNOWN and HAVOC introduce no model nodes.
+6. State access and call ordering are reported only in auxiliary tables. Modifier and control relations are kept distinct from data dependencies.
+7. The absence of additional edges did not prompt any relaxation of B1, substitution of pragmas, label changes or rules tailored to difficult cases.
 
-## 2. Oracle 与审查状态
+## 2. Oracle cases and review status
 
-核对原9个真实函数及5个合成规格，补6个语义正反例，共20个。自动预定子集行为检查通过：13个完成分析，7个按已声明限制回退。真实函数核对 source SHA、UTF-8 byte span、合约声明、AST 与原 HCG node_id。
+The original 9 real functions and 5 synthetic specifications were checked, and 6 positive and negative semantic examples were added, giving 20 cases. Automated checks of behavior within the prespecified subset passed. Analysis completed for 13 cases and 7 fell back as required by the stated limitations. Checks on real functions covered source SHA, UTF-8 byte spans, contract declarations, AST identity and original HCG node_id values.
 
-合成样例总计17条状态事实：16条EXACT位置、1条MAY位置；物化15条状态边（1条EXACT自身端点被过滤）。真实9个Oracle没有新增状态边。
+The synthetic cases yielded 17 state facts, with 16 EXACT locations and 1 MAY location. Projection materialized 15 state edges after filtering 1 EXACT fact with identical endpoints. The 9 real oracle cases yielded no new state edges.
 
-ORACLE_EXPECTATIONS.json 的人工编写预期与分析器 observed 字段分开；审核者状态明确为 Codex 静态候选。独立人工批准0，solc编译验证0。原5个规格加新增6个共11个合成输入；回归中还有仅用于解析器健壮性的样例，不能以Tree-sitter通过声明语言合法。
+ORACLE_EXPECTATIONS.json separates manually authored expectations from the analyzer's observed fields. The review status explicitly identifies these as candidate results from static review by Codex. Independent human approvals totaled 0 and solc compilation checks totaled 0. The original 5 specifications and 6 new ones provided 11 synthetic inputs. Other regression cases test parser robustness only. Successful Tree-sitter parsing does not establish language validity.
 
-## 3. 真实数据与投影结果
+## 3. Real data and projection results
 
-最终接受 results_attempt_002/；results_attempt_001/ 保留为复审修复前记录。两轮都没有训练。
+The accepted results are in results_attempt_002/. The directory results_attempt_001/ preserves the record before the review corrections. Neither run involved training.
 
-| 集合 | 审计文件 | 函数 | 完成子集分析 | 回退 | 具体状态事实 | 新模型状态边 |
+| Set | Files audited | Functions | Subset analysis completed | Fallbacks | Concrete state facts | New state edges in the model |
 |---|---:|---:|---:|---:|---:|---:|
-| 重入作者图对应源码 | 3 | 196 | 35 | 161 | 0 | 0 |
-| 访问控制作者图对应源码 | 4 | 119 | 28 | 91 | 0 | 0 |
+| Sources corresponding to the authors' reentrancy graphs | 3 | 196 | 35 | 161 | 0 | 0 |
+| Sources corresponding to the authors' access control graphs | 4 | 119 | 28 | 91 | 0 | 0 |
 
-文件为重入 buggy_18/27/36.sol，访问控制 mapping_write.sol、buggy_18/26.sol、arbitrary_location_write_simple.sol。只分析选定文件内函数，其他文件仍留在候选完整图里且不增强。不是全数据集覆盖统计。
+The files were buggy_18/27/36.sol for reentrancy and mapping_write.sol, buggy_18/26.sol and arbitrary_location_write_simple.sol for access control. Only functions in the selected files were analyzed. Other files remained in the full candidate graphs without augmentation. These statistics do not measure coverage of the entire dataset.
 
-四个 E3a_selected_contract/node.gpickle 的 SHA 与对应 E2 完全相同。所有旧节点、node_id、类型、标签、token、源码映射、CFG/CG多重边和 DATA_DEF_USE 均保持；关闭状态开关 fingerprint 相同。
+The SHA digests of all four E3a_selected_contract/node.gpickle files matched their E2 counterparts exactly. All existing nodes, node_id values, types, labels, tokens, source mappings, CFG/CG multiedges and DATA_DEF_USE relations were preserved. Disabling the state option yielded identical fingerprints.
 
-无新增 STATE_DEF_USE 的原因分两层：
-- 可分析函数主要是入口状态读取→调用→后续更新，没有函数内先写后读；部分调用将来源转为未知。
-- 大量困难函数受继承绑定、原B1版本保护、modifier、数组或非标量边界限制，尚不能作完整判断。
+Two factors explain the absence of additional STATE_DEF_USE relations.
+- Most analyzable functions read state at entry, made a call and then updated state. They had no intraprocedural write followed by a read. Some calls rendered the source unknown.
+- Many difficult functions could not be fully assessed because of inheritance binding, original B1 version safeguards, modifiers, arrays or nonscalar types.
 
-这不是投影丢失造成的零增量：本次真实事实数先于投影就是0，missing anchors也为0。也不证明状态依赖对两个漏洞无用。
+The absence of additional edges cannot be attributed to projection loss. The real data already yielded 0 facts before projection, and the number of missing anchors was also 0. These findings do not establish that state dependencies are uninformative for either vulnerability category.
 
-真实模型新增canonical、两层新增上下文、条件参数增量均0。侧表识别32条同状态访问顺序、15条外部调用到写入顺序、15条未确认调用到写入顺序；这些数值不混入DDG或模型增量。
+For the real model, the numbers of additional canonical relations, new two-layer contexts and additional parameters under the stated assumptions were all 0. Auxiliary tables identified 32 orderings of accesses to the same state location, 15 external-call-to-write orderings and 15 unconfirmed-call-to-write orderings. These counts are excluded from the DDG and model increments.
 
-## 4. 模型兼容性
+## 4. Model compatibility
 
-原 sco_models/graph_utils.reflect_graph 只特殊保护 DATA_DEF_USE，直接输入 STATE_DEF_USE 会补反向。本轮没有更改其逻辑；旁路 model_adapter 保持原基础反射与标量方向，并单独保留状态正向。
+The original sco_models/graph_utils.reflect_graph protects only DATA_DEF_USE from reflection. Supplying STATE_DEF_USE directly would add reverse edges. The original logic remains unchanged. The auxiliary model_adapter preserves reflection of the original base relations and the direction of scalar relations while retaining only forward state relations.
 
-合成 HGT 测试验证 canonical relation 真正注册、前向读取和反向传播得到非零关系梯度，不只验证文件存储。未运行完整训练器、optimizer、GPU或正式checkpoint。
+Synthetic HGT tests confirmed that canonical relations were registered and used in the forward pass and received nonzero gradients during backpropagation. The checks thus extended beyond file storage. No full trainer, optimizer, GPU run or formal checkpoint was involved.
 
-正式训练入口尚未接入适配器；不能直接运行旧命令。后续必须显式新建协议/输入/schema绑定，检查新参数的语义初始化、训练支持与关系方向。新增 canonical 在 hidden128/heads8/layers2 条件下每项增加8208参数的审计仅是条件公式，不是本轮完整模型参数测量。
+The adapter has yet to be connected to the formal training entry point. The original commands cannot be used directly. Subsequent work must establish explicit new protocol, input and schema bindings and check semantic initialization of new parameters, training support and relation directionality. The estimate of 8208 additional parameters per new canonical relation under hidden128/heads8/layers2 is conditional on that configuration. The complete model parameter count was not measured in this stage.
 
-## 5. 测试与复审修复
+## 5. Testing and corrections following review
 
-- 新状态套件：56 passed。
-- v1.1工作树完整回归：435 passed、1 deselected、31 warnings。
-- 被排除的原绝对资源测试单独在原工作树：1 passed、4 warnings。
-- 合并不同测试：436 passed，0 failed，0 skipped；重复运行不重复计数。
-- 警告来自现有 DGL/Torch distutils 与 NetworkX gpickle 弃用，无依赖升级。
-- 新增两项复审测试在修复前2 failed，修复后通过且测试SHA未变：emit的嵌套参数避免重复遍历；未知事件kind必须拒绝。没有删除测试或放松断言。见 review_correction.json / review_regression_before.log。
-- 最终审计复跑267.16秒；这是源码分析与序列化，不是训练时间。
-- 原封存reporter重算4任务complete、0pending。首次因预建输出目录触发拒绝覆盖，保留 archive_check.log；第二次新目录 archive_check_002/通过，未改reporter。
-- 首次新模块写入曾被自动审批按旧D3只设计边界拒绝；核对本轮附件明确授权E-A/B/C实施后重新提交获准。拒绝时无写入，没有绕过审批。
+- New state suite — 56 passed.
+- Full regression in the v1.1 worktree — 435 passed, 1 deselected, 31 warnings.
+- Excluded absolute-resource test run separately in the original worktree — 1 passed, 4 warnings.
+- Across distinct tests — 436 passed, 0 failed, 0 skipped. Repeated runs were counted once.
+- Warnings concerned existing DGL/Torch use of distutils and NetworkX gpickle deprecations. No dependencies were upgraded.
+- The two additional review tests recorded 2 failures before correction and passed afterward with unchanged test SHA digests. Nested emit arguments must not be traversed twice, and unknown event kinds must be rejected. No tests were removed or assertions relaxed. See review_correction.json and review_regression_before.log.
+- The final audit rerun took 267.16 seconds for source analysis and serialization. This excludes training.
+- The original sealed reporter recomputed 4 complete tasks and 0 pending tasks. A precreated output directory triggered overwrite protection on the first attempt. The log archive_check.log was retained. The second attempt passed in a new directory, archive_check_002/, without changes to the reporter.
+- Automated review initially rejected the new module write under the earlier D3 design-only restriction. Resubmission was approved after verification of the explicit authorization for E-A/B/C implementation in the attachment for this stage. No write occurred on rejection, and the approval process was followed.
 
-完整命令、计数及日志见 REGRESSION_RESULTS.json。命令使用既有mando环境和既有语法库，无外部solc下载、依赖安装或版本升级。
+REGRESSION_RESULTS.json contains the complete commands, counts and logs. The commands used the existing mando environment and grammar library. No external solc download, dependency installation or version upgrade occurred.
 
-## 6. 保护、限制和下一步
+## 6. Preservation, limitations and next steps
 
-保护清单与结束核验见 protected_before.json / protected_after_verified.json；文档追加记录见 documentation_update.json / documentation_update_002.json。原始E0/E1正式图、模型、plan/seal、v1.1 E2及旧审计原文均保留。两仓库HEAD不变，无提交/推送。
+See protected_before.json and protected_after_verified.json for the preservation manifest and final verification, and documentation_update.json and documentation_update_002.json for the append records. The original formal E0/E1 graphs, models, plan/seal, v1.1 E2 and earlier audit texts were preserved. Both repository HEADs remained unchanged. No commit or push occurred.
 
-限制：目前拒绝所有继承/导入上下文；modifier执行、数组、嵌套mapping、storage引用、assembly、跨函数/跨交易摘要未完成。复杂键/重赋值键UNKNOWN，HAVOC和staticcall较保守；未求解路径谓词；独立Oracle认证和编译未完成。
+The current implementation rejects all inheritance and import contexts. Modifier execution, arrays, nested mappings, storage references, assembly and interprocedural or cross-transaction summaries remain incomplete. Complex and reassigned keys are UNKNOWN. HAVOC and staticcall handling is conservative. Path predicates were not solved. Independent oracle certification and compilation are outstanding.
 
-下一步优先逐一解决可核验的覆盖瓶颈（准确版本/绑定证据、受限继承解析），或者单独验证已经观察到的访问/调用顺序语义。权限guard→敏感操作需要控制依赖与modifier执行设计；不是增加STATE_DEF_USE就能替代。未验证这些之前，不扩展融合模型、不直接启动60次训练。
+Prioritize verifiable coverage constraints individually, including precise version and binding evidence and restricted inheritance resolution. Alternatively, validate the observed access and call order semantics separately. Relating authorization guards to sensitive operations requires a design for control dependence and modifier execution. Adding STATE_DEF_USE alone cannot provide that information. Defer fusion model extensions and the 60 training runs until these issues have been validated.
 
-本轮交付为可审计的状态分析原型，不是完整Solidity DDG，也没有新的E2/E3 F1。
+This stage delivers an auditable state analysis prototype. It does not establish a complete Solidity DDG or new E2/E3 F1 scores.
+
+[Translator's note. The final source line is corrupted. Its surviving content is reproduced verbatim below.]
 
 ???????????protected_after.json??requires_review??????????????203??smoke??????SHA??????????????????203??????????????????????????????????protected_after_verified.json?

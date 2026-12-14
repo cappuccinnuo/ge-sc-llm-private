@@ -1,52 +1,52 @@
-# DDG v1.1 正确性修复、上下文审查与状态依赖设计
+# DDG v1.1 correctness fixes, context review and state-dependence design
 
-修改 AI：Codex。日期：2026-10-13。版本：`ddg-v1.1-correctness-fix`。
+Modified by Codex on 2026-10-13. Version `ddg-v1.1-correctness-fix`.
 
-## 目录与版本
+## Directories and revisions
 
-- 原封存仓库：`/home/zhao/SmartContract/ge-sc-llm`。
-- 隔离开发工作树：`/home/zhao/SmartContract/ge-sc-llm-ddg-v11`。
-- 两者起点 HEAD：`359a7f13d94fb2c7d8d5d4656d76a94a967e10e4`。
-- 封存模型训练基仍为 `646e9b3495c0fe7f2c4a6e4b72d0bab64d6ee2fc`。
-- 未提交、推送、更新依赖或下载编译器。原业务源码没有切换到v1.1。
-- 原仓库仅按用户要求向 HANDOVER 和 training_changes 追加记录；旧字节前缀保留。代码修复发生在隔离工作树，旧图、checkpoint、plan/seal、诊断报告不变。
+- Original archived repository, `/home/zhao/SmartContract/ge-sc-llm`.
+- Isolated development worktree, `/home/zhao/SmartContract/ge-sc-llm-ddg-v11`.
+- Both started at HEAD `359a7f13d94fb2c7d8d5d4656d76a94a967e10e4`.
+- The archived model training revision remains `646e9b3495c0fe7f2c4a6e4b72d0bab64d6ee2fc`.
+- No commits, pushes, dependency updates or compiler downloads occurred. The original application source was never switched to v1.1.
+- In the original repository, we appended records only to HANDOVER and training_changes as requested, preserving the original byte prefixes. Code fixes were confined to the isolated worktree. Previous graphs, checkpoints, plans, seals and diagnostic reports remained unchanged.
 
-## 阅读入口
+## Reader’s guide
 
-| 交付 | 内容 |
+| Deliverable | Contents |
 |---|---|
-| D1_FIX_REPORT.md | 两处缺陷的修复、恢复量、回归及限制 |
-| D1_CHANGED_FILES.md | 核心和测试修改位置 |
-| D1_COVERAGE_BEFORE_AFTER.csv | 四任务前后统计 |
-| D1_REGRESSION_RESULTS.json | D1通过后允许D2的验收记录 |
-| D1_PROVENANCE.json | 新图、原输入、代码版本和SHA |
-| D1_RECOVERY_ATTRIBUTION.json | 每条新边的事实级恢复原因 |
-| D1_FUNCTION_CHANGES.json | 函数分析/投影状态的前后差异 |
-| context_design/D2_CONTEXT_REVIEW.md | 真实函数上下文与语义边界 |
-| context_design/D2_LABEL_AMBIGUITY.md | 作者标签、公共标注与局部重复歧义 |
-| context_design/results/D2_CASE_AUDIT.csv | 逐案例精确身份及审查表 |
-| context_design/results/D2_CASE_EVIDENCE.json | 全函数、原始节点和原标签证据 |
-| context_design/results/D2_TRAIN_DUPLICATES.json | 训练重复来源的文件、原ID及源码 |
-| context_design/D3_STATE_AWARE_DDG_DESIGN.md | 状态位置、事件、别名与关系语义规范 |
-| context_design/D3_ORACLE_SPEC.md | 待独立人工核验的正反例，不是漏洞认证 |
-| context_design/D3_IMPLEMENTATION_PLAN.md | 后续模块、测试、实验设计；本轮未实施 |
-| protected_before.json / protected_after.json | 原资产保护与授权文档追加结果 |
+| D1_FIX_REPORT.md | Two defect corrections, coverage recovery, regression testing and limitations |
+| D1_CHANGED_FILES.md | Locations of core and test changes |
+| D1_COVERAGE_BEFORE_AFTER.csv | Before-and-after statistics for four tasks |
+| D1_REGRESSION_RESULTS.json | Acceptance record confirming that D1 passed and D2 could proceed |
+| D1_PROVENANCE.json | New graphs, original inputs, code versions and SHA digests |
+| D1_RECOVERY_ATTRIBUTION.json | Fact-level explanation for the recovery of each new edge |
+| D1_FUNCTION_CHANGES.json | Changes in function analysis and projection status |
+| context_design/D2_CONTEXT_REVIEW.md | Context of actual functions and limits of semantic interpretation |
+| context_design/D2_LABEL_AMBIGUITY.md | Author labels, public annotations and ambiguities in repeated local snippets |
+| context_design/results/D2_CASE_AUDIT.csv | Exact identities and review records for individual cases |
+| context_design/results/D2_CASE_EVIDENCE.json | Full functions, original nodes and original label evidence |
+| context_design/results/D2_TRAIN_DUPLICATES.json | Files, original IDs and source code for training matches |
+| context_design/D3_STATE_AWARE_DDG_DESIGN.md | Specifications for state locations, events, aliasing and relation semantics |
+| context_design/D3_ORACLE_SPEC.md | Positive and negative examples awaiting independent manual review, without vulnerability certification |
+| context_design/D3_IMPLEMENTATION_PLAN.md | Proposed modules, tests and experiments deferred to future work |
+| protected_before.json / protected_after.json | Verification of original asset preservation and authorized documentation additions |
 
-## 已完成与未执行
+## Completed and deferred work
 
-D1实际修复并重新生成四套增强图；D2实际审查，不重标注；D3仅设计、接口与Oracle。没有 Dataset A 模型训练，没有新的F1，也没有State-aware实现。原E0/E1不变，新图简称E2，不表示已有E2成绩。
+D1 implemented the fixes and regenerated four enhanced graphs. D2 reviewed cases without relabeling them. D3 covered only the design, interfaces and oracle specifications. There was no Dataset A model training, no new F1 score and no state-aware implementation. The original E0/E1 remain unchanged. E2 denotes the new graphs. No E2 results are claimed.
 
-新图位于：
-`after/reentrancy_author/E2_contract.gpickle`、`E2_node.gpickle`；
-`after/access_control_author/E2_contract.gpickle`、`E2_node.gpickle`。
+New graph locations
+`after/reentrancy_author/E2_contract.gpickle`, `E2_node.gpickle`.
+`after/access_control_author/E2_contract.gpickle`, `E2_node.gpickle`.
 
-E0直接引用原manifest里的固定输入，不重新序列化。E2的DDG元数据版本和证据索引可不同，旧端点/canonical/语义事实不变。节点图的canonical增加可能改变后续模型参数量；不能把旧checkpoint直接当成新图训练结果，也不得为此改旧seal。
+E0 directly references the fixed inputs in the original manifest without reserialization. The DDG metadata version and evidence indices in E2 may differ, while the existing endpoints, canonical tuples and semantic facts are preserved. Additional canonical tuples in the node graphs may change the number of model parameters in future runs. Never present previous checkpoints as results of training on new graphs or modify the previous seal for this purpose.
 
-## 实际环境与测试命令
+## Runtime environment and test commands
 
-Python：`/home/zhao/miniconda3/envs/mando/bin/python`；沿用Python3.7、PyTorch1.8、DGL0.6.1。语法库为原本地库的SHA一致拷贝；没有执行solc编译。
+The Python executable was `/home/zhao/miniconda3/envs/mando/bin/python`. The environment retained Python 3.7, PyTorch 1.8 and DGL 0.6.1. The grammar library was a copy of the original local library with the same SHA digest. No solc compilation took place.
 
-从隔离worktree运行：
+Commands run from the isolated worktree
 ~~~bash
 conda activate mando
 cd /home/zhao/SmartContract/ge-sc-llm-ddg-v11
@@ -64,30 +64,30 @@ python -B -m pytest -q -p no:cacheprovider \
   scripts/DFG/experiments/audit/ddg_v11_correctness/test_audit_guards.py
 ~~~
 
-原绝对路径资源断言必须在原目录执行，测试和formal源码均未修改：
+The assertion tied to resources at the original absolute path must run in the original directory. The test and formal implementation remain unchanged.
 ~~~bash
 cd /home/zhao/SmartContract/ge-sc-llm
 python -B -m pytest -q -p no:cacheprovider \
   scripts/DFG/experiments/tests/test_formal_controller.py::test_actual_prepared_inputs_form_exactly_thirty_paired_jobs
 ~~~
 
-上述第一命令在D2后增加3个完整性测试后收集数会比初次389多3；本轮各次实际命令及输出以对应JSON/log为准。不通过删除测试或修改期望解决绝对路径绑定。
+After D2 added 3 integrity tests, the first test command above would exceed the initial count of 389 by 3. Refer to the corresponding JSON/log records for the exact commands and outputs of each run. All tests and expectations were retained when addressing the absolute-path dependency.
 
-## 构图审计与D2执行记录
+## Graph construction audit and D2 execution record
 
-`coverage_rebuild.py --repo <原目录> --stage before` 实际重放封存版本；
-`--repo <新工作树> --stage after` 实际生成修复图；
-随后 `finalize_d1.py` 核验并产生D1门槛；
-`context_design/context_audit.py --d1-gate <D1_REGRESSION_RESULTS.json>` 执行D2。
+`coverage_rebuild.py --repo <original-directory> --stage before` replayed the archived version.
+`--repo <new-worktree> --stage after` generated the corrected graphs.
+Next, `finalize_d1.py` verified the results and produced the D1 acceptance record.
+`context_design/context_audit.py --d1-gate <D1_REGRESSION_RESULTS.json>` executed D2.
 
-这些命令均拒绝覆盖已有输出；不要直接重跑来改写本次证据。后续重新生成应使用新的审计版本目录，并保留当前输入和代码摘要。D1阶段失败尝试、测试修正环境的说明及前后日志都保留。
+These commands refuse to overwrite existing output. Preserve the current evidence. For future regeneration, use a new versioned audit directory and retain the current input and code digests. Records include failed D1 attempts, explanations of test environment corrections and logs from before and after the changes.
 
-## 与模板相比的必要调整
+## Necessary adjustments to the template
 
-1. 独立worktree保留原代码与封存资产；原根目录只追加用户明确要求的两份历史文档。
-2. 精确pydot匹配之外增加多行字符串歧义拒绝，防止修复反而放宽错误匹配。
-3. 本地资产与绝对路径测试分开执行，未改历史资源路径或seal。
-4. 函数支持率、提取事实、投影事实和最终边分开统计；不把缺陷修复冒充完整数据依赖支持。
-5. D2区分 state owner、参数owner_txorigin、数组map与真实mapping；不按文件名或变量名字推断语义。
-6. D3入口未知状态和外部调用失效必须从最小原型就处理；modifier控制依赖另行设计。先读余额再调用再清零可能不产生具体的函数内state DEF→USE边，不能为了增加边数倒连后续写入。
-7. 只有后续Oracle、支持边界和实际投影量通过，才值得建立新的E2/E3训练计划；本轮停止于报告。
+1. An isolated worktree protected the original code and archived assets. In the original root, only the two historical documents explicitly requested by the user received additions.
+2. In addition to exact pydot matching, the fix rejects ambiguous multiline strings to prevent acceptance of spurious matches.
+3. Local asset tests and absolute-path tests ran separately. Historical resource paths and seals remain unchanged.
+4. Function support rates, extracted facts, projected facts and final edges are reported separately. Correcting defects establishes no claim of complete data-dependence support.
+5. D2 distinguishes the state variable `owner` from the parameter `owner_txorigin` and the array `map` from actual mappings. Neither filenames nor variable names suffice to infer semantics.
+6. D3 must handle unknown entry state and external-call invalidation from the first minimal prototype. Modifier control dependence requires a separate design. A balance read followed by a call and a reset may produce no concrete intraprocedural state DEF→USE edge. Never connect a later write backward merely to increase the edge count.
+7. A new E2/E3 training plan is warranted only after the oracle, supported scope and actual projection counts meet their acceptance criteria. This phase ends with the report.
