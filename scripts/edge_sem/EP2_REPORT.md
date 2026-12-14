@@ -1,63 +1,63 @@
-# EP2：修饰器应用与调用站点边构建结果
+# EP2. Construction of modifier application and call-site edges
 
-修改AI：Codex；2026-11-10；分支edge-sem；依据PROMPTS r9，完成§4.4 EP2并停止。
+Modified by Codex on 2026-11-10 on branch edge-sem under PROMPTS r9. Work concluded after §4.4 EP2.
 
-本轮完成受限调用解析修正、两任务全部128个文件实例的MOD_APPLY/CALL_SITE建边和CPU模型接入验收。共生成1507条正向JSONL边；它们是待装配的增量，原F3没有被写回。4183项完整回归通过，尚无检测效果结论。
+This stage corrected restricted call resolution, built MOD_APPLY/CALL_SITE edges for all 128 file instances across both tasks and completed CPU model integration checks. The 1507 forward JSONL edges are additions for subsequent assembly. No changes were written to the original F3. The full regression run passed 4183 checks. Detection effectiveness remains unevaluated.
 
-## 实施文件与批准选择
+## Implementation files and approved decisions
 
-- 修改 call_resolve.py；新增 build_f4.py。
-- 新增 tests/test_call_fix.py、test_build_f4_calls.py、test_build_f4_model.py、fixtures/ep2_calls.sol；只收紧更新 test_call_resolve.py 的 r9 例外断言。
-- 新增 recon/ep2_common.py、ep2_call_fix.py、ep2_run.py、ep2_report.py、ep2_verify.py。
-- 新增 EP2_REPORT.md 和 artifacts/ep2_v1；只追加三份既有记录文档。
+- Modified call_resolve.py and added build_f4.py.
+- Added tests/test_call_fix.py, test_build_f4_calls.py, test_build_f4_model.py and fixtures/ep2_calls.sol. Changes to test_call_resolve.py were restricted to tightening assertions for the r9 exception.
+- Added recon/ep2_common.py, ep2_call_fix.py, ep2_run.py, ep2_report.py and ep2_verify.py.
+- Added EP2_REPORT.md and artifacts/ep2_v1. Changes to three existing record documents were append-only.
 
-1. r9 已明确要求两项修正：库方法先按“形参个数=实参+1、首参数规范类型=接收者类型”筛选再要求唯一；外层 call_option 只分类 address_builtin/call_option，不制造函数目标。同首参类型仍有多个候选就保留不确定。
-2. 用户批准冻结 Projector 仅为 AST 编号、类型、坐标做 label 结构身份核验（call_c43ebd18ece144ba813d112d5caad2d3）。建边规则不使用漏洞标签、预测或 label 语义文本；标识符拼写只用于 AST 声明引用绑定，不按名称推断漏洞。未改 Projector。
-3. r9 的预计18个直接修复之外，既有 receiver_type 递归自然恢复4个链式调用。用户批准保留实际22个新增、334/347与13个剩余（call_839a863f2dcb4911bdbeac95e9dcac0a）；没有新增类型推断规则。decisions.json、decisions_chain.json 保存决定。
-4. add_edges 返回它自己创建的独立深拷贝；即使误传原图，也先完整校验后只修改副本。调用方必须使用返回值。所有旧节点、顺序、属性及原边key/属性不变；不写新gpickle。
-5. MOD_APPLY 延用冻结 GuardAnalyzer 的作用域、继承、参数绑定和单一占位符规则，只表达应用关系，不证明权限保护。CALL_SITE 保留kind；每个语句的嵌套调用按精确AST身份枚举，同语句到同定义只建一条边，但保留每次调用证据。
-6. 正式边基于 original 源码/F3；CPU模型等价探针沿用EP1绑定的历史8H特征夹具，不意味着重新启用匿名主实验。config中保存的cuda:0是历史配置，实际执行CUDA_VISIBLE_DEVICES为空、cuda_initialized=false。
+1. Revision r9 explicitly required two corrections. For library methods, first filter for a formal parameter count equal to the argument count + 1 and a canonical first-parameter type equal to the receiver type, then require a unique match. Classify outer call_option expressions only as address_builtin/call_option without fabricating a function target. Retain uncertainty if multiple candidates still have the same first-parameter type.
+2. The user approved use of the frozen Projector to check structural identity in label solely for AST numbers, types and coordinates (call_c43ebd18ece144ba813d112d5caad2d3). Edge rules use no vulnerability labels, predictions or semantic text from label. Identifier spelling serves only to bind AST declaration references. Names do not imply vulnerabilities. Projector was unchanged.
+3. In addition to the 18 direct fixes anticipated in r9, the existing receiver_type recursion recovered 4 chained calls. The user approved retaining the observed 22 additions, 334/347 resolved and 13 remaining (call_839a863f2dcb4911bdbeac95e9dcac0a). No type inference rule was added. Decisions are recorded in decisions.json and decisions_chain.json.
+4. The add_edges function returns its own independent deep copy. Even if the original graph is passed inadvertently, the function first validates it fully and modifies only the copy. Callers must use the return value. All existing nodes, ordering, attributes and original edge keys/attributes are preserved. No new gpickle file is written.
+5. MOD_APPLY retains the frozen GuardAnalyzer rules for scope, inheritance, argument binding and a single placeholder. It expresses application without establishing authorization protection. CALL_SITE retains kind. Nested calls in each statement are enumerated by exact AST identity. A statement receives only one edge to a given definition, retaining evidence for every call.
+6. Formal edges derive from original source/F3. The CPU equivalence probe reuses the historical 8H feature fixture bound in EP1 without reinstating an anonymized primary experiment. The stored cuda:0 comes from the historical config. In the actual run CUDA_VISIBLE_DEVICES was empty and cuda_initialized=false.
 
-## 建边前调用解析验收
+## Acceptance of call resolution before edge construction
 
-两个节点任务都在各自冻结的347个EP0e候选上从312增到334，即96.2536%；各新增22个、剩余13个、候选集外绑定0。重入558/558、访问控制552/552个旧成功调用逐字段保持；修正逐条列表及旧绑定比较存于call_fix/<task>.json。
+On each node task's frozen set of 347 EP0e candidates, resolved calls increased from 312 to 334, reaching 96.2536%. Each task added 22 resolutions with 13 remaining and 0 bindings outside the candidate set. All 558/558 previously resolved reentrancy calls and 552/552 access control calls were preserved field by field. See call_fix/<task>.json for itemized corrections and comparisons with previous bindings.
 
-EP0d两项硬条件仍通过：重入投影257/259=99.2278%、未确定16/259=6.1776%；访问控制266/268=99.2537%、未确定14/268=5.2239%。这是已确认集合的投影覆盖，不是所有真实调用的语义召回。
+Both mandatory EP0d criteria still passed. Reentrancy projection was 257/259=99.2278%, with 16/259=6.1776% unresolved. Access control projection was 266/268=99.2537%, with 14/268=5.2239% unresolved. These rates measure projection coverage of the confirmed set. They do not estimate semantic recall across all actual calls.
 
-这是看到EP0e结果后的修正。历史EP0e的312/347=89.9135%及90%门槛“未通过”原样保留，新334/347只作描述，不能据此改写预登记结论。两个call_fix运行成功并写出第0节报告后，才启动真实建边；时间顺序纳入最终核验。
+The correction followed observation of the EP0e results. Historical EP0e recall of 312/347=89.9135% and failure at the 90% threshold remain unchanged. The new 334/347 is descriptive only and cannot revise the preregistered conclusion. Real edge construction began only after both call_fix runs succeeded and the Section 0 report had been written. Final verification checked this sequence.
 
-| §0原始调用池unknown原因 | 重入修正前→后 | 访问控制修正前→后 |
+| §0 reason for unknown in the original call pool | Reentrancy before → after | Access control before → after |
 |---|---:|---:|
 | receiver_or_member_not_confirmed | 104→82 | 74→52 |
 | unbound_or_unsupported_identifier | 61→61 | 36→36 |
 | unsupported_callee_shape | 353→0 | 4→1 |
 
-重入unknown→address_builtin为351，unknown→call_option为2，unknown→resolved为22；访问控制分别0、3、22。不同任务原始调用类别基数不同，不互相套用计数。
+For reentrancy, 351 calls changed from unknown to address_builtin, 2 from unknown to call_option and 22 from unknown to resolved. The corresponding access control counts were 0, 3 and 22. The original category totals differ between tasks, so counts are task-specific.
 
-## 两任务建边结果
+## Edge construction results for both tasks
 
-| 任务 | 文件实例 | MOD_APPLY | CALL_SITE | 合计正向边 | EP0预计MOD/CALL | EP0e CALL候选 |
+| Task | File instances | MOD_APPLY | CALL_SITE | Total forward edges | EP0 expected MOD/CALL | EP0e CALL candidates |
 |---|---:|---:|---:|---:|---|---:|
 | reentrancy_node | 71 | 178 | 570 | 748 | 178/180 | 548 |
 | access_control_node | 57 | 195 | 564 | 759 | 195/186 | 542 |
 
-| 口径 | 重入节点 | 访问控制节点 |
+| Measure | Reentrancy nodes | Access control nodes |
 |---|---:|---:|
-| 修饰器唯一解析/应用次数 | 178/187 = 95.1872% | 195/204 = 95.5882% |
-| 已解析调用可投影/已解析调用次数 | 578/580 = 99.6552% | 572/574 = 99.6516% |
+| Uniquely resolved modifiers / applications | 178/187 = 95.1872% | 195/204 = 95.5882% |
+| Projectable resolved calls / resolved calls | 578/580 = 99.6552% | 572/574 = 99.6516% |
 
-修饰器中继承绑定分别88、86次；各9次unresolved，原因均modifier_binding；not_unique、not_in_graph、自环与重复均0。按冻结规则识别的旧式constant关键字不当作modifier。
+Inherited modifier bindings numbered 88 and 86, respectively. Each task had 9 unresolved applications, all due to modifier_binding. Counts of not_unique, not_in_graph, self-loops and duplicates were all 0. The legacy constant keyword identified by the frozen rules is excluded from modifiers.
 
-CALL_SITE的已解析调用分别580、574次：各2次无精确图节点、8次与同语句既有目标重复，其余570、564形成唯一边。投影比例仅在已解析调用中计算，不是语义召回。新增边比EP0预测多390、378；比EP0e候选各多22。外部调用、地址内置调用与cast等不需要同文件CALL_SITE，不应统称解析失败。
+CALL_SITE recorded 580 and 574 resolved calls, respectively. In each task, 2 lacked exact graph nodes and 8 duplicated a target already present for the same statement. The remaining 570 and 564 formed distinct edges. Projection rates are conditional on resolution and do not measure semantic recall. The edge counts exceeded EP0 predictions by 390 and 378 and EP0e candidate counts by 22 each. External calls, address built-ins and casts, among others, do not require a same-file CALL_SITE and should not all be classified as resolution failures.
 
-| 已绑定调用kind（去重前） | 重入节点 | 访问控制节点 |
+| Bound call kind before merging duplicates | Reentrancy nodes | Access control nodes |
 |---|---:|---:|
 | internal | 198 | 208 |
 | inherited | 7 | 6 |
 | library | 372 | 357 |
 | overload_arity | 3 | 3 |
 
-| 调用事件结果 | 重入节点 | 访问控制节点 |
+| Call event outcome | Reentrancy nodes | Access control nodes |
 |---|---:|---:|
 | address_builtin | 1191 | 560 |
 | builtin | 1443 | 1682 |
@@ -73,39 +73,39 @@ CALL_SITE的已解析调用分别580、574次：各2次无精确图节点、8次
 | super | 3 | 3 |
 | unknown | 139 | 87 |
 
-上述事件表来自语句子树，计数总量为3830/3332；§0原始调用池还含其他AST位置，因此unknown计数不同。完整逐文件原因和每次调用/修饰器的AST锚点见f4_audit.json。
+The event table derives from statement subtrees and totals 3830/3332 events. The original call pool in §0 also covers other AST positions, explaining the different unknown counts. See f4_audit.json for file-level reasons and the AST anchors of each call and modifier.
 
-## CPU模型验收
+## CPU model acceptance
 
-| 任务/fold0 | G3R-T→G4R canonical数 | 新canonical行/层 | G4R参数量 | 构造秒数 | 前后向秒数 |
+| Task/fold0 | G3R-T → G4R canonical count | New canonical rows/layer | G4R parameters | Construction (s) | Forward and backward passes (s) |
 |---|---|---:|---:|---:|---:|
 | reentrancy_node | 220→232 | 12 | 5,275,172 | 23.336 | 4.495 |
 | access_control_node | 234→246 | 12 | 5,390,084 | 9.955 | 2.803 |
 
-两任务空E1的G4R与G3R-T在canonical键、端点、全部参数和eval输出逐位相同。加入本轮E1后，通过独立validate_registration；每层12个新canonical行（含显式REV_）按已有relation_seed及锚模型Xavier范围逐位核验，第二次新鲜构造相同。共享的全部非关系参数和旧关系行均与G3R-T逐位一致。
+On both tasks, G4R with empty E1 matched G3R-T bit for bit in canonical keys, endpoints, all parameters and evaluation outputs. Adding the current E1 passed independent validate_registration checks. The 12 new canonical rows per layer, including explicit REV_ relations, were checked bitwise using the existing relation_seed and anchor model's Xavier range. A second fresh construction produced identical results. All shared non-relation parameters and previous relation rows remained bitwise identical to G3R-T.
 
-每个任务参数增加98,496。一次CPU前后向采用mean(logits²)，只检查有限值和可微性，不使用监督目标、不调用optimizer，step=0。装配保留冻结的标签完整性核验。构造与计算时间为本机单次记录，不是性能基准或训练耗时。原F3文件SHA与内存图指纹保持。
+Each task gained 98,496 parameters. A single CPU forward and backward pass used mean(logits²) solely to check finite values and differentiability, without a supervised objective or optimizer invocation, step=0. Assembly retained frozen label integrity checks. The single local measurements of construction and computation times do not provide performance benchmarks or training times. Original F3 file SHA digests and in-memory graph fingerprints were preserved.
 
-## 测试、异常和证据
+## Tests, exceptions and evidence
 
-完整CPU回归：EdgeSem 177 passed、NodeSem 1353 passed、DFG v2 2653 passed，共4183项，无跳过。EdgeSem较EP1增加28项，覆盖库重载/调用选项、改名/遮蔽反例、修饰器继承/参数/占位符、语句去重、边篡改拒绝、标签扰动不变性和真实G4R模型闸门。既有依赖弃用警告保留。
+Full CPU regression results were EdgeSem 177 passed, NodeSem 1353 passed and DFG v2 2653 passed, totaling 4183 without skips. EdgeSem added 28 tests over EP1 covering library overloads and call options, renaming and shadowing counterexamples, modifier inheritance, parameters and placeholders, merging repeated statement edges, rejection of altered edges, invariance to label perturbation and real G4R model acceptance. Existing dependency deprecation warnings were retained.
 
-三个真实文件的期望先人工核对源码并固定source SHA，再运行构建器：reentrancy_bonus.sol为0条MOD_APPLY与1条withdrawReward调用；rubixi.sol为6条MOD_APPLY与3条CALL_SITE；unprotected0.sol两类均0，不能因为定义了未应用的modifier就补边。
+Expectations for three real files were established by manual source review and source SHA binding before the builder ran. For reentrancy_bonus.sol the expectation was 0 MOD_APPLY edges and 1 withdrawReward call. For rubixi.sol it was 6 MOD_APPLY and 3 CALL_SITE edges. For unprotected0.sol both counts were 0. Defining a modifier without applying it does not justify adding an edge.
 
-保留三次开发失败及对应源码快照：
-- call_fix_tests：新测试相对导入在非package目录收集失败，改为绝对导入。
-- call_fix_tests_import：88通过、2失败；旧等价断言把内置now的legacy_type为空误当作不应改变。仅允许r9指定的同名重载在参数个数与规范接收者类型唯一匹配时差异，其他绑定继续严格比较；修正后90通过。
-- builder_tests：14通过、3失败；NetworkX MultiDiGraph.get_edge_data第三个位置参数是key，改用default={}关键字。修正后17通过。
+Three development failures and their corresponding source snapshots were preserved.
+- call_fix_tests failed during collection because a new test used a relative import in a directory outside a package. An absolute import resolved the issue.
+- call_fix_tests_import recorded 88 passes and 2 failures. The previous equivalence assertion incorrectly required unchanged behavior when the built-in now had an empty legacy_type. Differences are permitted only for the same-name overloads specified in r9 when argument count and canonical receiver type yield a unique match. All other bindings remain subject to strict comparison. After correction, 90 passed.
+- builder_tests recorded 14 passes and 3 failures. The third positional argument of NetworkX MultiDiGraph.get_edge_data is key, so the code switched to the keyword argument default={}. After correction, 17 passed.
 
-日志在execution/，旧实现快照在development/；没有覆盖失败记录，也没有重跑任何正式训练。全部修改完成后才执行三套完整回归，不把这些开发失败写成新增实验。
+Logs are in execution/ and snapshots of previous implementations in development/. Failure records were preserved and no formal training was repeated. All three full regression suites ran only after completion of the changes. Development failures were excluded from the experimental run count.
 
-before.json绑定r9 HEAD 799865ec79f085ab100d009aadd8fed7a9a048f7与PROMPTS SHA 362d1d6462c39adaf16b10aef56f7c78386f76f8dafcce992f0cf04a02436455。开始时ff-only同步已为最新。每任务manifest绑定原F0/F3、plan、store、audit、源码、实现文件及JSONL/Audit SHA；不把文件名相同当作身份相同。
+The before.json file binds r9 HEAD 799865ec79f085ab100d009aadd8fed7a9a048f7 and PROMPTS SHA 362d1d6462c39adaf16b10aef56f7c78386f76f8dafcce992f0cf04a02436455. Initial ff-only synchronization confirmed that the branch was current. Each task manifest binds the original F0/F3, plan, store, audit, source code, implementation files and JSONL/Audit SHA digests. Matching filenames alone do not establish identity.
 
-最终ep2_verify.py核对750份冻结源码、354项DFG _code_refs、51份其他EdgeSem源码、321份旧产物、697项输入引用与8H只读load；逐条验证新边端点AST锚点、来源证据及调用审计。将内存副本新增边移除后，整图指纹必须与原图相同。三文档原字节前缀不变，追加内容及新报告通过UTF-8/中文检查。通过收据保存在verification.json；summary.json与两份probes保存计算结果。
+Final verification by ep2_verify.py checked 750 frozen source files, 354 DFG _code_refs entries, 51 other EdgeSem source files, 321 earlier artifacts, 697 input references and the read-only 8H load. It checked AST anchors at new edge endpoints, provenance evidence and call audits individually. Removing the new edges from the in-memory copy must reproduce the original graph fingerprint exactly. The original byte prefixes of three documents were unchanged. Appended text and the new report passed UTF-8/Chinese checks. The acceptance receipt is in verification.json. The summary.json file and two probe records contain the computation results.
 
-## 实际命令
+## Commands used
 
-实际执行（mando、CPU；原TREE_SITTER_LIB_DIR、PYTHONDONTWRITEBYTECODE=1、OMP/MKL各2）：
+Execution used mando on CPU with the original TREE_SITTER_LIB_DIR, PYTHONDONTWRITEBYTECODE=1 and OMP/MKL each set to 2.
 
     python -B -m scripts.edge_sem.recon.ep2_common
     python -B -m scripts.edge_sem.recon.ep2_run --name call_fix_tests_legacy_type -- -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_call_fix.py scripts/edge_sem/tests/test_call_resolve.py
@@ -121,10 +121,10 @@ before.json绑定r9 HEAD 799865ec79f085ab100d009aadd8fed7a9a048f7与PROMPTS SHA 
     python -B -m scripts.edge_sem.recon.ep2_run --name doc_check -- -m scripts.node_sem.doc_check --expect-cjk HANDOVER.md:291526 docs/training_changes_2026-10-07.md:1076536 scripts/edge_sem/PROGRESS.md:25964 scripts/edge_sem/EP2_REPORT.md scripts/edge_sem/artifacts/ep2_v1/call_fix/REPORT.md
     python -B -m scripts.edge_sem.recon.ep2_run --name verify -- -m scripts.edge_sem.recon.ep2_verify
 
-首次正式edge_tests还设置EDGESEM_EP2_RECEIPTS为新批次probes绝对路径，成功才排他写入两份收据。日常回归不设置该变量；已有目录和收据拒绝覆盖。命令精确argv、开始时间、退出码、耗时与日志SHA均在execution/，不应照此再次运行覆盖已完成批次。
+The first formal edge_tests run also set EDGESEM_EP2_RECEIPTS to the absolute probes path for the new batch. Two receipts were created in exclusive mode only on success. Routine regression runs leave this variable unset. Existing directories and receipts cannot be overwritten. Exact argv, start times, exit codes, elapsed times and log SHA digests are recorded in execution/. Do not rerun these commands to overwrite the completed batch.
 
-## 限制与停止位置
+## Limitations and stopping point
 
-仍未实现GUARDS、边属性、EdgeAwareHGT层和正式checkpoint/训练调度；本轮G4R仅有MOD_APPLY/CALL_SITE部分E1。每任务9个modifier绑定失败、10个同参数数重载、3个super以及其他unknown按原规则保留；每任务2个已解析调用缺精确图投影，不做邻近节点补边。MOD_APPLY不能单独证明访问控制，CALL_SITE也不等于完整跨文件或动态调用分析。
+GUARDS, edge attributes, the EdgeAwareHGT layer and formal checkpoint/training scheduling remain unimplemented. G4R currently contains only the MOD_APPLY/CALL_SITE subset of E1. Each task retains 9 modifier binding failures, 10 equal-arity overloads, 3 super calls and other unknowns under the original rules. Each task has 2 resolved calls without exact graph projections. No nearby nodes are substituted. MOD_APPLY alone cannot establish access control. CALL_SITE does not constitute complete cross-file or dynamic call analysis.
 
-最终实验将在显存充足的服务器另建批次；当前RTX3050 4GiB只限制本机开发，本轮没有部署或验收服务器。全部产物留在WSL，未向C盘另写大型缓存。本轮无GPU、无训练、无新权重，停止于EP2；按共享流程本地提交，不自动推送或进入EP3。
+The final experiments will run in a separate batch on a server with sufficient GPU memory. The current RTX3050 4 GiB limits local development only. This stage involved no server deployment or acceptance testing. All artifacts remain in WSL without additional large caches on drive C. There was no GPU use, training or new weight generation. Work stopped at EP2 with a local commit under the shared workflow, without an automatic push or transition to EP3.

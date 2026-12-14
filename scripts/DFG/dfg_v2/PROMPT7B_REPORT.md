@@ -1,81 +1,81 @@
-# Prompt 7b：共享投影接入与数值验收报告
+# Prompt 7b — Shared projection integration and numerical validation
 
-日期：2026-10-26。实施、审查、测试与记录 AI：Codex。
-基线：`dfg-v2@60aa23e`；已读共享上下文与更新后的 Prompt 7b，执行 `git pull --ff-only origin dfg-v2` 确认最新。
+Codex implemented, reviewed, tested and documented this work on 2026-10-26.
+Baseline `dfg-v2@60aa23e`. We read the shared context and revised Prompt 7b, then ran `git pull --ff-only origin dfg-v2` to confirm that the revision was current.
 
-## 1. 结论与停止位置
+## 1. Conclusion and stopping point
 
-**共享投影代码接入及回归测试完成，但 CPU 数值验收未通过；Prompt 7b 尚未全部完成。GPU 对照、显存探针、8 次 pilot 和 Prompt 8 均未启动。**
+**Shared projection integration and regression testing are complete. CPU numerical validation failed, leaving Prompt 7b incomplete. GPU comparisons, the GPU memory probe, the 8 pilots and Prompt 8 never started.**
 
-四组 mean 对照的初始逐层输出和 logits 逐位一致，逐参数梯度通过用户批准的门槛；但三轮 train/inner-val 损失差都超过原定 1e-6。随后 R 合约 G0 的 nonempty_mean 虽前向逐位一致，一个 query 权重梯度超标，按门槛停止，未训练该组，也未运行最后一组。
+All four mean comparisons yielded bitwise-identical initial layer outputs and logits. Per-parameter gradients met the user-approved thresholds. However, the maximum train/inner-val loss differences over three epochs exceeded the original 1e-6 criterion in every case. In the subsequent R contract G0 nonempty_mean case, forward results were bitwise identical, but a query weight gradient exceeded the threshold. We stopped as required, before training this case or starting the final case.
 
-实际完成的是 **8 次 CPU 三轮数值诊断 fit（4 对，24 epoch）**，不是要求的 8 次 GPU pilot。后者为 0/8。代码测试 1366 项 v2＋223 项旧 DDG/graph_utils＝1589 passed，0 失败/错误/跳过，其中新增94项；测试通过不等于真实数值验收通过。
+We completed **8 three-epoch CPU numerical diagnostic fits (4 pairs, 24 epochs)**. Of the requested 8 GPU pilots, 0/8 were completed. Code tests comprised 1366 v2 tests and 223 legacy DDG/graph_utils tests, yielding 1589 passed and 0 failures, errors or skips, including 94 new tests. Passing these tests leaves numerical acceptance on real data unresolved.
 
-## 2. 实际修改文件与理由
+## 2. Files changed and rationale
 
-- `hgt_layer.py`：新增 `HGTLayerSharedProjection` 和 `HGTLayerSharedProjectionNonEmptyMean`。直接继承构造器；每层每种节点类型只计算一次 k/v/q，再在各 canonical 中复用。关系 einsum、attention、聚合、残差、dropout、norm 保持原顺序。源码结构对照测试约束除投影放置外的 forward。原 `sco_models/model_hgt.py` 不改。
-- `model.py`：新增 `layer_impl=original|shared_projection`，默认仍为 original；校验字段与实际层类相符。参数名/形状、构造时 RNG 均保持并有测试。
-- `experiment/init.py`：记录 layer_impl，拒绝不同实现混在同一个初始化家族；语义共同初值算法不变。
-- `experiment/checkpoint.py`、`trainer.py`：绑定实现，拒绝跨实现恢复；新增配置检查和结果字段，Adam/OneCycle/早停/best 数值循环不改。
-- `experiment/run.py`：新增计划参数 `--layer-impl`，写入 plan/config/job/prepared/initial/receipt；旧文件缺省字段仅解释为 original，不修改或重封历史产物。
-- `experiment/projection_validation.py`：独立 CPU/GPU 数值验收入口。复用 trainer.fit、冻结初值和划分，记录逐参数误差，拒绝 NaN/Inf、轮号错误和相互矛盾的汇总；资源记录覆盖 setup/fit/异常/退出。GPU 路径本轮未执行。
-- 新增3个测试文件：`test_shared_projection.py`、`test_layer_impl_binding.py`、`test_projection_validation.py`；更新 experiment/README.md、本报告及三份实施记录。
+- `hgt_layer.py` adds `HGTLayerSharedProjection` and `HGTLayerSharedProjectionNonEmptyMean`. Both inherit the constructor directly. Each layer computes k/v/q once per node type and reuses the results across canonical tuples. Relation-specific einsum, attention, aggregation, residual connections, dropout and normalization retain their original order. A structural source comparison test constrains the forward pass except for projection placement. The original `sco_models/model_hgt.py` remains unchanged.
+- `model.py` adds `layer_impl=original|shared_projection` with original as the default. Validation checks that the field matches the actual layer class. Tests confirm preservation of parameter names, shapes and RNG behavior during construction.
+- `experiment/init.py` records layer_impl and rejects mixed implementations within an initialization family. The algorithm for assigning common initial values by semantic identity is unchanged.
+- `experiment/checkpoint.py` and `trainer.py` bind the implementation and reject cross-implementation restoration. They add configuration checks and result fields while preserving the numerical loop for Adam, OneCycle, early stopping and best checkpoint selection.
+- `experiment/run.py` adds the `--layer-impl` plan argument and records it in plan/config/job/prepared/initial/receipt. A missing field in a legacy file is interpreted only as original. No historical artifact was modified or resealed.
+- `experiment/projection_validation.py` provides a separate CPU/GPU numerical validation entry point. It reuses trainer.fit, frozen initializations and splits, records per-parameter errors and rejects NaN/Inf, incorrect epoch indices and contradictory summaries. Resource records cover setup, fitting, exceptions and exit. The GPU path was not executed in this phase.
+- Added 3 test files, `test_shared_projection.py`, `test_layer_impl_binding.py` and `test_projection_validation.py`. Updated experiment/README.md, this report and three implementation records.
 
-没有修改 DDG 语义、tokenizer、原 HGT、图/特征/标签/fold、模型超参数或冻结训练规则。共享投影的数学定义等价，不代表浮点反向或多轮优化轨迹逐位相等。
+DDG semantics, tokenizer, original HGT, graphs, features, labels, folds, model hyperparameters and frozen training rules remained unchanged. Mathematical equivalence of shared projection does not imply bitwise agreement in floating-point backpropagation or multi-epoch optimization trajectories.
 
-## 3. 用户批准的选择与原失败证据
+## 3. User-approved choices and evidence of the initial failure
 
-1. 用户明确要求执行更新后的 Prompt 7b，因此按第1部分实现可选共享投影层，保留 original 与全部历史批次。
-2. 文档未定义“最大相对梯度差”的分母。用户批准按每个参数张量计算 `max(abs(new-old))/max(max(abs(old)),max(abs(new)))`，并另外记录逐元素相对差。两边都为零时比值为零，不用人为的大 epsilon 隐藏差异。
-3. 小图纯相对门槛出现16项失败、25项通过；失败参数为近零 key bias，绝对差约1e-10～1.9e-9。原日志保留在 `shared_projection_original_gate.log`。用户随后批准固定公式：
+1. The user explicitly requested execution of the updated Prompt 7b. Following Part 1, we implemented the optional shared projection layer and retained original and all historical batches.
+2. The specification left the denominator of the maximum relative gradient difference undefined. The user approved computing `max(abs(new-old))/max(max(abs(old)),max(abs(new)))` for each parameter tensor and separately recording elementwise relative differences. When both sides are zero, the ratio is zero. We did not introduce a large epsilon to mask discrepancies.
+3. The relative-only small-graph check yielded 16 failures and 25 passes. Failures involved near-zero key bias gradients with absolute differences of approximately 1e-10 to 1.9e-9. The original log remains in `shared_projection_original_gate.log`. The user subsequently approved the following fixed formula.
 
 ```text
 max_abs_gradient_difference <= 1e-8 + 1e-5 * max(max_abs_old, max_abs_new)
 ```
 
-真实数据开始前已冻结上述公式。前向仍须 torch.equal，CPU三轮损失门槛仍为1e-6，GPU对照为1e-4，整卡最低空闲显存为100 MiB。本轮没有因真实结果失败继续提高这些阈值。
+We froze this formula before running on real data. Forward comparisons still required torch.equal. The three-epoch CPU loss threshold remained 1e-6, the GPU comparison threshold remained 1e-4 and the minimum free memory across the GPU remained 100 MiB. We did not increase these thresholds after observing failures on real data.
 
-## 4. 真实 CPU 验收结果
+## 4. Real-data CPU validation results
 
-| 任务 | 剖面 | reducer | 三轮最大损失绝对差 | 结果 |
+| Task | Profile | Reducer | Maximum absolute loss difference over three epochs | Outcome |
 |---|---|---|---:|---|
-| reentrancy_contract | G0 | mean | 2.92062759e-06 | 轨迹门槛失败 |
-| reentrancy_contract | G3R | mean | 7.03334808e-06 | 轨迹门槛失败 |
-| access_control_node | G0 | mean | 8.82148743e-06 | 轨迹门槛失败 |
-| access_control_node | G3R | mean | 2.31862068e-05 | 轨迹门槛失败 |
-| reentrancy_contract | G0 | nonempty_mean | — | 梯度门槛失败，未训练 |
-| reentrancy_contract | G3R | nonempty_mean | — | 此前门槛失败，未执行 |
+| reentrancy_contract | G0 | mean | 2.92062759e-06 | Failed trajectory criterion |
+| reentrancy_contract | G3R | mean | 7.03334808e-06 | Failed trajectory criterion |
+| access_control_node | G0 | mean | 8.82148743e-06 | Failed trajectory criterion |
+| access_control_node | G3R | mean | 2.31862068e-05 | Failed trajectory criterion |
+| reentrancy_contract | G0 | nonempty_mean | — | Failed gradient criterion before training |
+| reentrancy_contract | G3R | nonempty_mean | — | Unexecuted because a prior criterion failed |
 
 
-所有已执行的5组静态对照，逐层输出与最终 logits 都逐位一致。四组 mean 梯度通过；R/G0/nonempty_mean 的失败参数是 `gcs.0.q_linears.7.weight`：绝对差1.5931533425828093e-8，梯度尺度2.279119689774234e-5，允许差1.0227911968977424e-8，张量相对差0.0006990214。因此在静态阶段停止，不能声称“所有梯度通过”。
+All 5 static comparisons performed yielded bitwise-identical outputs at each layer and identical final logits. Gradients passed in the four mean cases. For R/G0/nonempty_mean, the failing parameter was `gcs.0.q_linears.7.weight`. Its absolute difference was 1.5931533425828093e-8, gradient scale 2.279119689774234e-5, allowed difference 1.0227911968977424e-8 and tensor relative difference 0.0006990214. The run stopped at the static stage, precluding a claim that all gradients passed.
 
-四组 mean 每边各跑3轮，保留50-step OneCycle、patience7/delta0.001、原任务学习率、固定 nested fold0 和 fit seed；每边都从同一冻结未训练初值启动。8次诊断均完成 best/last 保存及 CPU 重载，logits 逐位一致。未使用诊断 F1 选择模型或宣称改善。
+For each of the four mean cases, both implementations ran for 3 epochs using the 50-step OneCycle schedule, patience 7/delta 0.001, original task learning rate, fixed nested fold0 and fit seed. Both started from the same frozen untrained initialization. All 8 diagnostic runs saved and reloaded the best and last checkpoints on the CPU with bitwise-identical logits. No diagnostic F1 was used for model selection or to claim improvement.
 
-首个 AC/G0 的初版静态检查覆盖全体节点两层输出及监督行 logits；后来补充全部7710个节点的最终 logits，仍逐位一致，见 `first_full_forward_check.json`。没有重训，也没有覆盖原失败记录。补充脚本第一次因 PYTHONPATH 缺失在导入时退出，保留日志，显式项目路径后成功。
+The first AC/G0 static check covered both layers' outputs for all nodes and logits for supervised rows. Supplementary verification of final logits for all 7710 nodes also found bitwise agreement. See `first_full_forward_check.json`. We did not retrain or overwrite the original failure record. The supplementary script first exited during import because PYTHONPATH was missing. We kept the log and succeeded after specifying the project path explicitly.
 
-首组之后只收紧验收脚本的非有限值、历史身份和异常资源校验，并扩大静态 logits 覆盖，不改模型与 fit 数值规则。四组 mean 均完整收集，未选择性丢弃失败；nonempty_mean 静态失败时停止其训练和最后一组。报告生成脚本曾有一次 Python 引号语法错误，未写入任何报告/历史文件；随后直接按最终 JSON 生成记录，不影响计算。
+After the first case, we tightened only the validation script's checks for nonfinite values, historical identity and resource records on exceptions, and expanded static logit coverage. The model and numerical fitting rules were unchanged. We collected all four mean cases in full and retained all failures. The nonempty_mean static failure prevented training that case and running the final case. A Python quoting syntax error in the report generator occurred before any report or historical file was written. Records were subsequently generated directly from the final JSON. Computations were unaffected.
 
-## 5. 已排查的原因与结论边界
+## 5. Causes investigated and limits of inference
 
-AC/G0 的只读证据见 `ac_g0_diagnosis.json` 与可复跑脚本：初值 digest 都是 `d03020d8...cb83`；三分区监督清单、optimizer_schedule、最终 Adam 参数组/step、标准化 scheduler 一致。binding 只在 layer_impl 和对应 config digest 上不同。未发现错图、错初值、错标签、错划分或优化器配置混用。
+Read-only evidence for AC/G0 is available in `ac_g0_diagnosis.json` and the reproducible script. Both initialization digests were `d03020d8...cb83`. Supervision manifests for all three partitions, optimizer_schedule, final Adam parameter groups and step, and normalized scheduler matched. Bindings differed only in layer_impl and its corresponding config digest. We found no evidence of mismatched graphs, initial values, labels, splits or optimizer settings.
 
-首次 backward 最大梯度绝对差2.9802322387695312e-8；362个参数中20个依靠绝对容差项通过。第三轮后265个参数张量有差异，最大参数差8.354708552360535e-4，位于 `gcs.0.q_linears.7.weight`。共享投影改变反向累加顺序，近零梯度可改变相对大小或符号；Adam 的 eps=1e-8，可能放大这种差异。这与观测相符，但没有逐步梯度/参数轨迹，不能证明它是唯一原因。
+The first backward pass yielded a maximum absolute gradient difference of 2.9802322387695312e-8. Of 362 parameters, 20 passed only because of the absolute tolerance term. After three epochs, 265 parameter tensors differed. The largest parameter difference was 8.354708552360535e-4 in `gcs.0.q_linears.7.weight`. Shared projection changes accumulation order during backpropagation. This can change the relative magnitudes or signs of near-zero gradients. Adam with eps=1e-8 may amplify such differences. This explanation is consistent with the observations, but without stepwise gradient and parameter trajectories it cannot be established as the sole cause.
 
-初始前向一致不能推出多轮训练满足1e-6；预测类别暂未变化也不能替代门槛。不能把这些数字直接解释为 DDG 标签/构图错误，也不能宣布整个实现已经通过等价性验收。
+Initial forward agreement does not guarantee multi-epoch training agreement within 1e-6. Unchanged predicted classes at this stage cannot substitute for the criterion. These figures establish neither DDG label or graph construction errors nor acceptance of the complete implementation as equivalent.
 
-模板背景中“不是 v2 关系本身的代价”表述过强：重复投影可以优化，但新增关系仍有关系变换、attention、中间张量和参数成本。本轮未测共享实现 GPU 峰值，不能承诺已解决4GB显存问题。此处只记录分析，不擅自更换设计。
+The template's assertion that the cost cannot come from v2 relations themselves is too strong. Repeated projections can be optimized, but new relations still incur costs for relation transformations, attention, intermediate tensors and parameters. The shared implementation's GPU peak was not measured here, so the 4 GB memory constraint remains unresolved. This analysis introduced no independent design changes.
 
-## 6. 测试、不变量与未执行事项
+## 6. Tests, invariants and unexecuted work
 
-- 新增94项通过；完整v2 1366 passed（8条既有警告）；旧 DDG/graph_utils 223 passed（29条既有警告）；合计1589，0失败/错误/跳过。警告为 DGL/distutils、NetworkX gpickle 等既有弃用项。完整日志/XML留存。
-- 允许修改范围外11061个已跟踪文件摘要一致；三份文档旧正文保留，只追加。旧 Prompt7 plan/seal/失败 attempt 保留，不在旧 plan 上切换实现或 retry。
-- 固定图 cli verify 通过：4任务、16图、20个已记录 schema/model-construction；本次 verify 不构造模型、不前向。最终图仍为 `graphs_v2_r1/store.json`，SHA `ed02ad029392db4a142e1a17a0a1a3577bc9f104377bf304bc64f630c6d286c4`。
-- 未执行：nonempty_mean 两组三轮轨迹、最后一组静态对照、AC节点GPU历史对照、GPU新旧实现对照、R合约G3R显存探针、8次pilot、Prompt8。新pilot plan未封存；没有新的GPU峰值、完整梯度验收或可靠的Prompt8 GPU耗时估计。
-- 没有实施第二级端点投影、批次化、AMP、降维/删边、优化器修改、依赖升级，未关闭用户程序。
+- All 94 new tests passed. The full v2 suite yielded 1366 passed (8 existing warnings), and legacy DDG/graph_utils yielded 223 passed (29 existing warnings), totaling 1589 with 0 failures, errors or skips. Existing warnings included DGL/distutils and NetworkX gpickle deprecations. Full logs and XML were retained.
+- Digests matched for 11061 tracked files outside the permitted scope of changes. The three documents retained their original text and received append-only updates. The earlier Prompt 7 plan, seal and failed attempt were preserved. We did not switch implementations or retry under that plan.
+- Frozen graph CLI verification passed for 4 tasks, 16 graphs and 20 recorded schema/model-construction entries. This verification constructed no model and ran no forward pass. The final graph store remains `graphs_v2_r1/store.json`, SHA `ed02ad029392db4a142e1a17a0a1a3577bc9f104377bf304bc64f630c6d286c4`.
+- Unexecuted work includes the two nonempty_mean three-epoch trajectories, the final static comparison, the AC node historical GPU comparison, the original/shared GPU comparison, the R contract G3R memory probe, the 8 pilots and Prompt 8. No new pilot plan was sealed. There is no new GPU peak measurement, complete gradient acceptance or reliable estimate of Prompt 8 GPU runtime.
+- We did not implement second-stage endpoint projection, batching, AMP, dimensionality reduction, edge removal, optimizer changes or dependency upgrades. No user programs were closed.
 
-AC节点历史记录已核验存在：51 train/6 val、constructor10000/fit1010000、原HCG与未训练初值；不能用本轮 nested 40/11/6 去比较历史损失。相关诊断代码已准备，但未真实运行 GPU。
+We verified that the AC node historical records exist with 51 train/6 val, constructor 10000/fit 1010000, the original HCG and untrained initialization. The current nested 40/11/6 split cannot be used to compare historical losses. The diagnostic code is ready but has yet to run on the GPU.
 
-## 7. 实际命令与产物
+## 7. Commands and artifacts
 
 ```bash
 conda activate mando
@@ -94,8 +94,8 @@ python -u -B -m scripts.DFG.dfg_v2.experiment.projection_validation cpu-case \
   --output scripts/DFG/experiments/artifacts/dfg_v2/prompt7b_v1/cpu/access_control_node_G0_mean
 ```
 
-上述输出已存在，不能覆盖；复查优先读取已有证据。其余实际 CPU 命令及顺序见 `run_cpu_remaining.py` 和日志，遇静态失败即停止。
+The output above already exists and must be preserved. Consult existing evidence first. See `run_cpu_remaining.py` and the logs for the other CPU commands and their order. Execution stopped at the static failure.
 
-产物：`scripts/DFG/experiments/artifacts/dfg_v2/prompt7b_v1/`。包含 cpu/、测试XML/log、批准选择、源码摘要、全输出补核、只读诊断、store_verify、final_acceptance。运行原件留 WSL，不写入 C 盘临时目录；代码和记录本地提交，不自动 push。
+Artifacts reside in `scripts/DFG/experiments/artifacts/dfg_v2/prompt7b_v1/`. They include cpu/, test XML/logs, approved choices, source digests, supplementary full-output checks, read-only diagnostics, store_verify and final_acceptance. Original run artifacts remain in WSL without copies in a temporary directory on drive C. Code and records were committed locally without automatic push.
 
-建议下一步先针对固定初值做一步梯度—Adam 更新追踪，定位数值分叉，再由用户决定保留严格门槛或修订新的验收协议。未经批准不改 eps、不调高损失阈值、不推进 GPU。本轮停止在 `implementation_tests_passed_cpu_numerical_gate_failed`。
+We recommend tracing a single gradient and Adam update from the fixed initialization to locate the numerical divergence. The user can then decide whether to retain the strict threshold or establish a revised acceptance protocol. Until approved, leave eps and the loss threshold unchanged and hold GPU work. This phase stopped at `implementation_tests_passed_cpu_numerical_gate_failed`.
