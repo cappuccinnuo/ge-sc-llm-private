@@ -3389,3 +3389,17 @@ English document emitters still run the UTF-8 checks without requiring Chinese c
 - `scripts/node_sem/artifacts/ns_p3/finalize_docs.py`
 - `scripts/node_sem/artifacts/ns_p4/attempt3/resume2/build_report.py`
 - `scripts/node_sem/summary_report.py`
+
+
+## English research documentation | 2026-12-13
+
+Modified by Codex. This revision translates the documents below. Reported results, plans and authorization records refer to their original experiments. No training, sample selection, relabeling or changes to the data splits occurred. For the original bytes and historical checksums, see [the source revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/ebe4048610a426e6eb1bf56575245c43208b5b65).
+
+- `scripts/edge_sem/EP7_README.md`
+- `scripts/edge_sem/artifacts/ep2_v1/call_fix/REPORT.md`
+- `scripts/edge_sem/artifacts/ep6_v1/README.md`
+- `scripts/edge_sem/artifacts/ep6_v1/documentation_revision1/before/scripts/edge_sem/artifacts/ep6_v1/README.md`
+- `scripts/edge_sem/artifacts/ep8_v1/README.md`
+- `scripts/edge_sem/artifacts/ep9_v1/README.md`
+- `scripts/node_sem/EXPERIMENT_POLICY.md`
+- `scripts/node_sem/behavior_coverage.md`
