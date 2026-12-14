@@ -3435,3 +3435,13 @@ Modified by Codex. This revision translates the documents below. Reported result
 - `scripts/node_sem/artifacts/ns_p5/handover.template.md`
 - `scripts/node_sem/artifacts/ns_p5/progress.template.md`
 - `scripts/node_sem/artifacts/summary_NS_v1/README.md`
+
+
+## English translations of technical specifications and verification reports | 2026-12-13
+
+Modified by Codex. This revision translates the documents below. Reported results, plans and authorization records refer to their original experiments. No training, sample selection, relabeling or changes to the data splits occurred. For the original bytes and historical checksums, see [the source revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/64a5f3a0cdcb73eefe92b3c1578f12c4a3dd66d7).
+
+- `scripts/node_sem/RECON.md`
+- `scripts/node_sem/artifacts/batch_NC1_v1/final_checks/report_before_finalization.md`
+- `scripts/node_sem/artifacts/ns_p5/detail.template.md`
+- `scripts/node_sem/artifacts/ns_p5/report.template.md`
