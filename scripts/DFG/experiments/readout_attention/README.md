@@ -1,36 +1,36 @@
-# 固定图上的合约注意力读出对照
+# Contract-level attention readout comparison on fixed graphs
 
-本轮实施：Codex。入口为独立旁路，不修改原 DDG、HGT 核心、tokenizer、标签或原训练脚本。
+Implemented by Codex. This independent entry point leaves the original DDG, HGT core, tokenizer, labels and training scripts unchanged.
 
-## 实验含义
+## Experimental scope
 
-两个任务：重入与访问控制的合约级检测，各原固定5折。节点分类模型不使用合约pooling，本轮不重复节点训练。
+Both contract-level tasks, reentrancy and access control, use their original 5 fixed folds. Node classifiers do not pool contract representations, so node training was not repeated.
 
-| 图 | mean | attention |
+| Graph | mean | attention |
 | --- | --- | --- |
-| 作者 HCG | overall_cv_v1 的10个合约结果 | 本批新增10次 |
-| 作者 HCG + DDG + CONTROL_DEPENDENCE | guard_extension_v1 的10个合约结果 | 本批新增10次 |
+| Authors’ HCG | 10 contract results from overall_cv_v1 | 10 new fits |
+| Authors’ HCG + DDG + CONTROL_DEPENDENCE | 10 contract results from guard_extension_v1 | 10 new fits |
 
-注意：本批 `runs/.../HCG/` 和 `HCG_DDG_GUARD/` 中都是新的 attention 模型；名称表示图类型，读出由独立 plan/checkpoint binding 指明。旧 mean 目录不覆盖、不改 seal。
+In this batch both `runs/.../HCG/` and `HCG_DDG_GUARD/` contain new attention models. Directory names identify graph types. The separate plan and checkpoint bindings specify the readout. Previous mean directories and seals remain unchanged.
 
-## 唯一模型改动
+## Sole model change
 
-原 HGT 完整图前向后，对每文件节点使用 `alpha=softmax(h @ a)`，合约向量为 `sum(alpha*h)`，再用原二分类线性层。a是128维零向量，新增128参数，无score bias、MLP、top-k、节点标签规则或额外关系。初始数学上等价mean；有限精度reduce误差单独核验，禁止用零向量分支绕开attention梯度。
+After the original full-graph HGT forward pass, the model computes `alpha=softmax(h @ a)` over the nodes in each file. It passes the contract vector `sum(alpha*h)` to the original binary linear classifier. The zero-initialized 128-dimensional vector a adds 128 parameters without a score bias, MLP, top-k selection, node-label rules or additional relations. At initialization this is mathematically equivalent to mean pooling. Finite-precision reduction errors are checked separately. A special branch for a zero vector must never bypass attention gradients.
 
-新向量与全部旧权重参与训练。旧权重从各graph/fold保存的 `optimizer_steps=0` 初值逐张量精确复制，不能从best/last继续训练。按原 fit_seed 在fit前恢复随机状态。原Adam、OneCycle、每轮一步、最大50轮、patience7/delta0.001、严格最低validation loss选best与同val评分均保持。全部结果称CV validation。
+Training updates the new vector and all existing weights. Each existing tensor is copied exactly from the saved `optimizer_steps=0` initialization for that graph and fold. Resuming from best or last weights is prohibited. The original fit_seed restores the random state before each fit. The protocol retains Adam, OneCycle, one step per epoch, a maximum of 50 epochs, patience 7, delta 0.001, selection by strictly minimum validation loss and scoring on that same split. All scores are CV validation results.
 
-原训练函数代码对象复用，新增handlers仅负责模型、checkpoint binding、观察性梯度和结果审计。HGT与a梯度分别检查；合法零梯度允许，更新量不把a冒充HGT。
+The original training function code object is reused. New handlers cover only the model, checkpoint bindings, gradient observation and results auditing. HGT and a gradients are checked separately. Valid zero gradients are allowed. Updates to a are excluded from HGT update counts.
 
-## 验收与恢复
+## Acceptance and recovery
 
-- 原20个mean结果、输入图/标签/特征/折/源码身份和初值归档SHA只读核验。
-- 新计划引用旧源plan、初值、manifest和成功收据；增加readout版本、方向/schema、有效配置、独立checkpoint格式。
-- 四个真实fold0零步预检：每次GPU只加载一个模型，原HGT结果一致、初始pool近似一致、梯度连接、初值不变和显存可用。
-- 四个正式fold0通过后再跑余16次；这些fold0计入20次，不重复挑选分数。
-- 同一GPU锁用于预检和正式调度；成功折核验后复用。失败保留全部attempt，停止，无自动降维/删图/CPU回退/无限重试。
-- `--retry task/fold_n/variant` 仅用于已排查后的显式整次fit重试，不是epoch续训或新seed。
+- Read-only verification covers the original 20 mean results, identities of input graphs, labels, features, folds and source code, and SHA digests of archived initializations.
+- The new plan references the previous source plan, initializations, manifest and success receipts. It adds the readout version, edge directions and schema, effective configuration and a separate checkpoint format.
+- Four step-zero preflight checks on real fold 0 data load one GPU model at a time. They check agreement of HGT outputs, approximate initial pooling equivalence, gradient connectivity, unchanged initializations and GPU memory availability.
+- The remaining 16 fits start only after the four formal fold 0 fits pass. Those four fold 0 fits count toward the 20, without repeating fits to select scores.
+- Preflight and formal scheduling share a GPU lock. Successful folds are reused after verification. Failure preserves all attempts and stops execution without automatic dimensionality reduction, graph removal, CPU fallback or unlimited retries.
+- Use `--retry task/fold_n/variant` only after diagnosis to rerun an entire fit explicitly, without resuming an epoch or changing the seed.
 
-## 实际命令
+## Commands used
 
 ```bash
 conda activate mando
@@ -46,19 +46,19 @@ python -B -m scripts.DFG.experiments.readout_attention.control verify
 python -B -m scripts.DFG.experiments.readout_attention.control summarize
 ```
 
-默认产物目录：`scripts/DFG/experiments/artifacts/paper_kfold/readout_attention_v1/`。prepare/preflight不能覆盖旧输出；可用真实支持的`--output`另指定新批次目录。已有成功结果可通过run核验复用，不会再次训练。
+The default artifact directory is `scripts/DFG/experiments/artifacts/paper_kfold/readout_attention_v1/`. Neither prepare nor preflight can overwrite existing outputs. Use the supported `--output` option for a new batch directory. The run command verifies and reuses successful results without retraining.
 
-实时日志示例（这是本批的HCG+attention）：
+Example of live logging for HCG + attention in this batch
 
 ```bash
 tail -F scripts/DFG/experiments/artifacts/paper_kfold/readout_attention_v1/runs/reentrancy_author_contract/fold_0/HCG/attempt_001.log
 ```
 
-## 结果解释
+## Interpretation
 
-按任务分开报告完整五折，best/last分开，包含指标、误差、OOF、概率、关系/读出梯度、参数/时间/显存。关键交互是 `(增强attention−HCG attention)−(增强mean−HCG mean)`。两图同时提高只能支持读出改进；新增参数和优化变化不能当成纯DDG语义因果收益。不会自动扩展更多seed、七类、新关系或独立测试。
-## 本批已完成
+Report all five folds separately by task and checkpoint (best/last), including metrics, errors, OOF results, probabilities, relation and readout gradients, parameter counts, time and GPU memory. The key interaction is `(augmented attention − HCG attention) − (augmented mean − HCG mean)`. Gains on both graphs support only a readout improvement. Changes in parameter count and optimization preclude attributing a causal gain solely to DDG semantics. Additional seeds, seven-category experiments, new relations and independent testing are outside automatic execution.
+## Completed batch
 
-20次新attention训练及20历史mean引用已验收；完整结果见`../artifacts/paper_kfold/readout_attention_v1/RESULT_REPORT.md`和`RESULT_TABLES.md`。主best重入HCG attention比mean低0.6437pp、增强图持平；访问控制分别低0.7971/3.0026pp。保留mean主方案，该候选不作为稳定提升结论。完整逐折、best/last、错误变化、OOF、资源和独立验收均已保存。
+All 20 new attention fits and 20 historical mean references passed verification. Full results appear in `../artifacts/paper_kfold/readout_attention_v1/RESULT_REPORT.md` and `RESULT_TABLES.md`. At the primary best checkpoint, reentrancy attention trailed mean by 0.6437 pp on HCG and tied it on the augmented graph. Access control fell by 0.7971 and 3.0026 pp, respectively. Mean remains the primary readout because this candidate showed no consistent gain. All fold-level, best/last, error transition, OOF, resource and independent verification records were saved.
 
-已有批次可以直接`control verify`或`control summarize`；不需要再次prepare或重训。20新fit全部attempt_001，0失败/重试/OOM。详细变更记录见两树training_changes第34节，执行AI为Codex。
+Use `control verify` or `control summarize` directly on the existing batch. Neither preparation nor training needs repeating. All 20 new fits succeeded on attempt_001 with 0 failures, retries or OOM events. Codex executed the batch. Section 34 of training_changes in both worktrees details the changes.

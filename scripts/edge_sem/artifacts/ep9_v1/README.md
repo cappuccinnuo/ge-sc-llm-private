@@ -1,20 +1,20 @@
-# EP9 E-B 执行记录
+# EP9 E-B execution record
 
-本批按 PROMPTS r18 执行原名主批60次、匿名敏感性批60次。只读验收并复用 EP7/EP8 的120个 G3R、G3R-T、G4R结果。当前以 `pipeline_complete.json` 和对应 seal 为完成标志；缺少完成标志不能解释为已训练完成。
+Under PROMPTS r18, this batch included 60 original-name primary runs and 60 anonymized sensitivity runs. Read-only checks verified 120 G3R, G3R-T and G4R results from EP7/EP8 for reuse. Completion requires `pipeline_complete.json` and its corresponding seal. Missing completion records preclude a claim that training has finished.
 
-流程：CPU逐折初值与真实fold0闸门 → 三套CPU回归 → 验收 → 独立plan/seal → 本地提交登记 → 绑定本轮用户授权 → 原名60次 → 验收 → 匿名60次 → 验收、分析、schema冻结与本地提交。任何失败停止并保留现场。
+The sequence comprises per-fold CPU initialization and checks on actual fold0 data, three CPU regression suites, acceptance, separate plan/seal creation, local registration commit, binding to user authorization, 60 original-name runs, acceptance, 60 anonymized runs, final acceptance, analysis, schema freezing and a local commit. Stop and preserve the current state on any failure.
 
-- CPU准备：`python -B -m scripts.edge_sem.recon.ep9_run prepare`
-- CPU回归：`python -B -m scripts.edge_sem.recon.ep9_run tests`
-- 已运行准备的后续流程：`python -B -m scripts.edge_sem.recon.ep9_run finish-preparation --request scripts/edge_sem/artifacts/ep9_v1/authorization.json`
-- 直接执行已授权计划：`python -B -m scripts.edge_sem.recon.ep9_run run`
-- 只读旧边界核验：`python -B -m scripts.edge_sem.recon.ep9_run frozen`
+- Prepare on CPU with `python -B -m scripts.edge_sem.recon.ep9_run prepare`
+- Run CPU regression tests with `python -B -m scripts.edge_sem.recon.ep9_run tests`
+- Complete an existing preparation with `python -B -m scripts.edge_sem.recon.ep9_run finish-preparation --request scripts/edge_sem/artifacts/ep9_v1/authorization.json`
+- Execute the authorized plan with `python -B -m scripts.edge_sem.recon.ep9_run run`
+- Check frozen historical boundaries in read-only mode with `python -B -m scripts.edge_sem.recon.ep9_run frozen`
 
-以上命令不应重复启动已运行或失败的批次。进度见 `preparation.log`、`regressions.log`、`pipeline.log`、两份计划目录中的各任务收据。相应进程登记为 `preparation_process.json`、`cpu_tests_process.json`、`pipeline_process.json`。权重与检查点只保留本地，提交脚本不会把它们加入Git，也不会推送远程。
+Do not use these commands to restart active or failed batches. Monitor `preparation.log`, `regressions.log`, `pipeline.log` and per-job receipts in the two plan directories. Process records are `preparation_process.json`, `cpu_tests_process.json` and `pipeline_process.json`. Weights and checkpoints remain local. The commit script excludes them from Git and does not push remotely.
 
-原名是唯一主终点；匿名描述性结果不进入Holm族。H1从EP8封存原始p只读获取，H2按原登记的两项配对对比取max-p，最终Holm族为H1/H2。先导范围仅重入与访问控制的节点任务。最终七类实验将另在显存充足的服务器执行，本轮不自动开始服务器阶段。
+The original-name view is the sole primary endpoint. Descriptive anonymized results are excluded from the Holm family. The sealed raw p-value for H1 is read from EP8. H2 uses the maximum p-value from the two registered paired contrasts. The final Holm family consists of H1 and H2. This pilot covers only node-level reentrancy and access control. Final experiments for all seven categories will run separately on a server with sufficient GPU memory. This batch does not trigger them automatically.
 
 
-## Git 无损交付
+## Lossless Git delivery
 
-大于等于1MiB的JSON以github_delivery/objects中的gzip副本交付，原始JSON保留在本地；manifest包含原SHA、字节数和恢复命令，恢复时拒绝覆盖不同内容。先恢复再使用指向原始JSON的plan/seal。正式权重与NPZ不进入Git。最新等待调度见delivery_revision1/pipeline_process.json，回归见cpu_tests_delivery1。原进程和首轮回归记录保留。
+JSON files of at least 1 MiB are delivered as gzip copies under github_delivery/objects. Original JSON files remain local. The manifest includes original SHA digests, byte counts and restoration commands. Restoration refuses to overwrite differing content. Restore the originals before using a plan/seal that references them. Formal weights and NPZ files remain outside Git. See delivery_revision1/pipeline_process.json for the latest pending scheduling record and cpu_tests_delivery1 for regression results. The original process records and first regression results are retained.

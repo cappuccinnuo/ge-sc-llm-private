@@ -1,52 +1,52 @@
-# Stage E 状态位置与语义规范
+# Stage E specification of state locations and semantics
 
-修改 AI：Codex。2026-10-14。实现目录：scripts/DFG/state/，版本 state-aware-prototype-v1。
+Modified by Codex on 2026-10-14. Implementation in scripts/DFG/state/, version state-aware-prototype-v1.
 
-本轮在 ge-sc-llm-ddg-v11 工作树实施，仅对重入、访问控制的先导样本审计。分析器不接收漏洞类别、预测或标签，不按文件名设置规则。其他五类不在本轮运行范围。原标量分析、HGT、tokenizer、训练器保持不变。
+Implementation took place in the ge-sc-llm-ddg-v11 worktree. The pilot audit covered only reentrancy and access control. The analyzer receives no vulnerability categories, predictions or labels and applies no filename-specific rules. The other five categories were outside this stage. The original scalar analysis, HGT, tokenizer and trainer remained unchanged.
 
-## 实际接口
+## Implemented interfaces
 
-- analyzer.analyze_source / analyze_view：源码或已核验 SourceView → 逐函数 StateAnalysisResult。
-- locations.LocationTable：源码 SHA、编译单元/文件、合约声明跨度、变量声明跨度 → DeclarationRef / StateLocation。
-- access.StateExtractor：复用 CFGBuilder 的 FunctionIR，按原 block/event 身份建立独立 StateFunctionIR。
-- reaching_definitions.solve：状态来源的 may-reaching 固定点分析；事件顺序重放；每条事实附无覆盖阻断的 CFG 路径。
-- projection.augment_state(base, sources, enabled=True, selected_functions=None)：E2 → 独立 E3a 候选及审计；enabled=False 精确保持 E2 fingerprint。
-- model_adapter.reflected_input / build_dgl：保留原基础关系反射和标量 DDG 方向，仅使 STATE_DEF_USE 保持单向。没有更改原加载器，也没有接入原 formal 训练入口。
+- analyzer.analyze_source / analyze_view maps source code or a verified SourceView to a StateAnalysisResult for each function.
+- locations.LocationTable maps the source SHA, compilation unit/file, contract declaration span and variable declaration span to DeclarationRef / StateLocation.
+- access.StateExtractor reuses the FunctionIR from CFGBuilder to construct an independent StateFunctionIR based on the original block/event identities.
+- reaching_definitions.solve computes a fixed point of may-reaching definitions for state origins and replays event order. Each fact includes a CFG path free of intervening overwrites that would block it.
+- projection.augment_state(base, sources, enabled=True, selected_functions=None) transforms E2 into a separate E3a candidate with an audit. Setting enabled=False preserves the E2 fingerprint exactly.
+- model_adapter.reflected_input / build_dgl retains reflection of original base relations and the direction of the scalar DDG. It specifically keeps STATE_DEF_USE unidirectional. The original loader was unchanged, and integration into the original formal training entry point remains outstanding.
 
-StateReadEvent / StateWriteEvent 共用不可变 StateEvent 数据结构，通过 kind 区分。Location、Event、未知来源都只用于分析，不增加模型节点。
+StateReadEvent and StateWriteEvent share the immutable StateEvent structure and are distinguished by kind. Locations, events and unknown sources serve only the analysis and introduce no model nodes.
 
-## 位置身份和键
+## Location identity and keys
 
-直接状态标量：bool、address、整型、定长 bytes；不将声明名字等同身份。函数参数或块内局部变量遮蔽状态声明时按原 SymbolTable 解析。声明顺序不影响合约级收集。
+Direct scalar state types include bool, address, integers and fixed-length bytes. A declaration name alone cannot establish identity. When a function parameter or block-local variable shadows a state declaration, the original SymbolTable resolves it. Declaration order does not affect contract-level collection.
 
-简单 mapping：直接根声明，标量键和值。支持有类型且在范围内的常量键；同帧已确认 msg.sender；类型匹配且整函数内未重新赋值的值参数。不同参数名字不证明不同键。
+Simple mappings require a direct root declaration with scalar keys and values. Supported keys include typed constants within range, verified msg.sender within the same frame and type-compatible value parameters never reassigned anywhere in the function. Distinct parameter names do not establish distinct keys.
 
-被重新赋值的参数、局部键及复杂键表达式当前使用 UNKNOWN，不用同一静态定义 ID 冒充循环中不变的运行时值。不同常量键可证明 NO_ALIAS；不同根声明 NO_ALIAS；无法证明则 MAY。数组不会被识别成 mapping。
+Reassigned parameters, local keys and complex key expressions currently use UNKNOWN. A single static definition ID cannot establish an invariant runtime value across loop iterations. Distinct constant keys can establish NO_ALIAS, as can distinct root declarations. Unresolved cases receive MAY. Arrays are never classified as mappings.
 
-环境来源 msg.sender、tx.origin、block.timestamp、address.balance 等单列 ENVIRONMENT，不伪造状态声明。常量/immutable 状态声明、数组、嵌套 mapping、storage 引用、继承和导入绑定不在当前可完整分析范围。
+Environment sources such as msg.sender, tx.origin, block.timestamp and address.balance are classified separately as ENVIRONMENT without fabricating state declarations. Complete analysis does not yet cover constant/immutable state declarations, arrays, nested mappings, storage references, inheritance or import binding.
 
-## 到达定义与调用
+## Reaching definitions and calls
 
-- 每个位置以 ENTRY_UNKNOWN 开始，不虚构函数入口的具体状态定义。
-- EXACT 单一位置写入对同一抽象位置强覆盖；可能别名的写入做弱更新，保留旧来源。
-- 分支 union、循环固定点、不可达代码、return/revert/内建终止沿用原 CFG。
-- 复合赋值和自增自减先读取再写入；不增加传递闭包。
-- 外部或未知调用使用 HAVOC TOP。TOP 包含无法枚举的可能来源（包括原值未改变的可能），因此抑制调用前具体定义到调用后读取的确定物化，不宣称调用一定改写了状态。
-- staticcall 当前也保守 TOP，不代表其允许写状态；精确只读摘要留待后续。
-- .call.value(amount); 单独配置调用选项，不作为已发生的外部调用。
-- 原 B1 绑定保护仍生效。pragma 范围不能确认内建可用性时不选择一个编译版本。require/assert 无法确认为内建时按未知调用影响保守处理，而不是假定纯函数。
-- 操作数求值顺序不确定且含调用影响、条件表达式中的调用、复杂赋值等回退整个状态函数。
-- 无 HCG 对应节点的写入仍参与覆盖；只是不物化该端点的边。
-- 失败函数不发布临时事件或部分状态边，其他函数和原 HCG/标量 DDG 保留。
+- Each location starts with ENTRY_UNKNOWN. The analysis invents no concrete state definition at function entry.
+- An EXACT write to a single location strongly overwrites that same abstract location. Possible aliases receive weak updates that retain prior sources.
+- Branch unions, loop fixed points, unreachable code, return/revert and built-in termination follow the original CFG.
+- Compound assignments, increments and decrements read before writing. No transitive closure is added.
+- External and unknown calls use HAVOC TOP. TOP includes possible sources that cannot be enumerated, including persistence of the original value. It therefore suppresses definite edge materialization from concrete pre-call definitions to post-call reads without asserting that a call necessarily modifies state.
+- The current conservative TOP treatment of staticcall does not imply permission to write state. Precise read-only summaries are deferred.
+- The standalone expression `.call.value(amount);` configures call options without executing an external call.
+- Original B1 binding safeguards remain in force. If the pragma range cannot establish built-in availability, the analysis avoids selecting a compiler version. Unresolved require/assert calls conservatively receive unknown effects without assuming purity.
+- Uncertain operand evaluation order involving call effects, calls in conditional expressions and complex assignments trigger fallback for the entire state analysis of the function.
+- Writes without corresponding HCG nodes still participate in overwrites. Only edge materialization at the missing endpoint is suppressed.
+- Failed functions publish no provisional events or partial state edges. Other functions and the original HCG/scalar DDG are preserved.
 
-## 事实不等于所有路径必然依赖
+## A fact does not establish a necessary dependency on every path
 
-StateFact.certainty 表示两个访问位置的 alias 判定 EXACT / MAY；即使位置 EXACT，事实仍是 may-reaching，而不是每条路径必执行。cfg_witness 只证明 CFG 上有未被覆盖截断的路径，不求解路径谓词，不宣称实际路径可满足。
+StateFact.certainty records the alias classification EXACT / MAY of the two access locations. Even with EXACT locations, a fact describes a definition that may reach the use. Execution on every path is not implied. A cfg_witness establishes only the existence of a CFG path uninterrupted by an overwrite. It neither solves path predicates nor establishes actual feasibility.
 
-本版只物化 EXACT 位置事实。MAY alias facts 留侧表，不能当作错误的 MUST 依赖加入 HGT。完整性与精度分开报告。
+This version materializes only facts with EXACT locations. MAY alias facts remain in auxiliary tables to avoid introducing false MUST dependencies into HGT. Completeness and precision are reported separately.
 
-## 关系边界
+## Relation boundaries
 
-STATE_DEF_USE 是模型候选关系。STATE_ACCESS_ORDER 是同位置下一次访问的侧表，不做全对全传递闭包。EXTERNAL_CALL_BEFORE_STATE_WRITE / UNKNOWN_CALL_BEFORE_STATE_WRITE 是调用到下一次写入的 CFG 顺序证据，不是 Def–Use。上述顺序侧表未加入 HGT。
+STATE_DEF_USE is a candidate model relation. STATE_ACCESS_ORDER records the next access to the same location in an auxiliary table without computing an all-pairs transitive closure. EXTERNAL_CALL_BEFORE_STATE_WRITE / UNKNOWN_CALL_BEFORE_STATE_WRITE provide CFG evidence of ordering from a call to the next write, separate from Def–Use. These order tables were excluded from HGT.
 
-CONTROL_DEPENDENCE、modifier 执行和跨函数状态摘要本轮没有实现。后写清零不能倒连为前读余额的定义；循环回边产生的真实下一迭代事实则保留 CFG 证据。
+CONTROL_DEPENDENCE, modifier execution and interprocedural state summaries were not implemented at this stage. A later reset to zero cannot define an earlier balance read. Genuine facts reaching the next iteration through a loop back edge retain their CFG evidence.

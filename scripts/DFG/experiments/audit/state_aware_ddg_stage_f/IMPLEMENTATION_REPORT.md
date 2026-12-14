@@ -1,24 +1,24 @@
-# Stage F 实施与验收报告
+# Stage F implementation and acceptance report
 
-日期：2026-10-14；修改 AI：Codex；版本 state-aware-ddg-stage-f-v1。
+2026-10-14. Modified by Codex. Version state-aware-ddg-stage-f-v1.
 
-本轮在独立工作树实现受限版本/继承绑定、独立状态顺序关系、精确投影与 HGT 兼容性旁路。
-没有修改 DDG v1.1 / Stage E 原文件、HGT、tokenizer、标签、折、原训练器及旧实验结果；
-只增加 state/stage_f/ 与本审计目录，另外按授权追加两工作树文档。
-没有运行优化器、没有新 F1，也没有启动两类或七类完整训练。
+This stage implemented restricted version and inheritance binding, distinct state ordering relations, exact projection and a separate HGT compatibility path in an independent worktree.
+The original DDG v1.1 / Stage E files, HGT, tokenizer, labels, folds, original trainer and previous experimental results remained unchanged.
+Additions were confined to state/stage_f/, this audit directory and authorized documentation appendices in both worktrees.
+No optimizer ran, no new F1 scores were obtained and no complete training run for two or seven categories was initiated.
 
-## 实际版本与接受结果
+## Actual revisions and accepted results
 
-保护清单记录本轮实际 HEAD：原工作树916145e4，开发工作树08a4488c。
-历史报告的 HEAD 不作为本轮实际代码版本，旧 seal 没有重写。
-保护范围13,579项，包含旧smoke资产完整目录；最终以 protected_after.json 的逐项结果为准。
+The preservation manifest records the actual HEADs for this stage, 916145e4 for the original worktree and 08a4488c for the development worktree.
+HEADs from historical reports do not identify the current code revision. Previous seals were preserved.
+Protection covered 13,579 items, including the entire directory of previous smoke test assets. The itemized results in protected_after.json are authoritative.
 
-F0_attempt_001 是冻结 Stage E 对完整两类语料的普查。
-F1_attempt_002 与 F3_attempt_002 是最终接受结果；旧 attempt_001 原样保留。
-完整统计：FINAL_ANALYSIS.json、PROJECTION_BREAKDOWN.json。
-所有“支持”只表示完成当前子集分析，不表示实现全部 Solidity。
+F0_attempt_001 is the census of the full corpus for both categories using frozen Stage E.
+The final accepted results are F1_attempt_002 and F3_attempt_002. Earlier attempt_001 results remain intact.
+FINAL_ANALYSIS.json and PROJECTION_BREAKDOWN.json provide full statistics.
+Throughout the report, support denotes completion of analysis within the current subset. Full Solidity coverage is outside its scope.
 
-## 覆盖恢复
+## Coverage recovery
 
 | Task | Functions | Stage E supported | Stage F supported | EXACT facts before/after |
 |---|---|---|---|---|
@@ -27,19 +27,19 @@ F1_attempt_002 与 F3_attempt_002 是最终接受结果；旧 attempt_001 原样
 | access_control_author/contract | 3148 | 939 | 1299 | 12/29 |
 | access_control_author/node | 1958 | 691 | 965 | 7/10 |
 
-任务文件来自既有 prepared manifest + paper_kfold 文件清单。
-合约任务142+114=256文件路径、254种唯一源码SHA；节点任务71+57是对应合约任务的子集。
-各表不能跨任务相加为独立样本。完整函数对比6,552条，无丢失函数。
+Task files came from the existing prepared manifest and paper_kfold file lists.
+The contract tasks comprised 142+114=256 paths with 254 unique source SHA digests. The 71+57 node-task files are subsets of their respective contract tasks.
+Counts across tasks cannot be summed as independent samples. The complete comparison retained all 6,552 function records.
 
-重入恢复274函数，其中原状态继承拒绝126、原B1继承拒绝79、多pragma69。
-访问控制恢复360，其中状态继承268、B1继承2、多pragma90。
-没有删除 import/多继承/版本不确定性保护来提高覆盖率。
+Reentrancy recovered 274 functions. Prior rejections involved inheritance in the state layer for 126 functions, inheritance in B1 for 79 and multiple pragmas for 69.
+Access control recovered 360 functions, including 268 for state-layer inheritance, 2 for B1 inheritance and 90 for multiple pragmas.
+Safeguards for imports, multiple inheritance and version uncertainty were retained throughout coverage recovery.
 
-全语料 Stage E 已有重入10、访问控制12条 EXACT 状态事实；
-之前7困难文件的零事实不具有代表性。
-语法先写后读候选为441/407函数，但语法共现不保证绑定、可达和无HAVOC。
+On the full corpus, Stage E already yielded 10 EXACT state facts for reentrancy and 12 for access control.
+The zero facts observed in the earlier 7 difficult files were unrepresentative.
+Syntactic write-before-read candidates occurred in 441/407 functions, respectively, but syntactic co-occurrence does not guarantee binding, reachability or absence of HAVOC.
 
-## 实际候选图增量
+## Measured additions to candidate graphs
 
 | Task | Variant | STATE_DEF_USE | STATE_ACCESS_ORDER | CALL -> WRITE | New two-layer pairs | New context targets |
 |---|---|---|---|---|---|---|
@@ -52,13 +52,13 @@ F1_attempt_002 与 F3_attempt_002 是最终接受结果；旧 attempt_001 原样
 | access_control_author/node | E3a | 4 | 0 | 0 | 1 | 1 |
 | access_control_author/node | E3b | 4 | 16 | 0 | 1 | 1 |
 
-上表是相对各自固定 E2 的新增模型边，E3b保留E3a全部状态数据边。
-合约/节点原节点、ID、顺序、标签、token、源码属性、CFG/CG及标量DDG全部保留；
-8图剥除新增关系后指纹等于E2，关闭增强也等于E2。
+The table reports model edges added relative to each fixed E2 graph. E3b retains all E3a state data edges.
+Both contract and node tasks retained all original nodes, IDs, ordering, labels, tokens, source attributes, CFG/CG and scalar DDG.
+All 8 graphs matched their E2 fingerprints after stripping the added relations. Disabling augmentation also reproduced E2.
 
-E3a是函数内状态定义—使用；E3b另加状态访问顺序和已确认外部调用后写入。
-UNKNOWN调用关系、同位置READ→CALL→WRITE复合模式只保存在侧表，未伪装成数据边。
-HGT两层“新增上下文”指实际适配后的有向图中新增可达节点对，不是性能增益。
+E3a models intraprocedural state Def–Use. E3b additionally models state access order and writes after confirmed external calls.
+UNKNOWN call relations and same-location READ → CALL → WRITE patterns remain exclusively in auxiliary tables, separate from data edges.
+For two HGT layers, additional context denotes newly reachable node pairs in the adapted directed graph. It does not measure performance gains.
 
 | Task | Relation | Semantic candidates | Missing endpoint | Same HCG node | Projected evidence |
 |---|---|---|---|---|---|
@@ -73,61 +73,61 @@ HGT两层“新增上下文”指实际适配后的有向图中新增可达节�
 | access_control_author/node | STATE_ACCESS_ORDER | 52 | 24 | 12 | 16 |
 | access_control_author/node | STATE_DEF_USE | 10 | 5 | 0 | 5 |
 
-投影损失主要是原HCG缺少语义锚点与同节点事件合并。
-例如重入17条EXACT事实只有6条可投影；另11条缺少端点。
-访问控制29条EXACT事实中14条缺端点，15份投影证据按相同端点关系去重为11边。
-没有改成最近行号匹配或新增原图节点来凑边。
+Most projection losses reflect missing semantic anchors in the original HCG and multiple events mapped to the same node.
+For example, only 6 of 17 EXACT reentrancy facts could be projected. The other 11 lacked endpoints.
+Of 29 EXACT access control facts, 14 lacked endpoints. The 15 projected evidence records reduced to 11 edges after merging matching endpoints and relations.
+Neither nearest-line matching nor additional nodes in the original graphs were used to inflate edge counts.
 
-## Oracle、困难文件与语义结论
+## Oracles, difficult files and semantic findings
 
-旧20项Oracle以原源码SHA/函数身份重查：13子集完成、7回退。
-新45项Stage F测试包含10类顺序正反例、版本/继承/假内建、投影不变量、
-canonical注册、梯度、checkpoint重载和共同初始化。
-独立人工批准0、solc验证0；源码静态复核在ORACLE_SOURCE_REVIEW.md。
+The original source SHA digests and function identities were used to recheck the 20 existing oracle cases. Subset analysis completed for 13 and fell back for 7.
+The 45 new Stage F tests cover 10 categories of positive and negative order cases, version handling, inheritance, apparent built-ins, projection invariants,
+canonical registration, gradients, checkpoint reloading and shared initialization.
+Independent human approvals totaled 0 and solc checks totaled 0. See ORACLE_SOURCE_REVIEW.md for the static source review.
 
-原7困难文件仍63/315函数完成，状态EXACT事实仍0；此次覆盖恢复来自其他源码。
-R buggy_18仍13/69，存在开放版本上界与继承等回退；只是获得8条可投影访问顺序候选，
-不能声称其关键余额调用路径已被状态DDG修好。
-R buggy_27有3项同位置READ→CALL→WRITE结构候选，不能直接认定为可利用重入。
-AC mapping_write实际为数组；onlyOwner、guard→transfer仍需单独控制语义验证。
+The original 7 difficult files still yielded 63/315 functions with completed analysis and 0 EXACT state facts. Other sources accounted for coverage recovery.
+R buggy_18 remained at 13/69, with fallbacks including open version bounds and inheritance. It gained only 8 projectable access order candidates.
+This does not establish that the state DDG now captures its critical balance-related call path correctly.
+R buggy_27 contains 3 same-location READ → CALL → WRITE structural candidates. These alone cannot establish exploitable reentrancy.
+AC mapping_write actually uses an array. The control semantics of onlyOwner and guard → transfer still require separate validation.
 
-完整重入合约语料得到714项同位置READ→CALL→WRITE结构候选，
-以及84项不同位置和124项未确认调用模式；这些可能含重复模板，不是独立漏洞数量。
-访问控制有254个已确认外部调用事件，却没有当前支持子集中的确认CALL→后续状态写入边。
-这说明当前顺序关系对两类语料的信息覆盖不均，不证明权限漏洞无需数据流。
+The full reentrancy contract corpus yielded 714 same-location READ → CALL → WRITE structural candidates,
+84 distinct-location candidates and 124 unconfirmed-call patterns. Template duplication is possible, so these counts cannot be interpreted as independent vulnerability counts.
+Access control had 254 confirmed external-call events but no confirmed CALL → subsequent state write edges within the supported subset.
+This indicates uneven information coverage of the two corpora by the current order relations. It does not establish that authorization vulnerabilities require no data-flow information.
 
-## 复审发现与修复证据
+## Review findings and evidence of correction
 
-非内建用户函数revert()被解析成revert_statement时，旧状态提取未记录调用HAVOC。
-先加回归得到1 failed，再仅在新Stage F适配器修复为NON_BUILTIN追加HAVOC；
-真内建终止和参数读取不变。review_regression_before / review_tests_after保留证据。
-全语料重跑后本批事实统计不变，但合成反例已修正。旧Stage E源码作为历史对照未覆盖。
+When a user-defined, non-built-in revert() was parsed as a revert_statement, the previous state extractor omitted call HAVOC.
+A regression test first recorded 1 failure. Only the new Stage F adapter was then corrected to append HAVOC for NON_BUILTIN.
+Genuine built-in termination and argument reads remained unchanged. The evidence is retained in review_regression_before / review_tests_after.
+After rerunning the full corpus, fact counts for this batch remained unchanged and the synthetic counterexample was corrected. Original Stage E source was preserved as the historical comparator.
 
-第一次F1统计漏列121个前后均文件前端失败的函数，已用F0函数身份补齐。
-这是比较分母修正，原图/样本始终保留。最终接受attempt002，首次结果留存。
+Initial F1 statistics omitted 121 functions with file front-end failures both before and after the change. F0 function identities restored the missing records.
+This corrected the comparison denominator. The original graphs and samples had always been retained. The final accepted run was attempt002, with the first results preserved.
 
-## HGT与训练边界
+## HGT and training scope
 
-真实图已验证增强关系正向canonical及DGL边数。
-CPU合成图复用原HGTLayer：STATE_DEF_USE / STATE_ACCESS_ORDER /
-EXTERNAL_CALL_BEFORE_STATE_WRITE的relation_msg梯度L1分别为
-15.386905、19.373989、3.987084；重载后输出逐元素相同。
-这是未训练初始化状态的单次反传，optimizer_steps=0。
+Forward canonical relations for the augmentations and DGL edge counts were verified on real graphs.
+The synthetic CPU graph reused the original HGTLayer. For STATE_DEF_USE / STATE_ACCESS_ORDER /
+EXTERNAL_CALL_BEFORE_STATE_WRITE, the respective L1 norms of relation_msg gradients were
+15.386905, 19.373989 and 3.987084. Reloading reproduced the outputs element by element.
+This was a single backward pass from an untrained initialization with optimizer_steps=0.
 
-语义共同初始化的新旁路仅扩大允许schema，原DATA_DEF_USE情形与旧算法逐张量一致。
-没有借用训练好的E0。hidden128/heads8/layers2时，每个新canonical预计增加8208参数；
-表中公式不是完整模型实测，不能把参数变化与数据语义效应混为一谈。
+The new auxiliary path for semantic paired initialization only extends the permitted schemas. It matches the previous algorithm tensor by tensor for the original DATA_DEF_USE case.
+No trained E0 weights were used. Under hidden128/heads8/layers2, each new canonical relation is expected to add 8208 parameters.
+The tabulated formula is an estimate without a full-model measurement. Parameter changes must be distinguished from the effects of data semantics.
 
-RTX3050 4GB资源快照有2913MiB空闲，但未测真实配对模型峰值；
-不宣布正式训练ready。旧formal入口仍须迁移forward adapter、schema/初始化版本、
-输入checkpoint绑定和显存预检，不能用原命令直接跑本轮候选。
+An RTX3050 4GB snapshot showed 2913 MiB free, but peak usage of the real paired models was not measured.
+Readiness for formal training remains unconfirmed. The original formal entry point still requires migration of the forward adapter, schema and initialization versions,
+input-checkpoint binding and GPU memory preflight checks. The existing commands cannot run these candidates directly.
 
-## 测试命令与验收
+## Test commands and acceptance
 
-在mando环境，设置TREE_SITTER_LIB_DIR指向原已有语法库，
-PYTHONDONTWRITEBYTECODE=1、OMP_NUM_THREADS=2、MKL_NUM_THREADS=2。
+In the mando environment, set TREE_SITTER_LIB_DIR to the existing grammar library,
+with PYTHONDONTWRITEBYTECODE=1, OMP_NUM_THREADS=2 and MKL_NUM_THREADS=2.
 
-开发工作树：
+In the development worktree
 
 ```bash
 python -B -m pytest -q -p no:cacheprovider scripts/DFG/state/stage_f/tests
@@ -136,7 +136,7 @@ python -B -m pytest -q -p no:cacheprovider \
   -k 'not test_actual_prepared_inputs_form_exactly_thirty_paired_jobs'
 ```
 
-原绝对资源测试在原工作树：
+Run the original absolute-resource test in the original worktree.
 
 ```bash
 cd /home/zhao/SmartContract/ge-sc-llm
@@ -144,22 +144,22 @@ python -B -m pytest -q -p no:cacheprovider \
   scripts/DFG/experiments/tests/test_formal_controller.py::test_actual_prepared_inputs_form_exactly_thirty_paired_jobs
 ```
 
-结果45定向通过；全量480通过/1 deselected，再单独1通过；
-合计481个不同测试通过，0失败、0跳过。定向重复不累计。
-全量31+原路径4条警告来自已有distutils/NetworkX弃用，未升级依赖。
-原路径分开执行是因为该测试绑定原项目实际prepared资产，不是跳过失败。
-新的独立verify_delivery核验当前输入/代码SHA、6552函数身份、8图SHA与不变量。
-F0/F1/F3耗时以各run.json的monotonic时间为准，不使用WSL回拨的wall clock。
+All 45 targeted tests passed. The full run recorded 480 passed / 1 deselected, and 1 additional test passed separately.
+A total of 481 distinct tests passed, with 0 failures and 0 skips. Repeated targeted runs were excluded from the total.
+The 31 warnings in the full run and 4 in the original directory arose from existing distutils/NetworkX deprecations. No dependencies were upgraded.
+The separate run was necessary because the test binds to the original project's actual prepared assets. No failure was skipped.
+The new independent verify_delivery check verifies current input and code SHA digests, 6552 function identities and SHA digests and invariants for 8 graphs.
+F0/F1/F3 durations use the monotonic time recorded in each run.json because the WSL wall clock moved backward.
 
-## 对参考模板的调整与下一步
+## Changes to the reference template and next steps
 
-1. 没有先处理更多模型或训练；先以冻结全语料区分需求候选、事实与可投影边。
-2. 继承仅支持闭合单链，未扩展C3、导入、跨函数摘要或modifier。
-3. 三事件复合模式留作侧表；UNKNOWN调用不进入已确认外部调用关系。
-4. E3a/E3b独立候选已经有非零增量，但仍不登记为正式完成训练的模型。
-5. Oracle缺独立批准、真实峰值显存未测、正式训练接口未迁移，故本轮停止在候选验收。
+1. Before extending models or training, the frozen full corpus was used to distinguish potential needs, semantic facts and projectable edges.
+2. Inheritance support is limited to closed single chains. C3, imports, interprocedural summaries and modifiers remain outside the extension.
+3. Three-event composite patterns remain in auxiliary tables. UNKNOWN calls are excluded from confirmed external-call relations.
+4. Separate E3a/E3b candidates have nonzero additions, but neither is registered as a model with completed formal training.
+5. This stage ended at candidate acceptance because independent oracle approval, actual peak GPU memory measurements and migration of the formal training interface remain outstanding.
 
-建议先针对重入新增顺序边抽查模板重复、分支与状态位置，独立批准Oracle；
-访问控制则另行定义guard/modifier→敏感操作的控制依赖正反例。
-随后在独立新实验入口完成真实全图前向/反向和绑定预检，再预先固定小折E2/E3a/E3b对照。
-不通过调整标签、删除困难文件、换折或修改关系语义来追求更高F1。
+For reentrancy, first sample the new order edges to check template duplication, branches and state locations, and obtain independent approval of the oracle cases.
+For access control, separately specify positive and negative cases of control dependence from guards/modifiers to sensitive operations.
+Then use a separate new experiment entry point for real full-graph forward and backward passes and binding checks. Prespecify a limited fold comparison of E2/E3a/E3b before running it.
+Do not pursue higher F1 by adjusting labels, removing difficult files, switching folds or altering relation semantics.
