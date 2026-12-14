@@ -1,140 +1,140 @@
-# Prompt 8C：标签、结构、重复样本与标识符敏感性诊断
+# Prompt 8C — Diagnostics of sensitivity to labels, structure, duplicate samples and identifiers
 
-实施与复核：Codex。工作树 `ge-sc-llm-ddg-v11`，分支 `dfg-v2`，起点 `ad2c8fe`。依据更新后的 PROMPTS §4.1、§4.10d。日期：2026-10-28/29。
+Implemented and reviewed by Codex in worktree `ge-sc-llm-ddg-v11`, branch `dfg-v2`, starting revision `ad2c8fe`. Based on the revised PROMPTS §4.1 and §4.10d. Date 2026-10-28/29.
 
-本轮没有新训练、没有修改 DDG/HGT/tokenizer、冻结图/标签/折、150项历史结果、原 plan/seal/selection 或阶段 A/B 报告。新增逻辑均在 `diagnostics8c/`，新产物均在 `scripts/DFG/experiments/artifacts/dfg_v2/prompt8c_v1/`。E 的20次拟合仅有计划，仍未授权。
+No new training occurred. We preserved the DDG/HGT/tokenizer, frozen graphs/labels/folds, 150 historical results, original plan/seal/selection and Stage A/B reports. All new logic resides in `diagnostics8c/`, with new artifacts under `scripts/DFG/experiments/artifacts/dfg_v2/prompt8c_v1/`. The 20 fits in E remain planned and unauthorized.
 
-## 1. 用户已批准的三项口径调整
+## 1. Three methodological adjustments approved by the user
 
-1. 150项全部验收；100项节点结果做 orig/C1/C2，50项合约结果仅原标签分层参考，不把节点标签推断套到合约标签。
-2. Wilson95%区间仅用于 pooled Precision/Recall，BF1只给点估计；非SolidiFI不计算折均值。节点/文件/克隆相关性使区间仅为描述。C1/C2不是已验证的漏洞真值。
-3. G0P保留G0节点/特征/类型，只匹配原目标类型在G3R中的canonical数量，不新增env_source；证明限于相同输入的一层mean分母，不称最终logits固定倍数缩放。
+1. Verify all 150 jobs. Use the 100 node-level results for orig/C1/C2 and the 50 contract-level results only as a stratified reference under the original labels. Do not extrapolate node-level label inferences to contract labels.
+2. Use Wilson 95% intervals only for pooled precision and recall. Report only point estimates for BF1 and omit fold means for non-SolidiFI data. Dependence among nodes, files and clones makes these intervals descriptive only. Neither C1 nor C2 constitutes verified vulnerability ground truth.
+3. G0P retains G0 nodes, features and types, matching only the canonical relation counts of original destination types in G3R without adding env_source. The proof applies only to the one-layer mean denominator with identical inputs. It does not establish fixed-factor scaling of final logits.
 
-其余调整均是诊断接口与正确性修复，没有改变上述实验方案，详见第8节及 training_changes §65。
+All other changes concerned diagnostic interfaces and correctness fixes. The experimental design above remained unchanged. See Section 8 and training_changes §65.
 
-## 2. A：标签证据
+## 2. A — Label evidence
 
-|项目|重入节点|访问控制节点|
+|Item|Reentrancy nodes|Access control nodes|
 |---|---:|---:|
-|审计文件/节点|71/12036|57/7710|
-|疑似截断文件|buggy_18|buggy_18、buggy_26|
-|规则为正但冻结标签为0|214|93、42|
-|非截断规则一致率|10467/10467|6755/6764|
-|orig→C1正例数|6570→6784|2977→3112|
-|溢出候选|0|30|
-|C2排除节点|230|421|
+|Files/nodes audited|71/12036|57/7710|
+|Files with suspected truncation|buggy_18|buggy_18, buggy_26|
+|Positive by rule but frozen label 0|214|93, 42|
+|Rule agreement outside suspected truncations|10467/10467|6755/6764|
+|Positive counts, orig→C1|6570→6784|2977→3112|
+|Possible spillover cases|0|30|
+|Nodes excluded by C2|230|421|
 
-候选规则严格按文档：非容器范围与映射后的BugLog行集合求交，contract_declaration只查起始行；library保持范围规则。C2的容器排除包括contract/library；仅作为评分视图排除，不从图或数据集中删除。
+The candidate rule follows the specification exactly. For non-container spans, it tests intersection with the mapped BugLog line set. For contract_declaration it checks only the start line. Libraries retain the span rule. C2 excludes contract and library containers only from scoring. All remain in the graph and dataset.
 
-三个文件的已标正节点起点边界换回原始行分别为111、89、103，与首个重叠CSV条目的起始行一致。但节点附带的作者漏洞行列表仍存在后续高行号，最大为840、687、687，其中41、23、19行超出cleaned文件。因此“截断”指观测到的缺失正例模式，不能据此证明作者转换代码遇到重叠就停止，也不能说附带列表在73/55/83行字面结束。节点覆盖末行、节点起始行、附带标注最大行分别保存。
+For the three files, the boundaries of positive node start positions map back to original lines 111, 89 and 103, respectively. These match the start lines of the first overlapping CSV entries. The authors' vulnerability line lists attached to nodes still contain later high line numbers, reaching 840, 687 and 687, with 41, 23 and 19 lines beyond the cleaned files. “Truncation” therefore denotes an observed pattern of missing positives. It does not prove that the authors' conversion code stopped at overlaps or that the attached lists literally ended at lines 73/55/83. We recorded the last line covered by a node, the node start line and the highest attached annotation line separately.
 
-80份CSV均与SolidiFI固定commit `4b0573e1b3f7031396de6f48f7f3e7380222ad3a` 的Git对象逐字节相同；128份源码按manifest SHA核验，19746个节点直接对照冻结HCG target/source/type/coordinates。源码坐标转换用去注释、去空白后的顺序匹配，字符串内的注释符保留。
+All 80 CSV files matched Git objects from the pinned SolidiFI commit `4b0573e1b3f7031396de6f48f7f3e7380222ad3a` byte for byte. We checked 128 source files against manifest SHA digests and compared 19746 nodes directly with frozen HCG targets, sources, types and coordinates. Source coordinates were converted through sequential matching after removing comments and whitespace, preserving comment delimiters inside strings.
 
-parity_wallet_bug_2的17行cleaned视图与原始注释226/233，以及0x627fa62…的raw94调用与changeOwner标签证据均单列在A/audit.json；不据此直接修改原标签。溢出仅为注入名称范围之外的候选，未经人工语义确认。
+For parity_wallet_bug_2, the 17-line cleaned view and original annotations at 226/233 are recorded separately in A/audit.json, as are the 0x627fa62… call on raw line 94 and the changeOwner label evidence. We left original labels unchanged. Spillover candidates are cases outside the injection naming scope and await manual semantic confirmation.
 
-与参考审查脚本逐项对照424项：422项一致。两处差异都是buggy_35的未映射行计数：本实现0，参考1；参考脚本先处理块注释，将 `//*****` 中的字符错误识别为块注释开头，吞掉后续library SafeMath。保留差异与最小回归证据。截断清单、规则一致率和各剖面TP/FP/FN一致。
+Of 424 itemwise comparisons with the reference review script, 422 agreed. Both discrepancies concerned unmapped line counts for buggy_35. This implementation reported 0 and the reference 1. The reference script processed block comments first, misinterpreting characters in `//*****` as the start of a block comment and consuming the subsequent library SafeMath. We retained the discrepancies and minimal regression evidence. Truncation lists, rule agreement rates and TP/FP/FN by profile matched.
 
-## 3. B：冻结预测的敏感性重评分
+## 3. B — Sensitivity analysis by rescoring frozen predictions
 
-150/150原指标独立复算通过，最大浮点差 `1.421e-14`。G0是作者图结构/标签配合本地冻结token特征与协议训练的基线，不是论文原始数字。指标按HCG节点计分，不是按源码行去重后的指标。原标签仍是主结果；下表为诊断视图的best节点BF1等权折均值（%），不替换旧报告：
+Independent recomputation verified 150/150 original results with a maximum floating-point difference of `1.421e-14`. G0 is a locally trained baseline using the authors' graph structure and labels with local frozen token features and protocol. Its scores differ in provenance from those reported in the paper. Metrics are computed over HCG nodes, without collapsing source lines. Original labels remain primary. The table shows diagnostic best-checkpoint node BF1 as equally weighted fold means (%) and leaves the previous report unchanged.
 
-|任务/视图|G0|G2R|G3R|不学习的标识符规则|
+|Task/view|G0|G2R|G3R|Identifier rule without learning|
 |---|---:|---:|---:|---:|
-|重入C1|98.49374|99.02494|99.01731|99.44418|
-|重入C2|98.61818|99.10896|99.14177|99.48635|
-|访问控制C1|98.76959|98.21754|98.56587|98.97434|
-|访问控制C2|99.43359|98.86686|99.21690|99.62866|
+|Reentrancy C1|98.49374|99.02494|99.01731|99.44418|
+|Reentrancy C2|98.61818|99.10896|99.14177|99.48635|
+|Access control C1|98.76959|98.21754|98.56587|98.97434|
+|Access control C2|99.43359|98.86686|99.21690|99.62866|
 
-补全疑似缺失标签提高绝对分数，却没有改变访问控制增强图落后于G0的方向。仅检查txorigin/re_ent名称的无学习规则已接近99%，表明合成注入特征使该评价具有很强的词法可预测性。
+Filling suspected label gaps raised absolute scores, yet augmented access control graphs still trailed G0. A rule using only txorigin/re_ent names without learning already approached 99%, indicating high lexical predictability from synthetic injection features under this evaluation.
 
-nonSolidiFI原标签pooled：访问控制G0/G2R/G3R均TP=0、FN=20，G1R为TP=1/FN=19；重入G0 TP/FP/FN=16/25/17、G2R=15/20/18、G3R=17/23/16。样本少、标签含争议，不宣称精确泛化水平；也不能把总体接近99%理解成真实合约上已接近完美。
+Pooled results with original nonSolidiFI labels for access control gave G0/G2R/G3R each TP=0 and FN=20, and G1R TP=1/FN=19. For reentrancy, G0 yielded TP/FP/FN=16/25/17, G2R=15/20/18 and G3R=17/23/16. The small sample and disputed labels preclude precise claims about generalization. An aggregate score near 99% does not imply near-perfect performance on real contracts.
 
-B输出820条折指标、138条pooled、92条折均值、304条指标配对汇总及2720条配对折指标。没有增加Holm家族、重新选择G*或替换best/last规则。
+B produced 820 fold metric rows, 138 pooled rows, 92 fold means, 304 paired metric summaries and 2720 paired fold metric rows. We added no Holm families and retained the existing G* selection and best/last rules.
 
-## 4. C：实际模型图的结构
+## 4. C — Structure of the graphs used by the model
 
-实际训练图中，重入193项、访问控制218项modifier_invocation语法均没有独立HCG调用节点；其中唯一绑定到modifier定义的178/195项，基类构造语法9/9项，无法确认6/14项。也核对了调用AST全部后代及节点文本，未发现遗漏的独立锚点。因此应报告“没有节点”，不能误称“节点入出度0”。
+The actual training graphs contained 193 reentrancy and 218 access control instances of modifier_invocation syntax without separate HCG invocation nodes. Of these, 178/195 resolved uniquely to modifier definitions, 9/9 represented base constructor syntax and 6/14 remained unresolved. Examination of all invocation AST descendants and node text revealed no overlooked independent anchors. The correct description is “no node exists.” An in-degree and out-degree of 0 would imply an existing node.
 
-原NX图没有对应函数到modifier定义的直接或两跳路径。模型反射图中90/109项存在结构性两跳路径，常经合约容器；这不证明modifier执行/守卫语义已编码，且五个剖面相同。
+The original NX graphs had no direct or two-hop paths from the corresponding functions to modifier definitions. The model's reflected graphs had structural two-hop paths in 90/109 cases, often via contract containers. This does not establish that modifier execution or guard semantics are encoded. The pattern was identical across all five profiles.
 
-G0原节点孤立数：重入1360/12036，访问控制513/7710；G2R/G3R为223/12036、233/7710。新增边改善连接覆盖，不等于所有连接具有正确漏洞语义。
+Isolated original nodes in G0 totaled 1360/12036 for reentrancy and 513/7710 for access control. In G2R/G3R the counts were 223/12036 and 233/7710. Added edges improved connectivity without establishing that every connection captures the correct vulnerability semantics.
 
-cross mean每个目标类型的canonical数量（G0/G1R/G2R/G3R/G3）：
-- expression_statement：两个任务均18/29/31/32/25。
-- new_variable：重入16/26/36/37/24，访问控制15/25/36/37/23。参考表仅吻合访问控制，不宜直接套给重入。
-- 实际schema没有全局空关系，但单节点没有某关系入边时仍得到零帧。
-- 已保存安装DGL0.6.1的reduce_dict_data源码与SHA，确认stack后对关系帧mean。
+Canonical relation counts per destination type for cross mean (G0/G1R/G2R/G3R/G3)
+- expression_statement had 18/29/31/32/25 in both tasks.
+- new_variable had 16/26/36/37/24 for reentrancy and 15/25/36/37/23 for access control. The reference table matches only access control and should not be applied directly to reentrancy.
+- The actual schema had no globally empty relation. Individual nodes lacking incoming edges for a given relation still receive a zero frame.
+- We archived the installed DGL 0.6.1 reduce_dict_data source and SHA, confirming that relation frames are stacked and then averaged.
 
-## 5. D：只改注入标识符的checkpoint诊断
+## 5. D — Checkpoint diagnostics changing only injected identifiers
 
-100项best置换前向全部完成，另有1项未改写门槛前向；本轮训练0次、optimizer更新0次。门槛argmax及float32正类概率与归档逐位一致，差值0；原归档不含logits，不声称比较了归档logits。
+All 100 best-checkpoint forward passes with substitutions completed, alongside 1 unchanged-input verification pass. Training runs totaled 0 and optimizer updates totaled 0. At verification, argmax and float32 positive-class probabilities matched the archive bitwise, with a difference of 0. The original archive contains no logits, so we claim no comparison against archived logits.
 
-节点BF1等权折均值（%），每个剖面覆盖冻结10折：
+Node BF1 as equally weighted fold means (%), with all 10 frozen folds per profile
 
-|任务|剖面|orig未改名|orig改名后|C1未改名|C1改名后|分类改变节点数|
+|Task|Profile|orig before renaming|orig after renaming|C1 before renaming|C1 after renaming|Nodes changing class|
 |---|---|---:|---:|---:|---:|---:|
-|重入|G0|96.42758|35.61360|98.49374|35.97023|5274|
-|重入|G1R|96.44921|38.12496|98.51904|38.55483|5151|
-|重入|G2R|96.94204|36.83743|99.02494|37.08333|5301|
-|重入|G3R|96.93441|38.48659|99.01731|38.88253|5169|
-|重入|G3|96.88416|37.33155|98.95103|37.57524|5232|
-|访问控制|G0|96.17531|10.70292|98.76959|10.85192|2859|
-|访问控制|G1R|96.05098|11.47891|98.64649|11.63313|2845|
-|访问控制|G2R|95.62274|19.88883|98.21754|19.78187|2686|
-|访问控制|G3R|95.97159|10.52591|98.56587|10.65489|2852|
-|访问控制|G3|95.94051|14.69410|98.53520|14.68959|2797|
+|Reentrancy|G0|96.42758|35.61360|98.49374|35.97023|5274|
+|Reentrancy|G1R|96.44921|38.12496|98.51904|38.55483|5151|
+|Reentrancy|G2R|96.94204|36.83743|99.02494|37.08333|5301|
+|Reentrancy|G3R|96.93441|38.48659|99.01731|38.88253|5169|
+|Reentrancy|G3|96.88416|37.33155|98.95103|37.57524|5232|
+|Access control|G0|96.17531|10.70292|98.76959|10.85192|2859|
+|Access control|G1R|96.05098|11.47891|98.64649|11.63313|2845|
+|Access control|G2R|95.62274|19.88883|98.21754|19.78187|2686|
+|Access control|G3R|95.97159|10.52591|98.56587|10.65489|2852|
+|Access control|G3|95.94051|14.69410|98.53520|14.68959|2797|
 
-G0重入Precision/Recall由94.88375/98.70072变为90.39494/22.65301；访问控制由94.95208/98.12521变为73.10469/6.28023，主要增加漏报。五剖面完整逐折、pooled、P/R/Macro-F1、概率变化和文件分布见D/summary的7张CSV。
+G0 reentrancy precision/recall changed from 94.88375/98.70072 to 90.39494/22.65301. For access control the figures changed from 94.95208/98.12521 to 73.10469/6.28023. The predominant effect was an increase in false negatives. The complete five-profile results by fold, pooled results, P/R/Macro-F1, probability changes and file distributions are in the 7 CSV files in D/summary.
 
-原分数与B的80项指标完全一致。非SolidiFI在五剖面合计重入5725、访问控制2595行预测，分类及概率均逐位不变。19746原节点文本预检通过：重入5678、访问控制2328节点含目标标识符。
+The original scores matched all 80 metrics from B exactly. Across five profiles, non-SolidiFI predictions comprised 5725 reentrancy and 2595 access control rows. All classes and probabilities remained bitwise identical. Preflight checks passed on 19746 original node texts. Target identifiers occurred in 5678 reentrancy and 2328 access control nodes.
 
-100worker内部合计2324.03秒（38.73分钟，含加载/校验/编码/前向，不是纯GPU时间），另门槛34.67秒；子进程启动开销另计。最大allocated/reserved572.07/588MiB，无OOM/非有限值/正式worker失败或自动重试。
+Time measured within the 100 workers totaled 2324.03 seconds (38.73 minutes including loading, verification, encoding and forward passes, beyond GPU computation alone). The additional verification pass took 34.67 seconds. Subprocess startup overhead was counted separately. Peak allocated/reserved memory was 572.07/588 MiB. No OOM, nonfinite value, formal worker failure or automatic retry occurred.
 
-相同文件按原始源码中标识符首次出现顺序映射为idN，跳过已有idN冲突；字符串、注释和其他文本不变。只重编码outer_test的原HCG节点；env_source及其余特征、图结构、标签、权重都保持原样。所有图仍作完整固定图前向。该测试测量词汇置换敏感性，也带来测试时分布变化，不能单独证明“模型只学名称”或分数差异的纯因果来源。
+Within each file, identifiers were mapped to idN in order of first appearance in the original source, skipping collisions with existing idN names. Strings, comments and other text were unchanged. We re-encoded only original outer_test HCG nodes, preserving env_source, all remaining features, graph structure, labels and weights. Forward passes still used each complete fixed graph. The intervention measures sensitivity to lexical substitution and also introduces a test-time distribution shift. In isolation it cannot establish reliance solely on names or identify the exclusive causal source of the score differences.
 
-## 6. E：G0P计划与停止点
+## 6. E — G0P plan and stopping point
 
-已生成20项未来节点拟合计划及独立seal、授权模板，`execution_authorized=false`、实际fit=0。每折绑定原G0未训练初值SHA、optimizer_steps=0证据、原fit_seed/配置/划分。保留G0节点与特征，重入新增62个、访问控制新增67个空canonical，不新增env_source。
+We generated a plan, separate seal and authorization template for 20 future node-level fits, with `execution_authorized=false` and actual fits=0. Each fold binds the original untrained G0 initialization SHA, evidence of optimizer_steps=0 and the original fit_seed, configuration and split. Preserving G0 nodes and features, we added 62 empty canonical relations for reentrancy and 67 for access control without adding env_source.
 
-CPU同输入单层证明：mean消息分母公式最大误差1.86e-9，经过原residual/norm的输出公式误差0。共有参数语义对齐完全相同，空关系未用参数确定性零/priority1，不消耗额外训练RNG。多层隐藏状态与attention会继续变化，因此不声称最终logits固定比例缩放。
+A same-input single-layer CPU check yielded a maximum error of 1.86e-9 for the mean message denominator formula and 0 for the output formula after the original residual/norm operations. Shared parameters were identical after semantic alignment. Unused empty-relation parameters were deterministically set to zero with priority 1, consuming no extra training RNG. Hidden states and attention change across layers, precluding a claim of fixed-factor scaling of final logits.
 
-20fit的历史参考约81–85分钟，未含额外编排/完整验收开销，不保证G0P实际吞吐。本轮不启动该训练，保持授权边界。G0P尚未接入正式训练器白名单；这里只准备了计划、构造辅助函数与数值证明，不声称现有训练CLI已经支持G0P参数。
+The historical reference for 20 fits is approximately 81–85 minutes, excluding further orchestration and full verification overhead. Actual G0P throughput remains uncertain. We respected the authorization boundary and initiated no training. G0P is still outside the formal trainer's allowlist. Only the plan, construction helpers and numerical demonstration were prepared. The existing training CLI cannot yet be claimed to support G0P arguments.
 
-## 7. F：重复样本与未来分组折
+## 7. F — Duplicate samples and future grouped folds
 
-256个源码身份、32640对比较，得到2对精确重复、38对近重复、22个近重复连通簇。两个类别各自的buggy_22/buggy_36完全重复，且均跨外层折。
+Across 256 source identities and 32640 pairwise comparisons, we found 2 exact duplicate pairs, 38 near-duplicate pairs and 22 connected near-duplicate clusters. Within each class, buggy_22 and buggy_36 are exact duplicates assigned to different outer folds.
 
-|任务|近重复对|跨外层折对|
+|Task|Near-duplicate pairs|Pairs across outer folds|
 |---|---:|---:|
-|重入合约|26|17|
-|重入节点|21|19|
-|访问控制合约|7|7|
-|访问控制节点|5|4|
+|Reentrancy contracts|26|17|
+|Reentrancy nodes|21|19|
+|Access control contracts|7|7|
+|Access control nodes|5|4|
 
-近重复使用去注释、去空白后的SequenceMatcher ratio>=0.98，保持默认autojunk=True并记录排序方向；它是启发式源码相似度，不等同语义等价。连通簇是传递闭包，不表示簇内每对均过阈值。
+Near-duplicate detection uses SequenceMatcher ratio>=0.98 after removing comments and whitespace, retaining the default autojunk=True and recording comparison order. This is a heuristic source similarity measure and does not establish semantic equivalence. Connected clusters represent transitive closure, so some within-cluster pairs may fall below the threshold.
 
-F提供每簇四任务fold位置、inner train/val暴露和未来服务器分组折方案。当前折没有改变。未来按簇先分组再切外层/内层，可避免已知克隆穿越监督边界；需单独冻结批次，不与当前分数混合。
+F documents fold assignments for each cluster across four tasks, inner train/val exposure and a future grouped-fold plan for the server. Current folds remain unchanged. Grouping by cluster before outer and inner splitting can prevent known clones from crossing supervision boundaries. Freeze that batch separately and keep its scores distinct from current results.
 
-## 8. 实施、验证与不变量
+## 8. Implementation, verification and invariants
 
-新增10个Python模块、README及8组测试；没有修改生产DDG/HGT/tokenizer/训练代码。三个既有记录文档只追加。150项原产物均只读。
+We added 10 Python modules, a README and 8 test groups. Production DDG/HGT/tokenizer/training code was unchanged. Three existing records received append-only additions. All 150 original artifacts remained read-only.
 
-开发期问题均单列，未悄悄调整门槛：
-- 首次旧全量验证在第2项因新增诊断模块被视为runtime漂移而停止。新增只读历史清单适配，先逐文件核对旧计算SHA，再用原amendment/seal/proof验证；不修改旧seal，不赋予训练权限。之后150/150通过。
-- A预检曾将attempt sidecar误当目录、遇None标签元数据；在成功审计前修复，失败记录保留。
-- 代码复核发现pydot不会双重转义普通反斜杠；原诊断解码可能误判字符串边界。现只逆转pydot实际转义，加入反斜杠/字符串禁止改写回归。已完成首个诊断的每个最终改写文本SHA重新核对完全一致后复用，无挑分重跑。
-- D汇总遇到manifest与冻结TokenEncoder对“原样code”的描述文字不同，仅接受两个已知精确字符串，仍拒绝normalization；未改变配方。首次2231项v2通过后，为新增回归重新运行最终全套。
+We documented development issues separately and retained all thresholds.
+- The first full legacy verification stopped at job 2 because new diagnostic modules were classified as runtime drift. We added a read-only adapter for historical manifests that checks each earlier computation file's SHA before verification under the original amendment/seal/proof. The original seal remains unchanged and the adapter grants no training authorization. Subsequently 150/150 passed.
+- During A preflight, an attempt sidecar was misidentified as a directory and None label metadata occurred. These issues were fixed before the successful audit and the failure records were retained.
+- Code review showed that pydot does not double-escape ordinary backslashes. Earlier diagnostic decoding could therefore misidentify string boundaries. We now reverse only actual pydot escapes and added regression tests protecting backslashes and strings against rewriting. We rechecked the SHA of every final rewritten text from the first completed diagnostic and confirmed exact agreement before reuse. No score-based reruns occurred.
+- During D summarization, the manifest and frozen TokenEncoder used different descriptions for unmodified code. We accepted only the two known exact strings and continued to reject normalization. The recipe was unchanged. After the initial 2231 v2 tests passed, we reran the full final suite to include the new regression test.
 
-最终测试：2232 v2 + 223旧DDG/graph_utils = **2455 passed**，0失败/错误/跳过。37条警告为既有DGL distutils/NetworkX gpickle弃用提示。测试子进程隐藏GPU，未与D推断竞争。原tokenizer先全长编码再按冻结规则截取512，日志中的长序列提示不代表此流程发生索引异常。
+Final results were 2232 v2 + 223 legacy DDG/graph_utils = **2455 passed**, with 0 failures/errors/skips. The 37 warnings were existing DGL distutils/NetworkX gpickle deprecations. Test subprocesses had no GPU visibility and did not compete with D inference. The original tokenizer encodes the entire sequence before truncation to 512 according to the frozen rule. Long-sequence notices in the logs do not indicate indexing errors in this procedure.
 
-结束复查3480个受保护输入/产物引用和298个历史计算文件SHA，全部一致；文档追加前旧已跟踪文件零改动。详见protected_integrity.json、final_crosscheck.json。
+Final checks confirmed all 3480 protected input/artifact references and SHA digests of 298 historical computation files. No previously tracked file changed before the documentation additions. See protected_integrity.json and final_crosscheck.json.
 
-## 9. 当前结论与后续边界
+## 9. Current findings and limits on further work
 
-本批证据最支持先解决评价可信度：注入词法标记、克隆跨折与标签疑点均有实际证据。DDG在重入的原协议下有小幅增益，但不能据此证明真实漏洞泛化改善；访问控制增强图下降也不能简单归因于DDG关系错误。下一步若获批准，可执行已准备的G0P对照；服务器正式批次应重新冻结分组评估，并明确词法处理和标签口径。
+This batch supports prioritizing evaluation validity. Evidence identifies lexical markers of injection, clones across folds and possible labeling issues. The DDG yielded a small gain under the original reentrancy protocol, which cannot establish better generalization to real vulnerabilities. Likewise, lower scores for augmented access control graphs cannot be attributed directly to incorrect DDG relations. If authorized, the next step is the prepared G0P comparison. The formal server batch should freeze a new grouped evaluation and explicitly define lexical processing and labeling conventions.
 
-仍未完成：G0P20fit、独立外部测试/分组折训练、额外seed、其余五类、既有512/111条人工依赖证据表。不扩展新关系、状态分析或控制依赖。
+Pending items include G0P's 20 fits, independent external testing/grouped-fold training, additional seeds, the other five classes and the existing manual dependency evidence tables with 512/111 entries. We introduce no new relations, state analysis or control dependence.
 
-最终实验将按用户安排在显存充足的服务器整批运行；当前RTX3050 4GiB仅是本机限制，服务器尚未部署/实测，本机和服务器结果不能混合。
+The user plans to run the entire final batch on a server with sufficient GPU memory. The RTX 3050 with 4 GiB is a local constraint only. The server has yet to be deployed or measured. Local and server results must remain separate.
 
-实际命令和API见 diagnostics8c/README.md；完整数字见A/B/C/D/E/F结构化产物。本轮按共享上下文本地提交，**不推送GitHub**，停在E授权点。
+See diagnostics8c/README.md for commands and APIs and the A/B/C/D/E/F structured artifacts for full numerical results. Following the shared context, we committed locally, **without pushing to GitHub**, and stopped at the E authorization point.

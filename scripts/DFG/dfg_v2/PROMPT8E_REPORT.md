@@ -1,161 +1,161 @@
-# Prompt 8E 实施与验收报告
+# Prompt 8E implementation and acceptance report
 
-日期：2026-10-29；修改 AI：Codex。分支：dfg-v2；起始 HEAD：70a37495f800f994812714c0c811a3a3d5a9dc87。
+Date: 2026-10-29. AI editor: Codex. Branch: dfg-v2. Starting HEAD: 70a37495f800f994812714c0c811a3a3d5a9dc87.
 
-**结论：N-real 的代码、源码/事实核验和命名探针已执行，命名验收未通过，按 Prompt 8E 停止。没有生成可训练的新 170-fit 计划，没有正式训练。** 这不是“全部 8E 后续步骤已经通过”，也不是 DDG 模型的新成绩。
+**Conclusion: N-real was implemented, source and fact checks were performed and naming probes were run. Naming failed acceptance, so work stopped as specified in Prompt 8E. No executable 170-fit plan was generated and no formal training occurred.** Subsequent 8E steps have yet to pass. The results do not constitute a new DDG model score.
 
-产物目录：[prompt8e_v1](../experiments/artifacts/dfg_v2/prompt8e_v1/)。
-验收记录：[acceptance_decision.json](../experiments/artifacts/dfg_v2/prompt8e_v1/acceptance/acceptance_decision.json)；
-完整探针：[summary.json](../experiments/artifacts/dfg_v2/prompt8e_v1/probes/summary.json)；
-实际命令：[PROMPT8E_README.md](benchmark_v2/PROMPT8E_README.md)。
+Artifact directory: [prompt8e_v1](../experiments/artifacts/dfg_v2/prompt8e_v1/).
+Acceptance record: [acceptance_decision.json](../experiments/artifacts/dfg_v2/prompt8e_v1/acceptance/acceptance_decision.json).
+Complete probe results: [summary.json](../experiments/artifacts/dfg_v2/prompt8e_v1/probes/summary.json).
+Commands executed: [PROMPT8E_README.md](benchmark_v2/PROMPT8E_README.md).
 
-## 1. 范围与已批准的接口调整
+## 1. Scope and approved interface adjustment
 
-先读取最新 §4.1、Prompt 8E、8D/F 计划与源码；本轮开始的 git pull --ff-only origin dfg-v2 返回 Already up to date。
+The latest §4.1, Prompt 8E, the 8D/F plan and the source were reviewed first. At the start of this phase, git pull --ff-only origin dfg-v2 returned Already up to date.
 
-新增五个旁路模块：
+Five separate modules were added:
 
-|文件|职责|
+|File|Responsibility|
 |---|---|
-|benchmark_v2/real_names.py|七类角色名称池、证据、按出现频率加权的确定性映射、无碰撞与语法核验|
-|benchmark_v2/prepare_real.py|绑定 128 份源码、A_v2、旧分组折；预先封存名字和探针定义，执行三个视图|
-|benchmark_v2/leakage_probes.py|P1、inner-train 名字记忆 P2、按文件/已知重复组隔离的字符 LR P3|
-|benchmark_v2/rename_parity.py|临时 code 改写副本，复用冻结分析器，核验归档/原文/改名事实与端点|
-|benchmark_v2/acceptance_real.py|从逐节点预测重算指标、独立秩公式重算 AUC，失败关闭的验收记录|
+|benchmark_v2/real_names.py|Name pools and evidence for seven roles, deterministic frequency-weighted mappings, collision and syntax checks|
+|benchmark_v2/prepare_real.py|Binds 128 sources, A_v2 and existing grouped folds, seals names and probe definitions in advance and runs three views|
+|benchmark_v2/leakage_probes.py|P1, inner-train name memorization P2 and character-based LR P3 with file and known duplicate-group isolation|
+|benchmark_v2/rename_parity.py|Temporarily rewrites code in copies, reuses frozen analyzers and verifies facts and endpoints across archived, original and renamed versions|
+|benchmark_v2/acceptance_real.py|Recomputes metrics from node predictions, independently calculates AUC using ranks and records acceptance with failure blocking progression|
 
-新增两组测试、独立 README、本报告；三份旧记录只追加。原 DDG/HGT/tokenizer/训练器、图/节点属性/边/标签、特征、分组折及历史结果均不修改。未修改 PROMPTS.md。
+Two test groups, a dedicated README and this report were added. Three existing records received append-only updates. The original DDG/HGT/tokenizer/trainer, graphs, node attributes, edges, labels, features, grouped folds and historical results remained unchanged. PROMPTS.md was unmodified.
 
-**用户批准：** L2/L3 会严格核对源码与 HCG code，改名源码直接配原图会报文本不一致。用户明确同意仅创建内存验收副本，只改副本 code，保持初始节点、边、标签和 token 不变，复用原分析器检查后丢弃。验收过程中依赖层的临时输出也不落盘、不作为训练图。本轮没有重新生成原 CFG/CG。
+**User approval:** L2/L3 strictly compare source text with HCG code. Pairing renamed source directly with an original graph would trigger a text mismatch. The user explicitly approved in-memory acceptance copies only. Changes were confined to the copies’ code, retaining the initial nodes, edges, labels and tokens. Copies were discarded after checks with the original analyzer. Temporary dependence-layer outputs were neither written to disk nor used as training graphs. The original CFG/CG was not regenerated.
 
-旧 8D/F plan、seal、特征保持字节不变；“superseded”仅记录在新目录 naming/supersession.json。旧文件本身没有改状态。N-real 失败不使旧 idN 方案重新获得可训练资格。
+The earlier 8D/F plan, seal and features remained byte-identical. Only naming/supersession.json in the new directory records “superseded”. The original files retained their status. Failure of N-real does not restore training eligibility to the earlier idN design.
 
-## 2. 名称池、固定映射和语法
+## 2. Name pools, fixed mappings and syntax
 
-128 个源码身份：重入 71、访问控制 57；其中两类各 40 个 SolidiFI 文件。以 source SHA 区分同名文件。沿用 A_v2 精确函数 AST 作用域，所有归档的注入函数范围均有精确匹配，额外仅 AST 可见而旧图无对应的注入函数数为 0。
+The 128 source identities comprised 71 reentrancy and 57 access control files, including 40 SolidiFI files in each category. Source SHA distinguished files with identical names. The exact function AST scopes of A_v2 were retained. All archived injected function spans matched exactly, with 0 additional injected functions visible only in the AST and absent from the earlier graph.
 
-|角色|可用普通名称数|
+|Role|Available ordinary names|
 |---|---:|
-|合约函数|414|
+|Contract functions|414|
 |modifier|34|
-|事件|95|
-|状态变量|231|
-|参数|372|
-|局部变量|141|
-|结构体字段|112|
+|Events|95|
+|State variables|231|
+|Parameters|372|
+|Local variables|141|
+|Structure fields|112|
 
-名称必须有注入范围外的对应角色声明证据，出现频率按注入范围外词法出现次数计。相同拼写具有多个普通声明角色时分别计入有证据的角色池，不声称实现了所有引用的绑定解析。排除关键字、内建/全局名称、txorigin/re_ent 以及 idN。字段正确采用当前 grammar 的 struct_member；初步开发清点漏了该节点类型，定向测试前已补齐。未受影响的四类实际标记映射没有因此变更；早期清点文件保留为开发记录，不作为正式封存输入。
+Names required evidence of a corresponding role declaration outside injected regions. Frequencies count lexical occurrences outside those regions. A spelling with several ordinary declaration roles entered each supported role pool. This does not establish binding resolution for every reference. Keywords, built-ins/global names, txorigin/re_ent and idN were excluded. Fields use the current grammar’s struct_member node. The preliminary inventory omitted this node type, which was added before targeted testing. The four unaffected categories of actual marker mappings were unchanged. The early inventory remains a development record outside the formally sealed inputs.
 
-全部 4,807 个文件内标记名（重入 2,585，访问控制 2,222）成功映射。按文件 source SHA 和版本串导出随机种子，固定排序后整数权重抽样；同文件一对一，排除文件中全部已有标识符。没有追加后缀冒充真实名称，也没有耗尽池后静默回退。不同文件合计使用 872 个不同替换拼写。
+All 4,807 file-specific marker names (2,585 reentrancy and 2,222 access control) were mapped successfully. Each random seed was derived from the file’s source SHA and version string. Integer-weighted sampling followed a fixed sort order. Mappings were one-to-one within each file and excluded all existing file identifiers. No suffixes were appended to simulate ordinary names and there was no silent fallback on pool exhaustion. The files collectively used 872 distinct replacement spellings.
 
-80 个改写文件均通过冻结 grammar：ERROR=0、missing=0；函数/modifier/状态声明数量一致，完整 AST 节点类型与拓扑一致。非 SolidiFI 源码不改，字符串和注释内同形内容不改。
+All 80 rewritten files passed the frozen grammar checks with ERROR=0 and missing=0. Function, modifier and state declaration counts matched, as did the entire AST node-type sequence and topology. Non-SolidiFI source and matching text in strings and comments remained unchanged.
 
-这只是语法和当前分析器支持域的验证；未运行 solc。公共函数名变化会改变外部 ABI 拼写，因此不宣称重写后合约具备完整部署行为等价性。本任务准备的是输入特征干预，原始合约文件没有被修改。
+These checks cover syntax and the current analyzer’s supported domain only. No solc run occurred. Changing public function names alters external ABI spellings, precluding a claim of full behavioral equivalence after deployment. The task prepared an input-feature intervention without modifying original contract files.
 
-## 3. L1/L2/L3 事实与投影核验
+## 3. Verification of L1/L2/L3 facts and projections
 
-在四个任务分别检查 40 个 SolidiFI 文件，共 **160/160** 通过：
+Checks covered 40 SolidiFI files in each of four tasks, with **160/160** passing:
 
-1. 当前原文分析结果对归档 F3 证据；
-2. 改名副本对当前原文分析结果；
-3. 按未改变的 AST 拓扑建立严格字节坐标对应，将新符号拼写还原，仅作证据身份比较；
-4. 比较证据多重集合、每函数支持状态/事实数、状态读写与环境键计数；
-5. 原节点端点和关系逐项相等；env 端点按“文件＋环境键”比较，因为单文件临时分析的整数分配位置与全图不同；
-6. 恢复临时 code 后，副本的原节点/边/标签/token 等全部属性指纹与输入一致。
+1. Compare analysis of current original text with archived F3 evidence.
+2. Compare analysis of the renamed copy with current original-text analysis.
+3. Establish an exact byte-coordinate correspondence from the unchanged AST topology and restore the original symbol spellings solely to compare evidence identities.
+4. Compare evidence multisets, support status and fact counts per function, state read/write counts and environment key counts.
+5. Verify exact equality of original node endpoints and relations. Compare env endpoints by file and environment key because temporary single-file analysis assigns integer positions differently from the full graph.
+6. After restoring the temporary code, verify that all attribute fingerprints in the copy, including original nodes, edges, labels and tokens, match the input.
 
-|每类在单个检测粒度上的 40 文件|L1 原始事实|L1 投影证据|L2 证据|L3 证据|DATA_DEF_USE 边|READS_STATE 边|WRITES_STATE 边|ENV_FLOW 边|
+|40 files per category at one detection granularity|L1 raw facts|L1 projection evidence|L2 evidence|L3 evidence|DATA_DEF_USE edges|READS_STATE edges|WRITES_STATE edges|ENV_FLOW edges|
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-|重入|3940|3567|4860|3425|2862|2724|1968|2923|
-|访问控制|5522|5149|1789|2053|3853|945|676|1854|
+|Reentrancy|3940|3567|4860|3425|2862|2724|1968|2923|
+|Access control|5522|5149|1789|2053|3853|945|676|1854|
 
-同一类别的合约图和节点图都得到表中数值。事实、投影证据、去重边不是同一计数单位。表只覆盖发生改名的 40 个文件，不冒称整个任务总数。
+The contract and node graphs of each category yielded the same values shown above. Facts, projection evidence and distinct edges have different counting units. The table covers only the 40 renamed files per category and excludes the rest of each task.
 
-事实量和证据保持说明本次重命名没有破坏当前已实现的依赖层；它不证明当前 DDG 已完整覆盖 Solidity，也不保证名称分布已消除预测线索。
+Preserved fact counts and evidence show that renaming left the implemented dependence layers intact. They establish neither complete DDG coverage of Solidity nor elimination of predictive cues from name distributions.
 
-## 4. 预先封存的探针定义
+## 4. Probe definitions sealed in advance
 
-在查看任何探针分数前封存 naming/manifest.json、manifest.seal.json、映射和 probe_protocol.json。三视图共用同一协议，没有根据结果选择替换名、调整随机种子、参数或门槛。
+naming/manifest.json, manifest.seal.json, mappings and probe_protocol.json were sealed before any probe score was examined. All three views shared the protocol. Results never informed replacement name selection, seeds, parameters or thresholds.
 
-- **P1**：替换拼写必须在普通名称池中有原始源码证据；同时分别统计替换名、全部池名称和未被选中池名称在注入/普通区域的词法出现比例。
-- **P2**：支持数是“出现该拼写的不同 HCG 节点数”，同节点出现多次只计一次。只从旧分组折的 inner-train 学习；support≥3 且正类占比≥0.5。outer 节点自身或精确所属函数包含正类名即预测正。orig 与 C1 分别从对应 inner-train 标签学习。门槛按每任务/标签的 SolidiFI pooled OOF 比全正基线高不超过 5pp，另存全部逐折结果。
-- **P3**：独立诊断分类器，样本为去重的“文件/角色/名字/注入声明状态”。区分注入作用域中的用户声明（包括未带原标记的声明）和普通声明，不把重复引用当成独立样本。沿用旧重复连通组身份，GroupKFold 5 折；char 2–4 gram、大小写保留；TF-IDF 只 fit 训练组；LR C=1、liblinear、balanced、max_iter=1000、seed=1。门槛为全部 128 文件 pooled OOF AUC≤0.60；每类别 AUC 另报。
-- P3 共 3×5=15 次 CPU 逻辑回归拟合；HGT 正式训练、前向和 optimizer 更新均为 0。单元测试中的小型模型计算不属于新实验。
-- 名称池按文档使用全部 128 文件，包含 outer 文件的无标签词汇；这是预先固定的 transductive 词汇准备，不能称未知词汇/外部数据泛化测试。
-- P2/P3 是命名线索诊断，不等同于证明训练代码直接读取了 outer 标签；本轮源码构造不读取标签。
+- **P1**: require original source evidence in the ordinary name pool for each replacement spelling. Separately measure lexical occurrence proportions in injected and ordinary regions for replacement names, all pool names and unselected pool names.
+- **P2**: support counts distinct HCG nodes containing a spelling. Multiple occurrences within one node count once. Learn exclusively from inner-train in the original grouped folds, requiring support≥3 and a positive fraction ≥0.5. Predict an outer node as positive when the node itself or its exactly identified enclosing function contains a positive name. Learn orig and C1 separately from their respective inner-train labels. For each task/label combination, SolidiFI pooled OOF performance may exceed the all-positive baseline by at most 5 pp. Save every fold separately.
+- **P3**: use an independent diagnostic classifier with distinct (file, role, name, injected declaration status) samples. Distinguish user declarations in injected scopes, including declarations without original markers, from ordinary declarations. Repeated references do not constitute independent samples. Retain the earlier connected duplicate-group identities and use GroupKFold with 5 folds, case-sensitive character 2–4 grams and TF-IDF fitted only on training groups. LR uses C=1, liblinear, balanced, max_iter=1000 and seed=1. Require pooled OOF AUC≤0.60 over all 128 files. Report per-category AUC separately.
+- P3 involved 3×5=15 CPU logistic regression fits. Formal HGT training, forward passes and optimizer updates all totaled 0. Small model computations in unit tests do not count as new experiments.
+- As documented, the name pool uses all 128 files, including unlabeled vocabulary from outer files. This fixed transductive vocabulary preparation does not test generalization to unseen vocabulary or external data.
+- P2/P3 diagnose naming cues. They do not prove that training code directly read outer labels. Source construction in this phase read no labels.
 
-## 5. 探针实际结果
+## 5. Observed probe results
 
-P1：原名、idN 的普通名称证据率均 0；N-real 为 **872/872=100%**，通过。N-real 中替换拼写共出现 31,218 次，注入区域 11,284 次，占 36.1458%；全部池名对应比例为 35.5988%，未选中池名为 32.2856%。100% 普通来源不意味着两个区域中的分布完全相同。
+P1: both original names and idN had ordinary-name evidence rates of 0. N-real passed with **872/872=100%**. Replacement spellings in N-real occurred 31,218 times, including 11,284 occurrences in injected regions (36.1458%). Corresponding proportions were 35.5988% for all pool names and 32.2856% for unselected pool names. Ordinary provenance of 100% does not imply identical distributions across regions.
 
-下表为 **SolidiFI pooled HCG 节点 BF1（%）**，不是 HGT 训练成绩、不是等权折均值，也不是去重源码行指标：
+The table reports **pooled SolidiFI HCG node BF1 (%)**. It does not report trained HGT performance, equally weighted fold means or metrics on distinct source lines.
 
-|任务/标签|全正基线|原名 P2|idN P2|N-real P2|N-real−全正（pp）|验收|
+|Task/label|All-positive baseline|Original names P2|idN P2|N-real P2|N-real−all-positive (pp)|Acceptance|
 |---|---:|---:|---:|---:|---:|---|
-|重入/orig|75.0172|95.1598|95.0834|64.7050|−10.3122|通过|
-|重入/C1|76.5333|96.7677|96.7677|67.8373|−8.6960|通过|
-|访问控制/orig|58.2775|85.0348|85.0348|67.7445|+9.4670|未通过|
-|访问控制/C1|60.1381|87.2138|87.2138|69.4994|+9.3613|未通过|
+|Reentrancy/orig|75.0172|95.1598|95.0834|64.7050|−10.3122|Passed|
+|Reentrancy/C1|76.5333|96.7677|96.7677|67.8373|−8.6960|Passed|
+|Access control/orig|58.2775|85.0348|85.0348|67.7445|+9.4670|Failed|
+|Access control/C1|60.1381|87.2138|87.2138|69.4994|+9.3613|Failed|
 
-|N-real P2|Precision（%）|Recall（%）|TN/FP/FN/TP|
+|N-real P2|Precision (%)|Recall (%)|TN/FP/FN/TP|
 |---|---:|---:|---|
-|重入/orig|62.6127|66.9420|1741/2613/2161/4376|
-|重入/C1|65.4636|70.3896|1633/2507/1999/4752|
-|访问控制/orig|55.4074|87.1491|2160/2074/380/2577|
-|访问控制/C1|57.6203|87.5485|2108/1991/385/2707|
+|Reentrancy/orig|62.6127|66.9420|1741/2613/2161/4376|
+|Reentrancy/C1|65.4636|70.3896|1633/2507/1999/4752|
+|Access control/orig|55.4074|87.1491|2160/2074/380/2577|
+|Access control/C1|57.6203|87.5485|2108/1991/385/2707|
 
-P3 使用 10,347 个声明身份样本：
+P3 used 10,347 declaration-identity samples:
 
-|视图|总体 AUC|重入子集 AUC|访问控制子集 AUC|
+|View|Overall AUC|Reentrancy subset AUC|Access control subset AUC|
 |---|---:|---:|---:|
-|原名|0.999430|0.999808|0.999030|
+|Original names|0.999430|0.999808|0.999030|
 |idN|0.998474|0.998750|0.998179|
 |N-real|**0.643159**|0.666356|0.617017|
 
-N-real 已明显削弱字符可识别性，但仍高于预先规定的 0.60。因此 P2 两项和 P3 一项阻断，未重采样或调参重测。
+N-real substantially reduced character-based distinguishability, but the score still exceeded the preregistered 0.60 threshold. Two P2 failures and one P3 failure therefore blocked progression. No names were resampled and no retest followed parameter tuning.
 
-独立复核从导出的节点身份、冻结标签和分组 outer 名单重新核对，重算 12 份 P2 总表和 120 份折指标；P3 用与 sklearn 不同的 Mann–Whitney 秩公式重算三份 AUC，全部一致。复核通过表示结果可信，不代表验收门槛通过。
+An independent review checked exported node identities, frozen labels and grouped outer lists and recalculated 12 P2 summary tables and 120 fold metrics. It independently recomputed the three P3 AUCs using a Mann–Whitney rank formula separate from sklearn. All results agreed. The review confirms the reliability of the results without implying that the acceptance criteria were met.
 
-## 6. 关键字基线
+## 6. Keyword baseline
 
-N-real 下重新计算“节点或函数”规则，数值与旧 E 一致，因为内建环境和调用拼写没有改动：
+The node-or-function rule was recalculated under N-real. Scores matched the earlier E results because built-in environment and call spellings were unchanged.
 
-|任务/SolidiFI 标签|BF1（%）|Precision（%）|Recall（%）|
+|Task/SolidiFI label|BF1 (%)|Precision (%)|Recall (%)|
 |---|---:|---:|---:|
-|重入/orig|85.0708|89.7031|80.8934|
-|重入/C1|86.3672|92.6378|80.8917|
-|访问控制/orig|95.6238|92.4534|99.0193|
-|访问控制/C1|97.8431|96.6846|99.0298|
+|Reentrancy/orig|85.0708|89.7031|80.8934|
+|Reentrancy/C1|86.3672|92.6378|80.8917|
+|Access control/orig|95.6238|92.4534|99.0193|
+|Access control/C1|97.8431|96.6846|99.0298|
 
-非 SolidiFI 只作 pooled 描述：重入 TN/FP/FN/TP=844/268/3/30，访问控制=493/6/18/2。原始机器记录保留 P/R/F1 供核算，但不把这些小子集当作足量独立泛化实验证据。
+Only pooled descriptive counts are reported for non-SolidiFI data: reentrancy TN/FP/FN/TP=844/268/3/30 and access control=493/6/18/2. Machine-readable records retain P/R/F1 for verification. These small subsets provide insufficient evidence for independent generalization.
 
-这些关键字具有语义含义，但仍只是词法规则；调用出现不等于真实漏洞被确认。C1 是诊断标签假设。本轮没有调整作者标签，也没有把这些基线变成训练标签。
+The keywords carry semantic meaning, but the rule remains lexical. A call occurrence does not confirm an actual vulnerability. C1 is a diagnostic labeling hypothesis. Neither the authors’ labels nor the use of these baselines changed. They did not become training labels.
 
-## 7. 停止位置与未执行事项
+## 7. Stopping point and outstanding work
 
-当前状态：blocked_by_preregistered_leakage_gate，execution_authorized=false、ready_for_training=false。
+Current status: blocked_by_preregistered_leakage_gate, execution_authorized=false, ready_for_training=false.
 
-已保存：名称池/固定映射/封存协议、160 项事实核验、P1/P2/P3/关键字明细、独立复核、acceptance_decision/seal、不可据此开训的 authorization_template。
+Saved artifacts include the name pool, fixed mappings, sealed protocol, 160 fact checks, P1/P2/P3 and keyword details, independent review, acceptance_decision/seal and an authorization_template that cannot authorize training.
 
-**未执行：**
+**Steps not performed:**
 
-- N-real 全 HCG TokenEncoder 重编码、NPZ 特征生成、恒等/新视图装配验收；
-- 新 170-fit 可运行计划及其 seal；
-- N-anon；重新抽样名字、改阈值、再跑另一套探针；
-- 新 HGT 拟合/新 seed/其余五类漏洞/新依赖关系或模型模块；
-- 新编译验证。
+- Full HCG TokenEncoder re-encoding under N-real, NPZ feature generation and assembly checks for identity and new views.
+- A new executable 170-fit plan and its seal.
+- N-anon, name resampling, threshold adjustment or another probe suite.
+- New HGT fits, new seeds, the remaining five vulnerability types, new dependence relations or model modules.
+- New compilation checks.
 
-这些后续步骤因文档明确的失败停止条件而未开展，不能把本轮 decision seal 当作训练 plan seal。旧 170 任务、分组折、标签方案和耗时参考被只读引用，没有扩大或替换其授权。旧本机中位耗时估算仍约 **8.2791 小时/170 fit**，不是 N-real 实测，也不是当前可以启动的承诺。
+The documented failure condition halted these steps. The decision seal cannot serve as a training plan seal. The earlier 170 tasks, grouped folds, labeling scheme and timing references were consulted read-only without extending or replacing their authorization. The earlier estimate based on local median runtime remains approximately **8.2791 hours/170 fits**. It is neither a measured N-real duration nor a commitment to immediate execution.
 
-预先登记的解读规则保持：访问控制节点只作描述；主 DFG 依据为重入节点和两类合约；非 SolidiFI 只报 pooled 计数。即使之后允许 N-real 继续，它也应明确称“真实名称替换的敏感性/稳健性基准”，不能在门槛失败后称已去除命名线索。
+Preregistered interpretation remains unchanged. Access control node results are descriptive only. The primary DFG evidence comes from reentrancy nodes and both contract tasks. Report only pooled counts for non-SolidiFI. Even if further N-real work is authorized, describe it as a sensitivity/robustness benchmark with real-name substitution. The failed criteria preclude claiming removal of naming cues.
 
-若讨论替代方案，可讨论对普通及注入标识符一致适用的 N-anon 或重新界定研究问题；本轮没有擅自选择或实现。先讨论新协议及验收定义，再决定标签方案（文档默认建议 L-audit）、seed 数和位置，不能反复挑名称直到过门槛。
+Possible alternatives for discussion include N-anon applied uniformly to ordinary and injected identifiers or a revised research question. Neither was independently selected or implemented here. Discuss the new protocol and acceptance definitions before deciding the labeling scheme (L-audit by default in the documentation), number of seeds and execution location. Do not repeatedly select names until acceptance.
 
-## 8. 测试、历史保护与记录
+## 8. Tests, historical safeguards and records
 
-- 定向 27 项通过，包含七角色、无碰撞、确定性、AST 语法、P2 inner-train 隔离、P3 组隔离、证据/边篡改拒绝。
-- 全部 v2 2,447 项通过；随后新增验收防篡改/边界测试 8 项通过。唯一 v2 测试共 2,455。
-- 原项目回归 223 项通过。合计 **2,678**，失败/错误/跳过均 0；全 v2 与旧套件分别 8/29 条既有 DGL/NetworkX 弃用警告。首次 24 项和随后 27 项定向运行不重复累计。
-- 337 个旧计划/源码等绑定引用核验通过；历史实际运行版本采用已批准 8B.0 amendment 后的 298 文件摘要，差异 0。
-- 首次直接比对初始 Prompt 8 plan 的 294 文件列表时出现四个已存在的 8B.0 修订文件差异；初检原件保留，随后明确改用归档的真实运行版本核验。不是本轮修改旧训练器，也未改旧 seal 来迎合检查。
-- 起始 HEAD 的既有 tracked 代码不变；三份旧文档保留原字节前缀后追加。新增模块和测试位于指定目录；本地源码/报告提交，不自动 push。
+- All 27 targeted tests passed, covering seven roles, collision prevention, determinism, AST syntax, P2 inner-train isolation, P3 group isolation and rejection of tampered evidence/edges.
+- All 2,447 v2 tests passed, followed by 8 additional acceptance tampering and boundary tests. The distinct v2 test count was 2,455.
+- The original project had 223 regression passes, for **2,678** in total, with 0 failures, errors or skips. Full v2 and legacy suites produced 8/29 existing DGL/NetworkX deprecation warnings, respectively. The initial 24 and subsequent 27 targeted tests were not counted again.
+- Verification passed for 337 bound references, including earlier plans and sources. The historical runtime used the 298 file digests after the approved 8B.0 amendment, with 0 discrepancies.
+- Initial direct comparison against the 294-file list from the original Prompt 8 plan identified four existing file differences from the 8B.0 revision. The initial record was preserved, and verification switched explicitly to the archived version actually executed. Neither the earlier trainer nor its seal was altered to make verification pass.
+- Existing tracked code at the initial HEAD remained unchanged. Three earlier documents retained their original byte prefixes before additions. New modules and tests occupy their designated directories. Source and report commits were local without automatic push.
 
-本轮仍未完成此前 512/111 项人工依赖核验，也不宣称实现完整 Solidity 语义。用户安排最终正式实验在**显存充足的服务器**完成；当前 RTX3050 4GiB 是本机开发限制。服务器配置与环境尚未实际验收，不能混合两处运行结果或把历史本机耗时当成服务器实测。
+The earlier 512/111 manual dependence checks remain incomplete. No claim of full Solidity semantics is made. The user plans to conduct final formal experiments on **a server with sufficient GPU memory**. The RTX3050 with 4 GiB constrains local development only. Server configuration and environment have yet to pass actual acceptance checks. Do not pool results from the two environments or report historical local timings as server measurements.
