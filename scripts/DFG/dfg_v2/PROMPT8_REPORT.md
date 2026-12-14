@@ -1,84 +1,84 @@
-# Prompt 8：完整嵌套实验准备、分阶段执行器与统计
+# Prompt 8 — preparation, staged execution and statistics for the full nested experiment
 
-日期2026-10-26（America/New_York），修改AI：Codex。工作树ge-sc-llm-ddg-v11，分支dfg-v2，起点4f537d9cb35952201fc70338a0091b930e782ab8。
+Revised by Codex (AI) on 2026-10-26 (America/New_York), worktree ge-sc-llm-ddg-v11, branch dfg-v2, starting at 4f537d9cb35952201fc70338a0091b930e782ab8.
 
-## 1. 实际状态
+## 1. Current status
 
-已完成Prompt 8计划、分阶段调度、统计、报告及必要接入。150项CPU准备：已完成并封存（准备2172.81秒，未执行fit）；plan SHA 07f1dbc950a8ca0098e60415f4c5564d89c1dcbde49ab486692dc6afe8ff02de；seal SHA 55aebf929cd578a4a9cd6df4956a4cc3816af010d1963b57a52a1559db5a59f8；实际初值验收 150/150份通过，30个完整家族，零优化步数、实际tensor摘要、各剖面与G0共同语义参数逐值相等；独立验收20.82秒。
-正式训练0/150：阶段A 0/60，阶段B 0/90。本轮批准是准备计划，阶段A仍需用户审阅具体计划、磁盘和排期后确认；阶段B还需A中间报告后的确认。未读取或报告pilot F1作为本轮实验依据。旧run verify为前置完整性验收会内部重算指标，但不将pilot分数用于选型。
+The Prompt 8 plan, staged scheduling, statistics, reporting and required integration are complete. CPU preparation for 150 jobs was completed and sealed in 2172.81 seconds without running fit. The plan SHA is 07f1dbc950a8ca0098e60415f4c5564d89c1dcbde49ab486692dc6afe8ff02de and the seal SHA is 55aebf929cd578a4a9cd6df4956a4cc3816af010d1963b57a52a1559db5a59f8. All 150/150 actual initializations passed verification across 30 complete families, with zero optimization steps, verified tensor digests and exact elementwise agreement with G0 for semantically shared parameters in every profile. Independent verification took 20.82 seconds.
+Formal training stands at 0/150, with Stage A at 0/60 and Stage B at 0/90. Current approval covers plan preparation. Stage A requires user confirmation after review of the specific plan, disk space and schedule. Stage B requires further confirmation following the Stage A interim report. Pilot F1 was neither consulted nor reported as a basis for this experiment. The prerequisite integrity check using the original run verify command internally recomputes metrics, but pilot scores do not inform selection.
 
-## 2. 用户批准的调整
+## 2. User-approved adjustments
 
-- “同意新增独立批次授权记录（推荐）”：Prompt 7c批准只绑定旧8项pilot。旧批准不改，作为local_dev_v1历史依据；新batch_authorization.json绑定本轮请求、150项及A/B，authorized_scope=prepare_batch1_150_only、execution_authorized=false。不会扩大旧批准的作用范围。
-- “同意按实际统计条件报告（推荐）”：合约5折只作描述；0.0625只指通常非零差值精确双侧检验的下限，不适用于所有zsplit近似情形。节点仍双侧Wilcoxon、zsplit，A报告原始p，B四项vs G0齐全后再Holm。
+- “I agree to add a separate batch authorization record (recommended).” Prompt 7c approval applies only to the previous 8 pilot jobs. The original approval remains unchanged as historical evidence for local_dev_v1. A new batch_authorization.json binds the present request, 150 jobs and stages A/B with authorized_scope=prepare_batch1_150_only and execution_authorized=false. Prior approval retains its original scope.
+- “I agree to report according to the actual statistical conditions (recommended).” The 5 contract folds support descriptive reporting only. The lower bound of 0.0625 applies to the usual exact two-sided test with nonzero differences and does not extend to every zsplit approximation. Node tasks retain the two-sided Wilcoxon test with zsplit. Stage A reports raw p-values. Apply Holm adjustment once all four comparisons against G0 are available in Stage B.
 
-训练、标签、主要终点和G*选择规则均未改变。没有未经批准的新模型设计。
+Training, labels, primary endpoints and G* selection rules are unchanged. No unapproved model design was introduced.
 
-## 3. 修改文件和实现
+## 3. Modified files and implementation
 
-新增experiment/batch_plan.py、batch.py、stats.py、reporting.py及四个对应test文件；experiment/run.py最小接入新计划/授权/完整汇总，experiment/README.md追加命令。
-batch_plan冻结150项、A/B顺序、输入SHA、原fold、实际config、initial、初始化版本、主要终点、统计/敏感性规范及批准；已有目录拒绝覆盖。pilot只提供checkpoint/initial文件大小和既有耗时，不提供选型依据。
-batch每项独立子进程，单GPU串行，顺序任务→折→剖面，同折配对相邻。成功结果完整verify后可复用。失败或中断即使只产生preflight/started、没有fit目录，仍锁住批次，不能跳过。新批准绑定失败job和证据SHA后，显式--retry从原未训练初值重跑，非epoch恢复、非新seed。
-stats纯函数提供折均值/样本标准差、配对差、Wilcoxon、A12、10000次seed0配对bootstrap及四比较Holm；多seed先平均折，本轮仅seed1。
-reporting独立核对file/source SHA/node identity与冻结标签，重算指标及OOF；完整报告独立复算inner选择；输出排他创建并记录SHA。best和last分开，env_source不计分。
-集成发现并修复两项接口错误：verify_stage返回job/attempt/result/audit包装，interim仅提取result传reporting；真实调用链测试修复前失败、之后通过。run summarize必须先识别正式批次再进入完整reporting，避免旧pilot摘要分支；同样补真实接口回归。未削弱结果校验。
-未改DDG分析器、HGT/hgt_layer、model、trainer、tokenizer、原训练脚本、图/标签/token/fold或训练数学。
+Additions include experiment/batch_plan.py, batch.py, stats.py, reporting.py and four corresponding test files. Minimal changes to experiment/run.py integrate the new plan, authorization and complete summary. Commands were appended to experiment/README.md.
+batch_plan freezes the 150 jobs, A/B order, input SHA digests, original folds, actual configurations, initializations and their version, primary endpoints, statistical and sensitivity specifications and approvals. Existing directories cannot be overwritten. Only checkpoint/initialization file sizes and historical timings come from the pilot. Pilot results do not inform model selection.
+batch runs each job in a separate subprocess on a single GPU, serially by task → fold → profile, keeping same-fold pairs adjacent. Successful results can be reused after complete verification. Failure or interruption locks the batch even if only preflight/started records exist and no fit directory was created. No job may be skipped. Once fresh approval binds the failed job and evidence SHA, explicit --retry reruns from the original untrained initialization without resuming an epoch or changing the seed.
+Pure functions in stats compute fold means and sample standard deviations, paired differences, Wilcoxon tests, A12, a paired bootstrap with 10000 replicates and seed0, and Holm adjustment for four comparisons. With multiple seeds, average folds first. This batch uses only seed1.
+reporting independently checks files, source SHA digests, node identities and frozen labels and recomputes metrics and OOF results. The complete report independently recomputes inner selection. Outputs are created exclusively with SHA digests recorded. Best and last are separate. Scoring excludes env_source.
+Integration exposed two interface errors. verify_stage returns a job/attempt/result/audit wrapper, so interim now passes only result to reporting. An actual call-chain test failed before correction and passed afterward. The run summarize command must recognize the formal batch before invoking complete reporting to avoid the earlier pilot summary path. This interface also received regression coverage. Result checks remain intact.
+No changes were made to the DDG analyzer, HGT/hgt_layer, model, trainer, tokenizer, original training scripts, graphs, labels, tokens, folds or training mathematics.
 
-## 4. 矩阵、协议与初始化
+## 4. Matrix, protocol and initialization
 
-| 任务 | K | A: G0/G3R | B: G1R/G2R/G3 | 总数 |
+| Task | K | A: G0/G3R | B: G1R/G2R/G3 | Total |
 | --- | --- | --- | --- | --- |
 | reentrancy_contract | 5 | 10 | 15 | 25 |
 | reentrancy_node | 10 | 20 | 30 | 50 |
 | access_control_contract | 5 | 10 | 15 | 25 |
 | access_control_node | 10 | 20 | 30 | 50 |
-| 合计 | 30任务折 | 60 | 90 | 150 |
+| Total | 30 task-fold pairs | 60 | 90 | 150 |
 
-G0=原作者固定HCG；G1R=标量依赖双向；G2R再加状态读写/REV；G3R再加ENV_FLOW/REV及env_source；G3为全部正向关系的方向消融。REV只在模型输入阶段生成。
-所有剖面shared_projection、mean、inside_token、seed1。graph store SHA ed02ad029392db4a142e1a17a0a1a3577bc9f104377bf304bc64f630c6d286c4。各任务原config逐项继承，不统一误填学习率。Adam/OneCycle、每轮一次step、最多50、patience7、delta0.001保持。
-协议dfg-v2-nested-v1：inner_train更新，inner_val早停及严格最低loss选择best，训练结束后评估outer_test；last辅助。完整固定图参与前向，所以不是完全归纳的新图测试；G0也不能直接与旧paper_kfold或original层历史F1对比。
-节点按原HCG节点计分，不是源码行去重指标；env_source不进入监督、池化目标和预测。
-150份initial全部新生成且optimizer_steps=0，不用pilot、smoke或best/last。沿用已批准语义初始化：与G0共有参数逐值一致；新增关系语义种子一致，但按各profile自己的Xavier范围缩放，同名新增关系跨profile未必数值完全相同。未改此算法。
+G0 is the authors’ fixed HCG. G1R adds bidirectional scalar dependencies. G2R further adds state reads/writes and REV. G3R also includes ENV_FLOW/REV and env_source. G3 is the direction ablation retaining all forward relations. REV is generated only at model input.
+All profiles use shared_projection, mean, inside_token and seed1. The graph store SHA is ed02ad029392db4a142e1a17a0a1a3577bc9f104377bf304bc64f630c6d286c4. Each task inherits its actual configuration individually, avoiding an erroneous common learning rate. Adam/OneCycle, one step per epoch, a maximum of 50 epochs, patience 7 and delta 0.001 are retained.
+Under dfg-v2-nested-v1, inner_train updates the model and inner_val determines early stopping and best-checkpoint selection by strictly minimum loss. Evaluation on outer_test occurs only after training. Last is supplementary. Forward propagation on the complete fixed graph precludes interpreting this as fully inductive testing on unseen graphs. G0 also cannot be compared directly with historical paper_kfold or original-layer F1.
+Scoring uses original HCG nodes without collapsing them by source line. The env_source nodes are excluded from supervision, pooling targets and predictions.
+All 150 initializations were generated afresh with optimizer_steps=0, excluding pilot, smoke and best/last weights. Approved semantic initialization remains unchanged. Parameters shared with G0 match exactly. Added relations use consistent semantic seeds but each profile applies its own Xavier range. The same added relation may therefore have different numeric values across profiles.
 
-## 5. 资源、磁盘和停止
+## 5. Resources, disk space and stopping conditions
 
-A约5.83h，B约8.95h，共14.79h。中间三个剖面按canonical数在P7c G0/G3R耗时之间插值；早停、负载、写盘和稀疏结构导致不确定性，这是排期而非保证。150项全部新fit，不扣8pilot。
-磁盘实数：checkpoint 23.42 GiB、初值估计2.93 GiB、总计26.35 GiB，两倍门槛52.70 GiB；准备时WSL内部空闲825.96 GiB。Windows CIM另核验承载盘E实际空闲248.15 GiB，WSL注册路径E:/Smartcontract/Ubuntu-22.04；两种容量口径分开，均通过。生成的初值实际2.73 GiB。逐任务取pilot G0/G3R实际best+last及initial最大字节，乘fit数量；准备前空闲至少是二者总估计2倍。余量用于JSON/日志/预测/临时写盘，不覆盖无限重试。CPU准备记录MemAvailable和5模型序列化权重上界；上界不含图/复制tensor/allocator，不等于RAM实测峰值。
-RTX3050 4GiB，local_dev_v1启动free≥3000MiB；运行<100MiB仅memory_tight提醒；后续轮次>前三轮中位数2倍仅possible_memory_spill提示，不证明paging。OOM、非有限值、采样/验收错误仍停止；不自动缩图、降维、改超参、换CPU或关闭程序。
-A报告后停止，用户确认才B；不因成绩好坏换折或改规则。失败保留，确认后整fit重试，不自动无限重试。
+Estimated times are 5.83 h for A, 8.95 h for B and 14.79 h overall. The three intermediate profiles use interpolation by canonical relation count between P7c G0/G3R timings. Early stopping, system load, disk writes and sparse structure introduce uncertainty, so these estimates are for scheduling only. All 150 fits are new. No credit is taken for the 8 pilot fits.
+Estimated disk requirements were 23.42 GiB for checkpoints and 2.93 GiB for initializations, totaling 26.35 GiB with a doubled threshold of 52.70 GiB. At preparation, WSL reported 825.96 GiB free internally. Windows CIM independently confirmed 248.15 GiB free on physical drive E with WSL registered at E:/Smartcontract/Ubuntu-22.04. Both separately measured capacities passed. Actual initializations occupied 2.73 GiB. For each task, the largest measured pilot G0/G3R best+last and initialization byte counts were multiplied by the number of fits. Free space before preparation had to be at least 2 times their combined estimate. The margin accommodates JSON, logs, predictions and temporary writes without provisioning unlimited retries. CPU preparation records MemAvailable and an upper bound on serialized weights for 5 models. This excludes graphs, copied tensors and allocator overhead and does not measure peak RAM.
+On the RTX3050 4 GiB, local_dev_v1 requires free memory ≥3000 MiB at startup. During execution, <100 MiB triggers only memory_tight. Subsequent epochs exceeding 2 times the median duration of the first three trigger only possible_memory_spill, which cannot establish paging. OOM, nonfinite values and sampling or verification errors still halt execution. No automatic graph reduction, dimensionality reduction, hyperparameter change, CPU fallback or program termination occurs.
+Stop after reporting Stage A. Stage B requires user confirmation. Scores cannot justify changing folds or rules. Preserve failures and retry an entire fit after confirmation without unlimited automatic retries.
 
-## 6. 预登记统计与选择
+## 6. Preregistered statistics and selection
 
-主终点每任务best outer-test Buggy-F1的G3R−G0。A中间REPORT_INTERIM_A.md固定对比G3R/G0，不选G*，报告SHA写批次收据。
-完整B后G*只读取inner_val best预测：各任务折均值后四任务等权；候选G1R/G2R/G3R/G3；与最优差<0.1pp按更少canonical、再profile名决定。所选G*−G0内层均值绝对差≥0.2pp仅记录补seed条件，不自动训练。完整报告必须有selection seal且独立复算一致，外层不参与选择。
-按任务报告best/last、折均值±样本SD、配对提升/持平/下降、差值95%bootstrap、A12、原始及Holm p。G3R−G3方向消融单列。折共享训练数据，不能当独立seed；不将大量节点当独立试验。
-pooled OOF与等权折均值分开，多seed各自列OOF，不复制样本充当额外独立数据。主结果始终不改标签、不删困难文件。
-敏感性集合预登记六个category/file/source SHA：R buggy_18、buggy_36、0x627fa62ccbb1c1b04ffaecd72a53e37fc0e17839.sol；AC buggy_18、buggy_26、parity_wallet_bug_2。来自targeted_label_review_v1五文件与模板R buggy_36并集。同名文件不跨类别混淆；另列排除结果。若过滤后某fold空，明确完整K折均值不可用，不静默删折。
-机制统计按实际消息方向、每个新增canonical，计算含该关系的≤1/≤2边路径终点中纠错/新增错误节点数；REV独立，env可为中间点但不计分。A用固定G3R，完整B用inner选的G*。只描述关联，不证明语义因果；关系参数、聚合和优化轨迹也变化。
-review_v1/review_v1b仍空白，精确率写“未完成”。不把空白当正确，不再开启全面标签修改。
+The primary endpoint per task is G3R−G0 in best-checkpoint outer-test Buggy-F1. Stage A REPORT_INTERIM_A.md fixes the comparison at G3R/G0 without selecting G*. The batch receipt records the report SHA.
+After full Stage B completion, G* selection uses only inner_val predictions at best. Average folds within each task, then weight the four tasks equally. Candidates are G1R/G2R/G3R/G3. Within <0.1 pp of the optimum, prefer fewer canonical relations and then profile name. An absolute inner mean difference ≥0.2 pp for selected G*−G0 records eligibility for additional seeds without launching training. The full report requires a selection seal and matching independent recomputation. Outer results never enter selection.
+For each task report best/last, fold mean ± sample SD, paired gains/ties/declines, 95% bootstrap intervals for differences, A12 and raw and Holm-adjusted p-values. Report the G3R−G3 direction ablation separately. Folds share training data and cannot represent independent seeds. Individual nodes cannot count as independent experiments.
+Report pooled OOF separately from equally weighted fold means. With multiple seeds, report OOF per seed without counting repeated observations as additional independent data. Primary results retain original labels and difficult files.
+Six sensitivity cases are preregistered by category/file/source SHA. R includes buggy_18, buggy_36 and 0x627fa62ccbb1c1b04ffaecd72a53e37fc0e17839.sol. AC includes buggy_18, buggy_26 and parity_wallet_bug_2. This is the union of the five targeted_label_review_v1 files and template R buggy_36. Keep identically named files separate across categories and report exclusion results separately. If filtering empties a fold, explicitly mark the full K-fold mean unavailable without silently removing the fold.
+For each added canonical relation, mechanism statistics follow actual message direction and count corrected and newly erroneous nodes at endpoints of paths of ≤1/≤2 edges containing the relation. Treat REV separately. Environmental nodes may be intermediate but are unscored. Stage A uses fixed G3R and full Stage B uses G* selected by inner results. The statistics describe association without establishing semantic causality because relation parameters, aggregation and optimization trajectories also change.
+review_v1/review_v1b remain blank. Report precision as “incomplete.” Do not count blank entries as correct or reopen comprehensive label revision.
 
-## 7. 验证与限制
+## 7. Verification and limitations
 
-最终定向175通过（含在v2中）、全部v2 1967通过、旧DDG+graph_utils223通过，合计2190，0失败/跳过；警告依次4/8/29，为既有DGL distutils与NetworkX gpickle弃用。未升级依赖。命令、日志、JUnit、返回码在prompt8_v1/*_final.*。
-前置store及P7c完整verify通过。新统计报告只经合成数据与真实调用接口测试，尚无本轮真实训练结果；未新增GPU smoke/等价性训练。
-旧11280跟踪文件、817历史产物及三文档前缀最终核验：通过（原文件只允许run.py、experiment/README.md与三份记录文档改变；817个历史产物SHA及三文档原字节前缀不变），结果保存invariants.json。新产物在E盘承载WSL，未删旧文件、未向C盘写大模型。
-最终实验按用户计划在显存充足服务器进行；4GiB是本机开发限制。尚未服务器部署/验收；迁移整批重新绑定/训练，不混本机成绩。
-未执行A/B正式训练、聚合诊断、补seed、其他五类、服务器迁移、Prompt9。测试通过不代表DDG增益、完整Solidity语义或泛化已证明。
+Final targeted checks recorded 175 passes (included in v2). The full v2 suite passed 1967 tests and legacy DDG+graph_utils passed 223, totaling 2190 with 0 failures or skips. The respective 4/8/29 warnings were existing DGL distutils and NetworkX gpickle deprecations. No dependencies were upgraded. See prompt8_v1/*_final.* for commands, logs, JUnit records and exit codes.
+Prerequisite store checks and complete P7c verification passed. The new statistical reports have been tested only on synthetic data and actual call interfaces. No training results yet exist for this batch. No additional GPU smoke or equivalence training occurred.
+Final checks passed on 11280 existing tracked files, 817 historical artifacts and three document prefixes. Only run.py, experiment/README.md and the three records could change among existing files. The 817 historical artifact SHA digests and original byte prefixes of the three documents remained unchanged. See invariants.json. New artifacts reside in WSL on drive E. No old files were deleted or large models written to drive C.
+The user plans final experiments on a server with sufficient GPU memory. The 4 GiB limit concerns local development. Server deployment and verification remain pending. Migration requires rebinding and retraining the entire batch without mixing local results.
+No formal A/B training, aggregation diagnostics, additional seeds, remaining five categories, server migration or Prompt 9 work occurred. Passing tests cannot establish DDG improvements, full Solidity semantics or generalization.
 
-## 8. 命令与后续
+## 8. Commands and next steps
 
-完整准备命令见experiment/README.md；包含旧资源批准ref、新batch_authorization、report_spec及全150矩阵，输出prompt8_v1/batch1。现有目录拒绝覆盖。
-阶段A命令（未执行，需实际新批准）：
+See experiment/README.md for the complete preparation command, including the prior resource approval reference, new batch_authorization, report_spec and full 150-job matrix, with output in prompt8_v1/batch1. Existing directories cannot be overwritten.
+Stage A command (unexecuted, requires actual new approval)
 ~~~bash
 python -u -B -m scripts.DFG.dfg_v2.experiment.batch execute --plan scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/batch1/plan.json --stage A --authorization-record <APPROVED_STAGE_A_JSON>
 python -B -m scripts.DFG.dfg_v2.experiment.batch verify --plan scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/batch1/plan.json --stage A
 python -B -m scripts.DFG.dfg_v2.experiment.batch interim --plan scripts/DFG/experiments/artifacts/dfg_v2/prompt8_v1/batch1/plan.json --stage A
 ~~~
-B完成后才run verify→run select→run summarize。当前完整run verify应报告训练矩阵未完成，不修改验收以伪造通过。
-其他五类未来按EXTENDING.md：注册类别→锚点/token核验→封存fold→cli build→run plan(G0与R/AC内层选定G*)。不在新类别重新择优；当前不执行。
-本轮停止于代码验收、真实计划准备及排期交付，等A确认；本地commit，不自动push。
+Only after completing B, run verify → run select → run summarize. At present, full run verify should report the training matrix as incomplete. Verification must remain intact to avoid a spurious pass.
+For the other five categories, follow EXTENDING.md in future. Register the category → verify anchors/tokens → seal folds → cli build → run plan (G0 and G* selected on the R/AC inner splits). Do not reselect the best profile on new categories. These steps remain pending.
+This phase stops after code verification, actual plan preparation and schedule delivery, awaiting Stage A confirmation. Commit locally without automatic push.
 
 
-实际配置补充：hidden=128、layers=2、heads=8、512维inside_token输入保持；合约initial/max LR=0.0005/0.01、weight_decay=5e-6；节点initial/max LR=0.0002/0.005、weight_decay=0。新计划只继承逐任务配置，不统一覆盖学习率。
-全部150份初值、30份家族绑定和关系train/inner_val/outer_test支持量已验收/导出：prepared_acceptance.json与prepared_relation_support.csv。本轮未执行新的反向传播、正式梯度审计、best/last checkpoint重载或实际外层F1；这些须每个真实fit完成后再验收。
-计划以起点HEAD加runtime逐文件SHA绑定本轮计算，随后仅追加文档并本地提交；提交哈希变化不等于计算文件变化，最终再次核对runtime。150份initial与plan/seal等运行产物留WSL，不把模型大文件自动加入Git。
+Configuration details. Retain hidden=128, layers=2, heads=8 and 512-dimensional inside_token inputs. Contract initial/maximum LR=0.0005/0.01 with weight_decay=5e-6. Node initial/maximum LR=0.0002/0.005 with weight_decay=0. The plan inherits each task’s configuration without a shared learning-rate override.
+Verification and export covered all 150 initializations, 30 family bindings and relation support for train/inner_val/outer_test. See prepared_acceptance.json and prepared_relation_support.csv. No new backpropagation, formal gradient audit, best/last checkpoint reloading or actual outer F1 computation occurred. These checks must follow completion of each actual fit.
+The plan binds computations to the starting HEAD and individual runtime file SHA digests. Only documentation appends and a local commit follow. A changed commit hash need not imply changes to computational files. Recheck the runtime at completion. All 150 initializations and other runtime artifacts such as the plan/seal remain in WSL without automatically adding large model files to Git.

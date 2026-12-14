@@ -1,85 +1,85 @@
-# NS-P8a：N-C1 准备、初始化核验与封存报告
+# NS-P8a. N-C1 preparation, initialization verification and sealing report
 
-日期：2026-11-08（America/New_York）；执行与修改：Codex。依据 PROMPTS.md r27（Git b357441b）及用户批准的两项澄清。
+Date: 2026-11-08 (America/New_York). Executed and modified by Codex under PROMPTS.md r27 (Git b357441b) and two clarifications approved by the user.
 
-**当前状态：准备通过、计划已封存，正式训练 0/30；等待独立训练授权。** 本批是本机 RTX3050 的 3B 教师向量先导实验。S6 的分数和是否继续 NS-P8b 均尚不可判定，不能以 NS-P7c 的逻辑回归结果替代。
+**Current status. Preparation passed and the plan is sealed. Formal training stands at 0/30 pending separate training authorization.** This batch pilots 3B teacher vectors on the local RTX 3050. Neither the S6 scores nor the decision to proceed to NS-P8b can yet be determined. Logistic regression results from NS-P7c cannot substitute for these findings.
 
-## 1. 实验范围与冻结内容
+## 1. Experimental scope and frozen components
 
-N-C1 使用原名 S4（CODE＋CTX＋STATIC）增加 TEACHER，融合为 concat，仅 G3R，单个原固定 seed。30 次拟合按下表顺序执行。原图、节点、标签、分组划分、L-audit、HGT、optimizer/scheduler、epoch 上限、早停和 best 选择沿用对应 N-A 任务的实际配置，不统一改写学习率。best 按最低 inner_val loss，outer_test 仅评分；last 辅助单列。当前协议是既有分组内外层验证，不称原论文 paper_kfold 的完全同协议复现。
+N-C1 adds TEACHER to original-name S4 (CODE + CTX + STATIC), using concat fusion, G3R only and the single original fixed seed. The 30 fits follow the order in the table. The original graphs, nodes, labels, grouped splits, L-audit, HGT, optimizer/scheduler, epoch cap, early stopping and best selection follow each corresponding N-A task's effective configuration, preserving task-specific learning rates. Best minimizes inner_val loss. outer_test serves only for scoring. Last is reported separately as a supplementary result. The existing grouped inner/outer validation differs from an exact reproduction of the paper's paper_kfold protocol.
 
-载体从760维扩展到1145维：CODE 256＋CTX 256＋STATIC 245＋三份存在位，另加 TEACHER 384＋存在位1。维数来自已封存 manifest/spec；没有根据本轮分数改变静态 schema。教师缺失仍保留原节点，以零向量和存在位0表达。
+The carrier expands from 760 to 1145 dimensions. CODE 256 + CTX 256 + STATIC 245 and three presence indicators are supplemented by TEACHER 384 and 1 presence indicator. Dimensions come from the sealed manifest/spec. No scores from this stage informed changes to the static schema. Nodes without teacher data are retained with a zero vector and presence indicator 0.
 
-|执行顺序/任务|折数|载体行数（含辅助节点）|S6参数量|历史S4合计小时|历史S4最低整卡空闲MiB|
+|Execution order/task|Folds|Carrier rows including auxiliary nodes|S6 parameters|Historical S4 total hours|Historical S4 minimum free device memory (MiB)|
 |---|---:|---:|---:|---:|---:|
 |reentrancy_node|10|12223|6510180|0.527|232|
 |access_control_node|10|7892|6616884|0.510|743|
 |access_control_contract|5|13693|6698964|0.246|299|
 |reentrancy_contract|5|18610|6682548|0.314|44|
 
-四任务均新增848,640个参数。载体行数不是漏洞数量，也不是去重源码行数。
+Each of the four tasks gains 848,640 parameters. Carrier rows count neither vulnerabilities nor distinct source lines.
 
-## 2. 初始化与历史复用
+## 2. Initialization and historical reuse
 
-30/30 份 N-A S4/G3R 的零步初值都存在，SHA、task/fold/spec、optimizer_steps=0 和 tensor digest 全部核验。**本次没有重建 S4、没有重训 S4。** 60份对应的历史 best/last 已按用户先前清理决定缺失；本轮只读复用封存预测、指标和收据，不宣称能够重新加载这些已删除权重。
+All 30/30 N-A S4/G3R step-zero initializations were available. SHA, task/fold/spec, optimizer_steps=0 and tensor digest checks passed. **No S4 reconstruction or S4 retraining occurred.** The 60 corresponding historical best/last checkpoints were removed under the user's earlier cleanup decision. This stage reuses sealed predictions, metrics and receipts in read-only mode. The deleted weights cannot be reloaded from these records.
 
-S6 只新增教师 LayerNorm/投影参数。全部原 S4 参数（包括 CODE/CTX/STATIC 适配器、HGT 和分类器）从该折真实初值逐张量复制；不能直接用 S6 spec 重新随机生成共同适配器。新教师参数沿用现有语义种子初始化。30份S6文件都为零步，保存、重载和共同参数逐位比较通过。
+S6 adds only teacher LayerNorm/projection parameters. Each original S4 parameter, including CODE/CTX/STATIC adapters, HGT and classifier, is copied tensor by tensor from the actual initialization for that fold. The shared adapters must not be randomly regenerated from the S6 spec. New teacher parameters use the existing semantic seed initialization. All 30 S6 files represent step zero and passed save, reload and bitwise common-parameter comparisons.
 
-代码也支持文档要求的缺失初值路径：仅在原文件不存在时，用原初始化实现及原spec/8H锚点确定性重建，并强制匹配 N-A 已封存的完整 tensor digest。失败即停止；重建文件只能写入新批次目录。本轮仅对该路径做了合成回归，真实30折均走已有文件路径。
+The code also supports the documented missing-initialization path. Only when an original file is absent may the original initialization implementation and original spec/8H anchor reconstruct it deterministically. The complete tensor digest must match the one sealed by N-A. Stop on failure and write reconstructed files only to the new batch directory. Only synthetic regression tests exercised this path. All 30 real folds used existing files.
 
-CPU准备复用4组未训练模型结构；每个任务另用 fold1 新建结构验证参数逐位相同、快路径载体与完整装配逐位相同。4份group_proof全部通过，原图指纹、节点身份、S4各模态与存在位、关系支持量均不变。没有CUDA初始化、GPU前向或optimizer step。
+CPU preparation reused 4 groups of untrained model structures. For each task, a fresh structure for fold1 verified bitwise parameter agreement and bitwise agreement between fast-path carrier assembly and full assembly. All 4 group_proof records passed. The original graph fingerprints, node identities, S4 modalities and presence indicators, and relation support counts remained unchanged. No CUDA initialization, GPU forward pass or optimizer step occurred.
 
-共同初值一致不保证相同训练轨迹：既有模态dropout种子含spec摘要，S6新增一个模态；参数数目及优化也改变。S6−S4不能全写成教师语义的纯因果贡献。
+Matching common initial values cannot guarantee identical training trajectories. Existing modality dropout seeds incorporate the spec digest and S6 adds a modality. Parameter counts and optimization also change. The entire S6−S4 difference cannot be attributed solely to the causal effect of teacher semantics.
 
-## 3. 接入代码与获批选择
+## 3. Integration code and approved decisions
 
-新增 batch_nc1、nc1_history、nc1_init、p8a_prepare、batch_nc1_worker、batch_nc1_controller 和49项定向回归。运行核心直接引用冻结的 batch_na_worker.construct/run_core/formal_config/verify_attempt；载体采用已验证快路径。N-A/N-B入口、旧plan/seal及历史产物保持不变。
+Additions comprise batch_nc1, nc1_history, nc1_init, p8a_prepare, batch_nc1_worker, batch_nc1_controller and 49 targeted regression tests. The runtime core directly references the frozen batch_na_worker.construct/run_core/formal_config/verify_attempt. Carrier assembly uses the verified fast path. N-A/N-B entry points, historical plan/seal and previous artifacts remain intact.
 
-用户已批准：
+The user approved the following decisions.
 
-1. N-A调度器硬编码240项及旧白名单，改为独立N-C1调度接入；仅调整批次准入、身份和顺序，不复制或修改训练算法。本轮先准备与封存。
-2. 保留两个数值继续条件，未达时写“按预登记规则停止本机学生阶段”；不宣称学生数学上不可能更好。
+1. The N-A scheduler hard-codes 240 jobs and the earlier allowlist. Introduce a separate N-C1 scheduler integration, changing only batch admission, identity and ordering. Reuse the training algorithm without copying or modifying it. Begin with preparation and sealing.
+2. Retain both numerical continuation criteria. If neither is met, record “Stop the local student stage under the preregistered rule.” This decision does not establish mathematical impossibility of better student performance.
 
-原名 CODE/CTX/STATIC 不改为匿名主输入。TEACHER只引用NS-P7c已封存文本与向量；历史LLM提示层a_k映射不重新生成或扩展。教师文本不含role，但摘要/意图仍可能有误；静态不可核验而保留的教师仍按原manifest记录unverified，不能把它们写成已证实语义。
+CODE/CTX/STATIC retain original names as the primary input. TEACHER references only the text and vectors sealed in NS-P7c. The historical LLM prompt-layer a_k mapping is neither regenerated nor extended. Teacher text omits role, but summaries and intent may still contain errors. Teachers retained despite static verification limits keep the unverified designation from the original manifest. Their semantics remain unconfirmed.
 
-## 4. 预登记比较与停止规则
+## 4. Preregistered comparison and stopping rule
 
-主比较只有 reentrancy_node / G3R / S6−S4 / L-audit / best outer BF1，10折双侧Wilcoxon，沿用既有zsplit等约定，本批一个检验。四任务分别报告逐折差值、等权折均值与样本标准差；best/last分开；SolidiFI与非SolidiFI分别pooled TP/FP/FN/BF1；重入32个、访问控制20个非SolidiFI正例节点按源码SHA与节点身份列出S4/S6概率。
+The only primary comparison is reentrancy_node / G3R / S6−S4 / L-audit / best outer BF1, using a two-sided Wilcoxon test across 10 folds under the existing zsplit and related conventions. This is the sole test in this batch. Report fold-level differences, equally weighted fold means and sample standard deviations for each of the four tasks. Separate best and last. Pool TP/FP/FN/BF1 separately for SolidiFI and non-SolidiFI. List S4/S6 probabilities by source SHA and node identity for the 32 reentrancy and 20 access control positive nodes outside SolidiFI.
 
-仅读取两个预登记数值：重入节点折均BF1差、重入节点非SolidiFI pooled BF1差。任一个严格大于0则建议继续；两者均不满足则按资源规则停止本机学生阶段。缺失或非有限数值不得当作0。即使建议继续，也需下一批独立计划和授权，不自动执行NS-P8b。折间差异是固定seed的描述，不是独立seed方差；使用这些outer结果指导后续研究属于探索性决策。
+Read only the two preregistered quantities, the difference in mean fold BF1 for reentrancy nodes and the difference in pooled non-SolidiFI BF1 for reentrancy nodes. Recommend continuation if either is strictly greater than 0. If neither qualifies, stop the local student stage under the resource rule. Never treat missing or nonfinite values as 0. A continuation recommendation still requires an independent plan and authorization for the next batch. NS-P8b does not start automatically. Variation across folds describes a fixed seed and cannot estimate independent-seed variance. Decisions based on these outer results to guide subsequent research are exploratory.
 
-## 5. 资源与执行边界
+## 5. Resources and execution constraints
 
-30次历史S4共约1.597小时。按历史1–2倍列出的情景范围约1.60–3.19小时，**不是S6实测、置信区间或完成承诺**；新增模态、早停轮数和显存压力都可能使其更长。S6显存峰值尚未测量；重入合约的历史44MiB余量提示可能OOM，不能由CPU准备通过推断本机一定可完成。
+The 30 historical S4 fits totaled about 1.597 hours. A scenario based on 1–2 times the historical duration yields about 1.60–3.19 hours. **This range is neither a measured S6 duration, a confidence interval nor a completion guarantee.** The added modality, early stopping epochs and memory pressure could all extend runtime. Peak S6 GPU memory remains unmeasured. Historical headroom of 44 MiB for contract-level reentrancy suggests OOM risk. Passing CPU preparation cannot guarantee local completion.
 
-设备族绑定原RTX3050 Laptop 4096MiB、PyTorch 1.8.1+cu111和原TF32设置。单GPU锁、逐任务独立进程串行，local_dev_v1：启动前空闲门槛沿用原3000MiB，运行中低于100MiB只记录memory_tight；OOM/非有限值/输入/检查点错误停止，保留attempt，不降配、不切CPU、不自动重试。旧成功结果核验后复用。
+The device family is bound to the original RTX 3050 Laptop 4096 MiB, PyTorch 1.8.1+cu111 and original TF32 settings. A single GPU lock enforces serial execution in a fresh process per task. Under local_dev_v1, the original startup threshold is 3000 MiB free. During execution, free memory below 100 MiB only triggers memory_tight. OOM, nonfinite values, input errors or checkpoint failures halt execution and preserve the attempt. There is no configuration reduction, CPU fallback or automatic retry. Existing successes are reused after verification.
 
-准备前电源检查为插电、禁睡眠、禁休眠，未改变Windows设置；正式启动时仍须重新记录。若某任务OOM，只报告已完成部分；受影响任务的S4与S6应在未来服务器新批次一起运行，不能只把S6换设备后与本机S4配对。
+Before preparation, the machine was plugged in with sleep and hibernation disabled. Windows settings were unchanged. Record these conditions again at formal launch. If a job encounters OOM, report only completed work. Run S4 and S6 together for that task in a future fresh server batch. Do not pair server S6 results with local S4 results.
 
-**最终实验按用户安排在显存充足的服务器开展；当前限制只是本机开发资源。** 服务器另建批次并核验环境，不与本机结果混合或择优。
+**The user plans to conduct the final experiments on a server with sufficient GPU memory. Current limitations concern local development resources only.** Create a separate server batch and verify its environment. Keep local and server results separate without selecting whichever performs better.
 
-## 6. 验收、产物与当前停止位置
+## 6. Verification, artifacts and stopping point
 
-CPU准备与深度核验共约11.12分钟。三套回归：NodeSem 1239、DFG v2 2653、旧DDG/graph_utils 223，共4115通过；42条既有警告。8H只读装载、354份冻结源码核验通过；N-C1绑定375份运行源码，准备前后摘要一致。
+CPU preparation and deep verification took approximately 11.12 minutes. The three regression suites recorded 1239 NodeSem, 2653 DFG v2 and 223 earlier DDG/graph_utils passes, totaling 4115 passes with 42 existing warnings. Read-only 8H loading and verification of 354 frozen source files passed. N-C1 binds 375 runtime source files, with identical digests before and after preparation.
 
-49项新增测试覆盖任务矩阵/白名单、计划篡改、历史SHA、设备/TF32、共同初值与重建摘要、教师缺失、旧训练核心复用、授权拒绝和继续条件。开发阶段两次合成断言失败已保留在development_checks.json：不同carrier布局float32计算不能要求输出逐位相同；直接传float64载体也违反冻结float32接口。最终采用同计算的float64函数参考及明确容差核验零教师行为；生产数值设置、共同参数逐位要求和真实验收标准均未改变。这不是正式训练失败或重试。
+The 49 new tests cover the task matrix and allowlist, plan tampering, historical SHA, device and TF32, shared initialization and reconstruction digests, missing teachers, reuse of the earlier training core, rejection of unauthorized execution and continuation conditions. development_checks.json retains two synthetic assertion failures during development. Different carrier layouts in float32 cannot be required to yield bitwise identical outputs. Supplying a float64 carrier directly also violates the frozen float32 interface. Final verification of zero-teacher behavior used the equivalent float64 reference function and explicit tolerances. Production precision, bitwise agreement for common parameters and real acceptance criteria remained unchanged. Neither failure involved formal training or retry.
 
-关键产物位于 artifacts/batch_NC1_v1/：
+Key artifacts reside in artifacts/batch_NC1_v1/.
 
-- plan.json / plan.seal.json、authorization.template.json（false）；
-- na_result_index.json（30个S4历史引用及权重缺失说明）；
-- prepared/ 下4组载体、30份零步初值、逐折preparation与4份group_proof；
-- preparation_audit、verification及seal、regressions、resource_estimate；
-- local_artifact_index.json：大文件路径/大小/SHA。权重、NPZ、完整行manifest和运行源码副本留在WSL，Git只收紧凑计划、核验记录及索引。
+- plan.json / plan.seal.json, authorization.template.json (false).
+- na_result_index.json contains 30 historical S4 references and explains the missing weights.
+- prepared/ contains 4 carrier groups, 30 step-zero initializations, per-fold preparation records and 4 group_proof records.
+- preparation_audit, verification and its seal, regressions and resource_estimate.
+- local_artifact_index.json records large-file paths, sizes and SHA digests. Weights, NPZ files, complete row manifests and runtime source copies remain in WSL. Git contains only compact plans, verification records and indices.
 
-计划SHA256：`a92c7577daedcc70c7c64262e8ba9cc24cfa70d88b35ed57d5ab6704f577f552`。
-实际命令和授权后入口见 [NS_P8A_README.md](NS_P8A_README.md)；日志与批准记录在 artifacts/ns_p8a_checks/。本轮本地提交，不自动推送。
+Plan SHA256: `a92c7577daedcc70c7c64262e8ba9cc24cfa70d88b35ed57d5ab6704f577f552`.
+See [NS_P8A_README.md](NS_P8A_README.md) for actual commands and the post-authorization entry point. Logs and approval records reside in artifacts/ns_p8a_checks/. This stage used a local commit without an automatic push.
 
-PROMPTS.md §5.11明确要求：“写授权模板（execution_authorized=false），停下等用户。”因此当前交付完成的是准备与封存；30次正式拟合、结果汇总与继续判定尚未执行。
+PROMPTS.md §5.11 explicitly requires, “Write an authorization template (execution_authorized=false) and stop to await the user.” This delivery therefore completes preparation and sealing. The 30 formal fits, summary of results and continuation decision remain pending.
 
 
-## 2026-11-08 NS-P8a N-C1获授权并后台启动（修改 AI：Codex）
+## 2026-11-08 NS-P8a N-C1 authorized and launched in the background (modified by Codex, AI)
 
-用户明确授权“授权训练，可以在后台训练就行”。已新建execution_decisions、execution_revision与authorization，绑定原30项plan/seal；原authorization.template=false保持不变。后台控制器PID 725002，独立WSL会话、日志重定向、单GPU锁串行；已进入重入节点G3R/S6 fold0。此处记录为启动状态，尚非30项完成或效果结论。
+The user explicitly stated, “I authorize training. Running it in the background is fine.” The new execution_decisions, execution_revision and authorization bind the original 30-job plan/seal. The original authorization.template=false remains unchanged. Background controller PID 725002 runs serially in a separate WSL session with redirected logs and a single GPU lock. It has reached reentrancy node G3R/S6 fold0. This entry records launch status and establishes neither completion of the 30 jobs nor a performance conclusion.
 
-启动前确认插电、禁睡眠、禁休眠，GPU空闲约3391MiB；没有修改Windows电源设置。训练沿用冻结配置和零步初值，OOM等错误停止并保留attempt，不自动重试、不启动NS-P8b。进度看scripts/node_sem/artifacts/batch_NC1_v1/controller_status.json，逐项日志与收据在runs/。正式服务器实验仍另建显存充足批次，本机限制不改变本轮计算。
+Before launch, checks confirmed AC power, disabled sleep and hibernation, and approximately 3391 MiB free GPU memory. Windows power settings were unchanged. Training retains the frozen configuration and step-zero initialization. Errors such as OOM stop execution and preserve the attempt without automatic retry or NS-P8b launch. See scripts/node_sem/artifacts/batch_NC1_v1/controller_status.json for progress and runs/ for per-job logs and receipts. Formal server experiments still require a separate batch with adequate GPU memory. The local limit leaves this stage's computations unchanged.

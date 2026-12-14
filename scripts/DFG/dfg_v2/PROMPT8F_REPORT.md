@@ -1,107 +1,107 @@
-# Prompt 8F：全标识符匿名化的绑定与投影验收
+# Prompt 8F: binding and projection acceptance for anonymization across identifier roles
 
-日期：2026-10-29；实施 AI：Codex。起始提交 a204ba16，分支 dfg-v2。
+Date: 2026-10-29. Implementing AI: Codex. Starting commit a204ba16, branch dfg-v2.
 
-**本轮完成的是受限绑定实现、全语料核验和阻断记录；没有完成可训练的 N-anon 基准，也没有封存新的 170-fit 计划。** 按用户本轮补充批准，只要存在整文件回退，就不把原名文件混入“完整匿名化”视图，不用部分语料的通过代替全量通过。
+**This phase completed restricted binding, corpus-wide verification and documentation of blockers. It did not produce a trainable N-anon benchmark or seal a new 170-fit plan.** Under the user’s supplementary approval, any whole-file fallback precludes mixing original-name files into the fully anonymized view. Passing checks on a subset cannot establish corpus-wide acceptance.
 
-## 范围与实际修改
+## Scope and actual changes
 
-已先读取更新后的 PROMPTS.md §4.1 / §4.10g，执行 git pull --ff-only，确认已经最新。
+The updated PROMPTS.md §4.1 / §4.10g was read first. The command git pull --ff-only confirmed that the branch was up to date.
 
-新增 benchmark_v2/anon_binding.py、anon_parity.py、prepare_anon.py；新增两组测试、PROMPT8F_README.md 和本报告。PROGRESS.md、HANDOVER.md、training_changes_2026-10-07.md 只追加。原 DDG、HGT、tokenizer、训练器、原图节点/边/标签/token、旧折和已有实验产物不修改。
+Added benchmark_v2/anon_binding.py, anon_parity.py and prepare_anon.py, two test groups, PROMPT8F_README.md and this report. Changes to PROGRESS.md, HANDOVER.md and training_changes_2026-10-07.md were append-only. The original DDG, HGT, tokenizer, trainer, graph nodes, edges, labels, tokens, folds and existing experimental artifacts remained unchanged.
 
-本轮是特征视图准备与正确性验收，不是在扩展 DDG 语义关系。
+The phase addressed feature-view preparation and correctness checks without extending the DDG’s semantic relations.
 
-## 用户批准的两项选择
+## Two user-approved decisions
 
-1. 真实语料中有 51 处旧式构造函数名称。将 function C 的名称当作所属 contract C 的绑定引用，共用合约匿名名称；不把它改成不同名字而破坏构造函数语义。
-2. 首次绑定清点得到 159 个整文件回退。用户同意先完成核验，回退阻止全量计划封存；不混入原名、不删样本、不执行部分语料探针后声称全量通过。复杂绑定扩展另行确定。
+1. The actual corpus contains 51 legacy constructor names. Treat the name in function C as a bound reference to its enclosing contract C and use the same anonymous name for both. Giving the constructor a different name could break constructor semantics.
+2. The initial binding inventory identified 159 whole-file fallbacks. The user agreed to complete verification first and let fallback block sealing of the full plan. Do not mix in original names, delete samples or claim full acceptance after probing only part of the corpus. Determine extensions for complex bindings separately.
 
-验收仍是冻结 grammar 检查，不是 Solidity 编译验证。本轮没有安装/执行 solc，没有运行新 HGT 训练或探针分类器。
+Acceptance still relies on frozen grammar checks. Solidity compilation remains unverified. No solc installation or execution, new HGT training or probe classifier run occurred in this phase.
 
-## 声明绑定实现
+## Declaration binding implementation
 
-- 收集合约、接口、库、函数、modifier、事件、结构体/字段、枚举/成员、状态变量、参数、局部和命名返回值；以源码字节位置标识声明。
-- 按既有版本证据区分 legacy / modern 词法作用域，不猜编译器版本。同名不同作用域有不同身份。
-- 支持有限的同文件类型、结构体成员、已知对象成员、单返回类型、具名结构体参数和明确 using 库扩展。重载、覆盖/隐藏、无法证明的 receiver、assembly 等显式回退。
-- 所有角色共用 v 前缀，编号来自 source SHA 派生的固定随机排列，避开原文件已有 vN 拼写；不是按源码首次出现递增编号。
-- 保留表预先固定并写入 policy.json；每文件保留名计数记录在结果中。用户自定义 transfer 等同名保留项也不改。
-- 按绑定的字节区间替换，字符串/注释不改；不使用文件级同名替换。
-- 整文件回退时 rewritten 等于原文，edits/bindings 为空；不提交部分改名或特征。
+- Collect contracts, interfaces, libraries, functions, modifiers, events, structures and fields, enumerations and members, state variables, parameters, locals and named return values. Identify each declaration by its source byte position.
+- Distinguish legacy and modern lexical scopes using existing version evidence. Do not guess compiler versions. Identical names in different scopes have distinct identities.
+- Support a restricted set of same-file types, structure members, known object members, single return types, named structure arguments and unambiguous using library extensions. Overloads, overrides/hiding, unverified receivers and assembly explicitly trigger fallback.
+- All roles share the v prefix. A fixed random permutation derived from source SHA provides numbers, avoiding existing vN spellings in the file. Numbers do not increase by order of first occurrence.
+- Fix the reserved-name table in advance and write it to policy.json. Results record reserved-name counts per file. User-defined names matching reserved entries such as transfer remain unchanged as well.
+- Replace bound byte intervals while preserving strings and comments. Do not substitute every matching spelling across the file.
+- On whole-file fallback, rewritten equals the original text and edits/bindings are empty. Neither partial renaming nor partial features are committed.
 
-## 实际覆盖
+## Observed coverage
 
-256 是 category/file/source 身份数；同一源码同时用于合约和节点任务，合计 384 个 task×file 引用，不是 384 个独立源码。
+The 256 identities are category/file/source combinations. Reusing source files across contract and node tasks yields 384 task×file references. These do not represent 384 independent source files.
 
-|范围|源码身份|绑定可改写|绑定回退|依赖与投影通过|投影阻断|
+|Scope|Source identities|Rewritable after binding|Binding fallback|Dependence and projection passed|Projection blocked|
 |---|---:|---:|---:|---:|---:|
-|重入|142|56|86|47|9|
-|访问控制|114|41|73|40|1|
-|合计|256|97|159|87|10|
+|Reentrancy|142|56|86|47|9|
+|Access control|114|41|73|40|1|
+|Total|256|97|159|87|10|
 
-97 个可改写源码共有 4,025 个声明级匿名映射（各文件内唯一）、9,594 处绑定替换。256 原文与 97 改写文的 grammar 检查通过；97 份改写的 AST 拓扑、保留关键字子串计数保持一致。其余文件保留原文，不能算匿名化成功。
+Across 97 rewritable sources, 4,025 declaration-level anonymous mappings (unique within each file) yielded 9,594 bound replacements. All 256 originals and 97 rewrites passed grammar checks. The 97 rewrites preserved AST topology and reserved-keyword substring counts. Other files retained their original text and cannot count as successful anonymizations.
 
-绑定阻断的文件计数允许重叠：
+File counts across binding blockers may overlap:
 
-|原因类别|文件数|
+|Reason category|Files|
 |---|---:|
-|继承中的覆盖/隐藏或同名重载|107|
-|无法唯一确定引用|45|
-|无法证明表达式类型/成员接收者|37|
-|super 调度不确定|19|
+|Inheritance override/hiding or same-name overload|107|
+|Reference cannot be resolved uniquely|45|
+|Expression type or member receiver cannot be established|37|
+|Uncertain super dispatch|19|
 |assembly|17|
-|版本证据不足或冲突|8|
-|复杂调用目标|7|
-|同作用域重复/重载|6|
-|遮蔽初始化绑定不确定|4|
+|Insufficient or conflicting version evidence|8|
+|Complex call target|7|
+|Duplicate or overloaded name in the same scope|6|
+|Uncertain binding during initialization with shadowing|4|
 
-这些是当前转换器的支持边界，不等于源代码一定错误。独立编号改写接口及实现的同名函数，可能改变覆盖关系，不能为了覆盖率任意连到一个声明。
+These are support limits of the current transformer. They do not necessarily indicate incorrect source code. Assigning independent numbers to same-named functions in an interface and its implementation may change overriding relationships. Never select an arbitrary declaration to increase coverage.
 
-## 依赖事实与原 HCG 核验
+## Dependence facts and original HCG verification
 
-|任务|task×file|通过|绑定回退|投影阻断|
+|Task|task×file|Passed|Binding fallback|Projection blocked|
 |---|---:|---:|---:|---:|
-|重入合约|142|47|86|9|
-|重入节点|71|21|41|9|
-|访问控制合约|114|40|73|1|
-|访问控制节点|57|24|33|0|
-|合计|384|132|233|19|
+|Reentrancy, contract|142|47|86|9|
+|Reentrancy, node|71|21|41|9|
+|Access control, contract|114|40|73|1|
+|Access control, node|57|24|33|0|
+|Total|384|132|233|19|
 
-132 项通过同时要求：归档、当前原文、改名内存副本的 L1/L2/L3 数量、规范化后的完整证据、投影端点及关系计数相同；原图 fingerprint 不变。临时副本只改 code，token/标签/节点/原边保持不变，分析输出丢弃，没有写出新模型图。
+The 132 passing checks required matching L1/L2/L3 counts, complete normalized evidence, projection endpoints and relation counts across the archive, current original text and renamed in-memory copy. The original graph fingerprint also had to remain unchanged. Only code was modified temporarily in copies. Tokens, labels, nodes and original edges remained intact. Analysis outputs were discarded and no new model graph was written.
 
-原源码的编译版本元数据先按原 SHA 核验；不得把该元数据冒用给改名文。临时改名文只用未改的 pragma；支持范围或事实因此变化也必须判失败，不伪造“已经编译”的记录。
+First verify compiler version metadata against the original source SHA. Do not reuse that metadata for renamed text. Temporary renamed text relies only on the unchanged pragma. Any resulting change in supported scope or facts must count as a failure. Never fabricate compilation records.
 
-**剩余 19 项对应 10 个独立文件、36 个合成节点的歧义。** 原 end_if/end_loop 缺少唯一 AST ID。同一段 if 文本在多个函数中出现，但 success 绑定不同局部声明，匿名名不同。例：重入 buggy_15.sol 的一个 end_if，原文本是 if(!success){revert();}，存在三个精确源码候选，分别变为 v48、v2、v25。无法从保存文本确定选哪个，不能按最近行号猜。
+**The remaining 19 items represent ambiguities involving 36 synthetic nodes in 10 distinct files.** Original end_if/end_loop nodes lack unique AST IDs. Identical if text occurs in several functions where success binds to different local declarations and thus receives different anonymous names. For example, one end_if in reentrancy buggy_15.sol has original text if(!success){revert();} with three exact source candidates yielding v48, v2 and v25. Saved text cannot determine which to select. Do not guess using the nearest line number.
 
-源码绑定成功的重入 9 个 SolidiFI 文件全部受到这类投影阻断；因此不能把当前小子集结果推广到重入注入数据。
+All 9 SolidiFI reentrancy files that passed source binding encountered this projection blocker. The current small subset cannot support generalization to injected reentrancy data.
 
-详见产物 projection_blockers.json，包含身份、节点、全部候选 AST/行号和改写文本。合成节点只是这里的 code 改写被阻断，不表示其原 CFG 边或原模型已被删除。
+The artifact projection_blockers.json contains identities, nodes, all candidate ASTs and line numbers, and rewritten text. The restriction concerns rewriting code on synthetic nodes. It does not imply deletion of original CFG edges or the original model.
 
-## 检查器修复与历史记录
+## Checker correction and historical records
 
-8E 的通用反向字符串替换不适用于 vN：v2 也是固定分析路径名。首轮检查错误地把 analysis_path="v2" 当成匿名标识符还原。新检查器只还原 L1 symbol/definition 的名称部分、L2/L3 的声明描述 name 字段；路径、关系、角色和其他审计文本保持原样。
+The generic reverse string substitution from 8E is unsuitable for vN because v2 also names a fixed analysis path. The initial check mistakenly restored analysis_path="v2" as an anonymous identifier. The revised checker restores only the name component of L1 symbol/definition and the name fields of L2/L3 declaration descriptors. Paths, relations, roles and other audit text remain intact.
 
-补充 aggregate 路径和状态初始化用例，证明不修改审计词汇且可检测事实/边篡改。首次 semantic_parity 与中间 semantic_verified 不覆盖；最终依据 semantic_final。implementation_snapshots 保存各次新模块的确切 SHA 版本，旧 seal 不改。不是放宽事实/端点相等要求。
+Additional aggregate path and state initialization cases demonstrate preservation of audit vocabulary and detection of tampered facts and edges. The initial semantic_parity and intermediate semantic_verified records remain intact. The authoritative record is semantic_final. implementation_snapshots stores exact SHA versions of the new modules for each run. Existing seals and the equality requirements for facts and endpoints remain unchanged.
 
-首次全套测试因专用 --basetemp 父目录遗漏而产生 fixture setup errors；补建本轮目录后完整重跑，未改测试断言。初次记录保留，最终结果如下。
+The initial full suite encountered fixture setup errors because the parent directory of the dedicated --basetemp was missing. The entire suite was rerun after creating the directory for this phase, with test assertions unchanged. The initial record is retained. Final results follow.
 
-## 测试与不变量
+## Tests and invariants
 
-- 35 项新定向测试通过。
-- v2 全套 2,490 项通过，8 条既有弃用警告。
-- 原项目回归 223 项通过，29 条既有 DGL/NetworkX 弃用警告。
-- 唯一测试合计 **2,713**，最终失败/错误/跳过均 0。
-- 683 个起始已跟踪源码/文档 SHA 在追加文档前全部一致；旧 8E 64 个归档文件 SHA 全部一致。
-- 本轮没有重跑历史 HGT 结果；P2/P3、关键字基线、NPZ 编码、模型装配检查和新训练计划均未开展。
+- All 35 new targeted tests passed.
+- All 2,490 v2 tests passed with 8 existing deprecation warnings.
+- All 223 original project regressions passed with 29 existing DGL/NetworkX deprecation warnings.
+- Total distinct tests: **2,713**, with 0 final failures, errors or skips.
+- Before documentation updates, SHA digests matched for all 683 source and documentation files tracked at the start. All 64 earlier 8E archive file digests matched.
+- Historical HGT experiments were not rerun. No P2/P3 probes, keyword baseline, NPZ encoding, model assembly checks or new training plan were undertaken.
 
-完整命令见 benchmark_v2/PROMPT8F_README.md；逐次 argv、退出码、耗时和日志在 prompt8f_v1。
+See benchmark_v2/PROMPT8F_README.md for the complete commands. The prompt8f_v1 directory contains argv, exit codes, timings and logs for each invocation.
 
-## 清理与停止点
+## Cleanup and stopping point
 
-按用户要求，删除本轮专用测试临时树的 20,504 个文件及其 737 个临时链接，以及一个被正式绑定清单取代的开发期汇总。普通文件共约 **205.03 MiB**。只在已核实的 prompt8f_v1 路径内清理，没有删除用户其他数据、正式结果、重要测试日志或旧 8E。cleanup.json 记录范围和字节数。
+At the user’s request, 20,504 files and 737 temporary links in this phase’s dedicated temporary test tree were removed, along with a development summary superseded by the formal binding manifest. Regular files totaled approximately **205.03 MiB**. Cleanup was restricted to verified paths within prompt8f_v1. Other user data, formal results, important test logs and earlier 8E artifacts were preserved. cleanup.json records scope and byte counts.
 
-acceptance_decision/seal 记录 blocked_by_binding_or_semantic_gate；authorization_template 明确不可执行。它们不是新 170-fit plan/seal。旧分组折、两种标签方案、170 项矩阵和约 8.2791 小时本机历史估计只读引用；该时间不是 N-anon 实测。
+The acceptance_decision/seal records blocked_by_binding_or_semantic_gate. The authorization_template is explicitly non-executable. Neither constitutes a new 170-fit plan/seal. Earlier grouped folds, two labeling schemes, the 170-job matrix and the historical local estimate of approximately 8.2791 hours were referenced read-only. This estimate does not measure N-anon runtime.
 
-下一步建议先讨论同文件接口/覆盖声明的共同绑定约束，以及合成节点来源能否从现有图结构得到唯一证明。不要退回按拼写替换，也不要先训练部分匿名、部分原名的混合视图。随机编号还可能保留文件规模/声明数量线索，保留名也仍存在；未跑 P2/P3 之前不能宣称匿名化已消除命名线索。
+The recommended next discussion concerns shared binding constraints for interface and overriding declarations within one file and whether existing graph structure uniquely establishes synthetic node provenance. Avoid reverting to spelling-based replacement or training a mixed view containing both anonymized and original names. Random numbering may preserve cues about file size or declaration counts, and reserved names remain visible. Removal of naming cues cannot be claimed before running P2/P3.
 
-最终实验按用户安排将在显存充足服务器整批执行；目前 RTX3050 4GiB 限制只是本机开发条件。服务器尚未部署/验收，不将本机与服务器成绩混合。本轮只作本地提交，不自动 push。
+The user plans to execute the final experimental batch on a server with sufficient GPU memory. The RTX3050 with 4 GiB limits only local development. Server deployment and acceptance checks are pending. Keep local and server scores separate. This phase involved only local commits without an automatic push.
