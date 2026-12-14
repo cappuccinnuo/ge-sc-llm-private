@@ -1,115 +1,115 @@
-# Prompt 7：嵌套训练接入与小规模验收报告
+# Prompt 7. Nested training integration and small-scale verification
 
-日期：2026-10-26（用户时区 America/New_York）。实施、测试和记录：Codex。
-分支：dfg-v2；开始 HEAD：44f714c。执行了 git pull --ff-only origin dfg-v2，返回已最新。
+Date: 2026-10-26 (user time zone America/New_York). Implementation, testing and documentation by Codex.
+Branch dfg-v2. Starting HEAD: 44f714c. The command git pull --ff-only origin dfg-v2 reported that the branch was already up to date.
 
-**结论：训练接入代码与 CPU 验收通过；Prompt 7 的 GPU 验收未通过，已按显存门槛停止。不能进入 Prompt 8。**
-真实 R 合约 fold0 的 G3R 只完成第一轮，整卡最低空闲 12 MiB，低于100 MiB门槛。没有 OOM 报告，没有成功正式 fit，没有重试。全部8个任务均尚无成功收据。
+**Conclusion. The training integration code and CPU checks passed. GPU verification for Prompt 7 failed, and execution stopped at the memory threshold. Prompt 8 cannot begin.**
+On the real R contract task, G3R completed only the first epoch of fold0. Device-wide free memory fell to 12 MiB, below the 100 MiB threshold. No OOM was reported, no formal fit succeeded and no retries occurred. None of the 8 jobs has a success receipt.
 
-## 1. 先读后写：依赖与最小适配
+## 1. Dependencies and minimal adaptations following the initial review
 
-|原依赖|不兼容点/核验结果|本轮处理|
+|Original dependency|Incompatibility or verification result|Action taken|
 |---|---|---|
-|paper_run.py::fit_variant|paper train/val、CV validation评分、只审计DATA_DEF_USE|复制到experiment/trainer.py，头部记录源SHA；保留Adam/OneCycle/每轮单step/post-update eval/无权CE；切换三部分监督和全部v2关系审计|
-|paper_runtime.Supervision|无v2辅助节点约束|复用已完成DfgV2Supervision，保留原HGT前向；env_source不监督、不池化、不输出预测|
-|graph_schema_and_support|原reflect_graph，只有train/val|experiment/support.py用v2 materialize，按三个文件分区统计全部canonical|
-|gradient_audit|只有DATA_DEF_USE|逐canonical统计四种正向及显式REV_*的msg/att梯度，训练有边与仅保留集有边分开|
-|checkpoint.StopMonitor/save/restore/snapshot|通用ddg-controlled-v1适用；paper_checkpoint写死协议不适用|包装通用checkpoint，绑定协议/角色/图/标签/折/初值/schema/profile/reducer；不改原文件|
-|model_validation.capture_model_input|env_source和REV_*可确定序列化；不会自行记录reducer|复用，补外部binding，测试特征/标签/字典/掩码/实际边不一致被拒绝|
-|stage_f.initialize_pair|要求同节点类型及state_dict键，无法直接处理env_source|新initialize_family按节点名和canonical对齐；保存未经训练初值|
-|RECON §5与历史task.json|合约、节点学习率不同|读取各任务已绑定config，不统一覆盖；constructor/fit种子规则保留并明确扩展seed公式|
+|paper_run.py::fit_variant|Paper train/val split, CV validation scoring and auditing only for DATA_DEF_USE|Copied to experiment/trainer.py with source SHA in the header. Retained Adam/OneCycle, one step per epoch, post-update evaluation and unweighted cross-entropy. Switched to three-part supervision and auditing of all v2 relations.|
+|paper_runtime.Supervision|Lacks constraints for v2 auxiliary nodes|Reused the existing DfgV2Supervision and retained the original HGT forward pass. Excluded env_source from supervision, pooling and prediction output.|
+|graph_schema_and_support|Original reflect_graph with only train/val|experiment/support.py uses v2 materialize and counts all canonical relations across three file partitions.|
+|gradient_audit|DATA_DEF_USE only|Reports msg/att gradients per canonical relation for four forward relations and explicit REV_* counterparts. Distinguishes relations supported in training from those present only in held-out sets.|
+|checkpoint.StopMonitor/save/restore/snapshot|Generic ddg-controlled-v1 applies. The protocol hard-coded in paper_checkpoint does not.|Wrapped the generic checkpoint implementation to bind protocol, role, graph, labels, fold, initialization, schema, profile and reducer without editing the original file.|
+|model_validation.capture_model_input|Deterministic serialization of env_source and REV_*, with no automatic reducer record|Reused with external binding. Tested rejection of inconsistent features, labels, dictionaries, masks and actual edges.|
+|stage_f.initialize_pair|Requires matching node types and state_dict keys and cannot handle env_source directly|New initialize_family aligns by node name and canonical relation and saves untrained initial states.|
+|RECON §5 and historical task.json|Contract and node learning rates differ|Read the configuration bound to each task without a blanket override. Retained constructor/fit seed rules and explicitly extended the seed formula.|
 
-源训练器文件SHA：babbc0fb0f3c040bcee1282973a01745d183a5fc47ffe650077d51daed20d3e0。
-HGT源码、DDG分析器、tokenizer、原训练脚本、图、标签、折、旧plan/seal均不修改。
+Source trainer file SHA: babbc0fb0f3c040bcee1282973a01745d183a5fc47ffe650077d51daed20d3e0.
+The HGT source, DDG analyzer, tokenizer, original training scripts, graphs, labels, folds and historical plan/seal are unchanged.
 
-## 2. 用户明确批准的两处选择
+## 2. Two decisions explicitly approved by the user
 
-1. 初始化要求存在“所有同名共同参数相等”与“新增行按各剖面整块Xavier范围”冲突。用户批准后者：**与G0共有参数逐张量完全一致**；新增关系使用独立语义随机数，按各自完整关系库的Xavier范围缩放。新增关系在两个增强剖面间可能不逐位相同，不能宣称完全相同。env_source同名参数仍可跨G3/G3R相同。初始化版本为dfg-v2-semantic-family-own-bank-v1，独立于协议版本。
-2. 文档“仅8次训练”与CPU两次/GPU一次各3轮等价性检查冲突。用户批准三次短检查单列为数值验收、不计正式实验；先CPU等价性，再G3R显存门槛，再GPU历史对照及其余pilot。**显存门槛失败后停止全部后续GPU运行**。实际只完成两次CPU短检查，GPU历史对照未执行。
+1. The requirement for identical common parameters with matching names conflicted with scaling new rows using the Xavier range of the entire bank for each profile. The user approved the latter. **Parameters shared with G0 match exactly tensor by tensor.** Each new relation uses independent random draws keyed by semantic identity, scaled to the Xavier range of its own complete relation bank. New relations may differ bitwise between augmented profiles, so exact agreement cannot be claimed. Matching env_source parameters can still be identical across G3/G3R. The initialization version, dfg-v2-semantic-family-own-bank-v1, is independent of the protocol version.
+2. The documented limit of “only 8 training runs” conflicted with two CPU and one GPU equivalence checks of 3 epochs each. The user approved recording the three short numerical checks separately from the formal experiments. The planned order was CPU equivalence, the G3R memory gate, the historical GPU comparison and the remaining pilots. **Failure at the memory gate halted all subsequent GPU execution.** Only the two short CPU checks were completed. The historical GPU comparison did not run.
 
-完整固定任务图前向会计算保留文件的表示；严格隔离的是监督行/目标/损失及选best。没有跨文件边，outer_test.targets/forward只在训练完成、last保存后调用。没有把全图前向伪称为只前向训练子图。
+Forward passes over the full fixed task graph compute representations for held-out files. Strict isolation applies to supervised rows, targets, loss and best-checkpoint selection. No edges cross file boundaries. Calls to outer_test.targets/forward occur only after training finishes and the last checkpoint has been saved. This is a full-graph forward pass, distinct from a forward pass on the training subgraph alone.
 
-## 3. 新文件与实现
+## 3. New files and implementation
 
-新增experiment/下：__init__.py、protocol.py、support.py、init.py、checkpoint.py、resources.py、trainer.py、run.py、equivalence.py、README.md。
-新增tests/下：test_experiment_protocol.py、test_experiment_init.py、test_experiment_trainer.py、test_experiment_run.py、test_experiment_resources.py。
+Added under experiment/: __init__.py, protocol.py, support.py, init.py, checkpoint.py, resources.py, trainer.py, run.py, equivalence.py and README.md.
+Added under tests/: test_experiment_protocol.py, test_experiment_init.py, test_experiment_trainer.py, test_experiment_run.py and test_experiment_resources.py.
 
-- run支持plan/execute/verify/select/summarize；仅合成测试API允许CPU，正式CLI固定CUDA。
-- plan只读核验store，绑定代码、包版本、图/特征/标签/折、配置及逐任务未训练初值；不重采样。
-- 单进程锁与单模型GPU执行；每个job恢复原fit seed。成功收据核验复用；失败保留完整attempt，显式--retry从同一初值重跑整次fit。
-- verify检查实际checkpoint payload和sidecar、权重摘要、binding、best/last epoch，预测逐文件/原节点身份与冻结真值核对，再独立重算指标。不能仅检查CSV行数或指标自洽。
-- select只读内层预测；summarize必须有封存selection。只有fold0/不完整候选的pilot不可触发补种子，不作F1改善结论。
-- GPU显存0.5秒采样并在同步检查点核验；当前采样失败拒绝使用旧读数。资源检查不会降配或切CPU。
+- run supports plan/execute/verify/select/summarize. Only the synthetic test API permits CPU execution. The formal CLI requires CUDA.
+- plan verifies the store in read-only mode and binds code, package versions, graphs/features/labels/folds, configuration and untrained initial states per task. It performs no resampling.
+- A process lock enforces single-model GPU execution. Each job restores the original fit seed. Verified success receipts enable reuse. Full failed attempts are retained. Explicit --retry restarts the entire fit from the same initialization.
+- verify checks the actual checkpoint payload and sidecar, weight digest, binding and best/last epochs. It matches prediction identities by file and original node against frozen ground truth, then independently recomputes metrics. CSV row counts or internally consistent metrics alone are insufficient.
+- select reads only inner predictions. summarize requires a sealed selection. A pilot restricted to fold0 or an incomplete candidate set cannot trigger additional seeds or support conclusions about F1 improvement.
+- GPU memory is sampled every 0.5 seconds and checked at synchronization points. A current sampling failure precludes use of stale readings. Resource checks neither reduce the configuration nor switch to CPU.
 
-## 4. 冻结图、划分和初始化
+## 4. Frozen graphs, splits and initialization
 
-最终store仍为graphs_v2_r1/store.json，SHA：
-ed02ad029392db4a142e1a17a0a1a3577bc9f104377bf304bc64f630c6d286c4。
-cli verify通过4任务、16图、20记录schema；该核验不构造HGT、不前向、不训练。6d.2有界残留和既有范围限制继续保留。
+The final store remains graphs_v2_r1/store.json, with SHA
+ed02ad029392db4a142e1a17a0a1a3577bc9f104377bf304bc64f630c6d286c4.
+cli verify passed for 4 tasks, 16 graphs and 20 recorded schemas. This check involves no HGT construction, forward pass or training. The bounded residual issues from 6d.2 and existing scope limitations remain.
 
-|任务|inner_train/inner_val/outer_test文件数|G0/G3R参数量|G0/G3R canonical数|G3R训练新增关系边数（含REV）|
+|Task|Files in inner_train/inner_val/outer_test|G0/G3R parameters|G0/G3R canonical relations|Additional G3R training edges (including REV)|
 |---|---|---|---|---:|
-|重入合约|90/23/29|4,526,962 / 5,283,380|165 / 233|23,060|
-|重入节点|50/13/8|4,371,010 / 5,111,012|146 / 212|16,040|
-|访问控制合约|72/19/23|4,510,546 / 5,299,796|163 / 235|15,032|
-|访问控制节点|40/11/6|4,428,466 / 5,217,716|153 / 225|12,070|
+|Reentrancy, contract level|90/23/29|4,526,962 / 5,283,380|165 / 233|23,060|
+|Reentrancy, node level|50/13/8|4,371,010 / 5,111,012|146 / 212|16,040|
+|Access control, contract level|72/19/23|4,510,546 / 5,299,796|163 / 235|15,032|
+|Access control, node level|40/11/6|4,428,466 / 5,217,716|153 / 225|12,070|
 
-合约initial_lr/max_lr/div_factor/weight_decay = 0.0005/0.01/20/5e-6；
-节点为0.0002/0.005/25/0。共同：OneCycle总50步、final_div_factor=1、cycle_momentum=true、最多50轮、patience7、delta0.001，strict-min inner loss best。完整有效配置在plan与prepared中。
+Contract initial_lr/max_lr/div_factor/weight_decay = 0.0005/0.01/20/5e-6.
+Node values are 0.0002/0.005/25/0. Shared settings include a 50-step OneCycle schedule, final_div_factor=1, cycle_momentum=true, at most 50 epochs, patience 7 and delta 0.001. Best follows the strict minimum inner loss. The plan and prepared files contain the full effective configuration.
 
-种子：constructor=10000+fold+(合约1000)+100000*(seed-1)，fit=constructor+1000000。当前seed1。每组G0共有语义参数摘要相同，G0不被改写，独立新增参数不依赖家族构造顺序/候选子集。
+Seeds follow constructor=10000+fold+(1000 for contracts)+100000*(seed-1) and fit=constructor+1000000. The current setting is seed1. Within each group, semantic parameters shared with G0 have matching digests. G0 remains intact. Independent new parameters are invariant to family construction order and the candidate subset.
 
-## 5. 实际测试与数值对照
+## 5. Actual tests and numerical comparisons
 
-|检查|结果|
+|Check|Result|
 |---|---|
-|新增初始化|25 passed|
-|新增协议/支持|33 passed|
-|新增训练器/checkpoint|37 passed|
-|新增runner|14 passed|
-|新增资源门槛|4 passed|
-|全部v2|1272 passed，8条既有warning，118.64s|
-|旧DDG + graph_utils|223 passed，29条既有warning，4.66s|
-|总计|1495 passed，0 failed，0 skipped|
+|New initialization|25 passed|
+|New protocol/support|33 passed|
+|New trainer/checkpoint|37 passed|
+|New runner|14 passed|
+|New resource gate|4 passed|
+|All v2|1272 passed, 8 existing warnings, 118.64 s|
+|Original DDG + graph_utils|223 passed, 29 existing warnings, 4.66 s|
+|Total|1495 passed, 0 failed, 0 skipped|
 
-警告为已有DGL/distutils和NetworkX gpickle弃用提示。初始化初次fixture遗漏TREE_SITTER_LIB_DIR曾出现invalid ELF设置错误；使用现有已记录库路径后通过，未安装依赖/更换解析器。
+Warnings concerned existing DGL/distutils and NetworkX gpickle deprecations. The initial initialization fixture omitted TREE_SITTER_LIB_DIR, causing an invalid ELF setup error. Using the previously documented library path resolved it without installing dependencies or replacing the parser.
 
-合成20文件完成plan→execute（2轮CPU）→verify→select→summarize；包括拒绝select前summarize、成功复用、失败保留/显式重试、payload/标签/身份/输入篡改、三分区mask、辅助节点排除。node/contract小图原/新引擎3轮损失≤1e-6，最终权重逐位相同。
+The synthetic 20-file test completed plan → execute (2 CPU epochs) → verify → select → summarize. It covered rejection of summarize before select, reuse of successes, failure retention and explicit retry, tampering with payloads/labels/identities/inputs, three-part masks and auxiliary node exclusion. Over 3 epochs on small node and contract graphs, loss differences between the original and new engines were ≤1e-6 and final weights were bitwise identical.
 
-真实R合约fold0 CPU对照使用历史113/29 paper划分，两引擎同初值、同fit seed、50步调度仅运行3轮；**每轮train/val损失最大绝对差=0.0**。这是一项数值检查，不是nested实验结果。历史未训练初值文件SHA 2f5c51836a12499cc0884f15431c5f87240285039ccaf79c33910834414814fe，tensor SHA 43ea285456a411190eaeaa46cf9bc1a03b0e5a0345efcfbf0bcc2228fdd57504。CPU best/last重载logits逐位一致。
+The CPU comparison on real R contract fold0 used the historical 113/29 paper split. Both engines used the same initialization and fit seed, running only 3 epochs of the 50-step schedule. **The maximum absolute difference in train/val losses across epochs was 0.0.** This was a numerical check outside the nested experiment. Historical untrained initialization file SHA: 2f5c51836a12499cc0884f15431c5f87240285039ccaf79c33910834414814fe. Tensor SHA: 43ea285456a411190eaeaa46cf9bc1a03b0e5a0345efcfbf0bcc2228fdd57504. CPU best/last checkpoint reloads produced bitwise identical logits.
 
-## 6. GPU探针及停止原因
+## 6. GPU probe and reason for stopping
 
-独立plan有8个job：四任务fold0，G0/G3R，seed1。唯一启动：
-reentrancy_contract/0/1/G3R。
+The separate plan has 8 jobs for the four tasks, fold0, G0/G3R and seed1. Only the following job started.
+reentrancy_contract/0/1/G3R.
 
-- 完成epoch0（第1轮），history中的轮耗时23.5301秒。
-- Resources监控区间56.2470秒，包含GPU搬移/检查点/同步与采样等，不能把它当每轮纯训练耗时。
-- peak allocated：3299.8477 MiB；peak reserved：3536 MiB。
-- 整卡最低空闲：**12 MiB**；76次采样，采样错误0。
-- epoch0后同步检查触发MemoryGateError；未报告CUDA OOM，未自动改模型/图/训练配置。
-- 保留partial best.pt/best.json、history、binding、监督清单、资源与failure/started记录。没有last.pt、完整result或成功receipt；不能使用该partial best作为正式成绩。
-- 外部只读监控也观察到16 MiB；尝试发送SIGINT前进程已自动退出，未实际发送任何信号/关闭其他程序。随后显存已释放。
-- 0/8成功fit，1个失败attempt，0次重试；其余7个未启动，GPU三轮历史对照未启动。
-- 每新canonical的GPU第一轮梯度明细在原实现完成fit后写出；本次提前停止未持久化完整梯度审计，不能宣称GPU全部新关系已通过非零梯度验收。CPU小图梯度集成测试已通过。
+- Completed epoch0 (epoch 1). The history recorded an epoch time of 23.5301 seconds.
+- Resources monitored 56.2470 seconds, including GPU transfers, checkpoints, synchronization and sampling. This duration includes more than training time per epoch.
+- peak allocated: 3299.8477 MiB. peak reserved: 3536 MiB.
+- Device-wide free memory reached a minimum of **12 MiB** across 76 samples with 0 sampling errors.
+- The synchronization check after epoch0 triggered MemoryGateError. No CUDA OOM was reported. The model, graph and training configuration were unchanged.
+- The partial best.pt/best.json, history, binding, supervision manifest, resources and failure/started records were retained. There is no last.pt, complete result or success receipt. The partial best cannot serve as a formal score.
+- External read-only monitoring also observed 16 MiB free. The process exited automatically before the attempted SIGINT. No signal was sent and no other program was closed. GPU memory was subsequently released.
+- Successful fits totaled 0/8, with 1 failed attempt and 0 retries. The other 7 jobs and the three-epoch historical GPU comparison did not start.
+- The original implementation writes the first-epoch GPU gradient details for each new canonical relation after fitting. Early termination prevented persistence of the complete gradient audit, so nonzero gradients cannot be confirmed for all new GPU relations. The CPU gradient integration test on small graphs passed.
 
-因此本轮没有8次F1比较结论，也没有依据更新150次主矩阵的可靠耗时估算。
+This stage therefore provides neither an F1 comparison across 8 fits nor grounds for a reliable update to the runtime estimate for the main matrix of 150 fits.
 
-## 7. 待用户决定的资源方案
+## 7. Resource options awaiting a user decision
 
-模板中的选择保留，但不能假定一定有效：
-- 关闭不需要的GPU程序后，明确授权从同一初值重试失败fit。Codex不会关闭用户程序。
-- allocator的max_split_size_mb选项需先核实该旧PyTorch版本支持。对本地1.8.1的五个CUDA/c10库只读检查，未检出该选项或PYTORCH_CUDA_ALLOC_CONF字符串；这不是完整支持性证明，不能承诺设环境变量就有效。本轮未设置/升级。
-- 每job独立进程有助于释放跨job上下文；本探针已经在独立execute进程且只有一个fit，因此它不能单独解决首次探针的固有峰值。
-- 更大显存的兼容GPU可保持模型配置；迁移环境仍需另行验收。
-- 混合精度、降维、减少层数/删边/采样会改变模型或数值，不属于本轮自动补救。
+The options in the template remain available, subject to verification.
+- After closing unnecessary GPU programs, explicitly authorize a retry of the failed fit from the same initialization. Codex will not close the user's programs.
+- Support for the allocator's max_split_size_mb option in this older PyTorch version requires verification. Read-only inspection of five CUDA/c10 libraries in local 1.8.1 found neither the option nor the string PYTORCH_CUDA_ALLOC_CONF. This inspection cannot fully establish support or guarantee that an environment variable will work. Nothing was set or upgraded here.
+- Separate processes help release context between jobs. This probe already ran a single fit in an independent execute process. Process isolation alone cannot resolve the initial probe's intrinsic peak.
+- A compatible GPU with more memory could preserve the model configuration. The migrated environment would still require separate verification.
+- Mixed precision, reduced dimensionality, fewer layers, edge removal or sampling would alter the model or numerical behavior. None is an automatic remedy in this stage.
 
-Prompt 7尚未全部验收；未经用户选择，不重试、不开展Prompt 8。
+Prompt 7 verification remains incomplete. No retry or Prompt 8 execution will occur without the user's decision.
 
-## 8. 产物与实际命令
+## 8. Artifacts and actual commands
 
-O = scripts/DFG/experiments/artifacts/dfg_v2/prompt7_v1/。
-其中before_tracked.json、store_verify.log、plan_acceptance.json、v2_tests/legacy_tests的log/XML、cpu_equivalence/、pilot/、gpu_probe.log、allocator_option_probe.json均保留在WSL。
+O = scripts/DFG/experiments/artifacts/dfg_v2/prompt7_v1/.
+The WSL environment retains before_tracked.json, store_verify.log, plan_acceptance.json, logs/XML for v2_tests/legacy_tests, cpu_equivalence/, pilot/, gpu_probe.log and allocator_option_probe.json.
 
 ~~~bash
 conda activate mando
@@ -137,6 +137,6 @@ python -u -B -m scripts.DFG.dfg_v2.experiment.run execute \
   --only reentrancy_contract/0/1/G3R
 ~~~
 
-上述输出已存在，不可覆盖。未经用户决定不加--retry。正式verify会因8个job未完成而拒绝完整验收，这是正确行为；只读verify(require_complete=False)可汇报进度。
+These outputs already exist and must be preserved. Do not add --retry without the user's decision. Formal verify correctly rejects complete acceptance because the 8 jobs remain incomplete. Read-only verify(require_complete=False) can report progress.
 
-只向三份记录文档追加；原11233跟踪文件写文档前SHA均不变，最终核验另存。代码/README/本报告/三文档本地提交；运行原件不加入Git，不自动push。
+Only three record documents received additions. SHA digests for the 11233 tracked files were unchanged before documentation updates, and final verification was saved separately. Code, README, this report and the three documents were committed locally. Original run artifacts were excluded from Git. No automatic push occurred.

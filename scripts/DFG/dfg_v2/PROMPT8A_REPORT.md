@@ -1,181 +1,181 @@
-# Prompt 8A：阶段 A 执行、验收与中间结果
+# Prompt 8A. Stage A execution, verification and interim results
 
-日期：2026-10-27（America/New_York）；修改 AI：Codex。
-工作树：/home/zhao/SmartContract/ge-sc-llm-ddg-v11；分支 dfg-v2；运行起点 6dd5d986bf6fa1fade1bc8b247a9fd3035712385。
+Date: 2026-10-27 (America/New_York). Modified by Codex (AI).
+Worktree: /home/zhao/SmartContract/ge-sc-llm-ddg-v11. Branch dfg-v2. Starting revision 6dd5d986bf6fa1fade1bc8b247a9fd3035712385.
 
-## 1. 实际完成范围
+## 1. Work completed
 
-阶段 A 的 G0/G3R 共 60 次正式 fit 全部完成并通过逐项及整阶段验收：重入合约 10、重入节点 20、访问控制合约 10、访问控制节点 20。0 失败、0 重试、0 阶段 B 执行；没有重用 pilot 成绩。execute、verify、interim 均返回 0。这不是完成整个 150 项矩阵：阶段 B 的 90 项未运行，不计算 G*。
+All 60 formal G0/G3R fits in Stage A passed individual and stage-wide verification. Reentrancy accounted for 10 contract fits and 20 node fits, and access control for 10 contract fits and 20 node fits. There were 0 failures, 0 retries and 0 Stage B executions. No pilot scores were reused. execute, verify and interim all returned 0. The 150-job matrix remains incomplete. The 90 Stage B jobs were not run, and G* was not calculated.
 
-本轮没有修改 DDG、HGT/hgt_layer、tokenizer、图、标签、折划分、初始化或训练算法。复用已有执行器，只新增独立阶段授权、运行/核验产物及文档。新授权绑定本轮原文、60项及原 plan/seal，未扩大旧准备授权。
+DDG, HGT/hgt_layer, the tokenizer, graphs, labels, folds, initialization and training algorithms remained unchanged. The existing runner was reused. Additions consisted solely of independent stage authorization, execution and verification artifacts, and documentation. The new authorization binds the current verbatim request, the 60 jobs and the original plan/seal. The earlier preparation authorization was left intact.
 
-G0 为固定的作者 HCG；G3R 在同一 HCG 上增加 L1 标量 DATA_DEF_USE、L2 状态读写中转关系、L3 ENV_FLOW/env_source，并在模型输入中使用显式 REV 关系。不是在本轮新增这些算法。
+G0 is the authors’ fixed HCG. G3R adds L1 scalar DATA_DEF_USE, L2 state read/write relay relations and L3 ENV_FLOW/env_source to that HCG and uses explicit REV relations in model inputs. These algorithms predate the present stage.
 
-## 2. 固定协议及评分
+## 2. Fixed protocol and scoring
 
-采用 dfg-v2-nested-v1，seed 1，合约 5 折、节点 10 折。inner_train 更新参数；inner_val 早停并按严格最低 loss 选 best；outer_test 仅训练后评分。主要终点是 best 的外层 Buggy-F1；last 独立报告，不替换主结果。
+The dfg-v2-nested-v1 protocol used seed 1, with 5 folds for contracts and 10 for nodes. inner_train updates parameters, inner_val governs early stopping and selects best by strict minimum loss, and outer_test is scored only after training. The primary endpoint is outer Buggy-F1 at best. Last is reported separately and cannot replace the primary result.
 
-完整固定图参与前向，因此不能称为完全归纳的新图测试。它也不是旧 paper_kfold 的 CV validation，不能将旧分数直接当成本批配对基线。节点指标按原 HCG 节点计算，env_source 不参与监督或计分，并非按源码行去重的指标。
+The full fixed graph participates in forward passes, precluding a fully inductive interpretation on new graphs. The earlier paper_kfold CV validation used a different protocol, so its scores cannot directly serve as paired baselines here. Node metrics score original HCG nodes, excluding env_source from supervision and scoring. They do not collapse nodes onto distinct source lines.
 
-所有任务保持 shared_projection、mean、inside_token；Adam/OneCycle 每轮一步、最多50轮、patience7、delta0.001；各任务有效配置分别继承，未统一误填学习率。共有 G0 语义参数相等；新增关系仍沿用已批准的各剖面 Xavier 范围规则。
+All tasks retained shared_projection, mean and inside_token. Adam/OneCycle used one step per epoch, at most 50 epochs, patience 7 and delta 0.001. Each task inherited its effective configuration, preserving distinct learning rates. Semantic parameters shared with G0 were identical. New relations continued to use the approved profile-specific Xavier ranges.
 
-## 3. 主结果：best、等权折均值 ± 样本标准差
+## 3. Primary results at best, equally weighted fold mean ± sample standard deviation
 
-以下指标单位为百分数，差值为百分点；样本标准差反映本 seed 的折间变化，不是独立 seed 方差。
+Metrics are percentages and differences are percentage points. The sample standard deviation reflects variation across folds for this seed and does not estimate variance across independent seeds.
 
 
-| 任务 | 剖面 | Buggy-F1 | Macro-F1 | Precision | Recall |
+| Task | Profile | Buggy-F1 | Macro-F1 | Precision | Recall |
 | --- | --- | --- | --- | --- | --- |
-| 重入合约级 | G0 | 92.7326 ± 5.4566 | 92.9185 ± 4.9304 | 94.6429 ± 5.3571 | 91.8095 ± 10.9285 |
-| 重入合约级 | G3R | 94.1612 ± 6.3579 | 94.3471 ± 5.8561 | 96.0714 ± 5.7031 | 93.2381 ± 11.5490 |
-| 重入节点级 | G0 | 96.4276 ± 6.5918 | 96.5833 ± 6.2102 | 94.8838 ± 10.7762 | 98.7007 ± 1.6415 |
-| 重入节点级 | G3R | 96.9344 ± 6.6127 | 97.1078 ± 6.2497 | 95.2233 ± 10.8731 | 99.3820 ± 0.5444 |
-| 访问控制合约级 | G0 | 94.6066 ± 1.6532 | 94.7247 ± 1.9229 | 98.3333 ± 3.7268 | 91.2121 ± 0.4149 |
-| 访问控制合约级 | G3R | 95.4075 ± 3.2189 | 95.5599 ± 3.2156 | 98.1818 ± 4.0656 | 92.8788 ± 3.9944 |
-| 访问控制节点级 | G0 | 96.1753 ± 6.2062 | 96.9674 ± 4.6915 | 94.9521 ± 10.7185 | 98.1252 ± 2.0006 |
-| 访问控制节点级 | G3R | 95.9716 ± 6.1255 | 96.8294 ± 4.6304 | 95.0941 ± 10.7852 | 97.5893 ± 2.1300 |
+| Reentrancy, contract level | G0 | 92.7326 ± 5.4566 | 92.9185 ± 4.9304 | 94.6429 ± 5.3571 | 91.8095 ± 10.9285 |
+| Reentrancy, contract level | G3R | 94.1612 ± 6.3579 | 94.3471 ± 5.8561 | 96.0714 ± 5.7031 | 93.2381 ± 11.5490 |
+| Reentrancy, node level | G0 | 96.4276 ± 6.5918 | 96.5833 ± 6.2102 | 94.8838 ± 10.7762 | 98.7007 ± 1.6415 |
+| Reentrancy, node level | G3R | 96.9344 ± 6.6127 | 97.1078 ± 6.2497 | 95.2233 ± 10.8731 | 99.3820 ± 0.5444 |
+| Access control, contract level | G0 | 94.6066 ± 1.6532 | 94.7247 ± 1.9229 | 98.3333 ± 3.7268 | 91.2121 ± 0.4149 |
+| Access control, contract level | G3R | 95.4075 ± 3.2189 | 95.5599 ± 3.2156 | 98.1818 ± 4.0656 | 92.8788 ± 3.9944 |
+| Access control, node level | G0 | 96.1753 ± 6.2062 | 96.9674 ± 4.6915 | 94.9521 ± 10.7185 | 98.1252 ± 2.0006 |
+| Access control, node level | G3R | 95.9716 ± 6.1255 | 96.8294 ± 4.6304 | 95.0941 ± 10.7852 | 97.5893 ± 2.1300 |
 
 
-### 3.1 best 配对 Buggy-F1 差值
+### 3.1 Paired Buggy-F1 differences at best
 
 
-| 任务 | Δ均值 ± SD | 95% bootstrap区间 | 提升/持平/下降 | A12 | Wilcoxon原始p |
+| Task | Mean Δ ± SD | 95% bootstrap interval | Improved/tied/declined | A12 | Raw Wilcoxon p |
 | --- | --- | --- | --- | --- | --- |
-| 重入合约级 | 1.4286 ± 3.1944 | [0.0000, 4.2857] | 1/4/0 | 0.6 | 仅描述 |
-| 重入节点级 | 0.5068 ± 0.5033 | [0.2515, 0.8416] | 10/0/0 | 0.64 | 0.001953125 |
-| 访问控制合约级 | 0.8009 ± 4.6092 | [-2.5974, 5.0000] | 1/3/1 | 0.58 | 仅描述 |
-| 访问控制节点级 | -0.2037 ± 0.7030 | [-0.6734, 0.0950] | 2/5/3 | 0.465 | 0.6055766163353462 |
+| Reentrancy, contract level | 1.4286 ± 3.1944 | [0.0000, 4.2857] | 1/4/0 | 0.6 | Descriptive only |
+| Reentrancy, node level | 0.5068 ± 0.5033 | [0.2515, 0.8416] | 10/0/0 | 0.64 | 0.001953125 |
+| Access control, contract level | 0.8009 ± 4.6092 | [-2.5974, 5.0000] | 1/3/1 | 0.58 | Descriptive only |
+| Access control, node level | -0.2037 ± 0.7030 | [-0.6734, 0.0950] | 2/5/3 | 0.465 | 0.6055766163353462 |
 
-重入节点的10折方向一致，均值增量约0.507pp，是本批最一致的改善信号。重入合约的均值增量全部来自fold2；访问控制合约fold2改善、fold4下降，其余持平。因此不能把两个合约任务写成各折稳定改善。访问控制节点均值下降约0.204pp，最大退化在fold4。
+Node-level reentrancy improved across all 10 folds, with a mean gain of approximately 0.507 pp, the most consistent improvement in this batch. The entire mean gain for contract-level reentrancy came from fold2. Contract-level access control improved in fold2 and declined in fold4, with ties elsewhere. Neither contract task showed consistent improvement across folds. Node-level access control declined by approximately 0.204 pp on average, with the largest decline in fold4.
 
-节点检验为双侧 Wilcoxon、zero_method=zsplit；配对折 bootstrap 10000次、seed0。节点 p 值尚未做预登记完整比较家族的 Holm 校正；折之间共享训练数据，p/区间仅按预登记口径描述。合约5折只作描述；不将通常非零差值精确检验的0.0625下限推广到所有近似检验。
+Node tests used a two-sided Wilcoxon test with zero_method=zsplit. The paired-fold bootstrap used 10000 replicates and seed0. Node p-values still await Holm adjustment over the complete preregistered family. Folds share training data, so p-values and intervals serve descriptive purposes under the preregistered protocol. Contract results across 5 folds are descriptive only. The usual 0.0625 lower bound for an exact test with nonzero differences does not generalize to all approximate tests.
 
-### 3.2 best 逐折 Buggy-F1
+### 3.2 Buggy-F1 by fold at best
 
 
-| 任务 | fold | G0 | G3R | Δpp |
+| Task | fold | G0 | G3R | Δpp |
 | --- | --- | --- | --- | --- |
-| 重入合约级 | 0 | 84.6154 | 84.6154 | 0.0000 |
-| 重入合约级 | 1 | 100.0000 | 100.0000 | 0.0000 |
-| 重入合约级 | 2 | 92.8571 | 100.0000 | 7.1429 |
-| 重入合约级 | 3 | 92.8571 | 92.8571 | 0.0000 |
-| 重入合约级 | 4 | 93.3333 | 93.3333 | 0.0000 |
-| 重入节点级 | 0 | 99.4740 | 99.6487 | 0.1747 |
-| 重入节点级 | 1 | 98.6979 | 99.6531 | 0.9552 |
-| 重入节点级 | 2 | 99.8345 | 100.0000 | 0.1655 |
-| 重入节点级 | 3 | 99.6713 | 99.8025 | 0.1312 |
-| 重入节点级 | 4 | 93.6937 | 95.4225 | 1.7288 |
-| 重入节点级 | 5 | 98.8403 | 99.2883 | 0.4479 |
-| 重入节点级 | 6 | 99.0456 | 99.6798 | 0.6342 |
-| 重入节点级 | 7 | 99.1611 | 99.4113 | 0.2502 |
-| 重入节点级 | 8 | 78.3784 | 78.5300 | 0.1516 |
-| 重入节点级 | 9 | 97.4790 | 97.9079 | 0.4290 |
-| 访问控制合约级 | 0 | 95.2381 | 95.2381 | 0.0000 |
-| 访问控制合约级 | 1 | 95.2381 | 95.2381 | 0.0000 |
-| 访问控制合约级 | 2 | 91.6667 | 100.0000 | 8.3333 |
-| 访问控制合约级 | 3 | 95.6522 | 95.6522 | 0.0000 |
-| 访问控制合约级 | 4 | 95.2381 | 90.9091 | -4.3290 |
-| 访问控制节点级 | 0 | 99.4652 | 99.4652 | 0.0000 |
-| 访问控制节点级 | 1 | 99.5090 | 99.5090 | 0.0000 |
-| 访问控制节点级 | 2 | 98.3562 | 98.6264 | 0.2702 |
-| 访问控制节点级 | 3 | 96.4567 | 96.4567 | 0.0000 |
-| 访问控制节点级 | 4 | 99.5569 | 97.4203 | -2.1365 |
-| 访问控制节点级 | 5 | 97.9719 | 97.6526 | -0.3193 |
-| 访问控制节点级 | 6 | 99.1817 | 99.0196 | -0.1621 |
-| 访问控制节点级 | 7 | 79.7595 | 79.7595 | 0.0000 |
-| 访问控制节点级 | 8 | 92.1191 | 92.1191 | 0.0000 |
-| 访问控制节点级 | 9 | 99.3769 | 99.6875 | 0.3106 |
+| Reentrancy, contract level | 0 | 84.6154 | 84.6154 | 0.0000 |
+| Reentrancy, contract level | 1 | 100.0000 | 100.0000 | 0.0000 |
+| Reentrancy, contract level | 2 | 92.8571 | 100.0000 | 7.1429 |
+| Reentrancy, contract level | 3 | 92.8571 | 92.8571 | 0.0000 |
+| Reentrancy, contract level | 4 | 93.3333 | 93.3333 | 0.0000 |
+| Reentrancy, node level | 0 | 99.4740 | 99.6487 | 0.1747 |
+| Reentrancy, node level | 1 | 98.6979 | 99.6531 | 0.9552 |
+| Reentrancy, node level | 2 | 99.8345 | 100.0000 | 0.1655 |
+| Reentrancy, node level | 3 | 99.6713 | 99.8025 | 0.1312 |
+| Reentrancy, node level | 4 | 93.6937 | 95.4225 | 1.7288 |
+| Reentrancy, node level | 5 | 98.8403 | 99.2883 | 0.4479 |
+| Reentrancy, node level | 6 | 99.0456 | 99.6798 | 0.6342 |
+| Reentrancy, node level | 7 | 99.1611 | 99.4113 | 0.2502 |
+| Reentrancy, node level | 8 | 78.3784 | 78.5300 | 0.1516 |
+| Reentrancy, node level | 9 | 97.4790 | 97.9079 | 0.4290 |
+| Access control, contract level | 0 | 95.2381 | 95.2381 | 0.0000 |
+| Access control, contract level | 1 | 95.2381 | 95.2381 | 0.0000 |
+| Access control, contract level | 2 | 91.6667 | 100.0000 | 8.3333 |
+| Access control, contract level | 3 | 95.6522 | 95.6522 | 0.0000 |
+| Access control, contract level | 4 | 95.2381 | 90.9091 | -4.3290 |
+| Access control, node level | 0 | 99.4652 | 99.4652 | 0.0000 |
+| Access control, node level | 1 | 99.5090 | 99.5090 | 0.0000 |
+| Access control, node level | 2 | 98.3562 | 98.6264 | 0.2702 |
+| Access control, node level | 3 | 96.4567 | 96.4567 | 0.0000 |
+| Access control, node level | 4 | 99.5569 | 97.4203 | -2.1365 |
+| Access control, node level | 5 | 97.9719 | 97.6526 | -0.3193 |
+| Access control, node level | 6 | 99.1817 | 99.0196 | -0.1621 |
+| Access control, node level | 7 | 79.7595 | 79.7595 | 0.0000 |
+| Access control, node level | 8 | 92.1191 | 92.1191 | 0.0000 |
+| Access control, node level | 9 | 99.3769 | 99.6875 | 0.3106 |
 
 
-## 4. last 辅助结果
+## 4. Supplementary results at last
 
 
-| 任务 | G0 Buggy-F1 | G3R Buggy-F1 | Δpp | 提升/持平/下降 |
+| Task | G0 Buggy-F1 | G3R Buggy-F1 | Δpp | Improved/tied/declined |
 | --- | --- | --- | --- | --- |
-| 重入合约级 | 92.1620 ± 3.0510 | 95.7037 ± 4.7257 | 3.5417 | 3/1/1 |
-| 重入节点级 | 97.0827 ± 6.6227 | 97.1568 ± 6.4290 | 0.0741 | 8/0/2 |
-| 访问控制合约级 | 86.6580 ± 6.9124 | 84.9255 ± 5.7693 | -1.7325 | 0/3/2 |
-| 访问控制节点级 | 93.9087 ± 5.7938 | 94.7086 ± 5.9949 | 0.7999 | 3/2/5 |
+| Reentrancy, contract level | 92.1620 ± 3.0510 | 95.7037 ± 4.7257 | 3.5417 | 3/1/1 |
+| Reentrancy, node level | 97.0827 ± 6.6227 | 97.1568 ± 6.4290 | 0.0741 | 8/0/2 |
+| Access control, contract level | 86.6580 ± 6.9124 | 84.9255 ± 5.7693 | -1.7325 | 0/3/2 |
+| Access control, node level | 93.9087 ± 5.7938 | 94.7086 ± 5.9949 | 0.7999 | 3/2/5 |
 
-重入节点在last的均值增量只有约0.074pp（原始p=0.3223），弱于best。访问控制合约best为正、last为负；访问控制节点best为负、last为正。因此不能择优选checkpoint后宣称整体一致收益。last完整的Macro-F1、Precision、Recall及逐折数据见封存CSV。
+At last, node-level reentrancy gained only about 0.074 pp on average (raw p=0.3223), less than at best. The change for contract-level access control was positive at best and negative at last. Node-level access control showed the reverse. Selecting favorable checkpoints would therefore misrepresent consistency across tasks. The sealed CSV files contain all Macro-F1, precision, recall and fold-level values at last.
 
-## 5. pooled OOF 与错误变化
+## 5. Pooled OOF results and error changes
 
-pooled OOF按每个外层样本的预测合并计算，不能替代等权折均值。
+Pooled OOF metrics combine predictions for individual outer samples. They cannot replace equally weighted fold means.
 
 
-| 任务 | 剖面 | N | Buggy-F1 | Macro-F1 | TN/FP/FN/TP |
+| Task | Profile | N | Buggy-F1 | Macro-F1 | TN/FP/FN/TP |
 | --- | --- | --- | --- | --- | --- |
-| 重入合约级 | G0 | 142 | 92.8571 | 92.9563 | 67/4/6/65 |
-| 重入合约级 | G3R | 142 | 94.2857 | 94.3651 | 68/3/5/66 |
-| 重入节点级 | G0 | 12036 | 97.3611 | 97.0303 | 5171/295/58/6512 |
-| 重入节点级 | G3R | 12036 | 97.8243 | 97.5520 | 5203/263/28/6542 |
-| 访问控制合约级 | G0 | 114 | 94.5455 | 94.7304 | 56/1/5/52 |
-| 访问控制合约级 | G3R | 114 | 95.4955 | 95.6110 | 56/1/4/53 |
-| 访问控制节点级 | G0 | 7710 | 96.5791 | 97.1848 | 4581/152/55/2922 |
-| 访问控制节点级 | G3R | 7710 | 96.3504 | 97.0040 | 4586/147/73/2904 |
+| Reentrancy, contract level | G0 | 142 | 92.8571 | 92.9563 | 67/4/6/65 |
+| Reentrancy, contract level | G3R | 142 | 94.2857 | 94.3651 | 68/3/5/66 |
+| Reentrancy, node level | G0 | 12036 | 97.3611 | 97.0303 | 5171/295/58/6512 |
+| Reentrancy, node level | G3R | 12036 | 97.8243 | 97.5520 | 5203/263/28/6542 |
+| Access control, contract level | G0 | 114 | 94.5455 | 94.7304 | 56/1/5/52 |
+| Access control, contract level | G3R | 114 | 95.4955 | 95.6110 | 56/1/4/53 |
+| Access control, node level | G0 | 7710 | 96.5791 | 97.1848 | 4581/152/55/2922 |
+| Access control, node level | G3R | 7710 | 96.3504 | 97.0040 | 4586/147/73/2904 |
 
 
-| 任务 | 纠正错误 | 新增错误 | 离散预测改变 | 概率改变 |
+| Task | Errors corrected | Errors introduced | Discrete prediction changes | Probability changes |
 | --- | --- | --- | --- | --- |
-| 重入合约级 | 2 | 0 | 2 | 142 |
-| 重入节点级 | 80 | 18 | 98 | 12036 |
-| 访问控制合约级 | 2 | 1 | 3 | 114 |
-| 访问控制节点级 | 9 | 22 | 31 | 7710 |
+| Reentrancy, contract level | 2 | 0 | 2 | 142 |
+| Reentrancy, node level | 80 | 18 | 98 | 12036 |
+| Access control, contract level | 2 | 1 | 3 | 114 |
+| Access control, node level | 9 | 22 | 31 | 7710 |
 
-因此新增关系确实改变了输出，不是仅把边存入文件。重入节点纠正80项、新增18项错误，净减少62项；访问控制节点纠正9项、新增22项，净增加13项。概率改变广泛，分类改变相对少；这不能单独证明特定依赖语义导致收益。
+The added relations changed outputs beyond simply being stored as graph edges. Node-level reentrancy corrected 80 errors and introduced 18, a net reduction of 62. Node-level access control corrected 9 and introduced 22, a net increase of 13. Probability changes were widespread, whereas classification changes were relatively rare. These observations alone do not establish a causal benefit from specific dependency semantics.
 
-### 5.1 困难文件与预登记敏感性
+### 5.1 Difficult files and preregistered sensitivity analysis
 
-使用文件类别与source SHA身份核对，未改标签或主结果样本。重入buggy_18（SHA b9e23563…）best误报221→219，漏报均0，主要错误仍在；访问控制buggy_18（d8505eec…）误报94→94、buggy_26（129a0b43…）误报42→42，均未改善。重入buggy_36本批两者均无错误。完整身份和其余争议文件见disputed_file_metrics.csv；这里的“错误”始终相对冻结作者图标签，不等于新增人工漏洞判定。
+Identity checks used the file category and source SHA. Labels and primary-analysis samples were retained. At best, false positives in reentrancy buggy_18 (SHA b9e23563…) fell from 221 to 219, with 0 false negatives for both models. Most errors persisted. Access control showed no improvement, with false positives unchanged at 94→94 for buggy_18 (d8505eec…) and 42→42 for buggy_26 (129a0b43…). Both models made no errors on reentrancy buggy_36 in this batch. See disputed_file_metrics.csv for full identities and other disputed files. Errors are defined throughout relative to the authors’ frozen graph labels and do not constitute new manual vulnerability judgments.
 
-预登记排除争议文件后的best等权折均值如下，仅作敏感性对照，不替换主结果：
+The following equally weighted fold means at best exclude disputed files as preregistered. They serve only as a sensitivity comparison and leave the primary results intact.
 
 
-| 任务 | G0 | G3R | Δpp |
+| Task | G0 | G3R | Δpp |
 | --- | --- | --- | --- |
-| 重入合约级 | 92.4176 | 93.9560 | 1.5385 |
-| 重入节点级 | 98.6183 | 99.1100 | 0.4917 |
-| 访问控制合约级 | 94.3233 | 95.1242 | 0.8009 |
-| 访问控制节点级 | 98.7815 | 98.5483 | -0.2332 |
+| Reentrancy, contract level | 92.4176 | 93.9560 | 1.5385 |
+| Reentrancy, node level | 98.6183 | 99.1100 | 0.4917 |
+| Access control, contract level | 94.3233 | 95.1242 | 0.8009 |
+| Access control, node level | 98.7815 | 98.5483 | -0.2332 |
 
-两节点任务的方向在此对照中未反转。该观察不能解决原标签争议，也不允许事后删文件改善成绩。
+The direction of the effect remained unchanged in both node tasks. This observation neither resolves the label disputes nor justifies post hoc removal of files to improve performance.
 
-## 6. 接入、完整性与资源
+## 6. Integration, integrity and resources
 
-batch verify确认checkpoint及绑定、初值、预测身份、env_source排除、best/last在inner_val与outer_test上的逐位重载证据。独立来源复核35项通过：60唯一成功attempt、0失败/重试/B；294运行源码、150初值及30份prepared/30份初始化清单SHA不变；报告18个输出文件SHA匹配；selected_profile=null、next_stage_execution_authorized=false，未生成selection。
+batch verify confirmed checkpoints and bindings, initial states, prediction identities, exclusion of env_source and evidence of bitwise best/last reloads on inner_val and outer_test. All 35 independent provenance checks passed. There were 60 unique successful attempts and 0 failures, retries or Stage B runs. SHA digests remained unchanged for 294 runtime sources, 150 initial states, 30 prepared files and 30 initialization manifests. SHA digests matched for all 18 report outputs. The fields were selected_profile=null and next_stage_execution_authorized=false. No selection was generated.
 
-新增关系按任务/折/canonical统计，1986条有训练支持的记录均有非零首轮消息梯度，94条为heldout-only。记录数量不是独立关系种数或样本数；后者允许保留已注册但无训练支持的关系，不强求其有监督梯度。1/2跳机制统计按真实消息方向导出，不作因果证据。人工依赖边抽查表仍未填写，精确率为“未完成”，不将自动测试替代人工验收。
+New relations were counted by task, fold and canonical relation. All 1986 training-supported records had nonzero first-epoch message gradients. Another 94 were heldout-only. The counts represent records rather than distinct relation types or samples. Registered relations absent from training can remain without supervised gradients. The 1/2-hop mechanism statistics follow actual message directions and provide no causal evidence. The manual dependency edge review table is still blank and precision remains “incomplete.” Automated testing cannot substitute for manual verification.
 
 
-| 任务 | 剖面 | 参数量 | fit时间合计(s) | 峰值allocated(MiB) | 峰值reserved(MiB) | 最低free(MiB) |
+| Task | Profile | Parameters | Total fit time (s) | Peak allocated (MiB) | Peak reserved (MiB) | Minimum free (MiB) |
 | --- | --- | --- | --- | --- | --- | --- |
-| 重入合约级 | G0 | 4526962 | 1789.09 | 1229.67 | 1520.00 | 492 |
-| 重入合约级 | G3R | 5283380 | 1980.75 | 1893.47 | 2148.00 | 18 |
-| 重入节点级 | G0 | 4371010 | 3110.56 | 807.82 | 1004.00 | 787 |
-| 重入节点级 | G3R | 5111012 | 3213.21 | 1257.97 | 1482.00 | 374 |
-| 访问控制合约级 | G0 | 4510546 | 1191.75 | 919.58 | 1118.00 | 816 |
-| 访问控制合约级 | G3R | 5299796 | 1372.53 | 1401.15 | 1610.00 | 192 |
-| 访问控制节点级 | G0 | 4428466 | 1666.09 | 582.70 | 676.00 | 1251 |
-| 访问控制节点级 | G3R | 5217716 | 1878.69 | 850.39 | 962.00 | 1020 |
+| Reentrancy, contract level | G0 | 4526962 | 1789.09 | 1229.67 | 1520.00 | 492 |
+| Reentrancy, contract level | G3R | 5283380 | 1980.75 | 1893.47 | 2148.00 | 18 |
+| Reentrancy, node level | G0 | 4371010 | 3110.56 | 807.82 | 1004.00 | 787 |
+| Reentrancy, node level | G3R | 5111012 | 3213.21 | 1257.97 | 1482.00 | 374 |
+| Access control, contract level | G0 | 4510546 | 1191.75 | 919.58 | 1118.00 | 816 |
+| Access control, contract level | G3R | 5299796 | 1372.53 | 1401.15 | 1610.00 | 192 |
+| Access control, node level | G0 | 4428466 | 1666.09 | 582.70 | 676.00 | 1251 |
+| Access control, node level | G3R | 5217716 | 1878.69 | 850.39 | 962.00 | 1020 |
 
-fit字段合计16202.67秒（约4.501小时），含验证、保存、重载及导出，不是纯GPU计算时间。execute墙钟33548.08秒（9.319小时），额外verify208.23秒，interim432.69秒；合计9.497小时。前置测试与准备另计。
+The fit fields totaled 16202.67 seconds (about 4.501 hours), including validation, saving, reloading and export in addition to GPU computation. Wall time for execute was 33548.08 seconds (9.319 hours). Additional verify took 208.23 seconds and interim took 432.69 seconds, for 9.497 hours in total. Preliminary testing and preparation are separate.
 
-5项memory_tight均为重入合约G3R五折，整卡最低空闲18MiB；重入合约G3R fold2有1项possible_memory_spill耗时提醒。没有OOM，采样错误0；不能据此断言发生了显存换出。保持获批local_dev_v1，不因低于100MiB自动改参数或中断。产物在WSL（E盘），最后复核E宿主剩余约237.68GiB。
+The 5 memory_tight flags covered all five G3R contract-level reentrancy folds. Minimum device-wide free memory was 18 MiB. G3R contract-level reentrancy fold2 triggered 1 possible_memory_spill timing warning. There was no OOM and sampling errors totaled 0. These observations cannot establish paging. The approved local_dev_v1 policy remained in force without automatic parameter changes or interruption below 100 MiB. Artifacts reside in WSL on drive E. Final verification found approximately 237.68 GiB free on host drive E.
 
-### 6.1 实际发现的性能限制与未实施建议
+### 6.1 Observed performance limitations and unimplemented recommendations
 
-现有调度器每个子任务先经batch.authorize_job检查此前任务，随后run.execute再次扫描已启动任务。60项累计对前序结果执行2Σ(k−1)=3540次重复验收，另有计划/初值哈希及终验；属于随任务数增长的检查成本，不是打印少量epoch日志的成本。
+For every subtask the current scheduler first checks prior jobs through batch.authorize_job. run.execute then rescans started jobs. Across 60 jobs, these checks repeated prior-result verification 2Σ(k−1)=3540 times in addition to plan and initialization hashing and final verification. This overhead grows with the job count and is distinct from printing occasional epoch logs.
 
-只读计时审计覆盖前31项：子进程启动→attempt.started合计4310.60秒，子进程墙钟合计15966.28秒；单项前置时间从第1项14.29秒到第31项270.13秒。该区间还含导入、哈希、锁和资源预检，不能归因到单个函数，也不能把31项比例外推为全60项纯验收比例。
+A read-only timing audit covered the first 31 jobs. Time from child-process launch to attempt.started totaled 4310.60 seconds, and total child-process wall time was 15966.28 seconds. Per-job startup time rose from 14.29 seconds for job 1 to 270.13 seconds for job 31. This interval includes imports, hashing, locks and resource preflight. It cannot be attributed to a single function, and the proportion for 31 jobs cannot be extrapolated as the verification-only share of all 60 jobs.
 
-本批未改冻结执行器。建议下一批经用户批准后，设计保持哈希/收据保证的验收复用或去除重复扫描，并用新计划绑定；未经批准没有实现该优化。本轮模板“batch verify应显示0/150”与接口不符，实际用现有run.verify(require_complete=False)做启动前0/150审计；最终仍严格执行batch verify --stage A，没有放宽验收或虚构参数。
+The frozen runner remained unchanged. Subject to user approval, a future batch could reuse verification results or eliminate duplicate scans while preserving hash and receipt guarantees and binding the change to a new plan. This optimization was not implemented without approval. The template's expectation that “batch verify should show 0/150” was inconsistent with the interface. The existing run.verify(require_complete=False) performed the initial 0/150 audit. Final verification still used strict batch verify --stage A. Checks were preserved and no arguments invented.
 
-## 7. 测试与实际命令
+## 7. Tests and actual commands
 
-执行前定向测试175通过；其包含在v2全套1967通过中。原DDG及graph_utils回归223通过，互不重复总计2190通过，0失败、0错误、0跳过。警告主要为DGL/distutils及NetworkX gpickle弃用提示；完整原始日志保留。训练后仅新增报告/记录，没有生产计算修改，不为文档再跑整套训练测试。
+Before execution, 175 targeted tests passed, included in the 1967 passes of the full v2 suite. The original DDG and graph_utils regression suite added 223 passes, for 2190 distinct passes, 0 failures, 0 errors and 0 skips. Warnings mainly concerned DGL/distutils and NetworkX gpickle deprecations. Full raw logs were retained. Post-training additions comprised reports and records only, with no production computation changes. Documentation alone did not warrant repeating the entire training test suite.
 
-环境：Python3.7.12、PyTorch1.8.1+cu111、DGL0.6.1、RTX3050 Laptop 4GiB。实际命令如下（在mando环境及repo根目录；正式execute已完成，列出仅供复核，不需要重跑）：
+Environment: Python 3.7.12, PyTorch 1.8.1+cu111, DGL 0.6.1, RTX 3050 Laptop 4 GiB. The following commands ran in the mando environment at the repository root. Formal execute is complete. The commands are for verification only and need not be repeated.
 
 
 ```bash
@@ -190,18 +190,18 @@ python -u -B -m scripts.DFG.dfg_v2.experiment.batch interim --plan scripts/DFG/e
 ```
 
 
-## 8. 产物、摘要与停止位置
+## 8. Artifacts, digests and stopping point
 
-- [封存完整中间报告](../experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/interim_A/REPORT_INTERIM_A.md)：逐折、文件级、OOF、错误变化、关系支持、机制、敏感性和资源共15张CSV，另有report.json/report_receipt.json。
-- [best折均值](../experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/interim_A/best_fold_means.csv)、[last折均值](../experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/interim_A/last_fold_means.csv)、[配对统计](../experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/interim_A/paired.csv)、[全部逐折](../experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/interim_A/fold_metrics.csv)。
-- [最终来源验收](../experiments/artifacts/dfg_v2/prompt8a_v1/final_provenance_acceptance.json)、[重复验收计时证据](../experiments/artifacts/dfg_v2/prompt8a_v1/repeated_verification_timing_audit.json)、[测试验收](../experiments/artifacts/dfg_v2/prompt8a_v1/test_acceptance.json)。
-- 原plan SHA：07f1dbc950a8ca0098e60415f4c5564d89c1dcbde49ab486692dc6afe8ff02de。
-- 原seal SHA：55aebf929cd578a4a9cd6df4956a4cc3816af010d1963b57a52a1559db5a59f8。
-- REPORT_INTERIM_A.md SHA：55933fa880ef9e4f26c6c1d502f4f959d469d0a8fc7aba734403d8a589443b51。
-- final_provenance_acceptance.json SHA：a12c4afa0f0ef70273fc0665d75e810b86859adb294a4f0c1ae9ba10b14df4c4。
+- [Complete sealed interim report](../experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/interim_A/REPORT_INTERIM_A.md) with 15 CSV tables covering individual folds, files, OOF, error changes, relation support, mechanisms, sensitivity and resources, plus report.json/report_receipt.json.
+- [Best fold means](../experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/interim_A/best_fold_means.csv), [last fold means](../experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/interim_A/last_fold_means.csv), [paired statistics](../experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/interim_A/paired.csv), [all fold results](../experiments/artifacts/dfg_v2/prompt8_v1/batch1/reports/interim_A/fold_metrics.csv).
+- [Final provenance verification](../experiments/artifacts/dfg_v2/prompt8a_v1/final_provenance_acceptance.json), [timing evidence for repeated verification](../experiments/artifacts/dfg_v2/prompt8a_v1/repeated_verification_timing_audit.json), [test verification](../experiments/artifacts/dfg_v2/prompt8a_v1/test_acceptance.json).
+- Original plan SHA: 07f1dbc950a8ca0098e60415f4c5564d89c1dcbde49ab486692dc6afe8ff02de.
+- Original seal SHA: 55aebf929cd578a4a9cd6df4956a4cc3816af010d1963b57a52a1559db5a59f8.
+- REPORT_INTERIM_A.md SHA: 55933fa880ef9e4f26c6c1d502f4f959d469d0a8fc7aba734403d8a589443b51.
+- final_provenance_acceptance.json SHA: a12c4afa0f0ef70273fc0665d75e810b86859adb294a4f0c1ae9ba10b14df4c4.
 
-结论边界：本批支持重入节点任务的成对改善信号，不支持“所有任务稳定提升”。两个合约任务收益集中于少数折，访问控制节点best下降；困难标签案例主要错误仍保留。G3R同时改变关系集合、参数量、聚合与优化轨迹，尚不能把增量归因到某一层或反向关系，也不能由本批证明七类漏洞或跨seed泛化。
+Interpretive limits. This batch supports a paired improvement signal for node-level reentrancy. It does not show stable gains across all tasks. Gains in both contract tasks were concentrated in a few folds, best performance declined for node-level access control and most errors in difficult labeling cases persisted. G3R changes the relation set, parameter count, aggregation and optimization trajectory simultaneously. The gain cannot yet be attributed to a particular layer or reverse relation. This batch cannot establish generalization across seven vulnerability categories or seeds.
 
-当前停在阶段A中间结果。阶段B的90项、G*、完整Holm、更多seed、其余五类、服务器实验和人工依赖精确率验收均未执行。阶段B需要用户另行授权，不根据本轮成绩变更原计划。
+Execution stopped at the Stage A interim results. The 90 Stage B jobs, G*, full Holm adjustment, additional seeds, the remaining five categories, server experiments and manual verification of dependency precision remain outstanding. Stage B requires separate user authorization. Results here do not change the original plan.
 
-按用户要求明确记录：最终实验计划在显存充足的服务器上执行；当前4GiB瓶颈只是本机开发条件。服务器环境尚未提供和实测；迁移后需按独立批次复核并完整运行，不能将不同硬件/批次成绩静默拼接。本轮遵循共享上下文只做本地提交，不自动push。
+As explicitly requested by the user, the final experiment is planned for a server with sufficient GPU memory. The current 4 GiB bottleneck applies only to local development. The server environment has yet to be provided or tested. Migration requires separate batch verification and a full rerun. Scores from different hardware or batches must never be silently combined. This stage followed the shared context with a local commit and no automatic push.

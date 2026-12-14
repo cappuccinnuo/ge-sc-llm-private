@@ -2579,3 +2579,22 @@ Modified by Codex. This revision translates the documents below. Reported result
 - `scripts/DFG/state/stage_j/DESIGN_AND_ACCEPTANCE.md`
 - `scripts/DFG/state/stage_j/README.md`
 - `scripts/DFG/state/stage_k/README.md`
+
+
+## Additional English methods and results | 2026-12-13
+
+Modified by Codex. This revision translates the documents below. Reported results, plans and authorization records refer to their original experiments. No training, sample selection, relabeling or changes to the data splits occurred. For the original bytes and historical checksums, see [the source revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/5eaf766ba1e546da31b201f96e81222f9d0d56c4).
+
+- `scripts/DFG/dfg_v2/PROMPT6BC_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT6D1_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT6D2_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT6_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT7B1_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT7B2_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT7B3_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT7B4_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT7B_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT7C_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT7_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT8A_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT8B0_REPORT.md`
