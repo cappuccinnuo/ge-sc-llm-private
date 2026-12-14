@@ -54,7 +54,7 @@ def prepare(out=OUT):
     git_bytes=int(subprocess.check_output(["du","-sb",str(git_dir)],text=True).split()[0])
     write(out/"na_checkpoint_note.json",dict(recorded_at_utc=now,
         source=ref(ROOT/"scripts/node_sem/PROMPTS.md"),source_section="5.9c.1",
-        user_statement_as_recorded_in_user_supplied_prompt="N-A \u7684 480 \u4e2a best.pt/last.pt \u662f\u7528\u6237\u672c\u4eba\u4e3a\u8282\u7701\u7a7a\u95f4\u4e3b\u52a8\u5220\u9664\u7684\u3002",  # Translation: The user personally deleted the 480 best.pt/last.pt files from N-A to save space.
+        user_statement_as_recorded_in_user_supplied_prompt="The user intentionally deleted the 480 best.pt and last.pt files for N-A to save space.",  # English translation of the historical record.
         direct_chat_deletion_time_available=False,deletion_timestamp=None,
         cause="user_initiated_space_cleanup",historical_availability_unchanged=ref(NB/"historical_weight_availability.json"),
         historical_predictions_metrics_preserved=True,old_attention_already_sealed=True,
