@@ -1154,3 +1154,17 @@ Modified by Codex. This revision translates the documents below. Historical dige
 ## English CP3 and CP5 inventories (en-v1) | 2026-12-13
 
 Modified by Codex. The DAppSCAN manifest, CP5.1 population and CP5 measurement records use the same English alias for the SlowMist audit directory. Only the project directory component changes. All record positions, source digests and split assignments remain unchanged. See `artifacts/english_inventory_en_v1.json` for paired SHA-256 digests. Historical byte-level checks require the original revision identified there. No experiment was rerun.
+
+
+## English translations of CP3 change logs and handover snapshots (en-v1) | 2026-12-13
+
+Modified by Codex. This revision translates the documents below. Historical digests identify the original bytes. Reported results, plans and authorization records refer to their original experiments. No training, sample selection, relabeling or changes to the data splits occurred. For the original bytes and historical checksums, see [the source revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/390f8c468caad2b68568407d8c4fb32053d8f800).
+
+- `compile_repair/artifacts/cp3_binding_v1/before/docs/CHANGE_LOG.md`
+- `compile_repair/artifacts/cp3_binding_v1/before/docs/HANDOVER.md`
+- `compile_repair/artifacts/cp3_entry_resume_v1/before/docs/CHANGE_LOG.md`
+- `compile_repair/artifacts/cp3_entry_resume_v1/before/docs/HANDOVER.md`
+- `compile_repair/artifacts/cp3_entry_v1/before/docs/CHANGE_LOG.md`
+- `compile_repair/artifacts/cp3_entry_v1/before/docs/HANDOVER.md`
+- `compile_repair/artifacts/cp3_paths_v1/before/docs/CHANGE_LOG.md`
+- `compile_repair/artifacts/cp3_paths_v1/before/docs/HANDOVER.md`
