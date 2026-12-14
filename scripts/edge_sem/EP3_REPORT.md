@@ -1,36 +1,36 @@
-# EP3：GUARDS构建与完整E1关系CPU验收
+# EP3. GUARDS construction and CPU acceptance of the full E1 relation set
 
-修改AI：Codex；2026-11-10。
+Modified by Codex on 2026-11-10.
 
-两个节点任务完成，全部守卫记录精确映射，EP2旧行保持；本轮没有训练，不报告检测改善。
+Both node tasks were completed. Every guard record was mapped exactly and all previous EP2 rows were preserved. No training took place. This stage reports no improvement in detection performance.
 
-起点edge-sem f138c6b2b42cc2131866005deaf6d98bb070f651；PROMPTS r10 SHA 5946f94a53dd04f4e73a62967e0ef15f3e85f958f680bc00351deda5890ab00f。先读取§4.1及方案/EP3要求，ff-only同步确认已为最新；旧历史文档只追加。
+Starting revision edge-sem f138c6b2b42cc2131866005deaf6d98bb070f651. PROMPTS r10 SHA 5946f94a53dd04f4e73a62967e0ef15f3e85f958f680bc00351deda5890ab00f. Work began with a review of §4.1 and the design/EP3 requirements. An ff-only synchronization confirmed that the branch was current. Historical documents received append-only updates.
 
-## 实现与批准选择
+## Implementation and approved decisions
 
-修改build_f4.py和tests/test_build_f4_model.py；新增guard_edges.py、recon/ep3_common.py、ep3_archive.py、ep3_run.py、ep3_report.py、ep3_verify.py；新增tests/test_build_f4_guards.py、test_build_f4_guards_model.py和fixtures/ep3_guards.sol。报告EP3_REPORT.md，独立产物artifacts/ep3_v1。旧guard_source、call_resolve、DFG、NodeSem、作者代码及全部既有产物不改。
+The changes modified build_f4.py and tests/test_build_f4_model.py and added guard_edges.py, recon/ep3_common.py, ep3_archive.py, ep3_run.py, ep3_report.py, ep3_verify.py, tests/test_build_f4_guards.py, test_build_f4_guards_model.py and fixtures/ep3_guards.sol. The report is EP3_REPORT.md and the separate artifact directory is artifacts/ep3_v1. Existing guard_source, call_resolve, DFG, NodeSem, the authors' code and all previous artifacts were unchanged.
 
-1. 每文件复用同一个GuardAnalyzer，目标仅为精确投影且AST类型属于STATEMENTS的节点，含条件/循环和修饰器体语句；定义节点不作GUARDS目标。非修饰器直接使用_anchor，映射缺失则保存完整审计并阻止任务manifest封存，不猜测邻近语句。
-2. 修饰器来源由既有modifier_guard_sources取inner_anchor；每个目标的modifier记录必须位于for_node列表末尾，并与来源列表逐项public_record相等。GUARDS直接从修饰器体守卫到被修饰语句，保留invocation_anchor用于溯源，不经过MOD_APPLY。继承使用同文件原冻结绑定。
-3. 同一源/目标只建一条GUARDS，evidence按for_node原顺序保留全部记录，顶层kind为去重排序列表。operand_classes保留msg.sender、timestamp等原始值，未映射成caller_identity。loop_cond的空operand_classes保留冻结设计；public_record实际还有offset=0，也原样保留，不将它当成新属性。
-4. unknown目标仍保留已确认的守卫边；自环计数而不建边。add_edges对GUARDS两端增加STATEMENTS校验，其他两类角色校验不变，仍返回独立深拷贝。
-5. 用户批准显式只读EP2归档加载（call_77a0cd9dcd464ce3b3ab20d7ad8bb54f）：旧manifest绑定build_f4 SHA，正常加载在实现变化后仍拒绝。ep3_archive核对旧verification/summary/报告、旧源码SHA、预修改快照及所有输入/产物；只允许两个固定EP2 manifest、两个明确修改文件的快照例外，旧plan/seal/产物不改。EP2模型回归改用该显式入口；默认生产load_edges仍检查当前SHA。
-6. 延续已批准的Projector结构身份边界，只允许冻结代码读取label中的AST编号/类型/坐标。建边不使用漏洞标签、预测、标识符名字的漏洞含义；函数名只为最大入边位置的诊断显示，声明名字只参与原绑定过程。
+1. Each file reuses a single GuardAnalyzer. Targets are limited to exactly projected nodes with AST types in STATEMENTS, including conditions, loops and statements in modifier bodies. Definition nodes are excluded as GUARDS targets. Non-modifier guards use _anchor directly. Missing mappings trigger a complete audit record and prevent sealing the task manifest. Nearby statements are never substituted.
+2. The existing modifier_guard_sources procedure supplies inner_anchor for modifier sources. Modifier records for each target must appear at the end of the for_node list and match the source list entry by entry on public_record. GUARDS links a guard in the modifier body directly to the modified statement, retaining invocation_anchor for provenance without traversing MOD_APPLY. Inheritance uses the original frozen same-file binding.
+3. Each source/target pair receives a single GUARDS edge. The evidence field retains all records in the original for_node order. The top-level kind field is a sorted list of distinct values. The operand_classes field retains original values such as msg.sender and timestamp without mapping them to caller_identity. Empty operand_classes for loop_cond follow the frozen design. The existing offset=0 in public_record is also preserved without treating it as a new attribute.
+4. Targets classified as unknown retain confirmed guard edges. Self-loops are counted but excluded. The add_edges function additionally checks both GUARDS endpoints against STATEMENTS. Role checks for the other two relation types are unchanged. The function still returns an independent deep copy.
+5. The user approved explicit read-only loading of the EP2 archive (call_77a0cd9dcd464ce3b3ab20d7ad8bb54f). The previous manifest binds the build_f4 SHA, so normal loading still rejects implementation changes. The ep3_archive module checks the earlier verification/summary/report, original source SHA digests, pre-change snapshots and all inputs/artifacts. Exceptions are limited to two fixed EP2 manifests and snapshots of two explicitly modified files. The previous plan/seal/artifacts remain intact. EP2 model regression now uses this explicit entry point. The default production load_edges still checks current SHA digests.
+6. Under the previously approved Projector structural identity restriction, only frozen code may read AST numbers, types and coordinates from label. Edge construction uses no vulnerability labels, predictions or interpretations of identifiers as vulnerability indicators. Function names appear only in diagnostics for maximum in-degree locations. Declaration names participate only in the original binding process.
 
-## 真实结果
+## Results on real data
 
-| 任务 | 文件实例 | MOD_APPLY | CALL_SITE | GUARDS正向边 | 守卫记录 | 多证据边 | unknown目标 |
+| Task | File instances | MOD_APPLY | CALL_SITE | Forward GUARDS edges | Guard records | Edges with multiple evidence records | Unknown targets |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | reentrancy_node | 71 | 178 | 570 | 6921 | 6956 | 31 | 12 |
 | access_control_node | 57 | 195 | 564 | 4502 | 4537 | 31 | 12 |
 
-两个任务分别完成71、57个文件实例。GUARDS记录6956/4537，逐文件与EP0/RECON完全一致，无目标集合差异。非修饰器6340/6340、3822/3822，修饰器616/616、715/715全部精确映射；没有映射缺失或自环。去重后6921/4502条，和EP0b预计数量完全一致。
+The two tasks completed 71 and 57 file instances, respectively. The 6956/4537 GUARDS records matched EP0/RECON exactly for each file, with no differences in target sets. All non-modifier records (6340/6340, 3822/3822) and modifier records (616/616, 715/715) mapped exactly. There were no missing mappings or self-loops. The resulting 6921/4502 distinct edges matched the EP0b estimates exactly.
 
-每任务31条边含多条证据，kind组合均为internal_check；共35条重复记录被合并到这些边，记录本身未删除。所有MOD_APPLY与CALL_SITE JSON行按规范化文本排序后逐行复现EP2（178/570、195/564），不仅核对汇总数。
+Each task had 31 edges with multiple evidence records, all with kind combinations consisting of internal_check. A total of 35 duplicate records were merged into these edges without discarding the records themselves. Sorting by normalized text reproduced every EP2 MOD_APPLY and CALL_SITE JSON row (178/570, 195/564), extending verification beyond aggregate counts.
 
-每任务12个guard_status=unknown目标，其中2个仍有已确认GUARDS入边，保持未知状态。EP2的9个未解析modifier_invocation全部属于构造函数头，冻结一般标识符解析均为contract_declaration；原modifier成员查找为空，失败原因modifier_binding保持，因此不增加MOD_APPLY，也不把基类构造应用当成修饰器守卫。
+Each task had 12 targets with guard_status=unknown, of which 2 still had confirmed incoming GUARDS edges and retained unknown status. All 9 unresolved modifier_invocation cases from EP2 occurred in constructor headers. Frozen general identifier resolution classified them as contract_declaration. The original modifier member lookup returned no match, retaining modifier_binding as the failure reason. No MOD_APPLY edge was added and base constructor applications were excluded from modifier guards.
 
-| kind | 重入记录/映射 | 访问控制记录/映射 |
+| kind | Reentrancy records/mapped | Access control records/mapped |
 |---|---:|---:|
 | require | 4082/4082 | 2586/2586 |
 | if_branch | 994/994 | 748/748 |
@@ -39,40 +39,40 @@
 | modifier | 616/616 | 715/715 |
 | internal_check | 81/81 | 81/81 |
 
-## 入度统计与最大值身份
+## In-degree statistics and identities of nodes attaining the maximum
 
-| 任务 | 分母 | 节点数 | 平均GUARDS入边 | 中位数 | 最大值 |
+| Task | Population | Nodes | Mean GUARDS in-degree | Median | Maximum |
 |---|---|---:|---:|---:|---:|
-| reentrancy_node | 全部原F3节点（含env） | 12223 | 0.566228 | 0 | 13 |
-| reentrancy_node | 作者节点（不含env） | 12036 | 0.575025 | 0.0 | 13 |
-| reentrancy_node | 本轮语句目标 | 6635 | 1.043105 | 1 | 13 |
-| access_control_node | 全部原F3节点（含env） | 7892 | 0.570451 | 0.0 | 13 |
-| access_control_node | 作者节点（不含env） | 7710 | 0.583917 | 0.0 | 13 |
-| access_control_node | 本轮语句目标 | 4664 | 0.965266 | 1.0 | 13 |
+| reentrancy_node | All original F3 nodes including env | 12223 | 0.566228 | 0 | 13 |
+| reentrancy_node | Authors' nodes excluding env | 12036 | 0.575025 | 0.0 | 13 |
+| reentrancy_node | Statement targets in this stage | 6635 | 1.043105 | 1 | 13 |
+| access_control_node | All original F3 nodes including env | 7892 | 0.570451 | 0.0 | 13 |
+| access_control_node | Authors' nodes excluding env | 7710 | 0.583917 | 0.0 | 13 |
+| access_control_node | Statement targets in this stage | 4664 | 0.965266 | 1.0 | 13 |
 
-| 任务 | 文件/函数 | source SHA256 | 最大值节点ID |
+| Task | File/function | Source SHA256 | Node IDs attaining the maximum |
 |---|---|---|---|
 | reentrancy_node | buggy_24.sol/invest | 56a65952a6be4eaf4f21d09d2e2c10d99dfebfb0cf85bf16b7e085af76197bdb | 1868, 1869, 1870 |
 | access_control_node | buggy_24.sol/invest | 1c5ac378add0c2d531237ca87366e49101a7002528c81a90f8355d9bc66c2a4b | 689, 690, 691 |
 
-同名buggy_24.sol分别按task/cohort与source SHA识别；完整逐节点入度和直方图保存在f4_audit.json，不按文件名混同。
+The two files named buggy_24.sol are distinguished by task/cohort and source SHA. Complete per-node in-degrees and histograms are in f4_audit.json. The shared filename does not establish identity.
 
-## CPU模型闸门
+## CPU model acceptance
 
-| 任务/fold0 | G3R-T→G4R canonical数 | 相对EP2新增GUARDS行 | 全部E1新行/层 | 参数量 | 构造秒数 | 前后向秒数 |
+| Task/fold0 | G3R-T → G4R canonical count | GUARDS rows added since EP2 | All new E1 rows/layer | Parameters | Construction (s) | Forward and backward passes (s) |
 |---|---|---:|---:|---:|---:|---:|
 | reentrancy_node | 220→274 | 42 | 54 | 5,619,908 | 24.695 | 5.436 |
 | access_control_node | 234→292 | 46 | 58 | 5,767,652 | 10.453 | 3.289 |
 
-两任务空E1的G4R与G3R-T在canonical键、端点、全部参数及eval输出逐位相同。完整三关系加入后通过独立validate_registration。相对EP2新增GUARDS/REV_GUARDS规范关系42/46行；加上原12行MOD_APPLY/CALL_SITE，共54/58行E1参数/层，全部用原relation_seed与锚模型Xavier范围逐位核对，重复新鲜构造相同；所有共享参数及旧关系行保持与G3R-T一致。
+On both tasks, G4R with empty E1 matched G3R-T bit for bit in canonical keys, endpoints, all parameters and evaluation outputs. Independent validate_registration checks passed after all three relations were added. The 42/46 new GUARDS/REV_GUARDS canonical rows relative to EP2, together with the existing 12 MOD_APPLY/CALL_SITE rows, yielded 54/58 E1 parameter rows per layer. All were checked bitwise using the original relation_seed and the anchor model's Xavier range. Repeated fresh construction yielded identical results. All shared parameters and previous relation rows matched G3R-T.
 
-CPU目标为mean(logits²)，前向/反向有限、optimizer step=0；不是监督训练或检测成绩。构造/前后向时间只是本机单次记录，不能据此推断GPU显存或训练性能。历史8H特征仍只作EP1/EP2延续的CPU等价夹具，不决定后续主视图。记录中的config.device=cuda:0来自历史配置；实际CUDA_VISIBLE_DEVICES为空、cuda_initialized=false。
+The CPU objective was mean(logits²). Both forward and backward passes yielded finite values, with optimizer step=0. This check involved no supervised training or detection scores. Single local measurements of construction and forward/backward times cannot establish GPU memory needs or training performance. Historical 8H features remain CPU equivalence fixtures carried over from EP1/EP2. They do not determine the subsequent primary view. The recorded config.device=cuda:0 comes from the historical configuration. In the actual run CUDA_VISIBLE_DEVICES was empty and cuda_initialized=false.
 
-## 完整新增规范关系
+## Complete list of new canonical relations
 
-### reentrancy_node：全部新增GUARDS规范关系
+### reentrancy_node — all new GUARDS canonical relations
 
-| 源类型 | 关系 | 目标类型 | 边数 |
+| Source type | Relation | Target type | Edges |
 |---|---|---|---:|
 | continue_statement | REV_GUARDS | expression_statement | 1 |
 | continue_statement | REV_GUARDS | if | 2 |
@@ -117,9 +117,9 @@ CPU目标为mean(logits²)，前向/反向有限、optimizer step=0；不是监�
 | while | REV_GUARDS | for | 2 |
 | while | REV_GUARDS | if | 6 |
 
-### access_control_node：全部新增GUARDS规范关系
+### access_control_node — all new GUARDS canonical relations
 
-| 源类型 | 关系 | 目标类型 | 边数 |
+| Source type | Relation | Target type | Edges |
 |---|---|---|---:|
 | continue_statement | REV_GUARDS | expression_statement | 1 |
 | continue_statement | REV_GUARDS | if | 2 |
@@ -168,11 +168,11 @@ CPU目标为mean(logits²)，前向/反向有限、optimizer step=0；不是监�
 | while | REV_GUARDS | if | 6 |
 | while | REV_GUARDS | while | 2 |
 
-## 稀疏新增规范关系（边数小于20）
+## Sparse new canonical relations (fewer than 20 edges)
 
-### reentrancy_node：新增关系中边数小于20
+### reentrancy_node — new relations with fewer than 20 edges
 
-| 源类型 | 关系 | 目标类型 | 边数 |
+| Source type | Relation | Target type | Edges |
 |---|---|---|---:|
 | continue_statement | REV_GUARDS | expression_statement | 1 |
 | continue_statement | REV_GUARDS | if | 2 |
@@ -191,9 +191,9 @@ CPU目标为mean(logits²)，前向/反向有限、optimizer step=0；不是监�
 | while | REV_GUARDS | for | 2 |
 | while | REV_GUARDS | if | 6 |
 
-### access_control_node：新增关系中边数小于20
+### access_control_node — new relations with fewer than 20 edges
 
-| 源类型 | 关系 | 目标类型 | 边数 |
+| Source type | Relation | Target type | Edges |
 |---|---|---|---:|
 | continue_statement | REV_GUARDS | expression_statement | 1 |
 | continue_statement | REV_GUARDS | if | 2 |
@@ -216,17 +216,17 @@ CPU目标为mean(logits²)，前向/反向有限、optimizer step=0；不是监�
 | while | REV_GUARDS | if | 6 |
 | while | REV_GUARDS | while | 2 |
 
-## 测试与开发失败记录
+## Tests and development failures
 
-完整CPU回归：EdgeSem 198、NodeSem 1353、DFG v2 2653，合计4204项通过，无跳过。新增19项守卫/归档用例及2项真实模型闸门；原EP2模型测试仍运行。覆盖require、时间/假分支极性、内部检查多证据、双修饰器/继承、基类构造unknown、未知情况下保留已知边、early_exit、算术、循环/条件目标、缺失精确来源、非法GUARDS角色、输入不变与归档摘要篡改拒绝。
+The full CPU regression run passed 198 EdgeSem, 1353 NodeSem and 2653 DFG v2 checks, totaling 4204 without skips. The additions comprised 19 guard/archive cases and 2 real model acceptance checks. The original EP2 model tests remained in the suite. Coverage included require, temporal and false-branch polarity, multiple evidence records for internal checks, paired modifiers/inheritance, unknown base constructors, preservation of known edges under uncertainty, early_exit, arithmetic, loop and conditional targets, missing exact sources, illegal GUARDS roles, input invariance and rejection of altered archive digests.
 
-首次guard_unit_tests为35 passed、1 failed：诊断代码错误地只查询ClosedScopeJ.declarations，它仅包含合约成员，不包含合约声明，因此基类构造函数名的声明类型为空。修正为使用冻结AstSemantics.resolve_identifier输出声明类型，同时保留modifier_scope_declaration_types/anchors原查询结果。这个修正只影响描述，不修改任何绑定、守卫或边选择规则。失败日志与原guard_edges源码快照保存在execution/和development/，修正后的guard_unit_identifier为36 passed。未覆盖失败现场，真实建边与模型闸门均一次通过，无训练重试。
+The first guard_unit_tests run recorded 35 passed and 1 failed. The diagnostic code incorrectly queried only ClosedScopeJ.declarations, which contains contract members but excludes contract declarations. As a result, declaration types for base constructor names were empty. The correction uses frozen AstSemantics.resolve_identifier to report declaration types while retaining the original query results for modifier_scope_declaration_types/anchors. Only the description changed. Binding, guard and edge selection rules remained intact. The failure log and original guard_edges snapshot remain in execution/ and development/. After correction, guard_unit_identifier recorded 36 passed. Failure evidence was preserved. Real edge construction and model acceptance each passed on the first attempt. No training was retried.
 
-最终只读ep3_verify核对750份冻结源码、354项DFG计算引用、60份其他EdgeSem源码、389份历史产物、697项输入引用和8H load。按原源码重新取得每个语句的冻结守卫序列，逐条核对JSONL的节点身份、锚点、来源、极性、原始操作数类别、顺序及全部证据；同时核对EP2行、逐节点入度及模型canonical边数。移除内存副本新增边后，指纹必须与原F3完全相同。验证收据见verification.json；三文档原字节前缀保持且UTF-8/中文检查通过。
+Final read-only ep3_verify checks covered 750 frozen source files, 354 DFG computational references, 60 other EdgeSem source files, 389 historical artifacts, 697 input references and the 8H load. The verifier recovered the frozen guard sequence for each statement from original sources and checked node identity, anchors, provenance, polarity, original operand classes, ordering and all evidence for each JSONL entry. It also checked EP2 rows, per-node in-degrees and canonical edge counts in the model. Removing new edges from the in-memory copy must reproduce the original F3 fingerprint exactly. See verification.json for the receipt. The three documents retained their original byte prefixes and passed UTF-8/Chinese checks.
 
-## 执行命令
+## Commands used
 
-实际命令（mando、CPU；TREE_SITTER_LIB_DIR沿用原值，PYTHONDONTWRITEBYTECODE=1，OMP/MKL各2）：
+Execution used mando on CPU with the original TREE_SITTER_LIB_DIR, PYTHONDONTWRITEBYTECODE=1 and OMP/MKL each set to 2.
 
     python -B -m scripts.edge_sem.recon.ep3_common
     python -B -m scripts.edge_sem.recon.ep3_run --name guard_unit_identifier -- -m pytest -q -p no:cacheprovider scripts/edge_sem/tests/test_build_f4_guards.py scripts/edge_sem/tests/test_build_f4_calls.py
@@ -239,10 +239,10 @@ CPU目标为mean(logits²)，前向/反向有限、optimizer step=0；不是监�
     python -B -m scripts.edge_sem.recon.ep3_run --name doc_check -- -m scripts.node_sem.doc_check --expect-cjk HANDOVER.md:293293 docs/training_changes_2026-10-07.md:1087897 scripts/edge_sem/PROGRESS.md:37100 scripts/edge_sem/EP3_REPORT.md
     python -B -m scripts.edge_sem.recon.ep3_run --name verify -- -m scripts.edge_sem.recon.ep3_verify
 
-首次完整EdgeSem回归设置EDGESEM_EP3_RECEIPTS为本批probes绝对路径，成功后排他写两份CPU收据。日常测试不设置它；所有输出目录/收据拒绝覆盖。精确argv、耗时、退出码与日志SHA存于execution/。不要再次运行这些命令覆盖已完成批次。
+The first complete EdgeSem regression run set EDGESEM_EP3_RECEIPTS to the absolute probes path for this batch and created two CPU receipts in exclusive mode after success. Routine tests leave it unset. All output directories and receipts reject overwriting. Exact argv, elapsed times, exit codes and log SHA digests are stored in execution/. Do not rerun these commands to overwrite the completed batch.
 
-## 局限与停止位置
+## Limitations and stopping point
 
-GUARDS表达冻结分析器支持范围内的词法/受限调用守卫证据，不证明完整控制依赖、授权正确性或漏洞防护有效。MOD_APPLY、CALL_SITE、GUARDS三种E1关系现已接入；E2边属性、EdgeAware层、正式执行器与效果评估仍属于后续Prompt，EP3不实现EP4。现有loop_cond操作数为空、unknown及调用覆盖局限保留。EP0e原312/347门槛未通过的历史结论不改写。
+GUARDS represents lexical and restricted call-related guard evidence within the frozen analyzer's supported scope. It establishes neither complete control dependence, authorization correctness nor effective vulnerability prevention. All three E1 relations, MOD_APPLY, CALL_SITE and GUARDS, are now integrated. E2 edge attributes, the EdgeAware layer, the formal runner and effectiveness evaluation remain assigned to subsequent prompts. EP3 does not implement EP4. Empty loop_cond operands, unknowns and call coverage limitations are retained. The historical EP0e result of 312/347 remains below its threshold.
 
-最终实验将在显存充足的服务器另建批次，本机RTX3050 4GiB仅限制当前开发；本轮未部署服务器、未测GPU显存、未训练。产物保存在WSL，未向C盘另存大型缓存。D1主视图、D2训练协议与D3七类冻结仍须在训练前按文档确认；本轮没有据CPU夹具默认批准它们。按共享流程本地提交，停在EP3，不自动push。
+The final experiments will run in a separate batch on a server with sufficient GPU memory. The local RTX3050 4 GiB limits current development only. This stage involved no server deployment, GPU memory measurement or training. Artifacts remain in WSL without additional large caches on drive C. D1 primary view, D2 training protocol and D3 freeze for seven categories still require confirmation under the documentation before training. CPU fixtures confer no implicit approval. The shared workflow calls for a local commit and a stop at EP3 without an automatic push.

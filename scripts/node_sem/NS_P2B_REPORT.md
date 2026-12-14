@@ -1,24 +1,24 @@
-# NS-P2b 完成报告
+# NS-P2b completion report
 
-日期：2026-11-02。修改 AI：Codex。基线：node-sem@e5aab8d2，PROMPTS r7。新增代码只有非训练模块 doc_check.py 及其测试；诊断与文档生成脚本位于本批产物目录。未改生产者、特征或模型，未使用 GPU，未启动训练。
+Modified by Codex on 2026-11-02 against node-sem@e5aab8d2 and PROMPTS r7. New code is limited to the nontraining module doc_check.py and its tests. Diagnostic and document generation scripts reside in the batch artifact directory. No producer, feature or model changed. No GPU was used or training initiated.
 
-## 1. 中文损坏与保护
+## 1. Corruption of Chinese text and preventive checks
 
-已确认 f049d18e 中报告为 2,058 个字面 U+003F 问号、0 个中文字符；三份历史记录的 NS-P2 节也损坏。写入通道为 Windows PowerShell 字符串脚本经 stdin 到 WSL Python，调用形态是 `$s=@'…Python script…'@; $s | wsl.exe -d Ubuntu-22.04 -- python3 -`。项目未保存当时完整脚本文本，因此不能逐字复原原始命令。当前 $OutputEncoding=us-ascii；把 U+4E2D/U+6587 组成字符串经同一路径传给 od，得到 3f3f0d0a，复现了替换机制。此前核验只检查本地/Git 字节一致，没有检查中文可读性，这是 Codex 的验收遗漏。
+The report in f049d18e contained 2,058 literal U+003F question marks and 0 Chinese characters. The NS-P2 sections of three historical records were also corrupted. A Windows PowerShell string script was piped through stdin to WSL Python using a command of the form `$s=@'…Python script…'@; $s | wsl.exe -d Ubuntu-22.04 -- python3 -`. The project did not retain the complete script, precluding verbatim reconstruction of the command. With the current $OutputEncoding=us-ascii, passing a string composed of U+4E2D/U+6587 to od through the same channel produced 3f3f0d0a, reproducing the substitution mechanism. Codex had previously checked only that local and Git bytes matched, overlooking readability of the Chinese text during acceptance.
 
-本轮只用 ASCII 的 JSON Unicode 转义或 Base64 载荷通过该通道，在 Python 里解码并以 UTF-8 写文件。所有修订中文必须再经 doc_check --expect-cjk，不能以可解码或哈希一致代替内容检查。
+This stage passed only ASCII payloads comprising JSON Unicode escapes or Base64 through the channel, decoded them in Python and wrote UTF-8 files. All revised Chinese text must also pass doc_check --expect-cjk. Decodability and matching hashes alone cannot verify content.
 
-doc_check.check(path, since_bytes=None, expect_cjk=False) 严格解码全文件 UTF-8；指定追加前字节长度时，只对新增段落检查连续问号、U+FFFD 和中文要求，偏移不得切断 UTF-8 字符。--expect-cjk 由调用方明确声明中文意图，避免把合法英文标题误判为损坏。doc_check 不进入 RUNTIME_MODULES。
+doc_check.check(path, since_bytes=None, expect_cjk=False) strictly decodes the entire file as UTF-8. When supplied with the pre-append byte length, it checks only the appended section for consecutive question marks, U+FFFD and any Chinese content requirement. The offset cannot bisect a UTF-8 character. The caller declares intended Chinese content explicitly via --expect-cjk to avoid flagging valid English headings as corrupted. RUNTIME_MODULES excludes doc_check.
 
-用户已批准两项最小调整并予以记录：(1) 实际损坏节后已有上一轮可读更正，归档后只替换损坏节，前缀与后缀均逐字保留；(2) “标题原本应有中文”不能由纯英文内容推断，用 --expect-cjk 显式声明，本轮四份中文文档强制启用。没有改变匿名化、模型或特征设计。
+The user approved two recorded minimal adjustments. (1) A readable correction from the previous stage followed the corrupted section, so after archiving only that section was replaced, preserving both prefix and suffix verbatim. (2) English-only content cannot reveal whether a heading was intended to contain Chinese. The four Chinese documents in this stage therefore explicitly required --expect-cjk. Anonymization, model and feature designs remained unchanged.
 
-原始损坏内容来自 f049d18e，四份分别保存原始字节；替换记录同时记录 prefix/suffix SHA 与长度。本轮文档已经在上一轮追加更正，因此后缀确实存在。已批准保留前后全部字节，而非按模板假设删除后缀。旧独立报告的上一轮可读版本保存在 preexisting_document_edits.patch。
+The original corrupted bytes from f049d18e were preserved separately for all four files. Replacement records include SHA digests and lengths of the prefixes and suffixes. A previous correction had already been appended, so the suffix indeed existed. The approved procedure preserved all surrounding bytes instead of deleting the suffix as assumed by the template. The previous readable version of the standalone report is preserved in preexisting_document_edits.patch.
 
-## 2. 编号影响（只读 CPU）
+## 2. Effect of numbering (read-only CPU analysis)
 
-按节点类型＋原名文本分组，要求出现在两个以上文件中；排除 env_source 与 END 占位文本。分裂组内对每个唯一匿名文本选一份已封存向量，计算全部无序两两 cosine；不同匿名文本的频次不会重复加权。总体统计按 pair 加权，另保存等权组均值。原名对照检查同原文向量逐位相同，cosine 数值误差 <1e-12。
+Groups were defined by node type and original-name text and required occurrences in at least two files. Placeholder text for env_source and END was excluded. Within groups split by anonymization, one sealed vector per distinct anonymized text was selected for cosine comparisons over all unordered pairs. Repeated occurrences of an anonymized text received no additional weight. Overall statistics weight pairs equally. Equally weighted group means were recorded separately. The original-name control verified bitwise identity of vectors for identical source text and cosine error <1e-12.
 
-随机对照在同节点类型中选原文不同的两个文本组，再各取匿名变体；每任务固定 RandomState(1)、有放回抽样、每类型对数与组内完全一致。这只是诊断种子，没有新增训练 seed；“原文不同”不等于语义无关，不将其解释为严格负例。
+Random controls sampled two groups with distinct original texts within the same node type and then an anonymized variant from each. Each task used RandomState(1) and sampling with replacement, matching the within-group pair counts exactly for each type. This seed applied only to diagnostics and introduced no new training seed. Distinct source texts may be semantically related, so these pairs cannot serve as strict negatives.
 
 | task | split/shared | pairs | within mean | median | p05 | control mean | median | p05 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -27,13 +27,13 @@ doc_check.check(path, since_bytes=None, expect_cjk=False) 严格解码全文件 
 | reentrancy_contract | 1155/1269 | 99042 | 0.902175 | 0.912087 | 0.799734 | 0.615706 | 0.612720 | 0.386796 |
 | access_control_contract | 893/1005 | 60230 | 0.912641 | 0.921694 | 0.813855 | 0.637461 | 0.643771 | 0.405901 |
 
-不同文件的 vN 编号使向量不再相同，但同原句变体的平均相似度仍高于同类型不同原文对照。结果量化了编号敏感性，没有证明检测 F1 会提升或下降，也不构成改变 r7 冻结编号决定的依据。原名上限全部通过：同一原文的向量逐位相同，cosine 为 1（容许浮点舍入）。不把大量语句对当作独立实验做显著性宣称。
+File-specific vN numbering broke vector identity, but mean similarity among variants of the same original statement remained higher than among controls with distinct original texts of the same type. This quantifies sensitivity to numbering without establishing any increase or decrease in detection F1 or justifying changes to the frozen r7 numbering decision. All original-name ceiling checks passed. Identical original texts yielded bitwise-identical vectors with cosine 1 up to floating-point rounding. No significance claim treats the many statement pairs as independent experiments.
 
-## 3. 未改名名称的事实核对
+## 3. Verification of names retained without renaming
 
-对冻结完整匿名源码 AST 按原切片身份统计，四任务均为 0 个非 vN 且不在保留表中的代码名称，re_ent/txorigin 原文标记匹配均为 0。字符串字面量中的普通词单列，它们不是变量名，不隐去也不误计为匿名化失败。
+Counts used the ASTs of frozen, fully anonymized source files and the original slice identities. Across all four tasks, 0 code names both lacked the vN form and fell outside the reserved list. Original re_ent/txorigin markers also yielded 0 matches. Ordinary words in string literals are reported separately. They are neither variable names nor anonymization failures and remain visible.
 
-文档列举的 data、number、min、max、sig、interfaceId、encodePacked 在实际 grammar 中确实出现为 identifier，且 reserved(name)=true；它们未改名的原因是保留表，而非“不是 identifier”。例如 data 在 parameter、call_argument、member_expression 等上下文保留，说明保留规则是拼写级而非只保留内建绑定。此为冻结 8G 的范围限制，本轮只记录，不修改；不同任务具体次数与 grammar_type/parent_type 见 residual_names.json。
+The documented examples data, number, min, max, sig, interfaceId and encodePacked do occur as identifiers in the actual grammar and satisfy reserved(name)=true. They retain their names because of the reserved list despite being identifiers. For example, data is preserved in parameter, call_argument and member_expression contexts, showing that spelling alone governs retention, even outside built-in bindings. This stage records the scope limitation of frozen 8G without changing it. See residual_names.json for task counts and grammar_type/parent_type.
 
 | task | checked statements | nonreserved code occurrences | marker matches | reserved identifier type groups |
 | --- | --- | --- | --- | --- |
@@ -42,7 +42,7 @@ doc_check.check(path, since_bytes=None, expect_cjk=False) 严格解码全文件 
 | reentrancy_contract | 17080 | 0 | 0 | 91 |
 | access_control_contract | 13069 | 0 | 0 | 92 |
 
-## 4. 测试、完整性与停止位置
+## 4. Tests, integrity and stopping point
 
 | suite | passed | failed | skipped | warnings | seconds |
 | --- | --- | --- | --- | --- | --- |
@@ -50,9 +50,9 @@ doc_check.check(path, since_bytes=None, expect_cjk=False) 严格解码全文件 
 | dfg_v2 | 2653 | 0 | 0 | 9 | 152.547 |
 | legacy | 223 | 0 | 0 | 29 | 3.650 |
 
-8 份 CODE manifest 均经 carrier.load_modality 重新通过源文件、实现、资产和逐行向量校验；8H 计划 load 与生效 runtime_resume_v2 相等。未重新编码，不使用 GPU、不读取评分或预测文件。最终完整性检查与 doc_check 日志见 artifacts/ns_p2b/final_validation.json、doc_check.log；原文归档与替换字节边界见 corrupted_docs/index.json、document_rewrite.json。
+All 8 CODE manifests again passed source, implementation, asset and row-level vector checks via carrier.load_modality. Loading the 8H plan matched the effective runtime_resume_v2. No re-encoding, GPU use or access to score or prediction files occurred. See artifacts/ns_p2b/final_validation.json and doc_check.log for final integrity checks and document checks. Original archives and replacement byte boundaries appear in corrupted_docs/index.json and document_rewrite.json.
 
-实际命令（仓库根目录，mando，CUDA_VISIBLE_DEVICES=''、PYTHONDONTWRITEBYTECODE=1、OMP/MKL=2、既有 TREE_SITTER_LIB_DIR）：
+The commands ran at the repository root in mando with CUDA_VISIBLE_DEVICES='', PYTHONDONTWRITEBYTECODE=1, OMP/MKL=2 and the existing TREE_SITTER_LIB_DIR.
 
 ```bash
 python -B -m pytest -q -p no:cacheprovider scripts/node_sem/tests/test_doc_check.py
@@ -65,9 +65,9 @@ python -B -m pytest -q -p no:cacheprovider scripts/DFG/tests tests/test_graph_ut
 python -B -m scripts.node_sem.doc_check --expect-cjk scripts/node_sem/NS_P2_REPORT.md scripts/node_sem/NS_P2B_REPORT.md scripts/node_sem/PROGRESS.md HANDOVER.md docs/training_changes_2026-10-07.md
 ```
 
-诊断输出使用排他创建；复验需新建输出批次或只读检查现有 JSON，不能直接覆盖本批结果。
+Diagnostic outputs require exclusive creation. Use a new batch for reruns or inspect existing JSON in read-only mode. This batch cannot be overwritten.
 
-仅完成 NS-P2b，本地提交但不自动推送或推进 NS-P3。最终实验按用户计划运行于显存充足服务器；本机 RTX3050 4 GiB 只是当前开发资源限制，服务器尚未部署实测。
+Work ended at NS-P2b with a local commit and no automatic push or progression to NS-P3. The user plans final experiments on a server with sufficient GPU memory. The RTX3050 4 GiB limit applies only to local development. No server has been deployed or tested.
 
 
-提交前补充：通用 `git diff --cached --check` 对原始 `preexisting_document_edits.patch` 的空白上下文行报尾空格。这是原始 diff 语法的一部分；为保留归档字节，仅该历史归档免于尾空格格式检查，其 SHA 与暂存字节仍严格核验。其余新增代码、可读文档和 JSON 的暂存格式检查通过。原失败与限定复核记录保存于 artifacts/ns_p2b/commit_validation.json；未改算法或实验产物。
+Precommit note. The generic `git diff --cached --check` flagged trailing spaces on blank context lines in the original `preexisting_document_edits.patch`. These spaces are part of the diff syntax. Only this historical archive was exempted from the trailing-space check to preserve the original bytes. Its SHA digest and staged bytes remained subject to strict checks. All other new code, readable documents and JSON passed staged formatting checks. The initial failure and restricted recheck are recorded in artifacts/ns_p2b/commit_validation.json. No algorithm or experimental output changed.
