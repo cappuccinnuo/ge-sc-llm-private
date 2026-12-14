@@ -1,23 +1,23 @@
-# Prompt 8 完整结果
+# Prompt 8 full results
 
-完整嵌套外层测试；G* 仅按内层验证选择。
+Complete nested outer evaluation. Selection of G* used only inner validation.
 
-主要终点：best checkpoint，G3R−G0 的 outer-test Buggy-F1。last 为辅助结果。
-协议为 dfg-v2-nested-v1；inner_val 早停与选 best，outer_test 仅训练后评分。
-完整固定图参与前向，监督按文件划分；节点指标按原 HCG 节点，env_source 不计分。
-G0 不与旧 paper_kfold 或 original 层实现的历史分数直接比较。
-合约单种子 5 折只作描述统计；通常无零差值的精确双侧检验下限为 0.0625。
-节点 Wilcoxon 双侧、zero_method=zsplit；bootstrap 10000 次、seed 0。折非独立 seed，置信区间只作配对折描述。
-A12 为两组折分数的概率优势描述；不能将分数差异解释为纯依赖语义的因果贡献。
-阶段 A 四项 vs G0 的 Holm 校正等待阶段 B；方向消融单列，不混入四项校正家族。
-pooled OOF 与等权折均值分开；多 seed 时按每 seed OOF 列出，不复制样本充当独立试验。
-敏感性结果只排除预登记的 category/file/source SHA 身份，主结果不改标签或删样本。
-机制 1/2 跳遵循真实消息方向，含命名新增关系的至多 1/2 条边路径；不作为因果证据。
-历史分数曾在 94%–96% 附近；单 seed、少量折的微小差异需结合区间和配对方向。
+The primary endpoint is the G3R−G0 difference in outer-test Buggy-F1 at the best checkpoint. The last checkpoint is secondary.
+Under dfg-v2-nested-v1, inner_val determines early stopping and checkpoint selection. Scoring on outer_test occurs only after training.
+The entire fixed graph participates in the forward pass. Supervision is split by file. Node metrics cover original HCG nodes and exclude env_source.
+G0 scores are not directly comparable with historical scores from paper_kfold or the original layer implementation.
+Contract-level results from 5 folds with one seed are descriptive only. With no zero differences, the usual minimum exact two-sided p-value is 0.0625.
+Node-level analyses use a two-sided Wilcoxon test with zero_method=zsplit and 10000 bootstrap replicates with seed 0. Folds are not independent seeds. Confidence intervals describe paired folds only.
+A12 describes the probability of superiority between the two sets of fold scores. Score differences cannot establish the isolated causal contribution of dependency semantics.
+Holm adjustment of the four Stage A comparisons against G0 awaits Stage B. Directional ablations are reported separately from this family of four.
+Pooled OOF estimates are reported separately from equally weighted fold means. For multiple seeds, OOF estimates are reported by seed without treating replicated samples as independent trials.
+Sensitivity analyses exclude only preregistered category/file/source SHA identities. The primary analysis retains every sample and label.
+The 1/2-hop mechanism analysis follows actual message flow along paths of at most 1/2 edges containing the specified new relations. This analysis provides no causal evidence.
+Historical scores were around 94%–96%. Interpret small differences from a single seed and few folds alongside intervals and the direction of paired differences.
 
-依赖边人工抽查精确率：未完成
+Manual spot checks of dependency-edge precision are incomplete.
 
-G* = G2R；只由封存内层验证选择。
+G* = G2R, selected solely from sealed inner-validation results.
 
 ## fold_metrics
 
@@ -27024,12 +27024,12 @@ G* = G2R；只由封存内层验证选择。
 
 | source | status | relation | correct | wrong | unsure | blank | reviewed_denominator | sampled | correct_proportion | wilson95 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/dfg_v2/review_v1/review_sheet.csv | 未完成 | DATA_DEF_USE | 0 | 0 | 0 | 132 | 0 | 132 | None | None |
-| /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/dfg_v2/review_v1/review_sheet.csv | 未完成 | WRITES_STATE | 0 | 0 | 0 | 122 | 0 | 122 | None | None |
-| /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/dfg_v2/review_v1/review_sheet.csv | 未完成 | READS_STATE | 0 | 0 | 0 | 129 | 0 | 129 | None | None |
-| /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/dfg_v2/review_v1/review_sheet.csv | 未完成 | ENV_FLOW | 0 | 0 | 0 | 129 | 0 | 129 | None | None |
-| /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/dfg_v2/review_v1b/review_sheet.csv | 未完成 | DATA_DEF_USE | 0 | 0 | 0 | 111 | 0 | 111 | None | None |
-| /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/dfg_v2/review_v1b/review_sheet.csv | 未完成 | WRITES_STATE | 0 | 0 | 0 | 0 | 0 | 0 | None | None |
-| /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/dfg_v2/review_v1b/review_sheet.csv | 未完成 | READS_STATE | 0 | 0 | 0 | 0 | 0 | 0 | None | None |
-| /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/dfg_v2/review_v1b/review_sheet.csv | 未完成 | ENV_FLOW | 0 | 0 | 0 | 0 | 0 | 0 | None | None |
+| /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/dfg_v2/review_v1/review_sheet.csv | Incomplete | DATA_DEF_USE | 0 | 0 | 0 | 132 | 0 | 132 | None | None |
+| /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/dfg_v2/review_v1/review_sheet.csv | Incomplete | WRITES_STATE | 0 | 0 | 0 | 122 | 0 | 122 | None | None |
+| /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/dfg_v2/review_v1/review_sheet.csv | Incomplete | READS_STATE | 0 | 0 | 0 | 129 | 0 | 129 | None | None |
+| /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/dfg_v2/review_v1/review_sheet.csv | Incomplete | ENV_FLOW | 0 | 0 | 0 | 129 | 0 | 129 | None | None |
+| /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/dfg_v2/review_v1b/review_sheet.csv | Incomplete | DATA_DEF_USE | 0 | 0 | 0 | 111 | 0 | 111 | None | None |
+| /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/dfg_v2/review_v1b/review_sheet.csv | Incomplete | WRITES_STATE | 0 | 0 | 0 | 0 | 0 | 0 | None | None |
+| /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/dfg_v2/review_v1b/review_sheet.csv | Incomplete | READS_STATE | 0 | 0 | 0 | 0 | 0 | 0 | None | None |
+| /home/zhao/SmartContract/ge-sc-llm-ddg-v11/scripts/DFG/experiments/artifacts/dfg_v2/review_v1b/review_sheet.csv | Incomplete | ENV_FLOW | 0 | 0 | 0 | 0 | 0 | 0 | None | None |
 

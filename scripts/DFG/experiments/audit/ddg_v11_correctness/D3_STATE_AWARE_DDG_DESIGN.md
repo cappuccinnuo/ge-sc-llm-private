@@ -1,16 +1,16 @@
 # D3 State-aware DDG design — proposed, not implemented
 
-## 中文实施建议：先验证表达价值，再扩大分析
+## Implementation recommendation — assess representational value before extending the analysis
 
-D1 的四套输入分别恢复实际 DDG 边198、183、267、204条（重入合约、重入节点、访问控制合约、访问控制节点）。原有语义边与事实保留，基础 HCG 不变；节点任务没有新增支持函数，主要是既有事实恢复投影。本轮困难案例所在文件不在这些修复影响名单中，不能说它们已经因 D1 被解决，也没有新的 F1。
+D1 restored 198, 183, 267 and 204 actual DDG edges across the four inputs, respectively, for contract-level reentrancy, node-level reentrancy, contract-level access control and node-level access control. Existing semantic edges and facts were retained and the base HCG remained unchanged. The node-level tasks gained no newly supported functions. Most of the recovery involved restoring projections of existing facts. The files containing the difficult cases under review were outside the affected set. We cannot claim that D1 resolved those cases, and no new F1 scores are available.
 
-建议下一步只实现一个可审计的小型状态位置原型：同一合约内可明确绑定的直接状态标量和简单单根 mapping 键；函数入口未知状态、未知外部调用的状态失效、强/弱更新和 MAY alias 从第一版就必须处理。状态事件先做旁路清单，再决定哪些能生成严格的前向定义—使用边。modifier 执行与控制依赖应单独验收，不能塞进 DATA_DEF_USE。
+We recommend a small, auditable prototype for state locations, restricted to directly declared scalar state variables with unambiguous bindings within the same contract and simple mapping keys with a single root. From the outset, the prototype must handle unknown state at function entry, invalidation of state assumptions by unresolved external calls, strong and weak updates, and MAY aliasing. First inventory state events in a separate table, then determine which support strictly forward definition–use edges. Assess modifier execution and control dependence separately and keep them outside `DATA_DEF_USE`.
 
-特别是“入口余额读取→外部调用→余额清零”可能没有任何更早的函数内余额定义，因此正确的 state Def–Use 也可能新增0条边。需要先证明小样例是否真的补入任务所缺信息；如果需要的是同位置访问顺序、控制约束或回调关系，应另立语义与消融，不可把后写伪造成前读的定义。
+In particular, the sequence “read the entry balance → make an external call → reset the balance to zero” may have no prior intraprocedural definition of the balance. A correct state Def–Use analysis may therefore add 0 edges. Small examples should establish whether the proposed analysis supplies information the task lacks. Access order at a common location, control constraints and callback relations each require separate semantics and ablations. A later write cannot define an earlier read.
 
-D2 中的数组、参数型 owner_txorigin、纯算术错误是必要反例；设计不能只选择支持加状态依赖的样例。当前证据足以支持小规模原型与人工 Oracle 复核，尚不足以承诺全量 E3 必有提升。
+The array cases, the `owner_txorigin` parameters and purely arithmetic errors in D2 are necessary counterexamples. Case selection must include examples that challenge the proposed addition of state dependencies. The evidence justifies a small prototype and manual review of the oracle cases. It does not establish that a full E3 run will improve performance.
 
-E2 的节点 schema 已实际新增两种 canonical tuple（重入 expression_statement→if/return）和一种（访问控制 expression_statement→return），关系名仍为 DATA_DEF_USE。未来训练必须重建并绑定新 schema 与参数初始化，不能拿旧 checkpoint 当作新图训练结果。
+The E2 node schema already includes two additional canonical tuples for reentrancy (`expression_statement` → `if`/`return`) and one for access control (`expression_statement` → `return`). The relation remains `DATA_DEF_USE`. Future training must reconstruct and bind the new schema and parameter initialization. An old checkpoint cannot serve as evidence of training on the new graph.
 
 
 Author: Codex. Date: 2026-10-13. Version: ddg-v1.1-correctness-fix / state-design-v1.
