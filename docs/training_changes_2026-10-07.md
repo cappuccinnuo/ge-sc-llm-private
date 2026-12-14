@@ -11627,3 +11627,8 @@ Modified by Codex. This revision translates the documents below. The historical 
 - `scripts/edge_sem/RECON.md`
 - `scripts/edge_sem/artifacts/ep0_v1/execution/final_verification.log`
 - `scripts/edge_sem/artifacts/ep6_v1/documentation_revision1/before/scripts/edge_sem/PROGRESS.md`
+
+
+## DFG v2 research protocol | 2026-12-13
+
+Modified by Codex. Translated `scripts/DFG/dfg_v2/PROMPTS.md` into English. Historical parameters, authorization records and results remain specific to their original runs. No experiments were repeated. See [the preceding revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/aec34508ed6ff90ba902772c193bff17da5ca40f) for the original text.
