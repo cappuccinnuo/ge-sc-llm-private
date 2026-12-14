@@ -6,9 +6,13 @@ from scripts.node_sem.doc_check import check, main, parse_target
 from scripts.node_sem import RUNTIME_MODULES
 
 
+# Synthetic CJK code points exercise the UTF-8 guard independently of the English prose.
+_CJK_SAMPLE = chr(0x4E00)
+
+
 def test_valid_chinese_utf8(tmp_path):
     path = tmp_path / "report.md"
-    path.write_bytes("## \u5b9e\u65bd\u8bb0\u5f55\n\u901a\u8fc7\u9a8c\u6536\n".encode("utf8"))
+    path.write_bytes(("## Implementation log\nAcceptance checks passed\n" + _CJK_SAMPLE * 8).encode("utf8"))
     assert check(path,expect_cjk=True)["cjk_characters"] == 8
 
 
@@ -26,7 +30,7 @@ def test_invalid_utf8_always_fails_even_before_append(tmp_path):
 def test_prior_question_runs_are_ignored_for_append(tmp_path):
     path=tmp_path/"report.md"
     old=b"## ????\n"
-    path.write_bytes(old+"## \u66f4\u6b63\n\u5df2\u6838\u9a8c\n".encode("utf8"))
+    path.write_bytes(old+("## Correction\nVerified\n" + _CJK_SAMPLE).encode("utf8"))
     assert check(path,len(old),expect_cjk=True)["passed"]
     with pytest.raises(ValueError):check(path,expect_cjk=True)
 
@@ -38,7 +42,7 @@ def test_invalid_offsets_fail(tmp_path,offset):
 
 
 def test_offset_cannot_split_multibyte_character(tmp_path):
-    path=tmp_path/"report.md";path.write_bytes("\u4e2d\u6587".encode("utf8"))
+    path=tmp_path/"report.md";path.write_bytes((_CJK_SAMPLE + " Chinese text").encode("utf8"))
     with pytest.raises(ValueError,match="splits"):check(path,1)
 
 
@@ -49,7 +53,7 @@ def test_english_allowed_unless_chinese_declared(tmp_path):
 
 
 def test_chinese_required_in_new_region_not_old_prefix(tmp_path):
-    path=tmp_path/"report.md";old="\u65e7\u6587\n".encode("utf8")
+    path=tmp_path/"report.md";old=("Earlier text " + _CJK_SAMPLE + "\n").encode("utf8")
     path.write_bytes(old+b"## Empty translation\n")
     with pytest.raises(ValueError,match="no CJK"):check(path,len(old),expect_cjk=True)
 
@@ -72,7 +76,7 @@ def test_empty_append_requires_cjk_only_when_declared(tmp_path):
 
 def test_cli_multiple_paths_and_nonzero_exit(tmp_path,capsys):
     good=tmp_path/"a.md";bad=tmp_path/"b.md"
-    good.write_bytes("## \u901a\u8fc7\n".encode("utf8"));bad.write_bytes(b"????")
+    good.write_bytes(("## Passed " + _CJK_SAMPLE + "\n").encode("utf8"));bad.write_bytes(b"????")
     assert main(["--expect-cjk",str(good),str(bad)]) == 1
     records=[json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert [r["passed"] for r in records] == [True,False]
@@ -80,7 +84,7 @@ def test_cli_multiple_paths_and_nonzero_exit(tmp_path,capsys):
 
 
 def test_cli_append_byte_offset(tmp_path,capsys):
-    path=tmp_path/"a.md";path.write_bytes(b"????\n"+"## \u901a\u8fc7\n".encode("utf8"))
+    path=tmp_path/"a.md";path.write_bytes(b"????\n"+("## Passed " + _CJK_SAMPLE + "\n").encode("utf8"))
     assert main(["--expect-cjk",str(path)+":5"]) == 0
 
 
