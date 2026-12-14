@@ -1,0 +1,22 @@
+{
+  "batch": 128,
+  "commit": "288ab422f129e3be2f0e97643e0bb0895ddb28a7",
+  "epochs": 50,
+  "feature": {
+    "encoder": "microsoft/graphcodebert-base",
+    "frozen": true,
+    "helper_sha256": "342a740e672f8715c355ce16fcf0f611ee7f4e2e6ef17acab493799cea5426d8",
+    "input_policy": "expression-signature-ir-type-v1",
+    "max_tokens": 128,
+    "node_feature": "graphcodebert",
+    "pooling_tokens": "last_non_special_mean",
+    "revision": "2b0488a7bb0eefc7041f1bb2cad1ab26b0da269d"
+  },
+  "pooling": "authors",
+  "seeds": [
+    1
+  ],
+  "split_seed": 42,
+  "total": 35,
+  "variant": "V3"
+}
