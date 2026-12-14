@@ -52,7 +52,7 @@ def run(evidence):
     assert all(accepted.values()) and tokens['all_samples_exact']
     assert not protection['changed'] and protection['prompt_unchanged']
     approval = {
-        'approved_by': 'user', 'response': '\u540c\u610f\u590d\u7528\u5df2\u6709 SupportedSourceView\uff08\u63a8\u8350\uff09',  # Translation: I agree to reuse the existing SupportedSourceView (recommended).
+        'approved_by': 'user', 'response': 'I agree to reuse the existing SupportedSourceView (recommended).',  # English translation of the historical record.
         'scope': 'DFG v2 source view policy and Prompt 0 anchor acceptance only',
         'class': 'scripts.DFG.state.stage_k.profile.SupportedSourceView',
         'use_existing_recorded_metadata': True, 'unverified_version_fallback_preserved': True,
