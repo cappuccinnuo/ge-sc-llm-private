@@ -1,38 +1,38 @@
-# CP3 项目绑定检查续做批次
+# CP3 continuation batch for project binding checks
 
-日期：2026-11-17；执行：Codex；分支：compile-repair；起点：dc6c5fb4。
+Executed by Codex on 2026-11-17 on branch compile-repair, starting at dc6c5fb4.
 
-本目录承接用户批准的alias_binding_review_request，原话和请求SHA见authorization.json。旧cp3_continue_v1只读封存，baseline及before快照绑定其工作区状态。生产增加项目直接合约类型一致性检查，原D3、单文件与6c保持。
+This directory continues the user-approved alias_binding_review_request. See authorization.json for the original response and request SHA. The previous cp3_continue_v1 remains sealed and read-only. The baseline and before snapshots bind its workspace state. Production now checks the consistency of direct contract types in projects. The original D3, single-file and 6c behavior is unchanged.
 
-- binding_api_inspection.json：两版本原生API与AST核对。
-- pytest_*：定向与完整回归命令、耗时、退出码和原始输出。
-- continuation_plan.json：872条旧完成单元逐项复用/新验证计划与SHA；旧4,716文件已核验。
-- run_corpus.py：统一repair_unit驱动，只更换新输出根及显式项目重验选择。
+- binding_api_inspection.json compares native APIs and ASTs across both versions.
+- pytest_* records targeted and full regression commands, durations, exit codes and raw outputs.
+- continuation_plan.json gives the reuse or revalidation plan and SHA for each of 872 previously completed units. The 4,716 previous files were verified.
+- run_corpus.py uses the shared repair_unit driver, changing only the output root and explicit selection of projects for revalidation.
 
-原始语料、批量输出与工作副本仅保存在仓库外 /home/zhao/SmartContract/compile-repair-local/cp3_binding_v1。没有安装、下载、LLM或推送，费用0。全量结果与最终验收待补。
+The original corpus, batch outputs and working copies reside exclusively outside the repository at /home/zhao/SmartContract/compile-repair-local/cp3_binding_v1. No installation, download, LLM call or push occurred. Cost was 0. Full results and final acceptance remain pending.
 
-完整运行补记（Codex）：完整清单31,307条，其中SOChecker236条无Solidity声明证据单列；进入固定完整序列31,071条，成功21150、剩余失败9921。529个单文件观察复用，343个旧项目以新批次结果替换，再完成30,199条续跑；每单元只计一次，无抽样。
+Full-run addendum by Codex. The complete inventory contained 31,307 entries. The 236 SOChecker entries lacking evidence of Solidity declarations were reported separately. The fixed full sequence contained 31,071 entries, with 21150 successes and 9921 remaining failures. The batch reused 529 single-file observations, replaced results for 343 earlier projects with those from the new batch and completed 30,199 additional entries in the continuation run. Each unit was counted once without sampling.
 
-有效结果对应solc调用115771次、Slither调用21298次；原中断9次编译与被替换的旧项目335次编译/230次Slither不计入有效结果调用数，原始记录保留。旧整文件parse失败而新pragma读取成功1012个单元；unsupported_disjunction为1个。项目Slither调用15771次，直接合约类型绑定核对34973条；D3为true但绑定检查拒绝的调用0次。
+The effective results involved 115771 solc and 21298 Slither invocations. Counts exclude 9 compilations from the interrupted run and 335 compilations and 230 Slither invocations for superseded project results. The original records are preserved. For 1012 units, the previous whole-file parse failed but the new pragma reader succeeded. There was 1 unsupported_disjunction case. Project processing involved 15771 Slither invocations and 34973 direct contract type binding checks. Among invocations with D3=true, the binding check rejected 0.
 
-failure_summary、result_provenance及d6_cp4_final为最终统计入口；final_aggregate和write_final_docs可复核过程，拒绝覆盖结果。最终审计与文档收据见后续记录。
-
-
-最终复核暂停（2026-11-18，修改 AI：Codex）：完整观测统计已生成，但CP3最终验收尚未通过。11个DAppSCAN项目入口以连字符开头，project_command与slither_arguments原样传入入口；315次solc调用将路径当选项拒绝。该问题属于参数组装，不属于源码损坏，原9,921个剩余失败包含这11项，当前统计仅为修正前观察。具体清单、命令与SHA、限定./前缀方案及新批次11单元重验请求见leading_dash_review_request.json；已向用户询问，尚未修改参数或重跑。当前批次、所有旧产物及其统计保持，修正后应另建批次、仅替换这11条观察，不把现有数字写成最终接受结果。
-
-三套最终无缓存回归均通过，但它们未覆盖本次发现的连字符入口问题，不能据此放行CP3。读取完成收据的自动审批一度超时，按工具允许仅重试一次只读检查后成功；随后WSL新命令暂报Wsl/Service/0x8007274c，使用只读UNC检查并在最小连接探测恢复后继续，没有重启WSL或修改网络。诊断提取首次漏读reason字段，随后只遍历续跑批次得10项；补入项目复验批次后确认共11项。这些是只读提取修正，没有重试编译。
+The final statistics are accessible through failure_summary, result_provenance and d6_cp4_final. The final_aggregate and write_final_docs scripts support process verification and refuse to overwrite results. See subsequent entries for final audit and documentation receipts.
 
 
-## 本批次收尾状态
+Final review paused on 2026-11-18 (modified by Codex). Statistics for all observations were generated, but CP3 had yet to pass final acceptance. Entry paths for 11 DAppSCAN projects began with a hyphen. The project_command and slither_arguments routines passed those paths unchanged, causing 315 solc invocations to reject them as options. The defect concerns argument construction. The source files were intact. The original 9,921 remaining failures include these 11 cases, so the current statistics describe observations before correction. See leading_dash_review_request.json for the detailed inventory, commands and SHA digests, the narrowly scoped ./ prefix proposal and the request to revalidate 11 units in a new batch. The user was consulted. No arguments were changed and no rerun occurred. This batch, all prior artifacts and their statistics remain intact. After correction, use a separate batch to replace only these 11 observations. The current figures cannot be reported as accepted final results.
+
+All three final uncached regression suites passed, but none covered the newly discovered leading-hyphen issue. Their results alone therefore cannot justify CP3 acceptance. Automated approval to read completion receipts timed out once. A single permitted retry of the read-only check succeeded. Subsequent new WSL commands temporarily returned Wsl/Service/0x8007274c. Read-only UNC checks were used and work resumed when a minimal connectivity probe succeeded, without restarting WSL or changing the network. Initial diagnostic extraction overlooked the reason field. A subsequent scan limited to the continuation batch found 10 cases. Including the project revalidation batch confirmed 11 cases in total. These corrections concerned read-only extraction only. Compilation was never retried.
 
 
-本批次收尾检查（修改 AI：Codex；时间：2026-11-18T00:21:18-05:00，America/New_York/EST）：完整31,071单元观察与两个新运行seal全部核验，复验批次2,385文件、续跑批次193,136文件，运行实现SHA与当前16模块一致。三套最终无缓存回归均通过：production723passed/6skipped（88.344秒）、mando271passed/458skipped（21.392秒）、DFG2653passed/9既有warnings（164.618秒），数据见pytest_*_final_v1.json。定向32passed沿用本轮既有收据，没有再次重跑。
-
-doc_check_v1检查7份正文，全部UTF-8/CJK通过；本次补记完成后以doc_check_v2.json复查最终字节。frozen_audit通过：28,908份受保护跟踪文件、25,828份旧封存文件、753份上一检查点受保护成员、29,611份外部语料文件和10份资料无变化；96个solc相关文件、两环境145/118份元数据、354条DFG引用及原生Slither类型解析器SHA保持。文档历史前缀全部保留。这些是分别定义的检查范围，可能重叠，不能相加作为独立文件总数。
-
-全量中34,973条直接合约类型声明被核对；D3为true但新增绑定检查拒绝的调用为0。139次未获绑定认证的项目调用全部属于Slither未构造成功，不能表述为139次错绑；手写alias用例独立证明已知错绑会拒绝图。原D3事实、源码和安装包均保持。
-
-CP3最终验收仍暂停：11个连字符入口被误当solc选项（315次调用），修正请求见leading_dash_review_request.json，尚未批准、未修改project.py、未重验。当前统计为修正前完整观察，不能宣称CP3已完成。按PROMPTS的中途停止记录要求整理本地检查点；提交身份以包含本条记录的CP3提交为准，未push。无安装、下载、LLM、训练、GPU锁、全局solc或网络修改。所有原始数据与本轮新运行证据保留，后续修正须使用新批次。
+## Batch closeout status
 
 
-2026-11-18收尾检查补记（修改 AI：Codex）：doc_check_v2七份正文全部通过；whitespace_review_v2通过，仅沿用旧批次322份精确SHA绑定的原始工具输出空白，没有新增代码或正文豁免。检查器v1误把git diff --no-index的正常差异退出码1当作空白错误，诊断输出实际为空；已保留v1，v2只修正退出码解释，所有实际空白诊断和异常仍拒绝，没有用v1暂存。该调整不改生产代码、不重跑测试或编译。本文补记后的最终字节由doc_check_v3核验；CP3仍等待11入口参数修正授权。
+Batch closeout checks (modified by Codex at 2026-11-18T00:21:18-05:00, America/New_York/EST). Verification covered all 31,071 unit observations and both new run seals, including 2,385 files in the revalidation batch and 193,136 in the continuation batch. Runtime implementation SHA digests matched the current 16 modules. All three final uncached regression suites passed. Production recorded 723 passes and 6 skips (88.344 seconds), mando 271 passes and 458 skips (21.392 seconds), and DFG 2653 passes and 9 existing warnings (164.618 seconds). See pytest_*_final_v1.json. The 32 targeted passes use existing receipts from this stage without rerunning.
+
+The doc_check_v1 checks passed for all 7 document bodies under UTF-8/CJK validation. After this addendum, doc_check_v2.json records the recheck of final bytes. The frozen_audit checks passed. No changes were found among 28,908 protected tracked files, 25,828 previously sealed files, 753 protected members of the preceding checkpoint, 29,611 external corpus files and 10 reference materials. Also unchanged were 96 solc-related files, 145/118 metadata files in the two environments, 354 DFG references and the SHA of the native Slither type resolver. All historical document prefixes were preserved. These independently defined scopes may overlap and cannot be summed to obtain a count of distinct files.
+
+The full run checked 34,973 direct contract type declarations. Among invocations with D3=true, the added binding check rejected 0. All 139 project invocations without binding certification involved unsuccessful Slither construction. Reporting 139 incorrect bindings would therefore be inaccurate. A separate handwritten alias case demonstrates graph rejection for a known incorrect binding. The original D3 facts, source code and installed packages remain unchanged.
+
+Final CP3 acceptance remains paused. The 11 leading-hyphen entries were misinterpreted as solc options in 315 invocations. The correction request in leading_dash_review_request.json awaits approval. There have been no changes to project.py or revalidation runs. The current statistics describe all observations before correction and do not establish CP3 completion. A local checkpoint was prepared under the PROMPTS requirements for documenting midstage stops. The CP3 commit containing this entry identifies the checkpoint. No push occurred. There were no installations, downloads, LLM calls, training runs, GPU locks or changes to global solc or network settings. All raw data and new execution evidence are retained. Subsequent corrections require a separate batch.
+
+
+Closeout addendum for 2026-11-18 (modified by Codex). All seven document bodies passed doc_check_v2. The whitespace_review_v2 check passed, carrying forward only whitespace in 322 historical raw tool outputs bound to exact SHA digests. No new code or document exemptions were granted. Checker v1 misinterpreted git diff --no-index exit code 1, which ordinarily indicates differences, as a whitespace error even though diagnostic output was empty. Version v1 is preserved. Version v2 changes only exit code interpretation and still rejects all actual whitespace diagnostics and exceptions. No staging used v1. This adjustment left production code unchanged and involved no rerun of tests or compilation. The final bytes following this addendum are verified by doc_check_v3. CP3 still awaits authorization to correct arguments for the 11 entries.

@@ -1,28 +1,28 @@
-# CP3 获准探针续跑与允许路径问题
+# CP3 authorized probe resumption and allowed-path issue
 
-修改 AI：Codex；2026-11-18（America/New_York）。起点compile-repair/8900abe8，本批次只读保存旧批次，authorization记录用户“允许修正脚本并续跑一次（推荐）”。
+Edited by Codex on 2026-11-18 (America/New_York). Starting point compile-repair/8900abe8. This batch preserved earlier batches as read-only. The authorization record documents the user's choice, “Allow the script to be corrected and execution to resume once (recommended).”
 
-一次续跑的八项测试未改：普通入口四版本通过，首个连字符0.4.12失败后-x停止，余下三版本未运行。失败消息为File outside of allowed directories，导入文件真实存在于物化工作根内。证据见entry_probes_v2.json/stdout和probes_v2下compiled.json；4passed/1failed/27deselected，耗时4.440440秒，语料重验0项。
+The eight tests were unchanged for the single authorized resumption. The standard entry point passed on all four versions. The first hyphenated entry-point case failed on 0.4.12, and -x stopped execution before the remaining three versions ran. The error message was “File outside of allowed directories”, although the imported file existed within the materialized working root. Evidence is available in entry_probes_v2.json/stdout and in compiled.json under probes_v2. The run recorded 4 passed, 1 failed and 27 deselected in 4.440440 seconds. The number of corpus items revalidated was 0.
 
-执行前仅修正收据glob重复收集pytest current符号链接，原字节脚本和执行副本都保存；pre_execution_review给出差异和SHA。此差异只影响证据收集，未改八项测试、版本和判据，未额外重试。生产代码、测试和夹具本轮均未改。
+The only correction before execution addressed duplicate collection via pytest current symlinks by the receipt glob. Both the original script, preserved byte for byte, and the execution copy were retained. pre_execution_review records the diff and SHA digests. The change affected evidence collection alone. The eight tests, versions and criteria were unchanged, and no additional retries occurred. Production code, tests and fixtures were unchanged in this round.
 
-只读核对31,071份旧result.json及其SHA后，发现92项/521次同类目录拒绝，79后来成功、13未修复；涉及0.4.12–0.4.17。1,473条诊断路径全部存在且在各自工作根内，此数不是独立文件数。详细证据在allowed_paths_existing_evidence和allowed_paths_source_verification。
+A read-only review of 31,071 historical result.json files and their SHA digests identified 92 items with 521 instances of the same directory rejection. Of these items, 79 subsequently succeeded and 13 remained unresolved. The affected versions ranged from 0.4.12 to 0.4.17. All 1,473 diagnostic path occurrences referred to existing paths within their respective working roots. This count includes repeated references to the same file. Detailed evidence is available in allowed_paths_existing_evidence and allowed_paths_source_verification.
 
-## 待确认的具体方案
+## Specific proposal awaiting confirmation
 
-proposed_project_allowed_paths.diff仅建议project.py两处--allow-paths改为解析后的项目根绝对路径，solc和Slither同步，物理目录范围不变。原./入口、源字节、候选和设置政策、D3及绑定门槛不改，补丁尚未应用。
+proposed_project_allowed_paths.diff proposes changing only the two --allow-paths arguments in project.py to the resolved absolute path of the project root, consistently for solc and Slither. The physical directory scope would remain unchanged. The original ./ entry point, source bytes, candidate and settings policies, D3 and binding gates would remain unchanged. The patch has yet to be applied.
 
-建议保留当前八项探针和失败夹具，再加普通嵌套入口/兄弟导入四版本检查；12项全通过后，仅重验与原11项不重叠的92项并集，共103项。旧成功79项也可能因更早候选恢复而改选版本，因此纳入清单。新结果另建汇总，旧31,071项和所有现场不覆盖。绝对路径在四版本上能否解决问题仍待实测，不预先宣称通过。
+We propose retaining the current eight probes and the failing fixture and adding checks across four versions for a standard nested entry point with a sibling import. If all 12 checks pass, revalidate only the union of the original 11 items and the 92 additional, nonoverlapping items, for a total of 103. The list includes the 79 previously successful items because restoring an earlier candidate may change the selected version. A separate summary will record the new results. All 31,071 historical results and all preserved execution states will remain intact. Whether absolute paths resolve the issue across all four versions requires empirical testing. No success is assumed.
 
-完整请求和精确单元列表在allowed_paths_review_request.json，SHA256 141e6bc425aee16c4c2198d2881f3d5b1187cff1667b00d74bf32fc72a08d43d。需批准是因为PROMPTS §4.5第2节规定参数不兼容时记录并停下报告，且§4.1禁止自动重试；原授权只允许入口前缀和11项语料重验。
+The full request and exact list of units are in allowed_paths_review_request.json, SHA256 141e6bc425aee16c4c2198d2881f3d5b1187cff1667b00d74bf32fc72a08d43d. Approval is required because PROMPTS §4.5, section 2, requires recording parameter incompatibilities, stopping and reporting them, and §4.1 prohibits automatic retries. The original authorization covered only the entry-point prefix and revalidation of 11 corpus items.
 
-## 当前交付
+## Current deliverables
 
-CP3尚未完成，本轮未运行完整production/mando/DFG回归、任何语料重验或新最终统计。记录位于CHANGE_LOG §34、HANDOVER、DECISIONS、PROGRESS、CP3_REPORT；保护与doc_check结果后补。0美元，无安装、下载、LLM、HGT、GPU锁或全局solc改动，本地停止检查点，不自动push。
+CP3 remains incomplete. This round included no full production/mando/DFG regression suite, corpus revalidation or new final statistics. Records are available in CHANGE_LOG §34, HANDOVER, DECISIONS, PROGRESS and CP3_REPORT. Protection and doc_check results will be added later. Cost was USD 0. There were no installations, downloads, LLM or HGT runs, GPU lock acquisitions or changes to the global solc configuration. This is a local checkpoint at the stopping point, with no automatic push.
 
 
-2026-11-18 停止检查点核验补记（修改 AI：Codex）：doc_check_v1对六份正文与五份文档快照共11份全部通过，最终补记字节另由doc_check_v2核验。frozen_audit通过：28,908份保护跟踪文件、25,828份旧封存文件、874份上一检查点保护成员、29,611份语料和10份资料未变；96份solc相关文件、两环境145/118份元数据、354条DFG引用及原生Slither解析器SHA不变。这些范围可能重叠，不相加作总文件数。生产仍16模块，本轮生产/测试/夹具均未修改。
+2026-11-18 addendum on verification at the stopping point (edited by Codex). doc_check_v1 passed for six main documents and five document snapshots, covering all 11 files. doc_check_v2 separately checked the final addendum bytes. frozen_audit passed. The 28,908 protected tracked files, 25,828 previously sealed files, 874 protected members of the preceding checkpoint, 29,611 corpus files and 10 reference files remained unchanged. SHA digests remained unchanged for 96 solc-related files, 145/118 metadata files in the two respective environments, 354 DFG references and the native Slither parser. These sets may overlap and should not be summed to derive a total file count. Production still comprises 16 modules. Production code, tests and fixtures were unchanged in this round.
 
-Python3.7语法与未应用补丁的git apply --check通过，静态检查不替代四版本运行。tracked diff空白检查通过；唯一保留的是建议补丁.diff的四条空源行上下文，其单个前导空格属于统一diff格式，文件SHA与行号精确绑定于whitespace_review，不豁免生产代码、测试或正文的空白问题。补丁仍未应用。
+Python 3.7 syntax validation and git apply --check on the unapplied patch both passed. Execution on all four versions remains necessary despite these static checks. The whitespace check on the tracked diff passed. The only retained spaces are on four context lines representing blank source lines in the proposed .diff patch. Their single leading space is part of the unified diff format. whitespace_review binds the exact file SHA and line numbers. This allowance does not extend to whitespace issues in production code, tests or document text. The patch remains unapplied.
 
-一次探针续跑已经使用，后续三个连字符版本与任何语料均未继续。当前等待allowed_paths_review_request对应参数及103项范围批准；完整回归、新汇总和最终验收未运行，CP3未完成。按中途停止要求提交本地证据检查点，提交号以包含本条记录的CP3提交及仓库外收据为准，未push。后续批准后须在新批次继续，不向本批次或任何旧批次覆盖写入。
+The single authorized probe resumption has been used. Execution did not proceed to the remaining three versions for the hyphenated entry point or to any corpus items. Approval is pending for the parameters and the 103-item scope specified in allowed_paths_review_request. Full regression testing, generation of a new summary and final acceptance have yet to occur. CP3 remains incomplete. A local evidence checkpoint was committed as required for an interim stop. The authoritative commit identifier is recorded by the CP3 commit containing this entry and the receipt outside the repository. No push occurred. Following approval, work must continue in a new batch without overwriting this or any earlier batch.

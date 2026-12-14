@@ -1061,3 +1061,16 @@ Modified by Codex. This revision translates the documents below. Reported result
 - `compile_repair/artifacts/cp4_review_v1/README.md`
 - `scripts/DFG/dfg_v2/PROGRESS.md`
 - `scripts/node_sem/PROGRESS.md`
+
+
+## English translations of CP3 compilation and validation records | 2026-12-13
+
+Modified by Codex. This revision translates the documents below. Reported results, plans and authorization records refer to their original experiments. No training, sample selection, relabeling or changes to the data splits occurred. For the original bytes and historical checksums, see [the source revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/c6977eb42ca4eb772c147e95aef6c87d5dbd2198).
+
+- `compile_repair/artifacts/cp3_binding_v1/README.md`
+- `compile_repair/artifacts/cp3_entry_resume_v1/README.md`
+- `compile_repair/artifacts/cp3_entry_v1/README.md`
+- `compile_repair/artifacts/cp3_paths_v1/README.md`
+- `compile_repair/artifacts/cp3_preflight_v1/README.md`
+- `compile_repair/artifacts/cp3_review_v1/README.md`
+- `compile_repair/artifacts/cp3_v1/README.md`
