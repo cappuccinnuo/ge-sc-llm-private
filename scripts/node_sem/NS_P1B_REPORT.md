@@ -1,57 +1,57 @@
-# NS-P1b 验收报告
+# NS-P1b acceptance report
 
-实施：Codex，2026-11-01。分支 node-sem；输入 HEAD：0b1152b3083f068d94308f6244c47807a5f01c50，已快进同步 r5 文档。
+Implemented by Codex on 2026-11-01. Input HEAD on node-sem was 0b1152b3083f068d94308f6244c47807a5f01c50 after fast-forward synchronization of the r5 documentation.
 
-**NS-P1b 已完成：运行版本绑定已拆分，r5 S1 初始尺度已修正，全部 CPU 验收通过。本轮没有正式训练或效果比较。**
+**NS-P1b is complete. Runtime version bindings have been separated, the initial S1 scale has been corrected for r5 and all CPU acceptance checks passed. No formal training or performance comparisons were conducted in this stage.**
 
-## 实际改动
+## Changes implemented
 
-- `__init__.py` 增加 8 个训练路径模块的显式 RUNTIME_MODULES；非训练生产者/侦察/验收脚本不进入 execution runtime。未来生产者实现由模态 manifest 绑定，新增训练模块必须显式登记。
-- `execution.py` 升级 nodesem-execution-v2。execute 默认要求当前运行源码完全一致；verify 核验历史 plan/seal/authorization、启动记录 runtime、收据及产物 SHA。v1 只能 verify，不改写旧计划；v1 启动记录比较完整历史 runtime，不裁剪成新清单。
-- 新 v2 完成收据另有 receipt.seal.json，避免收据中未用于数值计算的字段被改动后仍通过。完整 verify_one 继续核对输入、checkpoint、监督身份、资源和独立重算指标。S0 仍通过 8H 自己的有效运行版本链核验。
-- `adapter.py/model.py/init.py` 为 S1 增加唯一模型级 LayerNorm(64)，仅归一化非空池化行；空行仍为零，适配器输出为对应 Linear 偏置。嵌入 N(0,1)、第0行零；LayerNorm 权重1/偏置0；Linear仍Xavier/偏置0。初始化版本独立升级 v2，parameter_seed 来源不变。
-- S0仍原512→128 Linear，没有 nodesem_shared；原DFG、HGT、tokenizer、图、标签、折和8H产物未变。
+- `__init__.py` now explicitly lists 8 training-path modules in RUNTIME_MODULES. Nontraining producers, exploratory scripts and acceptance scripts are excluded from the execution runtime. Modality manifests will bind future producer implementations. New training modules require explicit registration.
+- `execution.py` now uses nodesem-execution-v2. By default, execute requires an exact match to the current runtime sources. The verify operation checks the historical plan, seal and authorization, the runtime recorded at launch, receipts and artifact SHA digests. Version v1 permits verification only. Old plans remain unchanged and v1 launch records are compared against the entire historical runtime without truncation to the new inventory.
+- New v2 completion receipts have a separate receipt.seal.json to detect changes even to fields outside numerical calculations. Full verify_one checks still cover inputs, checkpoints, supervision identity, resources and independently recalculated metrics. S0 verification continues to use the effective runtime version chain of 8H.
+- `adapter.py/model.py/init.py` add a single model-wide LayerNorm(64) for S1. Normalization applies only to nonempty pooled rows. Empty rows remain zero, yielding the corresponding Linear bias at the adapter output. Embeddings use N(0,1) with row 0 zeroed. LayerNorm starts with weight 1 and bias 0. Linear retains Xavier initialization and bias 0. The initialization version advances independently to v2 with the same source of parameter_seed.
+- S0 retains the original 512→128 Linear without nodesem_shared. The original DFG, HGT, tokenizer, graphs, labels, folds and 8H artifacts remain unchanged.
 
-新增 `p1b_acceptance.py` 只做 CPU 验收，并将验收脚本 SHA 单独封存。r4 路径仅用于所要求的无训练诊断，不作为可选正式模型。
+The new `p1b_acceptance.py` performs CPU acceptance checks only, with the acceptance script SHA sealed separately. The r4 path serves only the requested diagnostics without training. It is excluded from formal model selection.
 
-## 初始尺度
+## Initial scale
 
-任务均为重入节点 fold0 G3R，三个零步模型各一次 eval 前向。
+All diagnostics used the reentrancy node task, fold 0, G3R. Each of the three step-zero models underwent one evaluation-mode forward pass.
 
-| 诊断 | S0 | S1 r4 | S1 r5 |
+| Diagnostic | S0 | S1 r4 | S1 r5 |
 |---|---:|---:|---:|
-| h0 全部元素标准差 | 673.8923 | 0.002196 | 0.459034 |
-| 各类型 h0 标准差范围 | 161.273–1981.992 | 0.001617–0.004121 | **0.433297–0.540383** |
-| 第一层归一化前标准差范围 | 43.373–533.391 | 0.034600–0.040775 | 0.122679–0.149280 |
-| 第一层归一化后标准差范围 | 1.000000–1.000000 | 0.995850–0.997006 | 0.999657–0.999774 |
-| 多入邻居的 head 最大权重≥0.99 | 88.8918% | 0% | 0% |
+| Standard deviation across all h0 elements | 673.8923 | 0.002196 | 0.459034 |
+| Range of h0 standard deviations by type | 161.273–1981.992 | 0.001617–0.004121 | **0.433297–0.540383** |
+| Range of first-layer standard deviations before normalization | 43.373–533.391 | 0.034600–0.040775 | 0.122679–0.149280 |
+| Range of first-layer standard deviations after normalization | 1.000000–1.000000 | 0.995850–0.997006 | 0.999657–0.999774 |
+| Heads with maximum weight ≥0.99 among cases with multiple incoming neighbors | 88.8918% | 0% | 0% |
 
-h0 = gelu(adapt_ws(inp))。r5全部17类型通过预定[0.05,5]门槛。完整逐类型均值/标准差/绝对值99分位及逐canonical注意力见 [init_scale.json](artifacts/ns_p1b/init_scale.json)。注意力比例按目标节点×canonical relation×head计算；多邻居共30680项，避免把单邻居必然权重1当作注意力集中。若计入单邻居，三者为98.8328%、89.4926%、89.4926%。
+h0 = gelu(adapt_ws(inp)). All 17 r5 types met the prespecified [0.05,5] criterion. See [init_scale.json](artifacts/ns_p1b/init_scale.json) for per-type means, standard deviations and 99th percentiles of absolute values, plus attention by canonical relation. Attention proportions use target node × canonical relation × head as the unit. The 30680 cases with multiple neighbors exclude single-neighbor cases whose inevitable weight of 1 would otherwise be counted as concentration. Including single neighbors gives 98.8328%, 89.4926% and 89.4926%, respectively.
 
-真实r5嵌入大小32100×64，非padding权重经验标准差0.999573，第0行全零；LayerNorm初值符合要求。模型参数6190692，比r4仅增加128。
+The actual r5 embedding matrix measures 32100×64. Nonpadding weights have an empirical standard deviation of 0.999573, row 0 contains only zeros and LayerNorm initialization meets the requirements. The model has 6190692 parameters, only 128 more than r4.
 
-需要收紧模板中的解释：r4输入确实很小，但经过冻结HGT的偏置/残差/归一化后输出尺度仍接近1；不能只凭尺度断言“无法学习”或“必然提前停止”。本轮未做r4/r5训练效果对比，r5决定早于诊断和S1训练，不按分数选择。
+The template’s interpretation needs qualification. Although r4 inputs were very small, the bias, residual and normalization operations in the frozen HGT kept the output scale near 1. Scale alone cannot establish an inability to learn or inevitable early stopping. This stage did not compare r4/r5 training performance. The r5 decision preceded diagnostics and S1 training and was independent of scores.
 
-## 获批的标签边界
+## Approved scope of label access
 
-冻结 make_model/validate_registration 会读取图内标签做装配和完整性核验。用户批准保留它们，要求尺度/注意力统计及r5门槛不使用标签，也不读取评分结果。本轮没有另造模型或更换输入。
+The frozen make_model/validate_registration routines read in-graph labels for assembly and integrity checks. The user approved retaining those routines, requiring that scale and attention statistics and the r5 criterion exclude labels and that diagnostics read no evaluation results. No alternative model or replacement inputs were introduced.
 
-诊断JSON中的 labels_read、metrics_read、score_or_label_access=false，仅指诊断计算；不代表冻结装配从未读取标签。完整说明和用户原答见 [diagnostic_scope_approval.json](artifacts/ns_p1b/diagnostic_scope_approval.json)。这一边界已在诊断启动前封存。
+The labels_read, metrics_read and score_or_label_access=false fields in the diagnostic JSON refer only to diagnostic computations. Frozen assembly still reads labels. See [diagnostic_scope_approval.json](artifacts/ns_p1b/diagnostic_scope_approval.json) for details and the user’s original response. This scope was sealed before diagnostics began.
 
-## CPU 验收
+## CPU acceptance
 
-- **S0等价通过**：旧/新入口各2轮，初值、输入、字典、节点身份、非特征binding、逐轮loss、最终/best/last权重、Adam、scheduler数值及预测逐位相同。scheduler方法沿用已批准的同类同实现核验。构造耗时16.693/30.823秒，fit耗时37.330/34.629秒；仅maximum_training_epochs改2，schedule_epochs仍50。见 [s0_equivalence.json](artifacts/ns_p1b/s0_equivalence.json)。
-- **S1单轮冒烟通过**：train loss 0.85484159，inner-val loss 0.82609999，均有限。共享bag、norm的权重/偏置以及17个Linear的权重/偏置全部有非零有限梯度，共37个参数张量；gcs/classify初值与8H完全相同。best/last重载在inner-val/outer-test均一致。见 [s1_smoke.json](artifacts/ns_p1b/s1_smoke.json)。
-- **旧计划归档核验通过**：acceptance_revision1的60个S0结果全部只读验收；current_code_equality=not_required指NodeSem当前源码，8H自身有效运行版本仍严格核验。见 [historical_verify.json](artifacts/ns_p1b/historical_verify.json)。
-- 原NS-P1三个产物目录共118个文件逐SHA保留。临时等待确认的记录 progress_pending.json 保留作过程证据，最终状态以 completed.json 为准。
+- **S0 equivalence passed.** The original and new entry points each ran for 2 epochs. Initial values, inputs, dictionaries, node identities, nonfeature bindings, epoch losses, final/best/last weights, Adam and scheduler numerical states and predictions matched bitwise. Scheduler methods retained the approved same-class and same-implementation checks. Construction took 16.693/30.823 seconds and fitting took 37.330/34.629 seconds. Only maximum_training_epochs changed to 2. The schedule_epochs setting remained 50. See [s0_equivalence.json](artifacts/ns_p1b/s0_equivalence.json).
+- **The single-epoch S1 smoke test passed.** Training loss was 0.85484159 and inner-validation loss was 0.82609999, both finite. All 37 parameter tensors had finite nonzero gradients, including the shared bag, normalization weights and biases and the weights and biases of 17 Linear layers. Initial gcs/classify parameters exactly matched 8H. Reloading best/last reproduced results on both inner validation and outer test sets. See [s1_smoke.json](artifacts/ns_p1b/s1_smoke.json).
+- **Historical plan verification passed.** All 60 S0 results from acceptance_revision1 passed read-only verification. The setting current_code_equality=not_required refers to the current NodeSem sources. The effective 8H runtime remains subject to strict verification. See [historical_verify.json](artifacts/ns_p1b/historical_verify.json).
+- All 118 files in the three original NS-P1 artifact directories retain their SHA digests. The interim progress_pending.json record is preserved as process evidence. The definitive status is in completed.json.
 
-本轮合计3次CPU fit、5个epoch、0正式fit、0 GPU；短检查分数不进入正式结果。
+The stage comprised 3 CPU fits totaling 5 epochs, 0 formal fits and 0 GPU runs. Short-check scores are excluded from formal results.
 
-## 测试与命令
+## Tests and commands
 
-198项NodeSem、2653项DFG v2、223项原回归，共 **3074通过、0失败、0跳过**。已有DGL distutils/NetworkX gpickle弃用警告分别4/9/29。初次新空行测试出现批量Linear与单向量Linear舍入差异，改为相同批量形状后仍用逐位比较；失败证据保留，未放宽阈值。
+The 198 NodeSem tests, 2653 DFG v2 tests and 223 original regression tests yielded **3074 passes, 0 failures and 0 skips**. Existing DGL distutils/NetworkX gpickle deprecation warnings numbered 4/9/29, respectively. The initial empty-row test exposed rounding differences between batched and single-vector Linear calls. Matching the batch shapes allowed bitwise comparison to continue. Failure evidence is retained and tolerances were unchanged.
 
-以下命令使用既有mando环境，CUDA_VISIBLE_DEVICES为空、OMP/MKL=2、PYTHONDONTWRITEBYTECODE=1，以及既有TREE_SITTER_LIB_DIR：
+The commands used the existing mando environment with CUDA_VISIBLE_DEVICES empty, OMP/MKL=2, PYTHONDONTWRITEBYTECODE=1 and the existing TREE_SITTER_LIB_DIR.
 
 ```bash
 python -B -m pytest -q -p no:cacheprovider scripts/node_sem/tests
@@ -60,22 +60,22 @@ python -B -m pytest -q -p no:cacheprovider scripts/DFG/tests tests/test_graph_ut
 
 python -B -m scripts.node_sem.p1b_acceptance prepare
 python -B -m scripts.node_sem.p1b_acceptance archive
-# 获批诊断边界后，依次运行：
+# Run in sequence after approval of the diagnostic scope.
 python -B -m scripts.node_sem.p1b_acceptance scale
 python -B -m scripts.node_sem.p1b_acceptance s0
 python -B -m scripts.node_sem.p1b_acceptance smoke
 ```
 
-这些验收阶段已执行，拒绝覆盖/自动重试。只读复核历史结果的命令为：
+These acceptance steps have already run. Overwrites and automatic retries are disabled. Use the following command for read-only historical verification.
 
 ```bash
 python -B -m scripts.node_sem.execution verify --plan scripts/node_sem/artifacts/ns_p1_equivalence/acceptance_revision1/batch/plan.json
 ```
 
-## 范围与交付
+## Scope and delivery
 
-详细变更见[训练变化§73](../../docs/training_changes_2026-10-07.md)，摘要已追加[PROGRESS](PROGRESS.md)与[HANDOVER](../../HANDOVER.md)，注明修改AI为Codex。旧文件正文保持不变。
+See [Training changes §73](../../docs/training_changes_2026-10-07.md) for details. Summaries crediting Codex were appended to [PROGRESS](PROGRESS.md) and [HANDOVER](../../HANDOVER.md). The existing text remained intact.
 
-未运行正式K折/GPU/其他seed，未推进NS-P2或评估S1检测收益。后续特征生产者仍须完成独立的泄漏扰动验收；本轮载体测试不能代替它。最终实验按用户计划在显存充足服务器开展，当前RTX3050 4GiB仅属本地开发限制；本轮未部署或测试服务器。
+No formal K-fold runs, GPU runs or additional seeds were attempted. This stage did not proceed to NS-P2 or evaluate S1 detection gains. Future feature producers still require independent leakage perturbation checks beyond these carrier tests. The user plans final experiments on a server with sufficient GPU memory. The RTX3050 4 GiB limit applies only to local development. No server was deployed or tested.
 
-产物保存在WSL。代码和文本证据本地提交，NPZ及checkpoint保留本地，不自动推送GitHub。
+Artifacts reside in WSL. Code and textual evidence were committed locally. NPZ files and checkpoints remain local, with no automatic GitHub push.
