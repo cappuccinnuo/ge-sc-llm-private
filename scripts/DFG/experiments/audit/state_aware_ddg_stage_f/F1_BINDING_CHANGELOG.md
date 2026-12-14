@@ -1,59 +1,59 @@
-# F1 绑定、版本与调用副作用
+# F1 binding, versions and call side effects
 
-日期：2026-10-14；Codex。全部新核心在 scripts/DFG/state/stage_f/，没有覆盖 Stage E。
+2026-10-14, Codex. All new core modules reside in scripts/DFG/state/stage_f/. Stage E was preserved.
 
-## 修改位置与原因
+## Changes and rationale
 
-| 文件 | 作用 |
+| File | Purpose |
 |---|---|
-| versioning.py | 多 pragma 求交；来源哈希一致的 versions.csv 版本证据；内建可用区间 |
-| frontend.py | 原始源码和兼容 AST 双映射，注入新版本证据；不改源码来绕过解析 |
-| binding.py | 同编译单元唯一声明、单继承链、可见性、遮蔽和内建绑定证据 |
-| analyzer.py | 适配原 SymbolTable、CFGBuilder、状态事件提取和 RD；每函数原子回退 |
-| tests/test_binding.py | 声明顺序、私有成员、冲突、多继承、导入、版本、假内建等正反例 |
+| versioning.py | Intersection of multiple pragma ranges, version evidence from versions.csv with matching source hashes, and built-in availability intervals |
+| frontend.py | Dual mapping of original source and compatible AST, with new version evidence supplied without editing the source to bypass parsing |
+| binding.py | Evidence for unique declarations in a compilation unit, single-inheritance chains, visibility, shadowing and built-in binding |
+| analyzer.py | Adaptation of the original SymbolTable, CFGBuilder, state event extraction and RD, with atomic fallback per function |
+| tests/test_binding.py | Positive and negative cases covering declaration order, private members, conflicts, multiple inheritance, imports, versions and apparent built-ins |
 
-单继承链不需要猜测多基类线性化。多继承、接口/库作为基类、构造参数、循环、
-未定位基类、import 未解析继续回退。状态位置身份包含源码 SHA、声明合约与声明字节跨度；
-同名参数/局部遮蔽状态声明；祖先 private 不作为可见状态成员。
-继承覆盖/重载造成不能唯一确定调用时，仍然 UNKNOWN/回退，不选择第一个文本匹配。
+A single-inheritance chain avoids assumptions about linearization of multiple bases. Multiple inheritance, interfaces or libraries used as bases, constructor arguments, cycles,
+unlocated bases and unresolved imports still trigger fallback. State locations are identified by source SHA, declaring contract and declaration byte span.
+Parameters and local variables shadow state declarations of the same name. Private members of ancestors are excluded from visible state members.
+When overriding or overloading in an inheritance hierarchy prevents unique call resolution, the outcome remains UNKNOWN or fallback. The first textual match is never selected by default.
 
-所有 pragma 按 AND 求交，保留上下界；不支持的表达式、空交集和跨词法作用域版本边界继续拒绝。
-SmartBugs versions.csv 只有在 CSV 行、CSV SHA、原始源码 SHA 和当前输入源码完全匹配时才采用。
-这是数据集记录的编译版本，不是本轮编译验证。没有任意选 solc，也没有下载或执行新编译器。
-无元数据且开放上界的 pragma 不能证明未来版本的 builtin，仍记录 UNKNOWN。
+All pragmas are combined by logical AND, retaining lower and upper bounds. Unsupported expressions, empty intersections and ranges spanning version boundaries where lexical scoping changes remain excluded.
+The SmartBugs versions.csv is used only when the CSV row, CSV SHA, original source SHA and current source input all match exactly.
+The version is recorded by the dataset and was not verified by compilation during this stage. No arbitrary solc version was selected and no new compiler was downloaded or run.
+Without metadata, an open upper bound cannot establish the availability of a built-in in future versions. The result remains UNKNOWN.
 
-require/assert 的身份与参数表达式分开：只有版本和声明均支持才视为内建；
-require(foo()) 中 foo 的副作用仍保留。
-send/transfer/call 仍用保守 HAVOC；staticcall 也保守处理，尚不细分只读效应摘要。
-旧式 call.value 配置与最后的实际调用严格区分；未知调用不能凭名字视为纯调用。
+The identities of require/assert are resolved separately from their argument expressions. Both version and declaration evidence must support built-in status.
+The side effects of foo in require(foo()) are retained.
+The send/transfer/call operations still use conservative HAVOC. The same conservative treatment applies to staticcall pending a distinct read-only effects summary.
+Legacy call.value configuration is strictly separated from the final invocation. An unknown call cannot be classified as pure by name.
 
-## 实际发现并修复的问题
+## Defect identified and corrected
 
-已有事件提取器把非内建用户函数 revert() 的 revert_statement 形式当作只有参数读取，
-没有留下 HAVOC。即使语义 CFG 已保留普通后继，状态到达定义仍可能跨过该调用。
+For the revert_statement form of a user-defined, non-built-in revert(), the existing event extractor recorded only argument reads,
+omitting HAVOC. State definitions could therefore reach across that call even though the semantic CFG correctly retained ordinary successors.
 
-Stage F 的 extract 现在检查 B1 绑定：确认 NON_BUILTIN 时追加 UNKNOWN_CALL HAVOC；
-真内建保留终止语义及参数读取；没有绑定证据则回退。
-Stage E 冻结源码没有修改，因此它仍是有已知限制的历史对照。
+The Stage F extract procedure now examines B1 bindings. Confirmed NON_BUILTIN status adds UNKNOWN_CALL HAVOC.
+Genuine built-ins retain termination semantics and argument reads. Missing binding evidence triggers fallback.
+Frozen Stage E source remains unchanged as a historical comparator with a known limitation.
 
-修复前：review_regression_before.log，1 failed。
-修复后：review_tests_after.log，45 passed / 4 warnings。
-没有删除断言、改成错误预期或改变训练逻辑。
+Before correction, review_regression_before.log recorded 1 failed test.
+After correction, review_tests_after.log recorded 45 passed / 4 warnings.
+No assertions were removed, no expectations were changed to accept incorrect behavior and no training logic changed.
 
-## 比较口径修正
+## Correction to the comparison population
 
-第一次 F1 比较遗漏了前后均在文件前端失败的 121 个函数行；图和样本没有被删除。
-最终加入 F0 原始函数身份并核验总数 6,552（重入 3,404；访问控制 3,148）。
-最终结果使用 F1_attempt_002；旧结果保留，不覆盖。
+The first F1 comparison omitted 121 function rows for files whose front-end processing failed both before and after the change. No graphs or samples were deleted.
+The final comparison restored the original F0 function identities and verified the total of 6,552 (3,404 reentrancy and 3,148 access control).
+The final results use F1_attempt_002. Earlier results were retained without overwriting.
 
-新增恢复函数、READ/WRITE、位置、MAY/UNKNOWN 和旧事实保留在 FINAL_ANALYSIS.json。
-本批旧事实丢失 0、新增函数回退 0。测试中的错误绑定反例通过，
-不等于真实语料错误绑定率已由独立 ground truth 测得为零。
+FINAL_ANALYSIS.json records newly recovered functions, READ/WRITE events, locations, MAY/UNKNOWN and retention of prior facts.
+This batch lost 0 prior facts and introduced 0 new function fallbacks. Tests for counterexamples involving incorrect bindings passed.
+These tests do not establish a zero binding error rate against independent ground truth on the real corpus.
 
-## 语义参考
+## Semantic references
 
-require/assert/transfer 的版本边界参考 Solidity 官方
-[0.4.10 发布说明](https://www.soliditylang.org/blog/2017/03/15/solidity-0.4.10-release-announcement/)；
-继承、可见性参考
-[Contracts 文档](https://docs.soliditylang.org/en/v0.5.7/contracts.html)。
-本实现选择更小的保守子集，不宣称覆盖该语言文档的全部语义。
+Version boundaries for require/assert/transfer follow the official Solidity
+[0.4.10 release notes](https://www.soliditylang.org/blog/2017/03/15/solidity-0.4.10-release-announcement/).
+Inheritance and visibility follow the
+[Contracts documentation](https://docs.soliditylang.org/en/v0.5.7/contracts.html).
+The implementation deliberately covers a narrower, conservative subset of the documented language semantics.

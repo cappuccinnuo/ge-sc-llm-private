@@ -1,27 +1,27 @@
-# 两类先导实验的后续计划
+# Follow-up plan for the two pilot categories
 
-修改 AI：Codex。2026-10-14。本轮不训练。
+Modified by Codex on 2026-10-14. No training at this stage.
 
-用户最新范围优先于模板的七类全量要求：先完成重入、访问控制的合约/节点任务，通用性由语义规则和合成反例保障；不在本轮清点或运行其他五类。后续扩展漏洞类别应只更换输入清单，不改位置、别名或连边规则，也不合并成七分类。
+The user's latest scope takes precedence over the template's requirement to cover all seven categories. Complete the contract-level and node-level tasks for reentrancy and access control first. General semantic rules and synthetic counterexamples support generality. The other five categories will neither be inventoried nor run at this stage. Extending coverage to additional categories should require only a different input manifest. Retain the location, alias and edge construction rules and keep the tasks separate rather than combining them into seven-class classification.
 
-## 对照与门槛
+## Comparisons and criteria for proceeding
 
-E0：封存原 HCG。
-E1：封存第一版标量 DDG。
-E2：v1.1 正确性修复后的标量 DDG。
-E3a：E2 加经语义核验的 STATE_DEF_USE。
-E3b：另行验证后，加入访问/调用顺序关系；不能混进 E3a。
-控制依赖、modifier、融合与初始化变更分别立项。
+E0 uses the archived original HCG.
+E1 uses the archived first scalar DDG.
+E2 uses the scalar DDG with v1.1 correctness fixes.
+E3a adds semantically verified STATE_DEF_USE to E2.
+E3b adds access and call ordering relations after separate validation. Exclude these relations from E3a.
+Treat changes to control dependence, modifiers, fusion and initialization as separate projects.
 
-本轮生成的是 selected-file E3a 候选：只分析预先选定的七个文件，图中其他文件保持 E2。不能将这些候选当作全数据集完成版参与正式主结果。
+This stage generated E3a candidates for selected files. Analysis covered only the seven preselected files, with the remaining files in each graph held at E2. These candidates are ineligible for formal primary results covering the entire dataset.
 
-进入下一步：
-1. 复核 Oracle。自动测试不代替独立语义审查；编译未执行时保留状态。
-2. 审核原型的关键限制，尤其宽 pragma、继承、modifier 和数组回退。确定下一小步根据真实缺口选择，不为增加边数放宽绑定。
-3. 先确认困难函数得到的是状态 Def–Use 还是只有入口未知/访问顺序。必要时优先独立设计顺序/控制关系。
-4. 如决定训练 E3a，先明确全数据集策略，运行新版本构图、完整覆盖与输入不变量审计。
-5. 接入正式模型入口的定向关系加载。当前 model_adapter 仅为显式旁路验证，原训练加载器会反射 STATE_DEF_USE，不能直接拿旧命令运行候选图。
-6. 新建 plan/schema/manifest，共同参数按语义身份配对初始化；新 relation 独立记录。不得使用已训练 E0/E1 权重初始化。
-7. 单折短检查通过后才另行安排两类完整 K 折。所有主结果仍是 paper_kfold 的 CV validation，不能称独立测试。
+Prerequisites for proceeding
+1. Review the oracle cases. Automated tests cannot replace independent semantic review. Record compilation as outstanding when unperformed.
+2. Review the main limitations of the prototype, especially fallbacks for broad pragma ranges, inheritance, modifiers and arrays. Choose the next limited step on the basis of observed gaps. Do not relax binding to increase the edge count.
+3. Establish whether difficult functions yield state Def–Use or only unknown entry values and access ordering. If necessary, prioritize independent designs for order and control relations.
+4. Before training E3a, define the strategy for the full dataset, construct the new graph version and audit complete coverage and input invariants.
+5. Integrate directional relation loading into the formal model entry point. The current model_adapter supports only explicit auxiliary verification. The original training loader reflects STATE_DEF_USE, so the old commands cannot run the candidate graphs directly.
+6. Create a new plan/schema/manifest. Pair shared parameter initializations by semantic identity and record new relations separately. Never initialize from trained E0/E1 weights.
+7. Schedule full K-fold runs for both categories separately only after a short single-fold check passes. All primary results remain paper_kfold cross-validation results and cannot be described as independent testing.
 
-保持作者标签、文件名单、tokenizer、HGT、学习率、早停及 best 规则；不因分数调整。E2/E3a 新 canonical 可能增加参数，必须明确记录。同节点、边数增加、结构上下文增加与最终 F1 是不同证据层级。
+Retain the authors' labels, file lists, tokenizer, HGT, learning rate, early stopping and best-checkpoint rules without score-driven changes. Explicitly record any parameter increases due to new canonical relations in E2/E3a. Identical nodes, additional edges, richer structural context and final F1 provide distinct levels of evidence.

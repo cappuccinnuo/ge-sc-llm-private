@@ -1,105 +1,105 @@
-# Stage J：DDG整体构图模块与覆盖恢复验收
+# Stage J. Integrated DDG construction and verification of restored coverage
 
-时间：2026-10-19；实现、测试、分析：Codex。开发树：`/home/zhao/SmartContract/ge-sc-llm-ddg-v11`；HEAD保持 `021a6f55ac9e3f94fc70feb441ff48b51b6a92ea`。本批没有新模型训练。
+Date: 2026-10-19. Implementation, testing and analysis by Codex. Development worktree: `/home/zhao/SmartContract/ge-sc-llm-ddg-v11`. HEAD remained at `021a6f55ac9e3f94fc70feb441ff48b51b6a92ea`. No new models were trained in this batch.
 
-## 1. 已完成什么
+## 1. Completed work
 
-已形成可运行的“源码/版本身份→声明与作用域→独立语义CFG→标量与状态事实→精确原HCG投影→多关系融合→schema与模型接口→配置、CLI和审计”闭环。
+The executable pipeline now covers source and version identification → declarations and scopes → independent semantic CFG → scalar and state facts → exact projection onto the original HCG → multi-relation integration → schema and model interface → configuration, CLI and auditing.
 
-新增核心在 `scripts/DFG/state/stage_j/`；真实数据入口在 `scripts/DFG/experiments/stage_j_coverage/`。新增受限同源C3继承及前置modifier恢复；原成功函数分析直接复用，只重试原回退函数。保留原节点集合、node ID、源码映射、token、作者标签、CFG/CG及冻结E2标量边。
+The new core resides in `scripts/DFG/state/stage_j/`. The entry point for real data is in `scripts/DFG/experiments/stage_j_coverage/`. The additions support restricted C3 inheritance within the same source and recovery of prefix modifiers. The pipeline reuses successful function analyses and retries only functions that previously triggered fallback. It preserves the original node set, node IDs, source mappings, tokens, authors’ labels, CFG/CG and frozen E2 scalar edges.
 
-这相当于在同一语句节点空间融合CFG、CG和数据依赖关系；不是新增变量图，也不是三个图编码器分别学习后拼接。两阶段任务和HGT不变。对原HCG开启add_scalar复用原标量构图；本批输入为冻结E2，不重建标量边。
+This approach integrates CFG, CG and data dependencies over the same statement nodes. It requires neither a separate variable graph nor concatenation of independently learned representations from three graph encoders. The two-stage task setup and HGT remain unchanged. Enabling add_scalar on the original HCG invokes the original scalar graph builder. This batch used frozen E2 inputs and reused the existing scalar edges.
 
-四种增强关系仍是 DATA_DEF_USE、STATE_DEF_USE、STATE_ACCESS_ORDER、EXTERNAL_CALL_BEFORE_STATE_WRITE。没有加反向或控制依赖。
+The four additional relations remain DATA_DEF_USE, STATE_DEF_USE, STATE_ACCESS_ORDER and EXTERNAL_CALL_BEFORE_STATE_WRITE. No reverse relations or control dependencies were added.
 
-## 2. 真实图结果
+## 2. Results on real graphs
 
-从冻结e23输入manifest取得图、源文件和标签版本；为四任务分别生成 frozen / inheritance / modifiers，共12图。frozen与旧E3b的状态关系集合完全一致；后两组没有丢失上一组关系。所有基础图指纹和实际DGL正向计数检查通过。
+The frozen e23 input manifest identified the graph, source and label versions. Each of the four tasks yielded frozen, inheritance and modifiers versions, for 12 graphs in total. The frozen state relations exactly reproduced the earlier E3b sets. Each subsequent version retained every relation from its predecessor. Checks of all base graph fingerprints and actual forward DGL edge counts passed.
 
-下表对比frozen与modifiers。恢复函数为原函数级回退变成可分析子集，并不表示函数含有新依赖或全部Solidity语义已支持。
+The table compares frozen with modifiers. A recovered function previously triggered function-level fallback and now falls within the analyzable subset. Recovery alone establishes neither new dependencies in that function nor full support for Solidity semantics.
 
-| 任务 | 文件/节点 | 可分析函数：前→后 | 恢复函数（其中运行时） | 新增关系 | 有新增上游节点上下文的目标 |
+| Task | Files/nodes | Analyzable functions, before → after | Recovered functions (runtime subset) | Added relations | Targets with new upstream node context |
 |---|---:|---:|---:|---:|---:|
-| 重入合约 | 142 / 18,312 | 1,316→2,033 | 717（700） | 863 | 464 |
-| 访问控制合约 | 114 / 13,432 | 1,299→2,045 | 746（738） | 70 | 123 |
-| 重入节点 | 71 / 12,036 | 899→1,372 | 473（470） | 806 | 415 |
-| 访问控制节点 | 57 / 7,710 | 965→1,482 | 517（514） | 40 | 89 |
+| Reentrancy, contract level | 142 / 18,312 | 1,316→2,033 | 717 (700) | 863 | 464 |
+| Access control, contract level | 114 / 13,432 | 1,299→2,045 | 746 (738) | 70 | 123 |
+| Reentrancy, node level | 71 / 12,036 | 899→1,372 | 473 (470) | 806 | 415 |
+| Access control, node level | 57 / 7,710 | 965→1,482 | 517 (514) | 40 | 89 |
 
-最终三种状态关系数量：
+Final counts for the three state relations follow.
 
-| 任务 | STATE_DEF_USE | STATE_ACCESS_ORDER | EXTERNAL_CALL_BEFORE_STATE_WRITE |
+| Task | STATE_DEF_USE | STATE_ACCESS_ORDER | EXTERNAL_CALL_BEFORE_STATE_WRITE |
 |---|---:|---:|---:|
-| 重入合约 | 9 | 1,388 | 866 |
-| 访问控制合约 | 14 | 100 | 0 |
-| 重入节点 | 4 | 1,322 | 859 |
-| 访问控制节点 | 5 | 55 | 0 |
+| Reentrancy, contract level | 9 | 1,388 | 866 |
+| Access control, contract level | 14 | 100 | 0 |
+| Reentrancy, node level | 4 | 1,322 | 859 |
+| Access control, node level | 5 | 55 | 0 |
 
-仅继承恢复已经贡献重入节点773条新增关系；再加入modifier增加33条。访问控制节点对应7条和33条。因此模块确实恢复了此前未分析的路径，但主要增长仍在顺序关系。两个节点任务新增加的各1条STATE_DEF_USE均在buggy_16构造器，不能宣称已解决运行时状态Def–Use稀疏问题。
+Inheritance recovery alone added 773 relations for node-level reentrancy. Modifier support added another 33. The corresponding counts for node-level access control were 7 and 33. The module recovered previously unanalyzed paths, but ordering relations still accounted for most of the increase. Each node task gained 1 STATE_DEF_USE edge, both in the buggy_16 constructor. Sparse runtime state Def–Use coverage remains unresolved.
 
-本批四任务可分析前端中的函数总体为3388/3043/2045/1958，与accepted F1结果逐文件完全一致。旧Stage I静态表3404/3148多出的16/105条，是2/6个版本证据不足或跨作用域版本边界文件中的file_fallback记录，未进入函数分析。对应文件及节点一直保留；见function_population_note.json。报告不混用这两个分母。
+The function populations available to the analysis front end for the four tasks were 3388/3043/2045/1958, matching the accepted F1 results file by file. The earlier Stage I static counts of 3404/3148 included 16/105 additional file_fallback records from 2/6 files with insufficient version evidence or version boundaries crossing scopes. These records never entered function analysis. The corresponding files and nodes were retained throughout. See function_population_note.json. The report keeps the two denominators separate.
 
-## 3. 与已知错误是否重合
+## 3. Overlap with known errors
 
-这部分只将历史E2/E3b的best CV validation预测与新图结构对齐，不产生新预测。严格按task、file、sourceSHA、原nodeID及原target核对，不用CSV行序。标签只用于构图完成后的审计。
+This analysis aligns historical E2/E3b best-checkpoint CV validation predictions with the new graph structure. It produces no new predictions. Matching strictly uses task, file, sourceSHA, original nodeID and original target, independently of CSV row order. Labels enter only the post-construction audit.
 
-| 节点任务 | 旧E3b错误 | 进入新增边两层局部范围 | 真正增加上游节点身份上下文 |
+| Node task | Prior E3b errors | Within the two-layer neighborhood of added edges | Gained distinct upstream node identities |
 |---|---:|---:|---:|
-| 重入 | 425 | 39 | 6 |
-| 访问控制 | 196 | 0 | 0 |
+| Reentrancy | 425 | 39 | 6 |
+| Access control | 196 | 0 | 0 |
 
-以旧E2为参照则重入439个错误中39个在局部范围内、8个有新上下文；访问控制206个错误均在范围外。新增边即使不带来新上游节点，也可能改变关系语义和聚合；反之结构覆盖不保证纠错。新增canonical schema与共享参数训练还可能影响局部范围之外，不能将此表当作收益上下界。
+With E2 as the reference, 39 of 439 reentrancy errors were within the local neighborhood and 8 gained new context. All 206 access control errors fell outside it. Additional edges can alter relation semantics and aggregation without adding upstream nodes. Conversely, structural coverage does not guarantee error correction. A new canonical schema and training of shared parameters may also affect results beyond the neighborhood. The table therefore supplies neither upper nor lower bounds on gains.
 
-困难文件：
-- 重入buggy_18：新增17条关系、恢复18函数；原275个错误中37个进入局部范围，6个增加上游上下文。
-- 重入buggy_36：新增12条关系；原58个错误均未增加局部范围覆盖。
-- 访问控制buggy_18、buggy_26：分别恢复33/30函数，但未增加模型状态关系，原94/42个错误仍未覆盖。
+Difficult files
+- Reentrancy, buggy_18. The module added 17 relations and recovered 18 functions. Of 275 prior errors, 37 entered the local neighborhood and 6 gained upstream context.
+- Reentrancy, buggy_36. The module added 12 relations. None of the 58 prior errors gained local coverage.
+- Access control, buggy_18 and buggy_26. The module recovered 33/30 functions, respectively, but added no state relations for the model. The 94/42 prior errors remained uncovered.
 
-这说明恢复绑定瓶颈合理，但“让更多函数可分析”与“为困难错误提供有效新信息”是两步不同的验收。
+These observations support addressing the binding bottleneck. Increasing the number of analyzable functions and supplying useful new information for difficult errors require separate acceptance checks.
 
-## 4. 源码证据抽查
+## 4. Source evidence spot checks
 
-以下为Codex对导出的源码/声明/路径证据核对，不宣称独立人工Oracle或编译验证。
+Codex checked exported source, declaration and path evidence. These checks involved neither an independent human oracle nor compilation verification.
 
-- 重入buggy_18，SHA前缀b9e23563，claimReward_re_ent18：第249行读取redeemableEther_re_ent18[msg.sender]，第251行清零。新增STATE_ACCESS_ORDER从node2778到2780；后者是旧错误并获得1个新上游节点。没有把后续清零倒连为之前读取的定义。
-- 两类buggy_16不是同一源码：重入SHA前缀52d8e426，访问控制01c1a4b4。构造器_totalSupply赋值→balances[owner]读取_totalSupply各恢复1条STATE_DEF_USE，端点原本已近邻。
-- 访问控制buggy_17，SHA前缀78816048：onlyOwner第63行require读取owner，transferOwnership第68行写owner，新增STATE_ACCESS_ORDER node11954→11957。这是同状态位置访问顺序，不是权限控制依赖，目标原本预测正确。
+- Reentrancy, buggy_18, SHA prefix b9e23563, claimReward_re_ent18. Line 249 reads redeemableEther_re_ent18[msg.sender] and line 251 resets it to zero. The new STATE_ACCESS_ORDER edge runs from node 2778 to 2780. The latter was misclassified previously and gained 1 upstream node. The later reset was not linked backward as the definition for the earlier read.
+- The two buggy_16 files contain different sources. Their SHA prefixes are 52d8e426 for reentrancy and 01c1a4b4 for access control. Each constructor recovered 1 STATE_DEF_USE edge from the assignment of _totalSupply to the read of _totalSupply when assigning balances[owner]. The endpoints were already nearby.
+- Access control, buggy_17, SHA prefix 78816048. The require in onlyOwner reads owner on line 63 and transferOwnership writes owner on line 68. The added STATE_ACCESS_ORDER edge from node 11954 to 11957 captures the order of accesses to the same state location. It establishes no authorization control dependency. The original prediction for the target was correct.
 
-完整新边证据在opportunity_v2/new_edge_cases.json，含函数ID、源码SHA、原始行号、源语句、声明、CFG见证、原nodeID；函数回退原因在remaining_fallbacks.csv。
+opportunity_v2/new_edge_cases.json contains the complete evidence for new edges, including function IDs, source SHA digests, original line numbers, source statements, declarations, CFG witnesses and original node IDs. remaining_fallbacks.csv lists the reasons for function-level fallback.
 
-## 5. 测试与历史保护
+## 5. Tests and preservation of historical artifacts
 
-| 核验 | 实际结果 |
+| Check | Observed result |
 |---|---|
-| 新Stage J回归 | 54项，包含在下行总数中 |
-| 原标量/状态/Stage F/Stage J DDG测试 | 377通过，0失败/跳过，28条既有DGL/NetworkX弃用警告 |
-| 原项目tests | 25通过，0失败/跳过，7条既有TensorBoard/DGL/NetworkX弃用警告 |
-| 四任务三模式真实图 | 12/12生成并通过SHA、不变量、schema方向、旧关系复现检查 |
-| 原HGTLayer合成接口 | 真实前向/反向有限非零关系梯度及checkpoint重载通过，optimizer_steps=0 |
-| H1只读归档 | 52新+8复用=60完整 |
-| H2只读归档 | 26新+4复用=30完整 |
+| New Stage J regressions | 54, included in the total below |
+| Original scalar/state/Stage F/Stage J DDG tests | 377 passed, 0 failed or skipped, 28 existing DGL/NetworkX deprecation warnings |
+| Original project tests | 25 passed, 0 failed or skipped, 7 existing TensorBoard/DGL/NetworkX deprecation warnings |
+| Real graphs for four tasks in three modes | 12/12 generated and verified for SHA, invariants, schema direction and reproduction of prior relations |
+| Synthetic interface test of original HGTLayer | Actual forward and backward execution yielded finite, nonzero relation gradients. Checkpoint reload passed, optimizer_steps=0 |
+| H1 read-only archive | 52 new + 8 reused = 60 complete |
+| H2 read-only archive | 26 new + 4 reused = 30 complete |
 
-首次DDG全套收集出现同名test_pipeline模块冲突，给新增tests目录补__init__.py后377项通过，没有删除/放宽断言。后处理v1在混合合约/节点CSV写表时列集不一致；保留失败脚本/日志，v2采用列并集生成独立目录，没有改变统计或图。
+The first full DDG test collection encountered duplicate test_pipeline module names. Adding __init__.py to the new tests directory resolved the conflict, and all 377 checks passed with every assertion intact. Postprocessing v1 encountered inconsistent columns when writing mixed contract/node CSV tables. The failed script and logs were retained. Version v2 used the union of columns in a separate directory, preserving the statistics and graphs.
 
-原有183项代码/用户文件保持SHA；两工作树4份文档仅追加。原用户auto_version_solc.py保持SHA bf3365c32f65f4c51932478eb54687a53c6aaad932f8f56a4d58687aaa493f31。最终详见protected_after.json与delivery_manifest.json。无Git写操作；旧图、checkpoint、plan/seal未覆盖。
+SHA digests remained unchanged for 183 existing code and user files. Changes to 4 documents across both worktrees were append-only. The user's original auto_version_solc.py retained SHA bf3365c32f65f4c51932478eb54687a53c6aaad932f8f56a4d58687aaa493f31. See protected_after.json and delivery_manifest.json for the final details. No Git writes occurred. The original graphs, checkpoints and plan/seal were preserved.
 
-## 6. 交付与使用
+## 6. Deliverables and usage
 
-- 整体入口与参数：scripts/DFG/state/stage_j/README.md。
-- 详细设计/限制：同目录DESIGN_AND_ACCEPTANCE.md。
-- 四任务实际运行命令：scripts/DFG/experiments/stage_j_coverage/README.md。
-- 图：本批build/<task_id>/<frozen|inheritance|modifiers>/enhanced.gpickle。
-- 每图audit.json、manifest.json；批次plan/seal、输入摘要及receipt.json。
-- summary.csv、files.csv、functions.csv与opportunity_v2错误覆盖审计。
-- 两工作树training_changes第24节与HANDOVER追加Codex记录。
+- Integrated entry point and arguments in scripts/DFG/state/stage_j/README.md.
+- Detailed design and limitations in DESIGN_AND_ACCEPTANCE.md in the same directory.
+- Actual commands for the four tasks in scripts/DFG/experiments/stage_j_coverage/README.md.
+- Graphs in this batch at `build/<task_id>/<frozen|inheritance|modifiers>/enhanced.gpickle`.
+- Per-graph audit.json and manifest.json, plus batch plan/seal, input digests and receipt.json.
+- summary.csv, files.csv, functions.csv and the opportunity_v2 error coverage audit.
+- Codex entries appended to Section 24 of training_changes and HANDOVER in both worktrees.
 
-状态增强图必须用四关系正向adapter。旧通用训练入口可能反射状态边，不可直接替换旧训练文件；现有e23模型接口已具备适配，但新训练仍须独立图SHA/schema/初始化计划绑定。此处没有启动新的fold0或完整K折。
+State-augmented graphs require the forward adapter for the four relations. The old general training entry point may reflect state edges, so do not directly replace the old training files. The e23 model interface already supports the adapter. New training still requires separate binding of graph SHA, schema and initialization plan. No new fold0 or full K-fold run began here.
 
-## 7. 剩余限制与下一步
+## 7. Remaining limitations and next steps
 
-已完成有明确边界的构图模块，不是完整Solidity DDG。保守回退仍包括复杂storage/数组/struct、重载和import解析、带参数/多重/后缀modifier、未知版本绑定、跨函数/交易摘要及完整路径条件。当前未实现CONTROL_DEPENDENCE，也没有凭onlyOwner名称添加边。
+The implemented graph builder covers a defined subset of Solidity DDG semantics. Conservative fallback still applies to complex storage, arrays and structs, overload and import resolution, parameterized, multiple or suffix modifiers, unknown version bindings, cross-function and cross-transaction summaries and full path conditions. CONTROL_DEPENDENCE remains unimplemented. No edges were inferred solely from the name onlyOwner.
 
-新增源码与图规则无漏洞类别分支，具备复用于其他类别的接口；实际数据只验收重入和访问控制，不能据此断言七类都有覆盖或检测收益。
+The new code and graph rules contain no vulnerability-specific branching. The interface supports reuse across categories. Real-data verification covered only reentrancy and access control, so coverage and detection benefits across all seven categories remain unproven.
 
-更有依据的下一步是先审查新modifier与顺序事实、困难函数的剩余缺口；若进行效果实验，应冻结新的候选图版本、固定原划分和共同初始化，先单折短检查。访问控制的主要错误没有被新状态关系触及，独立权限控制依赖值得先做小型语义Oracle，不应为追求边数伪造STATE_DEF_USE。本轮没有正式训练，故没有新的F1或泛化结论。
+The evidence supports reviewing the new modifier and ordering facts and the remaining gaps in difficult functions first. For a performance study, freeze a new candidate graph version, retain the original splits and shared initialization, and begin with a short single-fold check. The new state relations missed the main access control errors. A small semantic oracle for distinct authorization control dependencies merits priority. Never fabricate STATE_DEF_USE edges to increase their count. This stage included no formal training and yields no new F1 or generalization findings.
 
-未执行solc编译（遵守不下载/执行新外部编译器的约束）、七类全量构图、GPU正式训练、反向关系或新模型扩展。新增Solidity夹具属于解析/静态语义测试。
+This stage excluded solc compilation in accordance with the restriction on downloading or executing new external compilers. It also excluded full seven-category graph construction, formal GPU training, reverse relations and new model extensions. The new Solidity fixtures test parsing and static semantics.

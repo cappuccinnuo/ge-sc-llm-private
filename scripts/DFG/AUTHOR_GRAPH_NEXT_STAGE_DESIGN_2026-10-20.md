@@ -1,101 +1,101 @@
-# 固定作者图上的下一阶段设计：完成 DDG v1，验证受限控制依赖增量
+# Next phase on the authors’ fixed graphs: completing DDG v1 and evaluating the incremental contribution of restricted control dependence
 
-日期：2026-10-20。分析与记录：Codex。
-开发树：/home/zhao/SmartContract/ge-sc-llm-ddg-v11；核对 HEAD：021a6f55ac9e3f94fc70feb441ff48b51b6a92ea。
-本轮是设计审查，未修改算法、图、标签、模型或训练；没有新训练、构图、GPU前向或测试执行。
+Date: 2026-10-20. Analysis and documentation by Codex.
+Development tree: /home/zhao/SmartContract/ge-sc-llm-ddg-v11. Verified HEAD: 021a6f55ac9e3f94fc70feb441ff48b51b6a92ea.
+This design review left the algorithm, graphs, labels, models and training unchanged. No training, graph construction, GPU forward pass or test was performed.
 
-## 1. 用户当前决策与方案边界
+## 1. Current user decision and scope
 
-暂不追查作者与公共标注的差异。后续主实验继续固定已下载的作者CFG+CG图、原作者标签、现有512维inside_token、原文件折和训练规则。已发现的标注差异只保留为研究限制，不替换标签、不删除困难文件、不据作者标签或模型预测决定连边。
+Defer further investigation of discrepancies between the authors’ annotations and public annotations. The primary experiments will retain the downloaded CFG+CG graphs, the authors’ original labels, the current 512-dimensional inside_token features, original file folds and training rules. Document the observed discrepancies as limitations. Do not replace labels, exclude difficult files or use the authors’ labels or model predictions to determine edge construction.
 
-当前整体DDG已形成可运行的v1，不再以“尚未融合完成”为由重新实现DFG。它已包含DATA_DEF_USE、STATE_DEF_USE、STATE_ACCESS_ORDER、EXTERNAL_CALL_BEFORE_STATE_WRITE四种正向关系，以及受限同源继承、前置modifier、版本支持域恢复。工程完成不等于完整Solidity依赖分析，也不等于分类收益已证实。
+The integrated DDG now has an operational v1 implementation. Incomplete integration no longer warrants reimplementing the DFG. Four forward relations are available (DATA_DEF_USE, STATE_DEF_USE, STATE_ACCESS_ORDER and EXTERNAL_CALL_BEFORE_STATE_WRITE), along with restricted same-source inheritance, prefix modifiers and recovery of the supported version domain. Completing the implementation establishes neither comprehensive Solidity dependence analysis nor a classification benefit.
 
-下一步推荐只评估一个整体候选：在冻结v1上增加受限CONTROL_DEPENDENCE。它属于DDG＋控制依赖/程序依赖增强，不是新的Def–Use关系。若研究命名必须严格限制为纯数据依赖，应收束v1，不能通过改名将控制依赖混入。
+The recommendation is to evaluate one combined candidate by adding restricted CONTROL_DEPENDENCE to frozen v1. This extends the DDG with control dependence toward a program dependence graph. It does not introduce a new Def–Use relation. If the study must be framed strictly in terms of data dependence, conclude the work at v1. Renaming control dependence cannot bring it within that scope.
 
-## 2. 本轮依据的完整结果
+## 2. Full results informing this review
 
-来自artifacts/paper_kfold/overall_cv_v1/OVERALL_CV_RESULT_REPORT.md；最低验证loss的best，CV validation，等权折均值，节点按HCG节点计分。
+Source: artifacts/paper_kfold/overall_cv_v1/OVERALL_CV_RESULT_REPORT.md. Results are CV validation scores at the best checkpoint (minimum validation loss), averaged with equal fold weights. Node-level scoring uses HCG nodes.
 
-|任务|原HCG Buggy-F1|整体DDG Buggy-F1|差值pp|
+|Task|Original HCG Buggy-F1|Integrated DDG Buggy-F1|Difference (pp)|
 |---|---:|---:|---:|
-|重入合约5折|94.1593|94.1593|0|
-|访问控制合约5折|93.5590|93.5590|0|
-|重入节点10折|96.0580|96.1027|+0.0447|
-|访问控制节点10折|95.9723|95.8887|-0.0837|
+|Reentrancy, contract level, 5 folds|94.1593|94.1593|0|
+|Access control, contract level, 5 folds|93.5590|93.5590|0|
+|Reentrancy, node level, 10 folds|96.0580|96.1027|+0.0447|
+|Access control, node level, 10 folds|95.9723|95.8887|-0.0837|
 
-两个节点任务pooled OOF均略降；重入纠错33/新增错误34，访问控制纠错2/新增错误7。因此不宣称稳定提升。不能用接近99的单折代替全折结果，也不能与不同初始化的历史E2/E3b直接相减。
+Pooled out-of-fold (OOF) scores declined slightly on both node tasks. For reentrancy, 33 errors were corrected and 34 introduced. For access control, 2 were corrected and 7 introduced. These results do not support a claim of consistent improvement. A single-fold score near 99 cannot replace the full cross-validation results. Direct subtraction of historical E2/E3b scores would also be inappropriate because initialization differed.
 
-现有记录证明新增关系被HGT使用：668条有train支持的canonical×fold记录均有正message梯度；两个合约任务概率变化但类别不变。这不是本轮重新执行的测试。节点STATE_DEF_USE仅重入4条、访问控制5条；访问控制调用→状态写入边为0。关系覆盖有限且新增信息与主要错误重合少，是合理解释之一，不能确定为唯一原因。
+Existing records show that HGT used the added relations. All 668 canonical relation × fold records with training support had positive message gradient magnitudes. Predicted probabilities changed on both contract tasks while predicted classes remained unchanged. These tests were not rerun in this review. At node level, STATE_DEF_USE accounted for only 4 edges for reentrancy and 5 for access control. Access control had 0 call-to-state-write edges. Limited coverage and little overlap between the new information and dominant errors offer one plausible explanation. Other explanations remain possible.
 
-## 3. 新增关系解决什么问题
+## 3. Motivation for the new relation
 
-例：require(msg.sender == owner); 后执行 recipient.transfer(amount)。条件读取owner，后续操作不必读写owner，因此两者未必存在同一状态位置的Def–Use或访问顺序关系。控制依赖表达的是后续语句的执行受到条件分支约束。原CFG可能已间接或直接连接它们，新增关系的价值必须分别统计：新端点连接、已有端点的新语义类型、缩短消息路径；不能把每条新增边都算成新上下文。
+Consider require(msg.sender == owner); followed by recipient.transfer(amount). The condition reads owner, whereas the subsequent operation need neither read nor write owner. A Def–Use or access-order relation for the same state location may therefore be absent. Control dependence expresses the branch constraint on execution of the subsequent statement. The original CFG may already connect these statements directly or indirectly. Measure new endpoint pairs, new semantic types on existing pairs and reductions in message path length separately. An added edge need not provide new context.
 
-首版只新增一种正向CONTROL_DEPENDENCE，方向为控制条件→被控制语句。分支真/假、调用上下文、语义证据保存侧表；首版HGT不因此获得未接入的额外边特征，不宣称它能从同一种relation直接辨别分支极性。
+The initial extension adds only forward CONTROL_DEPENDENCE, directed from the controlling condition to the controlled statement. Store true/false branch polarity, calling context and semantic evidence in a side table. The initial HGT receives no additional edge features from that table. The single relation type alone does not identify branch polarity.
 
-通用规则覆盖已确认内建require/assert、普通if/else、提前return/revert及当前已支持的无参前置modifier。不能根据onlyOwner名称、漏洞类别、CSV或预测筛边。不把状态写入之前的所有条件都默认连边，不加入控制依赖传递闭包。
+Apply general rules to confirmed built-in require/assert calls, ordinary if/else constructs, early return/revert statements and the currently supported parameterless prefix modifiers. Never select edges by the name onlyOwner, vulnerability category, CSV data or predictions. Do not automatically connect every preceding condition to a state write or add the transitive closure of control dependence.
 
-反例：if (ok) { x = 1; } y = 2; 中，x受ok分支控制，正常汇合后的y不应因此被连为直接控制依赖。require失败退出与普通if汇合必须区分。控制关系描述执行约束，并不单独证明授权正确或漏洞存在。
+Counterexample: in if (ok) { x = 1; } y = 2; the ok branch controls the assignment to x. The assignment to y after normal reconvergence should have no such direct control dependence. Distinguish failure exits from require from ordinary if reconvergence. Control relations describe execution constraints. They alone establish neither correct authorization nor the presence of a vulnerability.
 
-## 4. 真实源码差异及最小接入
+## 4. Source-level integration gaps and minimal changes
 
-本轮源码复核发现三个不能略过的接入问题：
+Review of the actual source identified three integration issues that must be addressed.
 
-1. scripts/DFG/semantic_cfg.py的if仅保存successors，require/assert仍是普通表达式；models.py的Block/FunctionIR没有统一EXIT、分支角色和完整控制锚点。原IR不应未经适配直接用于后支配控制依赖计算。新建旁路控制分析IR，显式记录正常/异常出口、条件分支和AST锚点，复用声明/版本/作用域证据。分析用虚拟EXIT不进入作者HCG，不改冻结DDG事实或模型中的CFG/CG。
-2. state/stage_f/model_adapter.py的FORWARD_RELATIONS只识别现有四种增强关系，新关系直接走旧adapter会被当普通关系reflect。应新增最小旁路adapter/注册配置，保留旧实现，明确CONTROL_DEPENDENCE为正向；测试实际DGL canonical relation端点和HGT消息梯度。不能为了省接入把控制边伪装为STATE_DEF_USE。
-3. experiments/overall_cv/common.py按当前整个scripts/DFG下的.py集合核验。新增旁路代码可能使旧control verify报Runtime drift，即使原训练文件没有变化。新增只读归档核验，应按旧plan列出的源码/输入/收据逐项验SHA并核对新候选复用的数值训练实现；不得改旧seal、忽略已有文件变化或仅用HEAD相同证明结果可复用。
+1. In scripts/DFG/semantic_cfg.py, if records only successors and require/assert remain ordinary expressions. Block/FunctionIR in models.py lack a unified EXIT, branch roles and complete control anchors. Adapt the representation before computing postdominance-based control dependence. Build a separate control-analysis IR that records normal and exceptional exits, conditional branches and AST anchors explicitly and reuses declaration, version and scope evidence. Keep the virtual analysis EXIT outside the authors’ HCG. Leave frozen DDG facts and the model’s CFG/CG unchanged.
+2. FORWARD_RELATIONS in state/stage_f/model_adapter.py recognizes only the four existing augmentation relations. The old adapter would reflect the new relation as an ordinary relation. Retain that implementation and add a minimal separate adapter or registration configuration marking CONTROL_DEPENDENCE as forward. Test actual DGL canonical relation endpoints and HGT message gradients. Do not encode control edges as STATE_DEF_USE to simplify integration.
+3. experiments/overall_cv/common.py verifies the current set of all .py files under scripts/DFG. Adding separate code can cause the old control verify command to report Runtime drift even if the original training files remain unchanged. Add read-only archive verification. Check each source file, input and receipt against the SHA recorded in the original plan. Verify the numerical training implementation reused by the candidate. Do not alter old seals, ignore changes to existing files or rely on an identical HEAD alone to establish reusability.
 
-建议新增目录（本轮尚未创建实现）：
-- scripts/DFG/control_dependency/：分析IR、后支配/直接控制依赖、精确投影、融合、测试。
-- scripts/DFG/experiments/guard_extension/：方向adapter、历史复用核验、初始化/计划绑定及调度。
+Proposed directories (no implementation created during this review):
+- scripts/DFG/control_dependency/ for the analysis IR, postdominance and direct control dependence, exact projection, integration and tests.
+- scripts/DFG/experiments/guard_extension/ for the direction adapter, verification of historical reuse, initialization and plan binding, and scheduling.
 
-原Projector和源码身份校验继续复用：条件和受控语句都须对应已有HCG节点；不按最近行号猜映射、不新增变量节点、不更改node_id、token或标签。同端点不同relation允许共存。
+Reuse the original Projector and source identity checks. Both the condition and the controlled statement must correspond to existing HCG nodes. Do not infer a mapping from the nearest line number, introduce variable nodes or change node_id, tokens or labels. Distinct relations may coexist between the same endpoints.
 
-使用CFG后支配及显式分支计算直接控制依赖。对副作用短路、未知异常/调用绑定、不支持循环或modifier上下文，不为了覆盖强行解释。函数级回退仅放弃该函数本次新增控制关系，保留全部冻结HCG和v1 DDG，不残留部分新边、不删除样本。共享modifier节点的不同调用上下文保留证据，不串联成跨函数顺序；无法安全投影时记录回退。
+Compute direct control dependence using CFG postdominance and explicit branches. Do not force an interpretation to increase coverage for short-circuit expressions with side effects, unknown exception behavior or call bindings, or unsupported loops or modifier contexts. Function-level fallback discards all new control relations for that function alone, retaining the frozen HCG and v1 DDG in full. Leave no partial new edges and exclude no samples. Preserve evidence for distinct calling contexts of shared modifier nodes without chaining these into cross-function sequences. Record fallback when safe projection is impossible.
 
-## 5. 一次实现、一次语义验收，不逐小点训练
+## 5. One implementation and one semantic acceptance phase, without training on each incremental change
 
-实现时先固定正反例：guard通过/失败、普通if汇合、提前返回、嵌套分支、同名非内建函数、已有受限modifier、缺失投影端点、未知控制流回退。断言包括正确/错误边、函数无残留、原节点/标签/特征/全部基础边和四类DDG逐项不变。
+First fix positive and negative test cases for guard success and failure, ordinary if reconvergence, early returns, nested branches, non-built-in functions with identical names, supported restricted modifiers, missing projection endpoints and fallback on unknown control flow. Assert required and forbidden edges, absence of residual edges after function fallback and item-by-item equality of original nodes, labels, features, all base edges and the four DDG relation types.
 
-然后在重入与访问控制四个固定任务图上进行一次全量构图和覆盖统计：可分析/回退函数数、可投影控制边数、已有端点与新增端点数量、实际新增一/两跳上下文、每折train/val支持和新canonical关系数。样例语义核验不以模型预测或标签决定是否生成边，不开展新的标签重建。
+Then perform one complete graph construction and coverage analysis on the four fixed reentrancy and access control task graphs. Count analyzable functions and fallbacks, projectable control edges, existing and new endpoint pairs, genuinely new one- and two-hop context, training and validation support per fold, and new canonical relations. In semantic case checks, neither predictions nor labels determine edge generation. Do not reconstruct labels.
 
-语义或不变量失败先修正；若新候选没有可投影有效信息，则停止训练并报告。若通过，不以fold0的F1必须上涨作为后续折的准入条件。训练阶段仅按输入/数值/checkpoint/资源错误停止，不因某折下降挑折。
+Correct semantic or invariant failures first. If the candidate provides no useful projectable information, halt before training and report the finding. If it passes, do not require an F1 increase on fold0 before proceeding to other folds. During training, stop only for input, numerical, checkpoint or resource errors. Do not select folds based on declines in performance.
 
-## 6. 训练只新增一个候选，复用条件先验收
+## 6. One additional training candidate, subject to prior verification of reuse conditions
 
-保留三行可解释对照：
-- HCG：作者原CFG+CG，无本地DDG；引用现有overall_cv结果。
-- HCG_DDG：当前冻结Stage K四关系v1；引用现有overall_cv结果。
-- HCG_DDG_GUARD：同一v1图增加受限CONTROL_DEPENDENCE；仅新候选需训练。
+Retain three interpretable comparisons:
+- HCG uses the authors’ original CFG+CG without the local DDG. Cite existing overall_cv results.
+- HCG_DDG uses the current frozen Stage K four-relation v1. Cite existing overall_cv results.
+- HCG_DDG_GUARD adds restricted CONTROL_DEPENDENCE to the same v1 graph. Only this candidate requires training.
 
-不得接着任何best/last训练。逐task/fold读取保存的HCG_DDG未训练初值，对共同节点类型和canonical关系按语义逐项复制和验tensor digest；真正新增关系单独确定性初始化。保持原fit_seed、监督、batch顺序、任务各自学习率/OneCycle、50轮上限、patience7/delta0.001和最低val loss选best。新schema多出的参数与聚合/优化变化也可能影响分数，差值不是纯依赖语义的因果估计。
+Do not resume from any best or last checkpoint. For each task/fold, load the saved untrained HCG_DDG initialization. Match shared node types and canonical relations by semantic identity, copy the tensors individually and verify their digests. Initialize genuinely new relations separately and deterministically. Retain the original fit_seed, supervision, batch order, task-specific learning rates and OneCycle schedules, 50-epoch limit, patience of 7, delta of 0.001 and selection of best by minimum validation loss. Additional schema parameters and changes in aggregation and optimization may also affect scores, so the difference cannot isolate the causal effect of dependence semantics.
 
-旧基线复用须同时通过原图/标签/token/折/配置/共同初值/训练数值代码的绑定核验。若必须改变上述共同条件，不静默复用或自动重跑60次，先说明差异及所需实验变更。
+Reuse of earlier baselines requires joint verification of the original graphs, labels, tokens, folds, configuration, common initialization and numerical training code. If these shared conditions must change, explain the differences and required experimental revisions first. Do not silently reuse results or automatically rerun 60 fits.
 
-条件满足时新增总数为2个漏洞×(合约5折＋节点10折)=30次fit。先四任务固定fold0共4次完成正式接入检查；通过的4次计入30，不重新训练。然后串行完成剩余26次，不为require、if、modifier各跑一套。合约级保留，即使当前持平也不删除该任务。
+When the conditions hold, the additional workload is 2 vulnerability types × (5 contract folds + 10 node folds) = 30 fits. First run the 4 formal integration checks on the fixed fold0 of each task. Count the 4 successful fits toward the 30 without repeating them. Run the remaining 26 sequentially. Do not run separate suites for require, if and modifiers. Retain the contract tasks even though current results are tied.
 
-结果仍标记CV validation；best/last、等权折均值/pooled OOF分开，报告全部折、纠错/新增错误、关系支持/梯度及显存。已有RTX3050 4GiB余量较小，先预检，不自动缩图/降维/改层/切CPU。语义测试和验收不要求每个仅val出现关系有训练梯度，不在评分时建参。
+Continue to label results as CV validation. Report best and last separately, and distinguish equally weighted fold means from pooled OOF scores. Include every fold, corrected and newly introduced errors, relation support and gradients, and GPU memory usage. The RTX3050 with 4 GiB has little headroom. Perform preflight checks without automatically shrinking graphs, reducing dimensions, changing layers or switching to CPU. Semantic tests and acceptance checks do not require training gradients for relations observed only in validation. Do not create parameters during scoring.
 
-## 7. 本轮暂不开展的路线及理由
+## 7. Directions deferred in this phase and rationale
 
-- 不继续追作者标注，不改为本地narrow，不改变paper_kfold来追求更低或更高F1。
-- 不先做跨函数/跨交易状态Def–Use：相同状态变量不等于一次写入确实到达另一次读取，仍需要可靠调用目标、参数/返回、上下文和别名摘要。当前普通调用HAVOC不能直接替代这些能力。
-- 不加入反向关系、变量节点、LLM encoder、HGT新层或新分类头；避免同时改变多个来源而无法解释结果。
-- 不把已审计的困难文件作为新的独立测试，不将本批结果宣称七类泛化。规则保持类别无关，但首批仍仅重入和访问控制。
+- Do not pursue the authors’ annotations further, switch to local narrow or change paper_kfold to obtain a lower or higher F1.
+- Defer cross-function and cross-transaction state Def–Use. A shared state variable alone does not show that a write reaches a particular read. Reliable call targets, argument and return handling, context and alias summaries are still required. Current HAVOC handling for ordinary calls cannot replace these capabilities.
+- Do not add reverse relations, variable nodes, an LLM encoder, new HGT layers or a new classification head. Simultaneous changes would obscure interpretation.
+- Do not treat previously audited difficult files as a new independent test or claim generalization to seven categories. The rules remain category-independent, but the initial batch covers only reentrancy and access control.
 
-## 8. 完成标准与停止点
+## 8. Completion criteria and stopping point
 
-工程完成标准：原作者资产不变；新增关系有可审查的执行约束语义；方向/投影/模型读取正确；一个统一入口和可复核实验报告。不是必须达到某个提升数值，也不是支持完整Solidity。
+Engineering completion requires unchanged original assets, auditable execution constraints for the new relation, correct direction, projection and model consumption, a unified entry point and a reproducible experimental report. No particular gain or comprehensive Solidity support is required.
 
-研究验证：主报告同时比较GUARD−DDG、GUARD−HCG，完整报告负结果。若这一个整体候选仍无稳定改善，就收束目前模块和局限，不自动继续堆关系或重复训练；更广类别、跨模板/独立评估或纯DDG跨函数摘要另立任务。
+Research evaluation should report GUARD−DDG and GUARD−HCG together, including all negative results. If the combined candidate still shows no consistent improvement, conclude the current module and document its limitations. Do not automatically add relations or repeat training. Broader category coverage, cross-template or independent evaluation and interprocedural summaries for a data-only DDG require separate tasks.
 
-本轮只完成方案与文档记录，不创建执行授权，不启动新30次拟合。原60次结果和全部旧seal保持。
+Only design and documentation were completed in this review. No execution authorization was created and none of the 30 new fits was launched. The original 60 results and all prior seals remain intact.
 
-## 9. 参考依据与本轮核查
+## 9. References and checks performed in this review
 
-- Solidity 0.5.17控制结构/require异常：https://docs.soliditylang.org/en/v0.5.17/control-structures.html 。用于确认失败出口、调用异常和普通分支区别，不跨版本假设完整行为。
-- Solidity 0.4.26 modifier：https://docs.soliditylang.org/en/v0.4.26/contracts.html#function-modifiers 。当前仅复用已支持的前置子集，不声称处理后缀/多占位符。
-- LLVM/Clang ControlDependencyCalculator：https://clang.llvm.org/doxygen/classclang_1_1ControlDependencyCalculator.html 及官方Dominators.h。参考其CFGPostDomTree方法，不直接套用其语言前端。
-- 本地：整体CV报告、next_step_review_v1/NEXT_STEP_DESIGN.md、Stage J/K设计与源码、overall_cv初始化与封存实现。并行只读审查复核了IR/关系方向/历史核验三个接口差异。
+- [Solidity 0.5.17 control structures and require exceptions](https://docs.soliditylang.org/en/v0.5.17/control-structures.html). Used to distinguish failure exits, call exceptions and ordinary branching without assuming full behavioral equivalence across versions.
+- [Solidity 0.4.26 modifiers](https://docs.soliditylang.org/en/v0.4.26/contracts.html#function-modifiers). Only the supported prefix subset is reused. Suffixes and multiple placeholders are outside the claimed scope.
+- [LLVM/Clang ControlDependencyCalculator](https://clang.llvm.org/doxygen/classclang_1_1ControlDependencyCalculator.html) and the official Dominators.h. The CFGPostDomTree method serves as a reference without directly adopting the language front end.
+- Local sources include the overall CV report, next_step_review_v1/NEXT_STEP_DESIGN.md, Stage J/K designs and code, and overall_cv initialization and sealing implementations. Parallel read-only review confirmed the three interface gaps involving the IR, relation direction and historical verification.
 
-本轮未重复全套单元测试或加载图/权重执行模型；引用的梯度和预测验收是已有封存证据，不冒充新执行结果。
+The full unit suite was not repeated and no graphs or weights were loaded for model execution. The cited gradient and prediction checks are existing sealed evidence from earlier runs.
