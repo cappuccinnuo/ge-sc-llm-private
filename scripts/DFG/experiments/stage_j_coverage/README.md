@@ -1,13 +1,13 @@
-# Stage J真实图构建与覆盖验收
+# Stage J graph construction and coverage verification on real data
 
-2026-10-19；Codex。入口只构图和审计，不训练。
+Codex, 2026-10-19. This entry point constructs and audits graphs without training.
 
-已完成批次：`scripts/DFG/experiments/artifacts/paper_kfold/stage_j_v1/build/`。
-四任务（重入/访问控制×合约/节点），各有 frozen、inheritance、modifiers 三个独立输出，共12图。
+The completed batch resides in `scripts/DFG/experiments/artifacts/paper_kfold/stage_j_v1/build/`.
+Each of four tasks (reentrancy/access control × contract/node) has separate frozen, inheritance and modifiers outputs, totaling 12 graphs.
 
-## 实际执行命令
+## Command used
 
-在mando环境及开发树运行：
+Run in the mando environment from the development worktree.
 
 ```bash
 conda activate mando
@@ -18,17 +18,17 @@ OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 python -B -m scripts.DFG.experiments.stage_j
   --output scripts/DFG/experiments/artifacts/paper_kfold/stage_j_v1/build
 ```
 
-这个目录已经生成；重复执行会明确拒绝覆盖。确需另行构图请指定新的输出目录，不改旧plan/seal。原图、作者标签、512维token、E2标量边和旧E3b不会写回。
+The directory already exists. A second run refuses to overwrite it. To construct another set of graphs, use a fresh output directory and leave the prior plan and seal intact. No changes are written back to original graphs, authors’ labels, 512-dimensional tokens, E2 scalar edges or previous E3b graphs.
 
-输入路径来自旧manifest；读取accepted Stage F sidecar的版本证据，校验源文件/图SHA。该sidecar是本批观察绑定的证据，不能追称已被旧H2 seal认证。
+Input paths come from the previous manifest. The process reads version evidence from the accepted Stage F sidecar and checks source and graph SHA digests. This batch records the observed sidecar binding. The previous H2 seal cannot retroactively certify it.
 
-每图包含 enhanced.gpickle、audit.json、manifest.json；批次包含独立plan/seal、输入和源码摘要、summary.csv、files.csv、functions.csv、receipt.json。各task的sources.json可交给通用Stage J CLI使用。
+Each graph has enhanced.gpickle, audit.json and manifest.json. The batch contains a separate plan and seal, input and source digests, summary.csv, files.csv, functions.csv and receipt.json. Each task’s sources.json works with the generic Stage J CLI.
 
-示例候选：
-`stage_j_v1/build/reentrancy_author_node/modifiers/enhanced.gpickle`。
-任务名后面的contract/node表示原合约级与原HCG节点级图，没有改标签或评分粒度。
+An example candidate is
+`stage_j_v1/build/reentrancy_author_node/modifiers/enhanced.gpickle`.
+Task suffixes contract/node identify the original contract-level and HCG node-level graphs. Labels and scoring granularity remain unchanged.
 
-## 验收命令
+## Acceptance commands
 
 ```bash
 python -B -m pytest -q -p no:cacheprovider \
@@ -39,12 +39,12 @@ python -B -m scripts.verify_h1_archive
 python -B -m scripts.verify_h2_archive
 ```
 
-本批实际：377 DDG通过、25原项目通过；H1=60、H2=30通过。没有执行GPU模型训练。
+This batch passed 377 DDG tests and 25 original project tests. H1=60 and H2=30 results passed verification. No GPU model training took place.
 
-## 后处理与限制
+## Postprocessing and limitations
 
-`stage_j_v1/audit_coverage_v2.py`是本批独立只读后处理，输出opportunity_v2；按task/file/sourceSHA/原nodeID对齐历史CV validation错误。原v1因合约/节点CSV字段不同而在写表阶段失败，旧脚本与日志保留；v2统一列集合，没有改构图或统计公式。v2已运行，重复运行同样拒绝覆盖。
+The independent read-only postprocessor `stage_j_v1/audit_coverage_v2.py` writes opportunity_v2 and aligns historical CV validation errors by task/file/sourceSHA/original node ID. Version v1 failed while writing tables because contract and node CSV fields differed. The original script and logs are retained. Version v2 standardizes the column set without changing graph construction or statistical formulas. Version v2 has already run and refuses to overwrite its outputs.
 
-历史预测只是覆盖审计依据，**没有产生新预测或F1**。模型输入构建不使用漏洞标签。新增上下文统计采用真实模型方向的两层上游节点集合；共享参数训练和canonical聚合也可能影响局部范围之外，不能把局部覆盖当作性能上下界。
+Historical predictions support the coverage audit only. **No new predictions or F1 scores were generated.** Model input construction excludes vulnerability labels. Additional context statistics use upstream nodes within two layers along actual model message directions. Shared-parameter training and canonical aggregation may also affect nodes outside this neighborhood, so local coverage cannot bound performance.
 
-不要更换旧训练plan中的图文件。新正式实验需独立计划/图SHA/schema/初值绑定；原训练器和HGT本轮没有修改。详细结论见同批STAGE_J_RESULT_REPORT.md。
+Do not replace graph files in previous training plans. Formal experiments require separate bindings for plans, graph SHA digests, schemas and initializations. The original trainer and HGT are unchanged. See STAGE_J_RESULT_REPORT.md in this batch for detailed conclusions.

@@ -3192,3 +3192,61 @@ Modified by Codex. This revision translates the following files or shared sectio
 - `scripts/DFG/experiments/audit/state_aware_ddg_stage_f/worktree_training_changes_2026-10-07.md.before`
 - `scripts/labeling_v2/history/HANDOVER.md.before`
 - `scripts/labeling_v2/history/training_changes_2026-10-07.md.before`
+
+
+## English research documentation | 2026-12-13
+
+Modified by Codex. This revision translates the documents below. Reported results, plans and authorization records refer to their original experiments. No training, sample selection, relabeling or changes to the data splits occurred. For the original bytes and historical checksums, see [the source revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/03aca057aceec3815192304bd75d22fc58b7667d).
+
+- `scripts/DFG/AUTHOR_GRAPH_NEXT_STAGE_DESIGN_2026-10-20.md`
+- `scripts/DFG/README.md`
+- `scripts/DFG/experiments/artifacts/buggy18_hgt_llm_comparison_v1/README.md`
+- `scripts/DFG/experiments/artifacts/design_code_review_20261021_v1/REVIEW_REPORT.md`
+- `scripts/DFG/experiments/artifacts/integration_release_v1/IMPLEMENTATION_REPORT.md`
+- `scripts/DFG/experiments/artifacts/next_step_review_v1/NEXT_STEP_DESIGN.md`
+- `scripts/DFG/experiments/artifacts/paper_kfold/guard_extension_v1/IMPLEMENTATION_REPORT.md`
+- `scripts/DFG/experiments/artifacts/paper_kfold/guard_extension_v1/RESULT_REPORT.md`
+- `scripts/DFG/experiments/artifacts/paper_kfold/overall_ddg_recheck_20261020_v1/README.md`
+- `scripts/DFG/experiments/artifacts/paper_kfold/readout_attention_v1/RESULT_REPORT.md`
+- `scripts/DFG/experiments/artifacts/paper_kfold/stage_h1_v1/github_latest_report.md`
+- `scripts/DFG/experiments/artifacts/paper_kfold/stage_j_v1/STAGE_J_RESULT_REPORT.md`
+- `scripts/DFG/experiments/artifacts/paper_kfold/stage_k_v1/STAGE_K_RESULT_REPORT.md`
+- `scripts/DFG/experiments/artifacts/readout_diagnostics_v1/DIAGNOSTIC_REPORT.md`
+- `scripts/DFG/experiments/artifacts/readout_diagnostics_v1/NEXT_STAGE_DESIGN.md`
+- `scripts/DFG/experiments/artifacts/targeted_label_review_v1/TARGETED_LABEL_REVIEW.md`
+- `scripts/DFG/experiments/audit/ddg_v11_correctness/D1_FIX_REPORT.md`
+- `scripts/DFG/experiments/audit/ddg_v11_correctness/D2_CONTEXT_REVIEW.md`
+- `scripts/DFG/experiments/audit/ddg_v11_correctness/D2_LABEL_AMBIGUITY.md`
+- `scripts/DFG/experiments/audit/ddg_v11_correctness/D3_STATE_AWARE_DDG_DESIGN.md`
+- `scripts/DFG/experiments/audit/ddg_v11_correctness/README.md`
+- `scripts/DFG/experiments/audit/ddg_v11_correctness/context_design/D2_CONTEXT_REVIEW.md`
+- `scripts/DFG/experiments/audit/ddg_v11_correctness/context_design/D2_LABEL_AMBIGUITY.md`
+- `scripts/DFG/experiments/audit/ddg_v11_correctness/context_design/D3_STATE_AWARE_DDG_DESIGN.md`
+- `scripts/DFG/experiments/audit/ddg_v11_correctness/context_design/README.md`
+- `scripts/DFG/experiments/audit/state_aware_ddg_prototype_v1/IMPLEMENTATION_REPORT.md`
+- `scripts/DFG/experiments/audit/state_aware_ddg_prototype_v1/ORACLE_REVIEW.md`
+- `scripts/DFG/experiments/audit/state_aware_ddg_prototype_v1/README.md`
+- `scripts/DFG/experiments/audit/state_aware_ddg_prototype_v1/STATE_ALIAS_AND_HAVOC_AUDIT.md`
+- `scripts/DFG/experiments/audit/state_aware_ddg_prototype_v1/STATE_LOCATION_SPEC.md`
+- `scripts/DFG/experiments/audit/state_aware_ddg_prototype_v1/TWO_PILOT_EXPERIMENT_PLAN.md`
+- `scripts/DFG/experiments/audit/state_aware_ddg_stage_f/F0_SUMMARY.md`
+- `scripts/DFG/experiments/audit/state_aware_ddg_stage_f/F1_BINDING_CHANGELOG.md`
+- `scripts/DFG/experiments/audit/state_aware_ddg_stage_f/F2_LIMITATIONS.md`
+- `scripts/DFG/experiments/audit/state_aware_ddg_stage_f/F2_RELATION_SPEC.md`
+- `scripts/DFG/experiments/audit/state_aware_ddg_stage_f/F3_E3_READINESS.md`
+- `scripts/DFG/experiments/audit/state_aware_ddg_stage_f/F4_MODEL_INTEGRATION.md`
+- `scripts/DFG/experiments/audit/state_aware_ddg_stage_f/IMPLEMENTATION_REPORT.md`
+- `scripts/DFG/experiments/audit/state_aware_ddg_stage_f/ORACLE_SOURCE_REVIEW.md`
+- `scripts/DFG/experiments/audit/state_aware_ddg_stage_f/README.md`
+- `scripts/DFG/experiments/e23_pilot/IMPLEMENTATION_REPORT.md`
+- `scripts/DFG/experiments/e23_pilot/README.md`
+- `scripts/DFG/experiments/readout_attention/README.md`
+- `scripts/DFG/experiments/readout_diagnostics/README.md`
+- `scripts/DFG/experiments/stage_i_diagnostics/CAPABILITIES.md`
+- `scripts/DFG/experiments/stage_i_diagnostics/ENTRY_POINTS.md`
+- `scripts/DFG/experiments/stage_j_coverage/README.md`
+- `scripts/DFG/experiments/stage_k_pilot/README.md`
+- `scripts/DFG/integration/README.md`
+- `scripts/DFG/state/stage_j/DESIGN_AND_ACCEPTANCE.md`
+- `scripts/DFG/state/stage_j/README.md`
+- `scripts/DFG/state/stage_k/README.md`

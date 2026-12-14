@@ -1,29 +1,29 @@
-# Stage E Oracle 审核
+# Stage E oracle review
 
-修改 AI：Codex。2026-10-14。
+Modified by Codex on 2026-10-14.
 
-读取并核对了原 9 个真实函数、5 个合成规格，并补充 6 个通用程序分析规格，覆盖局部算术传播、循环状态、调用返回值、环境时间条件、不同状态根和分支覆盖。新增样例不代表已经实现其他五类漏洞检测。
+The review examined the original 9 real functions and 5 synthetic specifications and added 6 general program analysis specifications covering local arithmetic propagation, state in loops, call return values, environmental time conditions, distinct state roots and overwrites on branches. These new examples do not establish implementation of detectors for the other five vulnerability categories.
 
-## 审核状态
+## Review status
 
-20 个样例通过自动化“预定支持子集行为”检查：13 个完成子集分析，7 个按预先说明的能力边界回退。独立审核数为0，编译验证数为0。不能将这20项写成已人工认证的 Solidity 或漏洞真值。
+All 20 examples passed automated checks of behavior within the prespecified supported subset. Subset analysis completed for 13 examples and the remaining 7 fell back at the previously documented capability boundaries. Independent reviews totaled 0 and compilation checks totaled 0. The 20 cases cannot be reported as human-certified ground truth for Solidity validity or vulnerability status.
 
-真实样例核验原文件 SHA、完整函数 UTF-8 字节跨度、合约及状态声明、AST 身份和现有 HCG node_id。源码与原作者节点绑定不根据近似行号猜测；既有标签只保留在原图，不用于事件/事实生成。
+Real examples were checked against the original file SHA, full UTF-8 byte span of the function, contract and state declarations, AST identity and existing HCG node_id. Bindings between source code and the authors' original nodes were never inferred from approximate line numbers. Existing labels remained in the original graphs and played no role in generating events or facts.
 
-合成规格实际使用当前 Tree-sitter 和原构图器生成独立小图；它们是待编译验证的语义测试。部分回归探针故意包含歧义/类型不合法写法，只检验保守回退；解析成功不证明 Solidity 合法。
+The synthetic specifications used the current Tree-sitter implementation and the original graph builder to generate independent small graphs. These semantic tests await compilation checks. Some regression probes deliberately contain ambiguous or ill-typed constructs solely to test conservative fallback. Successful parsing does not establish Solidity validity.
 
-## 代表性结果
+## Representative findings
 
-- O1（重入 buggy_18）：保留原 B1 宽 pragma 绑定回退，不为生成状态边指定未经证明的编译器版本。
-- O2：识别 balances 的入口读取、send 和复合更新；没有具体前置状态定义，0 STATE_DEF_USE。访问/调用顺序仅侧表。
-- O3/O8：继承解析不支持，函数级回退；不得从 O8 的 owner 参数名字猜为状态。
-- O4：owner 入口读取和转账调用可记录，0具体 Def–Use。数组 map 不误识别成 mapping。
-- O5：modifier 执行未实现，回退。权限 guard 不标成数据边。
-- O6/O9：数组长度和内容在支持范围外，回退。
-- O7：SafeMath 没有状态读写和状态依赖；宽 pragma 下 require 可能记录为未确认调用影响，这不是宣称 SafeMath 修改状态。
-- O10/O12：常量键与分支到达定义正反例通过。
-- O13：改变键值后仅有 MAY 事实和未知入口，0确定状态模型边。
-- O14：调用后的状态源为 HAVOC TOP，不能将调用前写入作为唯一确定来源。
+- O1 (reentrancy, buggy_18) retains the original B1 binding fallback for a broad pragma range. No unverified compiler version was selected to generate state edges.
+- O2 identifies the entry read of balances, send and the compound update. There is no preceding concrete state definition, yielding 0 STATE_DEF_USE edges. Access and call ordering appear only in auxiliary tables.
+- O3/O8 fall back at function level because inheritance resolution is unsupported. The parameter owner in O8 cannot be classified as state by name.
+- O4 permits recording the entry read of owner and the transfer call, yielding 0 concrete Def–Use facts. The array map is correctly distinguished from a mapping.
+- O5 falls back because modifier execution is unimplemented. The authorization guard is not labeled as a data edge.
+- O6/O9 fall back because array lengths and contents are outside the supported scope.
+- O7 contains no state reads, writes or state dependencies in SafeMath. Under a broad pragma range, require may be recorded as an unconfirmed call effect. This does not establish that SafeMath modifies state.
+- O10/O12 passed positive and negative tests for constant keys and reaching definitions across branches.
+- O13 yields only a MAY fact and an unknown entry source after the key value changes, giving 0 definite state edges in the model.
+- O14 has HAVOC TOP as the post-call state source. The pre-call write cannot be treated as the sole definite source.
 
-完整规范与结果：results_attempt_001/ORACLE_EXPECTATIONS.json、STATE_REACHING_DEF_RESULTS.json。
-如果后续执行尝试失败，保留原 attempt，并在最终报告指出被接受的 attempt；不覆盖证据。
+Full specifications and results are in results_attempt_001/ORACLE_EXPECTATIONS.json and STATE_REACHING_DEF_RESULTS.json.
+If a subsequent attempt fails, preserve the original attempt and identify the accepted attempt in the final report. Do not overwrite the evidence.

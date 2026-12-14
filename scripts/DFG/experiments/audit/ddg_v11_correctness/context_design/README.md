@@ -1,29 +1,29 @@
 
-# D2/D3 上下文审计与状态依赖设计
+# D2/D3 context audit and state-dependence design
 
-修改 AI：Codex；2026-10-13。所在工作树：/home/zhao/SmartContract/ge-sc-llm-ddg-v11。
+Modified by Codex on 2026-10-13 in the worktree `/home/zhao/SmartContract/ge-sc-llm-ddg-v11`.
 
-本目录在 D1_REGRESSION_RESULTS.json 状态 passed 后执行 D2。只读封存作者图、预测、标签和训练划分；借助 v1.1 精确 Projector 做源码身份校验。未将修复版 E2 边混入封存 E1 覆盖/评分，未训练、未编译 Solidity、未实现状态 DDG。
+Once `D1_REGRESSION_RESULTS.json` recorded a status of `passed`, D2 ran in this directory. We accessed the archived author graphs, predictions, labels and training splits in read-only mode. The v1.1 exact Projector verified source identity. We excluded the repaired E2 edges from the archived E1 coverage and scores. We performed no training or Solidity compilation and did not implement the state DDG.
 
-结果：12 案例；480 个固定训练文件精确重复来源；447 个完成全函数回映，33 个因多个 pragma 保守记录未回映。918 项原始字节跨度检查和121个输入摘要检查通过。审计工具13项测试通过。
+The audit covered 12 cases and 480 exact matches in the fixed training files. We mapped 447 matches to full functions and conservatively recorded 33 as unmapped because of multiple pragma directives. All 918 original byte-span checks and 121 input digest checks passed. The audit tools passed 13 tests.
 
-- D2_CONTEXT_REVIEW.md：中文结论、完整函数与分级事实。
-- D2_LABEL_AMBIGUITY.md：公共 CSV/SmartBugs 与作者图标签差异，禁止自动改标。
-- results/D2_CASE_AUDIT.csv：包括状态读写、权限/修饰器、缺失语义、人工复核要求。
-- results/D2_TRAIN_DUPLICATES.json：训练匹配源文件、原节点 ID、源码 SHA、标签和完整函数。
-- results/D2_CASE_EVIDENCE.json / D3_SOURCE_CONTEXTS.json：完整精确证据。
-- D2_FINAL_VALIDATION.json：最终原输入/字节跨度/测试核验。
-- D3_STATE_AWARE_DDG_DESIGN.md：中文建议与位置/别名/强弱KILL/未知入口/调用失效接口。
-- D3_ORACLE_SPEC.md / D3_ORACLE_CANDIDATES.json：9项真实源码候选、5项合成规格；独立批准数0、编译验证数0。
-- D3_IMPLEMENTATION_PLAN.md：未来分阶段门槛和 E0/E1/E2/E3/E4 消融设计，本轮未运行。
+- `D2_CONTEXT_REVIEW.md` presents the findings, full functions and evidence grades.
+- `D2_LABEL_AMBIGUITY.md` documents discrepancies between public CSV/SmartBugs annotations and author graph labels. Automatic relabeling is prohibited.
+- `results/D2_CASE_AUDIT.csv` covers state reads and writes, permissions and modifiers, missing semantics and manual review requirements.
+- `results/D2_TRAIN_DUPLICATES.json` records matching training files, original node IDs, source SHA digests, labels and full functions.
+- `results/D2_CASE_EVIDENCE.json` and `D3_SOURCE_CONTEXTS.json` provide the complete evidence for exact matches.
+- `D2_FINAL_VALIDATION.json` records final verification of original inputs, byte spans and tests.
+- `D3_STATE_AWARE_DDG_DESIGN.md` gives recommendations and interfaces for locations, aliasing, strong and weak KILL behavior, unknown entry state and call-induced invalidation.
+- `D3_ORACLE_SPEC.md` and `D3_ORACLE_CANDIDATES.json` contain 9 candidates from real source code and 5 synthetic specifications, with 0 independent approvals and 0 compilation checks.
+- `D3_IMPLEMENTATION_PLAN.md` specifies future acceptance criteria by stage and the E0/E1/E2/E3/E4 ablation design. These experiments were not run in this phase.
 
-执行记录：
+Execution record
 
 1. python -B -m scripts.DFG.experiments.audit.ddg_v11_correctness.context_design.context_audit --d1-gate scripts/DFG/experiments/audit/ddg_v11_correctness/D1_REGRESSION_RESULTS.json
 2. python -B -m scripts.DFG.experiments.audit.ddg_v11_correctness.context_design.render_context
 3. python -B -m scripts.DFG.experiments.audit.ddg_v11_correctness.context_design.render_oracles
 4. python -B -m scripts.DFG.experiments.audit.ddg_v11_correctness.context_design.finalize_context
 
-使用既有 mando Python，并设置 TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64 与 PYTHONDONTWRITEBYTECODE=1。这些生成器拒绝覆盖已有主要结果；复跑前应使用新的隔离输出版本，不删除旧记录。root级 D2/D3 文档是此处最终文档的交付副本，链接已调整。
+We used the existing `mando` Python environment with `TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64` and `PYTHONDONTWRITEBYTECODE=1`. These generators refuse to overwrite existing primary results. Use a new isolated output version for any rerun and retain previous records. The D2/D3 documents at the root are delivery copies of the final documents here, with links adjusted.
 
-没有证明标签错误、状态增强必然提升 F1、完整 Solidity DDG 或精确 EVM storage slot。下一步应先人工复核候选 Oracle 和小范围可投影信息增量，再决定实现/训练。
+The audit establishes neither labeling errors nor a guaranteed F1 improvement from state augmentation. It also does not establish a complete Solidity DDG or exact EVM storage slots. Before deciding whether to implement or train, manually review the oracle candidates and assess how much additional information can be projected on a small sample.
