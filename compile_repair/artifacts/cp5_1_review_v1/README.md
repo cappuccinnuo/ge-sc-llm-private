@@ -1,31 +1,31 @@
-# cp5_1_review_v1：CP5.1 审查证据（Claude，2026-11-23）
+# cp5_1_review_v1. CP5.1 review evidence (Claude, 2026-11-23)
 
-审查对象：`compile-repair@41c685fca`（Codex 的 CP5.1：`toolchain/solc.py`、`rules/dependencies.py`、`pipeline.py`、`evaluation/benchmark.py`、`evaluation/report.py`、`tests/test_cp51.py`，产物 `cp5_1_v1/`，CP5_REPORT 的 CP5.1 节与四份记录）。本目录是独立复核证据，不是生产代码；不含外部语料原文。
+The review covered `compile-repair@41c685fca`, comprising Codex's CP5.1 implementation in `toolchain/solc.py`, `rules/dependencies.py`, `pipeline.py`, `evaluation/benchmark.py`, `evaluation/report.py` and `tests/test_cp51.py`, the artifacts in `cp5_1_v1/`, the CP5.1 section of CP5_REPORT and four supporting records. This directory contains independent review evidence only. It excludes production code and original external corpus content.
 
-## 文件
+## Files
 
-| 文件 | 内容 |
+| File | Contents |
 |---|---|
-| `outcome_tallies.json` | 由 `cp5_1_v1/packed/benchmark.jsonl.gz`、`packed/real_full.jsonl.gz`、`path_census.jsonl` 计算：移动样本的状态、原因与接受步骤；包装样本 exact 的分解；真实缺相对文件单元按“是否有唯一符号候选”与结果的交叉表 |
+| `outcome_tallies.json` | Computed from `cp5_1_v1/packed/benchmark.jsonl.gz`, `packed/real_full.jsonl.gz` and `path_census.jsonl`. Includes status, reasons and accepted steps for file movement samples, a breakdown of exact scores for wrapped samples and a cross-tabulation of unique symbol candidate availability and outcomes for real units missing relative files. |
 
-## 成立的部分
+## Findings supported by the evidence
 
-1. 索引：172 个发布版全部经 SHA512 与 SHA256 核对，13,073 个 Solidity 文件，索引 seal。传输中断与环境故障时停下、保留现场、逐项请求批准，处理正确。
-2. D24：只接受包装自带的 `--optimize` 与十进制 uint32 的 `--optimize-runs`，重复参数拒绝，solc 与 Slither 参数相同。
-3. 候选上限：按“实际进入编译的组合”计数，K = 21 取自所选规则在全部成功开发单元中的最大位置；14 个截断单元都在测试集。没有按错误位置提前停止。
-4. 规则：真实开发集 closest 1,130、latest 1,130、oldest 1,131 / 2,316，差异只有 cp3_20546 一个单元，按开发集指标固定 oldest。73 个 T1 单元（规则冻结后运行）中，oldest 选中锁版本 70 个，另两条规则 8 个，方向一致。
-5. 外部语料：9,138 个单元中 5,880 个通过 D3；unresolved_package_import 主因 8,454 → 2,804，standard_json_input 410 → 40；开发集 2,316 项与无上限测量逐项一致。
-6. 对照：删除文件、无效路径与改动 pragma 三个算子的成功数为 0，符合第 2–4 步的设计。
-7. MANDO 843 个图与 v5 相同，第 2–4 步触发 0 次；生产文件 18 个。
+1. Index. All 172 releases were verified using SHA512 and SHA256. The sealed index covers 13,073 Solidity files. Transfer interruptions and environment failures were handled appropriately by stopping, preserving the state and requesting individual approvals.
+2. D24. Only the wrapper's own `--optimize` and `--optimize-runs` with a decimal uint32 value are accepted. Repeated arguments are rejected. The solc and Slither arguments match.
+3. Candidate limit. Counts reflect combinations that actually entered compilation. K = 21 was the highest position reached by the selected rule across all successful development units. All 14 truncated units belonged to the test set. No early stopping was based on error location.
+4. Rules. On the real development set, the success counts were closest 1,130, latest 1,130 and oldest 1,131 out of 2,316. Only cp3_20546 differed. The development metric determined the selection of oldest, which was then fixed. Among 73 T1 units evaluated after freezing the rule, oldest selected the locked version in 70 cases, compared with 8 for the other two rules. The direction of the result was consistent.
+5. External corpora. Of 9,138 units, 5,880 passed D3. Counts by primary cause fell from 8,454 → 2,804 for unresolved_package_import and 410 → 40 for standard_json_input. All 2,316 development cases matched the uncapped measurements individually.
+6. Controls. The file deletion, invalid path and pragma modification operators each yielded 0 successes, consistent with the design of Steps 2–4.
+7. All 843 MANDO graphs matched v5. Steps 2–4 were triggered 0 times. There were 18 production files.
 
-## 问题
+## Issues
 
-1. **移动算子的修复率低，原因未诊断。** 400 个移动样本中只有 189 个修复。211 个未修复的样本里，194 个第 4 步没有被接受、17 个接受一轮第 4 步后仍未解析（`outcome_tallies.json`）；`no_compatible_candidate` 只解释 32 个。算子把文件原样移到 `.cp5_moved/`，被移动文件自己的相对导入（例如 `./ERC20Basic.sol`、`../math/SafeMath.sol`）随之失效；改写导入方后错误数不会减少（一个缺失导入换成被移动文件中的缺失导入），按 3.1 节的接受条件会被拒绝。7 个两轮第 4 步成功的样本与这一解释相符，但没有逐项核实。这一缺陷来自 4.6h 对算子的写法（审查方案的不足）：真实的文件移动中，作者会同时更新被移动文件的导入。
-2. **真实语料中同样的漏修。** 412 个缺相对文件单元中，有 35 个“全部缺失的相对导入都有唯一符号候选”却没有通过 D3（21 个第 4 步未被接受，14 个接受后仍失败），另有 46 个部分导入有唯一候选、第 4 步被接受后仍有未解析导入，21 个部分导入有唯一候选、第 4 步未被接受；合计 102 个至少一个缺失相对导入有唯一符号候选却未通过 D3。原因同样没有诊断。若是链式导入被接受条件拦住，这是第 4 步本身的缺口，不只是基准问题。
-3. **包装样本的 exact 被元数据拒绝。** 950 个包装样本全部编译并通过 D3，lost、added 均为 0；其中 550 个的 raw 迁移评分为 exact，但迁移名称核验以 `graph_metadata_differ` 拒绝，exact 记为 false（`outcome_tallies.json`）。报告只给了 40.7% 与 42.4% 的 exact，没有说明原因，也没有列出不同的元数据字段。
-4. **移动样本的 exact 定义不适合文件级破坏。** 188 个修复样本的全部图指标为满分，但修复改写的是导入方的导入行，不在破坏区间附近，exact 为 false。对删除、移动、缺包与包装这类文件级破坏，正确修复的位置就是引用该文件的导入指令。
-5. **部分 IR 缺失的比例可以测量。** 报告说无法给出全部图的 IR 完整率。但 Slither 0.11.6 在合约函数生成 IR 抛出 AttributeError 时调用 `log_incorrect_parsing`，把 `contract.is_incorrectly_constructed` 设为 True（`slither/solc_parsing/slither_compilation_unit_solc.py` 第 818–824 行，`declarations/contract.py` 第 434–439 行）；顶层函数的同类失败只记日志（第 843–846 行）。逐图记录这两个信号就能得到比例。这关系到图能否用于下游，但改不改 D3 是用户的决定，应先测量。
+1. **The low repair rate for the file movement operator remained unexplained.** Only 189 of 400 movement samples were repaired. Of the 211 unrepaired samples, 194 had no accepted Step 4 change and 17 remained unresolved after one accepted round of Step 4 (`outcome_tallies.json`). The reason `no_compatible_candidate` accounts for only 32 cases. The operator moves the file unchanged into `.cp5_moved/`, invalidating its own relative imports such as `./ERC20Basic.sol` and `../math/SafeMath.sol`. Rewriting the importing file then fails to reduce the error count because a missing import is replaced by a missing import in the moved file. The acceptance criteria in Section 3.1 reject such a change. The 7 samples that succeeded after two rounds of Step 4 are consistent with this explanation, but individual verification remains outstanding. The defect stems from the operator specification in 4.6h, a limitation of the review design. In actual file moves, authors also update imports within the moved file.
+2. **Similar repairs were missed in the real corpus.** Among 412 units missing relative files, 35 failed D3 even though every missing relative import had a unique symbol candidate (21 with no accepted Step 4 change and 14 that still failed after acceptance). Another 46 units had unique candidates for some imports and retained unresolved imports after Step 4 was accepted. A further 21 had unique candidates for some imports but no accepted Step 4 change. In total, 102 units failed D3 despite having a unique symbol candidate for at least one missing relative import. These failures also remained unexplained. If the acceptance criteria blocked chained imports, this would expose a limitation in Step 4 itself extending beyond the benchmark.
+3. **Metadata differences prevented exact matches for wrapped samples.** All 950 wrapped samples compiled and passed D3, with lost and added both 0. For 550 samples, the raw relocation score was exact, but verification of relocated names rejected the correspondence with `graph_metadata_differ`, setting exact to false (`outcome_tallies.json`). The report gave only the exact rates of 40.7% and 42.4%, without explaining the cause or listing the differing metadata fields.
+4. **The exact criterion for movement samples is unsuitable for file-level corruption.** All graph metrics reached their maximum in 188 repaired samples, but exact was false because the repair rewrote the import line in the importing file, away from the damaged interval. For file-level corruption such as deletion, relocation, missing packages and wrapping, the correct repair site is the import directive referencing the file.
+5. **The proportion of graphs with partial IR loss can be measured.** The report stated that IR completeness could not be quantified across all graphs. However, when IR generation for a contract function raises AttributeError, Slither 0.11.6 calls `log_incorrect_parsing` and sets `contract.is_incorrectly_constructed` to True (`slither/solc_parsing/slither_compilation_unit_solc.py` lines 818–824 and `declarations/contract.py` lines 434–439). For top-level functions the same failure is only logged (lines 843–846). Recording both signals for each graph permits estimation of the proportion. This affects downstream graph usability. Measure the proportion first and leave the decision on changing D3 to the user.
 
-## 处理
+## Follow-up
 
-CP5.2（PROMPTS §4.6i）：诊断问题 1、2，修正移动算子；如确认链式导入被拦，在第 4 步中允许受限的链式改写；修正文件级破坏的 exact 邻域；列出包装的元数据差异并按结果处理；测量部分 IR 的比例。
+CP5.2 (PROMPTS §4.6i) will investigate issues 1 and 2 and correct the file movement operator. If chained imports are confirmed to be blocked, allow restricted chained rewrites in Step 4. Revise the proximity criterion for exact matches in file-level corruption, identify the metadata differences in wrapped samples and respond according to the findings, and measure the proportion of partial IR cases.

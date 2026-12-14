@@ -1,46 +1,46 @@
-# CP5.1 编译修复验收
+# CP5.1 acceptance testing for compilation repair
 
-输入提交为 `5fe7671f`，使用 PROMPTS r2.23。原始语料、发布版和运行工作副本只保存在仓库外。生产工具为 Python 3.10、Slither 0.11.6、crytic-compile 0.4.2 和冻结的 92 个受支持 solc 版本。本批只做 CPU 编译与图评估。
+The input commit was `5fe7671f`, and the protocol was PROMPTS r2.23. The original corpus, package releases and working copies used for execution are stored exclusively outside the repository. The production toolchain comprised Python 3.10, Slither 0.11.6, crytic-compile 0.4.2 and a fixed set of 92 supported solc versions. This batch was limited to CPU-based compilation and graph evaluation.
 
-| 核验内容 | 文件 |
+| Verification scope | Files |
 |---|---|
-| D24 与 23 版续传的范围 | `authorization.json`，`d24_tests.log` |
-| TLS 断开及 167 份离线复核 | `download_remaining.jsonl`，`transport_stop.json`，`last_five_authorization.json` |
-| WSL 启动与一次受保护执行的停点 | `launcher_stop.json`，`launcher_health.json`，`launcher_authorization.json`，`guard_stop.json` |
-| 5 版显式代理与最终 172 版核验 | `configured_five/authorization.json`，`configured_five/receipts.jsonl`，`download_summary.json`，`index_verification.json` |
-| 9,138 个真实单元与数据划分 | `population.py`，`population.json`，`population.jsonl.gz` |
-| 两类真实导入的项目内候选 | `path_census.json`，`path_census.jsonl` |
-| 新移动算子的抽样、触发和逆操作 | `moved_sampling.json`，`moved_plan.json`，`moved_triggers.jsonl`，`moved_inverse.jsonl`，`moved_summary.json` |
-| 缺包开发基准的三规则对照 | `package_dev_summary.json`，`package_dev.jsonl` |
-| 版本选择、截断与已接纳字节的核验程序 | `evaluate_units.py`，`evaluate_benchmark.py`，`evidence.py`，`driver_fixture_checks.json` |
-| 三个回归套件、原图及生产代码范围 | `suites/`，`final_suites/`，`mando_regression/summary.json`，`checkpoint_audit.json` |
+| Scope of D24 and resumed downloads for 23 releases | `authorization.json`, `d24_tests.log` |
+| TLS disconnection and offline verification of 167 releases | `download_remaining.jsonl`, `transport_stop.json`, `last_five_authorization.json` |
+| Stopping points during WSL startup and one guarded run | `launcher_stop.json`, `launcher_health.json`, `launcher_authorization.json`, `guard_stop.json` |
+| Explicit proxy configuration for 5 releases and final verification of 172 releases | `configured_five/authorization.json`, `configured_five/receipts.jsonl`, `download_summary.json`, `index_verification.json` |
+| The 9,138 real-world units and data splits | `population.py`, `population.json`, `population.jsonl.gz` |
+| Within-project candidates for two classes of real-world imports | `path_census.json`, `path_census.jsonl` |
+| Sampling, trigger checks and inverse operations for the new file relocation operator | `moved_sampling.json`, `moved_plan.json`, `moved_triggers.jsonl`, `moved_inverse.jsonl`, `moved_summary.json` |
+| Comparison of three rules on the development benchmark for missing packages | `package_dev_summary.json`, `package_dev.jsonl` |
+| Procedures for verifying version selection, truncation and accepted bytes | `evaluate_units.py`, `evaluate_benchmark.py`, `evidence.py`, `driver_fixture_checks.json` |
+| Three regression suites, original graphs and scope of production code | `suites/`, `final_suites/`, `mando_regression/summary.json`, `checkpoint_audit.json` |
 
-`configured_five/receipts.jsonl` 的每一行对应一个原清单 URL。原执行的预登记与空收据完整保留。正式索引位于工作树旁的 `corpora/compile-repair-npm-cp5-v1/index/`。可用 `index_verification.json` 核对 172 个发布版、13,073 个 Solidity 文件和索引摘要。发布版归档与提取源码保留在本地。
+Each line in `configured_five/receipts.jsonl` corresponds to one URL in the original manifest. The preregistration and empty receipts from the original run remain intact. The official index resides in `corpora/compile-repair-npm-cp5-v1/index/` alongside the working tree. Use `index_verification.json` to verify the 172 releases, 13,073 Solidity files and index digest. Release archives and extracted source files remain local.
 
-图真值、逆操作的编译结果及库文件候选的完整工作副本位于 `compile-repair-local/cp5_1_v1/`。逐项收据提供路径、SHA256 和真实状态。各算子的失败样本计入分母。版本选择只使用开发集，锁版本遮蔽对照在规则固定后取数。
+The ground-truth graphs, compilation results for inverse operations and complete working copies of candidate library files are in `compile-repair-local/cp5_1_v1/`. Individual receipts record paths, SHA256 digests and observed status. The denominator for each operator includes failed cases. Version selection used only the development set. Data for the control with masked locked versions were collected after the rules were fixed.
 
-开发集的原生 SlithIR 报错及其与三个已接受图的对应关系见 partial_ir_review.json。用户决定和该文件的 SHA256 见 partial_ir_decision.json。各表的 D3 沿用既定定义。
+See partial_ir_review.json for native SlithIR errors on the development set and their correspondence to three accepted graphs. The user's decision and the SHA256 digest of that review file appear in partial_ir_decision.json. All tables retain the established definition of D3.
 
-开发前缀的顺序、停点与原始 SHA256 见 development_interrupt.json。development_continuation/ 保存限定授权、前缀核验与后续八项的清单。正式开发表由两个有序部分组成。
+The order, stopping point and original SHA256 digests of the initial segment of the development run are recorded in development_interrupt.json. The development_continuation/ directory contains the limited authorization, verification of the initial segment and a manifest of the eight subsequent items. The official development table comprises these two ordered segments.
 
-WSL 启动故障、限定重启授权、活动网络验证与专属工作进程分别见 development_continuation/wsl_health_review.json、wsl_restart_authorization.json、recovery_summary.json 和 service_claim.json。Windows 完整出站例外列表需要管理员权限，本轮另存了默认阻断策略与实际连通性验证。
+The WSL startup failure, limited restart authorization, live network verification and dedicated worker process are documented in development_continuation/wsl_health_review.json, wsl_restart_authorization.json, recovery_summary.json and service_claim.json, respectively. Access to the complete list of Windows outbound exceptions requires administrator privileges. This round separately recorded the default blocking policy and empirical connectivity checks.
 
-冻结策略的首轮测试停点在 evaluation_stop.json 和 frozen_suites/。后续测试使用已核验的原语法库，独立停止标志和运行记录放在 test_environment_resume_v2/。
+The stopping point of the first test run under the frozen policy is documented in evaluation_stop.json and frozen_suites/. Subsequent tests used the verified original grammar library. Separate stop flags and execution records are stored in test_environment_resume_v2/.
 
-verify_moved_targets.py 可用已有收据核对移动算子的导入目的地。moved_path_outcomes.json 保存 400 个单元的真值路径、实际选择、图指标和结果摘要。
+Use verify_moved_targets.py with existing receipts to verify import destinations for the file relocation operator. The file moved_path_outcomes.json records ground-truth paths, observed selections, graph metrics and outcome summaries for 400 units.
 
-### 正式验收
+### Formal acceptance testing
 
-正式默认规则为 `oldest`，K=21。 真实语料 5880/9,138 通过 D3，其中 14 个触发编译组合上限。基准开发集 236/550、测试集 1004/2114 通过编译和 D3。
+The default rule was `oldest`, with K=21. In the real-world corpus, 5880/9,138 units passed D3. A total of 14 units reached the cap on compilation combinations. In the benchmark, 236/550 development units and 1004/2114 test units passed both compilation and D3.
 
-| 内容 | 文件 |
+| Contents | Files |
 |---|---|
-| 选版、K 与逐单元未截断观测 | `policy.json`、`policy_application.json`、`real_dev.jsonl` |
-| 完整基准、负对照成功样本 | `benchmark_summary.json`、`benchmark.jsonl`、`final_tables.md` |
-| 真实单元、分类及 73 项锁版本参照 | `real_full.jsonl`、`real_masked.jsonl`、`external_summary.json` |
-| 原始字节、导入字符串与逐轮收据 | `*_provenance.json`、`invocation_seals.jsonl.gz` |
-| 最终代码、测试和 MANDO 图回归 | `final_audit.json`、`test_environment_resume_v2/suites/`、`frozen_mando/summary.json` |
-| D3 与 SlithIR 缺失的独立记录 | `partial_ir_review.json`、`partial_ir_decision.json`、`partial_ir_summary.json` |
-| 正式阶段用时及批次封存 | `test_environment_resume_v2/stage_runs.jsonl`、`measurement_completion.json`、`seal.json` |
+| Version selection, K and untruncated observations for individual units | `policy.json`, `policy_application.json`, `real_dev.jsonl` |
+| Full benchmark and successful negative-control cases | `benchmark_summary.json`, `benchmark.jsonl`, `final_tables.md` |
+| Real-world units, classifications and 73 reference cases with locked versions | `real_full.jsonl`, `real_masked.jsonl`, `external_summary.json` |
+| Original bytes, import strings and receipts for each round | `*_provenance.json`, `invocation_seals.jsonl.gz` |
+| Final code, tests and MANDO graph regression | `final_audit.json`, `test_environment_resume_v2/suites/`, `frozen_mando/summary.json` |
+| Separate records of D3 and missing SlithIR | `partial_ir_review.json`, `partial_ir_decision.json`, `partial_ir_summary.json` |
+| Timing of formal evaluation stages and batch sealing | `test_environment_resume_v2/stage_runs.jsonl`, `measurement_completion.json`, `seal.json` |
 
-Git 以无损 gzip 保存 5 份较大的 JSONL 表。解码前后 SHA256 和字节数在 `record_archives.json`。新检出需要原始表时，可从仓库根目录运行 `python -B compile_repair/artifacts/cp5_1_v1/record_archives.py restore`。该入口只还原清单中的本地表，已有文件先核验字节。原生编译与分析日志可能带有第三方源码表达式，仅供本地研究。各本地日志的路径、长度和 SHA256 见 `partial_ir_summary.json`。
+Git stores 5 large JSONL tables using lossless gzip compression. The SHA256 digests and byte counts before and after decompression appear in `record_archives.json`. To restore the original tables in a fresh checkout, run `python -B compile_repair/artifacts/cp5_1_v1/record_archives.py restore` from the repository root. This command restores only the local tables listed in the manifest and first verifies the bytes of existing files. Native compilation and analysis logs may contain expressions from third-party source code and are for local research only. The paths, lengths and SHA256 digests of individual local logs appear in `partial_ir_summary.json`.

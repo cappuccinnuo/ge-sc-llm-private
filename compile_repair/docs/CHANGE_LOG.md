@@ -3553,3 +3553,13 @@ Modified by Codex. This revision translates the documents below. Reported result
 - `compile_repair/artifacts/cp3_preflight_v1/README.md`
 - `compile_repair/artifacts/cp3_review_v1/README.md`
 - `compile_repair/artifacts/cp3_v1/README.md`
+
+
+## English translations of CP5 compilation and validation records | 2026-12-13
+
+Modified by Codex. This revision translates the documents below. Reported results, plans and authorization records refer to their original experiments. No training, sample selection, relabeling or changes to the data splits occurred. For the original bytes and historical checksums, see [the source revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/ea6ba788c0a3c713e9e597b70b104cbf25976c24).
+
+- `compile_repair/CP5_REPORT.md`
+- `compile_repair/artifacts/cp5_1_review_v1/README.md`
+- `compile_repair/artifacts/cp5_1_v1/README.md`
+- `compile_repair/artifacts/cp5_review_v1/README.md`
