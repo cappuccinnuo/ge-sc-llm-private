@@ -3141,3 +3141,8 @@ Modified by Codex. This revision translates the documents below. Historical dige
 - `scripts/node_sem/artifacts/summary_NS_v1/case_review_notes.json`
 - `scripts/node_sem/artifacts/summary_NS_v1/reports/reviewed_cases.csv`
 - `scripts/node_sem/artifacts/summary_NS_v1/reports/reviewed_cases.json`
+
+
+## DFG v2 research protocol | 2026-12-13
+
+Modified by Codex. Translated `scripts/DFG/dfg_v2/PROMPTS.md` into English. Historical parameters, authorization records and results remain specific to their original runs. No experiments were repeated. See [the preceding revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/6fe87cc6aeb3e51ff6590f4c40a14e305c8e3aa4) for the original text.
