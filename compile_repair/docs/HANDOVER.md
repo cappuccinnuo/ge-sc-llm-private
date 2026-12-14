@@ -1149,3 +1149,8 @@ Modified by Codex. This revision translates the documents below. Historical dige
 - `compile_repair/artifacts/cp3_entry_resume_v1/before/PROGRESS.md`
 - `compile_repair/artifacts/cp3_entry_v1/before/PROGRESS.md`
 - `compile_repair/artifacts/cp3_paths_v1/before/PROGRESS.md`
+
+
+## English CP3 and CP5 inventories (en-v1) | 2026-12-13
+
+Modified by Codex. The DAppSCAN manifest, CP5.1 population and CP5 measurement records use the same English alias for the SlowMist audit directory. Only the project directory component changes. All record positions, source digests and split assignments remain unchanged. See `artifacts/english_inventory_en_v1.json` for paired SHA-256 digests. Historical byte-level checks require the original revision identified there. No experiment was rerun.
