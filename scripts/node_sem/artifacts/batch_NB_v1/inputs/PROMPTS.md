@@ -1,282 +1,282 @@
-# MANDO-LLM 节点语义增强（NodeSem v1）：方案与 Codex 编码 Prompts
+# MANDO-LLM node semantic augmentation (NodeSem v1) — design and Codex implementation prompts
 
-版本：r19（2026-11-04）。作者：Claude（方案与审查），实现：Codex。
+Version r19 (2026-11-04). Claude designed and reviewed the protocol. Codex implemented it.
 
-**r19 相对 r18 的修改**：NS-P5A（N-A 240 次训练）审查通过（第 5N 节）。NS-P6 按 N-A 的结果补充执行细节与事后描述项（明确标为事后、只作描述）。
+**Changes from r18 to r19**. NS-P5A (240 N-A training runs) passed review (section 5N). NS-P6 adds execution details and post hoc descriptive items based on N-A results, explicitly labeled as post hoc and for descriptive use only.
 
-**r18 相对 r17 的修改**：NS-P5A 增加第 0b 节（不改变结果的耗时优化与执行顺序）与第 0c 节（与 Codex 会话、网络无关的后台运行、睡眠防护与中断恢复）。依据：8H 实测每个 fit 墙钟约 143 秒（训练约 102 秒）；NS-P4b 的阶段日志显示 NodeSem 在 reentrancy_contract/S4 上训练前的构造与校验约 90 秒、移到 GPU 与绑定约 27 秒、训练后验收约 18 秒；8H 第一次运行曾因 Windows 睡眠约 80 分钟在 71/170 处中断。
+**Changes from r17 to r18**. NS-P5A adds section 0b (runtime optimization and execution order without changing results) and section 0c (background execution independent of the Codex session and network, sleep prevention and interruption recovery). In 8H, each fit took approximately 143 seconds of wall time, including approximately 102 seconds of training. NS-P4b stage logs for NodeSem on reentrancy_contract/S4 show approximately 90 seconds for pre-training construction and verification, 27 seconds for GPU transfer and binding, and 18 seconds for post-training acceptance. The first 8H run was interrupted at 71/170 when Windows slept for approximately 80 minutes.
 
-**r17 相对 r16 的修改**：NS-P5 审查通过（第 5M 节）。NS-P5A 补充：正式 worker 的绑定方式（执行修订记录，不改已封存 plan）、禁止沿用冒烟的 1 epoch 覆盖、本机批次与服务器批次的关系。
+**Changes from r16 to r17**. NS-P5 passed review (section 5M). NS-P5A now specifies how to bind the production worker (record an execution revision without changing the sealed plan), prohibits reuse of the 1-epoch smoke-test override and clarifies the relationship between local and server batches.
 
-**r16 相对 r15 的修改**：NS-P4b 审查通过（第 5L 节）。按 EXPERIMENT_POLICY（原名为主）改写第 4.12 节的批次与预先登记、NS-P5、NS-P5A、NS-P6：S0 不再复用匿名 8H，改为新跑原名 S0o；N-A 为 {S0o,S1o,S2,S4}×{G0,G3R}=240 次；N-B 加入 S4m 名字对照；所有比较要求同一设备类型与相同 TF32 设置；SolidiFI/非 SolidiFI 分层为预先登记的描述项。
+**Changes from r15 to r16**. NS-P4b passed review (section 5L). In accordance with EXPERIMENT_POLICY (original names primary), the batches and preregistration in section 4.12, NS-P5, NS-P5A and NS-P6 were rewritten. Replace reuse of the anonymized 8H S0 results with a new original-name S0o run. N-A comprises {S0o,S1o,S2,S4}×{G0,G3R}=240 runs. N-B adds the S4m name control. All comparisons require identical device types and TF32 settings. SolidiFI/non-SolidiFI stratification is preregistered for descriptive reporting.
 
-**r15 相对 r14 的修改**：NS-P4 审查（第 5K 节）。新增 **NS-P4b**（第 5.6b 节，NS-P5 之前完成）：修正我在 NS-P4 中设定的绝对 100 MiB 显存门槛（8H 的 S0 本身在同一任务上最低空闲只有 44–74 MiB），改为相对 8H 的门槛并补完 GPU 功能验收；模态 dropout 的种子加入节点类型。
+**Changes from r14 to r15**. NS-P4 review (section 5K). Added **NS-P4b** (section 5.6b, to be completed before NS-P5). Correct the absolute 100 MiB GPU memory threshold I specified in NS-P4. The 8H S0 baseline itself had only 44–74 MiB of minimum free memory on the same task. Use a threshold relative to 8H and complete GPU functional acceptance. Include node type in the modality dropout seed.
 
-**r14 相对 r13 的修改**：NS-P3b2 审查通过（第 5J 节），下一步为 NS-P4；NS-P4 第 3 节补充原名视图的 S0o/S1o 配置登记与核对（原名为主时的配对基线所需）。
+**Changes from r13 to r14**. NS-P3b2 passed review (section 5J), and NS-P4 is next. Section 3 of NS-P4 adds registration and verification of the original-name S0o/S1o configurations required for paired baselines when original names are primary.
 
-**r13 相对 r12 的修改**：NS-P3b 审查（第 5I 节）。新增小范围纠正 Prompt **NS-P3b2**（第 5.5b2 节，NS-P4 之前完成）：把已批准但未编码的“一层检查运算”写入 STATIC，组级未知时保留已由确定证据得出的 true 位，CTX 中参数来源不再写成 unknown。NS-P4 的配置维度改为以载体为准，并登记 masked CTX 的对照配置。
+**Changes from r12 to r13**. NS-P3b review (section 5I). Added a narrowly scoped corrective prompt, **NS-P3b2** (section 5.5b2, to be completed before NS-P4). Implement the approved but unencoded “one-level checked arithmetic” in STATIC, preserve true bits supported by conclusive evidence when the group status is unknown and stop assigning unknown to parameter provenance in CTX. NS-P4 now derives configuration dimensions from the carrier and registers a masked CTX control configuration.
 
-**r12 相对 r11 的修改**：NS-P3a3 审查通过（第 5H 节），下一步为 NS-P3b；视图口径的建议见第 5H 节，待用户决定。
+**Changes from r11 to r12**. NS-P3a3 passed review (section 5H), and NS-P3b is next. The recommendation on view selection in section 5H awaits the user’s decision.
 
-**r11 相对 r10 的修改**（NS-P3a2 审查后，见第 5G 节）：新增小范围纠正 Prompt **NS-P3a3**（第 5.5a3 节，NS-P3b 之前完成）：修正冻结语法误解析导致的合取型发送者守卫漏判、`throw` 被当成未解析状态名、汇总字段未知的三值逻辑与 K 组未知的作用目标，以及一处依赖 networkx 版本的写法。NS-P3b 按当前 EXPERIMENT_POLICY（原名视图）与 facts v1.1 的逐字段 unknown_fields 改写，并增加不含变量名的 CTX 对照。
+**Changes from r10 to r11** (after the NS-P3a2 review, see section 5G). Added a narrowly scoped corrective prompt, **NS-P3a3** (section 5.5a3, to be completed before NS-P3b). Correct missed conjunctive sender guards due to frozen grammar misparsing, misclassification of `throw` as an unresolved state name, three-valued logic for unknown summary fields, the targets affected by group K unknowns and one expression dependent on the networkx version. NS-P3b was rewritten under the current EXPERIMENT_POLICY (original-name view) and the field-specific unknown_fields of facts v1.1. A CTX control without variable names was added.
 
-**r10 相对 r9 的修改**（NS-P3a 审查后，见第 5F 节）：新增纠正性 Prompt **NS-P3a2**（第 5.5a2 节，NS-P3b 之前完成）：修正状态事实“未知”被整函数扩散的错误、修正守卫对“全部为发送者比较的析取”的处理，并补充名字无关性测试。NS-P3a 期间写入的 EXPERIMENT_POLICY.md（改为只用原名视图）与本文件的主终点设计冲突，见第 5F 节，等待用户确认。
+**Changes from r9 to r10** (after the NS-P3a review, see section 5F). Added a corrective prompt, **NS-P3a2** (section 5.5a2, to be completed before NS-P3b). Correct erroneous propagation of unknown state facts across an entire function, revise guard handling of disjunctions composed exclusively of sender comparisons and add name-independence tests. The EXPERIMENT_POLICY.md written during NS-P3a (switching exclusively to the original-name view) conflicts with this document’s primary endpoint design. See section 5F. User confirmation is pending.
 
-**r9 相对 r8 的修改**（NS-P3 交付前的设计复查）：用 7 类漏洞的真实源码核对 M2/M3a 设计后发现，原设计主要围绕重入与访问控制，其余 5 类的核心模式无法表达。重写第 4.5、4.6 节与 NS-P3：
-- M3a 改为通用设计（约 200 维）：新增调用目标/金额/数据类别、未被调用的 `.call.value(x)`、返回值在 require 与 if 中检查的区分、循环内外部调用、数组长度变化、哈希与 ecrecover、环境量的用途（算术、哈希、守卫、状态写、调用）、算术操作数的类型宽度与来源及 `unchecked` 块、授权变量（与名字无关）、状态变量声明节点（K 组）、函数汇总（L 组）、合约汇总（M 组）、自身条件（D3 组）、统一的未知位（N 组）；
-- 守卫规则补充 5′（`if (msg.sender == owner) _;` 形式的 modifier）与 6（一层内部检查函数）；`||` 不计入有效相等组合；
-- 明确原则：代码不得出现漏洞类别名；不加入编译器版本特征（与数据来源相关，是捷径），版本特有写法统一成同一事实；未知与否定分开；唯一的名字例外是“函数名与合约名仅大小写不同”；
-- M2 新增 CALL、LOOP、COND、STATE_DECL、FN_SUMMARY、CONTRACT 字段与更多 TO 汇点类型；
-- NS-P3 拆成 NS-P3a（事实与测试，含其余 5 类源码的冒烟）与 NS-P3b（M2 编码、M3a 向量、模态文件），中间交审查。
+**Changes from r8 to r9** (design review before NS-P3 delivery). Checking M2/M3a against real source code from 7 vulnerability categories showed that the original design focused chiefly on reentrancy and access control and could not express the central patterns of the other 5 categories. Sections 4.5 and 4.6 and NS-P3 were rewritten.
+- M3a now adopts a general design (approximately 200 dimensions). Add call target/amount/data categories, uninvoked `.call.value(x)`, separate return value checks in require and if, external calls inside loops, array length changes, hashing and ecrecover, uses of environment values (arithmetic, hashing, guards, state writes and calls), arithmetic operand type widths and provenance, `unchecked` blocks, authorization variables (name-independent), state variable declaration nodes (group K), function summaries (group L), contract summaries (group M), the node’s own condition (group D3) and standardized unknown bits (group N).
+- Add guard rules 5′ (modifiers of the form `if (msg.sender == owner) _;`) and 6 (one level of internal checking functions). Exclude `||` from valid combinations of equality tests.
+- Clarify the principles. No vulnerability category names may appear in code. Exclude compiler version features because their association with data provenance creates a shortcut. Normalize version-specific syntax to the same facts. Keep unknown distinct from false. The only exception involving names is “function and contract names differ only in letter case.”
+- M2 adds CALL, LOOP, COND, STATE_DECL, FN_SUMMARY and CONTRACT fields and more TO sink types.
+- Split NS-P3 into NS-P3a (facts and tests, including smoke tests on source code for the remaining 5 categories) and NS-P3b (M2 encoding, M3a vectors and modality files), with review between them.
 
-**r8 相对 r7 的修改**（NS-P2b 审查后，见第 5E 节）：NS-P2b 验收通过，进入 NS-P3。更正第 5D 节中关于残留名字原因的错误说法；共享上下文中的文档校验命令写成 doc_check 的实际用法（`--expect-cjk` 与 `路径:追加前字节数`）。
+**Changes from r7 to r8** (after the NS-P2b review, see section 5E). NS-P2b passed acceptance. Proceed to NS-P3. Correct the erroneous explanation for residual names in section 5D. Update the shared context’s document verification command to reflect actual doc_check usage (`--expect-cjk` and `path:pre-append-byte-count`).
 
-**r7 相对 r6 的修改**（NS-P2 审查后，见第 5D 节）：NS-P2 的数据与代码经复核成立；但 NS-P2 写入的四处文档（NS_P2_REPORT.md、PROGRESS.md 的 NS-P2 节、HANDOVER.md 的 NS-P2 节、training_changes §74）中所有中文都被写成了字面的 `?`，内容无法恢复。新增纠正性 Prompt **NS-P2b**（第 5.4b 节，NS-P3 之前完成）：重写这四处文档、加文档写入校验，并做一项编号影响的只读诊断。共享上下文增加文档编码不变量。M2 的匿名文本沿用 8G 的逐文件编号（第 4.5 节）。
+**Changes from r6 to r7** (after the NS-P2 review, see section 5D). Review confirmed the NS-P2 data and code. However, all Chinese text written by NS-P2 in four document locations (NS_P2_REPORT.md, the NS-P2 section in PROGRESS.md, the NS-P2 section in HANDOVER.md, and training_changes §74) was replaced with literal `?` characters, making recovery impossible. Added a corrective prompt, **NS-P2b** (section 5.4b, to be completed before NS-P3), to rewrite these four sections, add document write checks and conduct a read-only diagnostic of numbering effects. The shared context now includes a document encoding invariant. Anonymized M2 text retains the 8G per-file numbering convention (section 4.5).
 
-**r6 相对 r5 的修改**（NS-P1b 审查后，见第 5C 节）：NS-P1b 验收通过，可以进入 NS-P2。更正 r5 中对 r4 初始尺度的表述（不能断言 r4 “无法学习”）；NS-P2 补充模态 manifest 必须满足的载体契约，以及“生产者代码改动后必须重新生成特征”的规则。
+**Changes from r5 to r6** (after the NS-P1b review, see section 5C). NS-P1b passed acceptance and NS-P2 may begin. Correct the r5 characterization of the r4 initialization scale (one cannot assert that r4 “cannot learn”). NS-P2 now specifies the carrier contract for modality manifests and the rule requiring feature regeneration after producer code changes.
 
-**r5 相对 r4 的修改**（NS-P1 审查后，见第 5B 节）：
-- NS-P1 的 S0 等价、60 个初值摘要和 3 项用户批准的处理方式经复核成立；新增纠正性 Prompt **NS-P1b**（第 5.3b 节），必须在 NS-P2 之前完成：
-  1. **运行版本绑定拆分**：`execution.load` 现在要求 `scripts/node_sem` 下全部 .py 与封存时逐字相同，只要 NS-P2 新增一个文件，NS-P1 的验收计划就无法再只读核验；以后 N-B 引用 N-A 结果、汇总报告时也会失败（8H 正是因此需要两次运行修订）。改为“启动新 fit 要求运行版本完全相同；只读核验已完成的 fit 不比较当前代码，改为核对封存时记录的运行版本与每个 fit 启动记录一致”，并把 NodeSem 运行版本限定为训练路径上的模块清单。
-  2. **S1 初始尺度**：r2–r4 规定 EmbeddingBag 用 N(0, 0.02)，这是方案的错误。均值池化后每个节点向量的标准差约为 0.02/√L（L 为该节点 token 数），再经 Xavier 的 Linear(64,128) 后约为 10⁻³ 量级；而训练是全图训练，每个 epoch 只有 1 次 Adam 更新，50 轮里学习率从 0.0002 起步。S1 会在前若干轮几乎没有输入信号，在早停（patience 7）下对 S1−S0 比较不公平。改为 EmbeddingBag 默认初始化 N(0,1)（第 0 行置 0），池化后接一个共享的 LayerNorm(64)。这一决定在任何 S1 训练之前做出，不依赖任何结果。
-- 特征扰动验收的重点移到特征生产者（NS-P2/P3/P7）：载体只复制预先算好的向量，载体上的扰动测试证明力有限（第 4.2 节）。
-- G0 与 G3R 共用同一份特征 manifest（以 F3 节点为全集，G0 只取原节点），在 NS-P2 中实现（第 4.2 节）。
+**Changes from r4 to r5** (after the NS-P1 review, see section 5B)
+- Review confirmed NS-P1 S0 equivalence, 60 initialization digests and 3 user-approved procedures. Added a corrective prompt, **NS-P1b** (section 5.3b), which must be completed before NS-P2.
+  1. **Separate runtime version binding rules**. Currently `execution.load` requires all .py files under `scripts/node_sem` to be byte-identical to their sealed versions. Adding even one file in NS-P2 would prevent read-only verification of the NS-P1 acceptance plan. Subsequent N-B references to N-A results and summary reporting would also fail (this is why 8H needed two runtime revisions). Instead, starting a new fit requires an exact runtime version match. For read-only verification of completed fits, compare the runtime version recorded at sealing with the launch record of each fit, without comparing current code. Restrict the NodeSem runtime version to an inventory of modules on the training path.
+  2. **S1 initialization scale**. The r2–r4 specification of N(0, 0.02) for EmbeddingBag was a design error. After mean pooling, each node vector has a standard deviation of approximately 0.02/√L (L is the node’s token count). After a Xavier-initialized Linear(64,128), the order of magnitude is approximately 10⁻³. Full-graph training performs only 1 Adam update per epoch, with a learning rate starting at 0.0002 over 50 epochs. S1 would receive almost no input signal during the first few epochs, making the S1−S0 comparison unfair under early stopping (patience 7). Switch to the default EmbeddingBag initialization N(0,1) (set row 0 to 0) and apply a shared LayerNorm(64) after pooling. This decision predates all S1 training and is independent of the results.
+- Shift the emphasis of feature perturbation acceptance tests to the feature producers (NS-P2/P3/P7). The carrier only copies precomputed vectors, limiting the evidentiary value of perturbation tests on the carrier (section 4.2).
+- G0 and G3R share a single feature manifest (all F3 nodes form the full set, and G0 selects only the original nodes). Implement this in NS-P2 (section 4.2).
 
-**r4 相对 r3 的修改**（NS-P0 审查后；NS-P0 验收通过，见第 5A 节）：
-- 采纳 NS-P0 提出的三个设计问题，并给出决定（第 4.2、4.5、4.6 节，NS-P3）：
-  - NS-Q1：`label` 是生成器的结构性 DOT 标签（代码文本 + AST 锚点），不是漏洞标签。只允许冻结 Projector 用它做 AST 身份对齐，禁止进入任何特征文本；
-  - NS-Q2：变量名只从已封存的 F3 L1 证据（Symbol.name、Symbol.kind）和 L2 边的 state_vars 读取，再经 8G 双射映射；禁止使用 Symbol.id、跨度、文件路径；
-  - NS-Q3：守卫改为 AST 词法规则（require/assert 前置、if 分支包含、提前退出的 if、modifier 前缀），带极性；不再用 if/while 条件支配推断守卫。CFG 只用于顺序与可达性，不支持的函数记为 unknown。
-- 修正方案自身的三处错误：
-  - S1 的嵌入改为全模型共享的一个 `EmbeddingBag(V, 64, mode="mean")`。r3 的“每种节点类型一个 Embedding(V,128)”有 17×410 万 ≈ 7000 万参数，掩码平均还要展开 N×512×128 的中间张量，本机放不下；
-  - 层数回退必须写成 `cfg.layers if spec.layers is None else spec.layers`（r3 中的 `spec.layers or cfg.layers` 会把 0 层变成 2 层）；
-  - 8H 运行版本核对改为通过 `benchmark_v2.execution.load` 的生效修订链（runtime_resume_v2），而不是与原 plan 的 runtime 字面相等。
-- 去掉 HCG 自身 CFG 边作后备（它有跨函数的边：88/1/147/67）。
-- NS-P1 开头补做 60 个初值的 tensor digest 独立重算（NS-P0 因审批限制没做）；需要用户在 Codex 中明确批准对 SHA 已核对的本地文件使用 torch.load。
-- NS-P4 增加一次 GPU 显存探针（需授权），因为 8H 中重入合约 G3R 的整卡最小空闲只有 44 MiB。
+**Changes from r3 to r4** (after the NS-P0 review. NS-P0 passed acceptance, see section 5A)
+- Accept the three design issues raised in NS-P0 and record decisions (sections 4.2, 4.5 and 4.6, NS-P3).
+  - NS-Q1. The `label` field is a structural DOT label from the generator (code text + AST anchor), distinct from a vulnerability label. Only the frozen Projector may use it for AST identity alignment. Exclude it from all feature text.
+  - NS-Q2. Read variable names only from sealed F3 L1 evidence (Symbol.name, Symbol.kind) and state_vars on L2 edges, then apply the 8G bijection. Do not use Symbol.id, spans or file paths.
+  - NS-Q3. Use lexical AST rules with polarity for guards (preceding require/assert, containment in an if branch, early-exit if and modifier prefixes). Discontinue guard inference from dominance by if/while conditions. Use the CFG only for order and reachability. Mark unsupported functions unknown.
+- Correct three errors in the design itself.
+  - For S1 embeddings, use a single `EmbeddingBag(V, 64, mode="mean")` shared across the model. The r3 proposal of one Embedding(V,128) per node type requires 17×4.10 million ≈ 70 million parameters. Masked averaging also requires materializing an N×512×128 intermediate tensor, exceeding local memory.
+  - The layer-count fallback must be `cfg.layers if spec.layers is None else spec.layers` (the r3 expression `spec.layers or cfg.layers` changes 0 layers to 2).
+  - Verify the 8H runtime version through the effective revision chain in `benchmark_v2.execution.load` (runtime_resume_v2) instead of requiring literal equality with runtime in the original plan.
+- Remove the HCG’s own CFG edges as a fallback because they include interprocedural edges (88/1/147/67).
+- Begin NS-P1 by independently recomputing tensor digests for 60 initializations (omitted from NS-P0 because of approval restrictions). The user must explicitly approve torch.load in Codex for local files with verified SHA digests.
+- Add one GPU memory probe in NS-P4 (authorization required) because minimum free memory across the entire GPU was only 44 MiB for the reentrancy contract task with G3R in 8H.
 
-**r3 相对 r2 的修改**（DFG 侧审查补充，不改变方案结构与 NS-P0）：
-- 离线 GPU 任务不得与训练并行，必须检查 GPU 锁（5.1 不变量）；
-- 主终点处于天花板附近，主比较另报逐折错误数与相对错误减少率（只作描述）；
-- 重入另附非 SolidiFI 正例与误报的逐节点表；
-- LLM 试点允许在 CPU 上运行，以便与 N-A 并行。
-分支：`node-sem`（从 `dfg-v2@ffc48d79` 切出）。全部新代码、文档与产物都在 `scripts/node_sem/` 下，不与 `scripts/DFG/` 混合。
+**Changes from r2 to r3** (supplementary DFG review, preserving the design structure and NS-P0)
+- Offline GPU jobs must check the GPU lock and must never overlap with training (invariants in 5.1).
+- The primary endpoint is near its ceiling. Also report per-fold error counts and relative error reduction for the primary comparison (descriptive only).
+- For reentrancy, additionally provide a node-level table of non-SolidiFI positive cases and false positives.
+- The LLM pilot may run on the CPU in parallel with N-A.
+The branch is `node-sem`, created from `dfg-v2@ffc48d79`. All new code, documentation and artifacts reside in `scripts/node_sem/`, separate from `scripts/DFG/`.
 
-**r2 相对 r1 的主要修改：**
-1. 特征接入方式改为“token 属性载体”（第 4.9 节）。dfg_v2 的模型构造、注册校验、checkpoint 绑定、输入保护和 benchmark_v2 训练器全部原样复用，作者代码与 `scripts/DFG/**` 零改动。
-2. 补上一个泄漏点：DFG 边上的拼写属性是原名，主视图必须先经 8G 的文件内双射映射成匿名名（第 4.2 节）。
-3. 特征配置改名为 S0–S8，避免与图存储的 F0–F3 混淆。
-4. Prompt 重写到函数、数据格式、调用顺序、测试和验收这一层，并借鉴了「Mando-LLM paper analysis」中 Prompt 1–9 的细节（Oracle 用例、LLM schema、忠实性公式、蒸馏防泄漏检查等）。
+**Principal changes from r1 to r2**
+1. Feature integration now uses a “token attribute carrier” (section 4.9). Reuse dfg_v2 model construction, registration verification, checkpoint binding, input protection and the benchmark_v2 trainer unchanged. Leave the authors’ code and `scripts/DFG/**` intact.
+2. Address an additional leakage source. Spelling attributes on DFG edges contain original names. The primary view must first map them to anonymized names through the within-file 8G bijection (section 4.2).
+3. Rename feature configurations S0–S8 to distinguish them from graph store versions F0–F3.
+4. Rewrite the prompts to specify functions, data formats, call sequences, tests and acceptance criteria, drawing on Prompts 1–9 in “Mando-LLM paper analysis” (oracle cases, LLM schema, fidelity formulas, distillation leakage checks and related details).
 
 ---
 
-## 1. 现状（依据仓库代码与三份记录文档）
+## 1. Current status based on repository code and three record documents
 
-### 1.1 仓库结构与已有修改
+### 1.1 Repository structure and existing changes
 
-- **作者代码**（`process_graphs/`、`sco_models/`、`node_classifier.py`、`graph_classifier.py`）中已有本地修改，按 HANDOVER 第 2 节和 DFG 共享上下文保持原样：
-  - 调用边类型恢复、end_if/end_loop 修复、EarlyStopping 消息；
-  - `reflect_graph` 的 DATA_DEF_USE 特判；
-  - `model_hgt` 的 GRADIENT FIX。
+- **Original authors’ code** (`process_graphs/`, `sco_models/`, `node_classifier.py`, `graph_classifier.py`) already contains local modifications. Preserve the following changes under section 2 of HANDOVER and the shared DFG context.
+  - Restoration of call edge types, corrections to end_if/end_loop and the EarlyStopping message.
+  - Special handling of DATA_DEF_USE in `reflect_graph`.
+  - GRADIENT FIX in `model_hgt`.
   
-  NodeSem 不再改作者代码。
-- **DFG v2**：`scripts/DFG/dfg_v2/`（约 3.2 万行），以及 `benchmark_v2/`（8D–8H 的基准 v2 执行器）。
+  NodeSem makes no further changes to the authors’ code.
+- **DFG v2** comprises `scripts/DFG/dfg_v2/` (approximately 32,000 lines) and `benchmark_v2/` (the benchmark v2 runner for 8D–8H).
 
-### 1.2 DFG v2 提供的输入
+### 1.2 Inputs provided by DFG v2
 
-- **图存储**：`graphs_v2_r1/store.json`，F0（原作者图）到 F3。
-- **剖面**：G0、G1R、G2R、G3R、G3。关系名为 `DATA_DEF_USE`、`WRITES_STATE`、`READS_STATE`、`ENV_FLOW` 及各自的 `REV_*`。
-- **辅助节点**：只有 `env_source`。L2 的状态变量中转点是已有的声明节点。
-- **原节点属性**：`code`、`label`、`method`、`node_info_vulnerabilities`、`node_source_code_lines`、`node_type`、`source_file`、`token`、`type_label`。
-  - `code` 来自作者清洗后的文件，没有注释和空行。
-  - `token` 是 float32[512]，存的是 codet5p-770m 的 token ID，右侧用 0 填充。
-- **节点类型**：`contract_declaration`、`function_definition`、`constructor_definition`、`modifier_definition`、`new_variable`、`expression_statement`、`return`、`if`、`end_if`、`for`、`while`、`end_loop`、`continue_statement`、`library_declaration`、`interface_declaration`、`struct_declaration`、`env_source`。
-  - modifier 调用在 HCG 中没有节点；modifier 定义有节点。
+- **Graph storage** uses `graphs_v2_r1/store.json`, covering F0 (the authors’ original graphs) through F3.
+- **Profiles** include G0, G1R, G2R, G3R and G3. Relation names are `DATA_DEF_USE`, `WRITES_STATE`, `READS_STATE`, `ENV_FLOW` and their respective `REV_*` counterparts.
+- **Auxiliary nodes** consist solely of `env_source`. Existing declaration nodes serve as intermediaries for state variables in L2.
+- **Original node attributes** are `code`, `label`, `method`, `node_info_vulnerabilities`, `node_source_code_lines`, `node_type`, `source_file`, `token` and `type_label`.
+  - The `code` text comes from files cleaned by the authors, with comments and blank lines removed.
+  - The `token` attribute is a float32[512] array storing codet5p-770m token IDs with right padding of 0.
+- **Node types** are `contract_declaration`, `function_definition`, `constructor_definition`, `modifier_definition`, `new_variable`, `expression_statement`, `return`, `if`, `end_if`, `for`, `while`, `end_loop`, `continue_statement`, `library_declaration`, `interface_declaration`, `struct_declaration` and `env_source`.
+  - The HCG has nodes for modifier definitions but none for modifier invocations.
 
-### 1.3 模型与训练路径（NodeSem 接入时依赖的代码事实）
+### 1.3 Model and training paths (implementation details required for NodeSem integration)
 
-**模型构造与前向：**
-- `dfg_v2/model.py::_construct`：
-  - `_features(model)` 对 `inside_token` 调用 `gu.get_node_token(model.nx_graph)`，读取每个节点的 `token` 属性；
-  - `in_size` 取特征维度；
-  - `adapt_ws = [nn.Linear(in_size, 128)]`，按节点类型各一个。
-- 作者 forward 只做 `h[ntype] = F.gelu(self.adapt_ws[n_id](G.nodes[ntype].data['inp']))`，然后经过 `gcs` 和 `classify`。
+**Model construction and forward pass**
+- `dfg_v2/model.py::_construct`
+  - For `inside_token`, `_features(model)` calls `gu.get_node_token(model.nx_graph)` to read each node’s `token` attribute.
+  - The value of `in_size` is the feature dimension.
+  - `adapt_ws = [nn.Linear(in_size, 128)]`, one per node type.
+- The authors’ forward method performs only `h[ntype] = F.gelu(self.adapt_ws[n_id](G.nodes[ntype].data['inp']))` before passing the result through `gcs` and `classify`.
 
-**校验链：**
-- `dfg_v2/model.py::validate_registration`（被 `benchmark_v2/runtime_model.py` 和 `benchmark_v2/checkpoint.py::validate_binding` 调用）会重新执行 `_features(model)`，并与图中的 `inp` 逐位比较。
-- `paper_runtime.validate_registration` 只检查 `len(adapt_ws)` 是否等于节点类型数。
-- `benchmark_v2/checkpoint.py::validate_binding` 核对 binding 中的 `graph`、`folds`、`labels`、`label_view`、`feature_view`、`feature_npz` 文件 SHA。
+**Verification chain**
+- The function `dfg_v2/model.py::validate_registration` (called by `benchmark_v2/runtime_model.py` and `benchmark_v2/checkpoint.py::validate_binding`) reruns `_features(model)` and compares the output bitwise with `inp` in the graph.
+- The function `paper_runtime.validate_registration` checks only whether `len(adapt_ws)` equals the number of node types.
+- The function `benchmark_v2/checkpoint.py::validate_binding` verifies the file SHA digests for `graph`, `folds`, `labels`, `label_view`, `feature_view` and `feature_npz` in the binding.
 
-**训练与审计：**
-- `benchmark_v2/trainer.py::fit(model, parts, task, labels, config, dest, binding, original_ids, support, memory_guard)`：Adam + OneCycle，按 inner_val loss 选 best，outer_test 只在训练结束后评分。
-- `benchmark_v2/support.py::gradient_audit` 会遍历 `model.gcs`。只要剖面中有带训练支持的 v2 关系，就要求 v2 消息参数有梯度，所以 0 层的模型只能用于 G0。
+**Training and auditing**
+- The function `benchmark_v2/trainer.py::fit(model, parts, task, labels, config, dest, binding, original_ids, support, memory_guard)` uses Adam + OneCycle, selects best by inner_val loss and scores outer_test only after training.
+- The function `benchmark_v2/support.py::gradient_audit` traverses `model.gcs`. Whenever the profile contains a v2 relation with training support, the v2 message parameters must have gradients. Consequently, models with 0 layers are restricted to G0.
 
-**执行器：**
-- `benchmark_v2/execution.py` 写死了 8H 的 `DEFAULT`、`VERSION` 和 plan 结构，只能参照改写，不能直接调用它的 `load`/`construct`。
-- 它绑定的运行版本 `experiment/run.py::_code_refs()` 会枚举 `scripts/DFG/**` 与 `sco_models/**` 下的全部 `.py`（不含 artifacts 和 tests）。
+**Runner**
+- The module `benchmark_v2/execution.py` hard-codes the 8H `DEFAULT`, `VERSION` and plan structure. Use it as a reference for adaptation. Do not call its `load`/`construct` directly.
+- Its runtime version binding uses `experiment/run.py::_code_refs()`, which enumerates all `.py` files under `scripts/DFG/**` and `sco_models/**`, excluding artifacts and tests.
 
-**两个直接后果：**
-1. **任何新的 `.py` 放进 `scripts/DFG/` 都会改变旧 plan 的运行版本绑定**，导致 8B/8H 的 verify 失败。这也是把 NodeSem 放在 `scripts/node_sem/` 的硬性原因。
-2. **GPU 锁**：`scripts/DFG/experiments/artifacts/dfg_v2/.training.lock`，用 `experiment/run.py::_Lock`。NodeSem 必须使用同一把锁。
+**Two direct consequences**
+1. **Adding any new `.py` file under `scripts/DFG/` changes the runtime version binding for earlier plans**, causing 8B/8H verification to fail. This is a technical requirement for placing NodeSem under `scripts/node_sem/`.
+2. **GPU lock**. NodeSem must use the same lock at `scripts/DFG/experiments/artifacts/dfg_v2/.training.lock` through `experiment/run.py::_Lock`.
 
-### 1.4 基准 v2 协议（沿用）
+### 1.4 Retained benchmark v2 protocol
 
-- **特征**：N-anon-s。8G 已为全部 HCG 节点生成改名后的 `code`（`benchmark_v2/anon_parity.py::node_code_view`）、改名后的源码（`prepare_spelling.load_result`），以及匿名 token 特征 NPZ（original、anonymous 两个视图）。
-- **折**：8D 分组嵌套折。合约任务 5 折，节点任务 10 折。
-- **标签**：L-audit（C1 作为 target，C2 排除项屏蔽）。
-- **其余**：seed=1，local_dev_v1。训练配置见 8H（Adam + OneCycle，50 轮，patience 7，delta 0.001，hidden 128，2 层，8 头，shared_projection，mean）。
-- **初值**：constructor 种子 = 10000 + fold + 1000·[合约任务]；fit 种子 = constructor + 1000000。8H 为每个（任务、折、剖面）封存了零步初值。
+- **Features** use N-anon-s. For all HCG nodes, 8G has generated renamed `code` (`benchmark_v2/anon_parity.py::node_code_view`), renamed source files (`prepare_spelling.load_result`) and anonymized token feature NPZ files (original and anonymous views).
+- **Folds** follow the 8D grouped nested splits, with 5 folds for contract tasks and 10 for node tasks.
+- **Labels** use L-audit (C1 as the target, C2 exclusions masked).
+- **Other settings** include seed=1 and local_dev_v1. See 8H for the training configuration (Adam + OneCycle, 50 epochs, patience 7, delta 0.001, hidden 128, 2 layers, 8 heads, shared_projection, mean).
+- **Initialization** uses constructor seed = 10000 + fold + 1000·[contract task] and fit seed = constructor + 1000000. For each (task, fold, profile), 8H sealed the initialization before any updates.
 
-### 1.5 推动节点增强的证据
+### 1.5 Evidence motivating node augmentation
 
-**8H 结果（L-audit，best，折均 BF1%）：**
+**8H results (L-audit, best, mean BF1% across folds)**
 
-| 任务 | G0 | G3R | G3R − G0 |
+| Task | G0 | G3R | G3R − G0 |
 |---|---:|---:|---|
-| 重入节点（DFG 主终点） | 98.09 | 99.12 | +1.04，10/10 折，Holm p=0.0078 |
-| 访问控制节点 | 97.71 | 98.35 | +0.64（描述） |
-| 重入合约 | 93.68 | 95.02 | +1.34（描述） |
-| 访问控制合约 | 91.02 | 93.01 | +1.99（描述） |
+| Reentrancy nodes (DFG primary endpoint) | 98.09 | 99.12 | +1.04, 10/10 folds, Holm p=0.0078 |
+| Access control nodes | 97.71 | 98.35 | +0.64 (descriptive) |
+| Reentrancy contracts | 93.68 | 95.02 | +1.34 (descriptive) |
+| Access control contracts | 91.02 | 93.01 | +1.99 (descriptive) |
 
-**节点特征的缺陷：**
-1. 特征是原始 ID（约 0–32k），被当作浮点数直接送进线性层。
-2. Prompt 5 的注意力探针显示，第一层注意力几乎是单邻居的（`next_line` 96–99%、`READS_STATE` 98.6–99.8% 的 head 最大权重 ≥0.99）。
-3. 8C/8D 显示这种特征对位置变化极其脆弱。
-4. 8D-A 显示访问控制有大量来自函数上下文的预测翻转：节点自身文本没变，但所在函数的名字变了，预测就变了。
+**Limitations of node features**
+1. The features are raw IDs (approximately 0–32k) passed directly to a linear layer as floating-point values.
+2. The attention probe in Prompt 5 showed that first-layer attention concentrated almost entirely on one neighbor (maximum head weight ≥0.99 for 96–99% of heads on `next_line` and 98.6–99.8% on `READS_STATE`).
+3. Results from 8C/8D show that these features are extremely sensitive to positional changes.
+4. In 8D-A, many predictions for access control flipped because of function context. Changing the enclosing function’s name altered the prediction even when the node’s own text remained unchanged.
 
-**语义缺口：**
-- 访问控制关键字基线 99.5，已饱和；重入关键字基线 85.6。
-- 访问控制真实正例只检出 2/20。phishable 和 mycontract 中的 `require(tx.origin == owner)` 被漏掉：SolidiFI 模板用 tx.origin 与参数比较，这两个文件用它与状态变量比较。
-- 图中缺少三类信息：守卫支配关系、modifier 的应用、构造函数身份。
+**Semantic gaps**
+- The access control keyword baseline is saturated at 99.5. The reentrancy keyword baseline is 85.6.
+- Only 2/20 real access control positives were detected. The checks `require(tx.origin == owner)` in phishable and mycontract were missed. The SolidiFI template compares tx.origin with a parameter, whereas these two files compare it with a state variable.
+- Three types of information are missing from the graph — guard dominance, modifier application and constructor identity.
 
-### 1.6 记录文档中仍然存在、与本方案相关的问题
+### 1.6 Unresolved issues in the records relevant to this design
 
-- **L-audit 只是诊断标签视图，不是金标准。** 人工依赖核验（512/111 条）尚未补齐。
-- **单 seed、本机运行。** 交叉验证的各折共享训练数据；完整固定图前向属于传导式设定。
-- **SolidiFI 样本占主导**（访问控制 40/57、重入 40/71 个节点任务文件）。非 SolidiFI 的正例很少（访问控制 20、重入 32/33）。
-- **`gu.get_node_token` 用逐行 `torch.cat` 拼接**，复杂度是 O(n²·D)，8H 中 CPU 准备已经很慢。NodeSem 的载体维度 D 要控制在 1000 以内，并在 NS-P4 中实测。
-- **WSL 中 git 推送曾因 DNS 失败**（8D 时已恢复）。Codex 不 push，除非用户要求。
+- **L-audit is a diagnostic label view and cannot serve as a gold standard.** Manual dependency verification (512/111 entries) remains incomplete.
+- **Single-seed local execution.** Cross-validation folds share training data. Forward passes on the complete fixed graph constitute a transductive setting.
+- **SolidiFI samples predominate** (40/57 access control files and 40/71 reentrancy files in the node tasks). Non-SolidiFI positives are scarce (20 for access control, 32/33 for reentrancy).
+- **`gu.get_node_token` concatenates rows individually with `torch.cat`**, giving O(n²·D) complexity. CPU preparation was already slow in 8H. Keep the NodeSem carrier dimension D at or below 1000 and measure it in NS-P4.
+- **Git pushes from WSL previously failed because of DNS issues** (resolved by 8D). Codex must not push unless requested by the user.
 
-### 1.7 约束
+### 1.7 Constraints
 
-- 训练环境：Python 3.7.12、PyTorch 1.8.1+cu111、DGL 0.6.1、transformers 4.30.2、tree_sitter 0.20.4，离线运行。
-- 本机 RTX 3050 4GiB。mando 环境无法运行现代 LLM 和 sentence-transformers。
-
----
-
-## 2. 已确定的决策
-
-1. **主视图**：基准 v2（N-anon-s + 分组折 + L-audit）是唯一主终点。原名视图是预先登记的次要终点，必须报告，但不据此下结论。
-2. **运行位置**：全部先在本机运行（包括 3B 级 LLM 的试点），以后在服务器上复跑，两边的结果不混合。
-3. **代码位置**：新文件夹 `scripts/node_sem/`，新分支 `node-sem`。只通过 import 复用 `scripts/DFG/**`，作者代码与 `scripts/DFG/**` 零修改；也不得在 `scripts/DFG/` 下新增任何文件。
-4. **编译与 IR**：当前沿用 MANDO-LLM 的思路，不依赖编译。M3a 的事实提取做成可替换后端（现在只有 AST 后端）。以后有了让全部合约都能编译的组件，再加 IR 后端，输出同一份事实 schema。
+- Training runs offline with Python 3.7.12, PyTorch 1.8.1+cu111, DGL 0.6.1, transformers 4.30.2 and tree_sitter 0.20.4.
+- The local GPU is an RTX 3050 with 4 GiB. The mando environment cannot run modern LLMs or sentence-transformers.
 
 ---
 
-## 3. 对节点增强原方案的修订与理由
+## 2. Confirmed decisions
 
-| # | 项目 | 原方案 | 修订后 | 理由 |
+1. **Primary view**. Benchmark v2 (N-anon-s + grouped folds + L-audit) is the sole primary endpoint. The original-name view is a preregistered secondary endpoint. Reporting is mandatory, but conclusions must not be based on it.
+2. **Execution location**. Run everything locally first (including the pilot with a 3B-class LLM), then repeat on the server. Keep the two sets of results separate.
+3. **Code location**. Use a new directory `scripts/node_sem/` and a new branch `node-sem`. Reuse `scripts/DFG/**` only through imports. Leave the authors’ code and `scripts/DFG/**` unchanged. Do not add any files under `scripts/DFG/`.
+4. **Compilation and IR**. Retain the MANDO-LLM approach without a compilation dependency for now. Implement M3a fact extraction with a replaceable backend (currently AST only). Once a component can compile all contracts, add an IR backend that emits the same fact schema.
+
+---
+
+## 3. Revisions to the original node augmentation design and their rationale
+
+| # | Item | Original design | Revision | Rationale |
 |---|---|---|---|---|
-| 1 | 基础图与关系 | “G2 图”、`data_dep` 等 | 使用 F3 图的四种 v2 关系；特征实验在 G0 和 G3R 上做 | 与已实现的 DFG v2 一致。G3R 是预先登记的 DFG 主终点剖面；G\*=G3 只作参考 |
-| 2 | 协议 | 5 seed、普通 KFold | 基准 v2：分组嵌套折、L-audit、seed=1、只用内层验证做选择、Holm 校正 | 与 DFG 结果可比 |
-| 3 | token 核查 | 第一步 | 删除 | 已在 Prompt 0/4/5 证实 |
-| 4 | 新增 S1 | 无 | 可学习的 token 嵌入加掩码平均池化 | 区分增益来自“正确处理 ID”还是来自预训练知识 |
-| 5 | 文本视图 | 原代码 | 主视图用 N-anon-s；次要视图用原文 | 去掉 SolidiFI 的名字通道 |
-| 6 | 边上的拼写 | 未考虑 | 主视图中经 8G 的文件内双射映射成匿名名；加全文本泄漏测试 | DFG 边上的拼写属性是原名，不映射就会把名字重新带回来 |
-| 7 | 位置信息 | 绝对行号 `@L57` | 只写函数内的相对距离 | 绝对行号可能与注入位置相关 |
-| 8 | M2 后继（图片方案） | 只有 `FROM` | 新增 `TO`，并按汇点类型标注（调用参数、调用金额、守卫、状态写、返回） | 重入与访问控制需要知道“值流向哪里” |
-| 9 | 守卫 | owner 类名字的正则 | 改为操作数的结构类别及比较组合 | 改名视图里没有“owner”；“tx.origin 对状态变量”与“tx.origin 对参数”正好区分 phishable 与 SolidiFI 模板 |
-| 10 | modifier 与构造函数 | 只有“受修饰器保护” | 新增 modifier 解析、modifier 体内基于发送者的守卫、构造函数身份 | 8B/8C 证实这三类信息在图中缺失 |
-| 11 | 语法袋（图片方案） | 无 | M3a 增加约 12 维 | 便宜、确定、与名字无关 |
-| 12 | 辅助节点 | 占位文本加零向量 | `env_source` 的文本就是它的键 | 与 8G 的做法一致 |
-| 13 | 存在位与 LayerNorm | 无 | 每个模态一个存在位；连续模态先过 LayerNorm | 区分缺失与真的为零；避免重蹈原始 ID 尺度导致注意力饱和的覆辙 |
-| 14 | PCA | 每折拟合 | 取消，改为可学习的逐模态投影 | 每个任务约 1.3–1.8 万节点，显存不是问题 |
-| 15 | 接入方式 | 修改 `model_hgt` 的 forward 与训练脚本 | 把拼接后的向量写进内存图副本的 `token` 属性，只替换 `adapt_ws` 的模块，作者代码零修改 | 现有的注册校验、checkpoint、输入保护、训练器原样可用（第 4.9 节） |
-| 16 | 初值 | 未规定 | `gcs`、`classify` 从 8H 同一（任务、折、剖面）的零步初值复制；新模块用按名字派生的种子初始化 | 配对初值 |
-| 17 | 无图对照（ORACAL） | 只列为风险 | S4-noG：G0 图、0 层 HGT | 检验图结构是否仍然有贡献 |
-| 18 | LLM | 本地 7B，经 OpenAI 兼容接口 | 本机用 3B GGUF Q4（llama.cpp + JSON schema 语法约束）做试点；服务器换更大的模型 | 4GiB 显存放不下 7B |
-| 19 | LLM 输入 | 函数源码 | 改名并在 AST 上去注释，函数内再按首次出现顺序重新编号；相对行号由 AST 生成并保存到节点的映射 | 8G 的改名源码保留注释；重新编号后跨文件的重复函数可以共用缓存 |
-| 20 | 提取环境 | 未规定 | 编码器、LLM、句向量在离线环境 nodesem 中运行，只输出带 SHA 的文件 | mando 环境被 py3.7 限制 |
-| 21 | G0 上的 S3/S4 | 未说明 | 明确：S3/S4 的特征来自 DFG 分析。所以 G0 上的 S3/S4 表示“DFG 信息以特征形式进入、而不是以边的形式”；交互项要按此解读 | 避免把 G0+S4 误读为不含 DFG 信息 |
-| 22 | 不采纳 | — | IR（本版）、RAG、按中心性选节点、把安全分析字段放进主方案（只作 S7 对照）、边描述（留给第三个创新点） | 见第 2 节第 4 条；以及泄漏与范围方面的考虑 |
+| 1 | Base graph and relations | “G2 graph,” `data_dep`, etc. | Use the four v2 relations in F3 graphs and conduct feature experiments on G0 and G3R | Consistent with the implemented DFG v2. G3R is the preregistered DFG primary endpoint profile. G\*=G3 is for reference only |
+| 2 | Protocol | 5 seeds, ordinary KFold | Benchmark v2 with grouped nested folds, L-audit, seed=1, selection by inner validation only and Holm correction | Comparability with DFG results |
+| 3 | Token verification | First step | Removed | Already verified in Prompt 0/4/5 |
+| 4 | Addition of S1 | None | Learnable token embeddings with masked mean pooling | Distinguish gains from proper ID handling from gains attributable to pretrained knowledge |
+| 5 | Text views | Original code | N-anon-s as the primary view and original text as the secondary view | Remove the SolidiFI name channel |
+| 6 | Spellings on edges | Unaddressed | In the primary view, map to anonymized names via the 8G within-file bijection. Add a full-text leakage test | Spelling attributes on DFG edges contain original names. Omitting the mapping would reintroduce those names |
+| 7 | Position information | Absolute line numbers such as `@L57` | Use only relative distances within functions | Absolute line numbers may correlate with injection locations |
+| 8 | M2 successors (illustrated design) | Only `FROM` | Add `TO` with sink types (call argument, call value, guard, state write and return) | Reentrancy and access control require information on where values flow |
+| 9 | Guards | Regular expressions for names such as owner | Structural operand categories and combinations of comparisons | The renamed view lacks “owner.” Comparing tx.origin with a state variable versus a parameter distinguishes phishable from the SolidiFI template |
+| 10 | Modifiers and constructors | Only “protected by a modifier” | Add modifier resolution, sender-based guards in modifier bodies and constructor identity | Results from 8B/8C confirm all three are missing from the graph |
+| 11 | Bag of syntactic features (illustrated design) | None | Add approximately 12 dimensions to M3a | Low cost, deterministic and name-independent |
+| 12 | Auxiliary nodes | Placeholder text plus zero vector | Use the key itself as the text of `env_source` | Consistent with 8G |
+| 13 | Presence bits and LayerNorm | None | One presence bit per modality. Apply LayerNorm first to continuous modalities | Distinguish missing values from genuine zeros and avoid repeating the attention saturation caused by raw ID scale |
+| 14 | PCA | Fit per fold | Replace with learnable per-modality projections | At approximately 13,000–18,000 nodes per task, GPU memory is sufficient |
+| 15 | Integration | Modify the forward method of `model_hgt` and the training script | Write concatenated vectors to the `token` attribute of an in-memory graph copy. Replace only the modules in `adapt_ws`. Preserve the authors’ code | Existing registration checks, checkpoints, input protection and trainer remain usable unchanged (section 4.9) |
+| 16 | Initial values | Unspecified | Copy `gcs` and `classify` from the 8H zero-step initialization for the same (task, fold, profile). Initialize new modules with name-derived seeds | Paired initial values |
+| 17 | Graph-free control (ORACAL) | Listed only as a risk | S4-noG uses the G0 graph with 0 HGT layers | Test whether graph structure still contributes |
+| 18 | LLM | Local 7B model via an OpenAI-compatible interface | Pilot a 3B GGUF Q4 model locally (llama.cpp + JSON schema grammar constraints). Use a larger model on the server | 4 GiB of GPU memory cannot accommodate 7B |
+| 19 | LLM input | Function source code | Rename identifiers, remove comments via the AST and renumber within each function by first occurrence. Generate relative line numbers from the AST and save their mapping to nodes | Renamed 8G source retains comments. Renumbering enables cache reuse for duplicate functions across files |
+| 20 | Extraction environment | Unspecified | Run the encoder, LLM and sentence embedding model in the offline nodesem environment, emitting only files with SHA digests | The mando environment is constrained by py3.7 |
+| 21 | S3/S4 on G0 | Unspecified | S3/S4 features derive from DFG analysis. On G0, S3/S4 therefore supply DFG information through features instead of edges. Interpret interaction terms accordingly | Avoid misinterpreting G0+S4 as free of DFG information |
+| 22 | Exclusions | — | IR (this version), RAG, node selection by centrality, security analysis fields in the primary design (S7 control only) and edge descriptions (reserved for the third research contribution) | See section 2, item 4, and considerations of leakage and scope |
 
 ---
 
-## 4. NodeSem v1 方案
+## 4. NodeSem v1 design
 
-### 4.1 总体结构
+### 4.1 Overall architecture
 
 ```
-F3 图（DFG v2）+ 源码 AST（主视图 N-anon-s；次要视图原文）
- ├─ M0 token ID（8G 匿名特征，512）──→ 可学习嵌入 + 掩码平均池化（S1）
- ├─ M1 节点代码文本 → 冻结代码编码器 → e_code（256）
- ├─ M2 DFG 上下文（结构化字段）→ 同一编码器 → e_ctx（256）
- ├─ M3a 静态行为画像（AST 后端，以后可加 IR 后端）→ b_static（约 200）
- └─ M3b 函数级 LLM 描述 → 句向量 t_sem（384，教师，只在训练期使用）
-       M3c 按折训练的学生 MLP([e_ctx; b_static]) → s_sem（384）
- → 拼接为载体向量 x_v = [存在位 | 各模态]，写进内存图副本的 token 属性
- → make_model 原样构造 → 只把 adapt_ws 换成 NodeSemAdapter → 原 HGT（G0 或 G3R）→ 节点/合约分类
+F3 graph (DFG v2) + source AST (primary view N-anon-s, secondary view original text)
+ ├─ M0 token IDs (8G anonymized features, 512) ──→ learnable embeddings + masked mean pooling (S1)
+ ├─ M1 node code text → frozen code encoder → e_code (256)
+ ├─ M2 DFG context (structured fields) → same encoder → e_ctx (256)
+ ├─ M3a static behavior profile (AST backend, optional future IR backend) → b_static (approximately 200)
+ └─ M3b function-level LLM description → sentence embedding t_sem (384, teacher, training only)
+       M3c student MLP([e_ctx; b_static]) trained per fold → s_sem (384)
+ → Concatenate into carrier vector x_v = [presence bits | modalities] and write to the token attribute of an in-memory graph copy
+ → Construct with unmodified make_model → replace only adapt_ws with NodeSemAdapter → original HGT (G0 or G3R) → node/contract classification
 ```
 
-### 4.2 通用规则
+### 4.2 General rules
 
-- **允许读取的节点属性**：`code`、`node_type`、`source_file`、`node_source_code_lines`（只用于对齐，不作为特征），以及图的边和边属性。
-  - `label` 是作者生成器的结构性 DOT 标签（节点代码文本 + `-{AST id}-{类型}-{首行}-{末行}` 锚点），不是漏洞标签（漏洞标签是 `node_info_vulnerabilities`）。**只允许冻结的 `Projector`/`node_code_view` 读取它做 AST 身份对齐**；NodeSem 自己的代码不得读取它，它的任何部分（包括锚点中的绝对行号）都不得进入特征。
-  - 禁止读取 `type_label`、`node_info_vulnerabilities`、`method`、任何标签或预测文件。
-  - **扰动验收**（每个产生特征的模块都要有）：(a) 修改 `node_info_vulnerabilities`、`type_label`、`method` → 输出逐位不变；(b) 只替换 `label` 中锚点之前的文本 → 输出逐位不变；(c) 破坏 `label` 锚点 → 明确报错，不得静默产出。
-  - **扰动验收要落在特征生产者上**（r5）：载体与 8G `assemble` 用整图指纹做完整性校验，扰动后会直接拒绝，这是正确的生产行为；NS-P1 在载体上用“临时重绑指纹”的测试只能证明载体不读这些属性。真正可能泄漏的是生产者（NS-P2 的 text_view、NS-P3 的 facts/ctx_fields/static_profile、NS-P7 的 llm_inputs）。它们的扰动测试必须是：对图的深拷贝施加 (a)(b) 扰动，直接调用生产函数（不经过载体），比较输出的行内容与数组逐位相同；manifest 中记录的输入图指纹允许不同。
-- **行集合**（r5）：特征生产者以 F3 图的节点为全集输出 manifest（原节点 + env_source），manifest 的 `profiles` 同时登记 F0（G0）与 F3（G0 之外的剖面）的图指纹。载体用于 G0 时只取原节点行，并核对被略去的行恰好是辅助节点；用于 G3R 时取全部行。DFG 不变量保证原节点在 F0 与 F3 中属性相同，NS-P2 要用测试确认这一点。
-  - 用白名单实现，并写扰动测试：修改这些禁止属性后，特征必须逐位不变。
-- **主视图文本**：节点文本来自 8G 的 `node_code_view`，源码来自 8G 的改名结果。
-  - **变量名的来源（NS-Q2 决定）**：`DATA_DEF_USE` 边本身不带变量名，只有 `ddg_fact_indices`，它指向已封存的 F3 存储中 `audit.layers.L1.evidence`；每条证据的 `symbol` 是一个 Symbol（`name`、`kind`、`type_name`、`function`、`declaration` 跨度、`id`）。L2 边带 `state_vars`（原名）。L3 边的 `spellings` 是保留的环境表达式。
-    - 只允许使用 Symbol 的 `name` 和 `kind`，以及由 `type_name` 归类得到的形状类别（mapping、array、address、uint/int、bool、bytes/string、struct/contract、other）；**禁止使用 `id`、`function`、`declaration`、任何跨度、文件路径或原始 `type_name` 文本**。
-    - 名字在主视图中按该文件的 8G 双射（`prepare_spelling.load_result(row)["mapping"]`）逐个标识符映射（成员链 `a.b` 按点拆开，保留名不变）。遇到既不是保留名、也不在双射中的标识符，直接报错，不得原样输出。
-    - 证据文件按 store 中的引用核对 SHA，并写进每个模态的 manifest。
-  - **全文本泄漏测试**：主视图的每一段特征文本和每一个 LLM 提示中，凡是 identifier token，都必须是保留名，或者属于该文件的匿名名集合。出现原名就失败。
-- **任何特征文本中都不出现绝对行号或文件名**，只用函数内的相对距离 `@-k`、`@+k`。
-- **AST 事实**一律经 `ProjectionView` + `Projector` 按 AST 身份投影到节点。不按行号或“最近节点”猜测；投影不到的事实丢弃并计数。
-- **每个模态的产物**：NPZ（只含一个数组 `features`，float32）加 manifest。manifest 记录：
-  - 版本、视图、任务、行身份与顺序（`original_graph_node_id`，辅助节点为 `env:<文件>:<键>`）；
-  - 每行的 code SHA、维度、实现文件 SHA、模型资产 SHA；
-  - 输入文本文件的 SHA。
-- **缓存键**：文本 SHA + 编码器或 LLM 资产 SHA + 提示模板 SHA。
+- **Permitted node attributes** are `code`, `node_type`, `source_file` and `node_source_code_lines` (the latter two for alignment only, excluded from features). Graph edges and edge attributes may also be read.
+  - The `label` field is a structural DOT label produced by the authors’ generator (node code text + a `-{AST id}-{type}-{first line}-{last line}` anchor). The vulnerability label is `node_info_vulnerabilities`. **Only the frozen `Projector`/`node_code_view` may read the structural label for AST identity alignment**. NodeSem’s own code must never read it. No part of it, including absolute line numbers in the anchor, may enter features.
+  - Do not read `type_label`, `node_info_vulnerabilities`, `method` or any label or prediction files.
+  - **Perturbation acceptance tests** are mandatory for every feature-producing module. (a) Modify `node_info_vulnerabilities`, `type_label` and `method` → bitwise-identical output. (b) Replace only the text preceding the anchor in `label` → bitwise-identical output. (c) Corrupt the `label` anchor → raise an explicit error. Never emit output silently.
+  - **Apply perturbation acceptance tests to feature producers** (r5). The carrier and 8G `assemble` verify integrity with whole-graph fingerprints and correctly reject perturbed graphs in production. The NS-P1 test with temporarily rebound fingerprints establishes only that the carrier ignores these attributes. Potential leakage occurs in the producers (NS-P2 text_view, NS-P3 facts/ctx_fields/static_profile and NS-P7 llm_inputs). Apply perturbations (a) and (b) to deep copies of the graph, call the production functions directly without passing through the carrier and check output row contents and arrays for bitwise identity. Input graph fingerprints recorded in the manifests may differ.
+- **Row set** (r5). Feature producers output manifests covering the full set of F3 graph nodes (original nodes + env_source). The manifest’s `profiles` field records graph fingerprints for both F0 (G0) and F3 (profiles other than G0). For G0, the carrier selects only original node rows and verifies that the omitted rows correspond exactly to auxiliary nodes. For G3R, it selects all rows. DFG invariants guarantee identical original node attributes in F0 and F3. NS-P2 must confirm this with tests.
+  - Implement an allowlist and add perturbation tests verifying bitwise feature identity after modification of these prohibited attributes.
+- **Primary-view text**. Obtain node text from 8G `node_code_view` and source code from 8G renaming results.
+  - **Variable name provenance (decision NS-Q2)**. A `DATA_DEF_USE` edge carries no variable name, only `ddg_fact_indices`, pointing to `audit.layers.L1.evidence` in the sealed F3 store. Each evidence record’s `symbol` is a Symbol with `name`, `kind`, `type_name`, `function`, a `declaration` span and `id`. L2 edges carry `state_vars` (original names). The `spellings` on L3 edges are preserved environment expressions.
+    - Use only the Symbol’s `name` and `kind` and the shape category derived from `type_name` (mapping, array, address, uint/int, bool, bytes/string, struct/contract, other). **Do not use `id`, `function`, `declaration`, any span, file path or raw `type_name` text**.
+    - In the primary view, map each identifier through the file’s 8G bijection (`prepare_spelling.load_result(row)["mapping"]`). Split member chains such as `a.b` at the dot and leave reserved names unchanged. If an identifier is neither reserved nor present in the bijection, raise an error immediately. Never emit it unchanged.
+    - Check evidence file SHA digests against the store references and record them in each modality’s manifest.
+  - **Full-text leakage test**. In every primary-view feature text and every LLM prompt, each identifier token must be either a reserved name or a member of the file’s set of anonymized names. Any original name constitutes a failure.
+- **No feature text may contain absolute line numbers or filenames.** Use only relative distances within functions, `@-k` and `@+k`.
+- Project all **AST facts** to nodes by AST identity using `ProjectionView` + `Projector`. Do not guess by line number or “nearest node.” Discard and count facts that cannot be projected.
+- **Artifacts per modality** comprise an NPZ file (only one float32 array named `features`) and a manifest. The manifest records the following.
+  - Version, view, task, row identity and order (`original_graph_node_id`, or `env:<file>:<key>` for auxiliary nodes).
+  - Per-row code SHA digest, dimensions, implementation file SHA digests and model asset SHA digests.
+  - SHA digest of the input text file.
+- **Cache key** = text SHA + encoder or LLM asset SHA + prompt template SHA.
 
-### 4.3 M0 / S1：可学习的 token 嵌入
+### 4.3 M0 / S1 — Learnable token embeddings
 
-- 输入是 8G 匿名视图的 512 个 token ID。浮点值不是精确非负整数，或超出词表，就报错。
-- **全模型共享一个** `nn.EmbeddingBag(V, 64, mode="mean")`，注册在模型上（`model.nodesem_shared["token_bag"]`），只占约 205 万参数；池化后接一个同样共享的 `nn.LayerNorm(64)`（`model.nodesem_shared["token_norm"]`，只作用于非空行，空行保持 0）；每种节点类型的适配器只持有它们的未注册引用，再接自己的 `Linear(64, 128)`。
-  - 初始化（r5）：EmbeddingBag 用 N(0, 1)（PyTorch 默认，第 0 行置 0），LayerNorm 用 1/0。r2–r4 的 N(0, 0.02) 会使输入信号在训练初期接近 0（见 r5 说明）。
-  - 不得为每种节点类型各建一个 `Embedding(V,128)`（约 7000 万参数），也不得先展开 N×512×d 的张量再做掩码平均（重入合约约 1.8 万节点时，这一中间张量就超过 1 GB）。
-  - 前向：从 `inp` 的 token 列取出每行的非零 ID（ID 0 是填充，右侧连续），拼成一维 `input` 加 `offsets` 交给 EmbeddingBag。空行得到零向量。每次前向都从 `inp` 现算，使 FitInputGuard 对 `inp` 的保护也覆盖这一路输入。
-  - CUDA 上 EmbeddingBag 的反向使用原子加，不保证逐位确定，这一点与 8H 的散射累加相同，写进 manifest。
-- V 从冻结 tokenizer 资产的词表大小读取并核对，不写死。
-- 全为填充的行输出 0，并把该模态的存在位置 0。
+- The input consists of 512 token IDs from the 8G anonymized view. Raise an error if any floating-point value is not an exact nonnegative integer or is outside the vocabulary.
+- **Share a single embedding bag across the entire model** using `nn.EmbeddingBag(V, 64, mode="mean")`. Register it on the model (`model.nodesem_shared["token_bag"]`). It requires only approximately 2.05 million parameters. Follow pooling with a shared `nn.LayerNorm(64)` (`model.nodesem_shared["token_norm"]`, applied only to nonempty rows, with empty rows remaining 0). Each node type’s adapter holds only unregistered references to these shared modules, followed by its own `Linear(64, 128)`.
+  - Initialization (r5). Use N(0, 1) for EmbeddingBag (PyTorch default, with row 0 set to 0) and 1/0 for LayerNorm. The N(0, 0.02) specified in r2–r4 would reduce the input signal to nearly 0 early in training (see the r5 explanation).
+  - Do not create a separate `Embedding(V,128)` for each node type (approximately 70 million parameters) or materialize an N×512×d tensor before masked averaging (at approximately 18,000 nodes for the reentrancy contract task, this intermediate tensor alone exceeds 1 GB).
+  - In each forward pass, extract nonzero IDs from the token columns of each row of `inp` (ID 0 denotes contiguous right padding). Concatenate them into one-dimensional `input` and pass it with `offsets` to EmbeddingBag. Empty rows yield zero vectors. Recompute from `inp` on every forward pass so that FitInputGuard protection of `inp` also covers this input path.
+  - On CUDA, EmbeddingBag backpropagation uses atomic addition and does not guarantee bitwise determinism, as with scatter accumulation in 8H. Record this in the manifest.
+- Read and verify V from the vocabulary size of the frozen tokenizer assets. Do not hard-code it.
+- For all-padding rows, output 0 and set the modality’s presence bit to 0.
 
-### 4.4 M1：节点代码编码
+### 4.4 M1 — Node code encoding
 
-**编码文本按节点类型截取：**
+**Extract text for encoding by node type.**
 
-| 节点类型 | 编码文本 |
+| Node type | Text to encode |
 |---|---|
-| `expression_statement`、`new_variable`、`return`、`continue_statement`、`struct_declaration` | 完整文本 |
-| `if`、`while` | `if ( <cond> )` / `while ( <cond> )` |
-| `for` | `for ( <init> ; <cond> ; <update> )`，不含 body |
-| `function_definition`、`constructor_definition`、`modifier_definition` | 签名（名称、参数、可见性、可变性、modifier 调用、returns），不含函数体 |
-| `contract_declaration`、`library_declaration`、`interface_declaration` | 头部，如 `contract v3 is v7` |
-| `end_if`、`end_loop` | `<END_IF>`、`<END_LOOP>` |
-| `env_source` | 环境键，如 `msg.sender` |
+| `expression_statement`, `new_variable`, `return`, `continue_statement`, `struct_declaration` | Full text |
+| `if`, `while` | `if ( <cond> )` / `while ( <cond> )` |
+| `for` | `for ( <init> ; <cond> ; <update> )`, excluding the body |
+| `function_definition`, `constructor_definition`, `modifier_definition` | Signature (name, parameters, visibility, mutability, modifier invocations and returns), excluding the body |
+| `contract_declaration`, `library_declaration`, `interface_declaration` | Header, e.g., `contract v3 is v7` |
+| `end_if`, `end_loop` | `<END_IF>`, `<END_LOOP>` |
+| `env_source` | Environment key, e.g., `msg.sender` |
 
-- 截取通过 AST 身份完成，文本取自对应视图 ProjectionView 的 compat 文本（作者预处理后的版本，没有注释）；不得从带注释的原始源码切片。失败时回退为完整文本，并按类型计数。
-- 统一做空白规范化：连续空白合并为一个空格。只在特征文本上做，不改源码。
-- **编码器**：
-  - 主编码器：`Salesforce/codet5p-110m-embedding`（256 维）；
-  - 备选：`microsoft/unixcoder-base`（768 维，均值池化），以后作为对照；
-  - 冻结，fp16 推理，最大长度 128，相同文本只编码一次，输出 float32。
-  - 权重由用户下载，Codex 不得联网。
+- Extract by AST identity from the corresponding ProjectionView compat text (the authors’ preprocessed version without comments). Do not slice the original commented source. On failure, fall back to full text and count fallbacks by type.
+- Normalize whitespace consistently by collapsing each run of whitespace into one space. Apply this only to feature text and leave source code unchanged.
+- **Encoder**
+  - The primary encoder is `Salesforce/codet5p-110m-embedding` (256 dimensions).
+  - The alternative is `microsoft/unixcoder-base` (768 dimensions, mean pooling) for later use as a control.
+  - Freeze the encoder, run fp16 inference with maximum length 128, encode identical text only once and output float32.
+  - The user downloads weights. Codex must remain offline.
 
-### 4.5 M2：DFG 上下文（结构化字段，在 nodesem 中按优先级截断）
+### 4.5 M2 — DFG context (structured fields, truncated by priority in nodesem)
 
-mando 侧为每个节点输出一个 JSON 对象（字段固定，缺失写 `"-"`，无法判断写 `"unknown"`），nodesem 侧再拼成文本，并用编码器自己的 tokenizer 按优先级截断。字段内容全部来自 StatementFacts（NS-P3），不读取标签。例（语句节点）：
+In mando, emit one JSON object per node with a fixed set of fields. Use `"-"` for missing values and `"unknown"` for indeterminate values. In nodesem, assemble these into text and truncate by priority using the encoder’s own tokenizer. All field contents come from StatementFacts (NS-P3). Do not read labels. The following example represents a statement node.
 
 ```
 [STMT] v12 . v3 -= v9 ;
@@ -294,1092 +294,1092 @@ mando 侧为每个节点输出一个 JSON 对象（字段固定，缺失写 `"-"
 [GUARD] require + sender==state @-3 (+1)
 ```
 
-**相对距离** `@±k`：同一函数（或 modifier）内，按 AST 先序排列的 HCG 语句节点（含条件节点，不含 END 占位与函数节点本身）中相隔的个数。不写绝对行号。
+**Relative distance** `@±k` is the difference in positions among HCG statement nodes in AST preorder within the same function (or modifier). Include condition nodes and exclude END placeholders and the function node itself. Omit absolute line numbers.
 
-| 字段 | 适用节点 | 内容 | 来源 |
+| Field | Applicable nodes | Contents | Source |
 |---|---|---|---|
-| `STMT` | 全部 | M1 的截取文本 | 节点 |
-| `FUNC` | 函数内节点 | 所在函数签名（M1 规则）+ 该函数的守卫方式摘要 | AST 函数归属 + 守卫规则 |
-| `DEF`、`USE` | 语句 | 变量及类别（state、local、param、env）；局部变量和参数带上其来源语句的相对距离；函数不受 L1 支持时写 `unknown` | `DATA_DEF_USE` → `ddg_fact_indices` → 封存的 L1 证据（Symbol.name/kind，主视图经 8G 双射映射）+ L2 `state_vars` + L3 环境键 |
-| `FROM` | 语句 | 来源语句，最多 2 条（相对距离 + STMT 文本） | `DATA_DEF_USE` 入边 |
-| `TO` | 语句 | 去向，最多 2 条，按汇点类型标注：`call_target`、`call_value`、`call_arg`、`guard`、`state_write`、`arith`、`hash_input`、`array_index`、`loop_bound`、`return`、`other` | `DATA_DEF_USE` 出边 + 目标节点中该变量所处的 AST 角色 |
-| `STATE_R`、`STATE_W` | 语句 | 读写的状态变量及形状（mapping、array、scalar）；写的是“授权变量”时加 `:auth` | `READS_STATE`、`WRITES_STATE` + 合约级授权变量集合（第 4.6 节 B 组） |
-| `ENV` | 语句 | 环境键及用途（arith、hash、guard、state_write、call） | `ENV_FLOW` + AST 角色 |
-| `CALL` | 含外部调用的语句 | 调用类型；目标类别；金额类别；数据类别；返回值处理 | 第 4.6 节 A、F 组 |
-| `LOOP` | 循环内语句 | 循环边界类别；是否在循环体内发生外部调用 | 第 4.6 节 H 组 |
-| `PRE_EXT_CALL` | 语句 | 同函数内、控制流上能到达本语句的最近外部调用（不含自身）；函数 CFG 不受支持时写 `unknown` | 函数内语义 CFG 反向 BFS |
-| `GUARD` | 语句 | 最近守卫：类型、极性、有效比较组合、相对距离；另外的适用守卫只给个数 | 守卫规则（第 4.6 节） |
-| `COND` | require/assert/if/while/for 节点 | 本节点自身条件的操作数类别与有效比较组合；是否为提前退出的 if | 同上（对自身条件求值） |
-| `STATE_DECL` | 状态变量声明节点 | 形状、可见性、是否常量、是否有初值、是否授权变量、读取它的函数数、写入它的函数数（0/1/多）、是否只在构造函数中写、未受发送者守卫保护的写入函数数 | L2 证据 + 守卫规则 |
-| `FN_SUMMARY` | 函数/构造函数/modifier/fallback 节点 | 第 4.6 节 L 组的摘要（外部调用、写状态、发送者守卫方式、写授权变量、selfdestruct、delegatecall、循环、循环内外部调用、使用时间戳、使用 tx.origin） | 函数内事实的汇总 |
-| `CONTRACT` | 合约/库/接口声明节点 | 种类、有无显式构造函数、有无 payable fallback/receive、授权变量个数 | 合约内事实的汇总 |
+| `STMT` | All | Text extracted by M1 | Node |
+| `FUNC` | Nodes within a function | Enclosing function signature (M1 rules) + summary of the function’s guard mechanisms | Enclosing function in the AST + guard rules |
+| `DEF`, `USE` | Statements | Variables and categories (state, local, param, env). Include the relative distance to the source statement for local variables and parameters. Use `unknown` if L1 does not support the function | `DATA_DEF_USE` → `ddg_fact_indices` → sealed L1 evidence (Symbol.name/kind, mapped through the 8G bijection in the primary view) + L2 `state_vars` + L3 environment keys |
+| `FROM` | Statements | Up to 2 source statements (relative distance + STMT text) | Incoming `DATA_DEF_USE` edges |
+| `TO` | Statements | Up to 2 destinations labeled by sink type — `call_target`, `call_value`, `call_arg`, `guard`, `state_write`, `arith`, `hash_input`, `array_index`, `loop_bound`, `return`, `other` | Outgoing `DATA_DEF_USE` edges + the variable’s AST role at the target node |
+| `STATE_R`, `STATE_W` | Statements | State variables read or written and their shapes (mapping, array, scalar). Append `:auth` for writes to an “authorization variable” | `READS_STATE`, `WRITES_STATE` + contract-level set of authorization variables (group B in section 4.6) |
+| `ENV` | Statements | Environment keys and uses (arith, hash, guard, state_write, call) | `ENV_FLOW` + AST role |
+| `CALL` | Statements containing external calls | Call type, target category, amount category, data category and return value handling | Groups A and F in section 4.6 |
+| `LOOP` | Statements in loops | Loop bound category and whether an external call occurs in the loop body | Group H in section 4.6 |
+| `PRE_EXT_CALL` | Statements | Nearest external call in the same function that can reach this statement via control flow, excluding the statement itself. Use `unknown` when the function’s CFG is unsupported | Reverse BFS on the intraprocedural semantic CFG |
+| `GUARD` | Statements | Type, polarity, valid combination of comparisons and relative distance of the nearest guard. Report only the count of additional applicable guards | Guard rules (section 4.6) |
+| `COND` | require/assert/if/while/for nodes | Operand categories and valid combinations of comparisons for the node’s own condition, and whether this is an early-exit if | Same as above, evaluated on the node’s own condition |
+| `STATE_DECL` | State variable declaration nodes | Shape, visibility, constant status, presence of an initializer, authorization variable status, counts of functions reading and writing the variable (0/1/multiple), whether writes occur only in constructors and the number of writing functions without sender guard protection | L2 evidence + guard rules |
+| `FN_SUMMARY` | Function/constructor/modifier/fallback nodes | Group L summary in section 4.6 (external calls, state writes, sender guard mechanism, writes to authorization variables, selfdestruct, delegatecall, loops, external calls within loops, timestamp use and tx.origin use) | Aggregated facts within the function |
+| `CONTRACT` | Contract/library/interface declaration nodes | Kind, presence of an explicit constructor, presence of a payable fallback/receive and number of authorization variables | Aggregated facts within the contract |
 
-辅助节点（env_source）与 `end_if`、`end_loop`：只有 `STMT`。
+Auxiliary nodes (env_source), `end_if` and `end_loop` have only `STMT`.
 
-**匿名编号**（r7 决定）：主视图沿用 8G 的逐文件随机编号（vN），不在节点或上下文文本内部重新编号。理由：S0/S1 与全部 DFG 结果都用这套编号，改用局部规范编号会把“编号方式”与“预训练知识”混在 S2−S0 的比较里；局部规范编号还会让不同文件中相同的 SolidiFI 注入语句变成完全相同的字符串，增加模板记忆。NS-P2b 已量化其影响（同一原句变体的平均余弦 0.90–0.92，不同原句约 0.60–0.64），不改变本决定。LLM 输入（NS-P7）按函数内首次出现重新编号是为了缓存与提示稳定，属于另一场景。
+**Anonymized numbering** (r7 decision). The primary view retains 8G per-file random numbering (vN) without renumbering inside node or context text. S0/S1 and all DFG results use this scheme. Switching to local canonical numbering would confound numbering with pretrained knowledge in the S2−S0 comparison. Local canonical numbering would also turn identical SolidiFI injection statements across files into identical strings, increasing template memorization. NS-P2b quantified the effect (mean cosine similarity of 0.90–0.92 for variants of the same original statement and approximately 0.60–0.64 for different original statements). The decision stands. Renumbering LLM inputs (NS-P7) by first occurrence within each function serves a separate purpose, namely caching and prompt stability.
 
-**截断顺序**（按编码器 tokenizer 计数，上限 256；逐级执行，每级后重新计数）：
-1. `TO`、`FROM` 各只留 1 条；
-2. `FN_SUMMARY`、`CONTRACT`、`STATE_DECL` 只留前 4 项；
-3. `GUARD` 只留类型与比较组合，`COND` 只留比较组合；
-4. `PRE_EXT_CALL` 只留相对距离；`CALL` 只留类型与目标类别；
-5. 每类变量最多 3 个；
-6. `FUNC` 只留可见性与守卫摘要；
-7. 最后才截断 `STMT`。
+**Truncation order** (count with the encoder’s tokenizer, limit 256. Apply each stage in sequence and recount after each stage.)
+1. Retain only 1 entry each for `TO` and `FROM`.
+2. Keep only the first 4 entries in `FN_SUMMARY`, `CONTRACT` and `STATE_DECL`.
+3. Retain only types and comparison pairs in `GUARD` and only comparison pairs in `COND`.
+4. Retain only relative distance in `PRE_EXT_CALL` and only type and target category in `CALL`.
+5. Keep at most 3 variables per category.
+6. Retain only visibility and the guard summary in `FUNC`.
+7. Truncate `STMT` only as the last step.
 
-`STMT`、`DEF`、`USE` 的字段标签永远保留。记录每个节点的截断级别。
+Always preserve the field labels `STMT`, `DEF` and `USE`. Record the truncation level for each node.
 
-### 4.6 M3a：静态行为画像（约 200 维，精确维度以 behavior_schema.json 为准）
+### 4.6 M3a — static behavioral profile (approximately 200 dimensions, with the exact dimensionality specified by behavior_schema.json)
 
-**设计原则（r9，对全部 7 类漏洞通用）：**
-1. **通用语义，不按类别设计**：每个字段都是 Solidity 语句或声明的一般性质（调用、状态、守卫、环境量、算术、循环、函数与合约结构），代码与 schema 中不得出现任何漏洞类别名，也不得按类别分支。字段与 7 类漏洞的对应关系只写在 `behavior_coverage.md`（供论文与审查，代码不读取）。
-2. **与名字无关**：除一个明确列出的例外（I 组的“函数名与合约名仅大小写不同”），字段不依赖任何拼写；两个视图的 M3a 必须逐位相同。
-3. **与版本无关**：不加入 pragma 版本、编译器区间等文件级特征（它们与 SolidiFI/非 SolidiFI 来源高度相关，是捷径）。版本特有的写法统一成同一事实：`throw`/`revert()`/`require(false)` → 退出语句；`sha3`/`keccak256` → 哈希；`suicide`/`selfdestruct` → 自毁；`now`/`block.timestamp`、`address(this).balance`/`this.balance` → 同一环境键（沿用 L3 的合并规则）；`.value(x)`/`{value: x}` → 附带金额；`callcode`/`delegatecall` → 委托调用；`constant` 函数/`view`/`pure` → 只读函数。
-4. **未知与否定分开**：凡依赖 L1 支持、CFG 支持、modifier 解析或投影的事实，不能确定时置 N 组对应的“未知”位，不得写成 0。
-5. **按节点种类适用**：语句类节点（expression_statement、函数内 new_variable、return、continue_statement、if/while/for 条件节点）使用 A–J 组；状态变量声明节点使用 K 组（以及 E、J 中适用的位）；函数/构造函数/modifier/fallback 节点使用 I、L 组；合约/库/接口声明节点使用 M 组；env_source 只置 E 组；end_if/end_loop 只置各独热组的默认值。不适用的组全为 0，独热组置“不适用”位。
+**Design principles (r9, applicable to all 7 vulnerability categories)**
+1. **General semantics independent of category**. Each field captures a general property of Solidity statements or declarations (calls, state, guards, environment variables, arithmetic, loops, function and contract structure). Neither code nor schema may contain vulnerability category names or branch by category. Document the correspondence between fields and the 7 vulnerability categories only in `behavior_coverage.md` (for the paper and review, never read by the code).
+2. **Name independence**. With one explicitly documented exception (group I, “function and contract names differ only in case”), fields must be independent of spelling. The two views must produce bitwise identical M3a values.
+3. **Version independence**. Exclude file-level features such as pragma versions and compiler intervals, which correlate strongly with SolidiFI/non-SolidiFI provenance and provide shortcuts. Normalize version-specific spellings to common facts. `throw`/`revert()`/`require(false)` → exit statement, `sha3`/`keccak256` → hash, `suicide`/`selfdestruct` → self-destruction, `now`/`block.timestamp` and `address(this).balance`/`this.balance` → the same respective environment keys (using L3 merging rules), `.value(x)`/`{value: x}` → attached value, `callcode`/`delegatecall` → delegated call, and `constant` functions/`view`/`pure` → read-only functions.
+4. **Separate unknown from negative**. For any fact dependent on L1 support, CFG support, modifier resolution or projection, set the corresponding unknown bit in group N whenever the fact is indeterminate. Do not encode it as 0.
+5. **Applicability by node type**. Statement nodes (expression_statement, function-local new_variable, return, continue_statement and if/while/for condition nodes) use groups A–J. State variable declaration nodes use group K and applicable bits in E and J. Function/constructor/modifier/fallback nodes use groups I and L. Contract/library/interface declaration nodes use group M. Set only group E for env_source. For end_if/end_loop, set only the default values in each one-hot group. Set all inapplicable groups to 0, with the “not applicable” bit set in one-hot groups.
 
-| 组 | 字段（编码） | 约维度 |
+| Group | Fields (encoding) | Approximate dimensions |
 |---|---|---|
-| A 外部交互 | 低层 call；delegatecall/callcode；staticcall；send；transfer；成员调用（目标为外部合约，类型未知）；`new` 创建合约；selfdestruct/suicide；`.call.value(x)` 形成但未被调用（多热） | 9 |
-| A1 附带金额 | 是/否 | 1 |
-| A2 调用目标类别 | msg.sender；tx.origin；参数；状态变量；局部变量；字面量/常量地址；this；其他表达式（多热，只对外部调用） | 8 |
-| A3 金额类别 | 无；字面量；参数；状态变量；msg.value；this.balance；局部变量；算术表达式（独热，取主来源） | 8 |
-| A4 调用数据类别 | 无；msg.data；参数；其他（独热） | 4 |
-| B 状态访问 | 写（0/1/多，独热）；写 mapping/数组元素；写标量；读（0/1/多，独热）；读 mapping/数组元素；写授权变量；读授权变量；数组长度变化（push/pop/length 赋值/delete 整个数组） | 12 |
-| C 顺序 | 可从同函数外部调用到达；被外部调用支配；本语句写状态且之后可到达外部调用；本语句是外部调用且之后可到达写状态；外部调用位于循环体内 | 5 |
-| D 守卫方式（全部适用守卫） | 无守卫；require/assert 前置；处于 if 分支内；提前退出的 if；循环条件；modifier 守卫；内部检查函数（规则 6）；其中至少一个是发送者守卫（操作数含 msg.sender 或 tx.origin 的有效相等比较） | 8 |
-| D1 守卫操作数（并集） | msg.sender；tx.origin；状态变量；参数；局部变量；字面量；时间戳/区块号；区块哈希/难度等其他区块量；msg.value；余额（this.balance 或 x.balance）；外部调用结果；哈希结果 | 12 |
-| D2 有效相等比较组合（并集，按极性换算） | 发送者类 env 对状态变量；发送者类 env 对参数；发送者类 env 对字面量；状态变量对参数；哈希结果对状态变量/字面量；时间戳类 env 对状态变量/参数 | 6 |
-| D3 自身条件（只对 require/assert/if/while/for 节点） | 是守卫节点；自身操作数类别（同 D1 的 12 类）；自身有效相等组合（同 D2 的 6 类）；是提前退出的 if | 20 |
-| E 环境量 | msg.sender；msg.value；msg.data/msg.sig；tx.origin；tx.gasprice；block.timestamp；block.number；block.difficulty/coinbase/gaslimit；blockhash；gasleft；this.balance（按 L3 的 14 个键合并） | 11 |
-| E1 环境量用途 | 用于算术；用于哈希输入；用于守卫条件；流向状态写；流向调用目标或金额 | 5 |
-| F 调用返回值（独热，只对外部调用；其余为“不适用”） | 不适用；在 require/assert 中检查；在 if 条件中检查；赋值后在后续条件中检查；赋值但未检查；被忽略 | 6 |
-| G 算术 | +；−；×；÷；%；**；作用于状态变量；操作数含小于 256 位的整数类型；操作数来自参数；操作数含环境量；结果流向状态写/守卫/调用金额；位于 `unchecked {}` 块内 | 12 |
-| H 循环 | 不在循环内；常量边界；状态变量或数组长度边界；参数或局部变量边界（独热） | 4 |
-| I 函数上下文（语句与函数节点） | 可见性 public/external/internal/private（独热）；payable；只读函数；是构造函数（constructor 关键字或与合约名完全相同的旧式名）；是 fallback/receive；应用了 modifier；函数名与所在合约名仅大小写不同（例外项，见下） | 10 |
-| J 语法袋 | `=`；`+=`；`-=`；其他复合赋值；delete；emit；三元；下标访问；成员访问深度 ≥2；字面量；哈希内建（keccak256/sha3/sha256/ripemd160）；ecrecover；abi.encode 系列；退出语句（throw/revert/require(false)）；return；内联 assembly | 16 |
-| K 状态变量声明 | 形状（mapping、数组、address、整数、bool、bytes/string、struct/合约类型、其他，独热）；public；constant/immutable；有初值；是授权变量；写入函数数（0/1/多，独热）；只在构造函数中写；存在未受发送者守卫保护的写入函数；在守卫条件中被读；被用作调用金额或目标 | 19 |
-| L 函数汇总（函数/构造函数/modifier/fallback 节点） | 含外部调用；写状态；有发送者守卫（任一规则）；写授权变量；含 selfdestruct；含 delegatecall；含循环；循环内有外部调用；使用时间戳；使用 tx.origin；写状态后可到达外部调用；外部调用后可到达写状态 | 12 |
-| M 合约声明 | 种类 contract/library/interface（独热）；有显式构造函数；有 payable fallback/receive；含 selfdestruct；有授权变量 | 7 |
-| N 未知位 | 定义—使用未知（函数不受 L1 支持）；顺序未知（函数 CFG 不受支持）；守卫未知（modifier 无法解析或没有 `_;`）；状态绑定未知（L2 未解析）；投影缺失 | 5 |
+| A External interactions | Low-level call, delegatecall/callcode, staticcall, send, transfer, member call (external contract target of unknown type), contract creation with `new`, selfdestruct/suicide, `.call.value(x)` formed but never invoked (multi-hot) | 9 |
+| A1 Value attached | Yes/no | 1 |
+| A2 Call target category | msg.sender, tx.origin, parameter, state variable, local variable, literal/constant address, this, other expression (multi-hot, external calls only) | 8 |
+| A3 Amount category | None, literal, parameter, state variable, msg.value, this.balance, local variable, arithmetic expression (one-hot, primary source) | 8 |
+| A4 Call data category | None, msg.data, parameter, other (one-hot) | 4 |
+| B State access | Write count (0/1/multiple, one-hot), mapping/array element write, scalar write, read count (0/1/multiple, one-hot), mapping/array element read, authorization variable write, authorization variable read, array length change (push/pop/assignment to length/deletion of the entire array) | 12 |
+| C Ordering | Reachable from an external call in the same function, dominated by an external call, state write from which an external call is subsequently reachable, external call from which a state write is subsequently reachable, external call inside a loop body | 5 |
+| D Guard mechanisms (all applicable guards) | Unguarded, preceding require/assert, inside an if branch, early-exit if, loop condition, modifier guard, internal check function (rule 6), at least one sender guard (effective equality comparison with msg.sender or tx.origin as an operand) | 8 |
+| D1 Guard operands (union) | msg.sender, tx.origin, state variable, parameter, local variable, literal, timestamp/block number, other block properties such as block hash/difficulty, msg.value, balance (this.balance or x.balance), external call result, hash result | 12 |
+| D2 Effective equality comparison pairs (union, adjusted for polarity) | Sender environment variable vs state variable, sender environment variable vs parameter, sender environment variable vs literal, state variable vs parameter, hash result vs state variable/literal, timestamp environment variable vs state variable/parameter | 6 |
+| D3 Node's own condition (require/assert/if/while/for nodes only) | Guard node indicator, own operand categories (as in D1, 12 categories), own effective equality pairs (as in D2, 6 categories), early-exit if indicator | 20 |
+| E Environment variables | msg.sender, msg.value, msg.data/msg.sig, tx.origin, tx.gasprice, block.timestamp, block.number, block.difficulty/coinbase/gaslimit, blockhash, gasleft, this.balance (merged according to L3’s 14 keys) | 11 |
+| E1 Environment variable use | Arithmetic, hash input, guard condition, flow into a state write, flow into a call target or amount | 5 |
+| F Call return value (one-hot for external calls, otherwise “not applicable”) | Not applicable, checked in require/assert, checked in an if condition, assigned then checked in a subsequent condition, assigned but unchecked, ignored | 6 |
+| G Arithmetic | +, −, ×, ÷, %, **, operates on a state variable, operands include an integer type narrower than 256 bits, operand derived from a parameter, operands include an environment variable, result flows into a state write/guard/call amount, inside an `unchecked {}` block | 12 |
+| H Loop | Outside a loop, constant bound, state variable or array length bound, parameter or local variable bound (one-hot) | 4 |
+| I Function context (statement and function nodes) | Visibility public/external/internal/private (one-hot), payable, read-only function, constructor (constructor keyword or legacy name identical to the contract name), fallback/receive, modifier applied, function name differs from the enclosing contract name only in case (exception below) | 10 |
+| J Bag of syntactic features | `=`, `+=`, `-=`, other compound assignment, delete, emit, ternary operator, subscript access, member access depth ≥2, literal, built-in hash function (keccak256/sha3/sha256/ripemd160), ecrecover, abi.encode family, exit statement (throw/revert/require(false)), return, inline assembly | 16 |
+| K State variable declaration | Shape (mapping, array, address, integer, bool, bytes/string, struct/contract type, other, one-hot), public, constant/immutable, initializer present, authorization variable, number of writing functions (0/1/multiple, one-hot), written only in constructor, at least one writing function without a sender guard, read in a guard condition, used as call amount or target | 19 |
+| L Function summary (function/constructor/modifier/fallback nodes) | Contains an external call, writes state, has a sender guard (any rule), writes an authorization variable, contains selfdestruct, contains delegatecall, contains a loop, contains an external call inside a loop, uses a timestamp, uses tx.origin, external call reachable after a state write, state write reachable after an external call | 12 |
+| M Contract declaration | Kind contract/library/interface (one-hot), explicit constructor, payable fallback/receive, contains selfdestruct, has an authorization variable | 7 |
+| N Unknown bits | Unknown def–use (function unsupported by L1), unknown order (function CFG unsupported), unknown guard (modifier unresolved or lacks `_;`), unknown state binding (unresolved by L2), missing projection | 5 |
 
-**定义：**
-- **授权变量**（与名字无关）：在同一合约及其同文件基类中，出现在任一发送者守卫（规则 1、3、5、6 中，与 msg.sender 或 tx.origin 做有效相等比较）里的状态变量。先算完所有守卫，再算授权变量，再回填 B、K、L、M 组。
-- **外部调用**：只计入真正被调用的表达式。`x.call.value(v)` 后面没有调用括号时不发生调用，记为 A 组最后一位，不计入其他外部调用位、C 组与 F 组。
-- **成员调用**：`x.f(...)` 中，x 不是 this、super、msg、block、tx、abi，也不能解析为本文件中声明的库或本合约（及其同文件基类）的成员时，记为对外部合约的调用。能解析为本文件库函数的调用不算外部调用。
-- **金额主来源**（A3）：`value` 参数或 `send/transfer` 参数表达式中，按 字面量 < 参数 < 局部 < 状态 < msg.value < this.balance 的顺序取最后出现的类别；是算术表达式时记“算术表达式”。
+**Definitions**
+- **Authorization variable** (name independent). A state variable in the same contract or its base contracts in the same file that occurs in any sender guard (effective equality comparison with msg.sender or tx.origin under rules 1, 3, 5 or 6). Compute all guards first, then authorization variables, then populate groups B, K, L and M.
+- **External call**. Count only expressions actually invoked. Without subsequent call parentheses, `x.call.value(v)` makes no call. Set the last bit in group A and exclude it from all other external call bits and groups C and F.
+- **Member call**. In `x.f(...)`, count a call to an external contract when x is none of this, super, msg, block, tx or abi and cannot be resolved to a library declared in the same file or to a member of the current contract or its same-file base contracts. Exclude calls resolvable to library functions in the same file from external calls.
+- **Primary source of the amount** (A3). Within the `value` argument or the argument expression of `send/transfer`, select the last category present in the ordering literal < parameter < local < state < msg.value < this.balance. Classify arithmetic expressions as “arithmetic expression.”
 
-**守卫规则**（NS-Q3 决定，r9 补充规则 5′ 与规则 6；纯 AST 词法，不依赖 CFG 覆盖）。对语句节点 S（其 AST 语句为 s，所在函数为 f），适用守卫是以下各项的集合：
-1. **require/assert 前置**：表达式语句 R 是对内置 `require`/`assert` 的调用（同一文件中没有声明同名函数，且不是成员调用），并且 R 是 s 的某个外围块（从 s 所在块一直到 f 的函数体）中位于 s 之前的语句。极性 +。
-2. **处于 if 分支内**：s 位于某个 if C 的 consequence 内（极性 +）或 alternative 内（极性 −），C 在 f 内。
-3. **提前退出的 if**：if C 没有 else，consequence 是单条退出语句（throw、revert(...)、return、require(false)），或以其中之一结尾的块；并且 C 是 s 的某个外围块中位于 s 之前的语句。极性 −。
-4. **循环条件**：s 位于 while/for 的 body 内，极性 +，类型 loop_cond（只计入 D 组，不计入 D1/D2）。
-5. **modifier 前缀守卫**：f 应用的 modifier 能解析到定义（同文件，经 ClosedScopeJ 处理继承），并且在其函数体中第一个 `_;` 之前，存在满足规则 1 或 3 的守卫。极性按规则换算。
-5′. **modifier 条件占位**：在 modifier 体内，`_;` 位于某个 if C 的 consequence 内（如 `if (msg.sender == owner) _;`），C 对 f 的函数体是守卫，极性 +；位于 alternative 内则极性 −。
-6. **内部检查函数**（只追一层）：s 的某个外围块中、位于 s 之前，有一条表达式语句只调用一个能按拼写解析到同文件（含基类）内部或私有函数 g 的调用，并且 g 的函数体在顶层（不进入分支）含有满足规则 1 或 3 的守卫；g 中的这些守卫对 s 适用，类型 internal_check。不追第二层，不追外部合约。
-- 规则 5、5′ 中 modifier 不能解析，或者体内找不到 `_;` 时，记 N 组“守卫未知”，不得记为无守卫。规则 6 中调用名不能解析时不记守卫，也不记未知（否则任何未解析调用都会使守卫变成未知）。
-- **有效比较**：守卫条件中的 `==`/`!=`（包括 `!(a == b)`、`a != b` 嵌在 `!` 中）按极性换算成有效的相等或不等，D2/D3 只记录有效相等两侧的类别组合。例如 `if (msg.sender != owner) throw;` 在规则 3 下得到有效 `msg.sender == owner`，组合为发送者类 env 对状态变量。`&&` 连接的各子条件分别求值；`||` 连接的子条件不计入有效相等组合（任一成立即可通过）。
-- **最近守卫**（M2 的 GUARD 字段）：按 AST 距离取最近的一个（最内层分支、最近的前置语句），modifier 与内部检查最后；D、D1、D2 取所有适用守卫的并集。
-- 不使用 if/while 条件的 CFG 支配关系推断守卫：if 结束之后的语句同样被条件节点支配，但并不受它保护。
+**Guard rules** (NS-Q3 decision, with r9 adding rules 5′ and 6, based exclusively on lexical AST structure and independent of CFG coverage). For statement node S, with AST statement s in function f, the set of applicable guards is defined below.
+1. **Preceding require/assert**. Expression statement R calls the built-in `require`/`assert` (no function of the same name declared in the file and no member call). R precedes s in an enclosing block of s, from the immediate block through the body of f. Polarity +.
+2. **Inside an if branch**. Statement s occurs in the consequence (polarity +) or alternative (polarity −) of an if statement C within f.
+3. **Early-exit if**. The if statement C lacks an else. Its consequence is a single exit statement (throw, revert(...), return or require(false)) or a block ending in one. C precedes s in an enclosing block of s. Polarity −.
+4. **Loop condition**. Statement s occurs in the body of a while/for loop. Polarity +, type loop_cond (count only in group D and exclude from D1/D2).
+5. **Modifier prefix guard**. A modifier applied to f resolves to a definition in the same file, with inheritance handled by ClosedScopeJ. Before the first `_;` in its body, a guard satisfies rule 1 or 3. Adjust polarity under the applicable rule.
+5′. **Conditional modifier placeholder**. If `_;` lies in the consequence of an if statement C within the modifier body (e.g., `if (msg.sender == owner) _;`), C guards the function body of f with polarity +. In the alternative, use polarity −.
+6. **Internal check function** (one level only). An expression statement preceding s in an enclosing block of s consists solely of a call that resolves by spelling to an internal or private function g in the same file, including base contracts. If the top level of g's body contains guards satisfying rule 1 or 3 (without entering branches), those guards apply to s with type internal_check. Do not follow a second level or external contracts.
+- Under rules 5 and 5′, if the modifier cannot be resolved or its body lacks `_;`, record “unknown guard” in group N. Do not mark it unguarded. Under rule 6, if a call name cannot be resolved, record neither a guard nor an unknown (otherwise any unresolved call would make guard status unknown).
+- **Effective comparisons**. Apply polarity to `==`/`!=` in guard conditions (including `!(a == b)` and `a != b` nested under `!`) to determine effective equality or inequality. D2/D3 record category pairs only for effective equality. For example, under rule 3, `if (msg.sender != owner) throw;` yields effective `msg.sender == owner`, pairing a sender environment variable with a state variable. Evaluate each conjunct joined by `&&` separately. Exclude subconditions joined by `||` from effective equality pairs because any one suffices to pass.
+- **Nearest guard** (GUARD field of M2). Select the nearest guard by AST distance (innermost branch or closest preceding statement), with modifiers and internal checks considered last. D, D1 and D2 take the union of all applicable guards.
+- Do not infer guards from CFG dominance by if/while conditions. The condition node also dominates statements after the if statement ends, although the condition does not guard them.
 
-**名字相关的唯一例外**：I 组“函数名与所在合约名仅大小写不同”（例如合约 `Wallet` 中的函数 `wallet`，这是错误构造函数名漏洞的本质特征）。该位在两个视图中都用原始拼写计算（主视图经 8G 双射还原），只输出一个布尔值。8G 的改名是按拼写的双射，`Wallet` 与 `wallet` 会得到不同的 vN，主视图中无法从匿名名得出这一关系，所以必须用原拼写；它不携带名字内容，也不是 SolidiFI 的注入标记。behavior_coverage.md 与报告中要明确写出这一例外。
+**Sole name-dependent exception**. Group I records “function and enclosing contract names differ only in case” (e.g., function `wallet` in contract `Wallet`, a defining feature of the incorrect constructor name vulnerability). For both views, compute this bit from the original spelling (recovered through the 8G bijection for the primary view) and emit only a Boolean. The spelling-based 8G bijection assigns different vN values to `Wallet` and `wallet`. Anonymized names in the primary view cannot establish this relationship, so original spellings are necessary. This bit carries no name content and is unrelated to SolidiFI injection markers. Document the exception explicitly in behavior_coverage.md and the report.
 
-- **两个视图必须逐位相同**：除上述例外外，M3a 不依赖任何保留名以外的具体名字；名字相等关系（modifier 解析、内部函数解析、旧式构造函数）在文件内双射下保持。
-- **后端接口**：`FactBackend.extract(file_ctx) → {row_key: StatementFacts}`，现在只实现 `AstBackend`；以后的 IR 后端输出同一 schema。
+- **Both views must be bitwise identical**. Apart from the exception above, M3a is independent of specific non-reserved names. Within-file bijections preserve name equality for modifier resolution, internal function resolution and legacy constructors.
+- **Backend interface**. `FactBackend.extract(file_ctx) → {row_key: StatementFacts}`. Implement only `AstBackend` for now. Future IR backends must produce the same schema.
 
-### 4.7 M3b：LLM 行为描述（只描述，不下判断）
+### 4.7 M3b — LLM behavioral descriptions (description only, no judgments)
 
-- **单位**：每个函数（含 modifier、构造函数、fallback）调用一次。
-- **输入**：
-  - 主视图的改名源码；在 AST 上把 comment 节点的字节范围替换成等长空白（NS-P0 已验证这样做 ERROR/MISSING 仍为 0、执行 token 不变），渲染提示时再去掉只含空白的行，行号映射以替换后的源码为准；
-  - 函数内按首次出现顺序把非保留标识符重新编号为 `a1, a2, …`；
-  - 加上同一合约的状态变量声明（使用同一套编号）；
-  - 每行加函数内相对行号 `L1|`、`L2|`、……
-  - 需要描述的语句，按 HCG 节点给出相对行号列表。映射关系保存在 `prompt_map`：相对行号 → 节点 id，编号 → 匿名名。
-  - 超过 120 行的函数，按 60 行分段调用，每段都附签名。
-- **缓存键**：sha256(提示模板版本 + 模型资产 SHA + 提示全文)。
-- **后端**：llama.cpp（llama-cpp-python 或 llama-server），GGUF Q4 的 3B 级代码指令模型。温度 0，固定 seed，n_ctx 4096，输出受 JSON schema 语法约束。
-- **Schema**：
-  - `function_intent`：≤25 词；
-  - `statements[]`：`line`（必须是给定行之一）、`role`（取值：`input_validation`、`access_check`、`state_read`、`state_update`、`value_transfer`、`external_call`、`computation`、`event_emit`、`control`、`other`）、`summary`（≤20 词）、`reads[]`、`writes[]`、`external`（布尔）。
-- **系统提示**：原文写成模块常量，见 NS-P7。
-- **过滤与校验**：
-  - 解析失败时重试 1 次；行号不在列表内的条目丢弃；同一行取第一条；
-  - role 不在词表内改为 `other`；
-  - 黑名单（大小写不敏感，词边界，含常见变形）命中的 summary 和 intent 置空，并标记；
-  - **忠实性**：把名字按 `prompt_map` 还原后，与 StatementFacts 比较：
-    - `faithfulness = (Jaccard(reads) + Jaccard(writes) + 1[external 一致]) / 3`；两侧都为空时 Jaccard 记 1；
-    - 成员访问 `a.b` 同时接受 `a.b` 与 `a`；
-    - 低于 0.5 的节点标记 unfaithful。
-- **教师向量**：只对有效节点计算（解析成功、行号有效、忠实、summary 非空），文本为 `role: <role>. <summary>. function: <intent>`，用 `BAAI/bge-small-en-v1.5`（normalize）编码，得到 384 维。无效节点的存在位为 0。
-- **S7 对照**：模板 `judge_v1`，允许 `security_note`（≤20 词），不做黑名单过滤，编码为 `t_judge`。manifest 标注 `control_judgement`。
-- **本机流程**：先试点 50 个函数（固定抽样种子），报告耗时、解析成功率、黑名单命中率、忠实性分布；用户确认后再全量运行。原名视图的 LLM 运行留到服务器。
+- **Unit**. Make one call per function, including modifiers, constructors and fallback functions.
+- **Inputs**
+  - Use the renamed source in the primary view. Replace the byte ranges of comment nodes in the AST with equal-length whitespace. NS-P0 verified that ERROR/MISSING counts remain 0 and executable tokens are unchanged. Omit whitespace-only lines when rendering the prompt, but base the line mapping on the source after replacement.
+  - Renumber non-reserved identifiers within each function in order of first appearance as `a1, a2, …`.
+  - Include state variable declarations from the same contract using the same numbering scheme.
+  - Prefix every line with a function-relative line number `L1|`, `L2|`, …
+  - For statements requiring descriptions, provide a list of relative line numbers per HCG node. Store the mappings in `prompt_map` as relative line number → node ID and number → anonymized name.
+  - For functions exceeding 120 lines, make separate calls for 60-line segments, attaching the signature to each.
+- **Cache key**. sha256(prompt template version + model asset SHA + full prompt text).
+- **Backend**. Use llama.cpp (llama-cpp-python or llama-server) with a GGUF Q4 instruction-tuned code model in the 3B class. Set temperature to 0, fix the seed, use n_ctx 4096 and constrain output with a JSON schema grammar.
+- **Schema**:
+  - `function_intent` — ≤25 words.
+  - `statements[]` — `line` (must be a supplied line), `role` (one of `input_validation`, `access_check`, `state_read`, `state_update`, `value_transfer`, `external_call`, `computation`, `event_emit`, `control`, `other`), `summary` (≤20 words), `reads[]`, `writes[]`, `external` (Boolean).
+- **System prompt**. Store the exact text as a module constant. See NS-P7.
+- **Filtering and validation**
+  - Retry parsing failures 1 time. Discard entries with line numbers outside the supplied list. Retain the first entry per line.
+  - Replace any role outside the vocabulary with `other`.
+  - Clear and flag summaries and intents matching the blacklist (case-insensitive, word boundaries, common variants included).
+  - **Faithfulness**. Restore names using `prompt_map` and compare with StatementFacts.
+    - `faithfulness = (Jaccard(reads) + Jaccard(writes) + 1[external agrees]) / 3`. Set Jaccard to 1 when both sets are empty.
+    - For member access `a.b`, accept both `a.b` and `a`.
+    - Mark nodes scoring below 0.5 as unfaithful.
+- **Teacher vectors**. Compute only for valid nodes (successful parsing, valid line number, faithful, nonempty summary). Encode `role: <role>. <summary>. function: <intent>` using `BAAI/bge-small-en-v1.5` with normalization to obtain 384 dimensions. Set the presence bit of invalid nodes to 0.
+- **S7 control**. Use template `judge_v1`, allow `security_note` (≤20 words), omit blacklist filtering and encode as `t_judge`. Mark the manifest `control_judgement`.
+- **Local procedure**: Pilot 50 functions with a fixed sampling seed. Report elapsed time, parse success rate, blocklist hit rate and the distribution of faithfulness scores. Obtain user confirmation before the full run. Defer original-name LLM runs to the server.
 
-### 4.8 M3c：按折蒸馏的学生
+### 4.8 M3c — student distilled separately for each fold
 
-- **每个（视图、任务、外层折）一个学生**：
-  - 训练节点：该折 inner_train 文件中、教师有效的节点；
-  - 早停节点：inner_val 文件中、教师有效的节点；
-  - outer_test 节点的教师向量绝不进入训练或早停。
-- **结构**：`e_ctx` 按维标准化（均值与方差只用训练节点估计，并保存）后，与 `b_static` 拼接 → `Linear(→512)` → GELU → Dropout 0.1 → `Linear(512→384)` = `s_sem`；另有一个角色头 `Linear(384→10)`。
-- **损失**：`1 − cos(s_sem, t)` + 0.3 × CE(role)。
-- **训练**：AdamW（lr 1e-3，wd 1e-4），batch 1024，最多 30 轮，早停监控 inner_val 余弦损失（patience 5）。CPU 运行，种子由 parameter_seed(fit 种子, "student", task/fold) 派生。
-- **导出**：给该任务全部节点（含辅助节点）生成 `s_sem`。
-- **防泄漏断言**（导出前强制执行，失败即报错）：
-  1. 训练节点和早停节点全部来自该折的 inner_train 或 inner_val 文件；
-  2. 没有任何 outer_test 节点；
-  3. 学生代码没有读取标签。
-- **诊断**：outer_test 有效节点上学生与教师的平均余弦（只记录，不参与选择）。
+- **One student per (view, task, outer fold)**
+  - Training nodes are those with valid teacher outputs in the fold's inner_train files.
+  - Early-stopping nodes are those with valid teacher outputs in the inner_val files.
+  - Never use teacher vectors of outer_test nodes for training or early stopping.
+- **Architecture**. Standardize `e_ctx` per dimension (estimate and save means and variances using training nodes only), then concatenate with `b_static` → `Linear(→512)` → GELU → Dropout 0.1 → `Linear(512→384)` = `s_sem`. Add a role head `Linear(384→10)`.
+- **Loss**: `1 − cos(s_sem, t)` + 0.3 × CE(role).
+- **Training**. Use AdamW (lr 1e-3, wd 1e-4), batch size 1024 and at most 30 epochs. Monitor inner_val cosine loss for early stopping (patience 5). Run on CPU with a seed derived from parameter_seed(fit seed, "student", task/fold).
+- **Export**. Generate `s_sem` for all task nodes, including auxiliary nodes.
+- **Leakage prevention assertions** (mandatory before export, raising an error on failure)
+  1. All training and early-stopping nodes originate from the fold's inner_train or inner_val files.
+  2. No outer_test node is included.
+  3. Student code has read no labels.
+- **Diagnostic**. Record mean student–teacher cosine similarity over valid outer_test nodes. Exclude it from selection.
 
-### 4.9 M4：载体与融合（核心接入方式）
+### 4.9 M4 — carrier and fusion (core integration method)
 
-**为什么用 token 属性作载体：** 模型构造、`validate_registration` 中的特征比对、checkpoint 输入快照、FitInputGuard、trainer 都通过 `_features(model)` → `get_node_token(nx_graph)` 读取 `token` 属性。只要把 NodeSem 的拼接向量写进内存图副本的 `token`，这些代码就会自动把新向量当作“冻结特征”来构造、校验和保护，不需要改任何一行。
+**Rationale for using the token attribute as a carrier**. Model construction, feature comparisons in `validate_registration`, checkpoint input snapshots, FitInputGuard and the trainer all read the `token` attribute via `_features(model)` → `get_node_token(nx_graph)`. Writing concatenated NodeSem vectors to `token` in an in-memory graph copy allows these components to treat the new vectors as frozen features during construction, validation and protection without changing any code.
 
-**构造流程**（`node_sem/model.py::make_nodesem_model`）：
-1. 读取 8H 中该（任务、剖面）所用的图引用（G0 = F0 原图，G3R = F3）。
-2. 主视图：调用 `benchmark_v2.spelling_features.assemble(graph, 8G anonymous view)`，得到带匿名 token ID 的内存副本（S0/S1 需要；env_source 的 token 保持不变）。次要视图用 8G 的 original view。
-3. `node_sem.carrier.carry(graph, spec, view, task)`：再做一次深拷贝，每个节点的 `token` ← 载体向量 `x_v` = [存在位 (M) | 模态 1 | …]（float32，有限值）。行由各模态 manifest 按 node id 查找；辅助节点按 `env:<文件>:<键>` 查找。核对每行的 code SHA。原图指纹前后一致。
-4. `dfg_v2.model.make_model(task, carried, profile, "cpu", node_feature="inside_token", hidden_size=128, layers=(cfg.layers if spec.layers is None else spec.layers), heads=8, reducer, layer_impl)`：原样构造，`adapt_ws[i] = Linear(D, 128)`，注册校验通过。
-5. S0：不做替换（就是 8H 的模型）。其他配置：
-   - 如果 spec 含 TOKEN_IDS（embed_pool），先注册 `model.nodesem_shared = nn.ModuleDict({"token_bag": nn.EmbeddingBag(V, 64, mode="mean"), "token_norm": nn.LayerNorm(64)})`（r5 加入 token_norm）；
-   - `model.adapt_ws = nn.ModuleList([NodeSemAdapter(spec, ntype, shared=model.nodesem_shared) for ntype in 按 ntypes_dict 顺序])`，长度不变。适配器用 `object.__setattr__` 保存对共享模块的引用，使其参数只在 `nodesem_shared.*` 下注册一次。
-6. 加载 NodeSem 零步初值（见下），核对 tensor_digest。
-7. `node_sem.model.validate(model, spec)`：适配器的类型、数量和布局正确，D 与 manifest 一致；然后调用 `dfg_v2.model.validate_registration(model)`。
+**Construction procedure** (`node_sem/model.py::make_nodesem_model`)
+1. Read the graph reference used in 8H for the (task, profile) pair (G0 = F0 original graph, G3R = F3).
+2. For the primary view, invoke `benchmark_v2.spelling_features.assemble(graph, 8G anonymous view)` to obtain an in-memory copy with anonymized token IDs (required by S0/S1, with env_source tokens unchanged). Use the 8G original view for the secondary view.
+3. `node_sem.carrier.carry(graph, spec, view, task)` makes another deep copy. For each node, assign `token` ← carrier vector `x_v` = [presence bits (M) | modality 1 | …] (float32, finite values). Retrieve rows by node ID from each modality manifest. Look up auxiliary nodes by `env:<file>:<key>`. Verify the code SHA for every row. Require identical original graph fingerprints before and after the operation.
+4. `dfg_v2.model.make_model(task, carried, profile, "cpu", node_feature="inside_token", hidden_size=128, layers=(cfg.layers if spec.layers is None else spec.layers), heads=8, reducer, layer_impl)`. Construct as usual, with `adapt_ws[i] = Linear(D, 128)`, and require registration validation to pass.
+5. For S0, perform no replacement (the model is identical to 8H). For other configurations, proceed as follows.
+   - If spec includes TOKEN_IDS (embed_pool), first register `model.nodesem_shared = nn.ModuleDict({"token_bag": nn.EmbeddingBag(V, 64, mode="mean"), "token_norm": nn.LayerNorm(64)})` (token_norm added in r5).
+   - `model.adapt_ws = nn.ModuleList([NodeSemAdapter(spec, ntype, shared=model.nodesem_shared) for ntype in ntypes_dict_order])`, iterating in ntypes_dict order and preserving length. The adapter stores shared module references via `object.__setattr__` to register the parameters only once under `nodesem_shared.*`.
+6. Load the NodeSem zero-step initialization (see below) and verify tensor_digest.
+7. `node_sem.model.validate(model, spec)` verifies adapter types, counts and layout and checks that D matches the manifest. Then invoke `dfg_v2.model.validate_registration(model)`.
 
-**NodeSemAdapter**（`node_sem/adapter.py`）：
-- 按 spec 的布局切分 `inp`：前 M 列是存在位，之后依次是各模态。
-- token 模态（S1）：共享的 EmbeddingBag 与共享的 LayerNorm(64)（第 4.3 节，LayerNorm 只作用于非空行）后接本类型的 `Linear(64, 128)`。连续模态：LayerNorm 后接 `Linear(d_m, 128)`。`b_static`：直接 `Linear(d_static, 128)`。
-- 融合方式：
-  - `concat`（默认）：`Σ_m p_m · z_m + b`；
-  - `gated`：`g = softmax(mask(W_g [p_1 z_1; …]))`，存在位为 0 的模态 logit 置为 −inf；全部缺失时输出 `b`，不得出现 NaN；`h = Σ g_m z_m + b`。`last_gates` 只读保存。
-- 输出交给作者 forward 中原有的 `gelu`。
-- 模态 dropout（只在 `self.training` 时生效）：每个节点每个模态以 p=0.1 的概率把存在位置 0。随机数来自一个按（fit 种子、"modality_dropout"）派生的 CPU generator，掩码再移到设备上，不消耗全局随机数。
+**NodeSemAdapter**(`node_sem/adapter.py`):
+- Split `inp` according to the spec layout. The first M columns hold presence bits, followed by the modalities in order.
+- Token modality (S1). Apply the shared EmbeddingBag and shared LayerNorm(64) (Section 4.3, LayerNorm only on nonempty rows), then the type-specific `Linear(64, 128)`. Continuous modalities use LayerNorm followed by `Linear(d_m, 128)`. For `b_static`, use `Linear(d_static, 128)` directly.
+- Fusion methods
+  - `concat` (default) computes `Σ_m p_m · z_m + b`.
+  - `gated` computes `g = softmax(mask(W_g [p_1 z_1; …]))`. Set modality logits to −inf when the presence bit is 0. If all modalities are absent, return `b` without producing NaN. Use `h = Σ g_m z_m + b`. Retain `last_gates` as read-only.
+- Pass the output to the existing `gelu` in the authors' forward method.
+- Modality dropout (active only during `self.training`). For each node and modality, with probability p=0.1 set the presence bit to 0. Draw random numbers from a CPU generator derived from (fit seed, "modality_dropout"), then move the mask to the device without consuming global random numbers.
 
-**初值**（`node_sem/init.py`）：
-- 从 8H 同一（任务、折、剖面）的零步初值文件（SHA 封存）复制 `gcs.*` 与 `classify.*` 的全部键。形状必须一致，否则报错。其余键（`adapt_ws.*`、`nodesem_shared.*`）都是新参数。
-- 新参数：Linear 用 Xavier uniform（偏置 0），EmbeddingBag 用 N(0, 1)（第 0 行置 0），LayerNorm 用 1/0。随机数一律来自 `torch.Generator().manual_seed(parameter_seed(constructor 种子, 参数名, [task_id, fold, profile, spec_digest]))`。
-- 记录 state SHA。S0 时必须与 8H 初值逐位相同。
+**Initialization** (`node_sem/init.py`)
+- Copy every `gcs.*` and `classify.*` key from the SHA-sealed zero-step initialization file for the same (task, fold, profile) in 8H. Raise an error for any shape mismatch. All remaining keys (`adapt_ws.*`, `nodesem_shared.*`) are new parameters.
+- New parameters. Use Xavier uniform for Linear (bias 0), N(0, 1) for EmbeddingBag (set row 0 to 0) and 1/0 for LayerNorm. Draw all random numbers from `torch.Generator().manual_seed(parameter_seed(constructor_seed, parameter_name, [task_id, fold, profile, spec_digest]))`.
+- Record the state SHA. For S0, require bitwise identity with the 8H initialization.
 
-**S4-noG**：G0 图，`layers=0`。作者 forward 在 0 层时直接把 `h` 送进 classify，合约任务照常池化；`gradient_audit` 在 G0 上没有 v2 关系，可以通过。NS-P0 和 NS-P4 要实际验证这一点。
+**S4-noG**. Use the G0 graph with `layers=0`. With 0 layers, the authors' forward method sends `h` directly to classify, retaining normal pooling for contract tasks. The `gradient_audit` can pass on G0 because there are no v2 relations. Verify this empirically in NS-P0 and NS-P4.
 
-### 4.10 执行器（`node_sem/execution.py`，参照 benchmark_v2/execution.py 改写）
+### 4.10 Executor (`node_sem/execution.py`, adapted from benchmark_v2/execution.py)
 
-- 文件头写明来源 `scripts/DFG/dfg_v2/benchmark_v2/execution.py` 及其 SHA256。
-- **自己的 VERSION、plan、seal、authorization**，产物放在 `scripts/node_sem/artifacts/<批次>/`。
-- **binding** 沿用 `benchmark_v2.checkpoint.build_binding`，`protocol` 仍是 `dfg-v2-grouped-nested`（实验协议相同）。另加：
-  - `nodesem_version`；
-  - `feature_spec` 及其 digest；
-  - `feature_view` = 该配置的载体 manifest；
-  - `feature_npz` = 载体 NPZ；
-  - `label_view`、`label_policy`、`source_preparation`，与 8H 相同。
-- **直接 import 复用**：
-  - `benchmark_v2.trainer.fit`、`input_guard.FitInputGuard`、`audit_supervision.make_part`、`protocol.validate_parts`、`support.model_support`；
-  - `checkpoint.validate_binding`；
-  - `experiment.preflight.run_preflight`、`initialize_context`、`make_observed_resources`、`LOCAL_DEV_POLICY`；
-  - `experiment.run._Lock`（锁路径与 8H 相同）；
-  - `tasks.read_labels`。
-- **运行版本**：`plan["runtime"]` = `experiment.run._code_refs()` 加上 `scripts/node_sem/**/*.py`（不含 tests 和 artifacts）的 SHA。每个 fit 开始前都要比对。
-- **S0 复用**：plan 中 S0 × {G0, G3R} 引用 8H 的 60 个 receipt（路径与 SHA），不重跑。报告直接读取它们的预测。
-- **失败策略**：每个 fit 一个独立进程，串行执行。失败就停，保留现场，不自动重试；重试必须经用户批准，并沿用 8H 的 attempt_00k 规则。
+- Document the source `scripts/DFG/dfg_v2/benchmark_v2/execution.py` and its SHA256 in the file header.
+- **Separate VERSION, plan, seal and authorization**. Store artifacts under `scripts/node_sem/artifacts/<batch>/`.
+- **Binding**. Reuse `benchmark_v2.checkpoint.build_binding`. Keep `protocol` as `dfg-v2-grouped-nested` because the experimental protocol is unchanged. Add the following.
+  - `nodesem_version`.
+  - `feature_spec` and its digest.
+  - `feature_view` = the carrier manifest for this configuration.
+  - `feature_npz` = the carrier NPZ.
+  - `label_view`, `label_policy` and `source_preparation`, as in 8H.
+- **Reuse via direct imports**
+  - `benchmark_v2.trainer.fit`, `input_guard.FitInputGuard`, `audit_supervision.make_part`, `protocol.validate_parts`, `support.model_support`.
+  - `checkpoint.validate_binding`.
+  - `experiment.preflight.run_preflight`, `initialize_context`, `make_observed_resources`, `LOCAL_DEV_POLICY`.
+  - `experiment.run._Lock` (same lock path as 8H).
+  - `tasks.read_labels`.
+- **Runtime version**. `plan["runtime"]` = `experiment.run._code_refs()` plus SHAs for `scripts/node_sem/**/*.py` (excluding tests and artifacts). Compare before every fit.
+- **S0 reuse**. For S0 × {G0, G3R}, reference the 8H set of 60 receipts by path and SHA in the plan without rerunning. The report reads their predictions directly.
+- **Failure policy**. Execute fits serially in separate processes. Stop on failure, preserve the state and disable automatic retries. Retries require user approval and follow the 8H attempt_00k convention.
 
-### 4.11 环境与存储
+### 4.11 Environments and storage
 
-| 环境 | 用途 | 谁准备 |
+| Environment | Purpose | Prepared by |
 |---|---|---|
-| mando（现有） | 文本视图、事实、M2 字段、M3a、载体装配、学生、训练、统计 | 已有 |
-| nodesem（新） | M1/M2 编码、M3b（llama.cpp）、教师句向量 | 用户按 NS-P2 第 0 节与 NS-P7 第 0 节准备；Codex 只核验，不安装、不联网 |
+| mando (existing) | Text views, facts, M2 fields, M3a, carrier assembly, student, training and statistics | Already available |
+| nodesem (new) | M1/M2 encoding, M3b (llama.cpp), teacher sentence vectors | User prepares under NS-P2 Section 0 and NS-P7 Section 0. Codex verifies only, without installation or network access. |
 
-- nodesem 的代码只放在 `scripts/node_sem/offline/`，可以用 Python 3.10 的语法；mando 代码不得 import 它们。两边只通过带 SHA 的文件交换数据。
-- 产物：`scripts/node_sem/artifacts/<批次名>/`，拒绝覆盖已存在的目录。
+- Keep nodesem code exclusively in `scripts/node_sem/offline/`. It may use Python 3.10 syntax. The mando code must never import these modules. Exchange data only through files accompanied by SHAs.
+- Store artifacts in `scripts/node_sem/artifacts/<batch_name>/`. Refuse to overwrite existing directories.
 
-### 4.12 实验设计
+### 4.12 Experimental design
 
-**特征配置**（S0–S8；图为 G0 或 G3R）：
+**Feature configurations** (S0–S8, graph G0 or G3R)
 
-| 编号 | 模态 | 推理时用 LLM | 回答的问题 |
+| ID | Modalities | LLM at inference | Research question |
 |---|---|---|---|
-| S0 | 原始 token ID（8H，复用） | 否 | 基线 |
-| S1 | 可学习 token 嵌入 | 否 | 只修正 ID 的处理方式，能提升多少 |
-| S2 | e_code | 否 | 预训练代码知识 |
-| S3 | S2 + e_ctx | 否 | DFG 上下文 |
-| S4 | S3 + b_static（**确定性主方案**） | 否 | 静态行为画像 |
-| S4g | S4，gated 融合 | 否 | 融合方式 |
-| S4-noG | S4，G0 图，0 层 | 否 | 图结构是否仍然有贡献 |
-| S5 | S4 + s_sem（**LLM 主方案**） | 否 | 蒸馏后的意图语义 |
-| S6 | S4 + t_sem | 是 | 上限 |
-| S7 | S4 + t_judge | 是 | 判断性内容有多少是泄漏 |
-| S8 | S5，但 s_sem 在同任务同节点类型内随机置换 | 否 | 增益是否来自真实语义 |
+| S0 | Original token IDs (8H, reused) | No | Baseline |
+| S1 | Learnable token embeddings | No | How much improvement results solely from correcting ID handling? |
+| S2 | e_code | No | Pretrained code knowledge |
+| S3 | S2 + e_ctx | No | DFG context |
+| S4 | S3 + b_static (**deterministic primary method**) | No | Static behavioral profile |
+| S4g | S4 with gated fusion | No | Fusion method |
+| S4-noG | S4, G0 graph, 0 layers | No | Does graph structure still contribute? |
+| S5 | S4 + s_sem (**primary LLM method**) | No | Distilled intent semantics |
+| S6 | S4 + t_sem | Yes | Upper bound |
+| S7 | S4 + t_judge | Yes | How much leakage does judgmental content introduce? |
+| S8 | S5 with s_sem randomly permuted within each task and node type | No | Are gains attributable to actual semantics? |
 
-**批次**（本机，seed=1，四个任务共 30 折；每个 fit 约 100 秒，以 NS-P4 的实测为准）：
+**Batches** (local, seed=1, 30 folds across four tasks, approximately 100 seconds per fit, subject to NS-P4 measurements)
 
-| 批次 | 内容 | fit 数 |
+| Batch | Contents | Fits |
 |---|---|---:|
-| N-A | {S0o, S1o, S2, S4} × {G0, G3R}（原名视图，r16；S0o 新跑，不复用匿名 8H） | 240 |
-| N-B | S3 × G3R、S4g × G3R、S4-noG（G0）、S4m × G3R（名字对照） | 120 |
-| N-C | {S5, S6, S7, S8} × G3R（本机 LLM 试点版） | 120 |
-| N-D | 匿名视图复核 {S0（复用 8H）, S4-anon} × G3R：需先接通匿名 CTX（8G 双射映射 names），目前未实现，由用户决定是否执行 | 30 |
+| N-A | {S0o, S1o, S2, S4} × {G0, G3R} (original-name view, r16. Run S0o anew without reusing anonymized 8H.) | 240 |
+| N-B | S3 × G3R, S4g × G3R, S4-noG (G0), S4m × G3R (name control) | 120 |
+| N-C | {S5, S6, S7, S8} × G3R (local LLM pilot version) | 120 |
+| N-D | Anonymized-view verification {S0 (reuse 8H), S4-anon} × G3R. First integrate anonymized CTX (map names using the 8G bijection). This remains unimplemented. The user decides whether to proceed. | 30 |
 
-**预先登记（写进 plan，以后不改）：**
-- **视图**（r16）：按 EXPERIMENT_POLICY，主实验使用原名视图；S0 指原名 S0o（图上未改名的 token ID）。匿名 8H 的 S0 成绩只作历史参考，不参与任何配对比较。
-- **主终点**：重入节点、G3R、S4 − S0o（L-audit，best，外层 BF1，10 折配对，双侧 Wilcoxon）。
-- **N-A 的 Holm 家族**（重入节点、G3R）：S4−S0o、S1o−S0o、S2−S0o、S4−S2。
-- **交互项**（描述）：(S4−S0o)\_G3R − (S4−S0o)\_G0，按第 3 节第 21 条解读。
-- **名字泄漏的必报项**（描述，r16）：每个配置按 SolidiFI（buggy_*）与非 SolidiFI 文件分层报告 BF1、TP/FP/FN 与 Wilson 区间；N-B 中 S4−S4m（只换 CTX 的名字，CODE 仍为原名）。原名 CTX 中约 39%–49% 的节点行含 SolidiFI 标记子串（第 5I 节），结论必须结合分层结果解读。
-- **设备与数值一致性**（r16）：同一比较中的两个配置（含 S0o）必须在同一设备类型、同一 torch/CUDA 版本、相同的 TF32 设置下运行；plan 记录 torch.backends.cuda.matmul.allow_tf32 与 cudnn.allow_tf32 的取值，每个 receipt 记录实际取值与 GPU 型号，不一致则拒绝汇总。
-- **N-B**：全部只作描述。
-- **N-C 的 Holm 家族**（重入节点、G3R）：S5−S4（主比较）、S6−S5、S7−S6、S5−S8。注明这是本机试点版本，正式结论以服务器复跑为准。
-- **访问控制节点与两个合约任务**：只作描述。访问控制另附 20 个非 SolidiFI 正例的逐节点概率表；重入另附 32 个非 SolidiFI 正例（以及全部非 SolidiFI 误报）的逐节点概率表。
-- **天花板说明**（r3 新增）：8H 中重入节点 G3R 的 S0 已达 99.12，10 折合计只有 120 个错误（每折 5–23 个）。主终点的预期效应很小，因此对主比较另报逐折错误数（FP+FN）及相对错误减少率 1 − err(S4)/err(S0)。这一项只作描述，不进入 Holm 家族，也不改变主终点。
-- **S\***：按 8H 的规则用 inner_val 选择，只作参考。
+**Preregistration (record in the plan and leave unchanged thereafter)**
+- **View** (r16). Under EXPERIMENT_POLICY, the primary experiment uses the original-name view. S0 denotes original-name S0o (token IDs with names unchanged on the graph). Anonymized 8H S0 scores serve only as historical references and must be excluded from all paired comparisons.
+- **Primary endpoint**. Reentrancy nodes, G3R, S4 − S0o (L-audit, best, outer BF1, paired across 10 folds, two-sided Wilcoxon).
+- **Holm family for N-A** (reentrancy nodes, G3R). S4−S0o, S1o−S0o, S2−S0o, S4−S2.
+- **Interaction** (descriptive). (S4−S0o)\_G3R − (S4−S0o)\_G0, interpreted according to Section 3 item 21.
+- **Mandatory name-leakage reporting** (descriptive, r16). Report BF1, TP/FP/FN and Wilson intervals for each configuration stratified by SolidiFI (buggy_*) and non-SolidiFI files. In N-B, report S4−S4m (only CTX names change, CODE retains original names). Approximately 39%–49% of original-name CTX node rows contain SolidiFI marker substrings (Section 5I). Interpret conclusions in light of the stratified results.
+- **Device and numerical consistency** (r16). Both configurations in a comparison (including S0o) must run on the same device type with identical torch/CUDA versions and TF32 settings. Record torch.backends.cuda.matmul.allow_tf32 and cudnn.allow_tf32 in the plan and the actual values and GPU model in each receipt. Reject aggregation on any mismatch.
+- **N-B**. All analyses are descriptive only.
+- **Holm family for N-C** (reentrancy nodes, G3R). S5−S4 (primary comparison), S6−S5, S7−S6, S5−S8. Identify this as the local pilot version. Base formal conclusions on server reruns.
+- **Access control nodes and both contract tasks**. Descriptive only. For access control, append a node-level probability table for the 20 non-SolidiFI positives. For reentrancy, append a node-level probability table for the 32 non-SolidiFI positives and all non-SolidiFI false positives.
+- **Ceiling effect** (added in r3). In 8H, reentrancy node G3R S0 already reached 99.12, with the 10 folds totaling only 120 errors (5–23 per fold). The expected effect on the primary endpoint is very small. For the primary comparison, also report per-fold errors (FP+FN) and relative error reduction 1 − err(S4)/err(S0). This descriptive measure lies outside the Holm family and leaves the primary endpoint unchanged.
+- **S\***. Select using inner_val under the 8H rules, for reference only.
 
-**每个批次的报告必须包含：**
-- 原标签、全部原 HCG 节点上的辅助结果；
-- last 检查点的辅助结果；
-- SolidiFI 与非 SolidiFI 分层（非 SolidiFI 只报 pooled 计数和 Wilson 区间）；
-- 与关键字基线和 8H 的对照；
-- 第一层注意力 head 最大权重的分布（复用 `attention_probe.py` 的方法，只做 eval 前向）；
-- 主比较的逐折错误数与相对错误减少率（见上方“天花板说明”）；
-- gated 配置下的门控权重；
-- 资源与耗时。
+**Each batch report must include the following**
+- Supplementary results using original labels on all original HCG nodes.
+- Supplementary results from the last checkpoint.
+- SolidiFI and non-SolidiFI strata (report only pooled counts and Wilson intervals for non-SolidiFI).
+- Comparisons with the keyword baseline and 8H.
+- Distribution of maximum weights by first-layer attention head (reuse the method from `attention_probe.py`, evaluation forward passes only).
+- Per-fold error counts and relative error reduction for the primary comparison (see “Ceiling effect” above).
+- Gate weights for gated configurations.
+- Resources and elapsed time.
 
-### 4.13 风险与应对
+### 4.13 Risks and mitigation
 
-1. **编码器可能见过公开基准。** 主视图是改名后的代码，可以减轻但不能消除，写进局限部分。
-2. **3B LLM 的描述质量可能不足**，S5≈S4。这不影响 N-A 的结论，服务器复跑时换更大的模型。
-3. **语义特征压过结构**：用 S4-noG 和模态 dropout 来检验。
-4. **访问控制已经饱和**：结论只能来自重入；访问控制只看 20 个真实正例的定性表。
-5. **单 seed、传导式设定、SolidiFI 占主导**：与 DFG 相同，论文结论需要服务器上的多 seed 复跑。
-6. **M3a 可能被质疑“针对标签设计”**：字段都是通用的语句行为，不读取标签；两个视图逐位一致的校验，以及 S4−S3 的消融，都写进论文。
-7. **`get_node_token` 很慢**：控制 D（r9 后 S4 约 715 维，S5 约 1100 维），在 NS-P4 中实测构造时间。NS-P0 实测：真实重入节点 G3R 从 512 维到 600 维，构造时间 8.46→9.49 秒。
-8. **显存余量**：8H 中 reentrancy_contract G3R 的整卡最小空闲只有 44 MiB。S1 必须用共享 EmbeddingBag（第 4.3 节）；NS-P4 第 4b 节做 GPU 探针。
-9. **CFG 覆盖不完整**：legacy→V2 语义 CFG 支持的含体函数为 3135/3404、1964/2045、2797/3148、1859/1958（NS-P0）。不受支持的函数，顺序事实记为 unknown；守卫采用 AST 词法规则，不受此影响。
+1. **Encoders may have seen public benchmarks.** The primary view uses renamed code, which may mitigate but cannot eliminate this risk. Document it as a limitation.
+2. **The 3B LLM may produce inadequate descriptions**, yielding S5≈S4. This does not affect N-A conclusions. Use a larger model for server reruns.
+3. **Semantic features may dominate structure**. Test this with S4-noG and modality dropout.
+4. **Access control is already saturated**. Draw conclusions only from reentrancy. For access control, examine only the qualitative table for 20 real positives.
+5. **Single seed, transductive setting and SolidiFI dominance**. As with DFG, conclusions in the paper require multiple-seed reruns on the server.
+6. **M3a may be challenged as “designed around labels.”** Its fields represent general statement behavior without reading labels. Include both the bitwise consistency check across views and the S4−S3 ablation in the paper.
+7. **`get_node_token` is slow**. Control D (after r9, S4 has approximately 715 dimensions and S5 approximately 1100) and measure construction time in NS-P4. NS-P0 measurements on the real reentrancy node G3R task showed that increasing dimensionality from 512 to 600 increased construction time from 8.46→9.49 seconds.
+8. **GPU memory margin**. In 8H, minimum device-wide free memory for reentrancy_contract G3R was only 44 MiB. S1 must use a shared EmbeddingBag (Section 4.3). Run GPU probes in NS-P4 Section 4b.
+9. **Incomplete CFG coverage**. The legacy→V2 semantic CFG supports 3135/3404, 1964/2045, 2797/3148 and 1859/1958 functions with bodies (NS-P0). Record ordering facts as unknown for unsupported functions. Guard analysis uses lexical AST rules and remains unaffected.
 
 ---
 
 ## 5. Codex Prompts
 
-使用方式：每次开新会话，先贴 5.1 共享上下文，再贴一个 Prompt。按 NS-P0 → P1 → P1b → P2 → P2b → P3a → P3a2 → P3a3 → P3b → P3b2 → P4 → P4b → P5 → P5A → P6 → P7 → P8 → P9 的顺序执行。每个 Prompt 结束后先交审查，通过后再进下一个。
+Usage: Start each new session by pasting the shared context in 5.1 followed by one prompt. Execute NS-P0 → P1 → P1b → P2 → P2b → P3a → P3a2 → P3a3 → P3b → P3b2 → P4 → P4b → P5 → P5A → P6 → P7 → P8 → P9 in order. Submit each completed prompt for review and proceed only after approval.
 
-### 5.1 共享上下文（每个会话先贴这一段）
+### 5.1 Shared context (paste this first in each session)
 
 ```text
-# 共享上下文（NodeSem v1）
+# Shared context (NodeSem v1)
 
-## 项目
-在 MANDO-LLM 私有仓库上实现节点语义增强（NodeSem v1）：在已完成的 DFG v2（scripts/DFG/dfg_v2，包括 benchmark_v2 执行器）之上，为 HCG 节点构建新的输入特征，并用 8H 的基准 v2 协议评估。方案全文在 scripts/node_sem/PROMPTS.md（第 1–4 节是设计，第 5 节是各 Prompt），有疑问先查它。
+## Project
+Implement node semantic enhancement (NodeSem v1) in the private MANDO-LLM repository. Build new HCG node input features on top of the completed DFG v2 (scripts/DFG/dfg_v2, including the benchmark_v2 executor) and evaluate them under the 8H benchmark v2 protocol. Consult the full plan in scripts/node_sem/PROMPTS.md first if questions arise (Sections 1–4 cover the design, Section 5 contains the prompts).
 
-工作树：/home/zhao/SmartContract/ge-sc-llm-ddg-v11。第一次开始前：
+Worktree /home/zhao/SmartContract/ge-sc-llm-ddg-v11. Before starting for the first time, run the following.
   git fetch origin node-sem
   git checkout -b node-sem origin/node-sem
-之后的提交都在 node-sem 上。不要 push，除非用户明确要求。每个 Prompt 开始前先 git pull --ff-only origin node-sem，读取最新的 PROMPTS.md（两个 Prompt 之间可能被修订）。
+Make all subsequent commits on node-sem. Push only if the user explicitly requests it. Before each prompt, run git pull --ff-only origin node-sem and read the latest PROMPTS.md (it may change between prompts).
 
-训练与图处理环境（WSL）：
+Training and graph processing environment (WSL)
   conda activate mando
   cd /home/zhao/SmartContract/ge-sc-llm-ddg-v11
   export TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64
   export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
-Python 3.7.12、PyTorch 1.8.1+cu111、DGL 0.6.1、transformers 4.30.2、tree_sitter 0.20.4、RTX 3050 4GiB。
-mando 环境中的代码必须兼容 Python 3.7：不要用 :=、list[str]/dict[str,int] 这类运行时注解、dict | dict、dataclass(slots=...)、match。
-离线提取环境 nodesem 由用户准备。它的代码只放在 scripts/node_sem/offline/，mando 代码不得 import 它；两边只通过带 SHA 的文件交换数据。
+Python 3.7.12, PyTorch 1.8.1+cu111, DGL 0.6.1, transformers 4.30.2, tree_sitter 0.20.4, RTX 3050 4GiB.
+Code for mando must be compatible with Python 3.7. Avoid :=, runtime annotations such as list[str]/dict[str,int], dict | dict, dataclass(slots=...) and match.
+The user prepares the offline extraction environment nodesem. Place its code only in scripts/node_sem/offline/. The mando code must never import it. Exchange data only via files accompanied by SHAs.
 
-## 新代码位置
-- 代码：scripts/node_sem/（含 __init__.py；离线脚本在 scripts/node_sem/offline/）
-- 测试：scripts/node_sem/tests/（fixtures 在 scripts/node_sem/tests/fixtures/）
-- 产物：scripts/node_sem/artifacts/<批次名>/，拒绝覆盖已存在的目录。未跟踪的产物目录允许出现在 git status 中。
-- 进度：scripts/node_sem/PROGRESS.md，每个 Prompt 结束追加一节（做了什么、文件清单、测试命令与结果、验收数字、遗留问题、与本文不一致之处及处理方式）。同时在 HANDOVER.md 与 docs/training_changes_2026-10-07.md 末尾追加简短记录。这三份文件只追加，不改旧文。
+## New code locations
+- Code goes in scripts/node_sem/ (including __init__.py, with offline scripts in scripts/node_sem/offline/).
+- Tests go in scripts/node_sem/tests/ (fixtures in scripts/node_sem/tests/fixtures/).
+- Artifacts go in scripts/node_sem/artifacts/<batch_name>/. Reject attempts to overwrite existing directories. Untracked artifact directories may appear in git status.
+- Progress goes in scripts/node_sem/PROGRESS.md. Append a section after each prompt describing work completed, file inventory, test commands and results, acceptance figures, outstanding issues and discrepancies with this document and their resolution. Also append brief entries to HANDOVER.md and docs/training_changes_2026-10-07.md. All three files are append-only. Preserve existing text.
 
-## 禁止修改（以及禁止新增）
-1. scripts/DFG/** 下的任何文件，也不得在其中新增任何文件。experiment/run.py::_code_refs() 会枚举 scripts/DFG/** 与 sco_models/** 下的 .py，8B/8H 的 seal 绑定了这份清单；新增或修改都会使旧 verify 失败。
-2. 原作者代码：process_graphs/**、sco_models/**、node_classifier.py、graph_classifier.py、infer_smart_contract.py、experiments/*.py（包括其中已有的本地修改）。
-3. 所有已有产物、图、标签、折、特征 NPZ、初值、checkpoint、plan/seal（包括 prompt8g_v1、prompt8h_v1）。
-复用时用 import、子类化或组合。必须改变某个冻结函数的行为时，把它复制到 scripts/node_sem，在文件头写明来源路径和原文件 SHA256，并加一条测试，证明它在旧输入上与原函数输出相同。禁止用 types.FunctionType 重新绑定字节码，禁止 monkeypatch 冻结模块。
+## Files and locations protected against modification and additions
+1. Do not modify or add files under scripts/DFG/**. The experiment/run.py::_code_refs() function enumerates .py files under scripts/DFG/** and sco_models/**. The 8B/8H seals bind this inventory. Additions or modifications would invalidate historical verify checks.
+2. Original authors' code in process_graphs/**, sco_models/**, node_classifier.py, graph_classifier.py, infer_smart_contract.py and experiments/*.py (including existing local changes).
+3. All existing artifacts, graphs, labels, folds, feature NPZ files, initializations, checkpoints and plans/seals (including prompt8g_v1 and prompt8h_v1).
+Reuse through imports, subclassing or composition. If a frozen function's behavior must change, copy it into scripts/node_sem, record the source path and original file SHA256 in the header, and add a test demonstrating identical outputs to the original function on legacy inputs. Do not rebind bytecode with types.FunctionType or monkeypatch frozen modules.
 
-## 不变量
-- 原图的节点、节点顺序、属性和边完全不变。特征只在内存深拷贝上装配，装配前后原图指纹（benchmark_v2.feature_view.graph_fingerprint）相同。
-- 特征提取只允许读取节点的 code、node_type、source_file、node_source_code_lines（只用于对齐）以及图的边与边属性。label 是结构性 DOT 标签（代码文本 + AST 锚点），只允许冻结的 Projector/node_code_view 读取它做 AST 身份对齐，NodeSem 代码不得读取，它的任何部分都不得进入特征。禁止读取 type_label、node_info_vulnerabilities、method、任何标签或预测文件。扰动验收按 PROMPTS.md 第 4.2 节 (a)(b)(c) 三项。
-- 变量名只能来自已封存 F3 存储中 L1 证据的 Symbol.name/Symbol.kind（经 ddg_fact_indices 定位）、L2 边的 state_vars、L3 边的保留环境表达式；主视图中逐个标识符经 8G 双射映射，映射不到的非保留标识符直接报错。禁止使用 Symbol.id、function、declaration、跨度、文件路径和原始 type_name 文本。
-- 配置中的层数回退必须写成 `cfg.layers if spec.layers is None else spec.layers`，不能写 `spec.layers or cfg.layers`。
-- 主视图（anonymous）的文本来自 8G 的改名结果；DFG 边上的拼写属性必须先经该文件的 8G 双射映射。主视图的任何特征文本或 LLM 提示中，identifier 只能是保留名或该文件的匿名名，有测试保证这一点。
-- 任何特征文本中都不出现绝对行号或文件名，只用函数内相对距离 @-k/@+k。
-- AST 事实一律经 ProjectionView + Projector 按 AST 身份投影到节点，投影不到的事实丢弃并计数，不按行号猜测。
-- 训练沿用基准 v2 协议：8D 分组折、L-audit、seed=1、local_dev_v1、8H 训练配置，outer_test 只在训练结束后评分。只在 inner_val 上做选择。
-- 使用与 8H 相同的 GPU 锁：scripts/DFG/experiments/artifacts/dfg_v2/.training.lock（experiment.run._Lock）。
-- 文档编码（r7）：所有 .md/.json/.jsonl 一律以 UTF-8 写入，不得经 Windows 标准输入管道传递中文（NS-P2 因此把全部中文写成了 `?`）。用 Python 脚本写文件（中文可用 \u 转义写在脚本里），写完运行 `python -B -m scripts.node_sem.doc_check --expect-cjk <文件>:<追加前字节数> ...`（新建的文件不带字节数）：文件必须能按 UTF-8 严格解码，新写入部分不得出现连续 3 个及以上的 `?` 或 U+FFFD，并且必须含有中文字符。不通过就不得提交。nodesem 环境中所有使用 GPU 的离线任务（M1/M2 编码、llama.cpp、教师句向量）不得与训练并行。离线脚本启动前必须以非阻塞方式检查该锁文件：被占用就直接退出并报告；不得在训练期间抢占 GPU。CPU 模式的离线任务不受此限制。
+## Invariants
+- Preserve the original graph's nodes, node order, attributes and edges exactly. Assemble features only on deep copies in memory. The original graph fingerprint (benchmark_v2.feature_view.graph_fingerprint) must match before and after assembly.
+- Feature extraction may read only node code, node_type, source_file and node_source_code_lines (for alignment only), plus graph edges and their attributes. The label field is a structural DOT label (code text + AST anchor). Only the frozen Projector/node_code_view may read it for AST identity alignment. NodeSem code must never read it, and no part of it may enter features. Never read type_label, node_info_vulnerabilities, method or any label or prediction file. Follow all three perturbation acceptance checks in PROMPTS.md Section 4.2 (a)(b)(c).
+- Variable names may come only from the sealed F3 store's L1 evidence (Symbol.name/Symbol.kind located via ddg_fact_indices), state_vars on L2 edges and reserved environment expressions on L3 edges. In the primary view, map every identifier through the 8G bijection and immediately raise an error for unmapped non-reserved identifiers. Never use Symbol.id, function, declaration, spans, file paths or raw type_name text.
+- The layer-count fallback must be written as `cfg.layers if spec.layers is None else spec.layers`. Do not use `spec.layers or cfg.layers`.
+- Primary-view (anonymous) text comes from the 8G renaming results. Map spelling attributes on DFG edges through the file's 8G bijection first. Ensure through tests that identifiers in any primary-view feature text or LLM prompt are either reserved names or anonymized names from that file.
+- Exclude absolute line numbers and filenames from all feature text. Use only within-function relative distances @-k/@+k.
+- Project every AST fact onto nodes by AST identity via ProjectionView + Projector. Discard and count unprojectable facts without guessing by line number.
+- Retain the benchmark v2 training protocol with 8D grouped folds, L-audit, seed=1, local_dev_v1 and 8H training configuration. Score outer_test only after training ends. Make selections only on inner_val.
+- Use the same GPU lock as 8H, scripts/DFG/experiments/artifacts/dfg_v2/.training.lock (experiment.run._Lock).
+- Document encoding (r7). Write all .md/.json/.jsonl files in UTF-8. Never pass Chinese text through Windows standard input pipes (this converted all Chinese text to `?` in NS-P2). Write files with Python scripts (Chinese characters can be represented using \u escapes in scripts), then run `python -B -m scripts.node_sem.doc_check --expect-cjk <file>:<byte_count_before_append> ...` (omit byte counts for new files). Files must decode strictly as UTF-8. Newly written sections must contain Chinese characters and must contain neither runs of 3 or more consecutive `?` characters nor U+FFFD. Do not commit if checks fail. In nodesem, offline GPU tasks (M1/M2 encoding, llama.cpp, teacher sentence vectors) must never run concurrently with training. Before startup, offline scripts must check this lock file in nonblocking mode. If occupied, exit immediately and report. Never take over the GPU during training. Offline CPU tasks are exempt.
 
-## 接入方式（第 4.9 节）
-NodeSem 的拼接向量写进内存图副本中每个节点的 token 属性，然后用 dfg_v2.model.make_model(node_feature="inside_token") 原样构造模型，只把 model.adapt_ws 的每一项替换为 NodeSemAdapter。这样 validate_registration、checkpoint 绑定、FitInputGuard 和 benchmark_v2.trainer.fit 都可以原样使用，不需要修改任何冻结代码。
+## Integration method (Section 4.9)
+Write the concatenated NodeSem vector into each node's token attribute in an in-memory graph copy. Construct the model normally using dfg_v2.model.make_model(node_feature="inside_token") and replace only each model.adapt_ws entry with a NodeSemAdapter. This preserves validate_registration, checkpoint binding, FitInputGuard and benchmark_v2.trainer.fit without modifying frozen code.
 
-## 关键可复用模块（先读再用）
-- dfg_v2/model.py（make_model、_construct、_features、validate_registration）、model_input.py、hgt_layer.py、__init__.py（关系名与 AUX_NODE_TYPES）
-- dfg_v2/benchmark_v2/execution.py（执行器结构：plan/seal/authorization、construct、binding_parts、fit_one、verify_one、controller；只参照改写）、trainer.py（fit）、checkpoint.py（build_binding、validate_binding）、input_guard.py（FitInputGuard）、audit_supervision.py（make_part、bind_rows）、protocol.py、support.py（model_support、gradient_audit）、reporting.py（wilson、scored、stratified_score）、runtime_model.py、retry.py
-- dfg_v2/benchmark_v2/spelling_features.py（assemble：NPZ + manifest 与行身份核对的范例）、anon_parity.py（node_code_view）、prepare_spelling.py（load_result）、spelling_names.py（保留表 reserved）
-- dfg_v2/experiment/init.py（seeds、parameter_seed）、run.py（_Lock、_code_refs、job_id、_job_directory）、preflight.py、stats.py
+## Key reusable modules (read before use)
+- dfg_v2/model.py (make_model, _construct, _features, validate_registration), model_input.py, hgt_layer.py and __init__.py (relation names and AUX_NODE_TYPES)
+- dfg_v2/benchmark_v2/execution.py (executor structure comprising plan/seal/authorization, construct, binding_parts, fit_one, verify_one and controller, for reference when adapting only), trainer.py (fit), checkpoint.py (build_binding, validate_binding), input_guard.py (FitInputGuard), audit_supervision.py (make_part, bind_rows), protocol.py, support.py (model_support, gradient_audit), reporting.py (wilson, scored, stratified_score), runtime_model.py and retry.py
+- dfg_v2/benchmark_v2/spelling_features.py (assemble demonstrates NPZ + manifest and row identity verification), anon_parity.py (node_code_view), prepare_spelling.py (load_result) and spelling_names.py (the reserved name table reserved)
+- dfg_v2/experiment/init.py(seeds, parameter_seed), run.py(_Lock, _code_refs, job_id, _job_directory), preflight.py, stats.py
 - dfg_v2/attention_probe.py
-- dfg_v2/projection_view.py、scripts/DFG/projection.py::Projector、scripts/DFG/frontend.py、scripts/DFG/semantic_cfg.py、dfg_v2/l1_cfg.py、dfg_v2/env.py（14 个环境键）
+- dfg_v2/projection_view.py, scripts/DFG/projection.py::Projector, scripts/DFG/frontend.py, scripts/DFG/semantic_cfg.py, dfg_v2/l1_cfg.py and dfg_v2/env.py (14 environment keys)
 - scripts/DFG/state/stage_j/binding.py::ClosedScopeJ
 - dfg_v2/tokens.py::TokenEncoder
-- 8H 产物：scripts/DFG/experiments/artifacts/dfg_v2/prompt8h_v1/（plan、prepared_attempt3 零步初值、runs/*/receipt.json）
+- 8H artifacts in scripts/DFG/experiments/artifacts/dfg_v2/prompt8h_v1/ (plan, prepared_attempt3 zero-step initializations and runs/*/receipt.json)
 
-## 工作方式
-- 每个 Prompt 只做该 Prompt 的范围。代码事实与本文不一致时，以代码为准，在 PROGRESS.md 记录差异与处理方式。如果差异会影响方案（例如某个接入点不成立），停下来报告，不要自行换方案。
-- 每个 Prompt 结束时运行（mando 环境，CPU）：
+## Working procedure
+- Restrict each prompt to its stated scope. If the code differs from this document, follow the code and record the discrepancy and resolution in PROGRESS.md. If a discrepancy affects the plan (e.g., an integration point is invalid), halt and report it. Do not independently substitute another plan.
+- At the end of each prompt, run the following in the mando environment on CPU.
   CUDA_VISIBLE_DEVICES='' python -B -m pytest -q -p no:cacheprovider scripts/node_sem/tests
   CUDA_VISIBLE_DEVICES='' python -B -m pytest -q -p no:cacheprovider scripts/DFG/dfg_v2/tests
   CUDA_VISIBLE_DEVICES='' python -B -m pytest -q -p no:cacheprovider scripts/DFG/tests tests/test_graph_utils.py
-  另外核对：git status 中，除 scripts/node_sem/ 与三份记录文档外，没有已跟踪文件的改动；benchmark_v2.execution.load(8H plan) 只读通过（它按已批准的生效修订 runtime_resume_v2.json，SHA f18dd07d…，核对运行版本；不要求与原 plan 的 runtime 字面相等），且 experiment.run._code_refs() 与该生效修订记录的运行版本相同。
-  全部通过后 git commit，提交信息以 NS-Pn 开头。
-- 除了明确写着“训练”的步骤，不启动任何 HGT 训练。正式批次必须先有用户的授权记录。
-- 失败就停，保留现场，不自动重试，不自行换方案。
+  Also verify that git status shows no tracked changes outside scripts/node_sem/ and the three record documents. Require a successful read-only benchmark_v2.execution.load(8H plan) check (it verifies the runtime against the approved effective revision runtime_resume_v2.json, SHA f18dd07d…, without requiring literal equality to the initial plan's runtime). Also require experiment.run._code_refs() to match the runtime recorded in that effective revision.
+  After all checks pass, run git commit with a message beginning with NS-Pn.
+- Start HGT training only for steps explicitly labeled “training.” Formal batches require prior user authorization on record.
+- Stop on failure and preserve the state. No automatic retries or unilateral plan changes.
 ```
 
-### 5.2 Prompt NS-P0：侦察（只读）
+### 5.2 Prompt NS-P0 — reconnaissance (read-only)
 
 ```text
-# NS-P0：侦察与接入点核实（只读，不写算法代码）
+# NS-P0 — reconnaissance and integration point verification (read-only, no algorithm implementation)
 
-产出 scripts/node_sem/RECON.md 与 scripts/node_sem/recon.json。每条结论都附命令、文件路径、SHA 或计数。除这两个文件、scripts/node_sem/recon/*.py（只读脚本）和三份记录文档的追加外，不写任何文件。
+Produce scripts/node_sem/RECON.md and scripts/node_sem/recon.json. Support each conclusion with a command, file path, SHA or count. Write only these two files, scripts/node_sem/recon/*.py (read-only scripts) and additions to the three record documents.
 
-## 1. 输入身份
-- 8H：prompt8h_v1 的 plan.json 与 plan.seal.json 的 SHA；四个任务的 G0/G3R 图引用（F0/F3 路径与 SHA）；label_view；分组折文件；8G anonymous/original 两个视图的特征 manifest 与 NPZ。
-- 8H 中 G0、G3R 两个剖面在 30 折上的成功 receipt（attempt 目录、receipt SHA），数量应为 60；对应的零步初值文件路径、state_sha256。确认可以按引用复用。
-- 8H 的训练配置（task["config"]）逐项列出。
+## 1. Input identity
+- For 8H, record the SHAs of plan.json and plan.seal.json in prompt8h_v1, G0/G3R graph references for all four tasks (F0/F3 paths and SHAs), label_view, grouped fold files, and the feature manifests and NPZs of the 8G anonymous/original views.
+- Identify successful 8H receipts for G0 and G3R across 30 folds (attempt directories and receipt SHAs), with an expected count of 60. Record corresponding zero-step initialization file paths and state_sha256 values. Verify that they can be reused by reference.
+- List all 8H training configuration entries (task["config"]).
 
-## 2. 载体接入点实测（CPU，小 fixture 与 1 个真实任务）
-- 逐行引用：dfg_v2/model.py::_features、_construct 中 in_size 与 adapt_ws 的创建、validate_registration 中的特征比较；作者 forward 中 adapt_ws 的调用。
-- 实验 A：取 reentrancy_node 的 G3R 图，在内存副本中把每个节点的 token 换成随机 float32[600]，调用 make_model(node_feature="inside_token") 是否成功；validate_registration 是否通过；记录构造耗时（与 512 维的耗时比较）。
-- 实验 B：把 model.adapt_ws 替换为同长度的 ModuleList（内容为 Linear(600,128)），再调用 runtime_model.validate_registration、checkpoint.build_binding、validate_binding（用临时 binding 与临时文件），确认都通过。
-- 实验 C：G0 图、layers=0 能否构造；节点任务与合约任务的 forward/backward 是否成功；support.gradient_audit 在 G0 上是否通过。
-- 以上只用 CPU，不调用 trainer.fit，不写正式产物。
+## 2. Empirical testing of carrier integration (CPU, small fixtures and 1 real task)
+- Cite line by line the implementation of dfg_v2/model.py::_features, creation of in_size and adapt_ws in _construct, feature comparison in validate_registration and use of adapt_ws in the authors' forward method.
+- Experiment A. Use the reentrancy_node G3R graph. Replace each node's token in an in-memory copy with a random float32[600]. Check whether make_model(node_feature="inside_token") succeeds and validate_registration passes. Record construction time and compare with the 512-dimensional case.
+- Experiment B. Replace model.adapt_ws with an equal-length ModuleList containing Linear(600,128) layers. Invoke runtime_model.validate_registration, checkpoint.build_binding and validate_binding using a temporary binding and files. Confirm that all pass.
+- Experiment C. Check construction with a G0 graph and layers=0, forward/backward passes on node and contract tasks, and support.gradient_audit acceptance on G0.
+- Use only CPU for these experiments. Do not call trainer.fit or write formal artifacts.
 
-## 3. 节点文本与 AST 映射
-- 四个任务中，各抽 10 个 if、for、while、function_definition、constructor_definition、modifier_definition、contract_declaration、new_variable 节点：code 是否为整棵子树文本；是否带 pydot 引号。
-- 用 node_code_view 得到主视图的节点文本，确认覆盖全部原节点。
-- 用 ProjectionView(改名源码) + Projector 找到每个节点的 AST 节点，按类型统计以下各项的成功数和失败数：if/while 条件子节点、for 头部、函数签名范围（不含函数体）、合约头部。
-- end_if/end_loop 及合成 else-if 节点的映射方式（参照 8D A_v2 的 return_if_root 规则）。
+## 3. Node text and AST mapping
+- For each of the four tasks, sample 10 nodes each of types if, for, while, function_definition, constructor_definition, modifier_definition, contract_declaration and new_variable. Check whether code contains the full subtree text and whether pydot quotes are present.
+- Obtain primary-view node text via node_code_view and verify coverage of all original nodes.
+- Use ProjectionView(renamed source) + Projector to identify the AST node for each graph node. Report successes and failures by type for if/while condition children, for headers, function signatures (excluding bodies) and contract headers.
+- Document the mapping of end_if/end_loop and synthetic else-if nodes (see the return_if_root rule in 8D A_v2).
 
-## 4. DFG 边与拼写
-- F3 图中四种关系的方向（源与目标的 node_type 分布）、边属性键与 5 个示例。
-- 拼写属性是否为原名；8G 改名结果中是否有“原拼写 → vN”的文件内映射，在哪里，怎样读取。
-- env_source 节点的属性、键文本，以及每个文件中的数量。
+## 4. DFG edges and spellings
+- For the four relations in F3 graphs, report directions (source and destination node_type distributions), edge attribute keys and 5 examples.
+- Establish whether spelling attributes retain original names and whether 8G renaming results provide a per-file mapping from original spelling → vN. Identify its location and how to read it.
+- Report env_source node attributes, key text and counts per file.
 
-## 5. CFG 与支配
-- scripts/DFG/semantic_cfg.py 与 dfg_v2/l1_cfg.py：能否给出语句级后继与函数入口，能否映射到 HCG 节点；能覆盖多少函数（按任务统计）。
-- HCG 自身的 CFG 边类型（next_line、pos_next、neg_next、end_if 等）与覆盖率，作为后备。给出建议：采用哪一个，为什么。
-- modifier：每个任务中 modifier_definition 节点的数量；函数头中的 modifier 调用按拼写在同文件中能否解析到定义（成功、失败、经继承解析，各多少）。
+## 5. CFG and dominance
+- For scripts/DFG/semantic_cfg.py and dfg_v2/l1_cfg.py, determine whether statement-level successors and function entries are available and mappable to HCG nodes. Report function coverage by task.
+- As a fallback, report the HCG's own CFG edge types (next_line, pos_next, neg_next, end_if, etc.) and coverage. Recommend one approach and explain the choice.
+- Modifiers. Count modifier_definition nodes per task. Check whether modifier invocations in function headers can be resolved by spelling to definitions in the same file. Report counts of successes, failures and resolutions through inheritance.
 
-## 6. 源码、注释与函数
-- 8G 改名源码中注释的数量；在 AST 上删除 comment 节点后重新解析是否 ERROR=0（按任务统计）。
-- 函数总数（含 modifier、构造函数、fallback）；按函数内首次出现顺序重新编号后去重的函数数；函数行数的分布（中位数、95 分位、最大值）。
+## 6. Source code, comments and functions
+- Count comments in 8G renamed source and check whether reparsing after removal of AST comment nodes yields ERROR=0, by task.
+- Report total function count (including modifiers, constructors and fallback functions), the unique function count after renumbering by first appearance within functions, and function line-count distributions (median, 95th percentile and maximum).
 
-## 7. 资源与耗时
-- 8H 每个 fit 的训练时间与峰值显存，按任务和剖面汇总。
-- 由此估算 N-A、N-B、N-C、N-D 的本机耗时。
+## 7. Resources and elapsed time
+- Summarize training time and peak GPU memory per fit in 8H by task and profile.
+- Use these data to estimate local runtime for N-A, N-B, N-C and N-D.
 
-## 验收
-RECON.md 与 recon.json 完整；第 2 节三个实验的结论明确。如果载体方式或 layers=0 不成立，停下来报告原因和可选方案，不要自行换方案。PROGRESS.md 追加记录，提交 NS-P0。
+## Acceptance
+Complete RECON.md and recon.json and state clear conclusions for all three experiments in Section 2. If carrier integration or layers=0 proves infeasible, stop and report the reasons and options without independently changing the plan. Append the record to PROGRESS.md and commit NS-P0.
 ```
 
-### 5.3 Prompt NS-P1：骨架、FeatureSpec、载体、适配器、初值、执行器与 S0 等价
+### 5.3 Prompt NS-P1 — framework, FeatureSpec, carrier, adapter, initialization, executor and S0 equivalence
 
 ```text
-# NS-P1：骨架、FeatureSpec、载体装配、NodeSemAdapter（embed_pool）、初值、执行器与 S0 等价证明
+# NS-P1 — framework, FeatureSpec, carrier assembly, NodeSemAdapter (embed_pool), initialization, executor and proof of S0 equivalence
 
-## 0. 开工前（先做，结果写进 PROGRESS）
-1. 记录 r4 对 NS-Q1/Q2/Q3 的决定（PROMPTS.md 第 4.2、4.6 节），作为后续实现依据。
-2. **torch.load 的使用边界（需要用户在本会话中明确批准后才能执行）**：只允许对“紧接着加载前已核对 SHA256 与封存引用一致”的本地文件调用 torch.load，范围限于 prompt8h_v1/prepared_attempt3 的零步初值、prompt8h_v1/runs 下的 checkpoint，以及 NodeSem 自己生成并封存的文件。torch 1.8 没有 weights_only，这与 8H 执行器现有做法相同。未获批准就停下等待，不要绕过。
-3. 获批后，补做 NS-P0 缺的一项：对 60 个 G0/G3R 零步初值逐个加载，独立重算 tensor_digest，与 prepared、initialization_ref、binding 中的 state_sha256 比较。结果写入 artifacts/ns_p1_initial_digests/digests.json。任何不一致就停下报告。
+## 0. Before starting (complete first and record results in PROGRESS)
+1. Record the r4 decisions on NS-Q1/Q2/Q3 (PROMPTS.md Sections 4.2 and 4.6) as the basis for subsequent implementation.
+2. **Limits on torch.load (execution requires explicit user approval in this session)**. Call torch.load only on local files whose SHA256 is checked against the sealed reference immediately before loading. Limit the scope to zero-step initializations in prompt8h_v1/prepared_attempt3, checkpoints under prompt8h_v1/runs and files generated and sealed by NodeSem itself. Torch 1.8 lacks weights_only. This matches existing 8H executor practice. Without approval, stop and wait. Do not bypass the requirement.
+3. After approval, complete the outstanding NS-P0 item. Individually load the 60 G0/G3R zero-step initializations, independently recompute tensor_digest and compare with state_sha256 in prepared, initialization_ref and binding. Write results to artifacts/ns_p1_initial_digests/digests.json. Halt and report any discrepancy.
 
-## 1. 骨架
-scripts/node_sem/__init__.py：VERSION = "nodesem-v1"；模态名常量 TOKEN_IDS、CODE、CTX、STATIC、STUDENT、TEACHER、TEACHER_JUDGE；视图名 ANON = "anonymous"、ORIG = "original"。
+## 1. Framework
+In scripts/node_sem/__init__.py define VERSION = "nodesem-v1", modality constants TOKEN_IDS, CODE, CTX, STATIC, STUDENT, TEACHER and TEACHER_JUDGE, and view names ANON = "anonymous" and ORIG = "original".
 
-## 2. FeatureSpec（feature_spec.py）
-用普通类或 namedtuple（兼容 py3.7）。字段：
-- name（如 "S1"）；view；
-- modalities：有序列表，每项 {name, dim, manifest(ref), normalize(bool)}；
-- token_mode：raw_linear | embed_pool | none；
-- fusion：raw_linear | concat | gated；
-- modality_dropout（float）；layers（None 表示用 8H 配置；0 表示无图）。
-方法：to_json()、from_json()、digest()（sha256 规范化 JSON）、layout()（返回每个模态在载体向量中的列区间，第 0..M-1 列是存在位）、carrier_dim()。
-校验：S0 必须是 {TOKEN_IDS, raw_linear} 且没有存在位（D=512，与 8H 完全相同）；raw_linear 只能和单一 TOKEN_IDS 模态一起使用。
-登记 configs/S0.json、configs/S1.json。其他配置在后续 Prompt 中登记。
+## 2. FeatureSpec(feature_spec.py)
+Use an ordinary class or namedtuple (compatible with py3.7). Include the following fields.
+- name (e.g., "S1") and view.
+- modalities, an ordered list with entries {name, dim, manifest(ref), normalize(bool)}.
+- token_mode:raw_linear | embed_pool | none.
+- fusion:raw_linear | concat | gated.
+- modality_dropout (float) and layers (None uses the 8H configuration, 0 disables graph processing).
+Methods include to_json(), from_json(), digest() (sha256 of canonical JSON), layout() (returns column ranges for modalities in the carrier vector, with columns 0..M-1 reserved for presence bits) and carrier_dim().
+Validation. S0 must be {TOKEN_IDS, raw_linear} without presence bits (D=512, exactly as in 8H). Use raw_linear only with TOKEN_IDS as the sole modality.
+Register configs/S0.json and configs/S1.json. Register other configurations in subsequent prompts.
 
-## 3. 载体装配（carrier.py）
-- load_modality(manifest_ref)：参照 spelling_features.assemble 核对版本、视图、任务、行身份与顺序、数组形状、dtype、有限值、文件 SHA；返回 {row_key: vector}。row_key：原节点为 original_graph_node_id，辅助节点为 "env:<file>:<key>"。
-- carry(graph, spec, task_id)：
-  1. 深拷贝；
-  2. 对每个节点按 row_key 取各模态向量，拼成 [存在位 | 模态...]，写入副本的 token（numpy float32 一维数组）；
-  3. 核对节点的 code SHA 与 manifest 中的一致；
-  4. 原图指纹前后相同。
-  返回副本，以及 carrier 记录（逐行 SHA、D、spec digest）。
-- write_carrier(spec, task_id, graph, out_dir)：把载体矩阵按图节点顺序写成 carrier.npz 与 carrier_manifest.json，供 binding 的 feature_npz 和 feature_view 使用。
-- S0/S1 的 TOKEN_IDS 模态：通过 benchmark_v2.spelling_features.assemble(graph, 8G 视图) 读取 token，不从别处复制。
+## 3. Carrier assembly (carrier.py)
+- load_modality(manifest_ref). Follow spelling_features.assemble to verify version, view, task, row identities and order, array shape, dtype, finiteness and file SHA. Return {row_key: vector}. For original nodes use original_graph_node_id as row_key, and for auxiliary nodes use "env:<file>:<key>".
+- carry(graph, spec, task_id):
+  1. Make a deep copy.
+  2. Retrieve the modality vectors for each node by row_key, concatenate them as [presence bits | modalities...] and write them to token in the copy (one-dimensional numpy float32 array).
+  3. Check that the node's code SHA matches the manifest.
+  4. Verify identical original graph fingerprints before and after assembly.
+  Return the copy and a carrier record (per-row SHA, D and spec digest).
+- write_carrier(spec, task_id, graph, out_dir). Write the carrier matrix in graph node order to carrier.npz and carrier_manifest.json for use as feature_npz and feature_view in the binding.
+- For the TOKEN_IDS modality of S0/S1, read tokens via benchmark_v2.spelling_features.assemble(graph, 8G view). Do not copy them from elsewhere.
 
-## 4. NodeSemAdapter（adapter.py）
-- S0（token_mode=raw_linear）不替换 adapt_ws，保留 make_model 创建的 nn.Linear(512,128)；NodeSemAdapter 不实现 raw_linear。carry() 对 S0 直接返回 spelling_features.assemble 的结果（D=512，没有存在位）。
-- embed_pool：使用模型级共享的 nn.EmbeddingBag(V, 64, mode="mean")（第 4.3、4.9 节），每个适配器只加自己的 Linear(64,128)。
-  - 前向：token 列转成 long 前，检查是否为精确非负整数且 < V；检查非零 ID 构成右侧填充的连续前缀（中间出现 0 就报错）；拼成一维 input 与 offsets 调用 EmbeddingBag；空行得到零向量。
-  - V 用 TokenEncoder 的 tokenizer 词表大小，并核对 8G 特征的最大 ID < V。
-  - 禁止为每种节点类型各建一个 Embedding，禁止展开 N×512×d 的中间张量。
-- concat、gated、模态 dropout 的接口先保留（抛 NotImplementedError），在 NS-P4 中实现。
-- forward(inp) 只返回线性输出，gelu 由作者 forward 负责。
+## 4. NodeSemAdapter(adapter.py)
+- For S0 (token_mode=raw_linear), leave adapt_ws unchanged and retain the nn.Linear(512,128) layers created by make_model. NodeSemAdapter does not implement raw_linear. For S0, carry() returns the spelling_features.assemble result directly (D=512, no presence bits).
+- For embed_pool, use a model-wide shared nn.EmbeddingBag(V, 64, mode="mean") (Sections 4.3 and 4.9). Each adapter adds only its own Linear(64,128).
+  - Forward pass. Before converting token columns to long, check that all values are exact nonnegative integers < V. Require nonzero IDs to form a contiguous prefix with right padding (raise an error for an internal 0). Concatenate into one-dimensional input and offsets for EmbeddingBag. Empty rows receive zero vectors.
+  - Set V to the vocabulary size of TokenEncoder's tokenizer and verify that the maximum ID in the 8G features is < V.
+  - Do not create a separate Embedding per node type or materialize an intermediate N×512×d tensor.
+- Reserve interfaces for concat, gated and modality dropout (raise NotImplementedError) until their implementation in NS-P4.
+- forward(inp) returns only the linear output. The authors' forward method applies gelu.
 
-## 5. 模型构造与校验（model.py）
-make_nodesem_model(task, graph_ref, profile, spec, config, device="cpu")：按第 4.9 节第 1–7 步实现。
-validate(model, spec)：
-- S0：每个 adapt_ws 都是 nn.Linear(512,128)；其他配置：每个都是 NodeSemAdapter；数量等于节点类型数；
-- 载体维度等于 spec.carrier_dim()；
-- 然后调用 dfg_v2.model.validate_registration(model)。
+## 5. Model construction and validation (model.py)
+Implement make_nodesem_model(task, graph_ref, profile, spec, config, device="cpu") according to Section 4.9 steps 1–7.
+validate(model, spec):
+- For S0, every adapt_ws entry must be nn.Linear(512,128). For other configurations, each must be a NodeSemAdapter. The count must equal the number of node types.
+- Require the carrier dimension to equal spec.carrier_dim().
+- Then call dfg_v2.model.validate_registration(model).
 
-## 6. 初值（init.py）
-initial_state(model, spec, task_id, fold, profile, h8_initial_ref)：
-- 读取 8H 零步初值（核对文件 SHA、state_sha256、kind=untrained_initial、optimizer_steps=0、task/fold/profile 一致）；
-- 加载前核对文件 SHA（见第 0 节的 torch.load 边界），加载后独立重算 tensor_digest 并与 state_sha256 比较；
-- 复制 gcs.* 与 classify.* 的全部键（形状必须一致）；
-- 其余键（adapt_ws.*、nodesem_shared.*）都是新参数，按第 4.9 节的规则初始化，随机数来自 parameter_seed(constructor 种子, 参数全名, [task_id, fold, profile, spec.digest()])；
-- 返回 state_dict 与 tensor_digest。
-S0：返回值必须与 8H 初值逐位相同。
+## 6. Initialization (init.py)
+initial_state(model, spec, task_id, fold, profile, h8_initial_ref):
+- Read the 8H zero-step initialization and verify the file SHA, state_sha256, kind=untrained_initial, optimizer_steps=0 and matching task/fold/profile.
+- Verify the file SHA before loading (see torch.load limits in Section 0). After loading, independently recompute tensor_digest and compare with state_sha256.
+- Copy all gcs.* and classify.* keys, requiring identical shapes.
+- All remaining keys (adapt_ws.*, nodesem_shared.*) are new parameters. Initialize them under the rules in Section 4.9 using randomness derived from parameter_seed(constructor_seed, full_parameter_name, [task_id, fold, profile, spec.digest()]).
+- Return state_dict and tensor_digest.
+For S0, require bitwise identity with the 8H initialization.
 
-## 7. 执行器（execution.py，参照 benchmark_v2/execution.py 改写）
-文件头写明来源路径与 SHA256。实现：
-- create(batch_dir, matrix, authorization_template)：写 plan.json/plan.seal.json。每个 job 包括 task_id、fold、seed、profile、spec 引用与 digest、图引用、label_view、folds、零步初值（路径、state SHA）、载体 manifest/NPZ、config。
-  - S0 的 job 标记 reuse_8h=true，并带上 8H receipt 引用。
-  - plan["runtime"] = _code_refs() ∪ node_sem 代码 SHA。
-- load(plan)：核对 seal、authorization、runtime。
-- construct(plan, job, device)：make_nodesem_model → 加载初值 → 核对 digest → model_support 与 plan 一致。
-- binding_parts：build_binding(...)，并补充 label_view、label_policy、feature_view（载体 manifest）、feature_npz（载体 NPZ）、source_preparation、nodesem_version、feature_spec、feature_spec_sha256；parts 用 audit_supervision.make_part。
-- fit_one / verify_one / controller：结构与 8H 相同（preflight、资源观测、FitInputGuard、trainer.fit、final_result、receipt、verify）。使用相同的 _Lock 路径。S0 的 job 只做 verify（读取 8H receipt），不训练。
+## 7. Executor (execution.py, adapted from benchmark_v2/execution.py)
+Document the source path and SHA256 in the file header. Implement the following.
+- create(batch_dir, matrix, authorization_template) writes plan.json/plan.seal.json. Each job includes task_id, fold, seed, profile, spec reference and digest, graph reference, label_view, folds, zero-step initialization (path, state SHA), carrier manifest/NPZ and config.
+  - Mark S0 jobs with reuse_8h=true and include the 8H receipt reference.
+  - plan["runtime"] = _code_refs() ∪ SHAs of node_sem code.
+- load(plan) verifies the seal, authorization and runtime.
+- construct(plan, job, device) performs make_nodesem_model → load initialization → verify digest → confirm model_support matches the plan.
+- binding_parts uses build_binding(...) and adds label_view, label_policy, feature_view (carrier manifest), feature_npz (carrier NPZ), source_preparation, nodesem_version, feature_spec and feature_spec_sha256. Use audit_supervision.make_part for parts.
+- fit_one / verify_one / controller follow the 8H structure (preflight, resource monitoring, FitInputGuard, trainer.fit, final_result, receipt, verify). Use the same _Lock path. For S0 jobs, perform verification only by reading the 8H receipt. Do not train.
 
-## 8. S0 等价证明（必须全部通过；CPU；不计入正式结果）
-任选 8H 的两个 job：reentrancy_node fold0 G3R、access_control_contract fold0 G0。
-- 构造：分别用 benchmark_v2.execution.construct（8H plan）与 node_sem.execution.construct（S0 spec）构造模型。node_sem 侧在调用 make_model 之前同样执行 seed_all(constructor 种子)，在 fit 之前同样执行 seed_all(fit 种子)。比较 state_dict、每种节点类型的 inp、etypes_dict、binding 中与特征无关的字段，要求逐位相同。
-- 训练：两边都用 benchmark_v2.trainer.fit 在临时目录跑 2 个 epoch（config 只把 maximum_training_epochs 改为 2，并写明这是等价检查配置）。比较每轮 loss、最终参数、Adam 状态、scheduler 状态，以及 inner_val/outer_test 预测，要求逐位相同。
-- 结果写入 scripts/node_sem/artifacts/ns_p1_equivalence/equivalence.json。
+## 8. Proof of S0 equivalence (all checks mandatory, CPU, excluded from formal results)
+Select the two 8H jobs reentrancy_node fold0 G3R and access_control_contract fold0 G0.
+- Construction. Construct models separately using benchmark_v2.execution.construct (8H plan) and node_sem.execution.construct (S0 spec). On the node_sem side, likewise call seed_all(constructor_seed) before make_model and seed_all(fit_seed) before fit. Compare state_dict, inp for each node type, etypes_dict and feature-independent binding fields. Require bitwise identity.
+- Training. Both paths must use benchmark_v2.trainer.fit for 2 epochs in temporary directories (change only maximum_training_epochs to 2 in config and identify it as an equivalence-check configuration). Require bitwise agreement of per-epoch losses, final parameters, Adam state, scheduler state and inner_val/outer_test predictions.
+- Write results to scripts/node_sem/artifacts/ns_p1_equivalence/equivalence.json.
 
-## 9. 测试（CPU，使用 dfg_v2/tests 中已有的小 fixture 或同源 fixture）
-- FeatureSpec：to_json/from_json 往返；digest 稳定；S0 的约束；layout 的列区间。
-- carrier：行顺序、行身份、code SHA、图指纹、NPZ 数组名、维度、dtype、非有限值，任一项被篡改都会被拒绝；禁止属性扰动后载体不变；原图未被修改。
-- adapter：EmbeddingBag 平均与逐行手算的平均一致（误差 ≤1e-6，含全填充行）；非整数、越界 ID、填充不连续都报错；17 个适配器共享同一个 EmbeddingBag（named_parameters 中只出现一次）；S0 不替换 adapt_ws；S1 的总参数增量与按公式计算的一致。
-- init：S0 与 8H 初值逐位相同；S1 中 gcs.* 与 classify.* 与 8H 相同；同样的输入两次生成逐位一致。
-- layers 回退：spec.layers=0 时实际构造 0 层，spec.layers=None 时用 cfg.layers。
-- 扰动验收：第 4.2 节 (a)(b)(c) 三项。
-- model：替换 adapt_ws 后 validate 与 validate_registration 都通过；适配器数量错误被拒绝。
+## 9. Tests (CPU, using existing small fixtures from dfg_v2/tests or fixtures from the same source)
+- FeatureSpec. Test to_json/from_json round trips, digest stability, S0 constraints and layout column ranges.
+- Carrier. Reject any tampering with row order, row identity, code SHA, graph fingerprint, NPZ array names, dimensions or dtype, and reject nonfinite values. Perturbing prohibited attributes must leave the carrier unchanged. Verify that the original graph remains unmodified.
+- Adapter. Verify that EmbeddingBag means match manually computed row means (error ≤1e-6, including fully padded rows). Reject nonintegers, out-of-range IDs and noncontiguous padding. Verify that 17 adapters share a single EmbeddingBag (appearing once in named_parameters), S0 leaves adapt_ws unchanged and the total parameter increase for S1 matches the formula.
+- Initialization. S0 must be bitwise identical to the 8H initialization. For S1, gcs.* and classify.* must match 8H. Generating twice with identical inputs must yield bitwise identical results.
+- Layer fallback. With spec.layers=0, construct exactly 0 layers. With spec.layers=None, use cfg.layers.
+- Perturbation acceptance. Apply all three checks in Section 4.2 (a)(b)(c).
+- Model. After replacement of adapt_ws, require both validate and validate_registration to pass. Reject incorrect adapter counts.
 
-## 验收
-测试与第 8 节的证明通过；PROGRESS.md 记录（含构造耗时）；提交 NS-P1。不跑正式训练。
+## Acceptance
+Require all tests and the proof in Section 8 to pass. Record the results in PROGRESS.md, including construction times, and commit NS-P1. Do not run formal training.
 ```
 
-### 5.3b Prompt NS-P1b：运行版本绑定拆分与 S1 初始尺度修正（NS-P2 之前必须完成）
+### 5.3b Prompt NS-P1b — separate runtime bindings and correct the S1 initial scale (mandatory before NS-P2)
 
 ```text
-# NS-P1b：运行版本绑定拆分（执行/只读核验）与 S1 初始尺度修正
+# NS-P1b — separate runtime bindings for execution and read-only verification, and correct the S1 initial scale
 
-前置：NS-P1（792ebeed）。NS-P1 的产物（ns_p1_initial_digests、ns_p1_acceptance、ns_p1_equivalence，包括 acceptance_revision1）全部只读保留，不覆盖、不重签。新产物写入 artifacts/ns_p1b/。不跑正式训练，不使用 GPU。
+Prerequisite. NS-P1 (792ebeed). Preserve all NS-P1 artifacts (ns_p1_initial_digests, ns_p1_acceptance, ns_p1_equivalence, including acceptance_revision1) as read-only without overwriting or re-signing them. Write new artifacts to artifacts/ns_p1b/. No formal training or GPU use.
 
-## 背景（审查结论，写进 PROGRESS）
-1. execution.load 要求 plan["runtime"] == runtime_refs()，而 runtime_refs() 包含 scripts/node_sem 下除 tests/artifacts 外的全部 .py（连 recon/ 也在内）。NS-P2 一旦新增 text_view.py，NS-P1 报告中给出的只读核验命令就会失败；以后 N-B/N-C 引用 N-A 的结果、汇总报告时同样会失败。这与 8H 需要 runtime_cache_fix_v1、runtime_resume_v2 两次修订的原因相同。
-2. S1 的 EmbeddingBag 按 r4 用 N(0,0.02) 初始化。均值池化后向量标准差约 0.02/√L，经 Linear(64,128) 后约 10⁻³ 量级；全图训练每个 epoch 只有 1 次 Adam 更新，50 轮、学习率从 0.0002 起步，S1 在训练初期几乎没有输入信号。这是方案（不是实现）的错误。
+## Background (record review findings in PROGRESS)
+1. execution.load requires plan["runtime"] == runtime_refs(), but runtime_refs() includes every .py file under scripts/node_sem except tests/artifacts, even recon/. Once NS-P2 adds text_view.py, the read-only verification command in the NS-P1 report will fail. Later N-B/N-C references to N-A results and report aggregation will fail for the same reason. This also explains why 8H required two revisions, runtime_cache_fix_v1 and runtime_resume_v2.
+2. S1 follows r4 in initializing EmbeddingBag with N(0,0.02). After mean pooling, the vector standard deviation is approximately 0.02/√L and after Linear(64,128) falls to the order of 10⁻³. Full-graph training makes only 1 Adam update per epoch. With 50 epochs and a starting learning rate of 0.0002, S1 receives almost no input signal early in training. This error originated in the design. The implementation followed that design.
 
-## 1. 运行版本绑定拆分（execution.py）
-- 在 scripts/node_sem/__init__.py 中定义 RUNTIME_MODULES：训练路径上的 NodeSem 模块清单（现在是 __init__.py、feature_spec.py、carrier.py、adapter.py、model.py、init.py、checkpoint_io.py、execution.py）。以后新增的训练路径模块（例如 NS-P4 的融合模块）必须显式加入；特征生产者（text_view、facts、offline/ 等）不进入运行版本，它们的实现 SHA 通过各模态 manifest 的 implementation 字段绑定到特征上。
-- runtime_refs() = experiment.run._code_refs() ∪ {RUNTIME_MODULES 中每个文件的 SHA}。清单中的文件缺失就报错。
-- load(path, mode)：
-  - mode="execute"（worker、all、execute 默认）：与现在相同，要求 plan["runtime"] == runtime_refs()；
-  - mode="verify"（verify 命令、报告、跨批次引用）：不比较当前代码。改为核对 plan/seal/authorization 的绑定、每个已完成 fit 的 started.json 中的 runtime 与 plan["runtime"] 相同、receipt 与全部产物 SHA，并在结果中写明 "current_code_equality": "not_required"。
-- VERSION 升为 "nodesem-execution-v2"。新计划用 v2；v1 计划（NS-P1 的 batch 与 acceptance_revision1）只允许以 verify 模式读取，且按 v1 当时的 runtime 定义核对 started.json。
-- controller(path) 的 "all" 用 execute 模式；"verify" 子命令用 verify 模式。
-- S0 复用核验继续调用 8H 自己的 load（只依赖 scripts/DFG 与 sco_models），不变。
+## 1. Separate runtime bindings (execution.py)
+- Define RUNTIME_MODULES in scripts/node_sem/__init__.py to list NodeSem modules on the training path (currently __init__.py, feature_spec.py, carrier.py, adapter.py, model.py, init.py, checkpoint_io.py and execution.py). Add future training-path modules explicitly (e.g., the NS-P4 fusion module). Exclude feature producers (text_view, facts, offline/, etc.) from the runtime. Bind their implementation SHAs to features via the implementation field of each modality manifest.
+- runtime_refs() = experiment.run._code_refs() ∪ {SHA of each file in RUNTIME_MODULES}. Raise an error for missing listed files.
+- load(path, mode):
+  - mode="execute" (default for worker, all and execute). Continue to require plan["runtime"] == runtime_refs().
+  - mode="verify" (verify command, reports and cross-batch references). Skip comparisons with the current code. Verify plan/seal/authorization bindings, equality between each completed fit's started.json runtime and plan["runtime"], the receipt and all artifact SHAs. Record "current_code_equality": "not_required" in the result.
+- Increment VERSION to "nodesem-execution-v2". Use v2 for new plans. Allow v1 plans (the NS-P1 batch and acceptance_revision1) to be read only in verify mode. Check started.json using the runtime definition in effect under v1.
+- In controller(path), use execute mode for "all" and verify mode for the "verify" subcommand.
+- For S0 reuse verification, continue calling the existing 8H load function, which depends only on scripts/DFG and sco_models.
 
-## 2. S1 初始尺度（adapter.py、model.py、init.py）
-- model.nodesem_shared 增加 "token_norm": nn.LayerNorm(64)（elementwise_affine=True）。NodeSemAdapter.forward：pooled = token_bag(...)；只对非空行做 token_norm，空行保持 0；再接本类型的 Linear(64,128)。适配器同样只持有未注册引用；validate 检查 state_dict 中 token_bag 与 token_norm 各只出现一次。
-- init.py：EmbeddingBag 权重用 N(0,1)（第 0 行置 0），LayerNorm 权重 1、偏置 0；Linear 仍为 Xavier uniform、偏置 0。随机数来源不变（parameter_seed）。
-- 不改 S0 路径：S0 仍不注册 nodesem_shared，仍用原 Linear(512,128)。
+## 2. S1 initial scale (adapter.py, model.py and init.py)
+- Add "token_norm": nn.LayerNorm(64) (elementwise_affine=True) to model.nodesem_shared. In NodeSemAdapter.forward, compute pooled = token_bag(...), apply token_norm only to nonempty rows and keep empty rows at 0. Follow with the type-specific Linear(64,128). Adapters retain only unregistered references. In validate, verify that token_bag and token_norm each occur only once in state_dict.
+- In init.py, initialize EmbeddingBag weights with N(0,1) (set row 0 to 0), LayerNorm weights to 1 and biases to 0. Continue to use Xavier uniform for Linear with bias 0. Retain parameter_seed as the randomness source.
+- Leave the S0 path unchanged. S0 still omits nodesem_shared registration and retains the original Linear(512,128).
 
-## 3. 初始尺度的诊断（只做 CPU 前向，不训练，不读取任何标签或指标）
-在 reentrancy_node fold0 G3R 上，分别构造 S0、S1（r4 初始化，N(0,0.02)，无 LayerNorm）、S1（r5），加载各自零步初值后做一次 eval 前向，记录：
-- 每种节点类型 h0 = gelu(adapt_ws(inp)) 的均值、标准差、绝对值的 99 分位；
-- 第一层 HGT 输出（经 LayerNorm 前、后）的标准差；
-- 第一层注意力 head 最大权重 ≥0.99 的比例（方法同 dfg_v2/attention_probe.py）。
-写入 artifacts/ns_p1b/init_scale.json。这一步只是记录，r5 的决定不依赖这些数字；如果 r5 的 h0 标准差不在 [0.05, 5] 区间内，停下报告。
+## 3. Initial scale diagnostics (CPU forward passes only, no training or access to labels or metrics)
+For reentrancy_node fold0 G3R, construct S0, S1 (r4 initialization, N(0,0.02), no LayerNorm) and S1 (r5) separately. Load their respective zero-step initializations, perform one evaluation forward pass each and record the following.
+- For each node type, report the mean and standard deviation of h0 = gelu(adapt_ws(inp)) and the 99th percentile of its absolute values.
+- Report standard deviations of first-layer HGT outputs before and after LayerNorm.
+- Report the proportion of first-layer attention heads with maximum weight ≥0.99 (method as in dfg_v2/attention_probe.py).
+Write results to artifacts/ns_p1b/init_scale.json. These measurements are for documentation only. The r5 decision is independent of them. If the r5 standard deviation of h0 falls outside [0.05, 5], stop and report.
 
-## 4. 回归与等价
-- 对 reentrancy_node fold0 G3R 重做一次 S0 的 CPU 等价检查（新旧入口各 2 个 epoch，比较方式与 NS-P1 第 8 节及已批准的 scheduler 规则相同），证明 execution.py 的改动没有影响 S0 路径。结果写入 artifacts/ns_p1b/s0_equivalence.json。
-- 用新代码以 verify 模式只读核验 NS-P1 的 acceptance_revision1 计划，应当通过。
-- 用 S1（r5）在 reentrancy_node fold0 G3R 上调用 benchmark_v2.trainer.fit 跑 1 个 epoch（CPU，maximum_training_epochs=1，写明是冒烟配置）：loss 有限；token_bag、token_norm、各 Linear 都有非零梯度；gcs/classify 初值与 8H 相同。不计入任何结果。
+## 4. Regression and equivalence
+- For reentrancy_node fold0 G3R, repeat the S0 CPU equivalence check (2 epochs each through the new and old entry points, using the comparison from NS-P1 Section 8 and the approved scheduler rule). Demonstrate that execution.py changes leave the S0 path unaffected. Write results to artifacts/ns_p1b/s0_equivalence.json.
+- Use the new code in verify mode to perform read-only verification of the NS-P1 acceptance_revision1 plan. It must pass.
+- For S1 (r5) on reentrancy_node fold0 G3R, call benchmark_v2.trainer.fit for 1 epoch (CPU, maximum_training_epochs=1, explicitly labeled a smoke configuration). Require finite loss, nonzero gradients for token_bag, token_norm and each Linear, and gcs/classify initializations matching 8H. Exclude the run from all results.
 
-## 5. 测试
-- runtime：新增一个与训练无关的 node_sem 文件后，verify 模式仍然通过，execute 模式也通过（该文件不在 RUNTIME_MODULES）；修改 RUNTIME_MODULES 中的任一文件后，execute 模式拒绝、verify 模式对已完成的 fit 仍然通过；篡改任一 receipt、产物或 started.json 中的 runtime，verify 模式拒绝；RUNTIME_MODULES 中的文件缺失时报错。
-- S1：token_norm 只作用于非空行（空行输出为偏置）；共享模块在 named_parameters 与 state_dict 中各只出现一次；初值确定性（两次生成逐位一致）；r5 初值的 EmbeddingBag 第 0 行为 0、其余行的经验标准差在 1±0.05。
-- 全部 node_sem 测试、dfg_v2 测试与原回归。
+## 5. Tests
+- Runtime. After adding a node_sem file unrelated to training, both verify and execute modes must pass (the file is outside RUNTIME_MODULES). After modifying any file in RUNTIME_MODULES, execute mode must reject execution while verify mode continues to pass for completed fits. In verify mode, reject any tampered receipt, artifact or runtime in started.json. Raise an error if any file listed in RUNTIME_MODULES is missing.
+- S1. Apply token_norm only to nonempty rows (the output for empty rows is the bias). The shared module must appear exactly once in named_parameters and once in state_dict. Initial values must be deterministic (bitwise identical across two generations). For r5 initialization, row 0 of EmbeddingBag must be 0 and the empirical standard deviation of the remaining rows must lie within 1±0.05.
+- Run all node_sem tests, dfg_v2 tests and the original regression tests.
 
-## 验收
-以上全部通过；PROGRESS.md、HANDOVER.md、docs/training_changes_2026-10-07.md 追加记录；提交 NS-P1b。不推进 NS-P2。
+## Acceptance criteria
+All checks above pass. Append records to PROGRESS.md, HANDOVER.md and docs/training_changes_2026-10-07.md. Commit NS-P1b. Do not advance to NS-P2.
 ```
 
-### 5.4 Prompt NS-P2：节点文本视图与 M1 编码
+### 5.4 Prompt NS-P2 — Node text views and M1 encoding
 
 ```text
-# NS-P2：节点文本视图（mando）与 M1 代码编码（nodesem）
+# NS-P2 — Node text views (mando) and M1 code encoding (nodesem)
 
-## 0. 用户先完成的准备（Codex 不得自行安装或下载）
-用户在 WSL 中新建 conda 环境 nodesem（Python 3.10，torch 2.x + CUDA，transformers，sentence-transformers），并把以下模型下载到本地目录：
-- Salesforce/codet5p-110m-embedding（记录 revision）
-- microsoft/unixcoder-base（备选）
-- BAAI/bge-small-en-v1.5（NS-P7 用）
-然后把环境名、模型目录与 revision 告诉 Codex。Codex 计算每个模型文件的 SHA256，写入 scripts/node_sem/offline/assets.json；在 nodesem 中只以 local_files_only=True 加载。
+## 0. Preparation by the user (Codex must not independently install or download anything)
+The user creates a new conda environment named nodesem in WSL (Python 3.10, torch 2.x + CUDA, transformers, sentence-transformers) and downloads the following models to local directories.
+- Salesforce/codet5p-110m-embedding (record the revision)
+- microsoft/unixcoder-base (alternative)
+- BAAI/bge-small-en-v1.5 (for NS-P7)
+The user then provides Codex with the environment name, model directories and revisions. Codex computes the SHA256 of each model file and records it in scripts/node_sem/offline/assets.json. In nodesem, load models only with local_files_only=True.
 
-## 1. 节点文本（mando，text_view.py）
-build_text_view(task_id, view) -> rows：
-- 原节点：按第 4.4 节的规则截取。截取在对应视图的 ProjectionView 上用 AST 身份完成；失败时回退为完整 code，并记录 fallback_reason。
-- 主视图的输入：node_code_view 的节点文本与 8G 改名源码。次要视图的输入：原 code 与原源码。
-- 辅助节点（env_source）：文本是环境键，row_key = "env:<file>:<key>"。
-- 空白规范化：连续空白合并为一个空格。
-- 每行输出：row_key、node_type、text、text_sha256、cut_mode（ast_condition、ast_signature、ast_header、full、placeholder、fallback）。
-输出 artifacts/text_v1/<view>/<task_id>/text.jsonl 与 manifest.json（行顺序与 8G 特征行顺序一致，辅助节点按 (file, key) 排序附在后面）。
+## 1. Node text (mando, text_view.py)
+build_text_view(task_id, view) -> rows
+- Original nodes. Extract text according to Section 4.4 using AST identity in the corresponding view’s ProjectionView. If extraction fails, fall back to the full code and record fallback_reason.
+- The primary view uses node text from node_code_view and the source renamed by 8G. The secondary view uses the original code and original source.
+- Auxiliary nodes (env_source). The text is the environment key, with row_key = "env:<file>:<key>".
+- Whitespace normalization. Collapse consecutive whitespace into a single space.
+- Output fields per row are row_key, node_type, text, text_sha256 and cut_mode (ast_condition, ast_signature, ast_header, full, placeholder, fallback).
+Output artifacts/text_v1/<view>/<task_id>/text.jsonl and manifest.json. Match the row order of the 8G features and append auxiliary nodes sorted by (file, key).
 
-## 2. 泄漏与一致性测试（mando）
-- 行集合：以 F3 图节点为全集（含 env_source），manifest 的 profiles 登记 F0 与 F3 的图指纹；先用测试确认原节点在 F0 与 F3 中的 9 个属性逐项相同。同时扩展 carrier._aligned：manifest 行集合可以是图节点的超集，但被略去的行必须全部是辅助节点，且顺序按图节点顺序取出（加正反测试）。
-- 生产者扰动测试：对图的深拷贝施加第 4.2 节 (a)(b) 扰动后直接调用 build_text_view，text.jsonl 的行内容逐位相同；(c) 报错。不得用载体上的测试代替。
-- 两个视图的 cut_mode 逐行相同；
-- 用 8G 的双射把主视图文本还原后，与次要视图的文本逐字相同（保留名不变）；
-- 主视图文本中的 identifier 只能是保留名或该文件的匿名名；
-- 文本中没有绝对行号或文件名；
-- 用手写 fixture 检查每种节点类型的截取结果（精确字符串）：带 modifier 和 returns 的函数签名、else-if 链、for 头部、合约继承头部、struct。
+## 2. Leakage and consistency tests (mando)
+- Row set. Use the full set of F3 graph nodes, including env_source. Register F0 and F3 graph fingerprints in the manifest profiles. First verify by test that original nodes in F0 and F3 have identical values for each of the 9 attributes. Also extend carrier._aligned to allow the manifest rows to form a superset of the graph nodes, provided that all omitted rows are auxiliary nodes and rows are retrieved in graph node order. Add positive and negative tests.
+- Producer perturbation tests. Apply perturbations (a) and (b) in Section 4.2 to a deep copy of the graph and call build_text_view directly. Row contents in text.jsonl must remain bitwise identical. Perturbation (c) must raise an error. Tests on the carrier cannot substitute for these checks.
+- The two views must have identical cut_mode values row by row.
+- After reversing the 8G bijection on primary-view text, the result must be textually identical to the secondary view, with reserved names unchanged.
+- Every identifier in primary-view text must be either a reserved name or an anonymized name from that file.
+- Text must contain no absolute line numbers or filenames.
+- Use handwritten fixtures to check extraction results as exact strings for each node type, covering function signatures with modifiers and returns, else-if chains, for-loop headers, contract inheritance headers and structs.
 
-## 2b. 模态 manifest 契约（offline/encode.py 输出必须满足 carrier._load，先读该函数再写）
-- version = carrier.MODALITY_VERSION（"nodesem-modality-v1"）；modality = CODE（M1）或 CTX（M2）；view；task_id；feature_dtype = "float32"；feature_shape = [行数, 维度]；data = NPZ 引用（数组名只能是 features）；
-- rows：每行 row_key、file、node_type、source_sha256、code_sha256、vector_sha256、present（布尔；present=false 的行必须全为 0）；行集合按第 4.2 节（F3 全集）；
-- profiles：登记 F0 与 F3 的 graph_fingerprint；sources：源码引用；input_text：text.jsonl 引用；
-- implementation：生产者源码引用（至少 text_view.py 与 offline/encode.py）；assets：模型文件引用（来自 offline/assets.json）。
-- 载体在装配时会逐个核对 implementation 与 assets 的 SHA。因此生产者代码（text_view.py、encode.py 等）一旦修改，旧特征就不能再用于启动新的 fit，必须重新生成特征、写新 manifest、封存新计划；不得在批次进行中修改生产者。只读核验已完成的 fit 不受影响（NS-P1b 的 verify 模式）。
+## 2b. Modality manifest contract (offline/encode.py output must satisfy carrier._load. Read that function before implementation.)
+- version = carrier.MODALITY_VERSION ("nodesem-modality-v1"), modality = CODE (M1) or CTX (M2), view, task_id, feature_dtype = "float32", feature_shape = [row count, dimension], data = NPZ reference (the array must be named features).
+- rows. Each row contains row_key, file, node_type, source_sha256, code_sha256, vector_sha256 and present (Boolean, with all entries in a present=false row required to be 0). Follow Section 4.2 for the row set (full F3 set).
+- profiles records graph_fingerprint for F0 and F3. sources contains source code references. input_text references text.jsonl.
+- implementation contains references to the producer source files (at least text_view.py and offline/encode.py). assets contains references to the model files from offline/assets.json.
+- During assembly, the carrier verifies each SHA digest in implementation and assets. Once producer code (text_view.py, encode.py, etc.) changes, old features cannot be used to start a new fit. Regenerate features, write a new manifest and seal a new plan. Do not modify the producer during a batch. Read-only verification of completed fits is unaffected (NS-P1b verify mode).
 
-## 3. M1 编码（nodesem，offline/encode.py）
-python offline/encode.py --texts <text.jsonl> --model <assets.json 中的名称> --max-length 128 --pooling model_default|mean --out <dir>
-- 去重：key = sha256(模型 SHA + max_length + pooling + text)；按长度排序分批；fp16 推理，输出 float32；
-- codet5p-110m-embedding 使用模型自带的输出（256 维，按模型卡说明决定是否归一化，并写进 manifest）；unixcoder 用均值池化（768 维）；
-- 输出 emb_code_<model>.npz（数组 features，行顺序与 text.jsonl 一致）与 manifest（模型 SHA、revision、max_length、pooling、是否归一化、去重前后的数量、截断数量、耗时、torch/transformers 版本）；
-- 确定性：同一输入运行两次，逐位一致或最大误差 ≤1e-6（写明是哪一种）。
+## 3. M1 encoding (nodesem, offline/encode.py)
+python offline/encode.py --texts <text.jsonl> --model <name in assets.json> --max-length 128 --pooling model_default|mean --out <dir>
+- Deduplication. Use key = sha256(model SHA + max_length + pooling + text). Sort by length before batching, run fp16 inference and output float32.
+- For codet5p-110m-embedding, use the model’s own output (256 dimensions). Follow the model card to determine whether to normalize and record the decision in the manifest. For unixcoder, use mean pooling (768 dimensions).
+- Output emb_code_<model>.npz (array features, in the same row order as text.jsonl) and a manifest containing the model SHA, revision, max_length, pooling, normalization status, counts before and after deduplication, truncation count, elapsed time and torch/transformers versions.
+- Determinism. Run twice on the same input. Require bitwise identity or a maximum error ≤1e-6 and specify which applies.
 
-## 4. 装配检查（mando）
-登记 configs/S2.json（{CODE, concat}）。只用 carrier.load_modality 核对形状与行对齐，不训练（concat 在 NS-P4 实现）。
+## 4. Assembly checks (mando)
+Register configs/S2.json ({CODE, concat}). Use carrier.load_modality only to verify shape and row alignment. Do not train. The concat implementation is scheduled for NS-P4.
 
-## 验收
-两个视图、四个任务的 text.jsonl 与主编码器的向量齐全，测试通过；PROGRESS.md 记录截取方式分布、回退数、去重比例、耗时；提交 NS-P2。
+## Acceptance criteria
+Both views and all four tasks have complete text.jsonl files and primary encoder vectors. Tests pass. Record extraction mode distributions, fallback counts, deduplication rates and elapsed time in PROGRESS.md. Commit NS-P2.
 ```
 
-### 5.4b Prompt NS-P2b：文档重写、写入校验与编号影响诊断（NS-P3 之前必须完成）
+### 5.4b Prompt NS-P2b — Documentation rewrite, write verification and diagnostics of numbering effects (required before NS-P3)
 
 ```text
-# NS-P2b：重写 NS-P2 的四处文档、加入文档写入校验、编号影响诊断（只读）
+# NS-P2b — Rewrite four NS-P2 documentation passages, add documentation write checks and diagnose numbering effects (read-only)
 
-前置：NS-P2（f049d18e）。NS-P2 的代码、文本视图、编码产物与环境记录全部只读保留。新产物写入 artifacts/ns_p2b/。不训练，不使用 GPU，不改任何特征或代码（doc_check.py 除外）。
+Prerequisite. NS-P2 (f049d18e). Preserve all NS-P2 code, text views, encoded artifacts and environment records as read-only. Write new artifacts to artifacts/ns_p2b/. Do not train, use the GPU or change features or code except doc_check.py.
 
-## 背景（审查结论，写进 PROGRESS）
-NS-P2 写入的四处文档中，所有中文都以字面 `?`（0x3F）落盘，不是显示问题，内容无法从文件恢复：
-- scripts/node_sem/NS_P2_REPORT.md（全文）；
-- scripts/node_sem/PROGRESS.md 中 “## 2026-11-01 NS-P2…” 一节；
-- HANDOVER.md 中 “### 2026-11-01 NodeSem NS-P2…” 一节；
-- docs/training_changes_2026-10-07.md 中 “## 74. …” 一节。
-NS-P1 已记录过 “Windows stdin 传输需要 ASCII Unicode 转义”，NS-P2 中这一做法没有保持。JSON 证据（environment/*.json、encoding_summary.csv、各 manifest 等）是 ASCII，未受影响。
+## Background (record review findings in PROGRESS)
+All Chinese text in the four documentation passages written during NS-P2 was stored as literal `?` characters (0x3F). The files cannot recover the lost content through changes to display settings.
+- The entire scripts/node_sem/NS_P2_REPORT.md
+- The “## 2026-11-01 NS-P2…” section in scripts/node_sem/PROGRESS.md
+- The “### 2026-11-01 NodeSem NS-P2…” section in HANDOVER.md
+- In docs/training_changes_2026-10-07.md, the “## 74. …” section
+NS-P1 had already recorded that “Windows stdin transmission requires ASCII Unicode escapes”. NS-P2 did not maintain this practice. The JSON evidence (environment/*.json, encoding_summary.csv, manifests, etc.) was ASCII and remained unaffected.
 
-## 1. 原因与保护
-- 在 PROGRESS 中写清楚这四处文档当时是怎样写入的（哪条命令、经由什么通道），以及为什么中文变成了 `?`。
-- 新增 scripts/node_sem/doc_check.py（不进入 RUNTIME_MODULES）：
-  - check(path, since_bytes=None)：文件必须能按 UTF-8 严格解码；若给出 since_bytes（追加前的文件长度），只检查新增部分；新增部分不得含有连续 3 个及以上的 `?`；若新增部分声明为中文段落（含 “## ” 或 “### ” 标题且标题中原本应有中文），必须至少含有一个 CJK 字符。
-  - 命令行：python -B -m scripts.node_sem.doc_check <path>[:since_bytes] ...，失败时返回非零。
-  - 测试：正常 UTF-8 中文通过；字面 “????” 不通过；非法 UTF-8 不通过；since_bytes 之前的旧内容不参与检查。
+## 1. Cause and safeguards
+- In PROGRESS, explain exactly how the four passages were originally written, including the commands and transmission channels, and why the Chinese text became `?`.
+- Add scripts/node_sem/doc_check.py (exclude it from RUNTIME_MODULES).
+  - check(path, since_bytes=None). The file must decode strictly as UTF-8. If since_bytes is supplied (the file length before appending), check only the additions. The added text must contain no run of 3 or more consecutive `?` characters. If the addition is declared to be Chinese (it contains a “## ” or “### ” heading that should originally contain Chinese), it must contain at least one CJK character.
+  - Command line. Run python -B -m scripts.node_sem.doc_check <path>[:since_bytes] ... and return a nonzero status on failure.
+  - Tests. Valid UTF-8 Chinese text passes. Literal “????” fails. Invalid UTF-8 fails. Exclude old content before since_bytes from the check.
 
-## 2. 重写四处文档
-- 先把四处损坏内容的原始字节保存到 artifacts/ns_p2b/corrupted_docs/（每处一个文件，记录 SHA256、所在文件、起止字节位置），作为记录。
-- NS_P2_REPORT.md：整份重写（UTF-8）。
-- PROGRESS.md、HANDOVER.md、training_changes：只替换各自的 NS-P2 那一节（就地替换，因为原节只剩 `?`，不含可保留的信息）。替换前后，该节之前的全部字节必须逐字节相同（记录前缀 SHA），该节之后没有其他内容。
-- 内容依据：NS-P2 的 JSON/CSV/manifest 证据、提交 f049d18e 的代码与 Codex 本地记录。重写的内容必须与证据一致，至少包括：做了什么、文件清单、nodesem 环境（版本、来源、user-site 副作用与恢复、PYTHONNOUSERSITE）、四个任务的文本行数与 cut_mode 分布、八次编码的去重率/截断数/耗时/峰值显存/重复确定性、测试数、载体超集改动、遗留问题。所有数字从证据文件重新读取，不凭记忆。
-- 四处文件都通过 doc_check 后才能提交。
+## 2. Rewrite the four documentation passages
+- First preserve the original bytes of the four corrupted passages in artifacts/ns_p2b/corrupted_docs/, one file per passage. Record the SHA256, source file and starting and ending byte positions.
+- Rewrite all of NS_P2_REPORT.md in UTF-8.
+- In PROGRESS.md, HANDOVER.md and training_changes, replace only the respective NS-P2 sections in place, since the original sections contain only `?` and no recoverable information. All bytes preceding each section must remain identical before and after replacement. Record the prefix SHA. No other content follows these sections.
+- Use the NS-P2 JSON/CSV/manifest evidence, code at commit f049d18e and Codex’s local records as sources. The rewrite must match the evidence and include at least the work performed, file inventory, nodesem environment (versions, sources, user-site side effects and restoration, PYTHONNOUSERSITE), text row counts and cut_mode distributions for the four tasks, deduplication rates, truncation counts, elapsed times, peak GPU memory and repeatability for all eight encoding runs, test counts, the carrier superset change and outstanding issues. Reread all figures from the evidence files without relying on memory.
+- Commit only after all four files pass doc_check.
 
-## 3. 编号影响诊断（只读，CPU，numpy 即可）
-审查发现：在 reentrancy_node 中，12036 个原节点里有 8770 个的原文代码也出现在其他文件中；这 841 条跨文件共享的原文语句里，有 735 条在匿名视图中因 8G 的逐文件编号而变成不同字符串（四个任务分别为 735/841、561/669、1155/1269、893/1005）。
-对每个任务、每个匿名视图的 CODE 向量（NS-P2 的 NPZ），计算：
-- 组内相似度：对每条“跨文件共享、且匿名文本不止一种”的原文语句，取其各个匿名变体向量的两两余弦，报告均值、中位数、5% 分位；
-- 对照一：同一节点类型内随机抽取的、原文不同的语句对的余弦（固定种子，抽样数与组内对数相同）；
-- 对照二：原名视图中这些语句（同一原文的向量本应完全相同）作为上限 1.0 的检查。
-写入 artifacts/ns_p2b/numbering_effect.json。只记录，不改变任何特征或决定（第 4.5 节）。
+## 3. Diagnostics of numbering effects (read-only, CPU, numpy suffices)
+The review found that in reentrancy_node, of 12036 original nodes, 8770 had original code that also appeared in other files. Of the 841 original statements shared across files, 735 became different strings in the anonymized view due to file-specific numbering in 8G. The four task counts were 735/841, 561/669, 1155/1269 and 893/1005, respectively.
+For each task and each anonymized view, compute the following using the CODE vectors from the NS-P2 NPZ files.
+- Within-group similarity. For each original statement shared across files with more than one anonymized text, compute pairwise cosine similarities among vectors for its anonymized variants. Report the mean, median and 5th percentile.
+- First control. Compute cosine similarities of randomly sampled statement pairs of the same node type with different original text. Fix the seed and sample as many pairs as in the within-group calculation.
+- Second control. Use these statements in the original-name view to check the upper bound of 1.0. Vectors for identical original text should be identical.
+Write results to artifacts/ns_p2b/numbering_effect.json. Record observations only. Do not change any features or decisions (Section 4.5).
 
-## 4. 未改名的剩余名字
-用 tree-sitter 统计主视图节点文本中，既不是 vN、也不在保留表中、却以单词形式出现的名字（审查时看到 data、number、min、max、sig、interfaceId 等十余个，均因不是 identifier 语法节点而被 8G 保留）。按任务给出名字、出现次数、语法节点类型，写入 artifacts/ns_p2b/residual_names.json，并确认其中没有 SolidiFI 标记名（例如含 re_ent、txorigin 的名字）。只记录。
+## 4. Remaining unrenamed names
+Use tree-sitter to count names occurring as words in primary-view node text that are neither vN nor in the reserved list. The review found over ten such names, including data, number, min, max, sig and interfaceId. All were retained by 8G because they were not identifier syntax nodes. For each task, report names, occurrence counts and syntax node types in artifacts/ns_p2b/residual_names.json. Verify that none are SolidiFI marker names, such as names containing re_ent or txorigin. Record observations only.
 
-## 5. 测试与提交
-- doc_check 的测试、全部 node_sem 测试、dfg_v2 测试与原回归。
-- 只读核验：carrier.load_modality 对 8 份编码 manifest 仍然通过；8H 计划 load 仍然通过。
-- PROGRESS、HANDOVER、training_changes 追加 NS-P2b 记录（同样通过 doc_check）；提交 NS-P2b。不推进 NS-P3。
+## 5. Tests and commit
+- Run the doc_check tests, all node_sem tests, dfg_v2 tests and the original regression tests.
+- Read-only verification. The carrier.load_modality check must still pass for all 8 encoding manifests, and loading the 8H plan must still succeed.
+- Append NS-P2b records to PROGRESS, HANDOVER and training_changes and run doc_check on them as well. Commit NS-P2b. Do not advance to NS-P3.
 ```
 
-### 5.5 Prompt NS-P3a：StatementFacts（AST 后端）、守卫与授权变量、通用性冒烟
+### 5.5 Prompt NS-P3a — StatementFacts (AST backend), guards, authorization variables and a generalizability smoke test
 
 ```text
-# NS-P3a：StatementFacts（AST 后端）——事实抽取、Oracle 测试与通用性验收（不生成特征向量）
+# NS-P3a — StatementFacts (AST backend), fact extraction, Oracle tests and generalizability acceptance (no feature vector generation)
 
-前置：NS-P2b（6943c931）通过。设计依据：PROMPTS.md 第 4.2 节（读取边界、名字来源、行集合、扰动验收）、第 4.6 节（M3a 各组、定义、守卫规则 1–6、名字例外、版本归一化）与 第 4.5 节（M2 需要的事实）。本步只产出事实（facts.jsonl）与测试，不生成 M2 文本、不生成 M3a 向量、不编码、不训练、不用 GPU。
+Prerequisite. NS-P2b (6943c931) passed. The design follows PROMPTS.md Section 4.2 (read boundaries, name sources, row set and perturbation acceptance), Section 4.6 (M3a groups, definitions, guard rules 1–6, name exceptions and version normalization) and Section 4.5 (facts required by M2). This step produces only facts (facts.jsonl) and tests. Do not generate M2 text or M3a vectors, encode, train or use the GPU.
 
-## 0. 先读、后写（结论写进 PROGRESS）
-逐个阅读并记录将要复用的接口与它们的实际行为：
-- scripts/node_sem/text_view.py 的上下文加载（8H plan → 8G 改名结果 → F0/F3 图），以及它如何得到每个文件两个视图的源码与 ProjectionView/Projector；
-- scripts/DFG/dfg_v2/l1_cfg.py（V2CFGBuilder）与 NS-P0 recon/cfg.py 中“legacy→V2”的选择方式；
-- F3 存储中 audit.layers.L1.evidence（ddg_fact_indices 的含义、Symbol 字段）、L2 证据（state、statement、via_alias、status）、L3 证据（env_key、spellings）的读取方式与 SHA 引用（dfg_v2/pipeline.py::_evidence、store.py）；
-- scripts/DFG/state/stage_j/binding.py::ClosedScopeJ（同文件继承链、成员解析）；
-- scripts/DFG/dfg_v2/env.py（14 个环境键与写法合并）；
-- benchmark_v2/prepare_spelling.load_result 中的文件内双射（原拼写 ↔ vN），用于名字映射与 I 组例外项。
-如有与本 Prompt 描述不符的接口事实，以代码为准，在 PROGRESS 中记录并说明处理；若影响设计（例如某个事实无法按 AST 身份投影），停下报告。
+## 0. Read before writing (record conclusions in PROGRESS)
+Read each item and record the interfaces to be reused and their actual behavior.
+- Context loading in scripts/node_sem/text_view.py (8H plan → 8G renaming results → F0/F3 graphs) and how it obtains the source and ProjectionView/Projector for both views of each file.
+- The procedure in scripts/DFG/dfg_v2/l1_cfg.py (V2CFGBuilder) and NS-P0 recon/cfg.py for selecting legacy→V2.
+- Access procedures and SHA references in the F3 store for audit.layers.L1.evidence (meaning of ddg_fact_indices and Symbol fields), L2 evidence (state, statement, via_alias, status) and L3 evidence (env_key, spellings). See dfg_v2/pipeline.py::_evidence and store.py.
+- scripts/DFG/state/stage_j/binding.py::ClosedScopeJ (same-file inheritance chain and member resolution).
+- scripts/DFG/dfg_v2/env.py (14 environment keys and consolidation of spelling variants).
+- The within-file bijection in benchmark_v2/prepare_spelling.load_result (original spelling ↔ vN), used for name mapping and the group I exception.
+If interface behavior differs from this prompt, follow the code, document the discrepancy in PROGRESS and explain how it was handled. Stop and report if it affects the design, for example when a fact cannot be projected by AST identity.
 
-## 1. 事实 schema（scripts/node_sem/facts_schema.py）
-定义 StatementFacts（普通类或 dict 加校验函数，兼容 Python 3.7），字段与第 4.6 节各组一一对应，取值用固定字符串枚举（不得出现漏洞类别名）：
-- node_kind：statement | condition | state_decl | function | modifier | contract | env | end | other；
-- external：{kinds: 集合, value_attached, uninvoked_call_value, target_classes: 集合, value_class, data_class, return_handling}；
-- state：{writes: [{var, shape, auth}], reads: [...], array_size_change: bool, status: supported|unknown}；
-- dfg：{defs: [{var, kind, from_offset}], uses: [...], from: [{node, offset}], to: [{node, offset, sink}], status: supported|unknown}；
-- order：{reachable_from_ext_call, dominated_by_ext_call, write_then_call, call_then_write, ext_call_in_loop, status: supported|unknown}；
-- guards：[{rule: 1|2|3|4|5|5p|6, kind, polarity, operand_classes, eq_pairs, is_sender_guard, offset}]、guard_status（none|present|unknown）、nearest；
-- self_condition（只对 require/assert/if/while/for）：{operand_classes, eq_pairs, early_exit_if}；
-- env：{keys: 集合, uses: 集合}；arith：{ops, on_state, small_int, from_param, from_env, sinks, in_unchecked}；loop：{bound}；syntax：集合；
-- function_ctx：{visibility, payable, read_only, is_constructor, is_fallback, has_modifier, name_case_only_differs_from_contract}；
-- state_decl（只对状态变量声明）：第 4.6 节 K 组各项；fn_summary（只对函数类节点）：L 组；contract_summary（只对合约类节点）：M 组；
-- names：用于 M2 的变量名（主视图为匿名名，原名视图为原名），与其余事实分开存放；
-- unresolved：{原因: 计数}；provenance：{source_sha256, store_refs, view}。
-validate(facts) 检查枚举、类型与“不适用组为空”的约束。
+## 1. Fact schema (scripts/node_sem/facts_schema.py)
+Define StatementFacts (an ordinary class or dict with a validation function, compatible with Python 3.7). Map fields one to one to the groups in Section 4.6 and use fixed string enumerations that exclude vulnerability category names.
+- node_kind: statement | condition | state_decl | function | modifier | contract | env | end | other
+- external: {kinds: set, value_attached, uninvoked_call_value, target_classes: set, value_class, data_class, return_handling}
+- state: {writes: [{var, shape, auth}], reads: [...], array_size_change: bool, status: supported|unknown}
+- dfg: {defs: [{var, kind, from_offset}], uses: [...], from: [{node, offset}], to: [{node, offset, sink}], status: supported|unknown}
+- order: {reachable_from_ext_call, dominated_by_ext_call, write_then_call, call_then_write, ext_call_in_loop, status: supported|unknown}
+- guards: [{rule: 1|2|3|4|5|5p|6, kind, polarity, operand_classes, eq_pairs, is_sender_guard, offset}], guard_status (none|present|unknown), nearest
+- self_condition (only for require/assert/if/while/for): {operand_classes, eq_pairs, early_exit_if}
+- env: {keys: set, uses: set}, arith: {ops, on_state, small_int, from_param, from_env, sinks, in_unchecked}, loop: {bound}, syntax: set
+- function_ctx: {visibility, payable, read_only, is_constructor, is_fallback, has_modifier, name_case_only_differs_from_contract}
+- state_decl (only for state variable declarations) contains group K fields from Section 4.6. fn_summary (only for function-like nodes) uses group L. contract_summary (only for contract-like nodes) uses group M.
+- names contains variable names for M2 (anonymized names in the primary view and original names in the original-name view), stored separately from the other facts.
+- unresolved: {reason: count}, provenance: {source_sha256, store_refs, view}.
+validate(facts) checks enumerations, types and the requirement that inapplicable groups be empty.
 
-## 2. AST 后端（scripts/node_sem/facts.py）
-extract(task_id, view) -> {row_key: StatementFacts}，按文件处理，步骤固定：
-1. 取该视图的源码与 ProjectionView、Projector（与 text_view 相同的加载路径）；label 只经 Projector 读取。
-2. 枚举函数单元（function、constructor、modifier、fallback/receive，含无函数体的声明）；为每个函数单元建立语句节点的 AST 先序表，用于相对距离 @±k（第 4.5 节定义）。
-3. 函数 CFG：按 NS-P0 的“legacy→V2”方式构造语义 CFG，经精确事件锚点投影到 HCG 节点；不受支持的函数 order.status=unknown。不得使用 HCG 自身的 CFG 边。
-4. L1/L2/L3：从 F3 存储的封存证据读取（先核对 SHA）。DATA_DEF_USE 只来自 L1 支持的函数，不支持时 dfg.status=unknown。名字只取 Symbol.name/kind 与 L2 state_vars，主视图逐个标识符经 8G 双射映射，映射不到的非保留标识符直接报错。type_name 只归类为形状。
-5. 外部调用、金额、目标、数据、返回值（A、F 组）：按 AST 形状判断，规则见第 4.6 节“定义”。`.call.value(x)` 未被调用时只记 uninvoked_call_value。
-6. 守卫：按第 4.6 节规则 1、2、3、4、5、5′、6 计算，记录规则编号与极性；有效比较按极性换算；`&&` 拆分、`||` 不计入相等组合。
-7. 授权变量：在每个合约（含同文件基类）中，收集所有发送者守卫里与 msg.sender/tx.origin 做有效相等比较的状态变量；然后回填 state.writes/reads 的 auth 标记、K/L/M 组。
-8. 其余各组（E、E1、G、H、I、J、K、L、M、N）按第 4.6 节计算。版本写法按第 4.6 节原则 3 归一化。I 组名字例外：用原拼写判断“与合约名仅大小写不同”（主视图经双射还原），只输出布尔值。
-9. 投影：所有 AST 结论经 Projector 映射到 HCG 节点；投影不到的记 unresolved，不得按行号猜测。env_source 行只填 env 与 node_kind。
-输出 artifacts/facts_v1/<view>/<task_id>/facts.jsonl（行集合为 F3 全集，行顺序同 text_v1）与 manifest.json（版本、视图、任务、行数、F0/F3 指纹、源码引用、F3 存储与证据引用、实现文件 SHA、unresolved 汇总），并封存。
+## 2. AST backend (scripts/node_sem/facts.py)
+extract(task_id, view) -> {row_key: StatementFacts}. Process each file in the following fixed sequence.
+1. Obtain the source, ProjectionView and Projector for the view through the same loading path as text_view. Read label only through Projector.
+2. Enumerate function units (function, constructor, modifier, fallback/receive, including declarations without bodies). Build an AST preorder list of statement nodes for each function unit to compute relative distances @±k as defined in Section 4.5.
+3. Function CFG. Use the NS-P0 legacy→V2 procedure to construct the semantic CFG. Project it onto HCG nodes using exact event anchors. For unsupported functions set order.status=unknown. Do not use the HCG’s own CFG edges.
+4. L1/L2/L3. Read sealed evidence from the F3 store after verifying SHA digests. DATA_DEF_USE comes only from L1-supported functions. Otherwise set dfg.status=unknown. Obtain names only from Symbol.name/kind and L2 state_vars. In the primary view, map each identifier using the 8G bijection. Raise an error immediately for any unmapped non-reserved identifier. Use type_name only to classify shape.
+5. External calls, amounts, targets, data and return values (groups A and F). Classify by AST shape under “Definitions” in Section 4.6. For an uninvoked `.call.value(x)`, record only uninvoked_call_value.
+6. Guards. Under Section 4.6, apply rules 1, 2, 3, 4, 5, 5′ and 6, recording the rule number and polarity. Derive effective comparisons according to polarity. Split `&&` and exclude `||` from equality combinations.
+7. Authorization variables. In each contract (including same-file base classes), collect all state variables participating in effective equality comparisons with msg.sender/tx.origin in sender guards. Then populate the auth flags for state.writes/reads and groups K/L/M.
+8. Compute the remaining groups (E, E1, G, H, I, J, K, L, M, N) under Section 4.6. Normalize version-dependent spelling according to Section 4.6 principle 3. For the group I name exception, use original spellings to determine whether the name differs from the contract name only in case. Reverse the bijection in the primary view and output only a Boolean.
+9. Projection. Map all AST conclusions to HCG nodes through Projector. Record unmappable cases as unresolved without guessing from line numbers. For env_source rows, populate only env and node_kind.
+Output artifacts/facts_v1/<view>/<task_id>/facts.jsonl (full F3 row set, in text_v1 order) and manifest.json (version, view, task, row count, F0/F3 fingerprints, source references, F3 store and evidence references, implementation file SHA digests and unresolved summary). Seal both outputs.
 
-## 3. 通用性要求
-- 代码、schema 与枚举中不得出现任何漏洞类别名（reentrancy、access_control、arithmetic、denial_of_service、front_running、time_manipulation、unchecked 等）；加一条测试扫描 facts.py、facts_schema.py。
-- 新建 scripts/node_sem/behavior_coverage.md：逐字段写出它描述的通用 Solidity 语义，以及它与 7 类漏洞中哪些相关（只作说明，代码不读取）。写明 I 组的名字例外。
-- **跨类别冒烟**（只读、只用原名视图、不用图、不读标签）：从 experiments/ge-sc-data/source_code/ 的另外 5 个类别（arithmetic、denial_of_service、front_running、time_manipulation、unchecked_low_level_calls）中，每类按文件名排序后固定取 10 个 .sol（SolidiFI 的 buggy_N 与非 SolidiFI 各 5 个），对每个函数单元直接在 AST 上计算不依赖 DFG 边的事实（A、A1–A4、D、D1–D3、E、E1 中的 AST 部分、F、G、H、I、J、K、L、M），依赖 DFG/CFG 的部分记 unknown。要求：0 个异常；报告每类的函数数、各组非零率、unknown 率、解析失败数。写入 artifacts/facts_v1/cross_category_smoke.json。这些类别还没有 F3 图，冒烟只验证事实抽取在各类别源码上能运行，不代表完整特征。
+## 3. Generalizability requirements
+- No vulnerability category names may occur in code, schema or enumerations (reentrancy, access_control, arithmetic, denial_of_service, front_running, time_manipulation, unchecked, etc.). Add a test scanning facts.py and facts_schema.py.
+- Create scripts/node_sem/behavior_coverage.md. For each field, document the general Solidity semantics it describes and its relevance to the 7 vulnerability categories. This document is explanatory only and must not be read by the code. State the group I name exception.
+- **Cross-category smoke test** (read-only, original-name view only, no graphs or label access). For each of the other 5 categories under experiments/ge-sc-data/source_code/ (arithmetic, denial_of_service, front_running, time_manipulation, unchecked_low_level_calls), sort by filename and take a fixed set of 10 .sol files (5 each from SolidiFI buggy_N and non-SolidiFI). For each function unit, compute directly on the AST all facts independent of DFG edges (A, A1–A4, D, D1–D3, E, the AST portion of E1, F, G, H, I, J, K, L, M). Mark DFG/CFG-dependent components unknown. Require 0 exceptions. For each category, report the number of functions, nonzero rate per group, unknown rate and number of parse failures in artifacts/facts_v1/cross_category_smoke.json. These categories have no F3 graphs yet. The smoke test verifies only that fact extraction runs on source files across categories. It does not establish feature completeness.
 
-## 4. Oracle 测试（真实 tree-sitter 解析；fixture 放在 scripts/node_sem/tests/fixtures/nodesem_oracle/，先写期望 JSON 再运行）
-已有用例（保留）：
-a) msg.sender.call.value(_am)() 独立语句 → call、附带金额、目标 msg.sender、金额 参数、返回值 ignored；
-b) if (!msg.sender.send(x)) throw; → send、返回值 checked_in_if；
-c) (bool ok, ) = a.call(data); 之后不在条件中使用 ok → assigned_unchecked；
-d) 在 call 之后执行 balances[msg.sender] -= amount; → 写 mapping、减法、作用于状态、reachable_from_ext_call、call_then_write（在调用语句上）；
-e) require(msg.sender == owner); owner = x; → 第二句规则 1、发送者守卫、组合 env 对状态；owner 是授权变量，第二句写授权变量；
-f) require(tx.origin == ownerState) 与 require(tx.origin == _param) → 组合分别为 env 对状态、env 对参数；
-g) modifier onlyOwner { require(msg.sender == owner); _; } 应用到 function kill() onlyOwner { selfdestruct(owner); } → 规则 5、selfdestruct、目标 状态变量；
-h) pragma 0.4.x，contract Wallet { function Wallet() public {...} } → is_constructor；
-i) for (uint i = 0; i < users.length; i++) users[i].transfer(1); → transfer、循环边界 状态/数组长度、ext_call_in_loop；
-j) 状态变量先写、后发生外部调用 → write_then_call；
-k) if (now > deadline) {...} 内的语句 → 规则 2、极性 +、操作数含时间戳；
-l) if (msg.sender != owner) throw; owner = x; → 第二句规则 3、极性 −、有效相等 env 对状态；
-m) if (c) { a = 1; } b = 2; → b = 2 没有守卫；
-n) 同一文件声明了 function require(bool) 时，require(...) 不视为守卫；
-o) modifier 无法解析 → guard_status=unknown；
-p) 函数 CFG 不受支持 → order.status=unknown，不是 false。
-新增用例（覆盖其余类别中的通用模式）：
-q) uint8 v = 0; v = v + p;（p 为参数）→ 加法、small_int、from_param、结果写局部；
-r) uint256 amount = uint256(cnt) * _value; require(_value > 0 && balances[msg.sender] >= amount); → 乘法、操作数来自参数、结果流向 guard（TO 汇点 guard）；
-s) pragma 0.8，unchecked { x -= y; } → in_unchecked；
-t) for (...) { addrs[i].send(1); } 与 require(bidder.send(bid)); → ext_call_in_loop；返回值 checked_in_require；
-u) for (...) { list.push(msg.sender); } 与 list.length = 0; → array_size_change、循环内写状态；
-v) require(hash == sha3(solution)); msg.sender.transfer(1000 ether); → 第二句守卫操作数含哈希结果与状态，组合 哈希对状态；转账目标 msg.sender、金额 字面量；语法袋含哈希；
-w) owner.transfer(reward); reward = msg.value; → 金额 状态变量；msg.value 流向状态写；call_then_write；
-x) if (now % 15 == 0) { msg.sender.transfer(this.balance); } → 时间戳用于算术与守卫；金额 this.balance；
-y) uint r = uint(keccak256(abi.encodePacked(block.timestamp))) % 2; → 时间戳用于哈希输入；取模；
-z) pragma 0.5，function f(address payable c) public { c.call.value(1 ether); } → uninvoked_call_value=true，不计为外部调用，F 组为“不适用”；同文件中 c.send(1); 单独成句 → send、ignored；
-aa) target.delegatecall(msg.data) 在 fallback 中 → delegatecall、数据 msg.data、目标 状态变量、is_fallback；
-bb) modifier onlyOwner { if (msg.sender == owner) _; } → 被修饰函数中的语句为规则 5′、极性 +、发送者守卫；
-cc) function _check() internal { require(msg.sender == owner); } function f() public { _check(); x = 1; } → x = 1 为规则 6（internal_check）；
-dd) 同一合约中 owner 在 modifier 里与 msg.sender 比较，另有 function setOwner(address o) public { owner = o; } 无守卫 → owner 的 K 组“存在未受发送者守卫保护的写入函数”=true，setOwner 中的语句写授权变量且无守卫；
-ee) contract Wallet { function wallet() public { owner = msg.sender; } } → name_case_only_differs_from_contract=true、is_constructor=false；两个视图结果相同；
-ff) `if (a || msg.sender == owner) {...}` 内的语句 → 守卫存在，但有效相等组合为空（|| 不计入）；
-gg) 0.4 写法 throw、sha3、suicide、now、.value() 与 0.5 写法 revert()、keccak256、selfdestruct、block.timestamp、{value:} 的对应语句 → 事实逐项相同（版本归一化）；
-hh) 状态变量声明 mapping(address=>uint) public balances; 被两个函数写、一个函数读 → K 组形状 mapping、public、写入函数数“多”、读取；合约节点 M 组与函数节点 L 组的汇总正确。
+## 4. Oracle tests (actual tree-sitter parsing, fixtures under scripts/node_sem/tests/fixtures/nodesem_oracle/, expected JSON written before execution)
+Existing cases to retain
+a) Standalone statement msg.sender.call.value(_am)() → call, amount attached, target msg.sender, amount from parameter, return value ignored.
+b) if (!msg.sender.send(x)) throw; → send, return value checked_in_if.
+c) (bool ok, ) = a.call(data); followed by no conditional use of ok → assigned_unchecked.
+d) Executing balances[msg.sender] -= amount; after a call → mapping write, subtraction, operation on state, reachable_from_ext_call, call_then_write (on the call statement).
+e) require(msg.sender == owner); owner = x; → rule 1 on the second statement, sender guard, env-to-state pair. The variable owner is an authorization variable and the second statement writes to it.
+f) require(tx.origin == ownerState) and require(tx.origin == _param) → env-to-state and env-to-parameter pairs, respectively.
+g) Applying modifier onlyOwner { require(msg.sender == owner); _; } to function kill() onlyOwner { selfdestruct(owner); } → rule 5, selfdestruct, target a state variable.
+h) pragma 0.4.x, contract Wallet { function Wallet() public {...} } → is_constructor.
+i) for (uint i = 0; i < users.length; i++) users[i].transfer(1); → transfer, loop bound from state/array length, ext_call_in_loop.
+j) A state variable write followed by an external call → write_then_call.
+k) A statement within if (now > deadline) {...} → rule 2, polarity +, operands include a timestamp.
+l) if (msg.sender != owner) throw; owner = x; → rule 3 on the second statement, polarity −, effective env-to-state equality.
+m) if (c) { a = 1; } b = 2; → b = 2 has no guard.
+n) When the same file declares function require(bool), do not treat require(...) as a guard.
+o) Unresolvable modifier → guard_status=unknown.
+p) Unsupported function CFG → order.status=unknown, never false.
+Additional cases covering general patterns in the remaining categories
+q) uint8 v = 0; v = v + p; (p is a parameter) → addition, small_int, from_param, result written to a local variable.
+r) uint256 amount = uint256(cnt) * _value; require(_value > 0 && balances[msg.sender] >= amount); → multiplication, operand from a parameter, result flowing to a guard (TO sink guard).
+s) pragma 0.8, unchecked { x -= y; } → in_unchecked.
+t) for (...) { addrs[i].send(1); } and require(bidder.send(bid)); → ext_call_in_loop and return value checked_in_require, respectively.
+u) for (...) { list.push(msg.sender); } and list.length = 0; → array_size_change and a state write in the loop.
+v) require(hash == sha3(solution)); msg.sender.transfer(1000 ether); → the second statement’s guard operands include a hash result and state, forming a hash-to-state pair. The transfer target is msg.sender, the amount is a literal and the syntax bag includes a hash.
+w) owner.transfer(reward); reward = msg.value; → the amount is a state variable, msg.value flows to a state write, call_then_write.
+x) if (now % 15 == 0) { msg.sender.transfer(this.balance); } → timestamp used in arithmetic and a guard, amount this.balance.
+y) uint r = uint(keccak256(abi.encodePacked(block.timestamp))) % 2; → timestamp used as hash input, modulo operation.
+z) pragma 0.5, function f(address payable c) public { c.call.value(1 ether); } → uninvoked_call_value=true, excluded from external calls, group F inapplicable. A standalone c.send(1); in the same file → send, ignored.
+aa) target.delegatecall(msg.data) in a fallback function → delegatecall, data msg.data, target a state variable, is_fallback.
+bb) modifier onlyOwner { if (msg.sender == owner) _; } → statements in the modified function satisfy rule 5′ with polarity + and a sender guard.
+cc) function _check() internal { require(msg.sender == owner); } function f() public { _check(); x = 1; } → x = 1 satisfies rule 6 (internal_check).
+dd) In the same contract, a modifier compares owner with msg.sender and function setOwner(address o) public { owner = o; } has no guard → the group K field for owner indicating “a writing function without sender guard protection exists” is true. The statement in setOwner writes an authorization variable without a guard.
+ee) contract Wallet { function wallet() public { owner = msg.sender; } } → name_case_only_differs_from_contract=true, is_constructor=false. Results are identical across both views.
+ff) Statements in `if (a || msg.sender == owner) {...}` → a guard exists, but the effective equality pair set is empty (|| is excluded).
+gg) Corresponding statements using 0.4 forms throw, sha3, suicide, now and .value() and 0.5 forms revert(), keccak256, selfdestruct, block.timestamp and {value:} → identical facts field by field (version normalization).
+hh) Two functions write and one reads the state variable declared as mapping(address=>uint) public balances; → group K records shape mapping, public visibility, writer count “multiple” and a read. Check the group M summary on the contract node and group L summaries on function nodes.
 
-## 5. 其他测试
-- 视图一致性：四个任务中，两个视图的事实（names 字段除外；names 按双射还原后相同）逐节点相同。不一致必须逐条列出原因，不得放宽。
-- 名字泄漏：主视图 names 中的标识符只能是保留名或该文件的匿名名；provenance 之外没有文件名与绝对行号。
-- 生产者扰动（第 4.2 节）：对图的深拷贝施加 (a)(b) 扰动后直接调用 extract，facts.jsonl 逐位相同；(c) 报错。
-- validate() 对全部输出通过；category 名字扫描测试通过。
+## 5. Additional tests
+- View consistency. For all four tasks, facts must be identical node by node across both views except for names, which must match after reversing the bijection. List the reason for each discrepancy without relaxing the criterion.
+- Name leakage. Identifiers in primary-view names may only be reserved names or anonymized names from the corresponding file. No filenames or absolute line numbers may occur outside provenance.
+- Producer perturbation (Section 4.2). Apply perturbations (a) and (b) to a deep copy of the graph, then call extract directly. The resulting facts.jsonl must be bitwise identical. Perturbation (c) must raise an error.
+- All outputs must pass validate(). The category name scan must pass.
 
-## 6. 真实数据统计（不训练、不按标签分组）
-按任务、视图统计：各节点种类的行数；每个事实字段的非空率；dfg.status、order.status、guard_status 为 unknown 的比例；守卫规则 1–6 各自的命中数；modifier 解析成功/失败/继承数；授权变量个数分布；uninvoked_call_value 个数；unresolved 原因分布。写入 artifacts/facts_v1/stats.json。
+## 6. Real-world data statistics (no training or grouping by label)
+For each task and view, report row counts by node kind, nonempty rates for each fact field, unknown rates for dfg.status, order.status and guard_status, hit counts for each guard rule 1–6, successful/failed/inherited modifier resolution counts, the distribution of authorization variable counts, the number of uninvoked_call_value instances and the distribution of unresolved reasons. Write to artifacts/facts_v1/stats.json.
 
-## 验收
-测试与统计通过；PROGRESS、HANDOVER、training_changes 追加记录（doc_check --expect-cjk 通过）；提交 NS-P3a。不推进 NS-P3b。
+## Acceptance criteria
+Tests and statistical checks pass. Append records to PROGRESS, HANDOVER and training_changes (doc_check --expect-cjk must pass). Commit NS-P3a. Do not proceed to NS-P3b.
 ```
 
-### 5.5a2 Prompt NS-P3a2：状态“未知”的精确化、析取型发送者守卫、名字无关性测试（NS-P3b 之前必须完成）
+### 5.5a2 Prompt NS-P3a2 — Refine unknown state classifications, handle disjunctive sender guards and test name independence (required before NS-P3b)
 
 ```text
-# NS-P3a2：修正状态事实的未知扩散与析取守卫，重新生成并验收 facts
+# NS-P3a2 — Correct propagation of unknown state facts and handling of disjunctive guards, then regenerate and validate facts
 
-前置：NS-P3a（bed6223f）。facts_v1/accepted_attempt2 只读保留；新结果写入 artifacts/facts_v1/accepted_attempt3/，通过后再更新 CURRENT.json。不改冻结的 DFG/L1/L2/L3 代码与证据，不新增 DDG 边，不训练，不用 GPU。视图口径按当前 EXPERIMENT_POLICY.md（original），除非用户另有指示。
+Prerequisite. NS-P3a (bed6223f). Preserve facts_v1/accepted_attempt2 as read-only. Write new results to artifacts/facts_v1/accepted_attempt3/ and update CURRENT.json only after acceptance. Do not modify frozen DFG/L1/L2/L3 code or evidence, add DDG edges, train or use the GPU. Use the view specified by the current EXPERIMENT_POLICY.md (original) unless the user directs otherwise.
 
-## 背景（审查结论，写进 PROGRESS）
-1. facts.py::_bind_layers 对每条 kind 含 "unresolved" 的 L2 诊断，把所属函数内全部语句的 state.status 置为 unknown。L2 的 state_name_missing 表示“该标识符既不是局部变量，也不是文件内作用域的成员”，内置函数与全局名（require、assert、keccak256、now 等）都会触发它。结果：reentrancy_node 有 2123 行仅因 state_name_missing 被置为 unknown，例如 reentrancy_bonus.sol 中 `rewardsForA[recipient] = 0;`（写已知状态变量）以及 SafeMath 中 `if ( a == 0 )`、`return c;`（不涉及状态）。四个任务 state unknown 比例为 66%/66%/76%/81%。
-2. 同一机制下，函数内任何一个事件没有 HCG 节点（如 emit、revert），就使函数汇总（L 组）与合约汇总（M 组）成为 unknown，即使缺失的事件对汇总没有影响。
-3. 守卫：`require(msg.sender == owner || msg.sender == address(this))` 被判为“不是发送者守卫”。这是方案第 4.6 节规则（|| 不计入）的错误：当析取的每一项都是对发送者（msg.sender 或 tx.origin）的相等比较时，条件必然把发送者限制在一个集合内，属于发送者守卫。
+## Background (record review findings in PROGRESS)
+1. For each L2 diagnostic whose kind contains "unresolved", facts.py::_bind_layers sets state.status to unknown for all statements in the enclosing function. In L2, state_name_missing means “this identifier is neither a local variable nor a member of the file-local scope”. Built-in functions and global names such as require, assert, keccak256 and now trigger this diagnostic. Consequently, 2123 reentrancy_node rows became unknown solely because of state_name_missing. Examples include `rewardsForA[recipient] = 0;` in reentrancy_bonus.sol (a write to a known state variable) and `if ( a == 0 )` and `return c;` in SafeMath (no state involvement). The four tasks have state unknown rates of 66%/66%/76%/81%.
+2. Under the same mechanism, any event without an HCG node in a function (e.g., emit or revert) makes the function summary (group L) and contract summary (group M) unknown, even when the missing event has no bearing on the summary.
+3. Guards. The condition `require(msg.sender == owner || msg.sender == address(this))` was classified as “not a sender guard”. This exposes an error in the Section 4.6 design rule excluding ||. If every disjunct is an equality comparison involving the sender (msg.sender or tx.origin), the condition necessarily restricts the sender to a set and therefore constitutes a sender guard.
 
-## 1. 状态未知的精确化（facts.py，必要时新增 facts_state.py）
-1. **诊断分类**：对每条 L2 unresolved 诊断，按其记录的 AST 位置取出标识符及其语法角色（诊断中没有位置时，只读地重跑冻结的 L2 绑定器取回位置，不改冻结代码）。以下情形不构成状态不确定，不得置 unknown：
-   - Solidity 内置函数与全局名：require、assert、revert、keccak256、sha3、sha256、ripemd160、ecrecover、addmod、mulmod、selfdestruct、suicide、now、blockhash、gasleft、type、abi，以及 msg/tx/block/this/super；
-   - 用作类型或类型转换的名字：address、payable、bool、string、byte、bytes、bytesN、intN、uintN、fixed/ufixed 系列，以及 `new T(...)`、变量声明中的类型名；
-   - 只出现在调用位置的被调函数名（call_expression 的 function 部分）、emit 后的事件名、函数头中的 modifier 调用名。
-   其余（在读或写的取值位置上、无法解析的标识符，典型是来自文件外基类的成员）才是状态不确定。
-2. **作用范围**：
-   - 语句自身的 state.status：只有当该语句自身的 AST 中含有上述“状态不确定”标识符、或使用了未解析别名的局部变量、或自身有未投影的状态效应时，才置 unknown；
-   - 函数级的不确定（函数内任一语句含写位置上的状态不确定标识符、未解析别名、未投影的状态写）只影响该函数的 L 组中与写状态相关的位、该函数参与的 K 组写入计数与“未受保护写入”，以及 C 组顺序（沿用现有 missing_effects 规则）；
-   - L 组与 M 组的其余位直接从函数/合约的完整 AST 计算（包括没有 HCG 节点的 emit、revert 等），投影缺失不得使它们成为 unknown；K 组写入函数数使用全部 L2 证据（含未投影证据中的语句与函数信息）。
-3. 保留每行的 unresolved 计数（诊断信息），只改变 status 的判定。
+## 1. Refining unknown state classifications (facts.py, adding facts_state.py if necessary)
+1. **Diagnostic classification**. For each L2 unresolved diagnostic, retrieve the identifier and its syntactic role using the recorded AST position. If no position was recorded, rerun the frozen L2 binder in read-only mode to recover the position without changing frozen code. The following cases do not create state uncertainty and must never cause an unknown classification.
+   - Solidity built-in functions and global names include require, assert, revert, keccak256, sha3, sha256, ripemd160, ecrecover, addmod, mulmod, selfdestruct, suicide, now, blockhash, gasleft, type, abi and msg/tx/block/this/super.
+   - Names used as types or casts include address, payable, bool, string, byte, bytes, bytesN, intN, uintN, the fixed/ufixed families and type names in `new T(...)` or variable declarations.
+   - Names of called functions appearing only in callee position (the function part of call_expression), event names after emit and modifier invocation names in function headers.
+   Only the remaining unresolved identifiers in read or write value positions indicate state uncertainty. These are typically members of base classes declared outside the file.
+2. **Scope of propagation**
+   - Set a statement’s own state.status to unknown only when its AST contains a state-uncertain identifier as defined above, it uses a local variable with an unresolved alias, or it has an unprojected state effect.
+   - Function-level uncertainty arises if any statement contains a state-uncertain identifier in a write position, an unresolved alias or an unprojected state write. Limit its effect to the state-write-related bits in that function’s group L, the group K writer counts and “unguarded writes” involving that function, and group C ordering under the existing missing_effects rules.
+   - Compute the remaining bits of groups L and M directly from the complete function/contract AST, including emit, revert and other constructs lacking HCG nodes. Missing projections must not make those bits unknown. Use all L2 evidence for group K writer counts, including statement and function information in unprojected evidence.
+3. Retain the unresolved counts on each row as diagnostics. Change only the determination of status.
 
-## 2. 析取型发送者守卫（facts_guards.py）
-- 有效比较中：若一个析取（||）的每一项都是“发送者类 env（msg.sender 或 tx.origin）与某操作数的有效相等”，则该条件是发送者守卫，eq_pairs 取各项类别组合的并集，并在守卫记录中加 disjunctive=true；只要有一项不是发送者相等比较，就仍按现规则不计入相等组合。
-- 极性为负时按 De Morgan 换算：`if (msg.sender != a && msg.sender != b) revert;`（规则 3）等价于有效的 `msg.sender == a || msg.sender == b`，同样是析取型发送者守卫。
-- 授权变量与 K/L/M 组随之重新计算。
-- 新增 Oracle 用例（先写期望再运行）：
-  ii) require(msg.sender == owner || msg.sender == address(this)); x = 1; → 发送者守卫，eq_pairs 含 env 对状态，disjunctive；owner 是授权变量；
-  jj) if (msg.sender != a && msg.sender != b) revert(); y = 1; → 规则 3，发送者守卫，eq_pairs 含两项（a、b 为状态变量时为 env 对状态），disjunctive；
-  kk) require(msg.sender == owner || paused == false); → 不是发送者守卫（有非发送者项）；
-  ll) 函数 f 中 `require(msg.sender == owner); rewards[a] = 0;` 与 `uint c = a * b; assert(c / a == b); return c;` → 两个函数中所有语句的 state.status 都是 supported（内置名不造成未知）；
-  mm) 合约继承了文件外的基类，函数中读写 `inheritedVar = 1;`（该名字在文件内无声明）→ 这条语句 state.status=unknown，同函数中只写本文件状态变量的另一条语句仍为 supported；
-  nn) 函数含 `emit Log(now);`（emit 没有 HCG 节点）→ 该函数 L 组“使用时间戳”为 1，L/M 组 status 为 supported。
-- 已有用例 ff（`a || msg.sender == owner`）保持“无相等组合、非发送者守卫”。
+## 2. Disjunctive sender guards (facts_guards.py)
+- For effective comparisons, if every term in a disjunction (||) is an effective equality between a sender-class env value (msg.sender or tx.origin) and another operand, the condition is a sender guard. Set eq_pairs to the union of operand-class pairs across all terms and add disjunctive=true to the guard record. If any term is not a sender equality, retain the existing exclusion from equality pairs.
+- For negative polarity, apply De Morgan’s laws. Under rule 3, `if (msg.sender != a && msg.sender != b) revert;` is effectively equivalent to `msg.sender == a || msg.sender == b` and is also a disjunctive sender guard.
+- Recompute authorization variables and groups K/L/M accordingly.
+- Add the following Oracle cases, writing expectations before execution.
+  ii) require(msg.sender == owner || msg.sender == address(this)); x = 1; → sender guard, eq_pairs includes an env-to-state pair, disjunctive. The variable owner is an authorization variable.
+  jj) if (msg.sender != a && msg.sender != b) revert(); y = 1; → rule 3, sender guard, eq_pairs includes both terms (env-to-state when a and b are state variables), disjunctive.
+  kk) require(msg.sender == owner || paused == false); → not a sender guard because one term does not involve the sender.
+  ll) In function f, `require(msg.sender == owner); rewards[a] = 0;` and in the other function `uint c = a * b; assert(c / a == b); return c;` → state.status is supported for every statement in both functions. Built-in names do not introduce uncertainty.
+  mm) A contract inherits a base class from outside the file. A function accesses `inheritedVar = 1;` with no in-file declaration for this name → state.status=unknown for this statement. Another statement in the same function writing only to an in-file state variable remains supported.
+  nn) A function contains `emit Log(now);` (emit has no HCG node) → its group L timestamp-use bit is 1, with status supported for groups L/M.
+- Existing case ff (`a || msg.sender == owner`) retains “no equality pairs, not a sender guard”.
 
-## 3. 名字无关性测试
-- Fixture 级（必须）：对全部 Oracle 源码，用一个确定的双射把所有非保留标识符改名（例如 n1、n2…），重新抽取事实：除 names 字段（按双射还原后相同）与 I 组“仅大小写不同”一位（该位按改名前的拼写计算，测试中显式传入还原映射）外，所有事实逐项相同。
-- 真实数据级：只在用户确认视图口径后执行（见第 5F 节）；本步不读取匿名产物。
+## 3. Name independence tests
+- Fixture level (mandatory). Rename all non-reserved identifiers in every Oracle source using a deterministic bijection (e.g., n1, n2…) and extract the facts again. All facts must match field by field except names (identical after reversing the bijection) and the group I “differs only in case” bit. Compute that bit from the spelling before renaming by explicitly supplying the inverse map in the test.
+- Real-world data level. Run only after the user confirms the view policy (see Section 5F). Do not read anonymized artifacts at this step.
 
-## 4. 重新生成与比较
-- 四个任务重新抽取到 accepted_attempt3/original/；与 accepted_attempt2 逐行比较：
-  - 预期变化只有：state.status、L/M/K 组的 status 与受影响的位、守卫的 is_sender_guard/eq_pairs/disjunctive、授权变量及其回填位；
-  - 每行的 reads/writes 列表、调用、环境、算术、语法、DFG 事实必须不变；出现其他变化逐条列出原因，不得放宽。
-- 报告修正前后各组 unknown 比例（分母与 NS-P3a 相同）与按原因的分布；报告析取型发送者守卫的个数与新增授权变量个数。
-- 重跑跨类别冒烟（另外 5 类，原名，无图）：0 异常。
+## 4. Regeneration and comparison
+- Extract all four tasks again into accepted_attempt3/original/ and compare row by row with accepted_attempt2.
+  - Expected changes are confined to state.status, status and affected bits in groups L/M/K, is_sender_guard/eq_pairs/disjunctive on guards, authorization variables and the corresponding populated bits.
+  - Per-row reads/writes lists, calls, environment, arithmetic, syntax and DFG facts must remain unchanged. List the cause of each additional difference without relaxing the criterion.
+- Report each group’s unknown rate before and after correction using the same denominator as NS-P3a, together with a breakdown by cause. Report the number of disjunctive sender guards and newly identified authorization variables.
+- Repeat the cross-category smoke test (the other 5 categories, original names, no graphs). Require 0 exceptions.
 
-## 5. 测试与验收
-全部 node_sem 测试、dfg_v2 测试与原回归通过；facts_verify 对 accepted_attempt3 通过；CURRENT.json 指向 accepted_attempt3（旧版本记为 superseded）；PROGRESS、HANDOVER、training_changes 追加记录（doc_check --expect-cjk 通过）；提交 NS-P3a2。不推进 NS-P3b。
+## 5. Tests and acceptance
+All node_sem tests, dfg_v2 tests and original regression tests pass. The facts_verify check passes for accepted_attempt3. CURRENT.json points to accepted_attempt3, with the earlier version marked superseded. Append records to PROGRESS, HANDOVER and training_changes (doc_check --expect-cjk must pass). Commit NS-P3a2. Do not advance to NS-P3b.
 ```
 
-### 5.5a3 Prompt NS-P3a3：合取守卫、throw、三值汇总与 K 组未知目标（NS-P3b 之前必须完成）
+### 5.5a3 Prompt NS-P3a3 — Conjunctive guards, throw, three-valued summaries and targets of uncertainty in group K (required before NS-P3b)
 
 ```text
-# NS-P3a3：facts 的四处精度修正，重新生成 accepted_attempt4
+# NS-P3a3 — Four corrections to the precision of facts and regeneration of accepted_attempt4
 
-前置：NS-P3a2（e2d7e195）。accepted_attempt3 只读保留；新结果写入 artifacts/facts_v1/accepted_attempt4/，通过后再更新 CURRENT.json。视图：original（EXPERIMENT_POLICY）。不改冻结 DFG/L1/L2/L3 代码、语法、图与证据；不训练；不用 GPU。
+Prerequisite. NS-P3a2 (e2d7e195). Preserve accepted_attempt3 as read-only. Write new results to artifacts/facts_v1/accepted_attempt4/ and update CURRENT.json only after acceptance. Use the original view (EXPERIMENT_POLICY). Leave frozen DFG/L1/L2/L3 code, grammar, graphs and evidence unchanged. Do not train or use the GPU.
 
-## 背景（审查结论，写进 PROGRESS）
-1. 冻结语法把成员后缀挂到左边整个二元表达式上：`a && msg.sender == owner` 被解析为 `(a && msg).sender == owner`，`msg.sender==owner && msg.sender!=newOwner` 被解析为 `((msg.sender==owner) && msg).sender != newOwner`。facts_boolean 只在条件含 `||`、或含 `&&` 且为负极性/含 `!` 时启用，正极性的合取仍走旧的 AST 路径，于是两者都不是发送者守卫。真实数据：buggy_2.sol、buggy_3.sol 的 changeOwner 中 `assert(msg.sender==owner && msg.sender!=newOwner)`（7 类的 SolidiFI 底稿中都有），其后的 `owner=newOwner` 被记成对授权变量的未受保护写入，K 组 unguarded_write_functions 多计 1。
-2. `throw`（0.4.x 的语句关键字）在冻结语法中被解析为 expression_statement 中的 identifier，L2 报 state_name_missing；GLOBALS 未包含它，于是被分类为 uncertain_state_value：四个任务各 10/10/32/8 次（例如 etherbank.sol 的 `{ throw; }`、reentrancy_simple.sol 的 `throw;`、多处 `if(intitalized)throw;`），所在语句 state=unknown，并使所在合约全部状态声明的 K 读字段成为未知。
-3. 汇总的未知没有使用三值逻辑：已经由确定证据得出的值仍被列入 unknown_fields。例如某声明已有确定的守卫内读取（read_in_guard=true）或确定的未受保护写入（unguarded_writer=true），只因同合约存在一个不确定访问就被标成未知。reentrancy_contract 中 410 个未知 K 行里，至少 300 余行的部分未知字段已经有确定值。
-4. K 组未知的作用目标过宽：targets=None 的问题（未解析名字、名字歧义、别名使用、assembly）会使同一合约（含继承）的所有状态声明的相关字段未知。但一个未解析或歧义的名字只可能指向同名的声明；存储别名只可能指向引用类型（mapping、数组、struct、string、bytes）的声明；不含 sload/sstore/delegatecall/callcode 的 assembly 不读写本合约存储。
-5. facts_cfg.apply_order 依赖 networkx 2.6.3 中 immediate_dominators 含有起点的行为；networkx ≥3.5 不再包含起点，dominates() 会 KeyError（我在 networkx 3.7 下复现）。服务器环境若不同会出错。
+## Background (record review findings in PROGRESS)
+1. The frozen grammar attaches a member suffix to the entire binary expression on the left. It parses `a && msg.sender == owner` as `(a && msg).sender == owner` and `msg.sender==owner && msg.sender!=newOwner` as `((msg.sender==owner) && msg).sender != newOwner`. The facts_boolean module activates only if a condition contains `||` or contains `&&` with negative polarity or a `!`. Positive conjunctions still use the old AST path, so neither example is identified as a sender guard. In real data, the changeOwner function in buggy_2.sol and buggy_3.sol contains `assert(msg.sender==owner && msg.sender!=newOwner)` (present in the SolidiFI base sources for all 7 categories). The subsequent `owner=newOwner` was recorded as an unguarded write to an authorization variable, inflating group K unguarded_write_functions by 1.
+2. The frozen grammar parses `throw` (a statement keyword in 0.4.x) as an identifier inside an expression_statement. L2 reports state_name_missing. Because GLOBALS omits it, the result is classified as uncertain_state_value, with 10/10/32/8 occurrences across the four tasks. Examples include `{ throw; }` in etherbank.sol, `throw;` in reentrancy_simple.sol and multiple instances of `if(intitalized)throw;`. The containing statement receives state=unknown and the group K read fields become unknown for all state declarations in the same contract.
+3. Summaries do not use three-valued logic for uncertainty. Values established by definite evidence are still included in unknown_fields. For example, a declaration with a confirmed read inside a guard (read_in_guard=true) or a confirmed unguarded write (unguarded_writer=true) is marked unknown solely because another access in the same contract is uncertain. Of the 410 unknown K rows in reentrancy_contract, more than 300 have at least some fields marked unknown whose values are already established.
+4. Uncertainty in group K affects too broad a set of targets. Issues with targets=None (unresolved names, ambiguous names, alias uses and assembly) make the relevant fields unknown for all state declarations in the same contract, including inherited declarations. An unresolved or ambiguous name can refer only to declarations with the same name. A storage alias can refer only to declarations of reference types (mapping, array, struct, string, bytes). Assembly without sload/sstore/delegatecall/callcode neither reads nor writes the current contract’s storage.
+5. facts_cfg.apply_order relies on the inclusion of the starting node in immediate_dominators under networkx 2.6.3. With networkx ≥3.5 the starting node is omitted and dominates() raises KeyError (reproduced under networkx 3.7). A different server environment may therefore cause an error.
 
-## 1. 合取与析取的统一处理（facts_boolean.py、facts_guards.py）
-- 只要条件的顶层（去掉外层括号后）含有 `&&`、`||` 或前缀 `!`，就使用基于原 AST token 的布尔分组（现有 sender_condition 的 parse），与极性无关；否则沿用原路径。
-- 合取（正极性的 &&，或负极性的 ||）：任一项是发送者相等比较即为发送者守卫，eq_pairs 取各发送者相等项的并集，disjunctive=false（除非某一项本身是析取型发送者守卫）；非相等项（!=、>、普通布尔量）不贡献组合，也不否定守卫。
-- 析取规则保持 NS-P3a2 的定义不变。
-- 一致性检查：对全部 Oracle 与四个任务中所有不含误解析的条件（AST 中不存在 object 为 binary_expression 的 member_expression），新旧两条路径的 (eq_pairs, is_sender_guard) 必须相同；报告不同的个数（应为 0）。
-- 新 Oracle（先写期望）：
-  oo) assert(msg.sender == owner && msg.sender != newOwner); owner = newOwner; → 规则 1，发送者守卫，eq_pairs=[env_state]，disjunctive=false；owner 是授权变量；该写入不计入 unguarded；
-  pp) require(now > deadline && msg.sender == owner); x = 1; → 发送者守卫，eq_pairs=[env_state]；
-  qq) require(paused && tx.origin == owner); x = 1; → 发送者守卫（tx.origin），eq_pairs=[env_state]；
-  rr) if (b > 0 && msg.sender != p) { y = 1; } → 规则 2 正极性，不是发送者守卫（!= 不构成相等组合）。
+## 1. Unified handling of conjunctions and disjunctions (facts_boolean.py, facts_guards.py)
+- Whenever the top level of a condition after removing enclosing parentheses contains `&&`, `||` or a prefix `!`, use Boolean grouping based on the original AST tokens (the existing parse in sender_condition) regardless of polarity. Otherwise retain the original path.
+- Conjunctions (positive && or negative ||). Any sender equality term suffices to establish a sender guard. Set eq_pairs to the union over all sender equality terms and disjunctive=false unless a term is itself a disjunctive sender guard. Nonequality terms (!=, >, ordinary Booleans) neither contribute pairs nor invalidate the guard.
+- Retain the NS-P3a2 definition for disjunctions.
+- Consistency check. Across all Oracle cases and all four tasks, for every condition without the parsing error (the AST contains no member_expression whose object is a binary_expression), both paths must yield identical (eq_pairs, is_sender_guard). Report the number of discrepancies (expected 0).
+- Add the following Oracle cases after writing the expectations.
+  oo) assert(msg.sender == owner && msg.sender != newOwner); owner = newOwner; → rule 1, sender guard, eq_pairs=[env_state], disjunctive=false. The variable owner is an authorization variable. Exclude this write from unguarded.
+  pp) require(now > deadline && msg.sender == owner); x = 1; → sender guard, eq_pairs=[env_state].
+  qq) require(paused && tx.origin == owner); x = 1; → sender guard (tx.origin), eq_pairs=[env_state].
+  rr) if (b > 0 && msg.sender != p) { y = 1; } → rule 2, positive polarity, no sender guard (!= does not form an equality pair).
 
-## 2. throw（facts_state.py）
-- 把 `throw` 加入不构成状态不确定的语言关键字/内置名集合（与 require、revert 同类）。
-- 新 Oracle ss）：0.4.x 函数中 `if (!ok) throw; balances[msg.sender] = 0;`（balances 为本文件状态变量）与 `{ throw; }` → 所有语句 state=supported，同合约状态声明 K 组无未知字段。
+## 2. throw (facts_state.py)
+- Add `throw` to the set of language keywords/built-in names that do not introduce state uncertainty (alongside require and revert).
+- New Oracle case ss). In a 0.4.x function, `if (!ok) throw; balances[msg.sender] = 0;` (balances is a state variable in this file) and `{ throw; }` → every statement has state=supported and the state declarations in the same contract have no unknown group K fields.
 
-## 3. 三值汇总（facts_summary.py）
-按 Kleene 三值逻辑决定 unknown_fields：只有当不确定的贡献可能改变字段的值时，字段才是未知。
-- 布尔“存在”型字段（K：read_in_guard、used_as_call_value_or_target、unguarded_writer；L：state_write、auth_write、sender_guard、write_then_call、call_then_write；M：auth_state）：已由确定证据得出 true 时为已知 true；确定证据为 false 且存在相关不确定性时才未知。
-- 计数型字段：read_functions/write_functions 已为 "many" 时已知；unguarded_write_functions、auth_state_count 在有相关不确定性时仍为未知（数值可能增加）。
-- only_constructor_writes：已有确定的非构造函数写入时为已知 false；否则按现规则。
-- L 组 sender_guard：本函数已有确定的发送者守卫（自身 require/early-exit 或语句守卫）时为已知 true，即使其他语句的守卫未知。
-- schema 校验增加：status=="unknown" 当且仅当 unknown_fields 非空。
+## 3. Three-valued summaries (facts_summary.py)
+Determine unknown_fields using Kleene’s three-valued logic. A field is unknown only if an uncertain contribution could change its value.
+- Existential Boolean fields (K: read_in_guard, used_as_call_value_or_target, unguarded_writer. L: state_write, auth_write, sender_guard, write_then_call, call_then_write. M: auth_state). If definite evidence already establishes true, the field is known to be true. It is unknown only when the definite evidence yields false and relevant uncertainty exists.
+- Count fields. The values of read_functions/write_functions are known once they reach "many". The fields unguarded_write_functions and auth_state_count remain unknown under relevant uncertainty because their numerical values may increase.
+- only_constructor_writes is known to be false once a definite nonconstructor write exists. Otherwise apply the existing rules.
+- Group L sender_guard is known to be true if the function already has a confirmed sender guard (its own require/early exit or a statement guard), even when guards on other statements are unknown.
+- Extend schema validation to require status=="unknown" if and only if unknown_fields is nonempty.
 
-## 4. K 组未知的目标（facts_state.py、facts_summary.py）
-每个问题记录 targets（声明身份集合），K 组只对 targets 中的声明生效：
-- 未解析名字/名字歧义/uncertain_state_value（来自 identifier）：targets = 该问题所在合约作用域内（含继承的本文件基类）与该标识符同拼写的状态声明；为空集时不影响任何 K 行（该名字指向文件外的声明）；
-- unresolved_alias_use：targets = 作用域内引用类型（mapping、数组、struct、string、bytes）的状态声明；
-- assembly_effect：只有块内出现 yul_evm_builtin 为 sstore、delegatecall 或 callcode 时视为写；出现 sload 时视为读；两者都没有时不产生状态问题；targets = 作用域内全部状态声明；
-- file_fallback、unlocated_diagnostic：保持全作用域（保守）；
-- 语句级 state.status 的判定不变（仍按语句自身的问题）。
-- 新 Oracle tt）：合约有 `uint a; mapping(address=>uint) m;`，函数中有一个文件外基类成员 `inherited = 1;` → a 与 m 的 K 组无未知字段；uu）同一合约中 `Rec storage r = recs[i]; r.v = 1;` 且别名无法解析 → 只有引用类型声明（recs）的写字段未知，`uint a` 不受影响；vv）只含 `extcodesize` 的 assembly → 不产生状态问题。
+## 4. Targets of uncertainty in group K (facts_state.py, facts_summary.py)
+Record targets (a set of declaration identities) for each issue. Apply the effect on group K only to declarations in targets.
+- Unresolved name/ambiguous name/uncertain_state_value (from identifier). Set targets to the state declarations with the same spelling as the identifier in the scope of the contract containing the issue, including inherited same-file base classes. An empty set affects no K row because the name refers to a declaration outside the file.
+- unresolved_alias_use. Set targets to all state declarations of reference types (mapping, array, struct, string, bytes) in scope.
+- assembly_effect. Treat the block as writing only if it contains a yul_evm_builtin of sstore, delegatecall or callcode. Treat it as reading if sload is present. If neither is present, generate no state issue. Set targets to all state declarations in scope.
+- For file_fallback and unlocated_diagnostic, retain the full scope as a conservative measure.
+- Leave the statement-level determination of state.status unchanged. It still depends on the statement’s own issues.
+- New Oracle cases. tt) A contract declares `uint a; mapping(address=>uint) m;` and a function writes a member of an external-file base class via `inherited = 1;` → neither a nor m has unknown group K fields. uu) In the same contract, `Rec storage r = recs[i]; r.v = 1;` with an unresolved alias → only the reference-type declaration (recs) has unknown write fields. The declaration `uint a` is unaffected. vv) Assembly containing only `extcodesize` → no state issue.
 
-## 5. 版本稳健性（facts_cfg.py）
-apply_order 中求得 dominators 后执行 dominators.setdefault(ir.entry, ir.entry)，并加一个测试：对 networkx 返回不含起点的字典时结果不变（可用 monkeypatch 构造）。
+## 5. Robustness across versions (facts_cfg.py)
+After computing dominators in apply_order, execute dominators.setdefault(ir.entry, ir.entry). Add a test verifying unchanged results when networkx returns a dictionary that omits the starting node. This can be simulated with monkeypatch.
 
-## 6. 重新生成与比较
-- 四个任务重新抽取到 accepted_attempt4/original/，与 accepted_attempt3 逐行比较。允许的变化：guards 的 eq_pairs/is_sender_guard/disjunctive、self_condition.eq_pairs、state.status、order.status、unresolved 中的诊断范围项、K/L/M 的 status、unknown_fields 以及因守卫与授权变化而改变的位（auth、unguarded_*、sender_guard、auth_write、auth_state*）、state 读写条目的 auth 位。读写变量/形状/数量、调用、环境、算术、语法、DFG 事实严格不变。
-- 报告：每项修正分别影响的行数（守卫、throw、三值、目标）；四个任务修正前后 state/K/L/M 未知比例（分母同前）；buggy_2/buggy_3 changeOwner 的前后对照（源码 SHA、row_key）；一致性检查的不同个数。
-- 重跑 5 类冒烟（原名，无图）：0 异常。
+## 6. Regeneration and comparison
+- Extract all four tasks again into accepted_attempt4/original/ and compare row by row with accepted_attempt3. Permitted changes are limited to eq_pairs/is_sender_guard/disjunctive in guards, self_condition.eq_pairs, state.status, order.status, diagnostic scope entries in unresolved, status and unknown_fields in K/L/M, bits affected by guard or authorization changes (auth, unguarded_*, sender_guard, auth_write, auth_state*) and auth bits in state read/write entries. Read/write variables, shapes and counts, calls, environment, arithmetic, syntax and DFG facts must remain strictly unchanged.
+- Report the row count affected by each correction (guards, throw, three-valued logic, targets), state/K/L/M unknown rates before and after correction for the four tasks (same denominators as before), before/after comparisons for changeOwner in buggy_2/buggy_3 (source SHA and row_key), and the discrepancy count from the consistency check.
+- Repeat the 5-category smoke test (original names, no graph). Require 0 exceptions.
 
-## 7. 测试与验收
-全部 node_sem、dfg_v2 与原回归测试通过；facts_verify 对 accepted_attempt4 通过；CURRENT.json 指向 accepted_attempt4；PROGRESS、HANDOVER、training_changes 追加（doc_check --expect-cjk 通过）；提交 NS-P3a3。不推进 NS-P3b。
+## 7. Tests and acceptance
+All node_sem, dfg_v2 and original regression tests pass. The facts_verify check passes on accepted_attempt4. CURRENT.json points to accepted_attempt4. Append records to PROGRESS, HANDOVER and training_changes (doc_check --expect-cjk must pass). Commit NS-P3a3. Do not advance to NS-P3b.
 ```
 
-### 5.5b Prompt NS-P3b：M2 字段与编码、M3a 向量、CTX/STATIC 模态
+### 5.5b Prompt NS-P3b — M2 fields and encoding, M3a vectors and CTX/STATIC modalities
 
 ```text
-# NS-P3b：由 facts 生成 M2 上下文字段并编码（CTX）、生成 M3a 多热向量（STATIC），写成符合载体契约的模态
+# NS-P3b — Generate and encode M2 context fields (CTX) from facts, generate M3a multi-hot vectors (STATIC) and write modalities conforming to the carrier contract
 
-前置：NS-P3a3 通过审查。输入：CURRENT.json 指向的 artifacts/facts_v1/accepted_attempt4/original/<task_id>/facts.jsonl（facts v1.1，核对 SHA 与封存）与 text_v1 的原名视图。视图口径按 EXPERIMENT_POLICY.md：只生成 original，<view> 一律为 original，不读取匿名产物。不训练；编码使用 GPU 时必须先非阻塞检查 .training.lock。
+Prerequisite. NS-P3a3 passed review. Inputs are artifacts/facts_v1/accepted_attempt4/original/<task_id>/facts.jsonl as referenced by CURRENT.json (facts v1.1, verify SHA and seal) and the original-name view of text_v1. Under EXPERIMENT_POLICY.md, generate only original, always set <view> to original and do not read anonymized artifacts. Do not train. Before GPU encoding, perform a nonblocking check of .training.lock.
 
-**逐字段未知（v1.1）**：K/L/M 组的 unknown_fields 必须逐字段消费：字段在 unknown_fields 中时，M2 中该字段写 "unknown"，M3a 中该字段的取值位全为 0，并把该字段的未知位置 1；不在其中的字段照常编码，不得因为组 status=unknown 而清空整组。state/order/dfg/守卫的 status 仍按第 4.6 节的 N 组 5 个未知位处理。
+**Field-level uncertainty (v1.1)**. Process unknown_fields for K/L/M individually. When a field occurs in unknown_fields, write "unknown" for it in M2. In M3a set all its value bits to 0 and its unknown bit to 1. Encode all other fields normally. Never clear an entire group solely because its status=unknown. Continue to handle status for state/order/dfg/guards according to Section 4.6 using the 5 unknown bits in group N.
 
-## 1. M2 字段（scripts/node_sem/ctx_fields.py）
-ctx_fields(facts_row, text_row, names="original") -> dict：按第 4.5 节的字段、顺序与适用节点生成；缺失写 "-"，不能判断写 "unknown"；相对距离写 @±k；FROM/TO 最多各 2 条，按 |offset| 排序。字段文本只用 facts 中的枚举值与 names，不得出现文件名、绝对行号或类别名。
-- names="original"：变量名为原拼写（主输出）。
-- names="masked"（名字泄漏对照，必须同时生成）：每个节点的字段文本中，变量名按“在本节点字段中首次出现的顺序”与声明角色替换为 STATE1、PARAM1、LOCAL1、ENV 等占位名（同一节点内同名同占位，不跨节点保持一致）；其余字段与 original 逐字相同。理由：原名下 SolidiFI 注入名（owner_txoriginN、_re_ent、_intou、_TOD、_tmstmp、bug_unchk_send 等）几乎直接给出标签，CTX 中的名字是否起作用需要这个对照来判断。是否在训练中使用由 NS-P5 计划决定。
-输出 artifacts/ctx_v1/original/<task_id>/{ctx_fields.jsonl, ctx_fields_masked.jsonl} 与 manifest（行集合 = F3 全集，行顺序同 text_v1）。
+## 1. M2 fields (scripts/node_sem/ctx_fields.py)
+ctx_fields(facts_row, text_row, names="original") -> dict. Generate the fields in the order and for the applicable nodes specified in Section 4.5. Use "-" for absent values, "unknown" for indeterminate values and @±k for relative distances. Limit FROM/TO to 2 entries each, ordered by |offset|. Use only enumerated values and names from facts in the field text. Exclude filenames, absolute line numbers and category names.
+- names="original". Use original variable spellings for the primary output.
+- names="masked" (mandatory name leakage control generated concurrently). In each node’s field text, replace variable names with placeholders such as STATE1, PARAM1, LOCAL1 and ENV according to declaration role and order of first appearance in the fields of that node. Use the same placeholder for the same name within a node, without maintaining consistency across nodes. All other fields must match original character for character. This control is necessary to determine the contribution of names in CTX because injected SolidiFI names in the original view (owner_txoriginN, _re_ent, _intou, _TOD, _tmstmp, bug_unchk_send, etc.) almost directly reveal the label. The NS-P5 plan will determine whether to use this control during training.
+Output artifacts/ctx_v1/original/<task_id>/{ctx_fields.jsonl, ctx_fields_masked.jsonl} and a manifest (row set = full F3 set, in text_v1 order).
 
-## 2. 编码（nodesem，offline/encode.py 新增 --ctx 模式）
-- 读取 ctx_fields.jsonl，拼成第 4.5 节的文本格式，用主编码器的 tokenizer 按第 4.5 节的截断顺序逐级截断到 256 token，再编码（与 M1 相同的模型、池化与精度）。
-- 两种 names 各编码一份。输出 artifacts/ns_p3/encoded/original/<task_id>/emb_ctx_<model>.npz、emb_ctx_masked_<model>.npz 与对应的 CTX 模态 manifest：满足 carrier._load 契约（第 5.4 节 2b）；input_text 指向 ctx_fields.jsonl；implementation 至少含 facts.py、facts_schema.py、ctx_fields.py、encode.py、text_view.py；manifest 另记每级截断的节点数。
-- 同一输入重复编码一次，逐位一致或最大误差 ≤1e-6（写明是哪一种）。
+## 2. Encoding (nodesem, add --ctx mode to offline/encode.py)
+- Read ctx_fields.jsonl and assemble text in the format specified in Section 4.5. Using the primary encoder’s tokenizer, apply the progressive truncation order in Section 4.5 to reach 256 tokens, then encode with the same model, pooling and precision as M1.
+- Encode each names variant separately. Output artifacts/ns_p3/encoded/original/<task_id>/emb_ctx_<model>.npz, emb_ctx_masked_<model>.npz and corresponding CTX modality manifests. Satisfy the carrier._load contract (Section 5.4, part 2b). Point input_text to ctx_fields.jsonl. Include at least facts.py, facts_schema.py, ctx_fields.py, encode.py and text_view.py in implementation. Also record the number of nodes truncated at each level in the manifest.
+- Repeat encoding once on the same input. Require bitwise identity or maximum error ≤1e-6 and specify which applies.
 
-## 3. M3a（scripts/node_sem/static_profile.py 与 behavior_schema.json）
-- behavior_schema.json：每个字段的组、名称、编码方式（独热/多热）、列区间、适用节点种类、“不适用”默认值；总维度由 schema 决定，不写死在代码中。N 组在第 4.6 节的 5 个未知位之后，为 K/L/M 中可能出现在 unknown_fields 的每个字段各加 1 个未知位（字段清单从 facts_schema 读取，不手写）。
-- encode(facts_row) -> uint8 向量；explain(vec) -> 字段名列表，保证往返一致；每个独热组恰好一个 1。
-- 输出 artifacts/ns_p3/static/<view>/<task_id>/static.npz（float32 0/1）与 STATIC 模态 manifest（满足载体契约；present 对全部行为 true；input_text 指向 facts.jsonl；implementation 含 facts.py、facts_schema.py、static_profile.py、behavior_schema.json）。
-- 名字无关性：对 Oracle 源码做标识符双射改名后重新抽取 facts 并编码，static 向量逐位相同（I 组“仅大小写不同”位按还原映射计算）；ctx_fields_masked 逐字相同。
+## 3. M3a (scripts/node_sem/static_profile.py and behavior_schema.json)
+- In behavior_schema.json, specify each field’s group, name, encoding (one-hot/multi-hot), column interval, applicable node kinds and default for “inapplicable”. Derive the total dimension from the schema without hardcoding it. In group N, after the Section 4.6 specification’s 5 unknown bits, add 1 unknown bit per field in K/L/M that may appear in unknown_fields. Read the field list from facts_schema without writing it manually.
+- encode(facts_row) -> uint8 vector. explain(vec) -> list of field names. Ensure round-trip consistency and exactly one 1 in each one-hot group.
+- Output artifacts/ns_p3/static/<view>/<task_id>/static.npz (float32 0/1) and a STATIC modality manifest satisfying the carrier contract. Set present to true for every row. Point input_text to facts.jsonl. Include facts.py, facts_schema.py, static_profile.py and behavior_schema.json in implementation.
+- Name independence. Apply a bijective renaming of identifiers to the Oracle source, then extract and encode facts again. Static vectors must be bitwise identical (compute the group I “differs only in case” bit using the inverse map). The ctx_fields_masked text must be identical character for character.
 
-## 4. 测试
-- schema：列区间不重叠且覆盖全部维度；每个组的适用节点种类与第 4.6 节一致；独热组恰好一个 1；encode/explain 往返；N 组未知位在对应 status=unknown（或字段在 unknown_fields 中）时为 1 且对应事实位为 0；字段不在 unknown_fields 中时，即使组 status=unknown 也照常编码（构造用例断言）。
-- M2：每种节点种类的字段集合与第 4.5 节一致；截断各级都可触发且字段标签保留（构造超长样例）；没有文件名与绝对行号；masked 文本中除保留名与占位名外没有其他 identifier（全文本扫描）；unknown_fields 中的字段写 "unknown"。
-- 生产者扰动：对 facts 生成器的输入图施加 (a)(b) 扰动后，ctx_fields 与 static 输出逐位相同。
-- 载体：carrier.load_modality 对全部 CTX 与 STATIC manifest 通过；carrier.carry 对 S3（TOKEN 之外的 CODE+CTX）与 S4（CODE+CTX+STATIC）在 G0 与 G3R 上能装配，维度等于 FeatureSpec.carrier_dim()（只装配，不建模、不训练；FeatureSpec 配置文件在 NS-P4 登记，此处用临时 spec）。
+## 4. Tests
+- Schema. Column intervals must be disjoint and cover every dimension. Each group’s applicable node kinds must match Section 4.6. Each one-hot group must contain exactly one 1. Check encode/explain round trips. Set group N unknown bits to 1 when the corresponding status=unknown or the field occurs in unknown_fields, and set the associated fact bits to 0. Use constructed cases to assert that fields outside unknown_fields are encoded normally even when the group has status=unknown.
+- M2. The field set for each node kind must match Section 4.5. Construct overlong examples to trigger every truncation level and verify that field labels survive. Exclude filenames and absolute line numbers. Scan the entire masked text for identifiers other than reserved names and placeholders and require none. Render fields in unknown_fields as "unknown".
+- Producer perturbation. After perturbations (a) and (b) to the input graph of the facts generator, ctx_fields and static outputs must remain bitwise identical.
+- Carrier. The carrier.load_modality check must pass for all CTX and STATIC manifests. The carrier.carry function must assemble S3 (CODE+CTX in addition to TOKEN) and S4 (CODE+CTX+STATIC) on G0 and G3R with the dimension given by FeatureSpec.carrier_dim(). Perform assembly only, without model construction or training. Use a temporary spec here. FeatureSpec configuration files will be registered in NS-P4.
 
-## 5. 统计
-按任务：每个 M3a 维度的取 1 比例（不按标签分组）；M2 各字段非空率与 "unknown" 比例；截断级别分布（original 与 masked 分别）；编码去重率与耗时。写入 artifacts/ns_p3/stats.json。
+## 5. Statistics
+For each task, report for each M3a dimension the proportion of values equal to 1 (without grouping by label), nonempty and "unknown" rates by M2 field, truncation level distributions (separately for original and masked), encoding deduplication rate and elapsed time. Write to artifacts/ns_p3/stats.json.
 
-## 验收
-测试与统计通过；PROGRESS、HANDOVER、training_changes 追加记录（doc_check --expect-cjk 通过）；提交 NS-P3b。
+## Acceptance criteria
+Tests and statistical checks pass. Append records to PROGRESS, HANDOVER and training_changes (doc_check --expect-cjk must pass). Commit NS-P3b.
 ```
 
-### 5.5b2 Prompt NS-P3b2：STATIC 补项与三值编码、CTX 参数来源标签（NS-P4 之前必须完成）
+### 5.5b2 Prompt NS-P3b2 — STATIC additions and three-valued encoding, CTX parameter source labels (required before NS-P4)
 
 ```text
-# NS-P3b2：在 NS-P3b 产物基础上做三处修正，重新生成 STATIC 与 CTX 并重新编码
+# NS-P3b2 — Apply three corrections to NS-P3b artifacts, regenerate STATIC and CTX and repeat encoding
 
-前置：NS-P3b（aa81bcde）。facts 不变（CURRENT 仍为 accepted_attempt4）。旧 ns_p3 产物只读保留；新结果写入新目录（例如 artifacts/ns_p3/attempt_b2/），全部验收通过后再更新 artifacts/ns_p3/CURRENT.json。视图按 EXPERIMENT_POLICY（original + masked 对照）。不训练；CTX 编码使用 GPU 时先非阻塞检查 .training.lock。
+Prerequisite. NS-P3b (aa81bcde). Leave facts unchanged (CURRENT remains accepted_attempt4). Keep previous ns_p3 artifacts read-only. Write new results to a new directory (e.g., artifacts/ns_p3/attempt_b2/) and update artifacts/ns_p3/CURRENT.json only after all acceptance checks pass. Follow EXPERIMENT_POLICY for the view (original + masked control). Do not train. Perform a nonblocking check of .training.lock before using the GPU for CTX encoding.
 
-## 背景（审查结论，写进 PROGRESS）
-1. NS-P3a 已批准并抽取的“一层检查运算”（checked_call：语句调用同文件唯一的内部/库函数，该函数做运算并检查结果）没有进入 STATIC 与 CTX。原因是我在第 4.5/4.6 节的表中漏列了它，不是实现错误。四个任务中 supported 且 result_condition_check=true 的行有 214/103/271/105（AC 合约/节点、重入合约/节点）。它是 STATIC 中唯一与名字无关地表达“经过检查的算术”（SafeMath 一类）的位，扩展到算术等其余类别时必需。
-2. STATIC 对 B（状态访问）、C（顺序）、D/D1/D2（守卫）组在组 status 为 unknown 时把全部取值位清零。但这些组里的多热位是“存在”型事实：已由确定证据得出的 true（例如 CFG 支持下已证实的 call_then_write、已解析的发送者守卫、已投影的状态写）在不确定性下仍然为真。按 NS-P3a3 对 K/L/M 采用的同一三值规则，它们应保留为 1，同时置 N 组未知位。真实数据：order 未知且已有 true 顺序位的语句行 35/31/31/31（重入合约/重入节点/AC 合约/AC 节点）；守卫未知但已有确定守卫的行 2/2/7/2；状态未知但已有确定读写条目的行 10/7/13/7。
-3. CTX 中参数的来源是函数入口，facts 中其相对距离为 None，被渲染成 "unknown"（例如 `USE recipient:param:unknown`、`FROM unknown: function withdrawReward(...)`）。这与“无法判断”的 unknown 混用；stats 中 FROM 的 unknown 率因此显示为 35%，其中真正因 L1 不支持而未知的只有 439/6635（reentrancy_node）。
+## Background (record review findings in PROGRESS)
+1. The single-level checked operation approved and extracted in NS-P3a (checked_call, where a statement calls a uniquely resolved same-file internal/library function that performs an operation and checks its result) was omitted from STATIC and CTX. I omitted it from the tables in Sections 4.5/4.6. The implementation followed those tables. The four tasks contain 214/103/271/105 supported rows with result_condition_check=true (AC contract/node, reentrancy contract/node). This is the only STATIC bit that represents checked arithmetic, such as SafeMath, independently of names. It is necessary for extension to arithmetic and the other categories.
+2. STATIC clears all value bits for groups B (state access), C (order) and D/D1/D2 (guards) when the group status is unknown. However, multi-hot bits in these groups represent existential facts. True values established by definite evidence (e.g., confirmed call_then_write with CFG support, a resolved sender guard or a projected state write) remain true under uncertainty. Under the same three-valued rule used for K/L/M in NS-P3a3, retain these values as 1 and set the corresponding group N unknown bits. In real data, statement rows with unknown order but confirmed true order bits numbered 35/31/31/31 (reentrancy contract/reentrancy node/AC contract/AC node). Rows with unknown guards but at least one confirmed guard numbered 2/2/7/2. Rows with unknown state but confirmed read/write entries numbered 10/7/13/7.
+3. Parameters in CTX originate at function entry. Their relative distance in facts is None and was rendered as "unknown" (e.g., `USE recipient:param:unknown` and `FROM unknown: function withdrawReward(...)`). This conflates function entry with genuinely indeterminate sources. As a result, stats shows an unknown rate of 35% for FROM. Lack of L1 support actually accounted for only 439/6635 unknown cases (reentrancy_node).
 
-## 1. STATIC（static_profile.py、behavior_schema.json）
-- G 组新增 `arith.checked_by_helper`（多热单值）：checked_call.status=supported 且 result_condition_check=true 时为 1；适用节点同 checked_call 的适用种类（语句与函数）。
-- N 组新增 `unknown.checked_call`：checked_call.status=unknown 时为 1，此时 checked_by_helper 为 0。
-- 三值编码：B 组的多热位（write_indexed、write_scalar、read_indexed、write_auth、read_auth、array_size_change）、C 组全部位、D/D1/D2 组的多热位，在组 status 为 unknown 时仍按已有确定条目取值（true 保留为 1），同时置对应 N 位；D 组的 "none" 位在守卫未知时不得置 1；B 组的 write_count/read_count 独热组在状态未知时仍全为 0。schema 中把这一规则写成字段属性（例如 unknown_policy: "keep_true" / "zero"），encode 按属性执行，不在代码中按字段名分支。
-- 维度由 schema 决定（预计 243 → 245）；记录新旧列名对照。
-- 测试：新增用例覆盖 checked_by_helper（SafeMath 式 `c = a + b; require(c >= a); return c;` 的一层调用 → 1；同一函数被两个同名定义歧义 → 不计入）；顺序未知但 call_then_write 已证实 → C 位为 1 且 N.order 为 1；守卫未知且另有已解析的 require 发送者守卫 → D sender 位为 1、none 位为 0、N.guard 为 1。
+## 1. STATIC (static_profile.py, behavior_schema.json)
+- Add `arith.checked_by_helper` to group G (a single multi-hot bit). Set it to 1 when checked_call.status=supported and result_condition_check=true. Apply it to the same node kinds as checked_call (statements and functions).
+- Add `unknown.checked_call` to group N. Set it to 1 when checked_call.status=unknown, in which case checked_by_helper is 0.
+- Three-valued encoding. For the multi-hot bits in group B (write_indexed, write_scalar, read_indexed, write_auth, read_auth, array_size_change), all bits in group C and the multi-hot bits in groups D/D1/D2, continue to use confirmed entries when the group status is unknown (retain true as 1) and simultaneously set the corresponding N bit. Do not set the group D "none" bit to 1 when guards are unknown. Keep the group B write_count/read_count one-hot groups entirely at 0 when state is unknown. Express this rule as a field property in the schema (e.g., unknown_policy: "keep_true" / "zero"). Have encode use the property without branching on field names in code.
+- Derive dimensionality from the schema (expected 243 → 245). Record the correspondence between old and new column names.
+- Tests. Add cases covering checked_by_helper (a single-level call to a SafeMath-style `c = a + b; require(c >= a); return c;` → 1, ambiguity between two definitions with the same function name → excluded). Unknown order with confirmed call_then_write → C bit 1 and N.order 1. Unknown guards with another resolved require sender guard → D sender bit 1, none bit 0 and N.guard 1.
 
-## 2. CTX（ctx_fields.py）
-- 来源语句是函数/构造函数/modifier/fallback 节点（参数的定义处）时，距离标签写 "entry"，不写 "unknown"；DEF/USE 中参数的来源同样写 ":entry"。只有来源节点确实缺失或无法定位时才写 "unknown"。
-- stats 中把 "entry" 与 "unknown" 分开计数。
-- original 与 masked 两套文本都重新生成并重新编码（与 NS-P3b 相同的模型、资产、池化、精度与截断规则；两遍逐位一致）。
+## 2. CTX (ctx_fields.py)
+- When the source statement is a function/constructor/modifier/fallback node (where a parameter is defined), use the distance label "entry" instead of "unknown". Likewise, use ":entry" for parameter sources in DEF/USE. Use "unknown" only when the source node is genuinely missing or cannot be located.
+- Count "entry" and "unknown" separately in stats.
+- Regenerate and re-encode both original and masked text using the same model, assets, pooling, precision and truncation rules as NS-P3b. Require bitwise identity between the two passes.
 
-## 3. 重新生成与验收
-- 新 STATIC 与新 CTX 写入新目录；与旧产物逐行比较：STATIC 只允许新增两列与第 1 节三值规则涉及的列变化，报告每列变化行数；CTX 文本只允许 "unknown"→"entry" 的替换（逐行 diff 验证，其余字符完全相同），列出截断级别因此改变的行数。
-- carrier 对新 STATIC/CTX 全部通过；S3/S4 在 G0 与 G3R 上装配维度等于 FeatureSpec.carrier_dim()。
-- 全部 node_sem、dfg_v2 与原回归测试通过；PROGRESS、HANDOVER、training_changes 追加（doc_check --expect-cjk 通过）；提交 NS-P3b2。不推进 NS-P4。
+## 3. Regeneration and acceptance
+- Write the new STATIC and CTX outputs to a new directory and compare them row by row with the earlier artifacts. For STATIC, permit changes only in the two new columns and those affected by the three-valued rules in Section 1. Report the number of changed rows per column. For CTX text, permit only "unknown"→"entry" substitutions. Verify by row-level diff that all other characters are identical and report the number of rows whose truncation level changed as a result.
+- All carrier checks for the new STATIC/CTX outputs pass. The assembled dimensions of S3/S4 on G0 and G3R equal FeatureSpec.carrier_dim().
+- All node_sem, dfg_v2 and original regression tests pass. Append records to PROGRESS, HANDOVER and training_changes (doc_check --expect-cjk must pass). Commit NS-P3b2. Do not advance to NS-P4.
 ```
 
-### 5.6 Prompt NS-P4：融合、无图对照与 CPU 冒烟
+### 5.6 Prompt NS-P4 — Fusion, graph-free control and CPU smoke testing
 
 ```text
-# NS-P4：concat/gated 融合、模态 dropout、layers=0、S2–S4-noG 配置与 CPU 冒烟
+# NS-P4 — concat/gated fusion, modality dropout, layers=0, S2–S4-noG configurations and CPU smoke testing
 
-## 1. 融合（adapter.py）
-- concat：对每个连续模态 m（CODE、CTX、STUDENT、TEACHER*）做 LayerNorm(d_m) → Linear(d_m,128)；STATIC 不做 LayerNorm，直接 Linear(d_static,128)；TOKEN_IDS（如果存在）走共享 EmbeddingBag 加本类型的 Linear(64,128)。输出 h = Σ_m p_m · z_m + b（共享偏置 b，各 Linear 不带偏置）。
-- gated：z_m 的计算同上；logits = W_g [p_1 z_1; …; p_M z_M]（Linear(M·128, M)）；p_m=0 的 logit 置为 −inf；全部缺失时 h=b；否则 g = softmax(logits)，h = Σ g_m z_m + b。last_gates 保存为 detach 后的 CPU 张量。
-- 模态 dropout：只在 self.training 时生效。每次 forward 用一个 CPU torch.Generator 生成伯努利掩码（种子 = parameter_seed(fit 种子, "modality_dropout", [task_id, fold, profile, spec_digest]) 加上当前 forward 计数），再移到设备上。掩码作用在存在位上。全局随机数不受影响。
-- 参数初始化按第 4.9 节；参数名稳定（例如 adapt_ws.3.proj.CODE.weight），写进测试。
+## 1. Fusion (adapter.py)
+- concat. Apply LayerNorm(d_m) → Linear(d_m,128) to each continuous modality m (CODE, CTX, STUDENT, TEACHER*). For STATIC, omit LayerNorm and apply Linear(d_static,128) directly. For TOKEN_IDS, if present, use the shared EmbeddingBag followed by the type-specific Linear(64,128). Output h = Σ_m p_m · z_m + b (shared bias b, no bias in any Linear layer).
+- gated. Compute z_m as above. Set logits = W_g [p_1 z_1; …; p_M z_M] (Linear(M·128, M)). Set the logit for p_m=0 to −inf. If all modalities are missing, h=b. Otherwise, g = softmax(logits) and h = Σ g_m z_m + b. Store last_gates as a detached CPU tensor.
+- Modality dropout applies only when self.training is true. For each forward pass, use a CPU torch.Generator to generate a Bernoulli mask (seed = parameter_seed(fit_seed, "modality_dropout", [task_id, fold, profile, spec_digest]) plus the current forward count), then move it to the device. Apply the mask to presence bits. Leave the global random number generator unaffected.
+- Initialize parameters according to Section 4.9. Enforce stable parameter names (e.g., adapt_ws.3.proj.CODE.weight) in tests.
 
 ## 2. layers=0
-spec.layers=0 时，make_nodesem_model 传 layers=0 给 make_model。按 NS-P0 实验 C 的结论确认：作者 forward 可以直接使用；只在 G0 上使用；节点任务与合约任务都能前向和反向。
+When spec.layers=0, make_nodesem_model passes layers=0 to make_model. Confirm the findings of NS-P0 experiment C. The authors’ forward method can be used directly. Use this setting only on G0. Forward and backward passes must work for both node and contract tasks.
 
-## 3. 配置登记
-configs/S2.json、S3.json、S4.json、S4g.json、S4-noG.json（视图按 EXPERIMENT_POLICY：original；CODE 与 CTX 用主编码器），以及名字对照 S3m.json、S4m.json（CTX 用 ctx_masked，其余相同）。记录每个配置的 carrier_dim，以 FeatureSpec.carrier_dim() 与 NS-P3b2 后的 behavior_schema.json 为准（NS-P3b2 后 S3=514、S4=760）。
-- 原名基线配置（EXPERIMENT_POLICY 为原名时，配对基线必须与特征视图一致）：登记 configs/S0o.json、S1o.json，TOKEN_IDS 取原名视图的 token ID（图上原有的、未经 8G 改名的 token 属性；必须核对其来源与 SHA，不从匿名特征反推）。CPU 核对：S0o 的载体与原图 token 属性逐位相同；S0o 构造出的模型除输入特征外与 8H 的 S0 初值逐位相同。找不到可核验的原名 token 来源时停下报告，不自行生成。正式是否运行 S0o/S1o 由 NS-P5 计划决定。
+## 3. Configuration registration
+Register configs/S2.json, S3.json, S4.json, S4g.json, and S4-noG.json (view original under EXPERIMENT_POLICY, using the primary encoder for CODE and CTX), plus the naming controls S3m.json and S4m.json (using ctx_masked for CTX, otherwise identical). Record carrier_dim for each configuration using FeatureSpec.carrier_dim() and behavior_schema.json after NS-P3b2 (after NS-P3b2, S3=514 and S4=760).
+- Original-name baseline configurations. When EXPERIMENT_POLICY specifies original names, the paired baseline must match the feature view. Register configs/S0o.json and S1o.json. Obtain TOKEN_IDS from the original-name view’s token IDs (the original graph token attribute without 8G renaming). Verify provenance and SHA. Do not infer them from anonymized features. Check on CPU that the S0o carrier is bitwise identical to the original graph token attribute and that the model constructed for S0o is bitwise identical to the 8H S0 initial state except for input features. If a verifiable original-name token source cannot be found, stop and report without generating one independently. Whether to run S0o/S1o formally depends on the NS-P5 plan.
 
-## 4. CPU 证明与冒烟（不是正式训练）
-在 reentrancy_node fold0 上（G3R；S4-noG 用 G0）：
-- 每个配置构造模型、加载初值、调用 benchmark_v2.trainer.fit 跑 1 个 epoch（config 只把 maximum_training_epochs 改为 1，写明这是冒烟配置），记录：loss 是否有限；新模块参数是否有非零梯度；gcs/classify 初值是否与 8H 相同；构造耗时；载体维度；按张量大小估算的显存。
-- gated：每个节点的门控权重之和为 1（误差 ≤1e-6）；全部缺失时输出等于偏置，没有 NaN。
-- 模态 dropout：p=1 时所有存在位为 0，输出等于偏置；p=0 时与关闭 dropout 逐位相同；同一 fit 种子两次运行逐位一致。
-- 构造耗时：如果 S4 的构造时间超过 8H 构造时间的 3 倍，在 PROGRESS 中报告；不要自行修改 get_node_token。
+## 4. CPU verification and smoke tests (excluded from formal training)
+Use reentrancy_node fold0 (G3R, except that S4-noG uses G0).
+- For each configuration, construct the model, load the initial state, and call benchmark_v2.trainer.fit for 1 epoch (change only maximum_training_epochs to 1 in config and explicitly label it as a smoke-test configuration). Record whether the loss is finite, whether the new module parameters have nonzero gradients, whether gcs/classify initial states match 8H, construction time, carrier dimension, and GPU memory estimated from tensor sizes.
+- gated. Gate weights for each node sum to 1 (error ≤1e-6). If all modalities are absent, the output equals the bias without NaN.
+- Modality dropout. At p=1, all presence bits are 0 and the output equals the bias. At p=0, results are bitwise identical to those with dropout disabled. Two runs with the same fit seed must be bitwise identical.
+- Construction time. If the ratio of construction times for S4 and 8H exceeds 3, report it in PROGRESS. Do not change get_node_token independently.
 
-## 4b. GPU 显存探针（需要用户授权；1 个 epoch；不计入正式结果）
-8H 中 reentrancy_contract G3R 的整卡最小空闲只有 44 MiB。授权后，在 local_dev_v1 下、持有同一把 .training.lock，对 reentrancy_contract fold0 G3R 的 S1 与 S4 各跑 1 个 epoch，记录 peak allocated/reserved 与整卡最小空闲。任何一项 OOM 或最小空闲低于 100 MiB，就停下报告，不要自行降配。
+## 4b. GPU memory probe (user authorization required, 1 epoch, excluded from formal results)
+In 8H, minimum free memory across the GPU for reentrancy_contract G3R was only 44 MiB. After authorization, under local_dev_v1 and holding the same .training.lock, use reentrancy_contract fold0 G3R with S1 and S4 for 1 epoch each. Record peak allocated/reserved memory and minimum free memory across the GPU. If either encounters OOM or minimum free memory falls below 100 MiB, stop and report. Do not reduce the configuration independently.
 
-## 5. 测试
-- concat 的线性等价：把各模态拼接后做一次 Linear，结果与 Σ p_m z_m 逐位相同（不做 LayerNorm 的情形）；
-- gated 的掩码与归一化；
-- dropout 的确定性与“只在训练模式生效”；
-- 参数名稳定；
-- layers=0 的前向与反向。
+## 5. Tests
+- Linear equivalence of concat. A single Linear operation on concatenated modalities must yield bitwise-identical results to Σ p_m z_m (without LayerNorm).
+- Masking and normalization for gated.
+- Deterministic dropout active only in training mode.
+- Stable parameter names.
+- Forward and backward passes with layers=0.
 
-## 验收
-测试与冒烟通过；PROGRESS.md 记录每个配置的 D、构造耗时、冒烟结果；提交 NS-P4。
+## Acceptance
+Require all tests and smoke tests to pass. Record D, construction time, and smoke-test results for each configuration in PROGRESS.md. Commit NS-P4.
 ```
 
-### 5.6b Prompt NS-P4b：GPU 功能验收（相对门槛）与 dropout 种子修正（NS-P5 之前必须完成）
+### 5.6b Prompt NS-P4b — GPU functional acceptance (relative threshold) and dropout seed correction (required before NS-P5)
 
 ```text
-# NS-P4b：修正显存门槛、补完 GPU 验收、dropout 种子按节点类型区分
+# NS-P4b — Correct the GPU memory threshold, complete GPU acceptance, and distinguish dropout seeds by node type
 
-前置：NS-P4（3b132618）。ns_p4/attempt2 只读保留（包括 S1o 中止现场）；新结果写入 ns_p4/attempt3/。不登记正式实验，不改 HGT、训练器、图、特征与 8H。
+Prerequisite. NS-P4 (3b132618). Retain ns_p4/attempt2 in read-only mode (including the state at the S1o interruption). Write new results to ns_p4/attempt3/. Do not register a formal experiment or modify HGT, the trainer, graphs, features, or 8H.
 
-## 背景（审查结论，写进 PROGRESS）
-1. NS-P4 第 4b 节“整卡最低空闲低于 100 MiB 即停止”是我的门槛设定错误：8H 的 S0 在 reentrancy_contract/G3R 的 5 折上 peak reserved 为 2094 MiB、最低空闲 44–74 MiB，按这个门槛 8H 本身也会被判失败。S1o 的 peak allocated 1853 MiB、peak reserved 2074 MiB，均不高于 8H S0 的 1895/2094 MiB，说明 S1o 没有显存回退；停止原因是门槛不合理，不是实现问题。Codex 按规则停止、不重试、保留现场的做法正确。
-2. 在本机 4 GiB 卡上，CUDA/DGL 上下文初始化即占用约 1244 MiB；S4 的输入宽 760（8H 为 512）并多出约 1.1M 参数，在 reentrancy_contract/G3R 上大概率超过本机余量。本机能验证的是 GPU 路径的功能正确性，全尺寸显存需求要在服务器上测量。
-3. adapter.reset_dropout 的种子是 parameter_seed(fit_seed, "modality_dropout", [task, fold, profile, spec_digest])，不含节点类型；所有节点类型的适配器在同一 forward 计数下生成完全相同的伯努利序列，不同类型中行号相同的节点被同时保留或丢弃。这是我在 NS-P4 中给的种子定义遗漏了 ntype。
+## Background (review conclusions to record in PROGRESS)
+1. In NS-P4 Section 4b, I incorrectly set the threshold to “stop if minimum free memory across the GPU falls below 100 MiB.” For 8H S0 on reentrancy_contract/G3R over 5 folds, peak reserved memory was 2094 MiB and minimum free memory was 44–74 MiB. The threshold would have disqualified 8H itself. S1o peak allocated memory of 1853 MiB and peak reserved memory of 2074 MiB were both no higher than 8H S0 values of 1895/2094 MiB, showing no memory regression in S1o. The inappropriate threshold caused the stop. The implementation was sound. Codex correctly followed the rules by stopping, avoiding retries, and preserving the state.
+2. On the local 4 GiB GPU, CUDA/DGL context initialization alone occupies approximately 1244 MiB. S4 has input width 760 (8H has 512) and approximately 1.1M additional parameters. It will probably exceed the local headroom on reentrancy_contract/G3R. Local checks can verify the GPU execution path’s functional correctness. Measure full-scale GPU memory requirements on the server.
+3. The seed in adapter.reset_dropout is parameter_seed(fit_seed, "modality_dropout", [task, fold, profile, spec_digest]), omitting node type. Adapters for all node types generate identical Bernoulli sequences at the same forward count, so nodes with identical row indices across types are retained or dropped simultaneously. I omitted ntype from the seed definition in NS-P4.
 
-## 1. dropout 种子（adapter.py）
-- 种子改为 parameter_seed(fit_seed, "modality_dropout", [task_id, fold, profile, spec_digest, ntype])。
-- 测试：两个不同 ntype 的适配器在同一 forward 计数下掩码不同（构造足够行数断言不全相同）；同一 ntype 两次运行逐位相同；评估模式不推进计数；全局 RNG 不受影响。
-- 重新运行 NodeSem 全部测试；CPU 冒烟只对含 dropout 的多模态配置（S3、S3m、S4、S4g、S4m、S4-noG）在 reentrancy_node fold0 上各重跑 1 epoch，写入 attempt3（旧结果保留，不比较 loss 大小）。
+## 1. Dropout seed (adapter.py)
+- Change the seed to parameter_seed(fit_seed, "modality_dropout", [task_id, fold, profile, spec_digest, ntype]).
+- Test that adapters with different ntype values produce different masks at the same forward count (use enough rows to assert that the masks are not entirely identical), two runs for the same ntype are bitwise identical, evaluation mode does not advance the counter, and the global RNG is unaffected.
+- Rerun the complete NodeSem suite. Repeat CPU smoke tests only for multimodal configurations with dropout (S3, S3m, S4, S4g, S4m, S4-noG) on reentrancy_node fold0 for 1 epoch each. Write results to attempt3. Preserve earlier results without comparing loss magnitudes.
 
-## 2. 显存门槛（p4_acceptance.py 的 GPU 模式）
-- 去掉绝对 100 MiB 门槛。硬停止条件只有 OOM（或 CUDA 错误）。
-- 相对比较：对同一任务/折/图配置，读取 8H 的 resources.csv（S0 的 peak_allocated、peak_reserved、minimum_free），报告 NodeSem 配置的差值；peak_reserved 超过 8H 的 1.25 倍时在报告中标为“显存需求明显增加”，不停止。
-- 启动前空闲仍须 ≥3000 MiB（保证没有其他进程占卡），否则不启动并报告。
+## 2. GPU memory threshold (GPU mode in p4_acceptance.py)
+- Remove the absolute 100 MiB threshold. Only OOM (or a CUDA error) requires an unconditional stop.
+- Relative comparison. For the same task/fold/graph configuration, read 8H resources.csv (S0 peak_allocated, peak_reserved, minimum_free) and report the differences for NodeSem configurations. If the ratio of peak_reserved to its 8H value exceeds 1.25, flag “substantially increased GPU memory requirements” in the report without stopping.
+- Pre-launch free memory must still be ≥3000 MiB (to ensure no other processes occupy the GPU). Otherwise, do not start and report the condition.
 
-## 3. GPU 验收（1 epoch，非正式，持有 .training.lock）
-- reentrancy_node fold0 G3R：S1o、S2、S4、S4g、S4m；S4-noG 用 G0。每项完成 1 epoch 训练、best/last 保存、inner_val/outer_test 评分与重载一致性验收（与 CPU 验收相同的检查）。
-- GPU/CPU 一致性：对 S4 与 S4g，用同一初值在 eval 模式下各做一次前向（CPU 与 GPU），logits 最大绝对差 ≤1e-4（相对 ≤1e-4），并核对 last_gates 在 CPU 上、每行和为 1。
-- reentrancy_contract fold0 G3R：S1o 与 S4 各 1 epoch，用于测量显存（第 2 节的相对报告）。S4 若 OOM，记录发生阶段与当时的 allocated/reserved，标为“需服务器测量”，不降配、不重试。
-- 报告表：每项的 peak allocated、peak reserved、最低空闲、与 8H S0 的差值、耗时。
+## 3. GPU acceptance (1 epoch, informal, holding .training.lock)
+- For reentrancy_node fold0 G3R, use S1o, S2, S4, S4g, and S4m. For S4-noG, use G0. Each case must complete 1 epoch of training, save best/last, score inner_val/outer_test, and pass reload consistency checks (the same checks as CPU acceptance).
+- GPU/CPU consistency. For S4 and S4g, perform one evaluation-mode forward pass per device (CPU and GPU) from identical initial states. Require maximum absolute logit difference ≤1e-4 (relative ≤1e-4) and check that last_gates resides on CPU and each row sums to 1.
+- For reentrancy_contract fold0 G3R, run S1o and S4 for 1 epoch each to measure GPU memory (relative reporting in Section 2). If S4 encounters OOM, record the stage and allocated/reserved memory at that time. Mark it “requires server measurement” without reducing the configuration or retrying.
+- Report a table with each case’s peak allocated memory, peak reserved memory, minimum free memory, differences from 8H S0, and elapsed time.
 
-## 4. 验收
-NodeSem、dfg_v2 与原回归测试通过；reentrancy_node 上的 GPU 功能验收全部通过（这是本步通过的必要条件）；reentrancy_contract 的显存结果如实记录（OOM 不算失败，但必须写入 NS-P5 的资源前提）；PROGRESS、HANDOVER、training_changes 追加（doc_check --expect-cjk 通过）；提交 NS-P4b。不推进 NS-P5。
+## 4. Acceptance
+Require NodeSem, dfg_v2, and the original regression tests to pass. All GPU functional acceptance checks on reentrancy_node must pass for this step to succeed. Record actual reentrancy_contract GPU memory results (OOM does not constitute failure but must be included in NS-P5 resource prerequisites). Append to PROGRESS, HANDOVER, and training_changes and require doc_check --expect-cjk to pass. Commit NS-P4b. Do not advance to NS-P5.
 ```
 
-### 5.7 Prompt NS-P5：批次 N-A 的计划与封存（不训练）
+### 5.7 Prompt NS-P5 — Plan and seal batch N-A (no training)
 
 ```text
-# NS-P5：N-A 计划（原名视图；{S0o,S1o,S2,S4} × {G0,G3R} × 30 折 = 240 次新 fit）
+# NS-P5 — N-A plan (original-name view, {S0o,S1o,S2,S4} × {G0,G3R} × 30 folds = 240 new fits)
 
-依据：PROMPTS r16 第 4.12 节与 EXPERIMENT_POLICY（原名为主）。匿名 8H 的 S0 不复用、不作配对基线，只在报告中作为历史参考。
+Basis. PROMPTS r16 Section 4.12 and EXPERIMENT_POLICY (original names as primary). Do not reuse anonymized 8H S0 or use it as a paired baseline. Include it solely as a historical reference in the report.
 
-## 1. 准备
-- 为每个（配置、任务、图配置）写好载体 NPZ 与 manifest：S0o/S1o 用原名 token ID（核对与图上原 token 逐位相同），S2/S4 用 NS-P3b2 的 CODE/CTX/STATIC（ns_p3/CURRENT）；核对行身份与 SHA。
-- 为 240 个 job 生成零步初值（node_sem.init）：S0o 与 8H 的 S0 初值逐位相同（参数相同、只有输入不同）；其余配置共同参数与 8H 相同。记录文件 SHA 与 state SHA，在 CPU 上逐个构造并核对 digest。
-- 每个 job 的 dropout 身份（fit_seed、task、fold、profile、spec_digest、ntype）可由 plan 复现。
+## 1. Preparation
+- Write a carrier NPZ and manifest for each (configuration, task, graph configuration). S0o/S1o use original-name token IDs (verify bitwise identity with original graph tokens). S2/S4 use CODE/CTX/STATIC from NS-P3b2 (ns_p3/CURRENT). Verify row identities and SHA values.
+- Generate step-zero initial states for 240 jobs (node_sem.init). S0o must be bitwise identical to the 8H S0 initial state (same parameters, differing only in inputs). Shared parameters in the other configurations must match 8H. Record file SHA and state SHA, then construct each model on CPU and verify its digest.
+- The plan must reproduce each job’s dropout identity (fit_seed, task, fold, profile, spec_digest, ntype).
 
-## 2. plan（排他创建 artifacts/batch_NA_v1/）
-- job：task_id、fold、seed=1、profile、spec（引用与 digest）、图引用、label_view（L-audit）、folds、初值、载体、config（与 8H 相同）、设备类型。
-- 预先登记（写进 plan，以后不能改）：
-  - 主终点：reentrancy_node、G3R、S4 − S0o，L-audit best 外层 BF1，10 折配对，双侧 Wilcoxon；
-  - Holm 家族（reentrancy_node、G3R）：S4−S0o、S1o−S0o、S2−S0o、S4−S2；
-  - 交互项（描述）：(S4−S0o)_G3R − (S4−S0o)_G0，并附第 3 节第 21 条的解读说明；
-  - 必报描述项：每个配置的 SolidiFI/非 SolidiFI 分层（BF1、TP/FP/FN、Wilson 区间；分层只按文件名前缀 buggy_，不读标签）；重入另附 32 个非 SolidiFI 正例与全部非 SolidiFI 误报的逐节点概率表，访问控制附 20 个非 SolidiFI 正例的逐节点概率表；天花板说明中的逐折错误数与相对错误减少率；匿名 8H S0 的成绩只作历史参考列；
-  - S* 选择规则：inner_val best BF1，先在折内平均，四个任务等权；在 S1o/S2/S4 × G3R 中选择；平局时取载体维度更小的；
-  - 报告必含项：第 4.12 节全部。
-- 设备：plan 写明每个比较族使用的设备类型（本机 RTX3050 或服务器，二者不能混用于同一比较）；记录 allow_tf32（matmul、cudnn）的取值，训练时不改动默认设置，但每个 receipt 记录实际值与 GPU 型号。
-- 资源前提（NS-P4b 实测）：reentrancy_contract/G3R 上 S4 的 peak reserved 2194 MiB、最低空闲 44 MiB（8H S0 为 2094/44–74 MiB），本机可运行但没有余量。硬停止只在 OOM/CUDA 错误；若 N-A 中任一 fit OOM，整批停止并报告，由用户决定是否把该任务的全部配置移到服务器重跑（不得只把 OOM 的配置挪走）。
-- runtime：_code_refs() ∪ node_sem 代码 SHA。
-- 估算本机耗时与显存（依据 8H 的实测与 NS-P4b 的单轮数据；S0o/S1o 约同 8H，S4 每 fit 约为 8H 的 1.1–1.5 倍）。
+## 2. Plan (create artifacts/batch_NA_v1/ exclusively)
+- Each job specifies task_id, fold, seed=1, profile, spec (reference and digest), graph reference, label_view (L-audit), folds, initial state, carrier, config (identical to 8H), and device type.
+- Preregister the following in the plan. Subsequent changes are prohibited.
+  - Primary endpoint. For reentrancy_node, G3R, compare S4 − S0o using L-audit best outer BF1, paired over 10 folds with a two-sided Wilcoxon test.
+  - Holm family (reentrancy_node, G3R). S4−S0o, S1o−S0o, S2−S0o, S4−S2.
+  - Interaction (descriptive). (S4−S0o)_G3R − (S4−S0o)_G0, accompanied by the interpretation in Section 3 item 21.
+  - Required descriptive results. For each configuration, stratify by SolidiFI/non-SolidiFI (BF1, TP/FP/FN, Wilson intervals, assigning strata solely by the filename prefix buggy_ without reading labels). For reentrancy, include per-node probability tables for the 32 non-SolidiFI positives and all non-SolidiFI false positives. For access control, include per-node probabilities for the 20 non-SolidiFI positives. Include per-fold error counts and relative error reduction in the discussion of ceiling effects. Report anonymized 8H S0 scores only in a historical reference column.
+  - S* selection rule. Use inner_val best BF1, averaging first within folds and weighting all four tasks equally. Select among S1o/S2/S4 × G3R. Break ties in favor of the smaller carrier dimension.
+  - Required report contents. Include everything in Section 4.12.
+- Devices. Specify in the plan the device type for each comparison family (local RTX3050 or server, never mixed in the same comparison). Record allow_tf32 settings for matmul and cudnn. Leave default settings unchanged during training, but include actual values and the GPU model in every receipt.
+- Resource prerequisites (measured in NS-P4b). On reentrancy_contract/G3R, S4 reached peak reserved memory of 2194 MiB and minimum free memory of 44 MiB (8H S0 reached 2094/44–74 MiB). Local execution is possible but has no headroom. Only OOM/CUDA errors require an unconditional stop. If any N-A fit encounters OOM, stop the entire batch and report. The user must decide whether to rerun all configurations for that task on the server. Moving only the configuration that encountered OOM is prohibited.
+- runtime comprises _code_refs() ∪ node_sem code SHA values.
+- Estimate local elapsed time and GPU memory from 8H measurements and NS-P4b single-epoch data. S0o/S1o should be approximately comparable to 8H. The expected time ratio per fit for S4 versus 8H is approximately 1.1–1.5.
 
-## 3. 授权模板
-authorization.template.json（execution_authorized=false；需要用户填写：标签方案 L-audit、seed=[1]、运行位置（本机或服务器）、资源策略 local_dev_v1、视图 original）。停下等用户授权。
+## 3. Authorization template
+Set execution_authorized=false in authorization.template.json. The user must fill in label scheme L-audit, seed=[1], execution location (local or server), resource policy local_dev_v1, and view original. Stop and await user authorization.
 
-## 测试
-plan/seal 篡改检测；载体或初值 SHA 改变时拒绝；runtime 变化时拒绝启动；同一比较族出现不同设备类型或 TF32 设置时拒绝汇总。
+## Tests
+Detect plan/seal tampering. Reject changes in carrier or initial state SHA. Refuse to launch after runtime changes. Refuse aggregation when a comparison family includes different device types or TF32 settings.
 
-## 验收
-plan 与 seal 封存，PROGRESS.md 记录耗时与显存估计；提交 NS-P5。不训练。
+## Acceptance
+Seal the plan and seal files. Record time and GPU memory estimates in PROGRESS.md. Commit NS-P5. Do not train.
 ```
 
-### 5.8 Prompt NS-P5A：执行 N-A 并报告（用户授权后）
+### 5.8 Prompt NS-P5A — Execute and report N-A (after user authorization)
 
 ```text
-# NS-P5A：执行 N-A
+# NS-P5A — Execute N-A
 
-0. 正式 worker（r17）：NS-P5 的 plan 没有绑定执行入口（旧 execution.py 只接受匿名 S0/S1，必须继续拒绝本 plan）。新增 scripts/node_sem/batch_na_worker.py，复用 NS-P4/P4b 已验收的 run_fit 核心路径（构造 → 载体与初值核验 → FitInputGuard → 冻结 trainer.fit → best/last 评分与重载），但：
-   - 不得覆盖 maximum_training_epochs、patience、学习率或任何训练配置；effective_config 必须与 plan 中该 job 的 config 逐字段相同（测试断言，冒烟用的 maximum_training_epochs=1 不能出现在正式路径中）；
-   - 初值只从 plan 引用的零步文件读取，核对文件 SHA 与 state digest；
-   - 每个 receipt 记录实际 GPU 型号、torch/CUDA 版本、allow_tf32（matmul、cudnn）、显存峰值与最低空闲（local_dev_v1：低于 100 MiB 只标 memory_tight，不停止；OOM/CUDA 错误停止整批）；
-   - 写一份执行修订记录 artifacts/batch_NA_v1/execution_revision.json（排他创建）：绑定 plan 与 seal SHA、worker 及其新增依赖的源码 SHA，并证明 plan.runtime 中的全部模型/训练/特征源码 SHA 在执行时不变；已封存的 plan 与 seal 不改。
-   - 先在 CPU 上做 worker 自检（独立目录，不计入正式结果）：reentrancy_node fold0 G3R S4，只在自检中把 maximum_training_epochs 设为 1（与 p4_acceptance.run_fit 相同），证明两者的 history、best/last 参数摘要与预测逐位相同；然后用测试证明正式调用路径中不存在这一覆盖。
-0b. 耗时优化（只去掉重复的校验与验收专用步骤，不改变任何训练计算、随机数或结果）：
-   - 载体：NS-P5 的准备阶段已为 32 个（任务、图配置、配置）组合写好并深度核验了载体（锚点、逐行 SHA、来源与代码 SHA）。正式 worker 直接读取该载体矩阵：核对 NPZ 文件 SHA、manifest SHA、图指纹与行顺序各一次，然后写入图副本的 token 属性；不在每个 fit 中重复 _anchor_gate、assemble、逐行 SHA 与多次深拷贝/指纹。开训前对 32 个组合各做一次证明：读取的载体与 carrier.carry() 现算的结果逐位相同（只需构造，不训练）。
-   - 初值：只核对 plan 引用的零步文件 SHA 与 state digest；与 8H 零步状态的逐张量比较已在准备阶段完成并封存，不在每个 fit 中重复。
-   - 正式 worker 不包含验收专用步骤：梯度审计 hook、零步 CPU/GPU 一致性前向、TF32 诊断、额外的阶段性 eval。保留 8H 协议中的全部步骤：每个 epoch 的 inner_val 评估（早停与 best 选择需要）、best/last 保存与重载一致性检查、outer_test 评分与收据。
-   - 输出：每个 epoch 一行进度即可（时间、epoch、loss、inner_val loss）；不写大段调试输出。预测文件按 8H 的格式写一次，不重复写。
-   - 执行顺序（写入 execution_revision，不改 plan 与 seal；每个 fit 是独立进程、种子固定，顺序不影响结果）：先运行主终点与 Holm 家族所需的 reentrancy_node × G3R × {S0o, S4, S2, S1o}（40 个），再运行其余任务与 G0。这样即使后续中断，主终点也最先完成。
-   - 计时：每个 fit 的收据记录各阶段耗时（启动、载体、构造、初值、训练、评分、写出）；完成 reentrancy_node 的前 4 个 fit 后，按实测外推整批耗时并写入 progress.json。
-0c. 后台运行与中断恢复（训练不依赖 Codex 会话或网络）：
-   - 启动方式：由一个控制器进程串行调度全部 fit，用 setsid nohup（或 tmux 会话）启动，与 Codex 的会话、终端无关；控制器把 pid、当前 job、已完成数、最近一次心跳时间写入 artifacts/batch_NA_v1/controller_status.json（原子替换）。Codex 断开或退出不影响训练；重新连接后只读这些文件了解进度。训练过程不访问网络（编码向量已预先生成，不下载模型，不推送 GitHub）。
-   - 恢复：控制器重启时只读核对已有成功收据（verify），从下一个未完成的 job 继续，不重跑已成功的 fit。
-   - 被外部中断的 fit（进程被终止、机器睡眠或断电，日志中没有 Python 异常或 OOM）：按 8H 的 attempt_00k 规则处理。如果用户在授权中预先同意“外部中断的 fit 从封存零步初值重新开始一次，作为新的 attempt”，控制器可以自动执行一次；否则停下等用户批准。数值错误、OOM、输入或校验失败一律停止，不自动重试。
-   - 防睡眠：8H 第一次运行在 71/170 处因 Windows 睡眠约 80 分钟而中断。开训前检查并在报告中记录：笔记本接通电源；Windows 电源计划的睡眠与休眠在训练期间设为“从不”（或使用等效的保持唤醒工具）；保持一个 WSL 终端（例如 tmux 会话）打开，避免 WSL 在没有终端时关闭虚拟机。这些是用户侧的设置，控制器只做检查与提醒，不修改 Windows 设置。
-1. 把用户授权原文写入 artifacts/batch_NA_v1/authorization.json（排他创建），绑定 plan、seal 与 execution_revision 的 SHA，写明 job 数为 240（原名视图，不复用匿名 8H）、运行位置与设备族（按用户已批准的方案：本机 RTX3050 为本批的设备族，服务器另建批次）。
-2. 开训前证明：
-   - 用新 plan 重新执行 NS-P1 的 S0 等价检查（CPU，2 epoch），并对 S0o 核对其初值与 8H S0 逐位相同、载体与原图 token 逐位相同，作为回归；
-   - 试点：完整跑 2 个正式 fit（reentrancy_node fold0 G3R S4；reentrancy_contract fold0 G3R S4，后者用于确认完整训练的显存），记录耗时、显存与 TF32 设置。试点结果计入正式产物，不重跑。
-3. 按 plan 顺序串行运行剩余 fit，每项一个独立子进程。失败就停，保留现场；重试必须经用户批准（沿用 8H 的 attempt_00k 规则）。运行中只记录进度，不汇总任何 F1。
-4. 完成后：verify 240/240；核对全部 receipt 的设备类型与 TF32 设置一致。
-5. 报告（node_sem/reporting.py，复用 benchmark_v2.reporting 的 wilson、scored、stratified_score 与 experiment/stats.py）：
-   - 先只按 inner_val 选出 S*（封存 selection.json），然后才读取 outer_test；
-   - 主表：四个任务 × 配置 × 剖面的折均 BF1；SolidiFI/非 SolidiFI 分层表；匿名 8H S0 历史参考列（不做配对检验）；
-   - 主终点与 Holm 家族（差值均值、95% bootstrap 区间、提升/持平/下降、A12、Wilcoxon 原始 p 与 Holm 校正后的 p）；
-   - 交互项；
-   - 第 4.12 节的全部必含项，包括注意力饱和诊断：对 S0o、S1o、S2、S4 × G3R 的 best checkpoint 各做一次 eval 前向，统计第一层每个关系 head 最大权重 ≥0.99 的比例（方法同 dfg_v2/attention_probe.py）；
-   - 报告首页写明：本批全部在本机 RTX3050 设备族（TF32 默认开启）上完成，是按预先登记分析的本机批次；服务器批次将另行封存、使用同一预先登记，作为复现报告；两者不合并、不择优，结论不一致时两者都报告；
-   - 写 artifacts/batch_NA_v1/reports/REPORT.md 与 report.json，以及 scripts/node_sem/NS_P5A_REPORT.md。然后停下。
+0. Formal worker (r17). The NS-P5 plan did not bind the execution entry point (legacy execution.py accepts only anonymized S0/S1 and must continue to reject this plan). Add scripts/node_sem/batch_na_worker.py and reuse the core run_fit path accepted in NS-P4/P4b (construction → carrier and initial state verification → FitInputGuard → frozen trainer.fit → best/last scoring and reload) subject to the following requirements.
+   - Never override maximum_training_epochs, patience, learning rate, or any training configuration. effective_config must match the job’s config in the plan field by field. Assert in tests that the smoke-test setting maximum_training_epochs=1 cannot occur on the formal path.
+   - Read initial states only from step-zero files referenced by the plan. Check the file SHA and state digest.
+   - Each receipt records the actual GPU model, torch/CUDA versions, allow_tf32 (matmul, cudnn), peak GPU memory and minimum free memory. Under local_dev_v1, values below 100 MiB trigger only memory_tight and do not stop execution. OOM/CUDA errors stop the whole batch.
+   - Create artifacts/batch_NA_v1/execution_revision.json exclusively. Bind the plan and seal SHA values and the source SHA values of the worker and its new dependencies. Demonstrate that all model/training/feature source SHA values in plan.runtime remain unchanged at execution. Do not modify the sealed plan or seal.
+   - First run a CPU worker self-test (separate directory, excluded from formal results) on reentrancy_node fold0 G3R S4. Only for the self-test, set maximum_training_epochs to 1 (as in p4_acceptance.run_fit). Demonstrate bitwise-identical history, best/last parameter digests, and predictions for both paths. Then test that the formal invocation path contains no such override.
+0b. Runtime optimization (remove only redundant validation and acceptance-only steps, preserving all training computations, random numbers, and results).
+   - Carriers. NS-P5 preparation already wrote and deeply verified carriers for 32 (task, graph configuration, configuration) combinations, including anchors, per-row SHA values, provenance, and code SHA values. The formal worker reads this carrier matrix directly. Verify the NPZ file SHA, manifest SHA, graph fingerprint, and row order once each, then write the matrix into the graph copy’s token attribute. Do not repeat _anchor_gate, assemble, row-level SHA checks, or multiple deep copies/fingerprints in every fit. Before training, demonstrate once for each of the 32 combinations that the loaded carrier is bitwise identical to a fresh carrier.carry() result (construction only, no training).
+   - Initial states. Check only the SHA and state digest of the step-zero file referenced by the plan. The tensor-by-tensor comparison against the 8H step-zero state was completed and sealed during preparation. Do not repeat it in every fit.
+   - Exclude acceptance-only steps from the formal worker, including gradient audit hooks, step-zero CPU/GPU consistency forward passes, TF32 diagnostics, and extra intermediate evaluations. Retain all steps in the 8H protocol, including inner_val evaluation at each epoch (required for early stopping and best selection), best/last saving and reload consistency checks, outer_test scoring, and receipts.
+   - Output only one progress line per epoch (time, epoch, loss, inner_val loss). Avoid extensive debugging output. Write prediction files once in the 8H format, without duplicate writes.
+   - Execution order. Record the order in execution_revision without changing the plan or seal. Each fit has its own process and fixed seed, so order does not affect results. First run reentrancy_node × G3R × {S0o, S4, S2, S1o} (40 jobs) for the primary endpoint and Holm family, followed by the remaining tasks and G0. This prioritizes completion of the primary endpoint in case of later interruption.
+   - Timing. Each fit receipt records stage durations (startup, carrier, construction, initialization, training, scoring, output). After the first 4 reentrancy_node fits, extrapolate total batch duration from observations and write it to progress.json.
+0c. Background execution and interruption recovery (training is independent of the Codex session and network).
+   - Launch. A controller process schedules all fits serially. Launch it with setsid nohup (or a tmux session), independently of the Codex session and terminal. The controller writes its pid, current job, completed count, and latest heartbeat time to artifacts/batch_NA_v1/controller_status.json by atomic replacement. Codex disconnection or exit must not affect training. After reconnection, read these files only to determine progress. Training does not access the network (precomputed embeddings, no model downloads or GitHub pushes).
+   - Recovery. On restart, the controller performs read-only verification (verify) of existing successful receipts and resumes at the next incomplete job. Do not rerun successful fits.
+   - For externally interrupted fits (process termination, machine sleep, or power loss, with no Python exception or OOM in the log), follow the 8H attempt_00k rule. If the user’s authorization explicitly permits “one restart of an externally interrupted fit from the sealed step-zero initial state as a new attempt,” the controller may do so automatically once. Otherwise, stop and await user approval. Numerical errors, OOM, and input or validation failures always halt execution without automatic retries.
+   - Prevent sleep. The first 8H run was interrupted at 71/170 when Windows slept for approximately 80 minutes. Before training, check and document in the report that the laptop is connected to AC power, Windows power plan sleep and hibernation are set to “Never” during training (or an equivalent keep-awake tool is used), and a WSL terminal (e.g., a tmux session) remains open to prevent WSL from shutting down its virtual machine when no terminal is open. These settings are managed by the user. The controller only checks and issues reminders, without changing Windows settings.
+1. Create artifacts/batch_NA_v1/authorization.json exclusively and record the user’s exact authorization. Bind the plan, seal, and execution_revision SHA values. Specify 240 jobs (original-name view, no reuse of anonymized 8H), execution location, and device family (under the approved plan, the local RTX3050 is the device family for this batch, with a separate batch for the server).
+2. Establish the following before training.
+   - Repeat the NS-P1 S0 equivalence check with the new plan (CPU, 2 epochs). As a regression check for S0o, verify bitwise identity of its initial state with 8H S0 and of its carrier with the original graph tokens.
+   - Pilot. Complete 2 formal fits (reentrancy_node fold0 G3R S4 and reentrancy_contract fold0 G3R S4, the latter to verify full training memory requirements). Record elapsed time, GPU memory, and TF32 settings. Count the pilot results as formal artifacts and do not rerun them.
+3. Run the remaining fits serially in plan order, each in a separate subprocess. On failure, stop and preserve the state. Retries require user approval under the 8H attempt_00k rule. During execution, record only progress without aggregating any F1 scores.
+4. Upon completion, verify 240/240. Check that all receipts have identical device types and TF32 settings.
+5. Reporting (node_sem/reporting.py, reusing wilson, scored, and stratified_score from benchmark_v2.reporting and experiment/stats.py).
+   - Select S* solely from inner_val and seal selection.json before reading outer_test.
+   - Main table. Report mean BF1 across folds for four tasks × configurations × profiles, a SolidiFI/non-SolidiFI stratification table, and a historical reference column for anonymized 8H S0 (no paired test).
+   - Primary endpoint and Holm family (mean difference, 95% bootstrap interval, improvements/ties/declines, A12, raw Wilcoxon p-value and Holm-adjusted p-value).
+   - Interaction term.
+   - All required items in Section 4.12, including attention saturation diagnostics. For the best checkpoints of S0o, S1o, S2, S4 × G3R, perform one evaluation-mode forward pass each and calculate the proportion with maximum weight ≥0.99 for each first-layer relation head (same method as dfg_v2/attention_probe.py).
+   - State on the first page that the entire batch ran on the local RTX3050 device family (TF32 enabled by default) and was analyzed according to the preregistration. Seal the server batch separately under the same preregistration and report it as a replication. Neither pool results nor selectively retain the better outcome. If conclusions disagree, report both.
+   - Write artifacts/batch_NA_v1/reports/REPORT.md and report.json, plus scripts/node_sem/NS_P5A_REPORT.md. Then stop.
 ```
 
-### 5.9 Prompt NS-P6：批次 N-B
+### 5.9 Prompt NS-P6 — Batch N-B
 
 ```text
-# NS-P6：N-B（S3 × G3R、S4g × G3R、S4-noG（G0，layers=0）、S4m × G3R；四个任务，共 120 次 fit）
+# NS-P6 — N-B (S3 × G3R, S4g × G3R, S4-noG (G0, layers=0), S4m × G3R, four tasks, 120 fits in total)
 
-流程同 NS-P5 + NS-P5A：先计划与封存（artifacts/batch_NB_v1/，排他创建），停下等用户授权，再执行与报告。
+Follow the same procedure as NS-P5 + NS-P5A. First plan and seal (create artifacts/batch_NB_v1/ exclusively), stop and await user authorization, then execute and report.
 
-## 1. 计划
-- 配置：S3（CODE+CTX，concat）、S4g（CODE+CTX+STATIC，gated）、S4m（与 S4 相同，但 CTX 用 ctx_masked）均在 G3R；S4-noG 在 G0、layers=0。特征来自 ns_p3/CURRENT（NS-P3b2），载体与初值按 NS-P5 的方法准备并深度核验；S4m 的 CODE 仍为原名，必须在计划中写明。
-- 训练配置、折、标签（L-audit）、seed=1、初值规则与 N-A 完全相同；设备族必须与 N-A 相同（本机 RTX3050、torch 1.8.1+cu111、TF32 默认开启），否则拒绝与 N-A 比较。
-- 执行沿用 N-A 已验收的 batch_na_worker 与 batch_na_controller（载体快路径、无训练配置覆盖、tmux/setsid 后台、心跳、从已验证收据恢复、外部中断最多重跑一次需用户在授权中同意）；用执行修订记录绑定，不改 N-A 的任何文件。开训前重做电源检查。
-- 顺序：先 reentrancy_node（40 个），再其余任务。
-- 预先登记的比较（全部只作描述，不做 Holm）：S4−S3、S3−S2（S2 引用 N-A）、S4g−S4、S4−S4-noG（并另报 S4-noG 与 G0 上 S4 的比较）、S4−S4m。
-- 事后描述项（r19，依据 N-A 结果加入，在计划中明确标为“事后、只作描述、不参与任何结论的显著性判断”）：S3−S2、S4g−S2、S4m−S2，以及 N-A 中的 S4−S1o、S2−S1o；每项都按 SolidiFI/非 SolidiFI 分层报告 pooled TP/FP/FN 与 BF1，重入节点与访问控制节点另附非 SolidiFI 正例（32/20 个）的逐节点概率对照（同一节点在各配置下的预测）。
-- 报告另加：S4g 按节点类型的门控权重均值与分布（只统计有可用模态的行）；S4g 与 S2 在 CODE 门控权重上的关系（门控是否把权重几乎全部给 CODE）。
-- 引用 N-A 结果时按 receipt SHA 只读核对。
+## 1. Plan
+- Configurations. Use S3 (CODE+CTX, concat), S4g (CODE+CTX+STATIC, gated), and S4m (as S4 but with ctx_masked for CTX) on G3R. Use S4-noG on G0 with layers=0. Features come from ns_p3/CURRENT (NS-P3b2). Prepare and deeply verify carriers and initial states using the NS-P5 method. Explicitly state in the plan that S4m retains original names in CODE.
+- Training configuration, folds, labels (L-audit), seed=1, and initialization rules must be identical to N-A. The device family must match N-A (local RTX3050, torch 1.8.1+cu111, TF32 enabled by default). Otherwise, reject comparison with N-A.
+- Reuse the accepted N-A batch_na_worker and batch_na_controller (carrier fast path, no training configuration overrides, tmux/setsid background execution, heartbeat, recovery from verified receipts, at most one rerun following an external interruption subject to explicit user consent in the authorization). Bind execution through a revision record and leave all N-A files unchanged. Repeat the power checks before training.
+- Order. Run reentrancy_node first (40 jobs), followed by the remaining tasks.
+- Preregistered comparisons (all descriptive only, without Holm adjustment). S4−S3, S3−S2 (S2 from N-A), S4g−S4, S4−S4-noG (additionally report S4-noG versus the G0 configuration of S4), and S4−S4m.
+- Post hoc descriptive analyses (r19, added on the basis of N-A results). Mark these explicitly in the plan as “post hoc, descriptive only, excluded from all significance judgments.” Include S3−S2, S4g−S2, S4m−S2, and the N-A comparisons S4−S1o and S2−S1o. For each comparison, stratify pooled TP/FP/FN and BF1 by SolidiFI/non-SolidiFI. For reentrancy and access control node tasks, also compare per-node probabilities for non-SolidiFI positives (32/20 cases), showing each node’s predictions across configurations.
+- Also report S4g mean gate weights and distributions by node type (only rows with available modalities), and the relationship between S4g and S2 in terms of CODE gate weights (whether the gate assigns nearly all weight to CODE).
+- When referencing N-A results, verify receipt SHA values in read-only mode.
 
-## 2. 授权与执行
-写 authorization.template.json（execution_authorized=false），停下等用户。授权后按 N-A 的方式执行、验收（120/120 收据逐一核验）与报告；写 NS_P6_REPORT.md；更新 PROGRESS、HANDOVER、training_changes（doc_check 通过）。完成后停下，不进入 NS-P7。
+## 2. Authorization and execution
+Write authorization.template.json (execution_authorized=false), stop, and await the user. After authorization, follow the N-A procedure for execution, acceptance (verify all 120/120 receipts individually), and reporting. Write NS_P6_REPORT.md and update PROGRESS, HANDOVER, and training_changes (doc_check must pass). Stop upon completion without entering NS-P7.
 ```
 
-### 5.10 Prompt NS-P7：M3b LLM 描述（本机试点）
+### 5.10 Prompt NS-P7: M3b LLM descriptions (local pilot)
 
 ```text
-# NS-P7：LLM 行为描述管线（本机试点）
+# NS-P7: LLM behavior description pipeline (local pilot)
 
-## 0. 用户准备
-在 nodesem 环境中安装 llama-cpp-python（CUDA 版本），或准备 llama-server；下载一个 3B 级代码指令模型的 GGUF Q4 文件（例如 Qwen2.5-Coder-3B-Instruct 的 Q4_K_M）。把路径告诉 Codex。Codex 记录 SHA、llama.cpp 版本与运行参数（n_ctx 4096、n_gpu_layers、temperature 0、seed 0）。
+## 0. User preparation
+Install the CUDA build of llama-cpp-python in nodesem or prepare llama-server. Download a GGUF Q4 file for a 3B-class instruction-tuned code model, such as Q4_K_M for Qwen2.5-Coder-3B-Instruct. Provide the path to Codex. Codex records the SHA, llama.cpp version and runtime parameters (n_ctx 4096, n_gpu_layers, temperature 0, seed 0).
 
-## 1. 提示输入（mando，llm_inputs.py）
-对每个函数单元（function、constructor、modifier、fallback）：
-- 从主视图改名源码中取出函数的 AST 范围；在 AST 上删除 comment 节点，重新解析检查 ERROR=0；
-- 函数内按首次出现顺序把非保留 identifier 重新编号为 a1, a2, …；同一合约的状态变量声明用同一张编号表；
-- 每行加 "L<相对行号>| " 前缀。需要描述的语句：该函数内除 end_if、end_loop 和函数定义本身以外的 HCG 节点，按节点 AST 起始位置换算成相对行号；
-- 保存 prompt_map：{相对行号: [row_key...]}、{a_k: 匿名名}；
-- 超过 120 行的函数按 60 行分段，每段附签名；
-- cache_key = sha256(模板版本 + 模型 SHA + 提示全文)；按 cache_key 去重。
-输出 artifacts/llm_v1/inputs/<task_id>.jsonl 与 manifest（函数数、去重数、行数分布）。
-测试：生产者扰动测试（第 4.2 节，直接调用 llm_inputs，提示文本逐字相同）；重新编号是双射，还原后与原函数逐字一致；去注释后 ERROR=0；行号到节点的映射与 AST 一致；提示中的 identifier 只能是保留名或 a_k；提示中没有原名和绝对行号。
+## 1. Prompt inputs (mando, llm_inputs.py)
+For each function unit (function, constructor, modifier, fallback):
+- Extract the function's AST span from the renamed source in the primary view. Remove comment nodes from the AST and reparse to verify ERROR=0.
+- Renumber nonreserved identifiers within each function as a1, a2, … in order of first occurrence. Use the same numbering table for state variable declarations in the same contract.
+- Prefix each line with "L<relative line number>| ". Statements to describe correspond to HCG nodes in the function excluding end_if, end_loop and the function definition itself. Derive relative line numbers from the AST start positions of the nodes.
+- Save prompt_map with {relative line number: [row_key...]} and {a_k: anonymized name}.
+- Divide functions exceeding 120 lines into 60-line segments. Include the signature with each segment.
+- cache_key = sha256(template version + model SHA + complete prompt). Deduplicate by cache_key.
+Write artifacts/llm_v1/inputs/<task_id>.jsonl and a manifest reporting function counts, counts after deduplication and the distribution of line counts.
+Tests: The producer perturbation test (Section 4.2, calling llm_inputs directly) must produce identical prompt text. Renumbering must be bijective and allow exact reconstruction of the original function. Verify ERROR=0 after comment removal, agreement between the AST and line-to-node mapping, identifiers restricted to reserved names or a_k, and absence of original names and absolute line numbers from prompts.
 
-## 2. 提示模板（写成模块常量，模板版本 describe_v1）
+## 2. Prompt template (module constant, template version describe_v1)
 SYSTEM:
 You describe what Solidity code does. You never assess security.
 Rules:
@@ -1395,348 +1395,348 @@ Function:
 {function_with_lines}
 Describe the statements at these lines: {line_list}
 Schema: {"function_intent": "<= 25 words", "statements": [{"line": int, "role": one of [input_validation, access_check, state_read, state_update, value_transfer, external_call, computation, event_emit, control, other], "summary": "<= 20 words", "reads": [str], "writes": [str], "external": bool}]}
-judge_v1（只用于 S7）：在 Rules 第 2 条处改为要求增加 "security_note": "<= 20 words, possible weaknesses"，schema 加上该字段。
+For judge_v1 (S7 only), amend Rule 2 to require the additional field "security_note": "<= 20 words, possible weaknesses" and add this field to the schema.
 
-## 3. 生成（nodesem，offline/llm_describe.py）
-- 用 JSON schema 语法约束输出；温度 0，seed 0；每个 cache_key 写一个原始响应文件（含耗时、输入和输出 token 数）。
-- 解析失败时重试 1 次（在 user 末尾追加 "Return valid JSON only."），仍然失败就标记 parse_failed。
-- 先跑试点：用固定种子抽 50 个函数单元（按任务分层），输出 pilot_report.json（耗时、token 数、解析成功率、黑名单命中率、忠实性分布、3 个完整样例）。停下等用户确认，再全量运行 describe_v1 和 judge_v1。
-- 试点允许使用 llama.cpp 的 CPU 模式（n_gpu_layers=0）运行，这样可以与 N-A 训练并行，尽早发现 3B 模型质量不足的风险。CPU 与 GPU 的输出不保证逐位相同；正式全量运行固定一种模式，并写进 manifest。
+## 3. Generation (nodesem, offline/llm_describe.py)
+- Constrain output with a JSON schema grammar. Set temperature 0 and seed 0. Save one raw response file per cache_key with elapsed time and input and output token counts.
+- On parsing failure, retry 1 time after appending "Return valid JSON only." to the user message. Mark a second failure as parse_failed.
+- Run the pilot first. Sample 50 function units stratified by task with a fixed seed. Write pilot_report.json with elapsed time, token counts, parse success rate, blocklist hit rate, faithfulness distribution and 3 complete examples. Await user confirmation before the full describe_v1 and judge_v1 runs.
+- The pilot may use llama.cpp in CPU mode (n_gpu_layers=0) alongside N-A training to identify inadequate 3B model quality early. CPU and GPU outputs may differ at the bit level. Use one fixed mode for the full run and record it in the manifest.
 
-## 4. 后处理（mando，llm_post.py）
-- 校验 line 在列表内；同一行取第一条；role 规范化；
-- 黑名单正则过滤 summary 与 intent（只用于 describe_v1）；
-- 忠实性：把名字按 prompt_map 还原为匿名名，再与 NS-P3 的 StatementFacts 比较。公式见第 4.7 节；
-- 有效节点：解析成功、行号有效、faithfulness ≥ 0.5、summary 非空；
-- 输出 teacher_text.jsonl（row_key、role、summary、intent、faithfulness、flags）与 stats.json（函数数、去重调用数、token 数、耗时、parse_failed、missing、judgement_filtered、unfaithful 的比例、faithfulness 分位数、role 分布）。
+## 4. Postprocessing (mando, llm_post.py)
+- Verify that line belongs to the list, retain the first entry per line and normalize role.
+- Apply the regular expression blocklist to summary and intent for describe_v1 only.
+- Faithfulness: Restore anonymized names via prompt_map and compare them with StatementFacts from NS-P3. See Section 4.7 for the formula.
+- A valid node requires successful parsing, a valid line number, faithfulness ≥ 0.5, and a nonempty summary.
+- Write teacher_text.jsonl (row_key, role, summary, intent, faithfulness, flags) and stats.json (function count, distinct call count, token counts, elapsed time, rates of parse_failed, missing, judgement_filtered and unfaithful, faithfulness quantiles and role distribution).
 
-## 5. 教师向量（nodesem，offline/teacher_encode.py）
-文本 "role: {role}. {summary}. function: {intent}"，用 bge-small-en-v1.5（normalize_embeddings=True）编码，得到 384 维。无效节点写零向量，并在 manifest 中把存在位标记为 0。输出 teacher.npz；judge_v1 的结果另存为 teacher_judge.npz（manifest 标注 control_judgement）。
+## 5. Teacher vectors (nodesem, offline/teacher_encode.py)
+Encode "role: {role}. {summary}. function: {intent}" with bge-small-en-v1.5 (normalize_embeddings=True) to obtain 384 dimensions. Assign invalid nodes zero vectors and set their presence bits to 0 in the manifest. Write teacher.npz and store judge_v1 results separately in teacher_judge.npz with control_judgement in the manifest.
 
-## 测试（使用 FakeBackend，不调用真实模型）
-解析与重试；行号校验；role 规范化；黑名单置空与计数；忠实性的三种情形（完全一致 = 1、部分一致、完全不一致 < 0.5）；缓存命中时不调用后端。
+## Tests (FakeBackend, no real model calls)
+Test parsing and retries, line number validation, role normalization, clearing and counting blocklisted entries, three faithfulness cases (complete agreement = 1, partial agreement and complete disagreement < 0.5) and absence of backend calls on cache hits.
 
-## 验收
-试点报告提交并停下；用户确认后全量运行；PROGRESS.md 记录 stats.json 的关键数字；提交 NS-P7。
+## Acceptance
+Submit the pilot report and stop. Run the full evaluation after user confirmation. Record key figures from stats.json in PROGRESS.md and commit NS-P7.
 ```
 
-### 5.11 Prompt NS-P8：学生蒸馏与批次 N-C
+### 5.11 Prompt NS-P8: Student distillation and batch N-C
 
 ```text
-# NS-P8：按折蒸馏学生；N-C（{S5,S6,S7,S8} × G3R × 30 折 = 120 次 fit）计划与封存
+# NS-P8: Fold-specific student distillation and planning and sealing N-C ({S5,S6,S7,S8} × G3R × 30 folds = 120 fits)
 
-## 1. 学生（mando CPU，student.py）
-按第 4.8 节实现 train_student(task_id, fold, view)：
-- 训练节点：该折 inner_train 文件中、教师有效的原节点；早停节点：inner_val 文件中、教师有效的原节点（文件划分读取 8D 冻结折）；
-- 导出前执行防泄漏断言：
-  1. 训练集与早停集中没有 outer_test 文件的节点；
-  2. 训练集与早停集不相交；
-  3. 学生代码没有读取标签（白名单加扰动测试）；
-- 导出全部节点（含辅助节点）的 s_sem，写成 student_<task_id>_fold<k>.npz 与 manifest。manifest 记录训练节点数、早停轮次、inner_val 余弦、outer_test 有效节点上的余弦（只作诊断）、角色准确率、学生权重 SHA。
+## 1. Student (mando CPU, student.py)
+Implement train_student(task_id, fold, view) according to Section 4.8:
+- Train on original nodes with valid teacher outputs in the fold's inner_train files. Use original nodes with valid teacher outputs in inner_val files for early stopping. Read the file splits from the frozen 8D folds.
+- Before export, assert the following leakage safeguards:
+  1. Neither training nor early stopping includes nodes from outer_test files.
+  2. The training and early stopping sets are disjoint.
+  3. The student code never reads labels (allowlist and perturbation test).
+- Export s_sem for all nodes, including auxiliary nodes, to student_<task_id>_fold<k>.npz. Record the training node count, early stopping epoch, inner_val cosine similarity, cosine similarity on valid outer_test nodes (diagnostic only), role accuracy and student weight SHA in the manifest.
 
-## 2. S8 置换
-在同一任务、同一折、同一节点类型内，用固定种子（parameter_seed(fit 种子, "S8", [task_id, fold])）对 s_sem 的行做置换；manifest 记录置换。
+## 2. S8 permutation
+Permute s_sem rows within each task, fold and node type using a fixed seed (parameter_seed(fit seed, "S8", [task_id, fold])). Record the permutation in the manifest.
 
-## 3. 载体与配置
-S5（S4 + STUDENT，按折）、S6（S4 + TEACHER）、S7（S4 + TEACHER_JUDGE）、S8（S4 + 置换后的 STUDENT）。注意：S5 和 S8 的载体按折生成（feature_view 与 feature_npz 也按 job 分别引用）。
+## 3. Carriers and configurations
+S5 (S4 + STUDENT, per fold), S6 (S4 + TEACHER), S7 (S4 + TEACHER_JUDGE) and S8 (S4 + permuted STUDENT). Generate S5 and S8 carriers per fold and reference feature_view and feature_npz separately for each job.
 
-## 4. 计划与封存
-目录 artifacts/batch_NC_v1/。预先登记：
-- Holm 家族（reentrancy_node、G3R）：S5−S4（主比较）、S6−S5、S7−S6、S5−S8；S4 引用 N-A 的结果；
-- 注明这是本机 3B 试点版本，正式结论以服务器复跑为准。
-写授权模板，停下。执行与报告同 NS-P5A，另加 LLM 成本表与学生诊断表。
+## 4. Planning and sealing
+Use artifacts/batch_NC_v1/. Preregister the following:
+- Holm family (reentrancy_node, G3R): S5−S4 (primary comparison), S6−S5, S7−S6 and S5−S8. Use the S4 results from N-A.
+- Identify this as the local 3B pilot. Base formal conclusions on the server replication.
+Write the authorization template and stop. Follow NS-P5A for execution and reporting, adding tables of LLM costs and student diagnostics.
 
-## 测试
-小数据（2 个文件、2 折）上训练并导出，覆盖全部节点；人为注入一个 outer_test 节点时断言抛出；同种子两次导出逐位一致。
+## Tests
+Train and export on a small dataset (2 files, 2 folds) with full node coverage. Deliberately injecting an outer_test node must trigger an assertion. Two exports with the same seed must be bitwise identical.
 ```
 
-### 5.12 Prompt NS-P9：原名视图（次要终点）与汇总
+### 5.12 Prompt NS-P9: Original-name view (secondary endpoint) and synthesis
 
 ```text
-# NS-P9：N-D（原名视图 {S0,S4} × G3R × 30 折 = 60 次 fit）与 NodeSem 汇总报告
+# NS-P9: N-D (original-name view {S0,S4} × G3R × 30 folds = 60 fits) and NodeSem summary report
 
-- 原名视图的 S0 使用 8G 的 original view token；S4 使用 NS-P2/P3 中原名视图的特征（M3a 与主视图逐位相同，CODE/CTX 是原名文本的编码）。
-- 流程同 NS-P5 + NS-P5A，目录 artifacts/batch_ND_v1/。所有比较只作描述，不进入任何统计家族。
-- 汇总报告 scripts/node_sem/NODESEM_REPORT.md：
-  - N-A 到 N-D 的主表；
-  - 主终点与各 Holm 家族；
-  - 交互项及其解读；
-  - 访问控制 20 个真实正例的逐节点概率表（S0、S4、S5）；
-  - 注意力饱和与门控分析；
-  - LLM 成本与忠实性；
-  - 与 8H 的对照；
-  - 局限：单 seed、本机、传导式设定、SolidiFI 占主导、访问控制饱和、3B 试点模型、L-audit 不是金标准。
+- In the original-name view, S0 uses original view tokens from 8G. S4 uses the original-name features from NS-P2/P3 (M3a is bitwise identical to the primary view, while CODE/CTX encode the original-name text).
+- Follow NS-P5 + NS-P5A in artifacts/batch_ND_v1/. All comparisons are descriptive and excluded from statistical testing families.
+- Include the following in scripts/node_sem/NODESEM_REPORT.md:
+  - Main tables for N-A through N-D.
+  - The primary endpoint and each Holm family.
+  - Interaction terms and their interpretation.
+  - Node-level probabilities for the 20 real access control positives (S0, S4, S5).
+  - Attention saturation and gate analysis.
+  - LLM costs and faithfulness.
+  - Comparison with 8H.
+  - Limitations include a single seed, local execution, a transductive setting, the predominance of SolidiFI, access control saturation, the 3B pilot model and the lack of gold-standard status for L-audit.
 ```
 
-### 5.13 以后执行：服务器复跑
+### 5.13 Deferred execution: Server rerun
 
 ```text
-# 服务器复跑（本机结果出来后由用户决定何时开始）
-- 环境复现、输入迁移与 SHA 核验（参照 DFG PROMPTS.md 第 4.9h 节）。
-- 用更大的 LLM 重跑 NS-P7（新的模板版本号与缓存），更新教师与学生；多 seed 重跑 N-A 与 N-C 的关键配置。
-- 服务器结果单独封存，不与本机结果混合。
+# Server rerun (the user decides when to start after local results are available)
+- Reproduce the environment, transfer inputs, and verify SHA digests (see DFG PROMPTS.md Section 4.9h).
+- Rerun NS-P7 with a larger LLM (new template version and cache), update the teacher and student, and rerun key N-A and N-C configurations with multiple seeds.
+- Seal server results separately and keep them distinct from local results.
 ```
 
 ---
 
-## 5A. NS-P0 审查记录（2026-11-01，Claude）
+## 5A. NS-P0 review record (2026-11-01, Claude)
 
-NS-P0 验收通过。独立核对了 GitHub 上可以复算的部分：
-- 8H plan 与 seal 的 SHA；60 个 G0/G3R 成功收据逐个重算 SHA，全部一致，每个（任务、折、剖面）恰好一个，没有重复 attempt；
-- resources.csv 的 22 组平均耗时、峰值显存、最小空闲，以及 N-A/B/C/D 的 4.814/2.473/3.475/1.738 小时外推，逐项一致；
-- 四个任务的原节点数 18312/12036/13432/7710，以及“普通 Projector 节点 + end_if/end_loop 合成节点”的拆分（1232/1059/363/215），与 DFG RECON 中的节点类型计数逐项吻合；
-- L2 边数（WRITES 3108/2254/1609/767，READS 4314/3070/2208/1091）、环境节点 298 与 ENV_FLOW 3857，与 DFG PROGRESS 一致；DATA_DEF_USE 5710（重入合约）高于 Prompt 5 时的 5659，是 6b 重建所致，6d.2 也确认了访问控制合约的 5773。
+NS-P0 passed acceptance. The following items could be recomputed from GitHub and were independently verified.
+- SHA digests of the 8H plan and seal. The SHA digest of each of the 60 successful G0/G3R receipts was recomputed. All matched, with exactly one receipt per (task, fold, profile) and no duplicate attempts.
+- The 22 groups of mean durations, peak GPU memory, and minimum free memory in resources.csv and the extrapolated 4.814/2.473/3.475/1.738 hours for N-A/B/C/D matched item by item.
+- The original node counts for the four tasks, 18312/12036/13432/7710, and the breakdown into “ordinary Projector nodes + synthetic end_if/end_loop nodes” (1232/1059/363/215) matched the node type counts in DFG RECON item by item.
+- The L2 edge counts (WRITES 3108/2254/1609/767, READS 4314/3070/2208/1091), 298 environment nodes, and 3857 ENV_FLOW edges matched DFG PROGRESS. The DATA_DEF_USE count of 5710 for reentrancy contracts exceeded the 5659 reported in Prompt 5 because of the 6b rebuild. The 6d.2 checks also confirmed 5773 for access control contracts.
 
-无法在仓库里复算的部分（图存储与初值权重没有上传）：600 维载体探针、0 层探针、文本与 CFG 覆盖率、初值文件 SHA。这些以 Codex 的记录为准；初值的 tensor digest 在 NS-P1 第 0 节补做。
+The following could not be recomputed in the repository because the graph store and initial weights were not uploaded: the 600-dimensional carrier probe, the 0-layer probe, text and CFG coverage, and the SHA digests of initial-value files. Codex’s records are authoritative for these items. The initial tensor digests will be computed in NS-P1 Section 0.
 
-Codex 提出的三个设计问题都成立，决定见第 4.2、4.6 节与 r4 说明。本次审查另外发现并修正了方案自身的三处错误（S1 嵌入的规模、层数回退、8H 运行版本核对的写法）。
+All three design issues raised by Codex were valid. See Sections 4.2 and 4.6 and the r4 notes for the decisions. This review also identified and corrected three errors in the design itself (the size of the S1 embedding, layer-count fallback, and the wording of the 8H runtime version check).
 
-## 5B. NS-P1 审查记录（2026-11-01，Claude）
+## 5B. NS-P1 review record (2026-11-01, Claude)
 
-**独立核对（在 GitHub 提交的产物上复算）：**
-- S0 等价：两组 CPU 短检查（reentrancy_node fold0 G3R、access_control_contract fold0 G0）的 historical 与 nodesem 输出逐文件比较。inner_val/outer_test 预测、原标签辅助预测、梯度审计、三个分区的监督清单、优化器配置逐字节相同；history、best、last、result、validation_performance 中所有数值字段（每轮 loss、学习率、beta1、F1、混淆矩阵）都相同，差异只出现在耗时、checkpoint SHA、binding（feature_view、feature_npz、feature_spec、nodesem_version）和由 binding 派生的 input_sha256 上。
-- 60 个初值的独立 tensor digest 与 NS-P0 从另一组文件记录的 state_sha256 逐个相同（60/60）。
-- S1 参数：V=32100 时共享嵌入 2054400，比 S0 多 1079552，总数 6190564，与 NS-P0 的 512 维基数 5111012 一致。
+**Independent verification by recomputation from artifacts committed to GitHub**
+- S0 equivalence. Compare historical and nodesem outputs file by file for the two short CPU checks (reentrancy_node fold0 G3R and access_control_contract fold0 G0). The inner_val/outer_test predictions, auxiliary predictions for original labels, gradient audit, supervision manifests for all three partitions, and optimizer configurations were byte-identical. All numerical fields in history, best, last, result, and validation_performance (epoch losses, learning rates, beta1, F1, confusion matrices) matched. Differences were confined to timing, checkpoint SHA digests, binding (feature_view, feature_npz, feature_spec, nodesem_version), and input_sha256 derived from the binding.
+- Independently computed tensor digests for 60 sets of initial values matched the state_sha256 values that NS-P0 recorded from a different set of files in every case (60/60).
+- S1 parameters. At V=32100, the shared embedding has 2054400 parameters, an increase of 1079552 over S0, giving a total of 6190564, consistent with the NS-P0 baseline of 5111012 for 512 dimensions.
 
-**三项用户批准的处理：**
-1. torch.load 边界：checkpoint_io.load_checked 对同一个打开的文件先算 SHA、再 seek(0) 加载，避免检查与加载之间被替换；限定三个根目录；加载后再核对 tensor digest。处理正确。剩余风险是 PyTorch 1.8 的 pickle 本身，已如实记录。
-2. 扰动验收：生产中保留整图指纹门禁是对的（标签变化必须使旧特征失效），测试中只在一次性 fixture 上重绑指纹，并单独证明锚点损坏仍被拒绝。处理正确，但证明力有限：载体只复制预先算好的向量，本来就不读这些属性。真正需要扰动验收的是特征生产者，已写进第 4.2 节和 NS-P2/P3/P7。
-3. scheduler 的 anneal_func：OneCycleLR 状态里保存的是实例绑定方法，两个实例必然不同；改为核对类与函数实现、其余字段严格比较，与 8D 的同类处理一致。处理正确；我复算的数值比较也支持这一点。
+**Three user-approved measures**
+1. Boundary for torch.load. The checkpoint_io.load_checked function first hashes an open file, then calls seek(0) on the same file before loading, preventing replacement between checking and loading. It restricts access to three root directories and checks the tensor digest again after loading. This handling is correct. The remaining risk lies in the pickle mechanism of PyTorch 1.8 itself and has been documented accurately.
+2. Perturbation acceptance. Retaining the full-graph fingerprint gate in production is correct (label changes must invalidate old features). Tests rebind the fingerprint only on a disposable fixture and demonstrate separately that anchor corruption still triggers rejection. The procedure is correct, but the evidence is limited because the carrier merely copies precomputed vectors and never reads these attributes. The feature producers require perturbation acceptance checks, now specified in Section 4.2 and NS-P2/P3/P7.
+3. Scheduler anneal_func. The OneCycleLR state stores an instance-bound method, which necessarily differs across two instances. The revised procedure checks the class and function implementation and strictly compares all remaining fields, consistent with the analogous treatment in 8D. This is correct and supported by my recomputed numerical comparisons.
 
-**另外发现的问题：**
-1. **运行版本绑定过宽（必须修）**：见 NS-P1b 第 1 节。
-2. **S1 初始尺度（方案错误，必须修）**：见 NS-P1b 第 2、3 节。
-3. **G0 与 G3R 的行集合**：Codex 已指出，NS-P2 按第 4.2 节实现。
-4. **构造耗时翻倍**（15→31 秒）：来自载体中的 Projector 锚点门禁、8G assemble、4 次整图指纹和 2 次深拷贝。N-A 的 180 个 fit 约多 45 分钟 CPU 时间，可以接受，暂不优化；NS-P4 实测 S4 的构造耗时后再定。
-5. **CUDA 上 EmbeddingBag 反向不保证逐位确定**：与 8H 的散射累加同性质，在 N-A 的 manifest 中注明即可。
+**Additional issues identified**
+1. **Runtime version binding is too broad (correction required)**. See NS-P1b Section 1.
+2. **S1 initialization scale (design error, correction required)**. See NS-P1b Sections 2 and 3.
+3. **Row sets for G0 and G3R**. Codex has already identified this issue. Implement NS-P2 under Section 4.2.
+4. **Construction time doubled** (15→31 seconds) because of the carrier’s Projector anchor gate, 8G assemble, 4 full-graph fingerprints, and 2 deep copies. An additional 45 minutes of CPU time for the 180 fits in N-A is acceptable. Defer optimization and reassess after measuring S4 construction time in NS-P4.
+5. **EmbeddingBag backpropagation on CUDA does not guarantee bitwise determinism**. This has the same characteristics as scatter accumulation in 8H. A note in the N-A manifest is sufficient.
 
-结论：NS-P1 的实现与验收成立，但在进入 NS-P2 之前，需要先完成 NS-P1b。
+Conclusion: The NS-P1 implementation and acceptance findings are valid, but NS-P1b must be completed before NS-P2 begins.
 
-## 5C. NS-P1b 审查记录（2026-11-01，Claude）
+## 5C. NS-P1b review record (2026-11-01, Claude)
 
-**独立核对：**
-- 运行版本拆分：runtime_refs 只含 RUNTIME_MODULES 中的 8 个训练模块与冻结 DFG/作者代码；execute 模式要求当前代码相同且只接受 v2 计划；verify 模式不比较当前代码，改为核对 plan/seal/authorization、每个已完成 fit 的 started.json 中的 runtime、receipt（v2 另有 receipt.seal.json）以及全部产物 SHA。已确认 verify 路径不会用当前代码重建模型，只在 SHA 校验后读取 checkpoint 并重算指标，所以确实不依赖当前模型代码。v1 计划只能 verify，并按其当时完整的 runtime 核对，没有被裁剪成新清单。实现与 r5 要求一致。
-- S0 回归：s0_cpu 的 historical 与 nodesem 输出逐文件比较，预测、梯度审计、监督清单、优化器配置逐字节相同，其余文件只在耗时、SHA 与 binding 字段上不同，数值字段全部相同。
-- S1（r5）：共享 LayerNorm 只作用于非空行；state_dict 与 named_parameters 中 token_bag/token_norm 各只出现一次；参数 6190692 = 6190564 + 128（LayerNorm 的 64+64）；1 轮 CPU 冒烟 loss 有限（train 0.8548，inner-val 0.8261），37 个新参数张量（bag 1 + norm 2 + 17×2 Linear）都有非零梯度。
+**Independent verification**
+- Runtime version separation. The runtime_refs list includes only the 8 training modules in RUNTIME_MODULES and the frozen DFG and original authors’ code. The execute mode requires matching current code and accepts only v2 plans. The verify mode omits comparison with current code and instead checks plan/seal/authorization, the runtime in started.json for each completed fit, the receipt (with an additional receipt.seal.json for v2), and all artifact SHA digests. Review confirmed that the verify path never reconstructs the model from current code. It only reads checkpoints and recomputes metrics after SHA verification, so it is genuinely independent of the current model code. Plans from v1 permit only verify and are checked against the complete runtime recorded at the time, with no reduction to the new manifest. The implementation satisfies r5.
+- S0 regression. File-by-file comparison of historical and nodesem outputs for s0_cpu showed byte-identical predictions, gradient audits, supervision manifests, and optimizer configurations. The remaining files differed only in timing, SHA digests, and binding fields. All numerical fields matched.
+- S1 (r5). Shared LayerNorm applies only to nonempty rows. Both token_bag and token_norm occur only once each in state_dict and named_parameters. The parameter count is 6190692 = 6190564 + 128 (64+64 for LayerNorm). The 1-epoch CPU smoke test yielded finite losses (train 0.8548, inner-val 0.8261). All 37 new parameter tensors (bag 1 + norm 2 + 17×2 Linear) had nonzero gradients.
 
-**对 r5 表述的更正（Codex 的意见成立）：** r5 写的是 S1（r4 初始化）“训练初期几乎没有输入信号、对比较不公平”。init_scale.json 显示，经过冻结 HGT 的偏置、残差与 LayerNorm 后，r4 第一层输出的标准差仍接近 1，所以不能断言 r4 无法学习。更准确的说法是：r4 中 h0 的标准差约 0.002，而第一层 LayerNorm 之前的信号约 0.037，节点输入只占约 6%，其余来自与节点无关的偏置和残差项；r5 中 h0（约 0.46）大于 LayerNorm 前的信号（约 0.13）。这些都是跨节点、跨维度合并的统计，不能证明学习能力，只说明 r5 让节点输入在初始化时占主导。r5 的决定在任何训练之前做出，不依赖结果，因此保留。
-另一个值得写进论文的观察：S0 在多邻居目标上有 88.9% 的注意力 head 最大权重 ≥0.99，S1（r4、r5）都是 0%，与 DFG Prompt 5 的饱和诊断一致。
-
-**用户批准的诊断边界**（冻结的 make_model/validate_registration 在装配时读取图内标签，诊断统计本身不读标签与评分）：处理正确，与 NS-P1 的完整性门禁一致。
+**Correction to the wording in r5 (Codex’s observation was valid).** Revision r5 stated that S1 (r4 initialization) had “almost no input signal early in training, making the comparison unfair”. The file init_scale.json shows that after the frozen HGT biases, residuals, and LayerNorm, the standard deviation of the first-layer output in r4 remained close to 1. Thus, one cannot conclude that r4 was unable to learn. More precisely, in r4 the standard deviation of h0 was approximately 0.002, whereas the signal before the first LayerNorm was approximately 0.037. Node inputs accounted for only about 6%, with the remainder attributable to node-independent biases and residual terms. In r5, h0 (approximately 0.46) exceeded the signal before LayerNorm (approximately 0.13). These statistics pool nodes and dimensions. They establish only that r5 makes node inputs dominant at initialization and do not demonstrate learning capacity. Retain the r5 decision because it preceded all training and was independent of the results.
+Another observation worth reporting in the paper is that for targets with multiple neighbors, 88.9% of attention heads in S0 had maximum weights ≥0.99, compared with 0% for S1 under both r4 and r5. This agrees with the saturation diagnostics in DFG Prompt 5.
+
+**User-approved diagnostic scope** (frozen make_model/validate_registration read labels in the graph during assembly, while diagnostic statistics themselves read neither labels nor scores). The handling is correct and consistent with the NS-P1 integrity gate.
 
-结论：NS-P1b 验收通过，没有遗留问题，进入 NS-P2。
+Conclusion: NS-P1b passed acceptance with no unresolved issues. Proceed to NS-P2.
 
-## 5D. NS-P2 审查记录（2026-11-02，Claude）
+## 5D. NS-P2 review record (2026-11-02, Claude)
 
-**独立核对（在提交的 text.jsonl 与 manifest 上复算）：**
-- 行数：F3 全集 12223/7892/18610/13693，其中 env_source 187/182/298/261，与 DFG 记录一致。
-- cut_mode 分布由 DFG 节点类型计数逐项推出，全部吻合，例如重入合约：头部 412+86+45=543，签名 3651+165+165=3981，条件 1232+28+7=1267，END 占位 1197+35=1232，完整文本 11289 + env 298 = 11587；回退 0；全部行的 text_sha256 与文本一致；两个视图的行身份与 cut_mode 逐行相同。
-- 抽样检查各类截取文本（条件、for 头部、签名含 modifier/returns、合约继承头部、struct、END 占位、环境键）均正确。
-- 匿名视图中没有文件名；没有 SolidiFI 标记名。仍以原名出现的只有十余个（data、number、min、max、sig、interfaceId 以及 abi.encodePacked 等内置成员）。【r8 更正】它们是 identifier 节点，但在 8G 的保留表中（EXCLUDED_NAMES 由一段字符串加一个拼接列表组成，审查时只解析了字符串部分，漏掉了列表）；保留是按拼写进行的，所以用户自己命名为 data 的变量也会保留原名。这是 8G 视图本身的性质，NS-P2b 已按 AST 统计。
-- 8 份编码 manifest：版本、模态、F0/F3 指纹、行集合、present、implementation、assets、input_text 都符合载体契约；encoding_summary 中 8 次编码重复运行逐位一致。
-- carrier._aligned 的超集改动正确：原节点顺序严格一致，只允许省略辅助节点，辅助行按身份查找。
-- 生产者扰动测试（两个视图，(a)(b)(c) 三项）存在于 test_text_view.py。
-- nodesem 环境：Python 3.10.21、torch 2.6.0+cu118、transformers 4.46.3；pip 首次安装时动到了 Python 3.10 的 user-site（filelock、tqdm、typing_extensions），已按原版本与 wheel SHA 恢复，此后统一 PYTHONNOUSERSITE=1，编码器拒绝启用 user-site；mando 未改动。记录完整。
+**Independent verification by recomputation from the committed text.jsonl and manifests**
+- Row counts. The full F3 sets contained 12223/7892/18610/13693 rows, including 187/182/298/261 env_source rows, consistent with the DFG records.
+- The cut_mode distributions derived item by item from DFG node type counts matched throughout. For example, the reentrancy contract counts were headers 412+86+45=543, signatures 3651+165+165=3981, conditions 1232+28+7=1267, END placeholders 1197+35=1232, and full text 11289 + env 298 = 11587. There were 0 fallbacks. Every text_sha256 matched the text. Row identities and cut_mode matched row by row across the two views.
+- Spot checks confirmed correct extraction for all types (conditions, for headers, signatures including modifier/returns, contract inheritance headers, struct, END placeholders, and environment keys).
+- The anonymized view contains no filenames or SolidiFI marker names. Only slightly more than ten names remain in their original form (data, number, min, max, sig, interfaceId, and built-in members such as abi.encodePacked). [r8 correction] These are identifier nodes listed in the 8G reserved-name table (EXCLUDED_NAMES consists of a string and a concatenated list. The review parsed only the string and overlooked the list). Since preservation is based on spelling, even a user-defined variable named data retains its original name. This is a property of the 8G view itself. NS-P2b quantified it using the AST.
+- For all 8 encoding manifests, the version, modality, F0/F3 fingerprints, row sets, present, implementation, assets, and input_text met the carrier contract. In encoding_summary, repeated runs of all 8 encodings were bitwise identical.
+- The superset change to carrier._aligned is correct. Original nodes must remain in exactly the same order. Only auxiliary nodes may be omitted, and auxiliary rows are located by identity.
+- The producer perturbation tests (both views, all three cases (a)(b)(c)) are in test_text_view.py.
+- The nodesem environment uses Python 3.10.21, torch 2.6.0+cu118, and transformers 4.46.3. The initial pip installation affected the Python 3.10 user-site (filelock, tqdm, typing_extensions). These packages were restored using the original versions and wheel SHA digests. All subsequent operations use PYTHONNOUSERSITE=1, and the encoder refuses to run with user-site enabled. The mando environment was unchanged. Documentation is complete.
 
-**问题：**
-1. **四处文档的中文全部写成了 `?`（必须修）**：见 NS-P2b。
-2. **逐文件编号的影响（需量化，不改决定）**：同一条语句在不同文件中被编成不同的 vN，导致匿名视图的唯一文本数是原名视图的 2–3 倍（重入节点 7223 对 2846）；跨文件共享的原文语句中约 87% 因此分裂。决定沿用 8G 编号（第 4.5 节），NS-P2b 测量其对向量的影响。
-3. **implementation 绑定包含 carrier.py**：text_view 导入了载体中的函数，所以绑定是对的；但之后若修改 carrier.py，全部编码特征都要重新生成（约 4 分钟 GPU，代价不大）。
+**Issues**
+1. **All Chinese text in four documentation passages was written as `?` (correction required)**. See NS-P2b.
+2. **Impact of per-file numbering (quantify without changing the decision)**. The same statement receives different vN identifiers across files, yielding 2–3 times as many unique texts in the anonymized view as in the original-name view (7223 versus 2846 for reentrancy nodes). Approximately 87% of original statements shared across files split into variants as a result. Retain 8G numbering as decided in Section 4.5. NS-P2b will measure the effect on vectors.
+3. **The implementation binding includes carrier.py**. This binding is correct because text_view imports functions from the carrier. Subsequent changes to carrier.py will require regeneration of all encoded features (approximately 4 minutes of GPU time, a modest cost).
 
-结论：NS-P2 的实现与数据成立；完成 NS-P2b 后进入 NS-P3。
+Conclusion: The NS-P2 implementation and data are valid. Complete NS-P2b before proceeding to NS-P3.
 
-## 5E. NS-P2b 审查记录（2026-11-02，Claude）
+## 5E. NS-P2b review record (2026-11-02, Claude)
 
-**独立核对：**
-- 文档修复：四份文档各自只有一个连续区域被改动；该区域在 e5aab8d2 中全部是 ASCII（0 个非 ASCII 字节，问号 377/2203/645/2058 个），区域之前的全部字节与之后的结尾字节逐字节相同。新内容是 UTF-8 中文（中文字符 993/4697/2169/1038 个），没有连续问号。offline/README.md 中被写成问号的一个章节符号也已修复。现在这六份文件全文都能按 UTF-8 严格解码，没有任何连续 3 个问号或替换字符。
-- 重写后的 NS-P2 报告中的行数、去重数、去重率、峰值显存、环境版本与证据文件一致；总耗时 218.936 秒与各任务耗时之和 218.937 的差异只是舍入。
-- 编号影响：分组数、分裂组数、各组匿名变体数与两两配对数，我从提交的 text.jsonl 重新计算，全部相同（例如重入节点 841/735 组、75457 对）。余弦本身需要本地 NPZ，无法在仓库中复算，以 Codex 的结果为准。
-- doc_check：严格 UTF-8 解码、按追加前字节数只检查新内容、拒绝连续问号与替换字符、`--expect-cjk` 要求中文；不在 RUNTIME_MODULES 中。实现正确。
-- 用户在两轮之间另做的核查（training_changes §75 与 artifacts/ns_p2_review_20261102/）与本审查的结论一致。
+**Independent verification**
+- Document repair. Only one contiguous region changed in each of the four documents. In e5aab8d2, these regions contained only ASCII (0 non-ASCII bytes, with 377/2203/645/2058 question marks). Every byte preceding the region and the trailing bytes following it remained identical. The new content is UTF-8 Chinese (993/4697/2169/1038 Chinese characters), without consecutive question marks. A section sign written as a question mark in offline/README.md was also repaired. All six files now decode strictly as UTF-8 throughout, without any sequence of 3 question marks or any replacement characters.
+- Row counts, deduplicated counts, deduplication rates, peak GPU memory usage, and environment versions in the rewritten NS-P2 report matched the evidence files. The discrepancy between the total runtime of 218.936 seconds and the sum of individual task durations, 218.937, is solely due to rounding.
+- Numbering effects. I recomputed the number of groups, split groups, anonymized variants per group, and pairwise comparisons from the committed text.jsonl. All matched (e.g., 841/735 groups and 75457 pairs for reentrancy nodes). Computing the cosine similarities themselves requires local NPZ files unavailable in the repository. Codex’s results are authoritative for these values.
+- doc_check performs strict UTF-8 decoding, checks only additions using the byte count before appending, and rejects consecutive question marks and replacement characters. The `--expect-cjk` option requires Chinese text. It is outside RUNTIME_MODULES. The implementation is correct.
+- The user’s separate checks between the two rounds (training_changes §75 and artifacts/ns_p2_review_20261102/) agree with this review.
 
-**编号影响的结论：** 同一原文语句的不同匿名变体，向量平均余弦为 0.90–0.92（5% 分位约 0.80），同类型不同原文的随机对照为 0.60–0.64。编号会使向量有可见的变化，但变体之间仍远比不同语句接近。按第 4.5 节的决定保留 8G 编号。若以后要量化这部分噪声对检测的影响，可在 N-B 中加一个只作描述的对照（节点文本内规范编号的 S2），现在不加。
+**Findings on numbering effects.** Different anonymized variants of the same original statement had mean vector cosine similarities of 0.90–0.92 (5% quantile approximately 0.80), compared with 0.60–0.64 for random controls pairing different original texts of the same type. Numbering visibly alters the vectors, but variants remain much closer to one another than different statements. Retain 8G numbering under Section 4.5. If the effect of this noise on detection needs to be quantified later, a descriptive control can be added to N-B (S2 with canonical numbering within each node’s text). Do not add it now.
 
-**更正：** 第 5D 节中“这些名字不是 identifier 节点”的说法是我的错误，Codex 的核查正确，已在 5D 中更正。
+**Correction.** My statement in Section 5D that “these names are not identifier nodes” was incorrect. Codex’s verification was correct, and I have amended 5D.
 
-**过程问题（已妥善处理）：** `git diff --check` 对原样归档的 diff 文件报尾随空格，Codex 只对这一份归档豁免格式检查，并严格核对其 SHA。处理合理。
+**Process issue (resolved appropriately).** The command `git diff --check` flagged trailing spaces in a diff archived verbatim. Codex exempted only this archive from formatting checks and strictly verified its SHA digest. The handling was reasonable.
 
-结论：NS-P2b 验收通过，没有遗留问题，进入 NS-P3。
+Conclusion: NS-P2b passed acceptance with no unresolved issues. Proceed to NS-P3.
 
-## 6b. 扩展到其余 5 类的前提（r9 记录，现在不执行）
+## 6b. Prerequisites for extension to the remaining 5 classes (recorded in r9, do not execute now)
 
-NodeSem 的代码按通用设计实现（第 4.6 节原则 1），但它的输入依赖基准 v2，而基准 v2 目前只为重入与访问控制建立。扩展到 arithmetic、denial_of_service、front_running、time_manipulation、unchecked_low_level_calls 之前，需要按顺序完成：
-1. **DFG 图**：按 scripts/DFG/dfg_v2/EXTENDING.md 登记类别、封存输入、构建并核验 F1–F3 图存储。
-2. **基准 v2 的三项输入**（EXTENDING.md 写于 8D 之前，没有覆盖这些）：
-   - 8D 式的分组折（精确与近重复源码分在同一组）；
-   - 8G 式的 N-anon-s 改名视图与泄漏探针（P2/P3、关键字基线）。这些类别的 SolidiFI 标记名（例如 `_intou`、`_TOD`、`_tmstmp`、`_unchk`）同样会被全标识符改名去掉，但探针必须重新通过；
-   - L-audit 标签视图：8B/8C 的标签审计是按重入与访问控制的 SolidiFI bug log 做的，其余类别要重新做截断、溢出标签与 C1/C2 的审计。
-3. **NodeSem**：在新类别上重跑 NS-P2（text_view 对未识别的节点类型回退为完整文本并计数，扩展时检查回退数）、NS-P3a/P3b（事实与特征），再按 NS-P5 的方式封存计划。
-这些工作应另立 Prompt，并写进 DFG 与 NodeSem 两边的计划；本轮的冒烟（NS-P3a 第 3 节）只验证事实抽取能在这些类别的源码上运行。
+NodeSem implements a general design (Section 4.6, principle 1), but its inputs depend on benchmark v2. Benchmark v2 currently covers only reentrancy and access control. Before extending to arithmetic, denial_of_service, front_running, time_manipulation, and unchecked_low_level_calls, complete the following steps in order.
+1. **DFG graphs**. Follow scripts/DFG/dfg_v2/EXTENDING.md to register the classes, seal the inputs, and build and verify the F1–F3 graph stores.
+2. **Three inputs for benchmark v2** (EXTENDING.md predates 8D and does not cover these).
+   - Grouped folds as in 8D (assign exact and near-duplicate source files to the same group).
+   - The N-anon-s renaming view and leakage probes as in 8G (P2/P3, keyword baseline). Renaming all identifiers will also remove SolidiFI marker names in these classes (e.g., `_intou`, `_TOD`, `_tmstmp`, `_unchk`), but the probes must pass again.
+   - The L-audit label view. The 8B/8C label audit used the SolidiFI bug logs for reentrancy and access control. Repeat the truncation, overflow-label, and C1/C2 audits for the remaining classes.
+3. **NodeSem**. Rerun NS-P2 for the new classes (text_view falls back to full text for unrecognized node types and counts the fallbacks. Check these counts during extension), then NS-P3a/P3b (facts and features), and seal the plan as in NS-P5.
+Define this work in a separate Prompt and include it in both the DFG and NodeSem plans. The current smoke test (NS-P3a Section 3) verifies only that fact extraction can run on source code from these classes.
 
-**DFG 侧审查补充（2026-11-02）。** 详见 dfg-v2 分支 `scripts/DFG/dfg_v2/PROMPTS.md` 第 4.10j 节。其中与 NodeSem 直接相关的两点：
-- **SolidiFI 注入片段的语义与类别名不完全吻合。**
-  - denial_of_service 的注入标记是 `_unchk`，片段为 `if (!addr.send(10 ether) || 1==1) {revert();}`；
-  - unchecked_low_level_calls 的注入标记是 `bug_unchk_send`，片段为 `msg.sender.transfer(1 ether);`，transfer 失败时会回滚，这并不是“未检查的低层调用”。
-  - 扩展时，这两类的 SolidiFI 层与非 SolidiFI 层必须分开报告与解读。M3a 的字段设计不得为了拟合这些片段而调整。
-- **算术类会因匿名化丢失 SafeMath 的名字。** N-anon-s 会把 SafeMath 及其 add/sub/mul 改成 vN。M3a/M2 需要用结构表达“经过检查的库运算”：例如在 L 组（函数汇总）中对被调用的同文件库函数或内部函数做一层汇总，记录其函数体内是否对运算结果设置了 require/assert/if 守卫。否则算术类的主视图会系统性地丢失这一合法语义。这一项应在 NS-P3a 实现事实之前决定，不依赖任何结果。
+**DFG review addendum (2026-11-02).** See Section 4.10j of `scripts/DFG/dfg_v2/PROMPTS.md` on branch dfg-v2. Two points directly concern NodeSem.
+- **The semantics of SolidiFI injection fragments do not fully correspond to the class names.**
+  - The injection marker for denial_of_service is `_unchk`, and the fragment is `if (!addr.send(10 ether) || 1==1) {revert();}`.
+  - The injection marker for unchecked_low_level_calls is `bug_unchk_send`, and the fragment is `msg.sender.transfer(1 ether);`. A failed transfer reverts, so this is not an “unchecked low-level call”.
+  - During extension, report and interpret the SolidiFI and non-SolidiFI strata separately for these two classes. Do not adjust the M3a field design to fit these fragments.
+- **Anonymization removes the SafeMath name in the arithmetic class.** N-anon-s renames SafeMath and its add/sub/mul methods to vN. M3a/M2 must represent “checked library operations” structurally. For example, group L (function summaries) could summarize one level of calls to library or internal functions in the same file and record whether their bodies guard operation results with require/assert/if. Otherwise, the primary view for arithmetic will systematically lose this legitimate semantic information. Decide this before implementing facts in NS-P3a, independently of all results.
 
-## 5F. NS-P3a 审查记录（2026-11-02，Claude）
+## 5F. NS-P3a review record (2026-11-02, Claude)
 
-**已核实正确的部分：**
-- DFG 接口：facts_io.check_layer_edge 逐项复现 dfg_v2/pipeline._evidence 的检查（索引范围与唯一性、端点一致、L1 非自事实、L2/L3 必须已投影、关系与环境键一致）；L1 符号按封存的 route 重建冻结的 SymbolTable/ExtendedSymbolTable，按完整 ID 精确查找，不一致即报错；24681 次查找通过。图、证据、源码都先核对 SHA。
-- 行数与身份：四个任务 18610/12223/13693/7892 行，与 text_v1 的 F3 全集一致。
-- 守卫的关键区分在真实数据上成立：phishable.sol 与 mycontract.sol 的 `require(tx.origin == owner)` 的自身条件是 env 对状态；SolidiFI 模板 `require(tx.origin == owner_txoriginN)` 是 env 对参数；其后的转账语句带有规则 1 守卫。
-- `.call.value(x)` 未被调用的语义（访问控制两个任务各 334 处）、一层同文件库/内部函数的运算检查（不依赖 SafeMath 名字，回应了 DFG 侧关于匿名化丢失 SafeMath 的意见）、using-for 库调用不计为外部调用、未解析 modifier 记为未知，这些处理都正确。
-- 用户批准的五项细节（必然成立的极性、唯一一层运算检查、封存符号身份、金额与混合返回值 unknown、共享基类声明的授权汇总）合理。
+**Verified findings**
+- DFG interface. The function facts_io.check_layer_edge reproduces the checks in dfg_v2/pipeline._evidence individually (index bounds and uniqueness, matching endpoints, non-self facts for L1, mandatory projection for L2/L3, and consistency between relations and environment keys). For L1 symbols, reconstruct the frozen SymbolTable/ExtendedSymbolTable using the sealed route and perform exact lookups by full ID, raising an error on mismatch. All 24681 lookups passed. Verify the SHA digests of graphs, evidence, and source code before use.
+- Row counts and identities. The four tasks contained 18610/12223/13693/7892 rows, matching the complete F3 sets in text_v1.
+- Real data confirmed the key distinction between guards. The condition in `require(tx.origin == owner)` in phishable.sol and mycontract.sol compares an environment value with state. The SolidiFI template `require(tx.origin == owner_txoriginN)` compares an environment value with a parameter. The subsequent transfer statement carries a rule 1 guard.
+- Correct handling was confirmed for the semantics of an uninvoked `.call.value(x)` (334 occurrences in each access control task), one-level operation checks for library/internal functions in the same file (independent of the SafeMath name, addressing the DFG concern that anonymization removes SafeMath), exclusion of using-for library calls from external calls, and classification of unresolved modifiers as unknown.
+- The five user-approved details are reasonable (guaranteed polarity, a single level of operation checking, sealed symbol identity, unknown for amounts and mixed return values, and authorization summaries for shared base-class declarations).
 
-**必须修正的问题（NS-P3a2）：**
-1. **状态未知被整函数扩散（实现错误）**：见 NS-P3a2 背景第 1、2 条。state unknown 66%–81% 中，绝大部分由内置名触发的 state_name_missing 造成，而不是真正的状态不确定。
-2. **析取型发送者守卫（方案错误）**：第 4.6 节“|| 不计入”的规则对 `msg.sender == owner || msg.sender == admin` 这类常见写法是错的，NS-P3a2 修正。
-3. **名字无关性没有被检验**：原名单视图下，原计划中“两个视图逐位相同”的检验不再执行。M3a 的设计依赖于“与名字无关”，至少需要 fixture 级的改名测试。
+**Issues requiring correction (NS-P3a2)**
+1. **Unknown state propagated across the entire function (implementation error)**. See items 1 and 2 in the background to NS-P3a2. Most of the 66%–81% of cases with state unknown arose from state_name_missing triggered by built-in names, with little genuine uncertainty about state.
+2. **Disjunctive sender guards (design error)**. The rule in Section 4.6 that “|| does not count” is incorrect for common expressions such as `msg.sender == owner || msg.sender == admin`. NS-P3a2 corrects it.
+3. **Name independence was not tested**. With only the original-name view, the planned test for “bitwise identity between the two views” is no longer performed. M3a relies on name independence and requires at least fixture-level renaming tests.
 
-**与方案冲突、需要用户决定的事项：EXPERIMENT_POLICY.md（只用原名视图）。**
-NS-P3a 期间按用户指令写入的 EXPERIMENT_POLICY.md 规定后续实验只用原名、facts 拒绝匿名视图。这推翻了 2026-10-31 与用户确定的“匿名视图为唯一主终点、原名视图为次要终点”。若保持原名为主，需要清楚以下后果，并在 NS-P4 之前改写后续 Prompt：
-- **名字泄漏**：8B–8D 已证明，原名下 SolidiFI 注入代码的名字（如 `owner_txorigin12`、`userBalance_re_ent19`）几乎直接给出标签：在访问控制节点任务上，不经学习的标识符规则（8B）达到 98.97，高于所有 GNN；8D 中只把注入标记换成 idN 的视图上，无学习规则在 SolidiFI C2 子集上也达到 99.98。其余 5 类的注入名同样带标记（`_intou`、`_TOD`、`_tmstmp`、`_unchk`、`bug_unchk_send`）。预训练代码编码器（M1/M2）与 LLM（M3b）会直接读到这些名字，原名下的 S2–S7 增益无法与“认出注入标记”区分开。M3a 按设计与名字无关（一处例外），受影响较小。
-- **基线**：8H 的 S0 是匿名特征，不能作为原名实验的配对基线；需要在原名、分组折、L-audit 下重跑 S0 × {G0, G3R} 共 60 个 fit。
-- **可比性**：DFG 的主结果（8H）是匿名视图，NodeSem 改为原名后，两个创新点的结果不在同一视图上。
-可选方案：(A) 恢复匿名为主、原名为次（原计划）；(B) 原名为主，但预先登记必须报告的对照：原名 S0 基线、非 SolidiFI 层、按类别的标识符规则基线，以及匿名视图上的 S0/S4 作为泄漏对照；(C) 两个视图都作为主终点，共同做 Holm 校正，并预先规定结论只在两者一致时成立。facts 与 M3a 在三种方案下都可直接使用（只有 names 字段与视图有关）。
+**Conflict with the design requiring a user decision: EXPERIMENT_POLICY.md (original-name view only).**
+Written under user instructions during NS-P3a, EXPERIMENT_POLICY.md specifies that subsequent experiments use only original names and that facts reject the anonymized view. This supersedes the agreement with the user on 2026-10-31 that “the anonymized view is the sole primary endpoint and the original-name view is a secondary endpoint”. If the original-name view remains primary, the following consequences must be understood, and subsequent Prompts must be rewritten before NS-P4.
+- **Name leakage**. Results from 8B–8D demonstrated that under original naming, SolidiFI injection names (e.g., `owner_txorigin12`, `userBalance_re_ent19`) almost directly reveal the labels. On the access control node task, an identifier rule without learning (8B) achieved 98.97, exceeding every GNN. In 8D, even in the view replacing only injection markers with idN, a rule without learning achieved 99.98 on the SolidiFI C2 subset. Injected names in the remaining 5 classes also contain markers (`_intou`, `_TOD`, `_tmstmp`, `_unchk`, `bug_unchk_send`). Pretrained code encoders (M1/M2) and the LLM (M3b) read these names directly. Under original naming, gains for S2–S7 cannot be distinguished from “recognition of injection markers”. M3a is designed to be name-independent (with one exception) and is less affected.
+- **Baseline**. S0 in 8H uses anonymized features and cannot serve as a paired baseline for original-name experiments. Rerun S0 × {G0, G3R} for 60 fits with original names, grouped folds, and L-audit.
+- **Comparability**. The primary DFG results (8H) use the anonymized view. Switching NodeSem to original names puts the results for the two methodological contributions on different views.
+Options: (A) Restore anonymized names as primary and original names as secondary (original plan). (B) Use original names as primary but preregister mandatory controls: the original-name S0 baseline, the non-SolidiFI stratum, identifier-rule baselines by class, and S0/S4 on the anonymized view as leakage controls. (C) Treat both views as primary endpoints, apply Holm adjustment jointly, and stipulate in advance that conclusions hold only when both views agree. All three options can use facts and M3a directly (only the names field depends on the view).
 
-结论：NS-P3a 的大部分实现正确，DFG 接口正确；先完成 NS-P3a2，并由用户确认视图口径，再进入 NS-P3b。
+Conclusion: Most of the NS-P3a implementation is correct, and the DFG interface is correct. Complete NS-P3a2 and obtain user confirmation of the view policy before proceeding to NS-P3b.
 
-## 5G. NS-P3a2 审查记录（2026-11-02，Claude）
+## 5G. NS-P3a2 review record (2026-11-02, Claude)
 
-**复核方式**：在独立环境中用仓库内的 tree-sitter-solidity 源码重新编译语法库，运行全部 facts 测试（350 通过）；逐行检查 revision_comparison.json 中各字段的变化方向；用审计中的问题位置回到原始源码核对剩余未知；对守卫逻辑构造对照用例。
+**Review procedure**. Recompile the grammar library in an independent environment from the repository’s tree-sitter-solidity source and run all facts tests (350 passed). Check the direction of changes in each field of revision_comparison.json row by row. Use the locations flagged in the audit to verify remaining unknowns against the original source. Construct control cases for guard logic.
 
-**已核实正确：**
-- 冻结的 DFG、HGT、tokenizer、标签与图代码没有改动（git diff 为空）；accepted_attempt2 保留。
-- state 未知从 6627/4350/5947/3774 降到 78/32/75/29；剩余的来源是名字歧义（例如 ERC20 中 mapping 与同名函数 balanceOf/allowance/totalSupply）、无法解析的别名、未投影的状态效应、assembly，以及下面的 throw。
-- 内置名、裸被调函数、事件名、类型名的分类正确；emit/revert 的参数被 call_argument 包裹，不会被误当成事件名。
-- 所有守卫变化都是 false→true（析取型发送者守卫），没有守卫丢失；读写条目只有 auth 位变化。
-- payable_fallback 在 31/20/51/34 个合约行由 false 变为 true：旧实现只看有 HCG 节点的函数，漏掉了 `function () external payable`（逐个核对 buggy_18/19/25 等源码）；这是 NS-P3a 的遗留错误，本轮的全 AST 汇总修正了它。
-- 用户批准的三项调整合理：逐字段 unknown_fields 比整组 status 更准确；比较清单补入 order.status 是我写 NS-P3a2 时的遗漏；受限布尔适配是必要的（冻结语法确实误解析，见下）。
+**Verified findings**
+- The frozen DFG, HGT, tokenizer, label, and graph code remained unchanged (empty git diff). The accepted_attempt2 record was preserved.
+- Unknown state counts fell from 6627/4350/5947/3774 to 78/32/75/29. Remaining causes include name ambiguity (e.g., mappings and identically named balanceOf/allowance/totalSupply functions in ERC20), unresolved aliases, unprojected state effects, assembly, and the throw issue below.
+- Classification of built-in names, bare callees, event names, and type names is correct. Arguments to emit/revert are wrapped in call_argument and cannot be mistaken for event names.
+- All guard changes were false→true (disjunctive sender guards), with no guard lost. Only the auth bits changed in read/write entries.
+- The payable_fallback value changed from false to true in 31/20/51/34 contract rows. The previous implementation inspected only functions with HCG nodes and missed `function () external payable` (verified individually in buggy_18/19/25 and other source files). The full-AST aggregation in this round corrected this residual NS-P3a error.
+- The three user-approved adjustments are reasonable. Per-field unknown_fields is more precise than a group-wide status. Adding order.status to the comparison list corrects my omission when writing NS-P3a2. Restricted Boolean adaptation is necessary (the frozen grammar does misparse expressions, as detailed below).
 
-**需要修正（NS-P3a3）：**
-1. 冻结语法把 `a && msg.sender == owner` 解析成 `(a && msg).sender == owner`。布尔适配只在含 `||` 或负极性时启用，正极性合取仍漏判：buggy_2/buggy_3 的 `assert(msg.sender==owner && msg.sender!=newOwner)` 不是发送者守卫，`owner=newOwner` 被计为未受保护写入。
-2. `throw` 被当成未解析的状态值（10/10/32/8 次），包括 etherbank.sol 与 reentrancy_simple.sol。
-3. 汇总字段的未知没有用三值逻辑：已有确定 true 或 "many" 的字段仍被标为未知。
-4. K 组未知的作用目标过宽（targets=None 作用于整个合约的全部声明）。
-5. dominators 的写法依赖 networkx 2.6.3 的行为。
-第 3、4 项不影响已知值的正确性，只影响有多少信息被掩码；第 1、2 项是事实错误，但涉及的行数少。
+**Corrections required (NS-P3a3)**
+1. The frozen grammar parses `a && msg.sender == owner` as `(a && msg).sender == owner`. Boolean adaptation is enabled only when `||` is present or polarity is negative. Positive conjunctions still go undetected. In buggy_2/buggy_3, `assert(msg.sender==owner && msg.sender!=newOwner)` is not recognized as a sender guard, and `owner=newOwner` is counted as an unprotected write.
+2. The keyword `throw` is treated as an unresolved state value (10/10/32/8 occurrences), including in etherbank.sol and reentrancy_simple.sol.
+3. Unknowns in summary fields do not follow three-valued logic. Fields already known to be true or "many" are still marked unknown.
+4. Unknowns in group K affect too broad a set of targets (targets=None affects all declarations in the entire contract).
+5. The dominators implementation depends on the behavior of networkx 2.6.3.
+Items 3 and 4 affect only the amount of information masked, leaving the correctness of known values unchanged. Items 1 and 2 are factual errors, but they affect few rows.
 
-**视图口径**：用户没有选择第 5F 节的 A/B/C，并继续按 EXPERIMENT_POLICY（原名）执行；本文件从 NS-P3b 起按原名改写。我仍然认为名字泄漏需要对照，因此 NS-P3b 同时生成不含变量名的 CTX（ctx_masked）；原名 S0 基线与非 SolidiFI 分层在 NS-P5 计划中登记。
+**View policy**. The user did not select A/B/C from Section 5F and continued under EXPERIMENT_POLICY (original names). This document has been rewritten for original names from NS-P3b onward. I still consider controls for name leakage necessary. Therefore, NS-P3b will also generate CTX without variable names (ctx_masked). The original-name S0 baseline and non-SolidiFI stratification will be registered in the NS-P5 plan.
 
-结论：NS-P3a2 的主体正确，先完成 NS-P3a3，再进入 NS-P3b；NS-P4（融合与冒烟）在 NS-P3b 之后。
+Conclusion: The main implementation of NS-P3a2 is correct. Complete NS-P3a3 before proceeding to NS-P3b. NS-P4 (fusion and smoke tests) follows NS-P3b.
 
-## 5H. NS-P3a3 审查记录（2026-11-02，Claude）
+## 5H. NS-P3a3 review record (2026-11-02, Claude)
 
-**结论：通过。** 下一步是 NS-P3b（M2/CTX 与 M3a/STATIC），NS-P4 在其后。
+**Conclusion: Passed.** Next is NS-P3b (M2/CTX and M3a/STATIC), followed by NS-P4.
 
-**复核：**
-- 独立环境（重新编译的语法库）中全部 facts 测试 413 通过；在 networkx 3.7 下去掉我自己的兼容补丁后同样通过，dominators 修正有效。
-- 守卫：对 15 个构造条件逐一检查（正/负极性的合取、析取、De Morgan、mapping 下标中的 msg.sender、三元表达式、混合项），结果全部符合定义；buggy_2/buggy_3 的 changeOwner 写入现在受发送者守卫保护，unguarded_write_functions 2→1。
-- Codex 提出的两项调整是对的：我在 NS-P3a3 中写的“合取只保留发送者相等组合”会丢掉原有的 state_param 等组合，属于我的表述错误；误解析判据补充数组 base 跨越布尔运算（buggy_21）也是必要的。
-- 逐行比较 attempt3→attempt4：调用、环境、算术、语法、DFG、读写变量与形状在四个任务中零变化；没有任何字段由已知变为未知；已知值的变化只有守卫带来的 sender_guard false→true（每任务 3）与 unguarded 计数减少。被解除掩码但取值不是 true/many 的字段，抽查后都来自目标收窄：例如 balanceOf 的歧义只再作用于 balanceOf；只含 mload/extcodesize/mstore 的 assembly（buggy_30/31/43/44、spank_chain_payment 等）不再使函数的 state_write 未知。
-- 未知比例：state 68/22/43/21，K 105/85/33/15（约 4%），L 52/18/52/18，M 13/8/15/8。
+**Review**
+- All 413 facts tests passed in an independent environment with a recompiled grammar library. They also passed under networkx 3.7 after removal of my compatibility patch, confirming the effectiveness of the dominators correction.
+- Guards. Individual checks of 15 constructed conditions (positive/negative conjunctions, disjunctions, De Morgan’s laws, msg.sender in mapping subscripts, ternary expressions, and mixed terms) all matched the definition. The changeOwner writes in buggy_2/buggy_3 are now protected by sender guards, with unguarded_write_functions decreasing from 2→1.
+- Both adjustments proposed by Codex were correct. My wording in NS-P3a3 that “conjunctions retain only sender equality combinations” would have discarded existing combinations such as state_param. This was a drafting error on my part. It was also necessary to extend the misparse criterion to array bases spanning Boolean operations (buggy_21).
+- Row-by-row comparison of attempt3→attempt4 found zero changes across all four tasks in calls, environment, arithmetic, syntax, DFG, variables read and written, or shapes. No field changed from known to unknown. The only changes in known values were guard-related transitions of sender_guard from false→true (3 per task) and reductions in unguarded counts. Spot checks of unmasked fields whose values were neither true nor many attributed all such changes to narrower targeting. For example, ambiguity in balanceOf now affects only balanceOf. Assembly containing only mload/extcodesize/mstore (buggy_30/31/43/44, spank_chain_payment, etc.) no longer makes the function’s state_write unknown.
+- Unknowns: state 68/22/43/21, K 105/85/33/15 (approximately 4%), L 52/18/52/18, M 13/8/15/8.
 
-**已知限制（不阻塞，保守方向）：** 别名目标判断中 `address payable` 不能被 PRIMITIVE 完整匹配，被当成可能的引用类型，SolidiFI 文件中的 `address payable lastPlayer_*` 因此被列入别名问题的目标，使少数 K 字段多被掩码。不修改，记录在案。
+**Known limitation (nonblocking, conservative).** In alias target identification, PRIMITIVE cannot fully match `address payable`, which is consequently treated as a possible reference type. This includes `address payable lastPlayer_*` in SolidiFI files among the targets of alias issues, masking a few additional K fields. Record this limitation without changing the implementation.
 
-**视图口径（我的建议）：** 匿名视图（N-anon-s）作为主终点，原名作为次要终点。理由：(1) 四个任务中 SolidiFI 文件占 40/142、40/71、40/114、40/57，节点任务中占多数；8B–8D 已证明原名下这些文件的标签可以由名字直接读出，而且只替换注入标记的视图同样泄漏（99.98），所以部分改名不能代替全文件双射；(2) DFG 的主结果（8H）在匿名视图上，NodeSem 的增益应在同一视图、同一 S0 基线上衡量，可直接复用 8H 的 S0，不必新跑 60 个 fit；(3) M3a/STATIC 与名字无关，两种视图下相同，受影响的只是 TOKEN/CODE/CTX/LLM。原名视图的价值（预训练编码器与 LLM 能利用有意义的名字，更接近真实使用）通过次要终点与非 SolidiFI 分层来体现。若用户仍选原名为主，则必须预先登记：原名 S0 基线、非 SolidiFI 分层、ctx_masked 对照，以及关键配置在匿名视图上的复核。用户决定后，再据此调整 EXPERIMENT_POLICY.md 与 NS-P3b。
+**View policy (my recommendation).** Use the anonymized view (N-anon-s) as the primary endpoint and original names as the secondary endpoint. Reasons: (1) Across the four tasks, SolidiFI files account for 40/142, 40/71, 40/114, and 40/57, constituting the majority in the node-level tasks. Results from 8B–8D show that names in the original-name view directly reveal labels in these files. The view replacing only injection markers also exhibits leakage (99.98), so partial renaming cannot substitute for a file-wide bijection. (2) The primary DFG results (8H) use the anonymized view. NodeSem gains should be measured on the same view and against the same S0 baseline. The S0 results from 8H can be reused directly, avoiding 60 new fits. (3) M3a/STATIC is name-independent and identical in both views. Only TOKEN/CODE/CTX/LLM are affected. The value of original names (pretrained encoders and LLMs can use meaningful names, more closely reflecting actual use) is captured by the secondary endpoint and non-SolidiFI stratification. If the user still chooses original names as primary, preregister the original-name S0 baseline, non-SolidiFI stratification, the ctx_masked control, and verification of key configurations on the anonymized view. Once the user decides, adjust EXPERIMENT_POLICY.md and NS-P3b accordingly.
 
-## 5I. NS-P3b 审查记录（2026-11-03，Claude）
+## 5I. NS-P3b review record (2026-11-03, Claude)
 
-**已核实正确：**
-- 在独立环境中运行 test_ctx_static 与 test_p3_acceptance（77 通过）；用 static_profile.encode 对 accepted_attempt4 全部行重算 STATIC，取 1 比例与 stats.json 逐列相同（最大差 0），独热组没有多于一位的行。
-- masked CTX：对 8 份 encoded_text 全量扫描，SolidiFI 标记（re_ent、txorigin、intou、tmstmp、TOD、unchk、bug_）在 masked 文本中为 0 行；除占位名外剩下的词都是关键字、类型、内建名与字段枚举。文件名只出现在元数据中，不进入编码文本。
-- 用户批准的四项调整合理：独立的 encode_ctx.py（保护 M1 清单的 SHA 绑定）、只读 AST 辅助信息、第 8 级截断（只发生在 buggy_35 的 masked 文本）、中断后复用首份成功结果（每份编码两遍逐位相同，清单绑定 SHA）。
-- “一层检查运算”未编码：Codex 如实报告并留下 unconsumed_facts.json，没有自行扩维，这是正确的做法；遗漏在我的第 4.5/4.6 节表中。
+**Verified as correct**
+- Ran test_ctx_static and test_p3_acceptance in an independent environment (77 passed). Recomputed STATIC for all rows of accepted_attempt4 using static_profile.encode. The proportions equal to 1 matched stats.json column by column (maximum difference 0). No row had more than one active bit in any one-hot group.
+- Masked CTX. A full scan of 8 encoded_text files identified SolidiFI markers (re_ent, txorigin, intou, tmstmp, TOD, unchk, bug_) in 0 masked rows. Apart from placeholders, the remaining words were keywords, types, built-in names and enumerated field values. Filenames occur only in metadata and are excluded from encoded text.
+- The four user-approved adjustments were reasonable. They comprised a separate encode_ctx.py (protecting SHA bindings in the M1 manifest), read-only auxiliary AST information, level 8 truncation (only in masked text for buggy_35) and reuse of the first successful result after interruption (two bitwise-identical encoding passes per item, with SHA digests bound by the manifest).
+- Checks on operations performed one call level down were not encoded. Codex correctly reported this, retained unconsumed_facts.json and avoided adding dimensions independently. The omission was in my tables in sections 4.5/4.6.
 
-**需要修正（NS-P3b2）：** 一层检查运算进入 STATIC；B/C/D 组未知时保留已证实的 true 位；参数来源写 "entry" 而不是 "unknown"。见第 5.5b2 节。
+**Corrections needed (NS-P3b2).** Include operations checked one call level down in STATIC. Preserve confirmed true bits when groups B/C/D are unknown. Record parameter provenance as "entry" instead of "unknown". See section 5.5b2.
 
-**名字泄漏的实测规模：** 原名 CTX 中含 SolidiFI 标记子串的行：reentrancy_node 5961/12223（48.8%），reentrancy_contract 5961/18610，access_control_node 3054/7892（38.7%），access_control_contract 3054/13693；masked 中为 0。这为第 5H 节的视图建议提供了直接的数据。用户在 NS-P3b 中继续使用原名为主，因此 NS-P4 同时登记 S3m/S4m（masked CTX）对照；CODE（M1）仍是原名，masked CTX 不能消除 CODE 中的名字，这一点在 NS-P5 计划中必须处理（原名 S0 基线、非 SolidiFI 分层，或在匿名视图上复核关键配置）。
+**Measured extent of name leakage.** In original-name CTX, rows containing SolidiFI marker substrings totaled reentrancy_node 5961/12223 (48.8%), reentrancy_contract 5961/18610, access_control_node 3054/7892 (38.7%) and access_control_contract 3054/13693. The masked count was 0. These observations provide direct evidence for the view recommendation in section 5H. The user retained original names as the primary view in NS-P3b. Accordingly, NS-P4 also registers S3m/S4m controls (masked CTX). CODE (M1) still contains original names. Masked CTX cannot remove names from CODE. The NS-P5 plan must address this through an original-name S0 baseline, non-SolidiFI stratification or verification of key configurations under an anonymized view.
 
-## 5J. NS-P3b2 审查记录（2026-11-03，Claude）
+## 5J. NS-P3b2 review record (2026-11-03, Claude)
 
-**结论：通过。** 下一步是 NS-P4。
+**Conclusion. Passed.** NS-P4 is next.
 
-**复核：**
-- STATIC：用 static_profile（v2，245 维）对 accepted_attempt4 全部行重算，与 attempt_b2 的 stats 逐列相同（最大差 0）；checked_by_helper=1 的行 271/105/214/103 与 NS-P3b 记录的未消费计数一致；没有任何行同时有 checked_by_helper=1 与 unknown.checked_call=1；没有任何行在守卫未知时置 D 组 none 位；顺序未知但保留了已证实 C 位的行 39/35/35/35（含 ext_call_in_loop）。
-- CTX：我独立比较新旧 8 份字段文件：变化行 3671/1942/4602/3118（原名与 masked 相同），把新文本中的 entry 换回 unknown 后与旧文本逐字相同，没有其他差异。剩余的 FROM unknown 只有 L1 不支持的行与循环更新表达式（++i、i++ 等，facts 中没有定义相对距离），参数来源已全部为 entry。
-- 新测试 96 项在独立环境通过；载体维度 S3=514、S4=760。
-- Codex 对测试夹具问题的处理（constructor/fallback 使用 facts 中实际的 function 类别；modifier 夹具因 L1 不支持而断言 unknown）是正确的，没有放宽生产断言。
+**Verification**
+- STATIC. Used static_profile (v2, 245 dimensions) to recompute all rows of accepted_attempt4. Results matched attempt_b2 statistics column by column (maximum difference 0). Counts of rows with checked_by_helper=1 were 271/105/214/103, matching the unused counts recorded in NS-P3b. No row had both checked_by_helper=1 and unknown.checked_call=1. No row set the group D none bit when guard status was unknown. Counts of rows retaining confirmed C bits despite unknown ordering were 39/35/35/35 (including ext_call_in_loop).
+- CTX. I independently compared the 8 new and previous field files. Changed rows totaled 3671/1942/4602/3118 (identical counts for original names and masked text). Replacing entry with unknown in the new text restored exact character-level agreement with the previous text. There were no other differences. The only remaining FROM unknown cases were rows unsupported by L1 and loop update expressions (++i, i++, etc., for which facts defines no relative distance). All parameters now have entry provenance.
+- All 96 new tests passed in an independent environment. Carrier dimensions were S3=514 and S4=760.
+- Codex correctly addressed fixture issues by using the actual function category from facts for constructor/fallback and asserting unknown for the modifier fixture because L1 lacks support. Production assertions were not relaxed.
 
-**记录的限制（不阻塞）：**
-- checked_call 的状态在语句中任一调用无法唯一解析时就是 unknown（每任务 35–115 行），其中已证实存在经检查运算的只有 7/4/6/4 行；按我在 NS-P3b2 中的规定，这些行的 checked_by_helper 为 0。严格按三值逻辑应保留为 1，但影响太小，不单独返工；以后修改 STATIC 时一并处理。
-- 循环更新表达式的来源距离仍写 unknown（每任务约 30 行），原因是冻结 facts 没有为它们定义相对距离。
+**Documented limitations (nonblocking)**
+- The checked_call status becomes unknown when any call in a statement cannot be uniquely resolved (35–115 rows per task). Only 7/4/6/4 of these rows contain confirmed checked operations. Under my NS-P3b2 specification, checked_by_helper is 0 for these rows. Strict three-valued logic would retain 1, but the effect is too small to justify separate rework. Address it with the next STATIC revision.
+- Source distance for loop update expressions remains unknown (about 30 rows per task) because the frozen facts define no relative distances for them.
 
-## 5K. NS-P4 审查记录（2026-11-03，Claude）
+## 5K. NS-P4 review record (2026-11-03, Claude)
 
-**已核实正确：**
-- 融合实现（adapter.py）与方案一致：连续模态 LayerNorm → 无偏置投影，STATIC 不归一化；按存在位求和加共享偏置；gated 对缺失模态屏蔽、全缺失时输出偏置且不产生 NaN（先替换整行再 softmax，前向与反向都安全）；dropout 只在训练模式、用局部 CPU Generator；旧 S1 的参数名与 p=0 算术路径保留。
-- model.validate 对各模态投影、归一化、门控、共享嵌入的注册逐项校验；layers=0 只允许 G0；HGT 与训练器未改。
-- 线性等价改用 float64 参考加容差（最大差 3.8e-05、输出尺度 114）是正确的：不同 GEMM 累加顺序无法保证 float32 逐位相同，我原来要求逐位相同是不可实现的；同一路径重复运行仍逐位相同。
-- FeatureSpec 允许 p=1 只为覆盖全缺失测试，生产配置为 0.1，合理。
-- CPU 冒烟 7 个配置全部通过（有限 loss、各模态投影有非零梯度、共同初值与 8H 相同、重载一致）；S0o 载体与原图 token 逐位相同（8 项），参数摘要与 8H S0 一致。构造时间未超过 8H 的 3 倍。
+**Verified as correct**
+- The fusion implementation (adapter.py) matches the plan. Continuous modalities use LayerNorm → bias-free projection. STATIC remains unnormalized. The fusion sums according to presence bits and adds a shared bias. The gated variant masks missing modalities and outputs the bias without NaNs when all are missing (replace the entire row before softmax to ensure safe forward and backward passes). Dropout uses a local CPU Generator only in training mode. Legacy S1 parameter names and the p=0 arithmetic path are preserved.
+- model.validate checks registration of each modality projection, normalization, gate and shared embedding individually. Only G0 permits layers=0. HGT and the trainer remain unchanged.
+- Using a float64 reference and tolerance for linear equivalence (maximum difference 3.8e-05, output scale 114) was correct. Different GEMM accumulation orders preclude guaranteed bitwise identity in float32. My original bitwise equality requirement was infeasible. Repeated runs through the same path remain bitwise identical.
+- FeatureSpec reasonably permits p=1 solely for testing all modalities missing. The production setting is 0.1.
+- All 7 CPU smoke configurations passed (finite loss, nonzero gradients for every modality projection, common initial values matching 8H and consistent reloads). S0o carriers matched original graph tokens bitwise (8 cases), and parameter digests matched 8H S0. Relative to 8H, construction time increased by a factor of at most 3.
 
-**需要修正（NS-P4b）：**
-1. **显存门槛是我的错误。** 8H 的 S0 在 reentrancy_contract/G3R 上最低空闲为 44–74 MiB（resources.csv），按 100 MiB 门槛同样会失败。S1o 的 peak allocated/reserved（1853/2074 MiB）不高于 8H S0（1895/2094 MiB），没有显存回退。Codex 按规则停止、保留现场、不重试，处理正确；但因此 S4 没有任何 GPU 验收，GPU 路径（设备转换、门控、dropout 掩码搬运）尚未验证。
-2. **dropout 种子不含节点类型**，各类型的掩码序列相同（我的种子定义遗漏）。
+**Corrections needed (NS-P4b)**
+1. **The GPU memory threshold was my mistake.** In 8H, S0 on reentrancy_contract/G3R had minimum free memory of 44–74 MiB (resources.csv) and would also have failed the 100 MiB threshold. For S1o, peak allocated/reserved memory (1853/2074 MiB) did not exceed 8H S0 (1895/2094 MiB), indicating no memory regression. Codex correctly stopped under the rule, preserved the state and avoided retries. Consequently, S4 received no GPU acceptance testing, leaving the GPU path (device conversion, gating and dropout mask transfer) unverified.
+2. **The dropout seed omits node type**, producing identical mask sequences across types (an omission in my seed definition).
 
-**对 NS-P5 的资源前提：** S4 在 reentrancy_contract/G3R 上很可能超出本机 4 GiB 卡；正式 N-A 若含该任务的 S4，需在服务器执行，或在 NS-P5 计划中明确分设备执行。
+**Resource prerequisite for NS-P5.** S4 on reentrancy_contract/G3R is likely to exceed the local 4 GiB card’s capacity. If formal N-A includes S4 for that task, execute it on the server or specify separate execution by device in the NS-P5 plan.
 
-## 5L. NS-P4b 审查记录（2026-11-03，Claude）
+## 5L. NS-P4b review record (2026-11-03, Claude)
 
-**结论：通过。** 下一步是 NS-P5（已按原名视图改写，见第 4.12 节与第 5.7 节）。
+**Conclusion. Passed.** NS-P5 is next (rewritten for the original-name view, see sections 4.12 and 5.7).
 
-**复核：**
-- dropout 种子加入 ntype（adapter.py 一行修改），新增测试覆盖不同类型掩码不同、同类型可复现、评估不推进计数。
-- GPU 显存数据我逐项对照 resources 目录与 8H resources.csv：reentrancy_node 上 6 项 peak reserved 与 8H 之比 0.94–1.00（S4-noG 0.22）；reentrancy_contract/G3R 上 S1o 2074 MiB（0.99），S4 2194 MiB（1.048）、最低空闲 44 MiB，与 8H 该任务 5 折的最低空闲 44–74 MiB 处在同一水平。S4 在本机能跑，但没有余量。
-- **TF32**：我在 NS-P4b 中给的 GPU/CPU 一致性门槛（1e-4）没有考虑 Ampere 卡默认启用 TF32（torch 1.8.1 中 matmul 与 cudnn 的 allow_tf32 默认为 true）；默认设置下 S4 的差为 1.07e-3。Codex 停止后经诊断确认：同一 GPU 默认设置下重复运行逐位相同，关闭 TF32 后差降到 8.3e-7。把一致性检查改为“临时关闭 TF32 的 GPU eval 与 CPU 比较”、训练仍用默认设置并在 finally 中恢复，是正确的：它验证的是实现等价，而训练与 8H 保持相同的数值设置。默认 TF32 下的差值单列，没有被说成通过。由此带来一条新要求：同一比较中的配置必须在相同 TF32 设置与同一设备类型上运行（已写入第 4.12 节与 NS-P5）。
-- 日志接入失败（训练前，未进行优化步骤）与用户先误点“停止”后更正的两次恢复，都封存了新计划并保留旧失败现场，复用的结果有收据，处理正确。
+**Verification**
+- Added ntype to the dropout seed (one line in adapter.py). New tests cover distinct masks across types, reproducibility within a type and no counter advance during evaluation.
+- I compared GPU memory measurements individually against the resources directory and 8H resources.csv. On reentrancy_node, the 6 peak reserved memory measurements relative to 8H ranged from 0.94–1.00 (S4-noG 0.22). On reentrancy_contract/G3R, S1o used 2074 MiB (0.99), S4 used 2194 MiB (1.048) and minimum free memory was 44 MiB, comparable to the 8H minimum free memory across the task’s 5 folds of 44–74 MiB. S4 can run locally but has no headroom.
+- **TF32**. The GPU/CPU agreement threshold I specified in NS-P4b (1e-4) overlooked the default use of TF32 on Ampere cards (in torch 1.8.1, allow_tf32 defaults to true for matmul and cudnn). Under defaults, the S4 difference was 1.07e-3. After Codex stopped, diagnosis confirmed bitwise-identical repeated runs on the same GPU under default settings. Disabling TF32 reduced the difference to 8.3e-7. It was correct to compare GPU eval with CPU while temporarily disabling TF32, restoring the setting in finally and retaining defaults for training. This tests implementation equivalence while preserving the numerical settings of 8H for training. The difference under default TF32 was reported separately and was never classified as a pass. This introduces a requirement that all configurations within a comparison run under identical TF32 settings and on the same device type (documented in section 4.12 and NS-P5).
+- Both resumptions, following the logging integration failure (before training, with no optimization steps) and the user’s correction of an accidental “Stop” selection, sealed new plans and retained earlier failure states. Reused results had receipts. Both resumptions were handled correctly.
 
-**视图口径**：用户在 NS-P3b、NS-P3b2、NS-P4、NS-P4b 中均保持原名为主，没有选择我在第 5H 节建议的匿名主终点。因此从本版起，第 4.12 节与 NS-P5/5A/P6 按原名视图改写：S0 改为新跑原名 S0o，SolidiFI/非 SolidiFI 分层和 S4−S4m 作为预先登记的描述项。匿名复核（N-D）保留为待用户决定的选项。
+**View definition.** In NS-P3b, NS-P3b2, NS-P4 and NS-P4b, the user retained original names as the primary view and did not select the anonymized primary endpoint I recommended in section 5H. Beginning with this revision, section 4.12 and NS-P5/5A/P6 therefore use the original-name view. Replace S0 with a new original-name S0o run. Preregister SolidiFI/non-SolidiFI stratification and S4−S4m as descriptive items. Anonymized verification (N-D) remains an option awaiting user decision.
 
-## 5M. NS-P5 审查记录（2026-11-03，Claude）
+## 5M. NS-P5 review record (2026-11-03, Claude)
 
-**结论：通过。** 下一步是 NS-P5A（需要用户填写授权后才能训练）。
+**Conclusion. Passed.** NS-P5A is next (training requires the user to complete authorization).
 
-**复核：**
-- 240 个 job 覆盖 {S0o,S1o,S2,S4} × {G0,G3R} × 30 折（重入/访问控制合约各 5 折、节点各 10 折），8 个（任务、图配置）组合中 4 个配置使用同一图文件，且图的 SHA 与 8H plan 中对应的 G0/G3R 完全相同（G0 为作者 E0 图，G3R 为 graphs_v2_r1 的 F3）。
-- 训练配置逐任务取自 8H（例如 reentrancy_contract：lr 5e-4、OneCycle max 0.01、50 epoch、patience 7、按最小 inner_val loss 选 best），没有统一覆盖。
-- 预先登记与第 4.12 节一致：主终点、Holm 四比较（Wilcoxon 双侧，zsplit，与 8H 相同）、交互项只描述、S* 只在 S1o/S2/S4×G3R 中按 inner_val 选择且不替换 S4、SolidiFI 分层只按文件名前缀（不读标签）、非 SolidiFI 正例 32/20 的逐节点表、匿名 8H 只作历史参考。
-- local_dev_v1 中“运行时最低空闲 100 MiB”只产生 memory_tight 提醒（local_dev.py），不会中止 reentrancy_contract/G3R/S4（NS-P4b 实测 44 MiB）；OOM 与 CUDA 错误才停止。
-- Codex 主动指出“G0 上的 S4 仍含由 DFG 生成的 CTX/STATIC，不能当作无 DFG 对照”，并写进交互项的解读，这是正确且重要的补充。
+**Verification**
+- The 240 jobs cover {S0o,S1o,S2,S4} × {G0,G3R} × 30 folds (5 folds each for reentrancy and access control contracts, 10 each for nodes). In each of the 8 (task, graph configuration) combinations, the 4 configurations use the same graph file. Graph SHA digests match the 8H plan’s corresponding G0/G3R entries exactly (G0 uses the authors’ E0 graph and G3R uses the graphs_v2_r1 version of F3).
+- Training configurations come from 8H separately for each task (for example, reentrancy_contract uses lr 5e-4, OneCycle max 0.01, 50 epochs, patience 7 and best selection by minimum inner_val loss). No uniform override was applied.
+- Preregistration agrees with section 4.12. It specifies the primary endpoint, four Holm comparisons (two-sided Wilcoxon, zsplit, as in 8H), descriptive interaction terms only and S* selection solely by inner_val among S1o/S2/S4×G3R without replacing S4. SolidiFI stratification uses only filename prefixes without reading labels. A node-by-node table covers the 32/20 non-SolidiFI positives. Anonymized 8H serves only as a historical reference.
+- Under local_dev_v1, the “minimum runtime free memory of 100 MiB” triggers only a memory_tight warning (local_dev.py). It does not halt reentrancy_contract/G3R/S4 (NS-P4b measured 44 MiB). Only OOM and CUDA errors trigger a halt.
+- Codex independently noted that “On G0, S4 still contains DFG-generated CTX/STATIC and cannot serve as a control without DFG” and included this in the interaction interpretation. This is a correct and important addition.
 
-**NS-P5A 前需要明确的两点（已写入第 5.8 节）：** 正式 worker 尚未绑定，且 NS-P4 的验收入口带有 maximum_training_epochs=1 的覆盖，正式路径必须证明不带任何训练配置覆盖；用户批准的“本机先导、服务器另建批次”需要在授权与报告中写清两批的关系。
+**Two points to clarify before NS-P5A (documented in section 5.8).** The formal worker remains unbound. The NS-P4 acceptance entry point contains a maximum_training_epochs=1 override. Demonstrate that the formal path contains no training configuration overrides. Authorization and reporting must explicitly describe the relationship between the two batches approved by the user, a local pilot and a separate server batch.
 
-## 5N. NS-P5A（N-A）审查记录（2026-11-04，Claude）
+## 5N. NS-P5A (N-A) review record (2026-11-04, Claude)
 
-**结论：执行与数据通过，进入 NS-P6。** 不需要纠正性 Prompt。
+**Conclusion. Execution and data passed. Proceed to NS-P6.** No corrective Prompt is required.
 
-**复核：**
-- 240 个 fit 的 resources.csv 完整（每配置 60 个），实际墙钟合计 10.48 小时（我在 r18 中估计 8–9.5 小时，偏乐观；S4 每个 fit 训练外仍有 40–85 秒开销）；最低整卡空闲 34 MiB（reentrancy_contract/S1o），只产生 memory_tight 提醒；没有失败、外部中断或重试。电源检查（交流供电、睡眠与休眠为“从不”）与 tmux 后台运行都有记录。
-- 正式 worker 不覆盖训练配置（只把 maximum_training_epochs 用于完整性检查）；best/last 轮次合理（best 平均 8–23 轮，last 比 best 多 5–7 轮，与 patience 7 一致）。
-- 我用 scipy 独立复算重入节点 G3R 的四项 Wilcoxon：S4−S0o p=0.0371、S2−S0o p=0.0098 与报告完全相同；S1o−S0o 与 S4−S2 含零差，报告使用的 scipy 1.7.3 以正态近似得到 0.0144 与 0.2213（我环境中的新版 scipy 给出 0.0117 与 0.2539，差别来自版本对零差的处理，不改变结论）。Holm 校正后：S2−S0o 0.039、S1o−S0o 0.043（均 <0.05），S4−S0o 0.074，S4−S2 0.221。NS_P5A_REPORT 只写了主终点的 Holm 值，没有写出另两项通过校正，应补述（见下）。
-- access_control_contract 的 G0/S4 与 G3R/S4 折均值相同（92.2245）是逐折数值换位造成的巧合（逐折结果不同），不是重复运行或图引用错误。
+**Verification**
+- The resources.csv files for all 240 fits are complete (60 per configuration). Total actual wall time was 10.48 hours (my r18 estimate of 8–9.5 hours was optimistic, with S4 still incurring 40–85 seconds of overhead outside training per fit). Minimum free memory across the GPU was 34 MiB (reentrancy_contract/S1o), triggering only a memory_tight warning. There were no failures, external interruptions or retries. Power checks (AC power, sleep and hibernation set to “Never”) and background execution in tmux were documented.
+- The formal worker leaves the training configuration unchanged, using maximum_training_epochs only for integrity checks. The best/last epochs are plausible (mean best epochs of 8–23, with last occurring 5–7 epochs after best, consistent with patience 7).
+- I independently recomputed the four Wilcoxon comparisons for reentrancy nodes under G3R using scipy. S4−S0o p=0.0371 and S2−S0o p=0.0098 matched the report exactly. S1o−S0o and S4−S2 contained zero differences. The report used scipy 1.7.3 with a normal approximation, yielding 0.0144 and 0.2213 (the newer scipy in my environment yielded 0.0117 and 0.2539 due to version differences in handling zeros, without changing the conclusions). After Holm correction, S2−S0o yielded 0.039 and S1o−S0o 0.043 (both <0.05), while S4−S0o yielded 0.074 and S4−S2 0.221. NS_P5A_REPORT provided the Holm value only for the primary endpoint and omitted the two other comparisons that passed correction. A supplementary statement is warranted (see below).
+- The equal fold means for access_control_contract under G0/S4 and G3R/S4 (92.2245) arose coincidentally from a permutation of values across folds. Individual fold results differed. There was no duplicate execution or graph reference error.
 
-**结果的解读（我的独立判断）：**
-1. 主终点未通过：S4−S0o = +0.147 个百分点，Holm p=0.074。
-2. 相对 S0o 的提升主要来自“不再把整数 token ID 直接线性输入”：只学 token 嵌入的 S1o 与只用 CODE 的 S2 都通过 Holm，而 S4 与 S1o 几乎相同（99.772 vs 99.789），S4 低于 S2（−0.054，6 降 3 升）。现有证据不支持 CTX+STATIC 在 CODE 之上带来增益。
-3. 原名视图下 SolidiFI 已饱和：重入节点 G3R 中 SolidiFI 的 6751 个正例，S1o/S2/S4 全部检出（FN=0），差别只剩 11–24 个误报；整体 BF1 几乎完全由 SolidiFI 决定（占正例 99.5%）。同一任务在匿名 8H 中 S0 的 SolidiFI 为 TP 6705/FP 44/FN 46，即原名把这部分变成了“认名字”。这证实了第 5H 节的担心：在原名主终点上，语义增强几乎没有可测量的空间。
-4. 有信息量的部分在非 SolidiFI（重入节点 32 个正例）：TP/FP/FN 为 S0o 20/11/12、S1o 22/1/10、S2 25/5/7、S4 25/7/7；匿名 8H S0 为 21/19/11。CODE 带来约 5 个 TP，CTX+STATIC 没有再增加；访问控制节点的非 SolidiFI 20 个正例，各配置只检出 0–2 个。这些只是小样本描述。
-5. N-B 仍值得按预先登记完成（约 5–6 小时）：S4g 检验“concat 把 CODE 信号稀释”这一可能，S4m 检验 CTX 中的名字，S4-noG 检验 CTX/STATIC 能否替代 DFG 边；我在 NS-P6 中加入了明确标为事后描述的 S2/S1o 对照与逐节点对照。
+**Interpretation of results (my independent assessment)**
+1. The primary endpoint failed to meet the criterion. S4−S0o = +0.147 percentage points, Holm-adjusted p=0.074.
+2. The gain over S0o arises mainly from moving away from direct linear input of integer token IDs. Both S1o, which learns only token embeddings, and S2, which uses only CODE, passed Holm correction. S4 and S1o were nearly identical (99.772 vs 99.789), and S4 scored below S2 (−0.054, 6 declines and 3 improvements). Current evidence does not support an incremental benefit of CTX+STATIC over CODE.
+3. SolidiFI performance is saturated under original names. Among reentrancy nodes under G3R, all 6751 positive SolidiFI cases were detected by S1o/S2/S4 (FN=0), leaving only 11–24 false positives to differentiate results. SolidiFI almost entirely determines overall BF1 (99.5% of positives). For the same task in anonymized 8H, S0 yielded SolidiFI TP 6705/FP 44/FN 46. Original names effectively turned this part into name recognition. This confirms the concern in section 5H that the original-name primary endpoint leaves almost no measurable scope for semantic enhancement.
+4. The informative subset is non-SolidiFI (32 positive reentrancy nodes). TP/FP/FN counts were S0o 20/11/12, S1o 22/1/10, S2 25/5/7 and S4 25/7/7. Anonymized 8H S0 yielded 21/19/11. CODE added approximately 5 TP, with no further increase from CTX+STATIC. Of the 20 positive non-SolidiFI access control nodes, each configuration detected only 0–2. These are small-sample descriptions only.
+5. Completing N-B as preregistered remains worthwhile (approximately 5–6 hours). S4g tests whether concat dilutes the CODE signal, S4m tests names in CTX and S4-noG tests whether CTX/STATIC can replace DFG edges. In NS-P6, I added S2/S1o and node-by-node comparisons explicitly labeled as post hoc descriptive analyses.
 
-**文档补述（不需要 Codex 重做）：** 第 5N 节即为补述：Holm 家族中 S2−S0o、S1o−S0o 通过 0.05，S4−S0o 与 S4−S2 未通过。
+**Documentation addendum (no rework by Codex required).** Section 5N serves as the addendum. In the Holm family, S2−S0o and S1o−S0o passed at 0.05. S4−S0o and S4−S2 did not.
 
-## 6. 里程碑
+## 6. Milestones
 
-| 里程碑 | 包含 | 产出 | 需要用户决定的点 |
+| Milestone | Includes | Output | When a user decision is needed |
 |---|---|---|---|
-| M1 | NS-P0 | RECON.md、载体接入点的实测结论 | 接入点不成立时 |
-| M2 | NS-P1–P4 | 特征管线、S0 等价证明、CPU 冒烟 | 准备 nodesem 环境与模型（NS-P2 第 0 节） |
-| M3 | NS-P5/5A | N-A 的结果（主终点） | 授权 N-A |
-| M4 | NS-P6 | N-B 的消融 | 授权 N-B |
-| M5 | NS-P7–P8 | LLM 试点与 N-C | 准备 LLM；试点后确认全量运行；授权 N-C |
-| M6 | NS-P9 | 原名视图与汇总报告 | 授权 N-D |
-| 以后 | 服务器 | 正式多 seed 结果 | 何时迁移 |
+| M1 | NS-P0 | RECON.md and empirical findings on the carrier integration point | If the integration point proves unsuitable |
+| M2 | NS-P1–P4 | Feature pipeline, proof of S0 equivalence and CPU smoke tests | Prepare the nodesem environment and models (NS-P2 section 0) |
+| M3 | NS-P5/5A | N-A results (primary endpoint) | Authorize N-A |
+| M4 | NS-P6 | N-B ablations | Authorize N-B |
+| M5 | NS-P7–P8 | LLM pilot and N-C | Prepare the LLM, confirm full execution after the pilot and authorize N-C |
+| M6 | NS-P9 | Original-name view and summary report | Authorize N-D |
+| Later | Server | Formal multi-seed results | When to migrate |
 
-即使 LLM 部分受阻，M3 和 M4（完全不依赖 LLM）也足以支撑一个完整的节点增强创新点：可学习嵌入、预训练代码向量、DFG 上下文和静态画像四个层次的消融，加上与 DFG 的互补性分析。
+Even if the LLM component is blocked, M3 and M4 (entirely independent of LLMs) suffice to support a complete methodological contribution to node enhancement. This includes ablations at four levels, learnable embeddings, pretrained code vectors, DFG context and static profiles, together with an analysis of complementarity with DFG.
