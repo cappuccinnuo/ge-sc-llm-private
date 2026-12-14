@@ -1,34 +1,34 @@
-# cp4_review_v1：CP4 审查证据（Claude，2026-11-22）
+# cp4_review_v1: Evidence from the CP4 review (Claude, 2026-11-22)
 
-审查对象：`compile-repair@812f8ea01`（Codex 的 CP4：`evaluation/benchmark.py`、`core/provenance.py::compose_offsets`、`cli.py` 的两个子命令，`tests/test_benchmark.py`，产物 `cp4_v1/`，CP4_REPORT 与四份记录）。本目录是独立复核证据，不是生产代码；不含外部语料原文。
+The review covered `compile-repair@812f8ea01` (CP4 by Codex, including `evaluation/benchmark.py`, `core/provenance.py::compose_offsets`, two subcommands in `cli.py`, `tests/test_benchmark.py`, the `cp4_v1/` artifacts, CP4_REPORT and four records). This directory contains independent review evidence. It contains neither production code nor source text from external corpora.
 
-## 环境
+## Environment
 
-Claude 的云端环境：Python 3.12；solc 为 GitHub 发布的静态构建，SHA256 与官方 `list.json` 相同（本目录用 0.4.24、0.5.17、0.8.0、0.8.38）。
+Claude's cloud environment used Python 3.12 and static solc builds released on GitHub. Their SHA256 digests matched the official `list.json`. This directory uses versions 0.4.24, 0.5.17, 0.8.0 and 0.8.38.
 
-## 文件
+## Files
 
-| 文件 | 内容 |
+| File | Contents |
 |---|---|
-| `fixtures/` | 审查手写的 8 个合约：删除中间或末尾合约的右花括号、函数与合约同名、字符串字面量中的非法 UTF-8、标识符中的非法 UTF-8、嵌套动态数组参数、两种“memory 结构体数组复制到 storage” |
-| `probe_operator_messages.py` / `.json` | 每个夹具在 4 个版本上的 solc rc、首条错误或 `std::exception::what`，以及模块自己的 `parse_diagnostics` + `classify_diagnostic` 给出的类别 |
+| `fixtures/` | 8 contracts written manually for the review, covering deletion of the closing brace of an intermediate or final contract, a function sharing its contract's name, invalid UTF-8 in a string literal or identifier, a nested dynamic array parameter and two variants of copying an array of structs from memory to storage |
+| `probe_operator_messages.py` / `.json` | For each fixture on 4 compiler versions, the solc return code, the first error or `std::exception::what`, and the category assigned by the module's own `parse_diagnostics` and `classify_diagnostic` functions |
 
-## 结论
+## Findings
 
-1. **成立的部分**：基础单元筛选（排除 5,087 个 0 节点图与语言未定项，16,136 个入选）、按组哈希的 dev/test 划分、分层抽样、两阶段触发判定、200/200 对照、11,858 个纳入样本的精确还原（kept/边/调用比例为 1，lost 与 added 为 0）、22/22 故意错误修复被检出、MANDO 真值与 v5 字节相同。Codex 在精确还原首次失败（1/4,316）时停下、定位到嵌入创建码末尾的元数据哈希、经批准后在原路径只读重编通过，处理正确。
-2. **问题一：分类器把常见的 solc 消息归为 other**（`probe_operator_messages.json`）。
-   - 删除右花括号后，0.4.24、0.5.17、0.8.0、0.8.38 都报 `Function, variable, struct or modifier declaration expected.`；它不以 “Expected” 开头，`classify_diagnostic` 的解析规则不命中，归为 other。CP4 的 unbalanced_structure 950 个样本中 906 个因此主因为 other。
-   - 函数与合约同名：`Functions are not allowed to have the same name as the contract…`，归为 other；CP4 的 declaration_error 908 个样本全部未纳入。原因是 declaration_error 规则依赖 `DeclarationError` 类型，而命令行只输出 `Error`（CP2.2 审查已实测）。
-   - `This type is only supported in the new experimental ABI encoder`（0.4.24、0.5.17）归为 other。
-   - 这些不只影响基准：CP3 的真实语料 other 模板（`cp3_binding_v1/failure_summary.json` 的 other_template_unit_counts）中有 `Function, variable, struct or modifier declaration expected.`（17 个单元）、同名函数（1）、`This type is only supported in ABI coder v2 / ABIEncoderV2`（5 + 5）、`Free functions cannot have visibility.`（158）、`Only constant variables are allowed at file level.`（7）等，主因与任一候选表中的 other 因此偏大，对应类别偏小。
-3. **问题二：两个算子没有产生目标错误**（同上）。
-   - encoding：把非法字节放在标识符里，solc 只报 `Expected identifier but got 'ILLEGAL'`（parser_error_other）。放在字符串字面量里，0.4.24、0.5.17 报 `contains invalid UTF-8 sequence`，0.8.0、0.8.38 报 `Invalid character in string.`，模块都归为 encoding。
-   - unimplemented_feature：嵌套动态数组参数在 0.4.24、0.5.17 报“需要实验 ABI 编码器”（other），0.8.0、0.8.38 编译成功，不是未实现特性。“memory 结构体数组复制到 storage”在 0.4.24、0.5.17、0.8.0 抛 UnimplementedFeatureError（`Copying of type struct A.S memory[] memory to storage not yet supported.`），模块归为 unimplemented_feature；0.8.38 编译成功。支持从哪个版本开始未在审查环境确定。
-4. **问题三：缺包依赖没有基准样本**。unresolved_package_import 是真实失败的 86%（8,454 个主因），但合格基础闭包中没有可删除的包依赖（适用 0）：语料没有 node_modules 与 remapping，凡是包导入的单元都编译失败、不会成为基础单元。CP5 的第 3、4 步因此没有带真值的评测样本。
-5. **问题四：嵌入创建码的元数据哈希会使后续评分误判**。精确还原的失败例（cp3_23979，0.6.12）中，`deployPool` 的一个 IR 操作包含 11,199 字节的创建码，只有末尾 53 字节 CBOR 中的 IPFS 摘要不同，原因是源文件路径不同。solc 元数据包含源单元名与源内容的哈希，所以 CP5 以后的任何真实修复（源字节一定改变）都会改变该摘要；只要 IR 中嵌入了创建码，评分就会报告不相同，即使代码语义没有变化。原路径重编只解决了精确还原这一种情况。
+1. **Confirmed findings.** The review confirmed base-unit selection (5,087 zero-node graphs and cases of undetermined language excluded, 16,136 units selected), the group-hash dev/test split, stratified sampling, two-stage trigger assessment, 200/200 controls, exact restoration of 11,858 included samples (kept, edge and call ratios of 1, with lost and added both 0), detection of 22/22 deliberately incorrect repairs and byte-for-byte agreement between the MANDO ground truth and v5. Codex correctly stopped at the first exact-restoration failure (1/4,316), traced the discrepancy to a metadata hash at the end of embedded creation code and, after approval, successfully recompiled at the original path with read-only access.
+2. **Issue 1. The classifier assigns common solc messages to other** (`probe_operator_messages.json`).
+   - Removing a closing brace yielded `Function, variable, struct or modifier declaration expected.` on 0.4.24, 0.5.17, 0.8.0 and 0.8.38. The message does not begin with “Expected”, so the parsing rule in `classify_diagnostic` fails to match it. The resulting primary cause was other for 906 of the 950 CP4 unbalanced_structure samples.
+   - A function sharing its contract's name yielded `Functions are not allowed to have the same name as the contract…`, classified as other. All 908 CP4 declaration_error samples were excluded. The declaration_error rule relies on the `DeclarationError` type, whereas the command line emits only `Error`, as verified in the CP2.2 review.
+   - The message `This type is only supported in the new experimental ABI encoder` (0.4.24, 0.5.17) was classified as other.
+   - The effect extends beyond the benchmark. The CP3 real-corpus templates classified as other (other_template_unit_counts in `cp3_binding_v1/failure_summary.json`) include `Function, variable, struct or modifier declaration expected.` (17 units), a function sharing the contract name (1), `This type is only supported in ABI coder v2 / ABIEncoderV2` (5 + 5), `Free functions cannot have visibility.` (158) and `Only constant variables are allowed at file level.` (7). Both the primary-cause and any-candidate tables consequently overcount other and undercount the corresponding categories.
+3. **Issue 2. Two operators failed to elicit the intended errors** (same evidence as above).
+   - encoding: With invalid bytes in an identifier, solc reported only `Expected identifier but got 'ILLEGAL'` (parser_error_other). With those bytes in a string literal, 0.4.24 and 0.5.17 reported `contains invalid UTF-8 sequence`, while 0.8.0 and 0.8.38 reported `Invalid character in string.`. The module classified both messages as encoding.
+   - unimplemented_feature: A nested dynamic array parameter required the experimental ABI encoder on 0.4.24 and 0.5.17 (other) and compiled successfully on 0.8.0 and 0.8.38. It did not trigger an unimplemented feature error. Copying an array of structs from memory to storage raised UnimplementedFeatureError on 0.4.24, 0.5.17 and 0.8.0 (`Copying of type struct A.S memory[] memory to storage not yet supported.`), classified as unimplemented_feature. Compilation succeeded on 0.8.38. The review environment did not establish which version first supported the operation.
+4. **Issue 3. The benchmark lacks samples with missing package dependencies.** unresolved_package_import accounted for 86% of real failures (8,454 primary causes), yet no eligible base closure contained a removable package dependency (0 applicable cases). The corpus lacked node_modules and remappings, so every unit with a package import failed compilation and was ineligible as a base unit. Consequently, CP5 Steps 3 and 4 lacked evaluation samples with ground truth.
+5. **Issue 4. Metadata hashes in embedded creation code can distort subsequent scores.** In the exact-restoration failure (cp3_23979, 0.6.12), one IR operation in `deployPool` contained 11,199 bytes of creation code. Only the IPFS digest in the final 53 bytes of CBOR differed, owing to different source paths. Because solc metadata includes source unit names and hashes of source contents, any actual repair from CP5 onward necessarily changes the source bytes and thus the digest. Whenever the IR embeds creation code, scoring will report a mismatch even if the code semantics remain unchanged. Recompilation at the original path resolved only the exact-restoration case.
 
-## 复现
+## Reproduction
 
 ```bash
-python3 -I probe_operator_messages.py <repo> <solc 目录> fixtures probe_operator_messages.json
+python3 -I probe_operator_messages.py <repo> <solc directory> fixtures probe_operator_messages.json
 ```
