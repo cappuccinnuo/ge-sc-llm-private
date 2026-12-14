@@ -1,52 +1,52 @@
-# CP3：前置核查与资料获取请求（未完成）
+# CP3 preliminary checks and request to acquire materials (incomplete)
 
-2026-11-17（EST），修改 AI：Codex。依据 PROMPTS r2.13 §4.1、§4.5。起始分支 compile-repair，HEAD=0d39c3546dbb8d456ef7c2fd5534143dcef92c94；git pull --ff-only origin compile-repair 返回 Already up to date。当前状态：pending_user_authorization，停在 §4.5 第 0、1 节的资料获取授权门槛；本报告不表示 CP3 已实现或通过。
+2026-11-17 (EST), edited by Codex under PROMPTS r2.13 §4.1 and §4.5. Starting branch compile-repair, HEAD=0d39c3546dbb8d456ef7c2fd5534143dcef92c94. The command git pull --ff-only origin compile-repair returned Already up to date. Current status is pending_user_authorization. Work stopped at the materials acquisition authorization gate in §4.5, sections 0 and 1. This report establishes neither implementation nor acceptance of CP3.
 
-## 实现
+## Implementation
 
-本轮只完成资料可用性核查和具体获取请求，未改生产代码或测试。新增批次为 artifacts/cp3_preflight_v1，核心文件为 authorization_request.json、remote_metadata.json、local_availability.json、baseline.json、runtime.json、development_issues.json、run_checks.py、runner_provenance.json、verify_preflight.py、README.md 及测试/审计收据。新报告为本文件，修改的既有文档仅 docs/CHANGE_LOG.md、docs/HANDOVER.md、PROGRESS.md；完整交付路径与 SHA256 见 delivery_inventory.json。
+This round covered only a check of material availability and a specific acquisition request. Production code and tests were unchanged. The new batch is artifacts/cp3_preflight_v1. Its principal files are authorization_request.json, remote_metadata.json, local_availability.json, baseline.json, runtime.json, development_issues.json, run_checks.py, runner_provenance.json, verify_preflight.py, README.md and the test and audit receipts. This file is the new report. The only existing documents edited were docs/CHANGE_LOG.md, docs/HANDOVER.md and PROGRESS.md. See delivery_inventory.json for all delivery paths and SHA256 digests.
 
-既有 CP0–CP2.4 产物、CP2_REPORT、PROMPTS、DECISIONS、生产文件、测试文件、scripts、原作者代码、原语料和根目录记录均受保护。run_checks.py 复制自 cp2_4_v1/run_checks.py，只替换批次标题和临时目录前缀，原文件 SHA256 见 runner_provenance.json；未复制或修改冻结生产函数。非测试生产文件数保持 14，分层实现未变。
+Existing CP0–CP2.4 artifacts, CP2_REPORT, PROMPTS, DECISIONS, production files, test files, scripts, the original authors’ code, original corpora and root-level records are protected. We copied run_checks.py from cp2_4_v1/run_checks.py, changing only the batch heading and temporary directory prefix. See runner_provenance.json for the original file’s SHA256. No frozen production functions were copied or modified. The number of non-test production files remains 14, with the layered implementation unchanged.
 
-读取顺序先共享上下文，再最新方案、当前交接/决策/变更与 CP2.4 审查。旧 r2.12 全文与当前 r2.13 的完整差异、当前 CP3 全节共同覆盖更新内容。目标仍是未来检测时任意合约，未把 MANDO 或外部语料的频率变成分类收录门槛。
+We read the shared context first, followed by the latest plan, current handover, decisions, changes and CP2.4 review. The full text of the earlier r2.12, the complete diff against the current r2.13 and the entire current CP3 section together covered the updates. The target remains any contract encountered in future detection. Frequencies in MANDO or the external corpora were excluded from the criteria for admitting categories to the taxonomy.
 
-## 真实验收
+## Empirical acceptance checks
 
-| CP3 项目 | 预期 | 本轮实际 | 状态 |
+| CP3 item | Expected outcome | Actual outcome this round | Status |
 |---|---|---|---|
-| §0 官方依据 | 逐条阅读 Error types、四次 breaking changes、导入与布局文档 | 本地约定位置未找到；已列 10 份固定标签/提交/路径 | 等用户授权，正文未下载 |
-| §0 分类表、分类器和逐类测试 | taxonomy.json、toolchain/solc.py 与夹具覆盖 | 未创建、未实现、未运行 | 未验收 |
-| §1 语料获取 | 三个固定提交、逐文件 SHA256、复核旧统计 | 精确获取请求已保存；只有元数据计数 | 等用户授权 |
-| §2 三文件四版本前提探针及编译单元 | combined-json 与生产 Slither 参数一致、D3 完整 | 未运行；project.py 尚未创建 | 未验收 |
-| §3 失败/包导入/相对缺失统计 | 只跑步骤 1、6 后按分类表统计 | 未运行 | 未验收 |
-| §4 重复定义/许可/pragma、codegen 前提 | 已安装编译器与手写夹具实测 | 未运行 | 未验收 |
-| §5 规则/代理判断和 CP4 算子 | 以文档和机械验证为依据 | 未编制 | 未验收 |
+| §0 official sources | Read Error types, the four breaking-change documents and the import and layout documentation item by item | Unavailable at the agreed local locations. Listed 10 documents with pinned tags, commits and paths | Awaiting user authorization. Document bodies have yet to be downloaded |
+| §0 taxonomy, classifier and per-category tests | Coverage in taxonomy.json, toolchain/solc.py and fixtures | Taxonomy creation, implementation and testing pending | Awaiting acceptance |
+| §1 corpus acquisition | Three pinned commits, per-file SHA256 digests and verification of historical statistics | Precise acquisition request saved. Only metadata counts are available | Awaiting user authorization |
+| §2 three-file, four-version prerequisite probe and compilation units | Consistent combined-json and production Slither arguments, with complete D3 checks | Probe pending. project.py has yet to be created | Awaiting acceptance |
+| §3 statistics for failures, package imports and missing relative files | Run only steps 1 and 6, then aggregate by taxonomy | Pending | Awaiting acceptance |
+| §4 prerequisites for duplicate definitions, licenses, pragmas and codegen | Empirical tests using installed compilers and manually constructed fixtures | Pending | Awaiting acceptance |
+| §5 rule/agent decisions and CP4 operators | Based on documentation and mechanical verification | Preparation pending | Awaiting acceptance |
 
-获取请求合计三套语料 235,835,756 字节（约 224.91 MiB），官方文档 10 份/188,817 字节；来源是远端 Git tree 的未压缩 blob 大小，不代表实测网络流量。语料保存到仓库外 /home/zhao/SmartContract/corpora/<名称>@<完整提交>；文档保存到同根下 solidity-docs@<固定标签>/docs。完整来源、固定提交、各文件路径和文档 blob SHA1 见 authorization_request.json。
+The request covers three corpora totaling 235,835,756 bytes (approximately 224.91 MiB) and 10 official documents totaling 188,817 bytes. These figures represent uncompressed blob sizes from remote Git trees. Actual network traffic has yet to be measured. Corpora will be stored outside the repository at /home/zhao/SmartContract/corpora/<name>@<full-commit>, and documents under the same root at solidity-docs@<pinned-tag>/docs. See authorization_request.json for complete sources, pinned commits, individual file paths and document blob SHA1 digests.
 
-元数据验证 DAppSCAN contracts 子树有 608 个项目目录、21,457 个 .sol，Trace 有 on-chain 5,000、repo-level 83 个项目/3,092 个 .sol、CVEs 15；与 cr_pre_v2 的结构计数一致。SOChecker 的 evaluation/RQ1 下有四个 JSON，input 数量 897 与 Solidity 判定数 656 仍仅是历史待核对值，未验证。尚未读取语料内容，未验证逐文件 SHA256、import 统计或 pragma 分布。
+Metadata confirmed 608 project directories and 21,457 .sol files in the DAppSCAN contracts subtree. Trace contained 5,000 on-chain items, 83 repo-level projects with 3,092 .sol files and 15 CVEs. These structural counts agree with cr_pre_v2. SOChecker contains four JSON files under evaluation/RQ1. The historical counts of 897 input entries and 656 entries classified as Solidity await verification. Corpus contents remain unread. Per-file SHA256 digests, import statistics and pragma distributions remain unverified.
 
-## 测试与开发记录
+## Testing and development record
 
-共享上下文要求中途停止也运行既有测试，三轮各运行一次且 rc=0，无失败后重试。依据 test_acceptance.json、pytest_*.json、pytest_*.log.gz：
+The shared context requires existing tests to run even at an interim stop. Each of the three test runs executed once with rc=0. There were no retries after failures. Evidence appears in test_acceptance.json, pytest_*.json and pytest_*.log.gz.
 
-| 环境与目标 | 实际结果 | 驱动计时 |
+| Environment and target | Observed result | Driver timing |
 |---|---|---:|
-| production，compile_repair/tests | 622 passed、6 skipped | 71.10 秒 |
-| mando，compile_repair/tests | 181 passed、447 skipped | 20.86 秒 |
-| mando，scripts/DFG/dfg_v2/tests | 2653 passed、9 个既有 warnings | 154.89 秒 |
+| production, compile_repair/tests | 622 passed, 6 skipped | 71.10 seconds |
+| mando, compile_repair/tests | 181 passed, 447 skipped | 20.86 seconds |
+| mando, scripts/DFG/dfg_v2/tests | 2653 passed, 9 existing warnings | 154.89 seconds |
 
-跳过是既有环境边界：production 下 6 个要求 Python 3.7 或 regression_6c 的检查；mando 下 446 个要求 production、1 个要求标准库 metadata 的检查。测试结果不替代 CP3 新功能验收，也未触发全量生产或 6c 重放。
+The skips reflect existing environment constraints. In production, 6 checks require Python 3.7 or regression_6c. In mando, 446 checks require production and 1 requires standard-library metadata. The new CP3 functionality still requires separate acceptance testing. These tests triggered neither a full production replay nor a 6c replay.
 
-开发问题与处理见 development_issues.json：DAppSCAN 整仓目录响应截断后，改查固定 contracts 子树并确认完整；官方仓库旧 URL 返回迁移提示后，通过 repository id=40892817 确认 argotorg/solidity 为同一仓库。一次调试输出过长，仅影响显示，之后改用聚合字段与正确的符号链接模式判断；未用截断或错误聚合结果写入正式请求。没有代码缺陷修复或方案替换。
+See development_issues.json for issues and resolutions. After truncation of the directory response for the full DAppSCAN repository, we queried the pinned contracts subtree and confirmed its completeness. When the old official repository URL returned a relocation notice, we confirmed via repository id=40892817 that argotorg/solidity was the same repository. One excessively long debug output affected only the display. Subsequent checks used aggregate fields and the correct symbolic link mode test. The formal request used no truncated or incorrectly aggregated results. There were no code defect fixes or changes of approach.
 
-## 归档与复现
+## Archiving and reproduction
 
-新批次仅 cp3_preflight_v1，拒绝覆盖历史批次。baseline.json 保存起始跟踪文件 SHA256、354 个 _code_refs、14 个生产文件、96 个本地编译器文件、两套环境元数据和旧 seal 索引身份；本次未执行新的 CP3 编译探针，因此不存在 CP3 新探针的版本选择或 D3 结论。
+The only new batch is cp3_preflight_v1. Historical batches cannot be overwritten. baseline.json records the initial SHA256 digests of tracked files, 354 _code_refs, 14 production files, 96 local compiler files, metadata for both environments and the identity of the historical seal index. No new CP3 compilation probe ran in this round, so no version selection or D3 conclusion exists for a new CP3 probe.
 
-runtime.json 现场核对 production 为 Python 3.10.21 / Slither 0.11.6 / crytic-compile 0.4.2；mando 为 Python 3.7.12 / Slither 0.8.0 / crytic-compile 0.2.4。两环境均使用已有 solc-select 1.0.4、tree-sitter 0.20.4、pytest 7.4.4、pycryptodome 3.20.0，未安装或升级。
+runtime.json records direct verification of production with Python 3.10.21 / Slither 0.11.6 / crytic-compile 0.4.2 and mando with Python 3.7.12 / Slither 0.8.0 / crytic-compile 0.2.4. Both environments used the existing solc-select 1.0.4, tree-sitter 0.20.4, pytest 7.4.4 and pycryptodome 3.20.0. No installations or upgrades occurred.
 
-以下为已运行命令的结构，完整可复用 argv（含每轮不同的 basetemp）在 pytest_*.json：
+The commands below show the structure of the executed commands. Complete reusable argv values, including each run’s distinct basetemp, appear in pytest_*.json.
 
 ~~~bash
 cd /home/zhao/SmartContract/ge-sc-llm-compile
@@ -57,37 +57,37 @@ export TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64
 /home/zhao/miniconda3/envs/mando/bin/python -B -m pytest -q -ra -x -p no:cacheprovider scripts/DFG/dfg_v2/tests
 ~~~
 
-重跑须使用新批次与新的 /tmp basetemp，不能覆盖本轮收据。evidence_seal.json 封存新批次文件，seal 本身的 SHA256 记录在 delivery_inventory.json；文档检查与冻结审计在提交前执行，结果另行补记。
+Reruns must use a new batch and a fresh basetemp under /tmp to preserve this round’s receipts. evidence_seal.json seals the new batch files. The seal’s own SHA256 is recorded in delivery_inventory.json. Document checks and the frozen-file audit will run before commit, with results added separately.
 
-## 停止位置与后续边界
+## Stopping point and scope of subsequent work
 
-已停止在 PROMPTS §4.5 第 0、1 节明确规定的下载授权处。当前没有 authorization.json，authorization_request.json 的 status=pending_user_authorization 不能解释为批准。旧 solc/环境下载授权未扩展到文档或语料；DECISIONS 的已定/待定状态没有变化，本轮不修改该文件。
+Work stopped at the explicit download authorization gate in PROMPTS §4.5, sections 0 and 1. No authorization.json currently exists. The value status=pending_user_authorization in authorization_request.json conveys no approval. Earlier authorization for solc and environment downloads did not extend to documentation or corpora. Settled and pending decisions in DECISIONS remain unchanged. This round leaves that file intact.
 
-请求用户批准所列 10 份官方文档与三套固定提交指定目录，费用上限 0 美元，语料仅用于本地研究与只读编译分类。三仓根目录元数据未列出 LICENSE，按方案把使用范围交给用户确认。批准后先保存用户原话、日期、范围和请求 SHA256，再获取、逐文件验证、核对历史内容统计，然后继续 CP3 原定顺序；如身份/计数不符或需要新增资料则停下报告。
+We request user approval for the 10 listed official documents and specified directories at the three pinned corpus commits, with a cost ceiling of USD 0. Corpus use is limited to local research and read-only compilation classification. Root directory metadata for the three repositories listed no LICENSE. Under the plan, the user must confirm the scope of use. After approval, first record the user’s exact words, date, scope and request SHA256. Then acquire the materials, verify each file, check historical content statistics and continue CP3 in the original sequence. Stop and report any identity or count discrepancy or need for additional materials.
 
-尚未提出新的方案替换。已知 || pragma 与 Slither 进程内无超时保留后续统计/建议边界；批量运行尚无用户指定时长上限，必要时先给出估时依据，不自行抽样或伪造授权。没有安装、文档正文/语料下载、LLM API、HGT 训练、GPU 锁操作、全局 solc 切换或 push。CP3 未完成，CP4 前提未满足。
-
-
-前置终审补记（Codex）：doc_check v1 的五份文档全部通过，冻结审计通过；28,750 个保护跟踪文件与 25,828 个旧封存文件均无变化，354 个 DFG 引用、96 个编译器文件、两套环境元数据和 14 个生产文件全同。三份历史文档前缀保留。补记后的 doc_check v2 收据记录最终文档 SHA256，通过后才本地提交；本次通过的是前置检查点，CP3 实现/验收状态仍为未完成。
+No replacement plan has been proposed. The known issues involving || pragmas and the absence of an in-process Slither timeout remain within the scope of later statistics and recommendations. The user has set no time limit for batch execution. Where necessary, provide the basis for a runtime estimate first. Do not independently subsample or fabricate authorization. No installations, document body or corpus downloads, LLM API calls, HGT training, GPU lock operations, global solc switches or pushes occurred. CP3 remains incomplete and CP4 prerequisites remain unmet.
 
 
-## CP3 续：授权获取、初始分类表与结构核验停止（未完成）
+Preflight final review addendum (Codex). All five documents passed doc_check v1, and the frozen-file audit passed. All 28,750 protected tracked files and 25,828 previously sealed files were unchanged, as were 354 DFG references, 96 compiler files, metadata for both environments and 14 production files. The original prefixes of three historical documents were preserved. The post-addendum doc_check v2 receipt records the final document SHA256 digests. Local commit requires this check to pass. Only the preflight checkpoint passed. CP3 implementation and acceptance remain incomplete.
 
-2026-11-17（EST），修改 AI：Codex。本节追加于前置检查点之后，不改前文历史。起点 compile-repair@88b499e714883066b3bc1379f42a5a89ce8ba1d6；这是同一 CP3 任务在收到下载许可后的继续，前置 pull 已完成。用户原话“批准全部资料，仅本地研究使用（推荐）”先写入 artifacts/cp3_v1/authorization.json（SHA256 f42f045ba9c235674cc3fea3a4b42a7d28945daaf56b1b43ba9ae8aef869a87a），再开始获取。当前状态 stopped_on_structure_mismatch，不能把本节作为 CP3 完成结论。
 
-### 实现与范围
+## CP3 continued, authorized acquisition, initial taxonomy and halt during structural verification (incomplete)
 
-新增 artifacts/cp3_v1 的授权、获取驱动、逐文件哈希清单、分类表初稿、结构核对、三文件前提探针、停止审查请求及校验收据。新增 tests/fixtures/cp3_project/Main.sol、sub/Base.sol、vendor/Numbers.sol；未创建 project.py，未改 toolchain/solc.py、pipeline 或 Slither，生产文件保持 14。DECISIONS 记录下载授权，HANDOVER 更新 §0–5 并追加历史；CHANGE_LOG §30 和 PROGRESS 记录本轮工作。完整文件和 SHA256 见 delivery_inventory.json。
+2026-11-17 (EST), edited by Codex. This section was appended after the preflight checkpoint, preserving the preceding historical record. Starting point compile-repair@88b499e714883066b3bc1379f42a5a89ce8ba1d6. This continues the same CP3 task after download permission was received. The preliminary pull was already complete. The user's original response, translated as “Approve all materials for local research use only (recommended)”, was recorded in artifacts/cp3_v1/authorization.json (SHA256 f42f045ba9c235674cc3fea3a4b42a7d28945daaf56b1b43ba9ae8aef869a87a) before acquisition began. Current status is stopped_on_structure_mismatch. This section does not establish completion of CP3.
 
-10 份官方文档全部按固定标签解析出的提交、路径、Git blob SHA1 和大小核验，合计 188,817 字节。三套语料合计 29,611 文件、235,835,756 字节，逐文件 SHA256 与 Git blob 校验通过，均存仓库外；这些字节数是源文件大小，不是网络传输量。DAppSCAN 21,495 文件/109,776,516 字节，SOChecker 4/3,762,624，Trace 8,112/122,296,616。来源及全提交见 authorization.json、acquisition/*/receipt.json；未分发外部源码。
+### Implementation and scope
 
-分类表先于语料内容统计建立；taxonomy_initial_receipt.json 记录 taxonomy.json 的 SHA256 7096c70be45debbbd671919674ee2afd63dc59e3bf08c969ed977353299832bb。包含 29 类，覆盖文档中的 13 种诊断类型和 PROMPTS 初始集合，并记录 125 个 breaking-change 条目（0.5:59、0.6:23、0.7:22、0.8:21）。每条有来源行、类型/模板、原因、修复候选、D3/D7 检查和可构造的 CP4 候选算子；这不是已实现规则。尚未实测的模板 verified_versions 为空，errorCode 不凭空填写。
+Added authorization, an acquisition driver, per-file hash inventories, a draft taxonomy, structural checks, a three-file prerequisite probe, a review request at the stopping point and verification receipts under artifacts/cp3_v1. Added tests/fixtures/cp3_project/Main.sol, sub/Base.sol and vendor/Numbers.sol. No project.py was created. The toolchain/solc.py file, pipeline and Slither remained unchanged, leaving 14 production files. DECISIONS records download authorization. HANDOVER updates §0–5 and appends the historical record. CHANGE_LOG §30 and PROGRESS document this round. See delivery_inventory.json for the complete file list and SHA256 digests.
 
-### 初始分类表（文档依据，尚未完成逐类实测）
+All 10 official documents were verified against the commits resolved from pinned tags, paths, Git blob SHA1 digests and sizes, totaling 188,817 bytes. The three corpora comprised 29,611 files totaling 235,835,756 bytes. All passed per-file SHA256 and Git blob verification and were stored outside the repository. Byte counts measure source file sizes and exclude network transfer overhead. DAppSCAN comprised 21,495 files/109,776,516 bytes, SOChecker 4/3,762,624 and Trace 8,112/122,296,616. See authorization.json and acquisition/*/receipt.json for sources and full commit identifiers. No external source code was redistributed.
 
-下表是 taxonomy.json 的类别层；125 条版本变化的逐条文档行号及映射保存在同一文件的 breaking_changes 和 breaking_change_coverage。官方 error_types 指 v0.7.6 using-the-compiler 的 Error types；imports 指 v0.8.38 path-resolution；layout 指 v0.8.38 layout-of-source-files；old_imports 指 v0.4.12 layout-of-source-files；cp3 指 PROMPTS §4.5 与已定决定。所有候选均须通过 D3，并执行 D7 的原字节前提、逐文件等级、错误行限制及节点来源标记，不能仅凭编译通过宣称语义等价。
+The taxonomy was established before corpus content statistics were computed. taxonomy_initial_receipt.json records the taxonomy.json SHA256 as 7096c70be45debbbd671919674ee2afd63dc59e3bf08c969ed977353299832bb. Its 29 categories cover the 13 documented diagnostic types and the initial PROMPTS set. It records 125 breaking-change entries (0.5:59, 0.6:23, 0.7:22, 0.8:21). Each entry includes source lines, type/template, cause, candidate repairs, D3/D7 checks and potential CP4 operators that could be constructed. The rules remain unimplemented. Templates awaiting empirical tests have empty verified_versions fields, and errorCode values are never invented.
 
-| 类别 | 类型与消息模板 | 原因 | 候选修复与等级 | 来源 |
+### Initial taxonomy (based on documentation, with empirical testing by category still incomplete)
+
+The table presents the category level of taxonomy.json. Documentation line references and mappings for all 125 version changes appear under breaking_changes and breaking_change_coverage in the same file. The official reference error_types denotes Error types in v0.7.6 using-the-compiler. The reference imports denotes v0.8.38 path-resolution, layout denotes v0.8.38 layout-of-source-files, old_imports denotes v0.4.12 layout-of-source-files, and cp3 denotes PROMPTS §4.5 and settled decisions. All candidates must pass D3 and satisfy the D7 original-byte prerequisite, per-file grading, error-line restrictions and node provenance labeling requirements. Successful compilation alone cannot establish semantic equivalence.
+
+| Category | Type and message template | Cause | Candidate repair and grade | Source |
 |---|---|---|---|---|
 | unresolved_package_import | IOError, ParserError; Source <path> not found | Package is absent or no supplied mapping resolves its source-unit name. | deterministic: authorized offline package and version match; otherwise agent after dependency evidence; additive | error_types, cp3, imports, old_imports |
 | missing_relative_file | IOError, ParserError; Source <path> not found | Relative import target is absent from the approved project. | deterministic only with an unambiguous identity-checked existing dependency; otherwise agent; additive | error_types, cp3, imports, old_imports |
@@ -119,145 +119,145 @@ export TREE_SITTER_LIB_DIR=/home/zhao/SmartContract/ge-sc-llm/build/linux-x86_64
 | slither_no_timeout | ; no completed API call | In-process Slither has no enforced timeout; absence of timeout records is not evidence of no hangs. | later subprocess isolation and explicit deadline; no implementation in CP3; none | error_types, cp3 |
 | declaration_error | DeclarationError; Identifier <name> invalid or unavailable | A declaration violates a documented naming or binding rule. | deterministic declaration-only stub when its complete type is constrained; otherwise agent; additive | error_types, cp3 |
 
-### 真实验收与停止位置
+### Empirical acceptance checks and stopping point
 
-| 项目 | 实测 | 判定 |
+| Item | Observation | Assessment |
 |---|---|---|
-| 官方文档身份与字节核验 | 10/10 | 通过 |
-| 指定语料文件身份与字节核验 | 29,611/29,611 | 通过 |
-| 三文件四版本前提 | 0.4.12、0.4.24、0.5.17、0.8.38 的 solc rc0、Slither 构造、D3(a/b) 与三文件映射覆盖均通过 | 4/4，通过 |
-| DAppSCAN 历史结构 | summary、首个版本文本系列、import 前25项、608 项目明细逐项全同 | 通过 |
-| Trace 历史结构 | on-chain 5,000；repo-level 83 项目/3,092 .sol；CVEs 15 | 通过 |
-| SOChecker 四份 input 一致性 | 三份 897 条完全同序；ours+GPT.json 846 条，是其中严格子集，缺 51 条 | 不符合，停止 |
-| 分类器与项目闭包生产实现、语料步骤1/6、各类统计及 §4 前提探针 | 未运行 | 未验收 |
+| Official document identity and byte verification | 10/10 | Passed |
+| Designated corpus file identity and byte verification | 29,611/29,611 | Passed |
+| Three-file prerequisite across four versions | For 0.4.12, 0.4.24, 0.5.17 and 0.8.38, all checks passed for solc rc0, Slither construction, D3(a/b) and mapping coverage of all three files | 4/4, passed |
+| Historical DAppSCAN structure | Exact item-level agreement for the summary, first version text series, top 25 imports and details of 608 projects | Passed |
+| Historical Trace structure | On-chain 5,000, repo-level 83 projects/3,092 .sol files, CVEs 15 | Passed |
+| Consistency of input entries across four SOChecker files | Three files contained 897 entries in identical order. The 846 entries in ours+GPT.json formed a strict subset, with 51 entries missing | Mismatch, execution stopped |
+| Production implementation of classifier and project closure, corpus steps 1/6, category statistics and §4 prerequisite probes | Pending | Awaiting acceptance |
 
-SOChecker 无额外或重复 input；897 条的历史 contract/function 子串计数为 656，846 条对应为 621。这里只复核 cr_pre_v2 的文本口径，未把它当作新的 Solidity 判定规则，也没有用旧整文件 parse 产生 CP3 版本区间统计。51 条差异只保存 input SHA256，证据为 structure_acceptance.json 和 structure_review_request.json。
+SOChecker contained no extra or duplicate input entries. Among 897 entries, the historical contract/function substring count was 656. Among 846 entries, it was 621. This check reproduced only the text-based criterion from cr_pre_v2. It introduced no new Solidity classification rule. The legacy whole-file parse was also excluded from CP3 version interval statistics. For the 51 discrepancies, only input SHA256 digests were retained. See structure_acceptance.json and structure_review_request.json.
 
-三文件探针以夹具目录为 cwd、Main.sol 为相对入口、@vendor/=vendor/ 为 remapping、--allow-paths . 为允许路径，采用既有 combined-json 输出项。CryticCompile 同时接收 solc_working_dir、solc_remaps、solc_args，参数一致；Slither 使用 production，记录可执行文件 SHA256、完整命令、rc、错误、耗时和费用。源码哈希未变，没有改全局编译器选择；该探针只证明前提，不替代项目闭包的通用实现验收。
+The three-file probe used the fixture directory as cwd, Main.sol as the relative entry point, @vendor/=vendor/ as the remapping and --allow-paths . for the permitted path, retaining the existing combined-json output fields. CryticCompile received solc_working_dir, solc_remaps and solc_args together, with consistent arguments. Slither ran in production. The records include executable SHA256 digests, complete commands, rc, errors, elapsed time and cost. Source hashes remained unchanged, and the global compiler selection was preserved. The probe verifies only the prerequisite. General project closure implementation still requires acceptance testing.
 
-### 问题处理、候选建议与剩余工作
+### Issue resolution, candidate recommendations and remaining work
 
-初稿覆盖校验发现 0.6 文档中 fallback/receive 下的两个嵌套条目未列入，补齐后 125 条覆盖成立；尚未读取语料统计时完成，未改标准。读取不存在的 core/types.py 后按实际目录定位到 core/model.py；默认 WSL 调用受沙箱限制后采用既有授权 WSL 执行方式，未改网络配置。一次过长的统计文件显示被截断，正式核验采用 JSON 字段比较并保存完整结果，不依赖截断显示。详见 development_issues.json。
+Draft coverage checks identified two omitted nested entries under fallback/receive in the 0.6 documentation. Adding them brought coverage to 125 entries. This occurred before corpus statistics were read and left the criteria unchanged. After attempting to read the nonexistent core/types.py, we located core/model.py in the actual directory structure. When sandbox restrictions blocked the default WSL invocation, we used the existing authorized WSL execution method without changing network settings. One lengthy statistics file was truncated on display. Formal verification compared JSON fields and saved the full results independently of the truncated display. See development_issues.json.
 
-值得保留的边界：Warning 不导致编译失败，部分版本变化只影响运行语义或输出接口；初表将这些条目保留且明确区分。编译器内部错误不等于可修复的源码错误，Slither 工具限制不直接交给代理改写合法源码。所有修复候选仍需后续探针和 D3/D7 验证，未把语料频率用作覆盖门槛。
+Important distinctions to retain: a Warning does not cause compilation failure. Some version changes affect only runtime semantics or output interfaces. The initial table retains and explicitly distinguishes these entries. Internal compiler errors do not necessarily indicate repairable source errors. Slither tool limitations are not referred directly to an agent for rewriting valid source code. All repair candidates still require subsequent probes and D3/D7 verification. Corpus frequencies do not determine coverage thresholds.
 
-获批请求 after_approval 明确要求内容计数不符时保留并停止，PROMPTS §4.5.1 要求不一致时报告。建议继续采用原定 ours.json 的 897 条唯一输入，把 ours+GPT.json 登记为仅供来源核对的 846 条附属子集，不合并、不去重、不补数据。该核验假设的调整尚未批准；structure_review_request.json 给出具体范围，下载许可本身没有撤销，无须重下资料。
+The approved request’s after_approval field explicitly requires preserving the current state and stopping on a content count mismatch. PROMPTS §4.5.1 requires reporting discrepancies. The recommendation is to continue with the originally specified 897 unique inputs in ours.json and register ours+GPT.json as an auxiliary subset of 846 entries for provenance checks only, without merging, deduplicating or supplementing the data. This change to the verification assumption still awaits approval. See structure_review_request.json for the exact scope. Download authorization remains valid and the materials need not be downloaded again.
 
-生产分类器、项目闭包、片段判定、语料编译与失败频率、冻结 parse 与新读取差异、0.6/0.7 格式切换、旧/新错误模板测试、tuple-call 复核、重复声明/许可/pragma、AST-only/codegen、CP4 最终算子全部仍未完成。|| 并集支持和 Slither 超时仍只登记缺口；本轮未增加新修复。没有 LLM、软件安装/升级、额外下载、6c 重放、HGT 训练、GPU 锁或 push，费用 0 美元。
+The production classifier, project closure, snippet identification, corpus compilation and failure frequencies, differences between frozen parse and the new reader, the 0.6/0.7 format transition, old/new error template tests, tuple-call review, duplicate declarations/licenses/pragmas, AST-only/codegen and final CP4 operators all remain incomplete. Support for || unions and Slither timeouts remain documented gaps only. No new repair was added in this phase. There was no LLM use, software installation/upgrade, additional download, 6c replay, HGT training, GPU lock or push. Cost was USD 0.
 
-### 测试、封存与复现
+### Tests, sealing and reproduction
 
-停止检查点按共享上下文运行两个环境的模块测试和 mando DFG v2；实际命令、rc、耗时、日志哈希见 pytest_*.json，结果在下方终审补记。命令为相应环境 python -B -m pytest -q -ra -x -p no:cacheprovider，目标 compile_repair/tests 或 scripts/DFG/dfg_v2/tests，独立 /tmp basetemp。所有新文档及追加段运行 doc_check，保护核验同时检查旧跟踪/封存文件、生产实现、354 个 code refs、96 个编译器文件与环境元数据。
+At the stop checkpoint, module tests ran in both environments and DFG v2 ran under mando as required by the shared context. See pytest_*.json for actual commands, rc, durations and log hashes, and the final review addendum below for results. Each environment used python -B -m pytest -q -ra -x -p no:cacheprovider targeting compile_repair/tests or scripts/DFG/dfg_v2/tests with a separate basetemp under /tmp. All new documents and appended sections underwent doc_check. Protection checks covered previously tracked/sealed files, the production implementation, 354 code refs, 96 compiler files and environment metadata.
 
-本批次证据只追加，evidence_seal.json 和 delivery_inventory.json 封存后不可覆盖；后续执行使用新批次并只读复用初表/已获取资料。旧 CP3 前置报告状态仅表示当时历史，本节为最新状态。完成强制记录和校验后仅本地提交；CP3 仍未完成。
-
-
-终审补记（2026-11-17，修改 AI：Codex）：本轮 production 622 passed/6 skipped（驱动79.93秒）、mando 181 passed/447 skipped（20.26秒）、DFG v2 2653 passed/9既有warnings（152.65秒），各执行一次且rc=0，见test_acceptance与pytest_*。首次汇总收据的数字正则转义错误只影响日志解析，改为读取已有末行的词项后正确汇总，未重跑测试、未改验收判据，详见development_issues。
-
-六份doc_check v1全部通过。frozen_audit通过：28,779个保护跟踪文件、25,828个旧封存文件无变化；354个code refs、96个编译器文件、production/mando的145/118份环境元数据、14个生产文件均保持；29,611语料文件与10份文档复核无变化。五份既有文档的历史字节段保持。补记后的doc_check v2记录最终文档SHA256，通过后按delivery_inventory精确本地提交；结构核验差异仍未解决，CP3仍未完成，不将该项改记为通过。
+Evidence for this batch is append-only. Once sealed, evidence_seal.json and delivery_inventory.json must remain intact. Subsequent execution requires a new batch with read-only reuse of the initial table and acquired materials. The earlier CP3 prerequisite report reflects the status at that time. This section gives the latest status. Only a local commit follows mandatory documentation and checks. CP3 remains incomplete.
 
 
-交付补记（2026-11-17，修改 AI：Codex）：暂存后的 git diff --cached --check 报告三份 Git init 原始 stderr 的提示行尾空格，以及 solc 0.8.38 原始 stderr 的末尾空行。为保持取证原字节，未修改四份日志或已封存 cp3_v1；仅将这四个精确日志路径排除后，其余全部文件的同一空白检查通过。该处理不排除代码、文档或任何CP3验收项；SOChecker的结构差异仍为未通过。
+Final review addendum (2026-11-17, AI editor: Codex): production had 622 passes/6 skips (driver time 79.93 seconds), mando 181 passes/447 skips (20.26 seconds) and DFG v2 2653 passes/9 existing warnings (152.65 seconds). Each ran once with rc=0. See test_acceptance and pytest_*. Incorrect escaping of the numeric regular expression in the initial summary receipt affected only log parsing. Reading tokens from the existing final lines corrected the summary without repeating tests or changing acceptance criteria. See development_issues for details.
 
-另建 artifacts/cp3_delivery_v1 保存原始报错、四日志SHA、检查命令和上次doc_check对应的文档快照。最终文档检查与提交清单改以该交付批次的 doc_check_final_invocation.json、delivery_inventory.json 为准；cp3_v1/evidence_seal.json 原样保留。没有重跑编译或测试，也没有改变生产实现、授权范围或待确认建议；本地检查点提交后仍等待对846/897子集差异的处理确认。
+All six doc_check v1 checks passed. The frozen_audit check passed with 28,779 protected tracked files and 25,828 previously sealed files unchanged. The 354 code refs, 96 compiler files, 145/118 environment metadata files for production/mando and 14 production files were preserved. Reverification found no changes in 29,611 corpus files or 10 documents. Historical byte ranges in five existing documents remained intact. Following this addendum, doc_check v2 records final document SHA256 digests. A passing result permits a local commit restricted to the exact delivery_inventory. The structural verification discrepancy remains unresolved. CP3 remains incomplete and this item retains its nonpassing status.
 
 
-交付终检补记（修改 AI：Codex）：七份 doc_check_delivery_v1 全部通过；本条补记后再次检查的最终文档哈希见 cp3_delivery_v1/doc_check_final_invocation.json。四份原始工具日志按精确路径保留并豁免空白检查，其余文件检查通过；编译验收和 SOChecker 待确认状态均未改变。
+Delivery addendum (2026-11-17, AI editor: Codex): after staging, git diff --cached --check flagged trailing spaces on hint lines in three raw Git init stderr logs and a trailing blank line in raw solc 0.8.38 stderr. The four logs and sealed cp3_v1 were left intact to preserve original evidence bytes. Excluding only those four precise log paths, all remaining files passed the same whitespace check. The exclusion covers no code, documentation or CP3 acceptance item. The SOChecker structural discrepancy remains unresolved and has not passed verification.
 
-## CP3 续做：诊断与项目管线、同名类型绑定缺口（2026-11-17，修改 AI：Codex）
+A separate artifacts/cp3_delivery_v1 directory preserves the original error output, four log SHA digests, check commands and document snapshots corresponding to the previous doc_check. The authoritative final documentation check and commit inventory are now doc_check_final_invocation.json and delivery_inventory.json in that delivery batch. The original cp3_v1/evidence_seal.json remains intact. Compilation and tests were not repeated. The production implementation, scope of authorization and pending recommendation remained unchanged. After the local checkpoint commit, confirmation of how to handle the 846/897 subset discrepancy remains pending.
 
-### 任务、授权和当前结论
 
-本轮承接 compile-repair@dc6c5fb44041e1023daef1bfd7d9760f534c7f0a，执行 PROMPTS r2.13 §4.1、§4.5。原文已在同一任务前段完整阅读，旧 CP3 前置、获取与交付批次只读。用户先批准继续使用 ours.json 的 897 条 input，后批准项目图增加文件名 + key5；两个决定分别写入 cp3_continue_v1/authorization.json、project_identity_authorization.json，均绑定请求 SHA、原话、日期及范围。
+Final delivery check addendum (AI editor: Codex): all seven doc_check_delivery_v1 checks passed. See cp3_delivery_v1/doc_check_final_invocation.json for the final document hashes verified again after this addendum. Four raw tool logs were preserved and exempted from whitespace checks by exact path. All remaining files passed. Compilation acceptance and the pending SOChecker decision were unchanged.
 
-CP3 尚未完成。诊断、项目闭包、统一管线、手写探针和部分语料运行已完成；追加的调用图测试证明原生 Slither 存在现有 D3 检不出的同名合约类型错绑，全量已暂停。新增接受条件尚待用户批准，不改装 Slither、不改写合法源码，不把失败测试转成通过。
+## CP3 continuation: diagnostic and project pipelines and a gap in same-name type binding (2026-11-17, AI editor: Codex)
 
-### 实施方式
+### Task, authorization and current conclusion
 
-分类规则在 toolchain/solc.py：以实际 combined-json stderr 为主，保留无位置诊断，区分旧式位置与箭头位置、Error 与可观测类型。类型模板取文档和匹配的 standard JSON 辅助探针，未把 Error 猜成具体类型；源码字节和错误位置只用于分类。对 ||、无法解析表达式、未结束 pragma、文件/闭包空交集、缺分号吞入后续指令分别记录。未改变 pragma_interval 或任何选版规则。
+This phase continued from compile-repair@dc6c5fb44041e1023daef1bfd7d9760f534c7f0a under PROMPTS r2.13 §4.1 and §4.5. The complete original text had been read earlier in this task. Previous CP3 prerequisite, acquisition and delivery batches were read-only. The user first authorized continued use of the 897 input entries from ours.json, then approved adding filename + key5 to project graph identities. The decisions are recorded in cp3_continue_v1/authorization.json and project_identity_authorization.json, respectively, each bound to the request SHA, exact wording, date and scope.
 
-toolchain/project.py 只读解析传递导入；不同源码单元名与物理文件分别记录，缺失包、相对文件、外部路径、符号链接或不支持的转义均显式记录，不补依赖。每个项目复用文件清单，所有副本保持相对路径。solc 与 Slither 共用入口、cwd、remaps、--allow-paths .，D3 检查闭包所有文件。已封存的三文件四版本前提探针只读复用，新增集成测试验证代码实现而非重做旧证据。
+CP3 remains incomplete. Diagnostics, project closure, the unified pipeline, handwritten probes and a partial corpus run were completed. Additional call graph testing demonstrated that native Slither can bind identically named contract types incorrectly without detection by the current D3 checks. The full run was paused. A new acceptance condition awaits user approval. Slither was not modified, valid source was not rewritten and the failing test was not reclassified as passing.
 
-pipeline.py 的同一个 repair_unit 负责文件、片段和项目，共用 CP1 的候选顺序、设置重试与 pragma 工作副本规则。每个文件独立 provenance；项目图节点、边和调用用相对文件名区分原 key5，单文件默认输出保持。cli.py 接受项目目录和显式 --remapping。survey.py 按注释/字符串外的 pragma、contract/interface/library 或 function 片段判定 Solidity 候选；evaluation/report.py 统计单位是单元，多个诊断/版本不会重复增加同类单元数，多类别占比可以合计超过 100%。
+### Implementation
 
-生产模块 16 个，新增仅为目录表中的 project.py 与 evaluation/report.py；旧实现只改 solc.py、slither.py、pipeline.py、cli.py、survey.py。测试新增 test_diagnostics.py、test_project.py、test_cp3_report.py，以及 cp3_diagnostics、cp3_alias、cp3_alias_calls 手写夹具；旧测试只调整目录输入预期、搬迁模块清单和五个新增负向 pragma 夹具的显式清单。未修改 rules/environment.py、core、原作者代码或 scripts。
+Classification rules in toolchain/solc.py rely primarily on observed combined-json stderr and retain diagnostics without locations. They distinguish legacy and arrow-based location formats and generic Error from observable types. Type templates derive from documentation and matching auxiliary standard JSON probes. Generic Error messages were not assigned specific types by inference. Source bytes and error locations were used only for classification. Separate records cover ||, unparseable expressions, unterminated pragmas, empty intersections at file/closure level and missing semicolons that absorb subsequent directives. Neither pragma_interval nor any version selection rule changed.
 
-### 与语料无关的探针和分类表
+toolchain/project.py resolves transitive imports read-only. It records distinct source unit names and physical files separately and explicitly records missing packages, relative files, external paths, symbolic links and unsupported escapes without adding dependencies. Each project reuses its file manifest and all copies preserve relative paths. solc and Slither share the entry point, cwd, remaps and --allow-paths . setting. D3 checks all files in the closure. The sealed prerequisite probe covering three files and four versions was reused read-only. New integration tests verify the implementation without regenerating earlier evidence.
 
-初表保留 29 类、125 条 breaking changes；新 taxonomy_verified.json 增加 30 个观察模板和精确已测版本集合，未删除零观察类别。完整调用与原始输出见 diagnostic_invocations.jsonl、diagnostics/、codegen_invocations.jsonl、codegen/。每个模板的 standard JSON type/errorCode 仅在消息相符时关联，旧 standard JSON 的内部错误不冒充 CLI 错误类型。
+The same repair_unit in pipeline.py handles files, snippets and projects using CP1’s candidate order, settings retries and pragma working-copy rules. Each file has independent provenance. In project graphs, relative filenames distinguish original key5 identities for nodes, edges and calls. Default single-file output remains unchanged. cli.py accepts project directories and explicit --remapping. survey.py identifies Solidity candidates from pragma, contract/interface/library or function fragments outside comments and strings. The counting unit in evaluation/report.py is the individual unit. Multiple diagnostics or versions never inflate unit counts within one category. Percentages across categories may sum to more than 100%.
 
-| 实测项目 | 结果 | 证据 |
+The production implementation comprises 16 modules. Only project.py and evaluation/report.py from the directory table were added. Changes to existing implementations were limited to solc.py, slither.py, pipeline.py, cli.py and survey.py. New tests include test_diagnostics.py, test_project.py and test_cp3_report.py, with handwritten fixtures cp3_diagnostics, cp3_alias and cp3_alias_calls. Earlier tests changed only in their directory-input expectations, relocation module inventory and explicit list of five new negative pragma fixtures. No changes affected rules/environment.py, core, the original authors’ code or scripts.
+
+### Corpus-independent probes and classification table
+
+The initial table retains 29 categories and 125 breaking changes. The new taxonomy_verified.json adds 30 observed templates and exact sets of tested versions, retaining categories with zero observations. See diagnostic_invocations.jsonl, diagnostics/, codegen_invocations.jsonl and codegen/ for complete invocations and raw output. Each template is linked to standard JSON type/errorCode only when messages match. Internal errors from earlier standard JSON versions were excluded from CLI error-type attribution.
+
+| Empirical check | Result | Evidence |
 |---|---|---|
-| stderr 格式 | 92 版均测；0.6.0 首次使用现代位置格式 | diagnostic_probe_acceptance、taxonomy_verified |
-| 缺分号措辞 | 0.4.12–0.4.23 为 Expected token Semicolon；0.4.24 起为 Expected ';' | 同上 |
-| 相同 contract 重复 | 92/92 拒绝 | duplicate_contract 行 |
-| 相同 Solidity pragma 重复 | 92/92 接受 | duplicate_pragma 行 |
-| 两个相同 SPDX MIT 标识 | 0.4.12–0.8.7 接受；0.8.8–0.8.38 拒绝 | duplicate_license 行 |
-| 继承中的相同 event | 所测 0.4/0.5/0.6 接受，0.7/0.8 拒绝；不是全补丁边界证明 | duplicate_event 行 |
-| tuple call | 0.4.12 原文 solc 失败；0.4.24/.26 原文 solc rc0、Slither AssertionError；等价手写形式三版均 D3 通过 | 6 组 tuple 前提 |
-| Stack too deep | 0.8.38 的 via-ir + optimizer D3 通过；仅 optimizer 或仅 via-ir 未通过该夹具 | codegen_probe_summary |
-| AST-only | 所测旧系列仅请求 AST 仍报 codegen 错误；0.8.38 AST 生成成功，当前原生构造调用未得到 Slither D3 | codegen_probe_summary |
+| stderr format | All 92 versions tested. Modern location formatting first appeared in 0.6.0 | diagnostic_probe_acceptance, taxonomy_verified |
+| Missing semicolon wording | Expected token Semicolon in 0.4.12–0.4.23, Expected ';' from 0.4.24 onward | Same as above |
+| Identical duplicate contract | Rejected in 92/92 | duplicate_contract row |
+| Identical duplicate Solidity pragma | Accepted in 92/92 | duplicate_pragma row |
+| Two identical SPDX MIT identifiers | Accepted in 0.4.12–0.8.7, rejected in 0.8.8–0.8.38 | duplicate_license row |
+| Identical inherited event | Accepted in tested 0.4/0.5/0.6 releases and rejected in tested 0.7/0.8 releases. Exact boundaries across all patches remain unverified | duplicate_event row |
+| tuple call | Original source failed solc 0.4.12. On 0.4.24/.26 it yielded solc rc0 and Slither AssertionError. An equivalent handwritten form passed D3 on all three versions | 6 tuple prerequisite groups |
+| Stack too deep | On 0.8.38, via-ir + optimizer passed D3. Neither optimizer nor via-ir alone passed this fixture | codegen_probe_summary |
+| AST-only | Tested legacy series still reported codegen errors when only AST was requested. On 0.8.38, AST generation succeeded but the current native construction invocation did not achieve Slither D3 | codegen_probe_summary |
 
-诊断矩阵包含 548 次 combined-json、84 次仅诊断用途 standard JSON；tuple 另有 6 次 solc 和 5 次 Slither。codegen 探针另为 12 次 compiler、2 次 Slither。内部错误、Exception、Fatal 等不能可靠由源码变异制造的类型，以明确标识的合成接口诊断测试覆盖，不声称已触发真实编译器崩溃。|| 与 Slither 无超时仍为后续候选，未实施；codegen 设置与 tuple 改写也没有加入自动修复。
+The diagnostic matrix comprises 548 combined-json calls and 84 diagnostic-only standard JSON calls. The tuple probes added 6 solc and 5 Slither calls. The codegen probes added 12 compiler and 2 Slither calls. Types such as internal errors, Exception and Fatal that source mutations cannot reliably induce were covered by explicitly identified synthetic interface diagnostic tests. No actual compiler crash is claimed. Support for || and a timeout for Slither remain candidates for future work. Neither codegen settings nor tuple rewrites entered automatic repair.
 
-### 全部输入与部分运行
+### Complete inputs and partial execution
 
-unit_inventory_summary.json 核对 29,611 个取得文件的 SHA。原始单元 31,307 个：DAppSCAN 21,457；Trace repo-level 3,092；on-chain 5,000；CVEs 15；SOChecker 897；MANDO 846。DAppSCAN 608 个项目根、Trace 83 个；更深一层 DAppSCAN 目录数 682 不属于冻结项目口径。
+unit_inventory_summary.json verifies SHA digests for 29,611 acquired files. The original 31,307 units comprised DAppSCAN 21,457, Trace repo-level 3,092, on-chain 5,000, CVEs 15, SOChecker 897 and MANDO 846. DAppSCAN had 608 project roots and Trace had 83. The 682 DAppSCAN directories one level deeper fall outside the frozen definition of a project.
 
-SOChecker 的 661 条有词法 Solidity 声明证据，236 条无此证据单列，故完整运行序列为 31,071 条。判定保留不完整函数和声明，不以编译成功作为语言筛选；与其他语言共享的 function 语法仍可能有歧义。未合并、去重或补入附属 846 条 input。
+For SOChecker, 661 entries had lexical evidence of Solidity declarations and 236 lacking that evidence were listed separately. The full execution sequence therefore comprised 31,071 entries. The rule retains incomplete functions and declarations without requiring successful compilation for language identification. The function syntax shared with other languages may still be ambiguous. No merging, deduplication or supplementation with the auxiliary 846 input entries occurred.
 
-首段 120 条用 47.744 秒完成并正常封存；按六语料分别加权估计全量约 2.415 小时，不是保证或时限。用户未设时限，因此按完整序列继续，没有自行抽样。第二段完成 752 条后因独立测试失败受控 SIGINT，rc=-2、304.657 秒；另有 SOChecker cp3_30208 留下 9 条已记录调用，不能计为完成。现场 200,545,035 字节由 interrupted_segment_preservation.json 保留哈希；未伪造正常 pipeline seal。
+The first segment completed 120 entries in 47.744 seconds and was sealed normally. Weighting the six corpora separately gave an estimated full duration of approximately 2.415 hours, without a guarantee or deadline. The user set no time limit, so processing continued through the full sequence without discretionary sampling. After 752 entries in the second segment, an independent test failure prompted a controlled SIGINT, with rc=-2 and elapsed time 304.657 seconds. SOChecker cp3_30208 left 9 recorded calls and cannot count as complete. The interrupted_segment_preservation.json record preserves hashes covering 200,545,035 bytes from the interrupted run. No normal pipeline completion seal was fabricated.
 
-已完成 872 条的 provisional 分类有 599 个旧 D3 成功、273 个剩余失败，11900 次完整单元 solc 调用、599 次 Slither 调用；包括中断单元时已记录 solc 为 11909。冻结 parse 失败而新 interval 读取成功的完整单元为 92。逐类数量、占比、语料分布、最多三个 SHA 示例、7 个 other 模板、包名/导入路径、相对路径候选 none=11、unique=5、multiple=2，见 partial_failure_summary.json。导入次数按单元内 importer/位置/路径去重，闭包重叠的不同单元仍分别计数。
+Provisional classification of the 872 completed entries yielded 599 successes under the existing D3 criteria and 273 remaining failures. Complete units accounted for 11900 solc calls and 599 Slither calls. Including the interrupted unit brought recorded solc calls to 11909. For 92 complete units, frozen parse failed while the new interval reader succeeded. See partial_failure_summary.json for category counts, proportions, corpus distributions, up to three SHA examples, 7 other templates, package names/import paths and relative path candidate counts of none=11, unique=5 and multiple=2. Imports are counted once per importer/location/path within a unit. Distinct units with overlapping closures remain separate.
 
-上述数字仅为暂停前证据，不能解释为抽样终验、全量成功率或已验证调用图语义。599 次完成 Slither 调用未观察到挂起，但进程内没有自动期限，不能据此声称解决了超时缺口。外部源码、工作副本、图和原始批量 stderr 留在仓库外 compile-repair-local/cp3_continue_v1，Git 仅保存身份、哈希和统计。
+These figures describe evidence available before suspension only. They establish neither final sample acceptance, an overall success rate nor verified call graph semantics. No hang was observed among the 599 completed Slither calls. The in-process implementation has no automatic deadline, so this does not resolve the missing timeout. External source files, working copies, graphs and raw batch stderr remain outside the repository under compile-repair-local/cp3_continue_v1. Git stores only identities, hashes and statistics.
 
-### 已批准差异与新的实质问题
+### Approved change and new substantive issue
 
-原 D4 在合法的两个文件 C.f() 上产生相同 key5。project_identity_probe.json 记录 solc rc0、D3(a/b) 通过而 graph_facts 抛 Duplicate graph key5；用户批准相对文件名作为外层身份后，两个声明的节点和 CFG 均保留，不去重。这个扩展已实施，并保留原单文件格式。
+The original D4 produced an identical key5 for valid C.f() declarations in two files. The project_identity_probe.json record shows solc rc0 and passing D3(a/b), followed by graph_facts raising Duplicate graph key5. After the user approved relative filenames as the outer identity, nodes and CFGs for both declarations were retained without deduplication. This extension preserves the original single-file format.
 
-随后跨文件调用测试发现更深一层问题。alias_call_probe.json 独立调用原生 CryticCompile/Slither，确认 solc AST 中 a 引用 A.sol 的 ContractDefinition id 37，b 引用 B.sol 的 id 48，而 Slither 把二者类型及调用目标都绑定 A.sol。原生对象已错绑，序列化没有自行改写目标；旧 D3(a/b) 仍为 true。已安装 Slither 的 type_parsing.py 中按合约名取首个匹配对象的实现是相关代码证据，文件 SHA 保存在请求中，未修改安装目录。
+A subsequent cross-file call test revealed a deeper issue. The independent native CryticCompile/Slither invocation in alias_call_probe.json confirmed that the solc AST links a to ContractDefinition id 37 in A.sol and b to id 48 in B.sol. Slither bound both types and both call targets to A.sol. The incorrect binding already existed in native objects. Serialization did not independently change the targets. The original D3(a/b) still returned true. Relevant source evidence in the installed Slither type_parsing.py shows selection of the first matching object by contract name. The request records the file SHA. The installation directory remained untouched.
 
-待确认方案见 alias_binding_review_request.json：仅项目增加 AST 与 Slither 直接合约类型声明绑定的一致性接受检查，保留 D3 原始测量；不一致或不能验证时拒绝该次可用图输出，归为工具限制，不交给代理改写合法源码。此方案增加现有 D3 之外的条件，超出文件名 + key5 授权；已询问，尚未实施。原测试 1 failed 保留，不改为通过或跳过，全量不自动重试。
+See alias_binding_review_request.json for the pending proposal. Add a project-only acceptance check for agreement between AST and Slither bindings of direct contract-type declarations while retaining raw D3 measurements. If agreement fails or cannot be verified, reject the graph as usable output for that attempt and classify the issue as a tool limitation. Do not refer valid source to an agent for rewriting. This adds a criterion beyond existing D3 and exceeds the filename + key5 authorization. Approval was requested, and implementation remains pending. Preserve the original 1 failed result without marking it passed or skipped. Do not automatically retry the full run.
 
-D6 与 CP4 的文档候选仍保留在 taxonomy_verified 中：有明确语法/身份和可机械验证边界者是确定性候选，其余为代理或工具限制；所有 constructible 类别保留破坏算子，即使当前频率为零。不能把重复许可证、未知类型桩、补括号和编译器崩溃笼统视为安全可改写。绑定问题解决后的最终分类、全量统计和完整 CP3 结论仍未完成。
+The documented D6 and CP4 candidates remain in taxonomy_verified. Cases with clear syntax/identity and mechanically verifiable boundaries are deterministic candidates. Others require agent review or reflect tool limitations. All constructible categories retain damage operators even at zero current frequency. Duplicate licenses, stubs for unknown types, insertion of parentheses and compiler crashes cannot be treated categorically as safe to rewrite. Final classification after resolution of the binding issue, full statistics and complete CP3 conclusions remain outstanding.
 
-### 问题修正、验收与交付边界
+### Corrections, acceptance and delivery limits
 
-定向测试先发现测试中误把 Missing 基类写为 Absent，修正引用；类型错误含 expected type 时被过宽 parser 模板匹配，改为行首 Expected/Unexpected；UTF-8 导入名使用明确解码，不支持的转义保留原因。旧搬迁测试有两处 14 文件假设，更新为 16 文件并比较封存中的实际清单；旧 CP2.4 等价测试新增五个明确负向夹具，846 个 MANDO 及所有可读夹具仍逐字段比较。所有失败收据保持，不覆盖、不虚报为通过。
+Targeted tests first exposed a mistaken reference to the Missing base class as Absent in a test. The reference was corrected. An overly broad parser template matched type errors containing expected type. Matching was narrowed to line-initial Expected/Unexpected. UTF-8 import names are decoded explicitly and reasons retained for unsupported escapes. Two assumptions of 14 files in legacy relocation tests were updated to 16 files with comparison against the actual sealed manifest. Five explicit negative fixtures were added to the legacy CP2.4 equivalence test. All 846 MANDO entries and all readable fixtures still receive field-by-field comparison. All failure receipts were retained without overwriting or misreporting them as passes.
 
-tests_targeted_v2 为 110 passed；完整 production v4 为 714 passed/6 skipped（69.246 秒），mando v1 为 268 passed/452 skipped（22.342 秒），冻结 DFG v2 为 2653 passed/9 既有 warnings（164.070 秒）。随后项目补充验收为 24 passed/1 failed，失败正是当前待处理的类型绑定问题，因此先前完整测试通过不代表当前全部验收通过。
+tests_targeted_v2 had 110 passes. Full production v4 had 714 passes/6 skips (69.246 seconds), mando v1 had 268 passes/452 skips (22.342 seconds) and frozen DFG v2 had 2653 passes/9 existing warnings (164.070 seconds). Subsequent supplementary project checks yielded 24 passes/1 failure. The failure concerns the unresolved type binding issue. Earlier full-suite success therefore does not establish acceptance under all current checks.
 
-本轮无下载、安装、升级、LLM、HGT、GPU 锁或 push，0 美元。模块、交接、运行/训练改变和决策记录已补充；最终 doc_check 与范围核验的实际结果在后续补记与收据中登记。PROMPTS §4.1 要求影响方案时停止并要求全部通过后提交；目前保留未提交的具体代码、测试和证据，不满足提交条件，CP3 未标记完成。
-
-
-交付检查补记（2026-11-17，修改 AI：Codex）：六份 doc_check_v1 全部通过；frozen_audit 检查28,908份保护跟踪文件、25,828份旧封存文件、354项code refs、96份编译器文件、production/mando的145/118份环境元数据、29,611份语料和10份文档，均未变化。生产文件16个，历史文档字节段保留。tracked git diff --check通过，新增代码/文档无空白问题；仅322份逐一列明且SHA固定的原始工具输出保留其原空白，见whitespace_review，不豁免代码或验收项。本条追加后的最终doc_check收据为doc_check_final_invocation.json。上述记录和范围检查不代表新增绑定测试通过；24passed/1failed与待确认状态保持，本批次未提交、未push。
+No downloads, installations, upgrades, LLM use, HGT execution, GPU locking or push occurred in this phase. Cost was USD 0. Module, handover, execution/training change and decision records were supplemented. Subsequent addenda and receipts record actual final doc_check and scope verification results. PROMPTS §4.1 requires stopping when an issue affects the design and committing only after all checks pass. The specific code, tests and evidence remain uncommitted because the commit conditions are unmet. CP3 remains incomplete.
 
 
-测量边界补记（修改 AI：Codex）：另有三次交互式诊断检查和一次初始项目 smoke check 未保留完整逐调用耗时/输出哈希；exploratory_observations.json 明确以 null 标示缺项，不混入正式548/84诊断矩阵及前提验收计数。development_issues.json登记了全部实质问题与解决或停止方法。新增绑定检查仍待确认，失败测试状态未变。
+Delivery check addendum (2026-11-17, AI editor: Codex): all six doc_check_v1 checks passed. The frozen_audit check found no changes in 28,908 protected tracked files, 25,828 earlier sealed files, 354 code refs, 96 compiler files, 145/118 production/mando environment metadata files, 29,611 corpus files or 10 documents. There were 16 production files. Historical document byte ranges were preserved. The tracked git diff --check passed. New code and documentation contained no whitespace issues. Only 322 individually listed raw tool outputs with fixed SHA digests retained their original whitespace. See whitespace_review. No code or acceptance item received an exemption. The final doc_check receipt after this addendum is doc_check_final_invocation.json. These records and scope checks do not establish that the new binding test passed. Results remain 24 passed/1 failed, with confirmation pending. This batch was neither committed nor pushed.
 
 
-## CP3 绑定检查批准与恢复进展（2026-11-17，修改 AI：Codex）
+Measurement limits addendum (AI editor: Codex): three further interactive diagnostic checks and one initial project smoke check lacked complete per-call timings/output hashes. The exploratory_observations.json record explicitly marks missing fields as null and excludes these observations from the formal 548/84 diagnostic matrix and prerequisite acceptance counts. The development_issues.json record documents every substantive issue and how it was resolved or prompted a stop. The additional binding check still awaits confirmation and the failed test remains unchanged.
 
-用户已批准“批准项目图绑定检查（推荐）”，之前待确认问题现已解决，原pending记录保持历史原文。授权请求SHA、代码前快照与旧762成员核验在cp3_binding_v1。生产只增加项目直接合约类型绑定检查及pipeline/report配套；D3事实不变，graph_usable额外控制图输出/成功状态。AST引用ID与原生文件/字节位置不一致或无法核验时记工具限制；不改Slither包或合法源码。
 
-原失败测试按批准的门槛改为精确拒绝：D3(a/b)仍true，b预期B.sol而原生A.sol，不写graph.json。四版本正常项目七条类型变量声明与两文件调用通过。定向32passed；production723passed/6skipped；mando271passed/458skipped；DFG2653passed/9既有warnings。receipt及binding_rejection_acceptance保存具体依据。
+## CP3 binding check approval and progress on resuming the run (2026-11-17, AI editor Codex)
 
-原两段4,716文件校验后，529条单文件复用，343条项目新批次复验230成功/113未修复，状态/版本/设置/flags与原一致。现已继续原完整序列剩余30,199条，当前时间点计数见progress_checkpoint_v1（动态进展，不是最终统计）。旧中断9次编译与原现场保持，不假称原段完成。最终完整统计、D6/CP4清单及所有检查后才提交；本轮未提交、未push。
+The user selected “Approve project graph binding checks (recommended),” resolving the outstanding question. The original pending record remains unchanged for historical reference. The authorization request SHA, pre-change code snapshot, and verification of the 762 members of the previous checkpoint are in cp3_binding_v1. Production changes are limited to direct contract type binding checks for projects and the associated pipeline/report support. D3 findings remain unchanged. graph_usable imposes an additional condition on graph output and success status. A mismatch between an AST reference ID and the native file/byte location, or an inability to verify the correspondence, is recorded as a tool limitation. Neither the Slither package nor valid source code was modified.
 
-统计复核发现单文件CLI缺包诊断没有project-assembly的package/path字段；最终报告只读补计已经保存的定位诊断和源码，不改变原分类或重跑编译。12个现有单元核验通过，见import_statistics_validation。具体实施、问题处理与已批准偏离见CHANGE_LOG §32、DECISIONS、development_issues。当前仍有||区间和Slither无超时等后续缺口；CP3没有实现CP4–CP6规则。
+Under the approved acceptance criterion, the previously failing test now checks for rejection on precise grounds. D3(a/b) remains true, b is expected to resolve to B.sol but resolves natively to A.sol, and graph.json is not written. Across four versions, the valid project passed checks of seven typed variable declarations and calls in both files. Targeted tests had 32 passes, production had 723 passes/6 skips, mando had 271 passes/458 skips, and DFG had 2653 passes/9 pre-existing warnings. The receipt and binding_rejection_acceptance contain the supporting evidence.
 
-## CP3 绑定检查获批后的完整分类（修改 AI：Codex）
+After verification of 4,716 files from the two original segments, 529 single-file observations were reused. Retesting 343 projects in a new batch yielded 230 successes/113 unresolved cases, with the same statuses, versions, settings, and flags as before. Processing has resumed for the remaining 30,199 entries in the original full sequence. See progress_checkpoint_v1 for counts at this point in time (interim progress, not final statistics). The records of 9 compilations interrupted in the original run and the state at interruption have been preserved. The original segment is still recorded as incomplete. A commit will be made only after the full final statistics, D6/CP4 inventory, and all checks are complete. No commit or push was made in this round.
 
-### 范围、批准与方法
+A review of the statistics showed that single-file CLI diagnostics for missing packages lack the package/path fields provided by project assembly. The final report uses saved location-specific diagnostics and source code to supplement the counts in a read-only pass, without changing the original classifications or rerunning compilation. Verification passed for 12 existing units (see import_statistics_validation). CHANGE_LOG §32, DECISIONS, and development_issues document the implementation, issue resolution, and approved deviations. Outstanding issues include || ranges and the lack of a Slither timeout. CP3 did not implement CP4–CP6 rules.
 
-2026-11-17用户批准“批准项目图绑定检查（推荐）”；authorization.json绑定原request SHA。先验证旧检查点762成员及seal；所有新证据写cp3_binding_v1。此前source差异与文件名+key5批准仍有效。原D3(a/b)、单文件和6c路径保持；项目graph_usable必须额外通过直接合约类型绑定检查。检查使用编译单元内AST引用ID与原生对象文件/偏移，不按同名猜测目标；无法核验即拒绝该次图。没有修改安装包、合法源文件或版本策略。
+## Complete classification following approval of the CP3 binding check (AI editor Codex)
 
-### 全量结果
+### Scope, approval, and methods
 
-完整清单31,307条，其中SOChecker236条无Solidity声明证据单列；进入固定完整序列31,071条，成功21150、剩余失败9921。529个单文件观察复用，343个旧项目以新批次结果替换，再完成30,199条续跑；每单元只计一次，无抽样。
+On 2026-11-17, the user selected “Approve project graph binding checks (recommended).” authorization.json links the approval to the original request SHA. The 762 members of the previous checkpoint and its seal were verified first. All new evidence was written to cp3_binding_v1. Earlier approvals covering source differences and filename+key5 remain in effect. The original D3(a/b), single-file, and 6c paths remain unchanged. For projects, graph_usable additionally requires successful verification of direct contract type bindings. The check uses AST reference IDs within the compilation unit and the files/offsets of native objects. It never infers the target from a matching name. If verification is impossible, the graph for that run is rejected. No installed packages, valid source files, or version policies were modified.
 
-| 语料 | 单元 | 成功 | 剩余失败 |
+### Full results
+
+The full inventory comprised 31,307 entries. The 236 SOChecker entries with no evidence of Solidity declarations were listed separately. Of the 31,071 entries in the fixed full sequence, 21150 succeeded and 9921 remained unresolved. The analysis reused 529 single-file observations, replaced the results for 343 previously processed projects with those from a new batch, and completed the remaining 30,199 entries in the resumed run. Each unit was counted once, without sampling.
+
+| Corpus | Units | Successes | Remaining failures |
 |---|---:|---:|---:|
 | DAppSCAN | 21457 | 13566 | 7891 |
 | MANDO | 846 | 843 | 3 |
@@ -266,15 +266,15 @@ tests_targeted_v2 为 110 passed；完整 production v4 为 714 passed/6 skipped
 | Trace_on_chain | 5000 | 4565 | 435 |
 | Trace_repo | 3092 | 2066 | 1026 |
 
-有效结果对应solc调用115771次、Slither调用21298次；原中断9次编译与被替换的旧项目335次编译/230次Slither不计入有效结果调用数，原始记录保留。旧整文件parse失败而新pragma读取成功1012个单元；unsupported_disjunction为1个。项目Slither调用15771次，直接合约类型绑定核对34973条；D3为true但绑定检查拒绝的调用0次。
+The retained results correspond to 115771 solc invocations and 21298 Slither invocations. These counts exclude 9 compilations from the interrupted run and 335 compilations/230 Slither invocations from the superseded project results. The original records were retained. For 1012 units, the previous whole-file parse failed but the new pragma reader succeeded. There was 1 unsupported_disjunction case. Projects accounted for 15771 Slither invocations and 34973 direct contract type binding checks. Among invocations for which D3 was true, the binding check rejected 0 graphs.
 
-原始语料、工作副本、stderr、AST相关事实和图保存在仓库外。本批次result_provenance逐单元绑定原/新result SHA与批次seal，final_aggregate先逐成员验证再汇总。单位是每个.sol入口及其闭包，闭包可以重叠；成功指满足当前全部接受条件，不表示合约安全，也不是所有Slither语义正确性的证明。
+The raw corpora, working copies, stderr, AST-related observations, and graphs are stored outside the repository. For each unit, result_provenance links the original/new result SHA to the batch seal. final_aggregate verifies each member before aggregation. Each unit comprises a .sol entry point and its dependency closure. Closures may overlap. Success indicates that all current acceptance criteria were met. It provides no guarantee of contract safety or proof of the correctness of all Slither semantics.
 
-### 剩余失败分类
+### Classification of remaining failures
 
-分母为全部剩余失败单元；同一单元可有多个类别，比例之和可能超过100%。每类分语料计数与最多三个完整SHA示例在failure_summary.category_unit_counts，少于三个时仅列已有例，不编造。unit_examples另给最多三个完整单元的unit_id、入口SHA和结果SHA；同字节入口可能属于不同项目闭包，结果SHA绑定各自完整记录。零观察类别保留：compiler_exception, declaration_error, docstring_error, encoding, fatal_error, json_error, pragma_missing_semicolon_candidate, slither_no_timeout, unimplemented_feature, warning.
+The denominator comprises all units that still failed. A unit may belong to several categories, so the percentages may sum to more than 100%. failure_summary.category_unit_counts provides counts by corpus and up to three full SHA examples per category. Where fewer than three exist, only the available examples are listed. unit_examples also provides the unit_id, entry-point SHA, and result SHA for up to three complete units. Byte-identical entry points may belong to different project closures. Each result SHA identifies its own complete record. Categories with zero observations were retained, including compiler_exception, declaration_error, docstring_error, encoding, fatal_error, json_error, pragma_missing_semicolon_candidate, slither_no_timeout, unimplemented_feature, and warning.
 
-| 类别 | 单元数 | 占剩余失败 |
+| Category | Units | Share of remaining failures |
 |---|---:|---:|
 | closure_version_conflict | 4 | 0.040% |
 | codegen_only | 43 | 0.433% |
@@ -307,170 +307,170 @@ tests_targeted_v2 为 110 passed；完整 production v4 为 714 passed/6 skipped
 | warning | 0 | 0.000% |
 
 
-最终D6清单由语料独立草案与完整频率表关联，保留原草案及SHA；频率只决定实现顺序。保护审计另核对已定位的Slither类型解析器源文件SHA，确认原生安装包没有变化。
+The final D6 inventory links the corpus-independent draft to the full frequency table and preserves the original draft and its SHA. Frequency determines only the order of implementation. The protection audit also checked the SHA of the identified Slither type parser source file and confirmed that the native installation remained unchanged.
 
-所有other模板逐条列在failure_summary.other_templates及other_template_unit_counts，包含对应单元数和SHA示例。包名/路径与相对文件候选见unresolved_packages、unresolved_import_paths、relative_basename_candidates；前者按单元内导入位置计数。distinct_source_import_statistics另给跨重叠闭包按原始位置计数的结果，便于库索引规划。
+failure_summary.other_templates and other_template_unit_counts list each template classified as other, along with unit counts and SHA examples. See unresolved_packages, unresolved_import_paths, and relative_basename_candidates for package names, paths, and relative file candidates. Package names and paths are counted by import site within each unit. For library index planning, distinct_source_import_statistics also reports counts by original source location across overlapping closures.
 
-发现原聚合器的包/路径字段来自项目组装，单文件CLI诊断缺少这些字段。最终只读统计据保存的工作源码SHA与诊断字节位置补计，12个当时已观察到的单元验证通过；原分类/结果与生产实现不变。无法唯一恢复的导入明确计入missing_import_identity_records，不按basename猜测。相对文件候选搜索只在声明的项目内进行，单文件不扩展目录搜索。
+The original aggregator obtained its package/path fields from project assembly. Single-file CLI diagnostics lacked these fields. The final read-only analysis used the saved working source SHA and diagnostic byte offsets to supplement the counts. Verification passed for the 12 units observed at the time. The original classifications, results, and production implementation remain unchanged. Imports whose identities cannot be uniquely recovered are explicitly counted in missing_import_identity_records. No identities are inferred from basenames. Searches for relative file candidates are confined to the declared project. For single files, the directory search is not expanded.
 
-### D6与CP4清单
+### D6 and CP4 inventory
 
-| 类别 | D6 路由 | 改动等级 | 修复方式 |
+| Category | D6 routing | Change level | Repair method |
 |---|---|---|---|
-| unresolved_package_import | conditional_rule | additive | 恢复调用方或离线索引中可确定版本/身份的缺失包文件；不联网猜版本 |
-| missing_relative_file | conditional_rule | rewrite | 依据项目内候选及声明/版本约束修正缺失的相对导入路径；唯一basename仅为候选证据 |
-| undeclared_identifier | conditional_rule | additive_or_local_rewrite | 使用处唯一约束签名时增加声明型接口/事件/结构/合约桩，或明确文档中的旧内建名称迁移 |
-| missing_base_contract | conditional_rule | additive | 恢复可确认的基类/声明，或类型约束充分时增加声明型基类桩 |
-| duplicate_definition | conditional_rule | rewrite | 删除被编译器拒绝且逐字节相同的重复定义 |
-| multiple_license_or_pragma | conditional_rule | rewrite | 仅处理被当前版本拒绝的逐字节重复许可证/指令；相同Solidity pragma通常无需改 |
-| encoding | conditional_rule | rewrite | 只做可验证的字节编码/转义等价规范化 |
-| unbalanced_structure | conditional_rule | additive | 仅补唯一可确定的末尾括号；不补推测执行逻辑 |
-| parser_error_other | conditional_rule | rewrite | 逐项文档证明的局部等价语法/拼写迁移，其他解析错误交代理 |
-| type_error_other | conditional_rule | rewrite | 只有类型约束唯一且等价可机械检查时使用明确类型拼写/转换 |
-| codegen_only | conditional_rule | none | 编译设置候选须同时满足solc与Slither；手写探针支持的via-ir+optimizer留后续实现 |
-| closure_version_conflict | conditional_rule | additive_or_import_rewrite | 可确认依赖身份时恢复兼容原版本；不跨小版本任意覆盖pragma |
-| slither_incomplete | conditional_rule | rewrite_or_none | 仅已逐类证明等价的0.4.x tuple-call形式列为CP6改写候选；其余工具限制 |
-| other | diagnosis_required | undetermined | 逐项检查归一化模板后再决定类别与路由；不猜修复 |
-| json_error | caller_input_rule | none | 修正调用方序列化/配置输入；当前CLI路径无standard JSON主编译 |
-| io_error | conditional_rule | none_or_import_rewrite | 在批准路径范围内处理导入/路径配置；缺依赖转对应依赖类 |
-| docstring_error | conditional_rule | rewrite | 可唯一绑定时修正错误NatSpec参数/tag |
-| syntax_error | conditional_rule | additive_or_rewrite | 有版本文档与唯一含义时补/改修饰词（例如明确旧默认visibility）；不擅改控制流 |
-| unimplemented_feature | existing_environment_rule | none | 只尝试既有允许编译器/设置；没有合法选择则工具限制 |
-| internal_compiler_error | tool_limitation | none | 保留崩溃证据，只继续既有允许候选；不据崩溃猜源码修复 |
-| compiler_exception | tool_limitation | none | 保留异常并继续既有允许候选 |
-| fatal_error | tool_limitation | none | 保留致命错误，不做任意源码改写 |
-| warning | no_repair | none | Warning本身不作为编译失败或修复触发 |
-| unsupported_disjunction | deferred_environment_rule | none | 后续实现区间并集求值和合并后的确定性升序尝试，CP3仅计数 |
-| unsupported_expression | diagnosis_required | rewrite_or_none | 区分非法pragma与模块不支持的合法表达式；前者代理、后者工具缺口 |
-| unterminated_pragma | conditional_rule | additive | 仅唯一位置可确定时补pragma分号 |
-| pragma_missing_semicolon_candidate | conditional_rule | additive | 检查吞入下一条指令的表达式，在唯一边界补分号 |
-| slither_no_timeout | deferred_runtime_rule | none | 后续采用子进程隔离与明确截止时间；CP3只报告暴露次数/观察到的挂起 |
-| declaration_error | conditional_rule | additive_or_rewrite | 名字/作用域可唯一恢复时处理声明；否则代理分析，不一律补桩 |
+| unresolved_package_import | conditional_rule | additive | Restore missing package files whose version/identity can be established from the caller or an offline index. Do not search online to guess versions |
+| missing_relative_file | conditional_rule | rewrite | Correct missing relative import paths using candidates within the project and declaration/version constraints. A unique basename provides only candidate evidence |
+| undeclared_identifier | conditional_rule | additive_or_local_rewrite | Where usage uniquely constrains the signature, add declaration-only stubs for interfaces, events, structs, or contracts, or migrate legacy built-in names as explicitly documented |
+| missing_base_contract | conditional_rule | additive | Restore a verifiable base class/declaration, or add a declaration-only base class stub if type constraints suffice |
+| duplicate_definition | conditional_rule | rewrite | Remove byte-identical duplicate definitions rejected by the compiler |
+| multiple_license_or_pragma | conditional_rule | rewrite | Handle only byte-identical duplicate licenses/directives rejected by the current version. Identical Solidity pragmas generally require no changes |
+| encoding | conditional_rule | rewrite | Normalize byte encodings/escapes only when equivalence can be verified |
+| unbalanced_structure | conditional_rule | additive | Add only uniquely determinable closing delimiters at the end. Never supply speculative execution logic |
+| parser_error_other | conditional_rule | rewrite | Apply local, equivalent syntax/spelling migrations supported by documentation for each case. Refer other parsing errors to the agent |
+| type_error_other | conditional_rule | rewrite | Use explicit type names/conversions only when type constraints yield a unique solution and equivalence is mechanically verifiable |
+| codegen_only | conditional_rule | none | Candidate compilation settings must satisfy both solc and Slither. Implementation of via-ir+optimizer, supported by handwritten probes, is deferred |
+| closure_version_conflict | conditional_rule | additive_or_import_rewrite | Restore a compatible original version when dependency identity is verifiable. Do not arbitrarily override pragmas across minor versions |
+| slither_incomplete | conditional_rule | rewrite_or_none | Only 0.4.x tuple-call forms whose equivalence has been demonstrated individually by class qualify as CP6 rewrite candidates. Classify the remainder as tool limitations |
+| other | diagnosis_required | undetermined | Examine each normalized template before determining its category and routing. Do not guess at repairs |
+| json_error | caller_input_rule | none | Correct the caller’s serialization/configuration input. The current CLI path does not use standard JSON for primary compilation |
+| io_error | conditional_rule | none_or_import_rewrite | Handle import/path configuration within the approved path scope. Route missing dependencies to the corresponding dependency category |
+| docstring_error | conditional_rule | rewrite | Correct erroneous NatSpec parameters/tags when their bindings can be uniquely determined |
+| syntax_error | conditional_rule | additive_or_rewrite | Add or correct modifiers when version-specific documentation establishes a unique interpretation (e.g., make legacy default visibility explicit). Do not arbitrarily alter control flow |
+| unimplemented_feature | existing_environment_rule | none | Try only existing permitted compilers/settings. If no valid option exists, record a tool limitation |
+| internal_compiler_error | tool_limitation | none | Preserve crash evidence and continue only with existing permitted candidates. Do not infer source repairs from a crash |
+| compiler_exception | tool_limitation | none | Preserve the exception and continue with existing permitted candidates |
+| fatal_error | tool_limitation | none | Preserve the fatal error and avoid arbitrary source rewrites |
+| warning | no_repair | none | A warning alone neither constitutes a compilation failure nor triggers a repair |
+| unsupported_disjunction | deferred_environment_rule | none | Defer evaluation of interval unions and deterministic ascending trials after merging. CP3 only counts occurrences |
+| unsupported_expression | diagnosis_required | rewrite_or_none | Distinguish invalid pragmas from valid expressions unsupported by the module. Refer the former to the agent and record the latter as gaps in tool support |
+| unterminated_pragma | conditional_rule | additive | Insert a pragma semicolon only when its position is uniquely determinable |
+| pragma_missing_semicolon_candidate | conditional_rule | additive | Check expressions that consume the next directive and insert a semicolon at the uniquely identifiable boundary |
+| slither_no_timeout | deferred_runtime_rule | none | Introduce subprocess isolation and explicit deadlines in a later phase. CP3 reports only exposure counts/observed hangs |
+| declaration_error | conditional_rule | additive_or_rewrite | Handle declarations when names/scopes can be uniquely recovered. Otherwise, refer them to the agent for analysis instead of indiscriminately adding stubs |
 
 
-各类完整机械检查、兜底路由、CP4破坏算子和没有源码算子的原因在d6_cp4_final；29类和125条breaking-change记录全部保留。源码算子从可编译/D3成立的基础单元删除或修改，实际触发目标诊断后才纳入类别。纯Warning、运行语义、调用方JSON和无法一般构造的工具崩溃不伪造源码算子。频率只排实现先后，不删除低频/零频规则候选。
+The full mechanical checks, fallback routing, CP4 mutation operators, and reasons for the absence of source-level operators for each category are documented in d6_cp4_final. All 29 categories and 125 breaking-change records were retained. Source-level operators delete or modify content in base units that compile and satisfy D3. A mutation is included in a category only if it actually triggers the target diagnostic. No artificial source-level operators are introduced for warnings alone, runtime semantics, caller JSON, or tool crashes that cannot generally be induced by construction. Frequency determines implementation order only. Low- and zero-frequency rule candidates are retained.
 
-规则前提包括D3、D7原字节/偏移/节点标记、改写限错误行，以及批准的项目绑定门槛；等价性、签名或依赖身份不能唯一确定时交代理分析。合法源码的Slither原生错绑归工具限制；不会让代理“修”合法源码。0.4.x tuple-call只列已验证候选，实际改写仍留CP6。本轮不实现CP4基准或其他依赖/结构/类型修复规则。
+Rule prerequisites include D3, D7 marking of original bytes/offsets/nodes, restriction of rewrites to lines containing errors, and the approved project binding criterion. Cases in which equivalence, signatures, or dependency identity cannot be determined uniquely are referred to the agent for analysis. Incorrect native Slither bindings in valid source code are classified as tool limitations. The agent will not be asked to “repair” valid code. Only verified 0.4.x tuple-call candidates are listed, with actual rewriting deferred to CP6. This round implements neither the CP4 benchmark nor other dependency, structural, or type repair rules.
 
-### 已知缺口与前提实测
+### Known gaps and empirical checks of assumptions
 
-|| pragma频率见上；后续并集求值与版本升序尝试仍未实现。Slither仍为进程内调用，无强制超时；全部选定调用已完成不证明未来不会挂起，最大已完成Slither耗时见failure_summary。后续建议子进程隔离/明确截止时间。D19下限涉及的原区间（允许0.4.11但不允许0.4.12）逐单元列于d19_intervals_allowing_0411_but_not_0412，当前0.4.12下限未调整。
+The frequency of pragmas containing || is reported above. Union evaluation and trials in ascending version order remain unimplemented. Slither still runs in-process without an enforced timeout. Completion of all selected invocations does not rule out future hangs. See failure_summary for the longest completed Slither invocation. Subprocess isolation and explicit deadlines are recommended for future work. The original intervals relevant to the D19 lower bound (allowing 0.4.11 but excluding 0.4.12) are listed by unit in d19_intervals_allowing_0411_but_not_0412. The current lower bound of 0.4.12 remains unchanged.
 
-沿用前批次已封存前提：92版诊断格式切换0.6.0；重复SPDX同形探针从0.8.8拒绝，相同Solidity pragma不因此失败；tuple-call等价形态探针通过；AST-only不足以使原生Slither避开所测codegen失败，0.8.38的via-ir+optimizer组合在手写探针通过。没有重跑或修改这些旧证据。
+The assumptions documented and sealed in the previous batch remain in effect. Across 92 versions, the diagnostic format changed at 0.6.0. The probe with identical duplicate SPDX entries was rejected starting with 0.8.8, whereas identical Solidity pragmas did not cause this failure. Probes of equivalent tuple-call forms passed. AST-only compilation did not enable native Slither to avoid the codegen failures tested. The via-ir+optimizer combination in 0.8.38 passed the handwritten probe. These earlier tests were not rerun, and their evidence remains unchanged.
 
-### 测试、交付与限制
+### Testing, delivery, and limitations
 
-定向32passed；production723passed/6skipped，mando271passed/458skipped，DFG2653passed/9既有warnings；命令、环境、退出码与耗时见pytest_*收据。精确alias拒绝证据由既有测试产物导出，原D3(a/b)true、b预期B.sol而原生A.sol、没有graph.json。四版本正常项目核对七条直接类型声明及A/B调用位置。
+Targeted tests had 32 passes, production had 723 passes/6 skips, mando had 271 passes/458 skips, and DFG had 2653 passes/9 pre-existing warnings. See the pytest_* receipts for commands, environments, exit codes, and elapsed times. Evidence of the precise grounds for alias rejection was extracted from existing test artifacts. The original D3(a/b) was true, b was expected to resolve to B.sol but resolved natively to A.sol, and no graph.json was produced. Checks on the valid project across four versions covered seven direct type declarations and A/B call sites.
 
-生产仍16个模块，本次批准后只改slither.py、pipeline.py、evaluation/report.py及项目测试；之前CP3改动一并交付，精确清单见最终inventory。无安装/下载/LLM/训练/GPU锁/全局solc更改，0美元。最终doc_check、保护审计、空白检查与本地提交在后续补记；未自动push。
-
-
-完整分类文档记录时间：2026-11-18T00:18:10-05:00（America/New_York，EST；依据本次脚本系统时间）。授权日期仍为2026-11-17。
+Production still comprises 16 modules. Following this approval, changes were confined to slither.py, pipeline.py, evaluation/report.py, and project tests. Earlier CP3 changes are included in the same delivery. See the final inventory for the exact list. There were no installations, downloads, LLM calls, training runs, GPU locks, or global solc changes. The cost was USD 0. The final doc_check, protection audit, whitespace check, and local commit will be documented in a subsequent entry. No automatic push was performed.
 
 
-最终复核暂停（2026-11-18，修改 AI：Codex）：完整观测统计已生成，但CP3最终验收尚未通过。11个DAppSCAN项目入口以连字符开头，project_command与slither_arguments原样传入入口；315次solc调用将路径当选项拒绝。该问题属于参数组装，不属于源码损坏，原9,921个剩余失败包含这11项，当前统计仅为修正前观察。具体清单、命令与SHA、限定./前缀方案及新批次11单元重验请求见leading_dash_review_request.json；已向用户询问，尚未修改参数或重跑。当前批次、所有旧产物及其统计保持，修正后应另建批次、仅替换这11条观察，不把现有数字写成最终接受结果。
-
-三套最终无缓存回归均通过，但它们未覆盖本次发现的连字符入口问题，不能据此放行CP3。读取完成收据的自动审批一度超时，按工具允许仅重试一次只读检查后成功；随后WSL新命令暂报Wsl/Service/0x8007274c，使用只读UNC检查并在最小连接探测恢复后继续，没有重启WSL或修改网络。诊断提取首次漏读reason字段，随后只遍历续跑批次得10项；补入项目复验批次后确认共11项。这些是只读提取修正，没有重试编译。
+The complete classification was documented at 2026-11-18T00:18:10-05:00 (America/New_York, EST, according to the system clock used by the script). The authorization date remains 2026-11-17.
 
 
-### 收尾检查与待确认事项
+Final review paused (2026-11-18, AI editor Codex). Statistics for all observations have been generated, but CP3 has yet to pass final acceptance. The paths of 11 DAppSCAN project entry points begin with a hyphen. project_command and slither_arguments passed these entry points verbatim, causing 315 solc invocations to reject the paths as options. The problem arose during argument construction. The source code was intact. The original 9,921 remaining failures include these 11 cases, so the current statistics describe only the observations before correction. See leading_dash_review_request.json for the detailed list, commands and SHAs, the proposal to restrict the ./ prefix to affected paths, and the request to retest 11 units in a new batch. The user has been consulted. No arguments have been modified and no reruns have taken place. The current batch, all previous artifacts, and their statistics remain intact. After correction, a separate batch should replace only these 11 observations. The current figures must not be reported as final accepted results.
+
+All three final regression suites passed with caching disabled. They did not cover the newly identified issue with hyphen-prefixed entry points and therefore cannot justify acceptance of CP3. Automatic approval for reading the completion receipt initially timed out. The single read-only retry permitted by the tool succeeded. New WSL commands subsequently returned Wsl/Service/0x8007274c temporarily. Read-only UNC checks were used, and work resumed once a minimal connectivity probe succeeded. WSL was not restarted and network settings were unchanged. The initial diagnostic extraction overlooked the reason field. A subsequent scan covered only the resumed batch and identified 10 cases. Including the project retest batch confirmed a total of 11. These corrections affected only read-only extraction. Compilation was not retried.
 
 
-本批次收尾检查（修改 AI：Codex；时间：2026-11-18T00:21:18-05:00，America/New_York/EST）：完整31,071单元观察与两个新运行seal全部核验，复验批次2,385文件、续跑批次193,136文件，运行实现SHA与当前16模块一致。三套最终无缓存回归均通过：production723passed/6skipped（88.344秒）、mando271passed/458skipped（21.392秒）、DFG2653passed/9既有warnings（164.618秒），数据见pytest_*_final_v1.json。定向32passed沿用本轮既有收据，没有再次重跑。
-
-doc_check_v1检查7份正文，全部UTF-8/CJK通过；本次补记完成后以doc_check_v2.json复查最终字节。frozen_audit通过：28,908份受保护跟踪文件、25,828份旧封存文件、753份上一检查点受保护成员、29,611份外部语料文件和10份资料无变化；96个solc相关文件、两环境145/118份元数据、354条DFG引用及原生Slither类型解析器SHA保持。文档历史前缀全部保留。这些是分别定义的检查范围，可能重叠，不能相加作为独立文件总数。
-
-全量中34,973条直接合约类型声明被核对；D3为true但新增绑定检查拒绝的调用为0。139次未获绑定认证的项目调用全部属于Slither未构造成功，不能表述为139次错绑；手写alias用例独立证明已知错绑会拒绝图。原D3事实、源码和安装包均保持。
-
-CP3最终验收仍暂停：11个连字符入口被误当solc选项（315次调用），修正请求见leading_dash_review_request.json，尚未批准、未修改project.py、未重验。当前统计为修正前完整观察，不能宣称CP3已完成。按PROMPTS的中途停止记录要求整理本地检查点；提交身份以包含本条记录的CP3提交为准，未push。无安装、下载、LLM、训练、GPU锁、全局solc或网络修改。所有原始数据与本轮新运行证据保留，后续修正须使用新批次。
+### Final checks and matters awaiting confirmation
 
 
-2026-11-18收尾检查补记（修改 AI：Codex）：doc_check_v2七份正文全部通过；whitespace_review_v2通过，仅沿用旧批次322份精确SHA绑定的原始工具输出空白，没有新增代码或正文豁免。检查器v1误把git diff --no-index的正常差异退出码1当作空白错误，诊断输出实际为空；已保留v1，v2只修正退出码解释，所有实际空白诊断和异常仍拒绝，没有用v1暂存。该调整不改生产代码、不重跑测试或编译。本文补记后的最终字节由doc_check_v3核验；CP3仍等待11入口参数修正授权。
+Batch closeout checks (modified by Codex, AI, at 2026-11-18T00:21:18-05:00, America/New_York/EST). Verification covered all 31,071 unit observations and both new run seals, including 2,385 files in the revalidation batch and 193,136 files in the continuation batch. Runtime implementation SHA digests matched the current 16 modules. All three final uncached regression suites passed. Production recorded 723 passes/6 skips (88.344 seconds), mando 271 passes/458 skips (21.392 seconds) and DFG 2653 passes/9 existing warnings (164.618 seconds). See pytest_*_final_v1.json. The 32 targeted passes were taken from existing receipts for this phase without rerunning the tests.
+
+All 7 documents passed UTF-8/CJK checks under doc_check_v1. After this addendum, doc_check_v2.json will record verification of the final bytes. The frozen_audit passed. There were no changes to 28,908 protected tracked files, 25,828 previously sealed files, 753 protected members of the preceding checkpoint, 29,611 external corpus files or 10 reference documents. The 96 solc-related files, 145/118 metadata files in the two environments, 354 DFG references and SHA digest of the native Slither type parser were preserved. All historical document prefixes were retained. These separately defined sets may overlap and must not be summed as independent file counts.
+
+Across the complete corpus, 34,973 direct contract-type declarations were checked. The new binding checks rejected 0 invocations with D3=true. All 139 project invocations lacking binding certification involved unsuccessful Slither construction. They cannot be described as 139 incorrect bindings. A separate handwritten alias case demonstrated that a known incorrect binding causes graph rejection. The original D3 observations, source files and installed packages remain unchanged.
+
+Final CP3 verification remains paused. The 11 entry paths beginning with a hyphen were misinterpreted as solc options across 315 calls. See leading_dash_review_request.json for the correction request. Approval remains pending, project.py is unchanged and revalidation has not occurred. Current statistics reflect complete observations before correction. CP3 remains incomplete. A local checkpoint was prepared under the PROMPTS requirements for recording an intermediate stop. The authoritative commit is the CP3 commit containing this entry. No push occurred. There were no installations, downloads, LLM calls, training, GPU locks or changes to global solc or network settings. All original data and new execution evidence were retained. Subsequent corrections require a new batch.
 
 
-## CP3 连字符入口修正续节（2026-11-18，修改 AI：Codex）
-
-### 范围、授权与实现
-
-起点为 compile-repair 的 e3fb634f。用户原话“批准限定修正与 11 个单元重验（推荐）”，授权先写 cp3_entry_v1/authorization.json；原请求和完整观察仍保存在封存的 cp3_binding_v1。仅 toolchain/project.py 新增共享入口参数规范化，对以 - 开头的相对入口加 ./，同时供 solc 与 Slither 使用。新增两文件手写夹具和四版本测试核对相对导入、直接合约类型与调用文件身份；普通路径、源字节、版本/设置策略、D3及绑定检查不变。
-
-### 首次验证与停止
-
-run_entry_probes.py 计划运行四个新探针及四个既有普通入口检查，生产环境、已安装版本0.4.12/0.4.24/0.5.17/0.8.38，使用-x防止失败后继续。脚本漏建临时目录父目录，首项测试在初始化时FileNotFoundError；entry_probes.json记录退出码1、0passed，stdout记录1setup error/27 deselected，耗时4.196043秒，实际solc/Slither调用均0。四版本行为没有得到本次运行证实，不能宣称入口修正已验收。
-
-具体修正脚本 run_entry_probes_v2.py 已准备，仅补父目录创建并使用新证据与临时路径；probe_setup_retry_request.json 说明一次续跑范围。依§4.1保留失败并等回复，没有自动重试、没有重验11个单元。旧31,071项观察及21,150/9,921计数保持修正前含义，旧315次错误调用不回写。新汇总、完整回归与最终验收未运行；CP3尚未完成。
-
-### 记录与交付
-
-本次改动、原因和脚本错误修正记于CHANGE_LOG §33、HANDOVER第6节、PROGRESS、DECISIONS和新批次README。生产仍16个模块；0美元，无安装、下载、LLM、HGT、GPU锁或全局solc操作。按中途停止要求完成文档及范围检查后本地提交；最终收据另补，不自动push。
+2026-11-18 closeout addendum (modified by Codex, AI). All seven documents passed doc_check_v2. The whitespace_review_v2 check passed, retaining only whitespace in raw tool outputs from 322 prior files bound to exact SHA digests. No new exemptions applied to code or document text. Verifier v1 misinterpreted exit code 1, the normal indication of differences from git diff --no-index, as a whitespace error despite empty diagnostics. The original v1 is preserved. Only the exit code interpretation changed in v2. All actual whitespace diagnostics and exceptions still cause rejection. No staging used v1. This adjustment changed no production code and required no test reruns or recompilation. The final bytes after this addendum are checked by doc_check_v3. CP3 still awaits authorization to correct the arguments for 11 entry paths.
 
 
-2026-11-18 停止检查点验收补记（修改 AI：Codex）：doc_check_v1对六份正文及五份原文快照共11份全部通过；本补记后的最终字节由doc_check_v2再次核验。frozen_audit通过：28,908份保护跟踪文件、25,828份旧封存文件、841份上一检查点保护成员、29,611份语料和10份资料均未变化；96份solc相关文件、两环境145/118份元数据、354条DFG代码引用和原生Slither解析器SHA保持。这些检查集合可能重叠，不相加计数。Python3.7语法解析与tracked diff --check通过，记录static_review；这些都是范围/静态检查，不能代替未完成的四版本运行验收。
+## CP3 continuation — correction for entry paths beginning with a hyphen (2026-11-18, modified by Codex, AI)
 
-本轮仍停在探针初始化错误后的续跑确认，没有再次运行pytest、solc、Slither或11单元语料。将按中途停止记录要求提交本地检查点，实际提交号以包含本补记的CP3提交及仓库外提交收据为准，未push。现有失败脚本和输出封存；若用户随后允许续跑，须把已准备且SHA固定的run_entry_probes_v2.py原字节复制到新证据批次执行，维持旧批次只读，不覆盖任何旧文件。该脚本按自身目录写入新证据，并使用新的v2临时目录；测试、版本、条件和原11项批准范围保持。
+### Scope, authorization and implementation
+
+Work began at e3fb634f on compile-repair. The user’s response was “Approve the limited correction and revalidation of 11 units (recommended).” Authorization was first recorded in cp3_entry_v1/authorization.json. The original request and full observations remain sealed in cp3_binding_v1. Only toolchain/project.py gained shared entry argument normalization, prefixing relative entry paths beginning with - with ./ for both solc and Slither. A handwritten two-file fixture and four-version tests were added to check relative imports, direct contract types and the identity of the file used in each invocation. Ordinary paths, source bytes, version and settings policies, D3 and binding checks are unchanged.
+
+### Initial verification and stopping point
+
+run_entry_probes.py scheduled four new probes and four existing ordinary entry checks in the production environment using installed versions 0.4.12/0.4.24/0.5.17/0.8.38, with -x to stop on failure. The script failed to create the parent of a temporary directory, causing FileNotFoundError during setup of the first test. entry_probes.json records exit code 1 and 0 passes. Standard output records 1 setup error/27 deselected. Elapsed time was 4.196043 seconds, with 0 actual invocations of either solc or Slither. This run did not establish behavior across the four versions, so the entry correction remains unverified.
+
+The revised script run_entry_probes_v2.py is ready. Its only changes create the parent directory and use fresh evidence and temporary paths. probe_setup_retry_request.json defines the scope of a single resumption. Under §4.1, the failure is preserved pending a response. No automatic retry or revalidation of the 11 units occurred. The earlier 31,071 observations and counts of 21,150/9,921 retain their pre-correction meaning. The previous 315 erroneous calls were not rewritten. The new summary, full regression suite and final verification remain pending. CP3 is incomplete.
+
+### Records and delivery
+
+CHANGE_LOG §33, HANDOVER Section 6, PROGRESS, DECISIONS and the new batch README document the changes, rationale and script correction. Production still comprises 16 modules. Cost was USD 0. No installation, download, LLM, HGT, GPU lock or global solc operation occurred. Under the intermediate stopping requirements, the local commit follows documentation and scope checks. Final receipts will be added separately without automatic push.
 
 
-## CP3 获准探针续跑与允许目录问题（2026-11-18，修改 AI：Codex）
+2026-11-18 verification addendum for the stopping checkpoint (modified by Codex, AI). All 11 files, comprising six documents and five original snapshots, passed doc_check_v1. The final bytes after this addendum are rechecked by doc_check_v2. The frozen_audit passed. The 28,908 protected tracked files, 25,828 previously sealed files, 841 protected members of the preceding checkpoint, 29,611 corpus files and 10 reference documents remained unchanged. The 96 solc-related files, 145/118 metadata files in the two environments, 354 DFG code references and SHA digest of the native Slither parser were preserved. These sets may overlap and are counted separately. Python 3.7 syntax parsing and tracked diff --check passed, as recorded in static_review. These scope and static checks cannot replace pending runtime verification across four versions.
 
-### 授权与执行边界
+This phase remains paused pending confirmation to resume after the probe setup error. No further pytest, solc, Slither or corpus runs on the 11 units occurred. The local checkpoint will be committed under the intermediate stopping requirements. The CP3 commit containing this addendum and the external commit receipt identify the actual revision. No push occurred. The failed script and outputs are sealed. If the user subsequently authorizes resumption, copy the exact bytes of the prepared, SHA-pinned run_entry_probes_v2.py into a new evidence batch and execute it there. Keep the earlier batch read-only and preserve all prior files. The script writes new evidence relative to its own directory and uses a new v2 temporary directory. Tests, versions, conditions and the original approved scope of 11 units remain unchanged.
 
-起点compile-repair/8900abe8，用户原话“允许修正脚本并续跑一次（推荐）”，授权保存在新批次cp3_entry_resume_v1。旧cp3_entry_v1及更早批次全部只读，合并879成员基线先核验。本轮未修改生产代码、测试或夹具；原入口./修正保持。
 
-准备执行时发现pytest current符号链接会被原收据glob重复计数，因此保存原字节脚本并仅在执行副本跳过别名。八项测试、四个版本、物化源码和通过条件没有改变；具体SHA在pre_execution_review。这是执行前的证据收集纠错，不是额外实验重试，也未把失败记录删除。
+## CP3 authorized probe resumption and allowed-directory issue (2026-11-18, modified by Codex, AI)
 
-### 探针结果及只读影响核对
+### Authorization and execution scope
 
-| 项目 | 观察 | 证据 |
+Starting revision compile-repair/8900abe8. The user’s response was “Allow the script correction and one resumption (recommended).” Authorization is stored in the new batch cp3_entry_resume_v1. The previous cp3_entry_v1 and all earlier batches remain read-only. The combined baseline of 879 members was verified first. This phase changed no production code, tests or fixtures. The original ./ entry correction remains in place.
+
+During preparation, the pytest current symlink was found to cause duplicate counting by the original receipt glob. The original script bytes were preserved, with the alias skipped only in the execution copy. The eight tests, four versions, materialized source code and acceptance criteria remained unchanged. See pre_execution_review for exact SHA digests. This pre-execution evidence collection correction involved no extra experiment retry or removal of failure records.
+
+### Probe results and read-only impact assessment
+
+| Item | Observation | Evidence |
 |---|---|---|
-| 普通入口0.4.12/0.4.24/0.5.17/0.8.38 | 4项通过 | entry_probes_v2.stdout |
-| 连字符入口0.4.12 | solc rc1，./目标被识别为文件；兄弟目录导入被允许目录限制拒绝 | probes_v2下compiled.json |
-| 其余三个连字符版本 | -x停止后未运行 | 同一pytest输出 |
-| 汇总 | 4passed/1failed/27deselected；包装器4.440440秒 | entry_probes_v2.json |
-| 语料重验 | 0项 | 本次只执行探针脚本 |
+| Ordinary entry on 0.4.12/0.4.24/0.5.17/0.8.38 | 4 passed | entry_probes_v2.stdout |
+| Hyphen-prefixed entry on 0.4.12 | solc rc1. The ./ target was recognized as a file, but the allowed-directory restriction rejected the sibling directory import. | compiled.json under probes_v2 |
+| Remaining three versions with hyphen-prefixed entries | Not run after -x halted execution | Same pytest output |
+| Summary | 4 passed/1 failed/27 deselected. Wrapper time 4.440440 seconds | entry_probes_v2.json |
+| Corpus revalidation | 0 units | Only the probe script ran |
 
-测试控制流对应5次显式compile_project、4次run_slither；不声称是原生库内部所有子进程的计数。错误消息为Source "./lib/Dependency.sol" not found: File outside of allowed directories。入口与依赖两文件均实际存在、SHA与夹具一致，且解析后位于同一物化项目根中；没有修改失败夹具以逃避验收。
+Test control flow involved 5 explicit compile_project calls and 4 run_slither calls. These counts do not cover every internal subprocess of the native libraries. The error message was Source "./lib/Dependency.sol" not found: File outside of allowed directories. Both the entry and dependency files existed and matched the fixture SHA digests. Both resolved within the same materialized project root. The failing fixture was preserved without alteration to evade verification.
 
-只读扫描原31,071份结果并核对SHA，92个单元在521次旧调用中出现同一目录拒绝，全部位于0.4.12–0.4.17。79个后来选择其他候选成功，13个仍unrepaired。521次调用包含1,473条相关诊断，路径全部存在且在各自工作根内。它们与11个连字符入口互不重叠，联合范围103项；计数不是新编译或新成功率。完整证据在allowed_paths_existing_evidence和allowed_paths_source_verification。
+A read-only scan of the original 31,071 results with SHA verification identified 92 units with the same directory rejection in 521 previous invocations, all on versions 0.4.12–0.4.17. Of these, 79 later succeeded with other candidates and 13 remained unrepaired. The 521 invocations yielded 1,473 relevant diagnostics. Every path existed inside its respective working root. There was no overlap with the 11 hyphen-prefixed entries, yielding a combined scope of 103 units. These counts reflect historical evidence only, with no new compilation or success rate. See allowed_paths_existing_evidence and allowed_paths_source_verification for complete evidence.
 
-### 建议与待确认验收
+### Proposal and verification pending confirmation
 
-仅建议project.py把solc argv与Slither solc_args的--allow-paths改为解析后的项目根绝对路径，原./入口、物理目录范围、候选升序、设置、源码、D3和绑定门槛保持。补丁proposed_project_allowed_paths.diff尚未应用。已经授权下载的0.4.12官方文档第32行给出允许目录的绝对路径例子；该文档和0.8.38路径说明已核对原manifest SHA，只作为建议依据，不能证明四版本成功。
+The sole proposed change is for project.py to set --allow-paths in solc argv and Slither solc_args to the resolved absolute project root. Retain the original ./ entry prefix, physical directory scope, ascending candidate order, settings, source code, D3 and binding criteria. The patch proposed_project_allowed_paths.diff remains unapplied. Line 32 of the official 0.4.12 documentation obtained under prior download authorization gives an absolute allowed-directory path example. Both that document and the 0.8.38 path documentation matched the original manifest SHA digests. They support the proposal without establishing success on all four versions.
 
-保留现有八项探针，新增普通嵌套入口/兄弟导入的四版本检查；12项全通过后才新批次重验103项。包含79个旧成功项目是因为目录限制可能让更早候选被错误跳过。其余观察不重跑，新汇总逐项记录替换出处。请求SHA256为141e6bc425aee16c4c2198d2881f3d5b1187cff1667b00d74bf32fc72a08d43d，原授权只涵盖入口前缀与11项，需先确认本次参数和范围扩展。
+Retain the existing eight probes and add four-version checks for ordinary nested entries importing from sibling directories. Revalidate the 103 units in a new batch only after all 12 probes pass. Include the 79 prior successes because directory restrictions may have incorrectly skipped earlier candidates. Do not rerun the other observations. Record each replacement’s provenance in the new summary. Request SHA256 141e6bc425aee16c4c2198d2881f3d5b1187cff1667b00d74bf32fc72a08d43d. The original authorization covered only the entry prefix and 11 units. Confirm the parameter change and scope expansion first.
 
-### 记录、资源与停止
+### Records, resources and stopping point
 
-按PROMPTS §4.5第2节和§4.1停止，不继续编译、不自行更改参数。CP3未完成；本轮完整回归、语料重验与最终统计未运行，旧21,150/9,921仍为修正前观察。CHANGE_LOG §34、HANDOVER、DECISIONS和PROGRESS记录全部问题与处理，检查收据后补后本地提交。无新安装、下载、LLM、HGT、GPU锁或全局solc操作，0美元，未push。
-
-
-2026-11-18 停止检查点核验补记（修改 AI：Codex）：doc_check_v1对六份正文与五份文档快照共11份全部通过，最终补记字节另由doc_check_v2核验。frozen_audit通过：28,908份保护跟踪文件、25,828份旧封存文件、874份上一检查点保护成员、29,611份语料和10份资料未变；96份solc相关文件、两环境145/118份元数据、354条DFG引用及原生Slither解析器SHA不变。这些范围可能重叠，不相加作总文件数。生产仍16模块，本轮生产/测试/夹具均未修改。
-
-Python3.7语法与未应用补丁的git apply --check通过，静态检查不替代四版本运行。tracked diff空白检查通过；唯一保留的是建议补丁.diff的四条空源行上下文，其单个前导空格属于统一diff格式，文件SHA与行号精确绑定于whitespace_review，不豁免生产代码、测试或正文的空白问题。补丁仍未应用。
-
-一次探针续跑已经使用，后续三个连字符版本与任何语料均未继续。当前等待allowed_paths_review_request对应参数及103项范围批准；完整回归、新汇总和最终验收未运行，CP3未完成。按中途停止要求提交本地证据检查点，提交号以包含本条记录的CP3提交及仓库外收据为准，未push。后续批准后须在新批次继续，不向本批次或任何旧批次覆盖写入。
+Work stopped under PROMPTS §4.5 Section 2 and §4.1 without continued compilation or unilateral parameter changes. CP3 remains incomplete. The full regression suite, corpus revalidation and final statistics were not run in this phase. Previous counts of 21,150/9,921 remain pre-correction observations. CHANGE_LOG §34, HANDOVER, DECISIONS and PROGRESS document all issues and responses. The local commit follows addition of verification receipts. No new installation, download, LLM, HGT, GPU lock or global solc operation occurred. Cost was USD 0. No push occurred.
 
 
-## CP3 最终续节：允许路径修正与完整分类结果（2026-11-18，修改 AI：Codex）
+2026-11-18 stopping checkpoint verification addendum (modified by Codex, AI). All 11 files comprising six documents and five document snapshots passed doc_check_v1. The final addendum bytes are checked separately by doc_check_v2. The frozen_audit passed. The 28,908 protected tracked files, 25,828 previously sealed files, 874 protected members of the preceding checkpoint, 29,611 corpus files and 10 reference documents were unchanged. The 96 solc-related files, 145/118 metadata files in the two environments, 354 DFG references and native Slither parser SHA were preserved. These sets may overlap and cannot be summed to obtain a total file count. Production still comprises 16 modules. No production files, tests or fixtures changed in this phase.
 
-### 任务、批准与实现
+Python 3.7 syntax checks and git apply --check on the unapplied patch passed. Static checks cannot replace execution across all four versions. The tracked diff whitespace check passed. The only retained whitespace consists of the single leading space on each of four blank source context lines in the proposed .diff patch, as required by unified diff format. The file SHA and exact line numbers are bound in whitespace_review. No whitespace exemptions cover production code, tests or document text. The patch remains unapplied.
 
-本次从compile-repair/967d0890继续同一PROMPTS r2.13 CP3。用户原话“批准参数修正、探针与103项重验（推荐）”，authorization绑定请求SHA256 141e6bc425aee16c4c2198d2881f3d5b1187cff1667b00d74bf32fc72a08d43d、日期、0美元及精确清单；912成员基线先核验。旧cp3_entry_resume_v1、cp3_entry_v1、cp3_binding_v1及更早产物不改写。
+The single authorized probe resumption has been used. The remaining three versions with hyphen-prefixed entries and all corpus runs remain unexecuted. Approval is pending for the parameter change and 103-unit scope in allowed_paths_review_request. Full regression, the new summary and final verification have not run. CP3 remains incomplete. A local evidence checkpoint is committed under the intermediate stopping requirements. The CP3 commit containing this entry and the external receipt identify the revision. No push occurred. Following approval, continue in a new batch without overwriting this or any earlier batch.
 
-仅project.py把solc argv和Slither solc_args两处--allow-paths从相对点号改为解析后的项目根绝对路径。物理允许根仍相同，保留连字符入口./前缀、其他目标字符串、原始源字节、候选顺序和设置政策、D3及已批准项目绑定门槛。test_project.py只追加普通嵌套入口四版本检查，原八项测试和失败夹具均未改。生产模块仍16个；没有新增修复规则、补依赖或更换安装包。
 
-12项探针在0.4.12、0.4.24、0.5.17、0.8.38全部通过，覆盖普通根入口、连字符嵌套入口、普通嵌套入口，核对同参数编译、D3、直接类型绑定与调用文件身份。首个103项运行中cp3_05901已成功，却因脚本tuple/list比较误报而停止；新旧保存JSON计划和输入逐字段相同。保留原停止收据，恢复已完成结果分类后只继续102个未执行ID，manifest核验103项各一次；没有实验重试。首项精确单元结束时间缺失，分类elapsed_seconds为null并注明；原首段summary中0是分类列表计数，实际1编译/1Slither单列更正而不覆盖原文。
+## CP3 final continuation — allowed-path correction and full classification results (2026-11-18, modified by Codex, AI)
 
-只读汇总首次错误寻找历史中断段的正常seal，后按原已登记的interrupted_segment_preservation清单验证，该清单自身SHA与基线一致。正常完成段仍核对seal，所有结果与输入SHA校验保持。两次汇总收据都保留，修正不涉及编译或放宽接受标准。完整问题处理见CHANGE_LOG §35及driver_comparison_recovery、aggregate_inventory_correction。
+### Task, approval and implementation
 
-### 103项重验与有效统计口径
+This phase continued the same PROMPTS r2.13 CP3 from compile-repair/967d0890. The user’s response was “Approve the parameter correction, probes and revalidation of 103 units (recommended).” The authorization binds request SHA256 141e6bc425aee16c4c2198d2881f3d5b1187cff1667b00d74bf32fc72a08d43d, the date, USD 0 and the exact list. The 912-member baseline was verified first. Artifacts from cp3_entry_resume_v1, cp3_entry_v1, cp3_binding_v1 and all earlier batches remain intact.
 
-原103项为79成功/24未修复，重验为89成功/14未修复，新增10成功；79个旧成功没有回退，全部从0.4.18恢复到更早允许候选：0.4.12为35项、0.4.13为2项、0.4.15为9项、0.4.16为33项。14项剩余为12个Slither构造工具限制（旧AST导入别名不受当前Slither支持）、1个类型错误、1个未声明标识符；不将这些问题交由本CP改写源码或强行跨版本区间。
+The only production change was in project.py, replacing the relative dot argument for --allow-paths in both solc argv and Slither solc_args with the resolved absolute project root. The physical allowed root stayed the same. The ./ prefix for hyphen-prefixed entries, other target strings, original source bytes, candidate order and settings policies, D3 and approved project binding criteria were preserved. Only four-version checks for ordinary nested entries were appended to test_project.py. The original eight tests and failing fixtures remained unchanged. Production still comprises 16 modules. No repair rules or missing dependencies were added and no installed packages were replaced.
 
-新观察453次显式编译/265次Slither，替换旧观察1032/187次；旧数据保持，另有此前335/230次被替换项目调用与9次中断编译单列，不重复计入有效结果。首段包装器18.600598秒、102项续段73.017230秒；它们是运行包装器壁钟，不作为未记录的首项精确耗时。103项输入闭包和JSON计划完全一致，只有已批准的调用路径参数变化。
+All 12 probes passed across 0.4.12, 0.4.24, 0.5.17 and 0.8.38. The probes covered ordinary root entries, hyphen-prefixed nested entries and ordinary nested entries, checking compilation under identical arguments, D3, direct type binding and invoked file identity. During the initial 103-unit run, cp3_05901 succeeded but the script falsely flagged a tuple/list comparison and stopped. The old and new saved JSON plans and inputs matched field by field. The original stop receipt was retained. After recovering the classification for the completed result, execution continued only for the 102 unexecuted IDs. The manifest confirmed one execution per unit across all 103, with no experimental retries. The first unit’s exact end time was missing, so its classification elapsed_seconds is null with an explanation. The 0 in the first segment’s original summary counted classified entries. A separate correction records the actual 1 compilation/1 Slither invocation without overwriting the original.
 
-最终31,071个有效单元中21,160成功、9,911剩余，236条非Solidity单列，无抽样。仅103条使用本次重验结果，其他30,968条provenance与原记录逐字段相同；本报告不宣称全部原观察都用最终实现重新执行。每个结果均保留其实际运行批次、实现和版本来源，新旧替换路径/SHA在result_provenance与replacement_summary。
+The initial read-only aggregation incorrectly sought a normal seal for a historically interrupted segment. It subsequently verified the preregistered interrupted_segment_preservation manifest, whose own SHA matched the baseline. Normally completed segments still underwent seal checks, and all result and input SHA checks remained intact. Both aggregation receipts were preserved. The correction involved neither compilation nor relaxation of acceptance criteria. See CHANGE_LOG §35, driver_comparison_recovery and aggregate_inventory_correction for the complete resolution.
 
-| 语料 | 有效单元 | 成功 | 剩余失败 |
+### Revalidation of 103 units and effective counting rules
+
+The original 103 units had 79 successes/24 unrepaired. Revalidation yielded 89 successes/14 unrepaired, adding 10 successes. None of the previous 79 successes regressed. All moved from 0.4.18 to earlier allowed candidates, with 35 on 0.4.12, 2 on 0.4.13, 9 on 0.4.15 and 33 on 0.4.16. The 14 outstanding cases comprise 12 Slither construction limitations (the installed Slither lacks support for legacy AST import aliases), 1 type error and 1 undeclared identifier. This checkpoint does not rewrite source code or force versions outside the allowed ranges to address these issues.
+
+New observations of 453 explicit compilations/265 Slither calls replaced earlier counts of 1032/187. The old data remain available. Another 335/230 previously superseded project calls and 9 interrupted compilations are listed separately to avoid double counting in effective results. Wrapper wall times were 18.600598 seconds for the first segment and 73.017230 seconds for the 102-unit continuation. Neither represents the missing exact elapsed time for the first unit. All 103 input closures and JSON plans matched exactly. Only the approved invocation path arguments changed.
+
+Of 31,071 final effective units, 21,160 succeeded and 9,911 remained unresolved. A further 236 non-Solidity entries were listed separately. No sampling occurred. Only 103 records use these revalidation results. Provenance for the other 30,968 records matches the originals field by field. This report makes no claim that every original observation was rerun with the final implementation. Each result retains its actual execution batch, implementation and version provenance. See result_provenance and replacement_summary for the previous and replacement paths and SHA digests.
+
+| Corpus | Effective units | Successful | Remaining failures |
 |---|---:|---:|---:|
 | DAppSCAN | 21457 | 13576 | 7881 |
 | Trace_CVEs | 15 | 14 | 1 |
@@ -480,84 +480,84 @@ Python3.7语法与未应用补丁的git apply --check通过，静态检查不替
 | MANDO | 846 | 843 | 3 |
 
 
-有效编译115,192次、Slither21,376次，旧整文件parse失败但新pragma读取成功1012项，unsupported_disjunction为1项。项目Slither调用15,849次，直接合约类型声明核对34,980条；207次未获绑定认证全部为Slither未构造，不能称为207次错绑，D3为true而绑定检查拒绝仍为0。手写alias拒绝证据继续证明已知错绑被拒绝，但该有限检查不能证明全部IR语义。最大已完成Slither耗时68.116624秒，无强制超时；观察均完成不保证未来不会挂起。
+There were 115,192 valid compilations and 21,376 Slither invocations. The new pragma reader succeeded in 1012 cases where the previous whole-file parse had failed. There was 1 unsupported_disjunction case. Project-level Slither invocations totaled 15,849, with 34,980 direct contract-type declarations checked. All 207 instances lacking binding certification arose because Slither failed to construct the corresponding representation. These cannot be counted as 207 incorrect bindings. The number of cases with D3 true but rejected by the binding check remained 0. The handwritten alias rejection evidence continues to show that known incorrect bindings were rejected, although this limited check cannot establish all IR semantics. The longest completed Slither run took 68.116624 seconds. No timeout was enforced. Completion of all observed runs does not preclude future hangs.
 
-### 完整分类与每类证据
+### Complete classification and evidence for each category
 
-以下比例分母为9,911个剩余失败单元，类别不互斥，比例不可相加解释为总失败率。每类最多3个以输入SHA标识的例证及对应结果SHA、路径均在本批次failure_summary.category_unit_counts.unit_examples；不足3个保留实际数量，零频类别不捏造例子。原分类表来自13种官方错误类型、四代breaking changes和路径/项目结构依据，当前频率不决定覆盖范围。
+The denominator for the following percentages is the 9,911 remaining failed units. Categories overlap, so summing their percentages cannot yield the overall failure rate. For each category, failure_summary.category_unit_counts.unit_examples in this batch provides up to 3 examples identified by input SHA, with corresponding result SHA digests and paths. Where fewer than 3 cases exist, the actual count is retained. No examples are fabricated for unobserved categories. The original taxonomy draws on 13 official error types, four generations of breaking changes and evidence on paths and project structure. Current frequencies do not determine the scope of coverage.
 
-| 类别 | 单元数 | 占剩余失败 | 语料分布 |
+| Category | Units | Share of remaining failures | Distribution by corpus |
 |---|---:|---:|---|
-| closure_version_conflict | 4 | 0.0404% | DAppSCAN:3、SOChecker:1 |
-| codegen_only | 43 | 0.4339% | DAppSCAN:27、Trace_on_chain:1、Trace_repo:15 |
-| compiler_exception | 0 | 0.0000% | 未观察到 |
-| declaration_error | 0 | 0.0000% | 未观察到 |
-| docstring_error | 0 | 0.0000% | 未观察到 |
-| duplicate_definition | 26 | 0.2623% | DAppSCAN:12、SOChecker:14 |
-| encoding | 0 | 0.0000% | 未观察到 |
-| fatal_error | 0 | 0.0000% | 未观察到 |
+| closure_version_conflict | 4 | 0.0404% | DAppSCAN:3, SOChecker:1 |
+| codegen_only | 43 | 0.4339% | DAppSCAN:27, Trace_on_chain:1, Trace_repo:15 |
+| compiler_exception | 0 | 0.0000% | Not observed |
+| declaration_error | 0 | 0.0000% | Not observed |
+| docstring_error | 0 | 0.0000% | Not observed |
+| duplicate_definition | 26 | 0.2623% | DAppSCAN:12, SOChecker:14 |
+| encoding | 0 | 0.0000% | Not observed |
+| fatal_error | 0 | 0.0000% | Not observed |
 | internal_compiler_error | 5 | 0.0504% | DAppSCAN:5 |
-| io_error | 28 | 0.2825% | DAppSCAN:25、Trace_repo:3 |
-| json_error | 0 | 0.0000% | 未观察到 |
-| missing_base_contract | 13 | 0.1312% | DAppSCAN:2、SOChecker:11 |
-| missing_relative_file | 415 | 4.1873% | DAppSCAN:373、SOChecker:11、Trace_repo:31 |
+| io_error | 28 | 0.2825% | DAppSCAN:25, Trace_repo:3 |
+| json_error | 0 | 0.0000% | Not observed |
+| missing_base_contract | 13 | 0.1312% | DAppSCAN:2, SOChecker:11 |
+| missing_relative_file | 415 | 4.1873% | DAppSCAN:373, SOChecker:11, Trace_repo:31 |
 | multiple_license_or_pragma | 8 | 0.0807% | DAppSCAN:8 |
-| other | 199 | 2.0079% | DAppSCAN:15、SOChecker:180、Trace_CVEs:1、Trace_repo:3 |
-| parser_error_other | 892 | 9.0001% | DAppSCAN:78、MANDO:3、SOChecker:379、Trace_on_chain:432 |
-| pragma_missing_semicolon_candidate | 0 | 0.0000% | 未观察到 |
-| slither_incomplete | 24 | 0.2422% | DAppSCAN:14、MANDO:3、Trace_repo:7 |
-| slither_no_timeout | 0 | 0.0000% | 未观察到 |
-| syntax_error | 17 | 0.1715% | DAppSCAN:5、SOChecker:12 |
-| type_error_other | 25 | 0.2522% | DAppSCAN:9、SOChecker:14、Trace_CVEs:1、Trace_repo:1 |
-| unbalanced_structure | 84 | 0.8475% | DAppSCAN:5、SOChecker:78、Trace_on_chain:1 |
-| undeclared_identifier | 157 | 1.5841% | DAppSCAN:12、MANDO:3、SOChecker:142 |
-| unimplemented_feature | 0 | 0.0000% | 未观察到 |
-| unresolved_package_import | 8450 | 85.2588% | DAppSCAN:7450、SOChecker:20、Trace_repo:980 |
+| other | 199 | 2.0079% | DAppSCAN:15, SOChecker:180, Trace_CVEs:1, Trace_repo:3 |
+| parser_error_other | 892 | 9.0001% | DAppSCAN:78, MANDO:3, SOChecker:379, Trace_on_chain:432 |
+| pragma_missing_semicolon_candidate | 0 | 0.0000% | Not observed |
+| slither_incomplete | 24 | 0.2422% | DAppSCAN:14, MANDO:3, Trace_repo:7 |
+| slither_no_timeout | 0 | 0.0000% | Not observed |
+| syntax_error | 17 | 0.1715% | DAppSCAN:5, SOChecker:12 |
+| type_error_other | 25 | 0.2522% | DAppSCAN:9, SOChecker:14, Trace_CVEs:1, Trace_repo:1 |
+| unbalanced_structure | 84 | 0.8475% | DAppSCAN:5, SOChecker:78, Trace_on_chain:1 |
+| undeclared_identifier | 157 | 1.5841% | DAppSCAN:12, MANDO:3, SOChecker:142 |
+| unimplemented_feature | 0 | 0.0000% | Not observed |
+| unresolved_package_import | 8450 | 85.2588% | DAppSCAN:7450, SOChecker:20, Trace_repo:980 |
 | unsupported_disjunction | 1 | 0.0101% | DAppSCAN:1 |
-| unsupported_expression | 92 | 0.9283% | DAppSCAN:18、SOChecker:73、Trace_on_chain:1 |
+| unsupported_expression | 92 | 0.9283% | DAppSCAN:18, SOChecker:73, Trace_on_chain:1 |
 | unterminated_pragma | 1 | 0.0101% | SOChecker:1 |
-| warning | 0 | 0.0000% | 未观察到 |
+| warning | 0 | 0.0000% | Not observed |
 
 
-other的23种归一化模板及SHA例证在other_template_unit_counts逐项列出。包名和完整导入路径统计保留于unresolved_packages/unresolved_import_paths；每单元导入位置去重后，主要包包括@openzeppelin/contracts 14906次、@0x/contracts-utils 3092次、openzeppelin-solidity 2972次。相对导入同名候选为找不到934、唯一393、多个230次；这些是导入位置出现次数而非失败单元数。跨重叠入口闭包去重的物理源位置视图另在distinct_source_import_statistics，两个口径不混合。单文件定位诊断的包/路径身份仅从已保存且SHA核验的源码恢复，没有新增编译或修改旧结果，缺失身份记录为0。
+The other_template_unit_counts field lists all 23 normalized templates for other, with example SHA digests. Package names and complete import paths are summarized in unresolved_packages/unresolved_import_paths. Counting each import location once per unit, the leading packages included @openzeppelin/contracts with 14906 occurrences, @0x/contracts-utils with 3092 and openzeppelin-solidity with 2972. For relative imports, 934 locations had no same-name candidate, 393 had a unique candidate and 230 had multiple candidates. These figures count import locations rather than failed units. A separate view counting each physical source location once across overlapping entry-point closures appears in distinct_source_import_statistics. The two measures are kept separate. Package and path identities for diagnostics located in individual files were recovered exclusively from saved, SHA-verified source code. No additional compilation took place, no previous results changed and 0 identities were missing.
 
-### D6路由、CP4算子与保留限制
+### D6 routing, CP4 operators and remaining limitations
 
-最终d6_cp4_final仍保留全部29类、125条breaking changes和10个零频类别，规则/代理路由、改动级别、D3/D7机械验证及CP4破坏算子沿用已建立且经过官方资料/手写前提验证的清单。本次只将频率更新并排序实现优先次序；不因语料中未出现而删除候选。能从可编译、D3成立基础上删除/修改构造的类别均列算子；纯Warning、运行语义、调用输入或不能一般构造的工具崩溃则说明不能伪造源码算子的原因。该清单是CP4的输入，CP4基准尚未运行。
+The final d6_cp4_final inventory retains all 29 categories, 125 breaking changes and 10 zero-frequency categories. Rule and agent routes, edit levels, automated D3/D7 verification and CP4 corruption operators follow the established inventory validated against official materials and handwritten prerequisite checks. Only frequencies and implementation priorities were updated. Candidates remain eligible even if absent from the corpus. The inventory specifies operators for all categories that can be constructed by deleting or modifying content in a compilable base satisfying D3. For warnings alone, runtime semantics, invocation inputs and tool crashes that cannot generally be induced, the inventory explains why a source operator cannot legitimately be specified. This inventory serves as input to CP4. The CP4 benchmark has yet to run.
 
-既有手写前提证据保持：92版诊断格式在0.6.0切换；重复合约定义92/92被拒绝，相同pragma不因此失败；重复SPDX从0.8.8拒绝；0.4.x tuple-call等价形态只列CP6候选；AST-only不足以让原生Slither绕开所测codegen失败，0.8.38的via-ir+optimizer组合在手写探针通过。这些旧证据未重复运行或回写。
+The previous handwritten prerequisite evidence remains unchanged. Across 92 versions, the diagnostic format changed at 0.6.0. Duplicate contract definitions were rejected in 92/92 cases, whereas identical pragmas did not by themselves cause failure. Repeated SPDX identifiers were rejected starting with 0.8.8. Equivalent forms of 0.4.x tuple calls are listed only as CP6 candidates. AST-only output did not allow native Slither to bypass the observed codegen failure. The via-ir+optimizer combination in 0.8.38 passed the handwritten probe. These earlier checks were neither repeated nor overwritten.
 
-仍需后续处理的实质限制是：并集pragma、Slither子进程超时，以及绑定检查无法覆盖全部表达式/嵌套类型/IR语义。D19下限维持0.4.12，原区间允许0.4.11而不允许0.4.12的6项已单列，不自动扩展支持范围。模块目标仍是未来任意合约，语料只用于评估；本CP没有实现依赖恢复、结构补全、tuple改写或LLM代理。
+Remaining substantive limitations include disjunctive pragmas, Slither subprocess timeouts and incomplete coverage of expressions, nested types and IR semantics by binding checks. The D19 lower bound remains 0.4.12. The 6 cases whose original ranges allow 0.4.11 but exclude 0.4.12 are listed separately without automatically extending support. The module continues to target arbitrary future contracts. The corpus serves only for evaluation. This checkpoint did not implement dependency recovery, structural completion, tuple rewriting or LLM agents.
 
-### 测试、资源和交付
+### Tests, resources and delivery
 
-| 验证 | 结果 | 包装器秒数 |
+| Verification | Result | Wrapper time (s) |
 |---|---|---:|
-| 四版本路径探针 | 12passed，27deselected | 5.097138 |
-| production完整CompileRepair | 731passed，6skipped | 72.332530 |
-| mando完整CompileRepair | 271passed，466skipped | 20.864750 |
-| mando DFGv2完整回归 | 2653passed，9既有warnings | 156.669927 |
-| 只读最终汇总 | rc0，无编译调用 | 31.164432 |
+| Path probes across four versions | 12 passed, 27 deselected | 5.097138 |
+| Full CompileRepair suite in production | 731 passed, 6 skipped | 72.332530 |
+| Full CompileRepair suite in mando | 271 passed, 466 skipped | 20.864750 |
+| Full DFGv2 regression in mando | 2653 passed, 9 existing warnings | 156.669927 |
+| Read-only final aggregation | rc0, no compiler invocations | 31.164432 |
 
-所有测试均使用-B -m pytest -q -p no:cacheprovider及新basetemp，完整命令/环境/退出码见收据；定向探针另带-x。103唯一执行、79旧成功不退化、候选与输入相同、30,968条原来源保持由runtime_acceptance验证。CP3实验与回归验收通过，最终保护审计、doc_check和提交身份在后续补记，不能用这里的已通过实验替代尚未完成的文档核验。
+All tests used -B -m pytest -q -p no:cacheprovider and a fresh basetemp. The receipts contain the full commands, environments and exit codes. Targeted probes additionally used -x. The runtime_acceptance check verified 103 distinct executions, no regressions among 79 earlier successes, unchanged candidates and inputs, and preserved provenance for 30,968 original records. CP3 experimental and regression acceptance checks passed. The final preservation audit, doc_check and commit identity will be recorded in a subsequent addendum. The completed experiments cannot substitute for the outstanding document checks.
 
-本轮生产只改project.py，原Slither安装、全局solc、DFG和旧产物保持；0美元，无下载、安装、LLM、HGT或GPU锁操作。原语料只读，仓库只保存路径/哈希及诊断证据，运行原始资料在仓库外。完成全部交付检查后本地提交，不自动push，后续由独立审查接手。
+Production changes in this stage were confined to project.py. The original Slither installation, global solc, DFG and previous artifacts remained unchanged. Cost was USD 0. No downloads, installations, LLM calls, HGT runs or GPU lock operations occurred. The original corpus remained read-only. The repository stores only paths, hashes and diagnostic evidence. Raw run materials reside outside the repository. After all delivery checks pass, commit locally without an automatic push, then hand off for independent review.
 
-本批次最终统计SHA256：afd39e142a5b7418e1cd52dacf53eb94df9f5f5fdf6867249cbdeda99e8e70ae；D6/CP4清单SHA256：da3377a309b418eb7926617b5fec454b28ae2eefdbbf5e7b4ae5d0710dcbf220。
-
-
-2026-11-18 最终交付核验补记（修改 AI：Codex）：frozen_audit通过，28,908份保护跟踪文件、25,828份旧封存文件、905份上一检查点保护成员、29,611份外部语料及10份官方资料均未变；96份solc相关文件、两环境145/118份元数据、354条DFG引用及原生Slither解析器SHA保持。这些检查集合可能重叠，不相加作总文件数。历史文档均保留，生产仍16模块。Python3.7语法检查、tracked diff空白检查及本批次新文件空白检查通过，没有新增豁免。
-
-doc_check_v1对六份正文与五份原文快照共11份通过；本补记及当前状态更新后的最终字节由doc_check_v2再次核验，提交以该收据通过并绑定各文档SHA为前置条件。新证据由evidence_seal与delivery_inventory封存，acceptance_status汇总最终门槛。完整回归与保护检查已通过，此后只补交付记录，没有再跑实验或修改生产代码。
-
-CP3本地实施与验收完成，后续交独立审查。仅本地提交compile-repair，实际提交号以包含本记录的CP3提交及仓库外delivery_commit_receipt为准；本轮未push，未实施CP4或新增修复规则。参数修正及103项批准全部落实，无新增待批准执行事项；已知工具与版本边界继续按本报告保留。
+Final statistics SHA256 for this batch was afd39e142a5b7418e1cd52dacf53eb94df9f5f5fdf6867249cbdeda99e8e70ae. D6/CP4 inventory SHA256 was da3377a309b418eb7926617b5fec454b28ae2eefdbbf5e7b4ae5d0710dcbf220.
 
 
-## CP3.1 主因、输入包装、项目图与 pragma 回归（2026-11-21，修改 AI：Codex）
+Final delivery verification addendum, 2026-11-18 (modified by Codex). The frozen_audit check passed. The 28,908 protected tracked files, 25,828 previously sealed files, 905 protected members of the previous checkpoint, 29,611 external corpus files and 10 official documents remained unchanged. The 96 solc-related files, 145/118 metadata files in the two environments, 354 DFG references and native Slither parser SHA were preserved. These sets may overlap and should not be summed to obtain a total file count. All historical documents were retained. Production still comprises 16 modules. Python 3.7 syntax checks and whitespace checks on the tracked diff and new batch files passed without additional exemptions.
 
-基线为 `compile-repair@61c94e00`，任务为 PROMPTS r2.14 §4.5b。31,307 个原始单元中有 31,071 个进入正式统计，另有 236 个非 Solidity 输入。CP3.1 核对旧结果与输入的 SHA，复现旧版“任一候选”全表，然后在新批次替换 510 项，其余 30,561 项保留原结果来源。最终 21,223 项通过编译和 Slither 验证，9,848 项未修复，比 CP3 多 63 项成功。
+The doc_check_v1 check passed for six main documents and five snapshots of the original text, totaling 11 files. The doc_check_v2 check reexamines the final bytes after this addendum and the current status update. A passing receipt binding each document's SHA is a prerequisite for committing. The evidence_seal and delivery_inventory files seal the new evidence, and acceptance_status summarizes the final criteria. Full regression and preservation checks passed. Subsequent work was confined to delivery records, with no further experiments or production changes.
 
-| 语料 | 有效单元 | 成功 | 未修复 |
+Local CP3 implementation and acceptance are complete. Independent review follows. Only a local commit on compile-repair was made. The authoritative commit ID is recorded in the CP3 commit containing this entry and the external delivery_commit_receipt. This stage did not push changes, implement CP4 or add repair rules. All parameter corrections and all 103 approved items were implemented. No additional execution requests await approval. The known tool and version limitations remain as documented in this report.
+
+
+## CP3.1 primary causes, input wrapping, project graphs and pragma regression (2026-11-21, modified by Codex)
+
+The baseline was `compile-repair@61c94e00`, and the task followed PROMPTS r2.14 §4.5b. Of 31,307 original units, 31,071 entered the formal statistics and 236 were non-Solidity inputs. CP3.1 verified the SHA digests of previous results and inputs, reproduced the complete previous table of categories appearing in any candidate, then replaced 510 entries in a new batch. The other 30,561 entries retained their original result provenance. Ultimately 21,223 units passed compilation and Slither verification, leaving 9,848 unrepaired. This represented 63 additional successes over CP3.
+
+| Corpus | Valid units | Successful | Unrepaired |
 |---|---:|---:|---:|
 | DAppSCAN | 21457 | 13594 | 7863 |
 | Trace_CVEs | 15 | 14 | 1 |
@@ -566,38 +566,38 @@ CP3本地实施与验收完成，后续交独立审查。仅本地提交compile-
 | SOChecker | 661 | 141 | 520 |
 | MANDO | 846 | 843 | 3 |
 
-### 验收与实际结果
+### Acceptance and observed results
 
-1. 主因优先使用输入格式、版本计划或项目组装阶段的记录。有成功编译候选时只采纳该候选的 Slither 侧原因。所有候选均未编译成功时，对各版本的类别取交集，空交集归入 `version_dependent`。三个已知 MANDO 失败的主因均只有 `slither_incomplete`。各规则有合成记录测试，逐项来源见 `unit_attributions.jsonl.gz`。
-2. 正式入口在计划前用 JSON 解析识别标准输入、双层花括号包装以及顶层多源映射，记录源名称、数量与设置键。对 31,307 个原始输入逐一判定，Trace on-chain 中有 410 项命中，另五组均为 0。410 项旧类别都是 `parser_error_other`，现明确记为 `standard_json_input`，正式运行工具调用数为 0。前提探针选已知 cp3_23864 和按输入 SHA 排序的另外两项，在仓库外解包。前者的 20 个源文件在 0.8.24、0.8.38 下构建成功，另两项也在选定的 0.8.38 下构建成功。四次调用的 D3、图接受状态及参数均见 `wrapper_premises.json`，CP5 承担正式解包与设置映射。
-3. D21 对 AST 中 contract、interface、library 定义名计数，与原 D3 和变量绑定证据并存。三个版本（0.8.0、0.8.24、0.8.38）的 alias_cast 探针及原 cp3_alias 均保留 D3 为真、变量检查 0 条，图因 `duplicate_contract_names` 被拒，磁盘未生成 graph.json。cp3_alias_calls 继续检出原生错绑。24,549 个项目单元中，15,642 项有本单元的旧定义计数，对另外 8,907 项分别执行一次只请求 AST 的调用。含同内容 SHA 的既有定义证据合并后，18,389 项可判定，其中 12 项确认重名，原成功数 0。另 6,160 项的完整定义集合未知，原来均未修复，其中 6,039 项缺导入。12 项重验后仍未修复。生产图使用实际编译单元的 AST，跨观察复用证据仅用于历史语料统计。
-4. 92 版 × 82 个手写 pragma 的 7,544 组中，3,598 组接受，3,586 组因版本拒绝，360 组因旧解析器不接受该写法而拒绝。核对区间成员资格全部一致。例：`0.x` 在 0.4.x 报语法错误，`0.*` 在支持范围均可解析，`^0` 从 0.5.14 开始接受。原可求值表达式的 137,792 次出现全部等价，另记录旧拒绝的 230 次出现，覆盖语料、闭包和 79 份 fixture；按源码 SHA 缓存，共 350 种不同的遮盖后表达式。846 个 MANDO 输入的升降序计划共 1,692 次逐字段相同。92 个旧 `unsupported_expression` 单元中有 88 个现在可求值，其中 63 项成功、25 项继续归入实际失败原因，仍有 4 项不支持。
-5. 按 v5 的原输入顺序和 CLI 参数执行生产升序回归，逐项检查状态、原因、设置、标志、选版和输入。846/846 相同，843/843 份 graph.json 与 v5 字节相同，其余 3 项仍是已知 Slither 侧失败。CLI 返回 2，外层已校验失败身份与图缺席。最终收据为 `mando_regression_final.json`。
-6. 正式替换的 410 个包装、88 个 pragma 和 12 个确认重名编译单元互不重叠。该批执行了 1,050 次 solc 和 63 次 Slither，逐项记录新旧结果。两张表使用相同的 9,848 个失败作分母，各类别在每单元计一次，多个类别可同时出现。D6 与 CP4 清单保留 30 类和 125 条 breaking changes，新增包装为可编译项目的构造算子；主因频率仅决定实现顺序。版本相关桶不进入分类表。其余实现仍留后续 CP。
+1. Primary attribution prioritizes records from input formatting, version planning or project assembly. If a candidate compiles successfully, only its Slither-side cause is used. If no candidate compiles, the procedure intersects the category sets across versions and assigns `version_dependent` when the intersection is empty. Each of the three known MANDO failures has `slither_incomplete` as its sole primary cause. Synthetic record tests cover each rule. See `unit_attributions.jsonl.gz` for individual provenance.
+2. Before planning, the formal entry point uses JSON parsing to recognize standard input, double-brace wrappers and top-level multisource mappings. It records source names, counts and settings keys. Individual checks of all 31,307 original inputs identified 410 matches in Trace on-chain and 0 in each of the other five groups. All 410 previously belonged to `parser_error_other` and now explicitly receive `standard_json_input`, with 0 tool invocations in the formal run. The prerequisite probe selected the known cp3_23864 case and two others ordered by input SHA, then unpacked them outside the repository. The first case's 20 source files built successfully under 0.8.24 and 0.8.38. The other two also built successfully under the selected 0.8.38. See `wrapper_premises.json` for D3, graph acceptance and parameters for all four invocations. CP5 is responsible for formal unpacking and settings mapping.
+3. D21 counts names of contract, interface and library definitions in the AST alongside the original D3 and variable binding evidence. In alias_cast probes for three versions (0.8.0, 0.8.24, 0.8.38) and the original cp3_alias, D3 remained true with 0 variable checks. Graphs were rejected for `duplicate_contract_names`, and graph.json was never written to disk. The cp3_alias_calls case still detected incorrect native binding. Of 24,549 project units, 15,642 had previous definition counts specific to the unit. Each of the remaining 8,907 received one AST-only invocation. Combining these results with existing definition evidence for matching content SHA digests allowed assessment of 18,389 units. Duplicate names were confirmed in 12, with 0 prior successes. Complete definition sets remained unknown for 6,160 units, all previously unrepaired, including 6,039 with missing imports. All 12 rechecked units remained unrepaired. Production graphs use the AST of the actual compilation unit. Reuse of evidence across observations applies only to historical corpus statistics.
+4. Among 7,544 combinations of 92 versions × 82 handwritten pragmas, 3,598 were accepted, 3,586 were rejected for version incompatibility and 360 were rejected because older parsers did not support the syntax. All interval membership checks agreed. For example, `0.x` yields a syntax error in 0.4.x, `0.*` parses throughout the supported range and `^0` is accepted from 0.5.14 onward. All 137,792 occurrences of previously evaluable expressions yielded equivalent results. Another 230 previously rejected occurrences were recorded. Coverage spanned the corpus, closures and 79 fixtures. Caching by source SHA yielded 350 distinct masked expressions. Across 846 MANDO inputs, all 1,692 ascending and descending plans matched field by field. Of 92 previous `unsupported_expression` units, 88 are now evaluable. Of these, 63 succeeded and 25 were classified by their actual failure causes. The remaining 4 are still unsupported.
+5. The production regression ran in ascending order with the original v5 input sequence and CLI arguments. Status, causes, settings, flags, version selection and inputs were checked individually. All 846/846 matched. All 843/843 graph.json files matched v5 byte for byte. The remaining 3 were known Slither-side failures. The CLI returned 2, and the outer procedure verified the identities of the failed cases and the absence of their graphs. The final receipt is `mando_regression_final.json`.
+6. The formal replacements comprised three disjoint groups of 410 wrappers, 88 pragmas and 12 compilation units with confirmed duplicate names. This batch ran 1,050 solc and 63 Slither invocations, recording old and new results individually. Both tables use the same denominator of 9,848 failures. Each category counts once per unit, and multiple categories may co-occur. The D6 and CP4 inventories retain 30 categories and 125 breaking changes and add an operator that wraps a compilable project. Primary-cause frequency determines implementation order only. The version-dependent bucket remains outside the taxonomy. Other implementation work is deferred to later checkpoints.
 
-以下示例为入口 SHA256 前 12 位，完整 SHA、单元 ID、语料、结果路径与结果 SHA 在本批次 failure_summary.json 的两张表中。未观察到的类别显示 0。
+Examples below show the first 12 hexadecimal digits of each entry file's SHA256. The two tables in this batch's failure_summary.json provide complete SHA digests, unit IDs, corpora, result paths and result SHA digests. Unobserved categories display 0.
 
-### 主因表，供 D6 排序
+### Primary causes for D6 prioritization
 
-| 类别 | 单元数 | 占未修复 | 分语料单元数 | SHA256 示例 |
+| Category | Units | Share of unrepaired units | Units by corpus | SHA256 examples |
 |---|---:|---:|---|---|
-| unresolved_package_import | 8454 | 85.84% | DAppSCAN 7450、SOChecker 24、Trace_repo 980 | 0012f44e4922、001ecd2ed100、00339bccbd16 |
-| missing_relative_file | 412 | 4.18% | DAppSCAN 373、SOChecker 8、Trace_repo 31 | 00bff7de84ca、0188bbd59c0d、02c34131516c |
-| standard_json_input | 410 | 4.16% | Trace_on_chain 410 | 00eff580610f、010cb6d5735a、01b7db668edd |
-| parser_error_other | 279 | 2.83% | DAppSCAN 77、SOChecker 180、Trace_on_chain 22 | 003d520e682b、02a12acb7f10、035289f6a276 |
-| version_dependent | 221 | 2.24% | DAppSCAN 10、SOChecker 211 | 00230fa53244、0113a63861cb、014f555ccd83 |
-| unbalanced_structure | 56 | 0.57% | DAppSCAN 5、SOChecker 50、Trace_on_chain 1 | 00c2c8bda1c5、017067cfe41c、159db6c0d65e |
-| codegen_only | 39 | 0.40% | DAppSCAN 23、Trace_on_chain 1、Trace_repo 15 | 110e45856bfb、372c3f6e62ea、382f91cab895 |
-| other | 36 | 0.37% | DAppSCAN 8、SOChecker 24、Trace_CVEs 1、Trace_repo 3 | 05ba0fca36de、0f87aee0656f、164445483e8d |
-| io_error | 28 | 0.28% | DAppSCAN 25、Trace_repo 3 | 06cf16670f0c、0d719113fbf9、1224792e6eca |
-| undeclared_identifier | 25 | 0.25% | DAppSCAN 11、SOChecker 14 | 11420a30cb75、1a908011a327、2d5c1b61eb79 |
-| slither_incomplete | 24 | 0.24% | DAppSCAN 14、MANDO 3、Trace_repo 7 | 0e6268505838、468e0bf260a5、4da99768f17a |
-| duplicate_definition | 19 | 0.19% | DAppSCAN 10、SOChecker 9 | 135024035e17、27865fc413d2、2c71085a2a86 |
-| multiple_license_or_pragma | 8 | 0.08% | DAppSCAN 8 | 0a7d9b4158d7、2a9a04776730、33c4146f954a |
-| type_error_other | 6 | 0.06% | DAppSCAN 3、SOChecker 1、Trace_CVEs 1、Trace_repo 1 | 05ba0fca36de、14b294d583a0、48e0a8577662 |
-| closure_version_conflict | 4 | 0.04% | DAppSCAN 3、SOChecker 1 | 05ba0fca36de、0bbda4db0ee8、38049bf30972 |
-| unsupported_expression | 4 | 0.04% | SOChecker 3、Trace_on_chain 1 | 1f1340dbb049、3d171708f892、54f0effbc30a |
-| missing_base_contract | 2 | 0.02% | DAppSCAN 1、SOChecker 1 | 2f4d95b40a40、d9b8704c67e9 |
+| unresolved_package_import | 8454 | 85.84% | DAppSCAN 7450, SOChecker 24, Trace_repo 980 | 0012f44e4922, 001ecd2ed100, 00339bccbd16 |
+| missing_relative_file | 412 | 4.18% | DAppSCAN 373, SOChecker 8, Trace_repo 31 | 00bff7de84ca, 0188bbd59c0d, 02c34131516c |
+| standard_json_input | 410 | 4.16% | Trace_on_chain 410 | 00eff580610f, 010cb6d5735a, 01b7db668edd |
+| parser_error_other | 279 | 2.83% | DAppSCAN 77, SOChecker 180, Trace_on_chain 22 | 003d520e682b, 02a12acb7f10, 035289f6a276 |
+| version_dependent | 221 | 2.24% | DAppSCAN 10, SOChecker 211 | 00230fa53244, 0113a63861cb, 014f555ccd83 |
+| unbalanced_structure | 56 | 0.57% | DAppSCAN 5, SOChecker 50, Trace_on_chain 1 | 00c2c8bda1c5, 017067cfe41c, 159db6c0d65e |
+| codegen_only | 39 | 0.40% | DAppSCAN 23, Trace_on_chain 1, Trace_repo 15 | 110e45856bfb, 372c3f6e62ea, 382f91cab895 |
+| other | 36 | 0.37% | DAppSCAN 8, SOChecker 24, Trace_CVEs 1, Trace_repo 3 | 05ba0fca36de, 0f87aee0656f, 164445483e8d |
+| io_error | 28 | 0.28% | DAppSCAN 25, Trace_repo 3 | 06cf16670f0c, 0d719113fbf9, 1224792e6eca |
+| undeclared_identifier | 25 | 0.25% | DAppSCAN 11, SOChecker 14 | 11420a30cb75, 1a908011a327, 2d5c1b61eb79 |
+| slither_incomplete | 24 | 0.24% | DAppSCAN 14, MANDO 3, Trace_repo 7 | 0e6268505838, 468e0bf260a5, 4da99768f17a |
+| duplicate_definition | 19 | 0.19% | DAppSCAN 10, SOChecker 9 | 135024035e17, 27865fc413d2, 2c71085a2a86 |
+| multiple_license_or_pragma | 8 | 0.08% | DAppSCAN 8 | 0a7d9b4158d7, 2a9a04776730, 33c4146f954a |
+| type_error_other | 6 | 0.06% | DAppSCAN 3, SOChecker 1, Trace_CVEs 1, Trace_repo 1 | 05ba0fca36de, 14b294d583a0, 48e0a8577662 |
+| closure_version_conflict | 4 | 0.04% | DAppSCAN 3, SOChecker 1 | 05ba0fca36de, 0bbda4db0ee8, 38049bf30972 |
+| unsupported_expression | 4 | 0.04% | SOChecker 3, Trace_on_chain 1 | 1f1340dbb049, 3d171708f892, 54f0effbc30a |
+| missing_base_contract | 2 | 0.02% | DAppSCAN 1, SOChecker 1 | 2f4d95b40a40, d9b8704c67e9 |
 | unsupported_disjunction | 1 | 0.01% | DAppSCAN 1 | 4881d540505e |
 | unterminated_pragma | 1 | 0.01% | SOChecker 1 | 9c106278ed59 |
 | compiler_exception | 0 | 0.00% | — | — |
@@ -613,28 +613,28 @@ CP3本地实施与验收完成，后续交独立审查。仅本地提交compile-
 | unimplemented_feature | 0 | 0.00% | — | — |
 | warning | 0 | 0.00% | — | — |
 
-### 任一候选表，保留各版本诊断
+### Categories observed in any candidate, retaining diagnostics across versions
 
-| 类别 | 单元数 | 占未修复 | 分语料单元数 | SHA256 示例 |
+| Category | Units | Share of unrepaired units | Units by corpus | SHA256 examples |
 |---|---:|---:|---|---|
-| unresolved_package_import | 8457 | 85.88% | DAppSCAN 7450、SOChecker 27、Trace_repo 980 | 0012f44e4922、001ecd2ed100、00339bccbd16 |
-| parser_error_other | 490 | 4.98% | DAppSCAN 78、MANDO 3、SOChecker 387、Trace_on_chain 22 | 00230fa53244、003d520e682b、0113a63861cb |
-| missing_relative_file | 415 | 4.21% | DAppSCAN 373、SOChecker 11、Trace_repo 31 | 00bff7de84ca、0188bbd59c0d、02c34131516c |
-| standard_json_input | 410 | 4.16% | Trace_on_chain 410 | 00eff580610f、010cb6d5735a、01b7db668edd |
-| other | 202 | 2.05% | DAppSCAN 15、SOChecker 183、Trace_CVEs 1、Trace_repo 3 | 00230fa53244、0113a63861cb、014f555ccd83 |
-| undeclared_identifier | 160 | 1.62% | DAppSCAN 12、MANDO 3、SOChecker 145 | 00230fa53244、014f555ccd83、043ec1439ed0 |
-| unbalanced_structure | 86 | 0.87% | DAppSCAN 5、SOChecker 80、Trace_on_chain 1 | 00c2c8bda1c5、017067cfe41c、0ef30927f8fe |
-| codegen_only | 43 | 0.44% | DAppSCAN 27、Trace_on_chain 1、Trace_repo 15 | 0b5e6c5833e4、110e45856bfb、2a535cea3921 |
-| duplicate_definition | 29 | 0.29% | DAppSCAN 12、SOChecker 17 | 0add867157f3、0e0f218e9558、135024035e17 |
-| io_error | 28 | 0.28% | DAppSCAN 25、Trace_repo 3 | 06cf16670f0c、0d719113fbf9、1224792e6eca |
-| type_error_other | 25 | 0.25% | DAppSCAN 9、SOChecker 14、Trace_CVEs 1、Trace_repo 1 | 05ba0fca36de、0e0f218e9558、14b294d583a0 |
-| slither_incomplete | 24 | 0.24% | DAppSCAN 14、MANDO 3、Trace_repo 7 | 0e6268505838、468e0bf260a5、4da99768f17a |
-| syntax_error | 17 | 0.17% | DAppSCAN 5、SOChecker 12 | 097b49fae241、0b5e6c5833e4、11420a30cb75 |
-| missing_base_contract | 13 | 0.13% | DAppSCAN 2、SOChecker 11 | 097b49fae241、24db0472ca88、2856c2597c28 |
-| multiple_license_or_pragma | 8 | 0.08% | DAppSCAN 8 | 0a7d9b4158d7、2a9a04776730、33c4146f954a |
-| internal_compiler_error | 5 | 0.05% | DAppSCAN 5 | 5b97cf0d388d、7fe16b5211e2、928f6a956657 |
-| closure_version_conflict | 4 | 0.04% | DAppSCAN 3、SOChecker 1 | 05ba0fca36de、0bbda4db0ee8、38049bf30972 |
-| unsupported_expression | 4 | 0.04% | SOChecker 3、Trace_on_chain 1 | 1f1340dbb049、3d171708f892、54f0effbc30a |
+| unresolved_package_import | 8457 | 85.88% | DAppSCAN 7450, SOChecker 27, Trace_repo 980 | 0012f44e4922, 001ecd2ed100, 00339bccbd16 |
+| parser_error_other | 490 | 4.98% | DAppSCAN 78, MANDO 3, SOChecker 387, Trace_on_chain 22 | 00230fa53244, 003d520e682b, 0113a63861cb |
+| missing_relative_file | 415 | 4.21% | DAppSCAN 373, SOChecker 11, Trace_repo 31 | 00bff7de84ca, 0188bbd59c0d, 02c34131516c |
+| standard_json_input | 410 | 4.16% | Trace_on_chain 410 | 00eff580610f, 010cb6d5735a, 01b7db668edd |
+| other | 202 | 2.05% | DAppSCAN 15, SOChecker 183, Trace_CVEs 1, Trace_repo 3 | 00230fa53244, 0113a63861cb, 014f555ccd83 |
+| undeclared_identifier | 160 | 1.62% | DAppSCAN 12, MANDO 3, SOChecker 145 | 00230fa53244, 014f555ccd83, 043ec1439ed0 |
+| unbalanced_structure | 86 | 0.87% | DAppSCAN 5, SOChecker 80, Trace_on_chain 1 | 00c2c8bda1c5, 017067cfe41c, 0ef30927f8fe |
+| codegen_only | 43 | 0.44% | DAppSCAN 27, Trace_on_chain 1, Trace_repo 15 | 0b5e6c5833e4, 110e45856bfb, 2a535cea3921 |
+| duplicate_definition | 29 | 0.29% | DAppSCAN 12, SOChecker 17 | 0add867157f3, 0e0f218e9558, 135024035e17 |
+| io_error | 28 | 0.28% | DAppSCAN 25, Trace_repo 3 | 06cf16670f0c, 0d719113fbf9, 1224792e6eca |
+| type_error_other | 25 | 0.25% | DAppSCAN 9, SOChecker 14, Trace_CVEs 1, Trace_repo 1 | 05ba0fca36de, 0e0f218e9558, 14b294d583a0 |
+| slither_incomplete | 24 | 0.24% | DAppSCAN 14, MANDO 3, Trace_repo 7 | 0e6268505838, 468e0bf260a5, 4da99768f17a |
+| syntax_error | 17 | 0.17% | DAppSCAN 5, SOChecker 12 | 097b49fae241, 0b5e6c5833e4, 11420a30cb75 |
+| missing_base_contract | 13 | 0.13% | DAppSCAN 2, SOChecker 11 | 097b49fae241, 24db0472ca88, 2856c2597c28 |
+| multiple_license_or_pragma | 8 | 0.08% | DAppSCAN 8 | 0a7d9b4158d7, 2a9a04776730, 33c4146f954a |
+| internal_compiler_error | 5 | 0.05% | DAppSCAN 5 | 5b97cf0d388d, 7fe16b5211e2, 928f6a956657 |
+| closure_version_conflict | 4 | 0.04% | DAppSCAN 3, SOChecker 1 | 05ba0fca36de, 0bbda4db0ee8, 38049bf30972 |
+| unsupported_expression | 4 | 0.04% | SOChecker 3, Trace_on_chain 1 | 1f1340dbb049, 3d171708f892, 54f0effbc30a |
 | unsupported_disjunction | 1 | 0.01% | DAppSCAN 1 | 4881d540505e |
 | unterminated_pragma | 1 | 0.01% | SOChecker 1 | 9c106278ed59 |
 | compiler_exception | 0 | 0.00% | — | — |
@@ -648,62 +648,62 @@ CP3本地实施与验收完成，后续交独立审查。仅本地提交compile-
 | unimplemented_feature | 0 | 0.00% | — | — |
 | warning | 0 | 0.00% | — | — |
 
-### version_dependent 的版本差异
+### Version differences in version_dependent cases
 
-共 221 项。下表按每个失败单元的完整候选序列分组，列出最常见的三种组合；完整前十及各版本组合的单元数在 failure_summary.json。
+There were 221 cases in total. The table below groups failed units by their complete sequence of candidate versions and shows the three most frequent combinations. The full list of the ten most frequent combinations and the unit counts for each version combination appear in failure_summary.json.
 
-| 单元数 | 版本及其诊断类别 |
+| Units | Versions and corresponding diagnostic categories |
 |---:|---|
-| 113 | 0.4.12 至 0.7.0（parser_error_other）；0.7.1 至 0.8.38（other、undeclared_identifier） |
-| 23 | 0.4.12 至 0.7.0（parser_error_other）；0.7.1 至 0.8.38（other） |
-| 14 | 0.4.12 至 0.7.3（parser_error_other）；0.7.4 至 0.8.38（unbalanced_structure） |
+| 113 | 0.4.12 to 0.7.0 (parser_error_other), 0.7.1 to 0.8.38 (other, undeclared_identifier) |
+| 23 | 0.4.12 to 0.7.0 (parser_error_other), 0.7.1 to 0.8.38 (other) |
+| 14 | 0.4.12 to 0.7.3 (parser_error_other), 0.7.4 to 0.8.38 (unbalanced_structure) |
 
-### 实现、测试与交付
+### Implementation, testing, and delivery
 
-| 生产文件 | 函数或模块范围的变更行数（新增 / 删除） |
+| Production file | Lines changed by function or at module scope (additions / deletions) |
 |---|---|
-| toolchain/project.py | module +3/−0，standard_json_input +23/−0，reject_constant +2/−0，source_map +4/−0 |
-| toolchain/slither.py | contract_coverage +5/−9，_ast_contract_names +5/−0，module +2/−0，run_slither +15/−1 |
+| toolchain/project.py | module +3/−0, standard_json_input +23/−0, reject_constant +2/−0, source_map +4/−0 |
+| toolchain/slither.py | contract_coverage +5/−9, _ast_contract_names +5/−0, module +2/−0, run_slither +15/−1 |
 | rules/environment.py | _expression_interval +42/−17 |
-| pipeline.py | module +1/−1，repair_unit +6/−0 |
-| evaluation/report.py | classify_record +9/−2，module +4/−0，primary_causes +27/−0，aggregate_attributions +19/−0，table +5/−0 |
+| pipeline.py | module +1/−1, repair_unit +6/−0 |
+| evaluation/report.py | classify_record +9/−2, module +4/−0, primary_causes +27/−0, aggregate_attributions +19/−0, table +5/−0 |
 
-共 16 个生产模块。完整测试为 production 758 通过、6 跳过，mando 295 通过、469 跳过，DFG v2 2,653 通过、9 个既有警告。CPU 上按 `python -B -m pytest -q -p no:cacheprovider` 运行，本次还指定 -x 和新 basetemp。首次模块测试发现旧断言要求拒绝 `0.5`，现同时断言旧行为及 CP3.1 明确要求的新区间，两次结果均保留。旧产物、工具链与语料的核验见 scope_audit.json。
+There were 16 production modules in total. The full test suite yielded 758 passes and 6 skips in production, 295 passes and 469 skips in mando, and 2,653 passes and 9 pre-existing warnings in DFG v2. Tests ran on the CPU using `python -B -m pytest -q -p no:cacheprovider`, with -x and a new basetemp also specified for this run. The first module test run revealed that a legacy assertion required rejection of `0.5`. The tests now assert both the legacy behavior and the new interval explicitly required by CP3.1. Results from both runs have been retained. See scope_audit.json for verification of the earlier artifacts, toolchain, and corpora.
 
-用户已批准 D21、语法拒绝单列和 AST 不足单列。AST 不足使全体重名项目数只能给出下限。D21 也会拒绝部分实际上绑定正确的重名项目图。原始失败、前提探针和两次 MANDO 字节核对各自保留，最终生产结果以 final 收据为准。费用 0 美元，未下载、安装或调用 LLM。交接记录见 CHANGE_LOG §37 及批次 README，提交与后续独立审查分开记录。
+The user approved D21 and separate reporting of syntax rejections and cases with insufficient AST information. Insufficient AST information permits only a lower bound on the total number of projects with name collisions. D21 also rejects some graphs for projects with name collisions even when the bindings are correct. The original failures, prerequisite probes, and both MANDO byte comparisons have been retained separately. The final receipts are authoritative for the production results. The cost was USD 0. No LLM was downloaded, installed, or invoked. See CHANGE_LOG §37 and the batch README for the handover record. The commit and subsequent independent review are documented separately.
 
 
-## CP3.2 生产输入语言判定、包装边界与版本阻碍（2026-11-22，修改 AI：Codex）
+## CP3.2 Production input language classification, wrapper boundaries, and version-specific blockers (2026-11-22, edited by Codex)
 
-### 实现与用户决定
+### Implementation and user decisions
 
-在 `compile-repair@992bec09` 同步 r2.15 后，先按 §4.1、§4.5c 和 CP3.1 独立审查记录，用原词法规则检查全部 31,307 个原始入口。原清单包含 22,065 个不同内容 SHA，每个入口各核对一次 SHA，逐单元行保留重复内容。最初规则把 103 个原有效输入标为非 Solidity，其中 DAppSCAN 79、Trace on-chain 23、Trace repo 1。SOChecker 原排除的 236 项逐字段一致，MANDO 846 项全部有 Solidity 正证据。
+After synchronizing r2.15 at `compile-repair@992bec09`, we first applied the original lexical rules to all 31,307 raw entry points in accordance with §4.1, §4.5c, and the CP3.1 independent review record. The original manifest contained 22,065 distinct content SHA hashes. We verified the SHA hash of each entry point once and retained duplicate content in the per-unit rows. The initial rules classified 103 previously valid inputs as non-Solidity, including 79 from DAppSCAN, 23 from Trace on-chain, and 1 from Trace repo. All 236 previous SOChecker exclusions matched field by field, and all 846 MANDO inputs showed positive evidence of Solidity.
 
-硬判据首次未通过。原成功单元只有 21,215/21,223 可按该规则识别。误判的 8 项含 3 个空文件、4 个纯注释文件和 1 个仅含顶层结构体定义的文件。旧清单的 solc 退出码均为 0，D3(a)/(b) 均为真，逐项核验的图均为零节点。顶层结构体的示例是 `cp3_00741`，SHA256 为 `ef32a6f4399e6cda3948f2584258b688cd4ec7b26f236937b2831ce966da16da`。SOChecker 历史排除中也有一个纯空白片段。原规则对三个手写的独立 `struct`、`enum`、`error` 文件均返回缺少声明证据。逐项原判定、旧工具收据及各语言线索见批次 `input_gate.json` 和 `decision_request.json`。
+The mandatory criterion initially failed. The rule recognized only 21,215/21,223 previously successful units. The 8 misclassified inputs comprised 3 empty files, 4 files containing only comments, and 1 file containing only a top-level struct definition. For all of these inputs, the earlier manifest recorded a solc exit code of 0 and true values for both D3(a)/(b). Individual checks confirmed that all graphs had zero nodes. The top-level struct example was `cp3_00741`, with SHA256 `ef32a6f4399e6cda3948f2584258b688cd4ec7b26f236937b2831ce966da16da`. The historical SOChecker exclusions also included a whitespace-only snippet. The original rule reported a lack of declaration evidence for three separate handwritten files containing `struct`, `enum`, and `error`, respectively. See the batch files `input_gate.json` and `decision_request.json` for the original decision on each input, earlier tool receipts, and language indicators.
 
-在生产改动前停止并咨询。2026-11-22 用户原话“批准三态判定及新旧统计口径”，授权与请求 SHA 在 `authorization.json`。新判据要求所有原成功单元获准进入流水线。明确的其他语言才排除，语言未定的输入沿用正常选版和编译。对原排除且获准放行的输入，本轮只记录未测状态。
+We paused before modifying production code and consulted the user. On 2026-11-22, the user stated, “I approve the three-state classification and both the old and new counting conventions.” The authorization and request SHA are recorded in `authorization.json`. The new criterion requires the pipeline to admit all previously successful units. Only inputs clearly identified as another language are excluded. Inputs of undetermined language undergo normal version selection and compilation. For previously excluded inputs now admitted, this round records only their untested status.
 
-- `toolchain/project.py` 承接原样移动的 `solidity_snippet_evidence`，函数文本 SHA256 为 `569b75cc5964c7ad30eec2eb4ce75952c52ce153b603fff4e61c9265c4fbee94`。`evaluation/survey.py` 从新位置导入。三个状态为 `solidity`、`non_solidity`、`unknown`。非 Solidity 正证据包括 JSON 中明确的其他语言、Vyper 版本指令，或同时出现的 Vyper 修饰器、函数声明和类型声明。用于识别的行标记要落在注释或字符串之外。语法线索不足时保留未知状态。
-- 包装优先识别，共享一次严格 JSON 解析。UTF-8 BOM 可位于普通或双花括号包装之前。显式声明 Solidity 且 `sources` 为映射时，缺少字符串 `content` 的条目仍属于包装，完整记录 `content_missing=true` 与 `missing_source_count`。处理止于元数据，解包交 CP5。
-- `pipeline.repair_unit` 把语言状态和依据记录在入口的 `inputs[0].language_evidence`。排除项保存 `stage=input_format` 与 `reason=non_solidity_input`，计划为空、工具日志为空。未定项保留输入出处并进入原有候选循环。
-- `evaluation/report.py` 识别输入阶段的两个原因，按实测失败计算两种份额。对 `version_dependent` 仅补充可解析候选诊断的交集。D6 分类表增加范围外类别，等级 `none`。分类表共有 31 类，原 125 个变更条目保留。
+- `solidity_snippet_evidence` moved unchanged to `toolchain/project.py`. The SHA256 of the function text is `569b75cc5964c7ad30eec2eb4ce75952c52ce153b603fff4e61c9265c4fbee94`. `evaluation/survey.py` imports it from its new location. The three states are `solidity`, `non_solidity`, and `unknown`. Positive evidence of a language other than Solidity includes an explicit declaration of another language in JSON, a Vyper version directive, or the joint occurrence of Vyper decorators, function declarations, and type declarations. Line markers used for identification must occur outside comments and strings. If syntactic evidence is insufficient, the state remains unknown.
+- Wrapper detection takes precedence and shares the result of a single strict JSON parse. A UTF-8 BOM may precede an ordinary or double-brace wrapper. When the declared language is Solidity and `sources` is a mapping, entries lacking a string-valued `content` field still belong to the wrapper. Both `content_missing=true` and `missing_source_count` are recorded in full. Processing stops at metadata extraction. Unwrapping is deferred to CP5.
+- `pipeline.repair_unit` records the language state and supporting evidence in `inputs[0].language_evidence` for the entry point. Excluded inputs are recorded with `stage=input_format` and `reason=non_solidity_input`, an empty plan, and empty tool logs. Inputs of undetermined language retain their provenance and enter the existing candidate loop.
+- `evaluation/report.py` recognizes both input-stage causes and calculates both proportions using observed failures. For `version_dependent`, the only addition is the intersection of diagnostic categories across candidates that can parse the input. The D6 classification table adds an out-of-scope category with level `none`. The table contains 31 categories and retains the original 125 change entries.
 
-### 真实验收与原口径
+### Acceptance checks on real inputs and comparison with the previous counting convention
 
-| 核对项 | 预期 | 实测 |
+| Check | Expected | Observed |
 |---|---|---|
-| 原成功单元 | 获批后 21,223 项全部放行 | 21,223/21,223，含 8 个语言未定 |
-| MANDO | 846 个均有 Solidity 正证据 | 846/846，分类可逐条查阅，不重放编译 |
-| SOChecker 旧排除 | 保留 236 项旧口径 | 236/236 原规则证据一致，新口径全部未测 |
-| 审查 Vyper | 22 项均按输入格式排除 | 22/22，另有 1 个旧主因为结构不平衡的输入 |
-| 包装与边界 | 两个新边界识别，其余样例兼容 | 12 个手写审查场景中 2 项按要求改变、10 项复现旧结果，原模块正负例全通过，真实 Trace 示例的 20 个源和设置键一致 |
-| 全量包装 | 逐一给出增减 | 原有 410 项全部命中，新增 0、丢失 0，均在 Trace on-chain |
-| 归档与来源 | 只替换输入判定改变的既有结果 | 23 条输入阶段新收据，31,048 条既有结果沿用。核验 31,071 个旧清单文件，共 642,763,760 字节 |
-| 版本归因 | 保留主因，将可解析版本阻碍单列 | 从旧工具诊断重核 221/221 个版本分组与交集，全量分类调用 solc/Slither 各 0 次 |
+| Previously successful units | Admit all 21,223 after approval | 21,223/21,223, including 8 of undetermined language |
+| MANDO | Positive evidence of Solidity for all 846 | 846/846, with individually inspectable classifications and no compilation reruns |
+| Previous SOChecker exclusions | Retain all 236 under the previous convention | 236/236 matched the original rule evidence, all untested under the new convention |
+| Vyper inputs identified in review | Exclude all 22 based on input format | 22/22, plus 1 input previously attributed primarily to unbalanced structure |
+| Wrappers and boundary cases | Recognize both new boundary cases and maintain compatibility with all other examples | Of 12 handwritten review scenarios, 2 changed as required and 10 reproduced previous results. All original positive and negative module tests passed. The 20 sources and the settings keys matched in the real Trace example |
+| All wrappers | Report individual additions and losses | All 410 previous cases detected, 0 added and 0 lost, all from Trace on-chain |
+| Archiving and provenance | Replace existing results only where input classification changed | 23 new input-stage receipts and 31,048 existing results reused. Verified 31,071 previous manifest files totaling 642,763,760 bytes |
+| Version attribution | Retain primary causes and report blockers separately for versions that can parse the input | Rechecked 221/221 version groupings and intersections against earlier tool diagnostics. Full classification invoked solc and Slither 0 times each |
 
-全部 31,307 项中有 31,284 项放行。31,048 项有可用历史测量，21,223 项成功、9,825 项未修复。23 项明确为非 Solidity，236 项未测。CP3.1 原口径为 31,071 项有效、21,223 项成功、9,848 项未修复、236 项排除。本步的变化来自输入分类。下表中“未定”为语言状态，可以和成功、失败或未测重叠。
+Of all 31,307 inputs, 31,284 were admitted. Historical measurements were available for 31,048 inputs, of which 21,223 succeeded and 9,825 remained unrepaired. Another 23 were clearly non-Solidity, and 236 were untested. Under the original CP3.1 convention, 31,071 inputs were valid, 21,223 succeeded, 9,848 remained unrepaired, and 236 were excluded. Changes at this step reflect input classification. In the table below, “Undetermined” denotes a language state that can overlap with success, failure, or untested status.
 
-| 语料 | 原始 | Solidity | 未定 | 非 Solidity | 已测成功 | 已测失败 | 未测 |
+| Corpus | Raw inputs | Solidity | Undetermined | Non-Solidity | Observed successes | Observed failures | Untested |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | DAppSCAN | 21457 | 21378 | 79 | 0 | 13594 | 7863 | 0 |
 | Trace_CVEs | 15 | 15 | 0 | 0 | 14 | 1 | 0 |
@@ -711,21 +711,21 @@ CP3本地实施与验收完成，后续交独立审查。仅本地提交compile-
 | Trace_repo | 3092 | 3091 | 1 | 0 | 2066 | 1026 | 0 |
 | SOChecker | 897 | 661 | 236 | 0 | 141 | 520 | 236 |
 | MANDO | 846 | 846 | 0 | 0 | 843 | 3 | 0 |
-| 合计 | 31,307 | 30,968 | 316 | 23 | 21,223 | 9,825 | 236 |
+| Total | 31,307 | 30,968 | 316 | 23 | 21,223 | 9,825 | 236 |
 
-该表来自 `language_acceptance.json`、`failure_summary.json` 和 `unmeasured.jsonl.gz`。全部 MANDO 判定在 `language_classifications.jsonl.gz` 中按 `corpus=MANDO` 读取。新排除的 23 项均来自 Trace on-chain，原主因 22 项为 `parser_error_other`、1 项为 `unbalanced_structure`。23 项中 5 项由 JSON 语言字段识别，17 项由 Vyper 版本指令识别，1 项由修饰器、函数及声明共同识别。
+The table draws on `language_acceptance.json`, `failure_summary.json`, and `unmeasured.jsonl.gz`. All MANDO classifications can be retrieved by filtering `language_classifications.jsonl.gz` for `corpus=MANDO`. All 23 newly excluded inputs came from Trace on-chain. The previous primary cause was `parser_error_other` for 22 and `unbalanced_structure` for 1. Of the 23, the JSON language field identified 5, Vyper version directives identified 17, and the combination of decorators, functions, and declarations identified 1.
 
-| 输入示例 | 证据 | 原主因 | 入口 SHA256 |
+| Example input | Evidence | Previous primary cause | Entry point SHA256 |
 |---|---|---|---|
-| cp3_21601 | JSON 声明 Vyper | parser_error_other | `c94ee551a48290014c08f90465ec6b21967a3125f7404b1941ec589e95e74e9a` |
-| cp3_22065 | 无版本注释，有 Vyper 函数与声明 | parser_error_other | `f55b932251808bea019a254cec3d95e82d7a5e86a4283b645dfbc94b0a44e4af` |
-| cp3_25855 | 首行 Vyper 版本指令 | unbalanced_structure | `5d40986c3a1dd9125adfec96b4aec8a7336eb319d3c4cdde3e55bb1096c11461` |
+| cp3_21601 | JSON declares Vyper | parser_error_other | `c94ee551a48290014c08f90465ec6b21967a3125f7404b1941ec589e95e74e9a` |
+| cp3_22065 | No version comment, Vyper functions and declarations present | parser_error_other | `f55b932251808bea019a254cec3d95e82d7a5e86a4283b645dfbc94b0a44e4af` |
+| cp3_25855 | Vyper version directive on the first line | unbalanced_structure | `5d40986c3a1dd9125adfec96b4aec8a7336eb319d3c4cdde3e55bb1096c11461` |
 
-### 主因、任一候选与 D6
+### Primary causes, occurrences in any candidate, and D6
 
-下表每项按单元计数。同一单元可有多个类别，旧分母为 9,848，新分母为 9,825。主因的 `version_dependent` 是附加统计桶。`non_solidity_input` 的 23 项在范围外输入表计数。各类份额、分语料计数及带旧结果路径的示例见 `failure_summary.json` 与 `non_solidity.json`。
+Each entry in the table below counts units. A unit may belong to multiple categories. The previous denominator was 9,848 and the new denominator is 9,825. The primary-cause breakdown includes `version_dependent` as an additional reporting category. The table of out-of-scope inputs accounts for the 23 cases of `non_solidity_input`. See `failure_summary.json` and `non_solidity.json` for category proportions, counts by corpus, and examples with paths to previous results.
 
-| 类别 | 旧主因 | 新主因 | 旧任一候选 | 新任一候选 |
+| Category | Previous primary cause | New primary cause | Previous, any candidate | New, any candidate |
 |---|---:|---:|---:|---:|
 | `unresolved_package_import` | 8454 | 8454 | 8457 | 8457 |
 | `missing_relative_file` | 412 | 412 | 415 | 415 |
@@ -760,38 +760,38 @@ CP3本地实施与验收完成，后续交独立审查。仅本地提交compile-
 | `unimplemented_feature` | 0 | 0 | 0 | 0 |
 | `warning` | 0 | 0 | 0 | 0 |
 
-D6 按主因重排现有范围内的修复类别，排在前面的是缺少包依赖 8,454（86.05%）、缺少相对文件 412、标准 JSON 包装 410、其他解析错误 257。完整排序与零频类别在 `d6_cp4_final.json`。频率供安排实施顺序，工具的适用范围面向未来输入。
+D6 reranks existing in-scope repair categories by primary cause. The leading categories are missing package dependencies with 8,454 cases (86.05%), missing relative files with 412, standard JSON wrappers with 410, and other parser errors with 257. See `d6_cp4_final.json` for the full ranking and zero-frequency categories. Frequencies guide implementation order. The scope of the tool takes future inputs into account.
 
-### 可解析版本上的阻碍
+### Blockers in versions that can parse the input
 
-在每个 `version_dependent` 单元内，剔除含 `parser_error_other` 或 `unbalanced_structure` 的候选后，取其余版本类别的交集。共 221 项，SOChecker 211、DAppSCAN 10。其中 183 项至少有一个共同阻碍。38 项记为 `none`，25 项没有可解析候选，13 项可解析候选的交集为空。下表计数可重叠，完整示例 SHA 与诊断出处见 `version_blockers.json`。
+For each `version_dependent` unit, we excluded candidates with `parser_error_other` or `unbalanced_structure` and took the intersection of the diagnostic categories across the remaining versions. Of the 221 units, 211 came from SOChecker and 10 from DAppSCAN. At least one common blocker occurred in 183 units. Of the 38 recorded as `none`, 25 had no candidate capable of parsing the input and 13 had an empty intersection across candidates that could parse it. Counts in the following table may overlap. See `version_blockers.json` for full example SHA hashes and diagnostic provenance.
 
-| 阻碍 | 单元数 | 语料 | 示例单元 |
+| Blocker | Units | Corpus | Example unit |
 |---|---:|---|---|
 | `other` | 157 | SOChecker 157 | cp3_29569 |
 | `undeclared_identifier` | 124 | SOChecker 124 | cp3_29569 |
-| `none` | 38 | DAppSCAN 10、SOChecker 28 | cp3_01003 |
+| `none` | 38 | DAppSCAN 10, SOChecker 28 | cp3_01003 |
 | `missing_base_contract` | 9 | SOChecker 9 | cp3_29629 |
 | `duplicate_definition` | 8 | SOChecker 8 | cp3_29642 |
 | `type_error_other` | 8 | SOChecker 8 | cp3_29699 |
 | `missing_relative_file` | 3 | SOChecker 3 | cp3_29720 |
 | `unresolved_package_import` | 3 | SOChecker 3 | cp3_30144 |
 
-三个最常见的完整版本组合均来自 SOChecker。以下解释取各组首个示例及其已保存 stderr。
+The three most frequent complete version combinations all came from SOChecker. The explanations below use the first example in each group and its saved stderr output.
 
-1. **113 项**，例如 `cp3_29569`。0.4.12–0.7.0 要求导入或合约定义。0.7.1–0.8.38 能解析文件级函数，随后报告不允许可见性和标识符未声明。共同阻碍为 `other` 与 `undeclared_identifier`。
-2. **23 项**，例如 `cp3_29609`。解析转折同样出现在 0.7.1。新版本对该示例报告文件级函数不可设置可见性，共同阻碍为 `other`。
-3. **14 项**，例如 `cp3_29879`。0.4.12–0.7.3 归入其他解析错误，示例遇到 `view` 时期待左花括号。0.7.4–0.8.38 归入结构不平衡，示例遇到 `=>` 时期待分号。两组都属于解析阻碍，没有候选进入交集，结果为 `none`。
+1. **113 units**, exemplified by `cp3_29569`. Versions 0.4.12–0.7.0 require an import or contract definition. Versions 0.7.1–0.8.38 can parse file-level functions and subsequently report a disallowed visibility specifier and an undeclared identifier. The common blockers are `other` and `undeclared_identifier`.
+2. **23 units**, exemplified by `cp3_29609`. The change in parsing behavior likewise occurs at 0.7.1. For this example, newer versions report that file-level functions cannot specify visibility. The common blocker is `other`.
+3. **14 units**, exemplified by `cp3_29879`. Versions 0.4.12–0.7.3 fall under other parser errors. In this example, the parser expected an opening brace when it encountered `view`. Versions 0.7.4–0.8.38 fall under unbalanced structure. In this example, the parser expected a semicolon when it encountered `=>`. Both groups encounter parsing blockers, leaving no candidates for the intersection and yielding `none`.
 
-### 代码量、验证与后续
+### Code size, verification, and next steps
 
-| 生产文件 | 函数变动行（新增/删除） |
+| Production file | Lines changed by function (additions/deletions) |
 |---|---|
-| evaluation/report.py | `classify_record` +2/−1，`parseable_version_blockers` +9/−0，`module` +2/−0，`aggregate_attributions` +14/−0 |
-| evaluation/survey.py | `module` +1/−1，`solidity_snippet_evidence` +0/−25 |
-| pipeline.py | `module` +1/−1，`repair_unit` +6/−4 |
-| toolchain/project.py | `standard_json_input` +3/−13，`solidity_snippet_evidence` +25/−0，`module` +22/−0，`_reject_json_constant` +2/−0，`_input_json` +9/−0，`reject_constant` +0/−2，`_source_wrapper` +13/−0，`source_map` +0/−4，`missing_count` +3/−0，`_vyper_basis` +14/−0，`input_format_evidence` +22/−0 |
+| evaluation/report.py | `classify_record` +2/−1, `parseable_version_blockers` +9/−0, `module` +2/−0, `aggregate_attributions` +14/−0 |
+| evaluation/survey.py | `module` +1/−1, `solidity_snippet_evidence` +0/−25 |
+| pipeline.py | `module` +1/−1, `repair_unit` +6/−4 |
+| toolchain/project.py | `standard_json_input` +3/−13, `solidity_snippet_evidence` +25/−0, `module` +22/−0, `_reject_json_constant` +2/−0, `_input_json` +9/−0, `reject_constant` +0/−2, `_source_wrapper` +13/−0, `source_map` +0/−4, `missing_count` +3/−0, `_vyper_basis` +14/−0, `input_format_evidence` +22/−0 |
 
-按函数归属的方法为 Python AST 加行差异，模块数字含函数间空行。生产文件共 16 个，4 个发生变动。新增测试文件 `tests/test_cp32.py`。两环境的模块与 DFG 均用 CPU 完整运行。production 796 通过、6 跳过，mando 333 通过、469 跳过，DFG v2 2,653 通过、9 条警告。DFG 的 354 个代码引用与冻结基线一致。运行命令及耗时见本批三份 `*_tests.json`，语料分类和测试夹具的工具调用分开记账。
+We attributed lines to functions using the Python AST and line-level differences. Module counts include blank lines between functions. Of the 16 production files, 4 changed. We added the test file `tests/test_cp32.py`. The full module suites for both environments and the full DFG suite ran on the CPU. The production suite recorded 796 passes and 6 skips, mando recorded 333 passes and 469 skips, and DFG v2 recorded 2,653 passes and 9 warnings. All 354 DFG code references matched the frozen baseline. See the three `*_tests.json` files for this batch for commands and elapsed times. Tool invocations for corpus classification and test fixtures were counted separately.
 
-批次 `artifacts/cp3_2_v1/` 的 README 给出复现命令，`verification.json`、`doc_check.json` 和 `seal.json` 提供核验信息。原始语料、旧图和历史产物保持只读。未能提供正证据的其他语言仍可能被放行，236 个未测输入的编译结果尚未知。本步费用 0 美元。CP3.2 已提交本地交独立审查，CP4 待审查后开始。
+The README for batch `artifacts/cp3_2_v1/` provides reproduction commands. Verification details appear in `verification.json`, `doc_check.json`, and `seal.json`. The raw corpora, earlier graphs, and historical artifacts remained read-only. Inputs in other languages may still be admitted if positive evidence is lacking, and compilation outcomes for the 236 untested inputs remain unknown. This step cost USD 0. CP3.2 has been committed locally and submitted for independent review. CP4 will begin after the review.

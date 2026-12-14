@@ -1084,3 +1084,25 @@ Modified by Codex. This revision translates the documents below. Reported result
 - `compile_repair/artifacts/cp5_1_review_v1/README.md`
 - `compile_repair/artifacts/cp5_1_v1/README.md`
 - `compile_repair/artifacts/cp5_review_v1/README.md`
+
+
+## English translations of CP3 and CP4 records, diagnostic routing and source paths (en-v1) | 2026-12-13
+
+Modified by Codex. This revision translates the documents below. The English tree listing uses the en-v1 project alias for the upstream SlowMist audit directory. Historical digests identify the original bytes. Reported results, plans and authorization records refer to their original experiments. No training, sample selection, relabeling or changes to the data splits occurred. For the original bytes and historical checksums, see [the source revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/8b88a93114bd3c99968bcd29428773ac4586df5a).
+
+- `compile_repair/CP3_REPORT.md`
+- `compile_repair/artifacts/cp3_1_v1/d6_cp4_final.json`
+- `compile_repair/artifacts/cp3_2_v1/d6_cp4_final.json`
+- `compile_repair/artifacts/cp3_binding_v1/before/CP3_REPORT.md`
+- `compile_repair/artifacts/cp3_binding_v1/d6_cp4_conclusions.json`
+- `compile_repair/artifacts/cp3_binding_v1/d6_cp4_final.json`
+- `compile_repair/artifacts/cp3_continue_v1/README.md`
+- `compile_repair/artifacts/cp3_entry_resume_v1/before/CP3_REPORT.md`
+- `compile_repair/artifacts/cp3_entry_v1/before/CP3_REPORT.md`
+- `compile_repair/artifacts/cp3_paths_v1/before/CP3_REPORT.md`
+- `compile_repair/artifacts/cp3_paths_v1/d6_cp4_final.json`
+- `compile_repair/artifacts/cp3_v1/acquisition/DAppSCAN/tree.stdout`
+- `compile_repair/artifacts/cp4_1_v1/d6_priority.json`
+- `compile_repair/artifacts/cp4_1_v1/d6_routes.json`
+- `compile_repair/artifacts/cp4_2_v1/README.md`
+- `compile_repair/artifacts/cp4_v1/README.md`

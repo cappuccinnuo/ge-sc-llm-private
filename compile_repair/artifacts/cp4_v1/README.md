@@ -1,25 +1,25 @@
-# CP4 破坏与修复评分基准
+# CP4 Benchmark for Damage and Repair Scoring
 
-本目录保存 PROMPTS r2.16 §4.6a 的抽样计划、逐样本观测、验收及运行脚本。起始提交为 `06ad69c26fcb13c163a55333ab95738bfaf71fdd`。先读模块根目录的 `CP4_REPORT.md`。成本为 0 美元，使用本机已有的 production 工具链和编译器信任清单。
+This directory contains the sampling plan, per-sample observations, acceptance records, and execution scripts for PROMPTS r2.16 §4.6a. The starting commit was `06ad69c26fcb13c163a55333ab95738bfaf71fdd`. Read `CP4_REPORT.md` in the module root first. The run cost USD 0 and used the existing local production toolchain and list of trusted compilers.
 
-## 从统计回查一个样本
+## Tracing an Individual Sample from Aggregate Statistics
 
-| 目的 | 本目录文件 | 关联键与证据 |
+| Purpose | Files in this directory | Join keys and evidence |
 |---|---|---|
-| 核对基础单元、图及排除原因 | `base_summary.json`、`bases.jsonl.gz`、`base_exclusions.jsonl.gz` | `unit_id`、入口及真值图 SHA256、原结果路径 |
-| 查项目划分与可用编辑位置 | `applicability.jsonl.gz`、`sampling.json`、`sample_plan.jsonl.gz` | 每个单元的组、划分、版本系列，各类别的适用性与未适用原因 |
-| 查不破坏的对照 | `control_plan.json`、`controls.jsonl`、`control_acceptance.json` | 原图和实测图的 SHA、选定版本及设置，外部封存清单 |
-| 查样本及两轮诊断 | `sample_receipts.jsonl.gz`、`benchmark_counts.json` | 按 `(operator, unit_id)` 连接。选定编译器与环境主因分别记录。每个阶段保留诊断首行 |
-| 查实际编辑字节 | 收据的 `mutation_path`、`mutation_sha256` | 清单记录文件、原字节区间及 SHA、新字节文件及 SHA、受损闭包每个文件的 SHA。原始资料与源码副本限本地研究 |
-| 查精确还原 | `inverse_scores.jsonl.gz`、`inverse_graphs.jsonl.gz`、`inverse_acceptance.json` | 逐样本核验逆编辑，再按单元关联生产工具的实际图、D3 和输入；`affected_by_deletion` 与最终 `lost` 分开 |
-| 查错误修复与历史回放 | `negative_probes.py`、`wrong_repairs.json`、`analyzer_history.json` | 22 个源码或格式算子各一项手写错误修复，另有无害缺节点图。历史记录单独以原结果 SHA 核对 |
-| 查范围、授权及交付 | `authorization.json`、`design_review_request.json`、`execution_settings.json`、`acceptance.json`、`archives.json`、`seal.json`、`doc_check.json` | 封存覆盖数值证据、生产代码摘要、运行脚本及日志；文档检查在报告写入后独立保存 |
+| Verify base units, graphs, and reasons for exclusion | `base_summary.json`, `bases.jsonl.gz`, `base_exclusions.jsonl.gz` | `unit_id`, SHA256 digests of the entry point and ground-truth graph, and path to the original result |
+| Identify project splits and available edit locations | `applicability.jsonl.gz`, `sampling.json`, `sample_plan.jsonl.gz` | Group, split, and version family for each unit, plus applicability and reasons for inapplicability by category |
+| Inspect undamaged controls | `control_plan.json`, `controls.jsonl`, `control_acceptance.json` | SHA digests of the original and observed graphs, selected version and settings, and external sealing manifest |
+| Inspect samples and both diagnostic rounds | `sample_receipts.jsonl.gz`, `benchmark_counts.json` | Join on `(operator, unit_id)`. Records distinguish the primary causes identified with the selected compiler and during the environment stage. Each stage retains the first line of diagnostic output. |
+| Inspect the actual bytes edited | Receipt fields `mutation_path`, `mutation_sha256` | The manifest records the file, original byte range and SHA digest, file containing the replacement bytes and its SHA digest, and SHA digest of each file in the damaged dependency closure. The original materials and source code copies are restricted to local research. |
+| Verify exact restoration | `inverse_scores.jsonl.gz`, `inverse_graphs.jsonl.gz`, `inverse_acceptance.json` | Verify inverse edits for each sample, then link the actual graph, D3 result, and inputs from the production tool by unit. Keep `affected_by_deletion` separate from the final `lost` value. |
+| Inspect incorrect repairs and historical replay | `negative_probes.py`, `wrong_repairs.json`, `analyzer_history.json` | One manually written incorrect repair for each of the 22 source code or formatting operators, plus a benign graph with missing nodes. Historical records are checked separately against the SHA digests of the original results. |
+| Verify scope, authorization, and deliverables | `authorization.json`, `design_review_request.json`, `execution_settings.json`, `acceptance.json`, `archives.json`, `seal.json`, `doc_check.json` | The seal covers numerical evidence, production code digests, execution scripts, and logs. Documentation checks are saved separately after the report is written. |
 
-每个源样本使用独立工作目录，归档中只保存允许提交的元数据。术语 `included` 表示构造了预定主因，`resolved_by_environment` 表示环境步骤已可编译并通过图检查，`not_triggered` 表示实测归因未满足该算子的判据。协议给出了各组的唯一划分，后续开发使用 dev，test 用于报告。
+Each source sample has its own working directory. The archive contains only metadata approved for inclusion in the repository. The term `included` indicates that the intended primary cause was successfully induced. The term `resolved_by_environment` indicates that compilation and graph checks succeeded at the environment stage. The term `not_triggered` indicates that the observed attribution did not meet the operator's criteria. The protocol assigns each group to exactly one split. Use dev for subsequent development and test for reporting.
 
-## 本机复现
+## Local Reproduction
 
-在仓库根目录运行。前提是已有 CP3 的固定本地语料、历史结果及可信编译器。下例创建全新的证据目录与外部工作目录；每条命令返回成功后才运行下一条。失败现场应原样保留。本目录中的既有运行可直接用 `gzip -cd` 读取，逐样本原始字节流摘要见 `archives.json`。
+Run the commands from the repository root. The fixed local CP3 corpus, historical results, and trusted compilers must already be available. The following example creates a fresh evidence directory and a new external working directory. Run each command only after the preceding command succeeds. Preserve the state of any failed run unchanged. Use `gzip -cd` to read the existing run records in this directory directly. See `archives.json` for digests of the raw byte streams for individual samples.
 
 ```bash
 cd /home/zhao/SmartContract/ge-sc-llm-compile
@@ -47,26 +47,26 @@ set -e
 "$prod" -B "$batch/seal.py"
 ```
 
-每个目录由调用方提供，输出采用独占创建。样本选择和原文件身份可在新目录比对。绝对运行路径、计时和并发写入顺序也进入部分收据，因此独立批次以组、算子、单元、源或图摘要及观测事实对应。
+The caller supplies each directory. Output files are created in exclusive mode. The new directories allow comparison of sample selection and original file identities. Some receipts also record absolute execution paths, timing, and the order of concurrent writes. Accordingly, match independent batches by group, operator, unit, source or graph digest, and observed outcomes.
 
-## 单样本入口
+## Entry Points for Individual Samples
 
 ```bash
 "$prod" -B -m compile_repair.cli benchmark --catalog "$batch/bases.jsonl.gz" --unit-id cp3_17264 --operator control --output "$CP4_SCRATCH/one-control"
 "$prod" -B -m compile_repair.cli benchmark-score --request /path/to/score-request.json --output "$CP4_SCRATCH/one-score"
 ```
 
-`benchmark-score` 接收 JSON 对象。`truth_graph`、可选的 `repaired_graph` 及每个文件的 `original`、`damaged`、`repaired` 以 `{"path": "...", "sha256": "..."}` 绑定实际字节，缺失的文件用 null。每个 `files` 元素的 `name` 是图中的项目相对路径，单文件用空字符串。可选 `damage_changes` 与 `repair_changes` 分别使用该阶段输入坐标，元素含 `start`、`end`、`old`、`new`、`step`；字节对象用 `{"encoding":"hex","data":"..."}`。同时提供观测到的 `solc_returncode` 和布尔值 `d3`。测试 `compile_repair/tests/test_benchmark.py` 中有可执行的完整请求示例。
+`benchmark-score` accepts a JSON object. Bind `truth_graph`, the optional `repaired_graph`, and the `original`, `damaged`, and `repaired` versions of each file to their actual bytes using `{"path": "...", "sha256": "..."}`. Use null for missing files. For each element in `files`, set `name` to the project-relative path in the graph. Use an empty string for a single file. The optional `damage_changes` and `repair_changes` use coordinates relative to the input of their respective stages. Each element contains `start`, `end`, `old`, `new`, and `step`. Represent byte objects as `{"encoding":"hex","data":"..."}`. Also supply the observed `solc_returncode` and the Boolean value `d3`. The tests in `compile_repair/tests/test_benchmark.py` include a complete, executable example request.
 
-## 本批两次停止与续跑
+## Two Interruptions and Resumptions in This Batch
 
-迁移测试初次运行在 16 文件断言处停止。用户批准把 CP4 的精确数量改为 17 并断言 `evaluation/benchmark.py` 存在；原日志保存在本目录，生产环境的通过日志保存在 `test_continuation/`。mando 与 DFG 使用各自的首轮日志。
+The initial migration test run stopped at the assertion requiring exactly 16 files. The user approved changing the exact count for CP4 to 17 and adding an assertion that `evaluation/benchmark.py` exists. This directory retains the original log. The log for the successful production environment run is in `test_continuation/`. The mando and DFG results use their respective initial run logs.
 
-精确还原首轮保留 `inverse_acceptance.json` 的失败状态。只读调查 `investigate_restoration.py` 将两份实际图的唯一差异定位为嵌入创建代码的 IPFS 摘要，见 `restoration_identity_request.json`。本次批准只覆盖该停止现场，见 `restoration_identity_authorization.json`。 `resume_inverse.py --probe` 先在历史编译源路径上逐字节核对工作副本，调用原生产编译入口，把结果写入新的外部目录。`--continue` 只在探针的图字节和评分均相同后运行。每次单文件调用前后验证历史工作文件；需要复用既有对照图时校验其收据和哈希。
+The first exact restoration run retains its failure status in `inverse_acceptance.json`. The read-only investigation with `investigate_restoration.py` identified the IPFS digest embedded in the creation bytecode as the sole difference between the two observed graphs, as documented in `restoration_identity_request.json`. The approval in `restoration_identity_authorization.json` applies only to the state at this interruption. The command `resume_inverse.py --probe` first verifies the working copy byte for byte at the source path used for the historical compilation, invokes the original production compilation entry point, and writes the results to a new external directory. The run proceeds with `--continue` only after the probe confirms identical graph bytes and scores. The historical working file is verified before and after each single-file invocation. Whenever an existing control graph must be reused, its receipt and hash are verified.
 
-最终逆向评分按 `(operator, unit_id)` 连接。取首轮 `inverse_scores.jsonl.gz` 中 `score.exact=true` 的行，再取 `identity_continuation/scores.jsonl.gz` 全部行。首轮失败项仍可在原文件检索。两套图收据相应见 `inverse_graphs.jsonl.gz` 及 `identity_continuation/graphs.jsonl.gz`。 `verify_results.py` 验证唯一性、键集合与逐样本图／编辑摘要，以及续跑授权的适用范围。506 行分层表可直接用电子表格打开 `strata.tsv`。
+Join the final inverse scores on `(operator, unit_id)`. Select the rows from the initial `inverse_scores.jsonl.gz` file with `score.exact=true`, then include all rows from `identity_continuation/scores.jsonl.gz`. The original file still contains the failed cases from the first run. The corresponding sets of graph receipts are in `inverse_graphs.jsonl.gz` and `identity_continuation/graphs.jsonl.gz`, respectively. The script `verify_results.py` checks uniqueness, key sets, per-sample graph and edit digests, and the scope of the authorization to resume. Open the 506-row stratification table `strata.tsv` directly in a spreadsheet application.
 
-可用以下命令在仓库根目录只读检查已交付文件，无需运行 solc。仓库外的源及图仍需原本机资料才能复核。
+Run the following read-only check from the repository root to verify the delivered files without invoking solc. Verification of source files and graphs outside the repository still requires the original local materials.
 ```bash
 python -B - <<'PY'
 import hashlib, json
