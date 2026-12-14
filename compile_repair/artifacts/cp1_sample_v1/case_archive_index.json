@@ -1,7 +1,7 @@
 {
   "archive": "cases.tar.gz",
-  "archive_bytes": 1749219,
-  "archive_sha256": "fdb12ceee7f12c8c3d3088975b3e15cb551162b14519d31adaa8e1b625acf7bd",
+  "archive_bytes": 1748728,
+  "archive_sha256": "cf71a223e7f8c8f7809e04b7e24899dff7f316ec0a6ad3fce97347ea6ed3375b",
   "files": {
     "cases/001/invocations.jsonl": {
       "bytes": 80043,
@@ -2240,12 +2240,12 @@
       "sha256": "f6fcf4a7864bdc35ef0179af46b9daa36478f3f81f9a241cff2f7fa302ee92ec"
     },
     "cases/063/manifest.jsonl": {
-      "bytes": 33817,
-      "sha256": "12bfed0072dfb6e29e5b14232125564d093c877bddae1d72a78827bfa75d893a"
+      "bytes": 33820,
+      "sha256": "c50f6157597b72ec9f990a6fd3e7697cbb69cdbb096c66cc23697997aa5b48c3"
     },
     "cases/063/seal.json": {
       "bytes": 23302,
-      "sha256": "be9cc2783ffedab3ae659014ebeebcc695112707cfae9a07e7399fff1ad34c08"
+      "sha256": "e7a0537384c855a4d5871fb716e601d5b4cb3a8076051e366a292c91492f603a"
     },
     "cases/063/summary.json": {
       "bytes": 615,
@@ -2264,20 +2264,20 @@
       "sha256": "e9e8b7a2cbe34142178b0fd5797323c146b1409b0ab6b6895dbc2a5161d5b9e0"
     },
     "cases/063/units/input_0001/result.json": {
-      "bytes": 39735,
-      "sha256": "c8f87531f0309bb381cf977f472711d9eacde2d21dd1b0f5b1bb728e2865179a"
+      "bytes": 39738,
+      "sha256": "aedc448ad5b2e16749f2537ea88bc886c110dad48c605d73e3e84731f843c8d7"
     },
     "cases/064/invocations.jsonl": {
       "bytes": 34724,
       "sha256": "e304470edd09a43d595c86c825e8e9285ae7a9267ad8a04b2212ac0bb1a97473"
     },
     "cases/064/manifest.jsonl": {
-      "bytes": 37503,
-      "sha256": "bb76e11c8b9b2f445249013460733cee61b55919f42284791ebff600f5a2a9c4"
+      "bytes": 37506,
+      "sha256": "c4d3d1f7d5e7540b7fb693d5c93ece9af9e83ba96185f7f5bf5c80f202d70b32"
     },
     "cases/064/seal.json": {
       "bytes": 23302,
-      "sha256": "db2a14430bf3c78f25b9b9a00660ce96b2bc821787ba514d0b8f90c0da7d27bf"
+      "sha256": "32af78cac6b784e1c66401f8e2c9c4ae495b9b88dd56c5854e2e5cee464c6937"
     },
     "cases/064/summary.json": {
       "bytes": 624,
@@ -2296,20 +2296,20 @@
       "sha256": "673053061ef40c7cbbe7da30c45f1fc635557fba932acef6c52c6552d8994505"
     },
     "cases/064/units/input_0001/result.json": {
-      "bytes": 43421,
-      "sha256": "1294012c11fbad34a2c4d7bb2623c527a20a59305ca75534b698e623bac4c03c"
+      "bytes": 43424,
+      "sha256": "d47422372485f2f88f120ac147bd055444d4f1ec64f2150dee3d6522508de5cf"
     },
     "cases/065/invocations.jsonl": {
       "bytes": 31194,
       "sha256": "bda8a019dbe33a5870ddcd245fcad00459b692eec7389f3b2ea3933942cb09c6"
     },
     "cases/065/manifest.jsonl": {
-      "bytes": 33961,
-      "sha256": "137e83b1a743c54817e0ab4958437561b13b5ee5c11fc317f084fc9c986b68e8"
+      "bytes": 33964,
+      "sha256": "b08a4a2dbd07fe8d99017356635d8c790e4e721bd3dc72d01533aa688872b7e9"
     },
     "cases/065/seal.json": {
       "bytes": 23302,
-      "sha256": "604f965fc5215132ae9e0d78ab0499de2da404bce3733017a2a2ad26dc10c2e0"
+      "sha256": "df2d0385d6bce3d8c6a6810fae22c8e98adf78751e87503896fbfd153e00cfe7"
     },
     "cases/065/summary.json": {
       "bytes": 618,
@@ -2328,8 +2328,8 @@
       "sha256": "d26f3247ef90f6a0042f1638093ab1051b56bff01ec01a9075086ecec524f816"
     },
     "cases/065/units/input_0001/result.json": {
-      "bytes": 39879,
-      "sha256": "3b8ddf4c8cf2a8aba4e0913155c0d8f5eef840f757749f774b17f7292d808c1e"
+      "bytes": 39882,
+      "sha256": "b0e98be55d7bb82dae551b1ee24987f1a88e137451acab2a8223fe69fc894bd4"
     },
     "cases/066/invocations.jsonl": {
       "bytes": 17810,
@@ -3413,10 +3413,10 @@
     }
   },
   "files_verified": 852,
-  "raw_bytes": 12212867,
+  "raw_bytes": 12212885,
   "raw_cases_retained_locally": true,
   "raw_cases_submitted": false,
   "schema": "cp1-case-archive-v1",
   "source_copies_with_original_trailing_whitespace": 57,
-  "verification": "Every archive member was read back without extraction and matched original bytes/SHA256; original case seals unchanged"
+  "verification": "All members were read back and matched the en-v1 bytes and SHA256 digests. The three affected case seals were updated for the translated diagnostic flags."
 }
