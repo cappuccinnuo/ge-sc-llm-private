@@ -1,56 +1,56 @@
-# NS-P5：N-A原名计划封存（2026-11-03，Codex）
+# NS-P5 — sealing the N-A original-name plan (2026-11-03, Codex)
 
-本轮只准备和验收，**正式训练0次**。240是后续待授权的新fit计划数量。完整决定、逐项实现与命令另见training_changes§84。
+This phase covered preparation and verification only, with **0 formal training runs**. The 240 new fits are planned pending subsequent authorization. See training_changes §84 for all decisions, implementation details and commands.
 
-## 计划及产物
+## Plan and artifacts
 
-输入node-sem@042c3c77347f83347a057d074af2421e39f53739，PROMPTS r16 SHA为bab1c93501f47a03ef054e99f67de81977944fcddb354e1b3b9e35e4fb310ed6。最新r16和EXPERIMENT_POLICY的原名要求优先于旧共享段残留的匿名文字。
+The input revision was node-sem@042c3c77347f83347a057d074af2421e39f53739. PROMPTS r16 had SHA bab1c93501f47a03ef054e99f67de81977944fcddb354e1b3b9e35e4fb310ed6. The latest original-name requirements in r16 and EXPERIMENT_POLICY supersede residual anonymization wording in earlier shared sections.
 
-| 任务 | 折数 | 图 | 特征 | 新fit计划 |
+| Task | Folds | Graph | Features | Planned new fits |
 |---|---:|---|---|---:|
 | reentrancy_contract | 5 | G0/G3R | S0o/S1o/S2/S4 | 40 |
 | access_control_contract | 5 | G0/G3R | S0o/S1o/S2/S4 | 40 |
 | reentrancy_node | 10 | G0/G3R | S0o/S1o/S2/S4 | 80 |
 | access_control_node | 10 | G0/G3R | S0o/S1o/S2/S4 | 80 |
 
-四配置各60个任务，seed1。S0o是原名token ID经原linear；S1o是原名token经可学习嵌入；S2是原名CODE；S4是原名CODE+CTX+STATIC。载体维数512/513/257/760，含相应可用性位；STATIC是245维。
+Each of the four configurations has 60 jobs with seed1. S0o feeds original-name token IDs through the original linear layer. S1o uses learnable embeddings of original-name tokens. S2 uses original-name CODE, and S4 uses original-name CODE+CTX+STATIC. Input widths are 512/513/257/760, including applicable availability bits. STATIC has 245 dimensions.
 
-独立目录：`scripts/node_sem/artifacts/batch_NA_v1/`。新增batch_na.py、p5_prepare.py、tests/test_batch_na.py；不修改旧执行器或冻结算法。
+The dedicated directory is `scripts/node_sem/artifacts/batch_NA_v1/`. Additions include batch_na.py, p5_prepare.py and tests/test_batch_na.py. Existing executors and frozen algorithms are unchanged.
 
-- 32套载体和manifest，来源SHA及行身份核验。
-- 240份独立零步初值，逐一CPU strict reload、文件SHA与tensor digest验收，optimizer_steps=0。
-- 32组额外fresh fold1模型证明：复用未训练结构与新建模型所有参数逐位一致。
-- 16组S0o/S1o原token逐位一致；S0o全部参数与对应8H零步状态一致，其他配置gcs/classify共同参数一致。
-- 所有折的schema、canonical relation、train/val支持与固定图一致；dropout身份包含ntype。
-- 准备加深度验收约@@MIN@@分钟；未初始化CUDA或执行前向。
+- For 32 input representations and manifests, source SHA and row identities were verified.
+- All 240 independent step-zero initializations passed strict CPU reload, file SHA and tensor digest checks with optimizer_steps=0.
+- An additional 32 fresh fold1 model comparisons established bitwise equality of all parameters between reused untrained structures and newly constructed models.
+- Original tokens matched bitwise in 16 S0o/S1o comparisons. All S0o parameters matched the corresponding 8H step-zero states. Shared gcs/classify parameters matched for the other configurations.
+- The schema, canonical relations and train/val support in all folds matched the fixed graphs. Dropout identity includes ntype.
+- Preparation and in-depth verification took approximately @@MIN@@ minutes without CUDA initialization or forward passes.
 
-plan SHA：`@@SHA@@`。验证记录：verification.json、preparation_audit.json、ns_p5/final_check.json。240份PT和32份NPZ留在WSL，以SHA引用，不提交大文件、不另复制C盘。
+The plan SHA is `@@SHA@@`. Verification records are verification.json, preparation_audit.json and ns_p5/final_check.json. The 240 PT and 32 NPZ files remain in WSL, referenced by SHA. Large files are neither committed nor separately copied to drive C.
 
-## 冻结协议与解释边界
+## Frozen protocol and interpretation
 
-沿用8H的dfg-v2-grouped-nested-v1、8D分组折、L-audit、完整固定任务图前向与原监督。inner_val早停并按严格最低loss选best；outer_test仅训练后评分。best/last分开，节点按HCG节点评分。该内部外层评分不是独立外部测试，也不是旧paper_kfold同val选型和评分。
+The batch retains the 8H dfg-v2-grouped-nested-v1 protocol, 8D grouped folds, L-audit, complete fixed task graph forward pass and original supervision. Early stopping uses inner_val, with best selected by strictly minimum loss. Only post-training scoring uses outer_test. Report best and last separately and score nodes at the HCG node level. This internal outer-fold evaluation differs from both independent external testing and the earlier paper_kfold protocol that used the same validation data for selection and scoring.
 
-实际配置逐任务读取历史manifest，不统一覆盖学习率。主终点：重入节点/G3R/S4−S0o的L-audit best外层BF1；Holm四比较S4−S0o、S1o−S0o、S2−S0o、S4−S2。S*仅在G3R候选S1o/S2/S4中，以最低inner_val loss checkpoint的inner_val BF1，任务内折均值再四任务等权选择；同分较小载体，不能用outer_test选择或替换预登记S4。
+Each task reads its historical configuration from the manifest without a uniform learning-rate override. The primary endpoint is the S4−S0o difference in L-audit best outer BF1 for reentrancy nodes on G3R. The four Holm comparisons are S4−S0o, S1o−S0o, S2−S0o and S4−S2. Select S* only among G3R candidates S1o/S2/S4 using inner_val BF1 at the minimum inner_val loss checkpoint. Average folds within each task and then weight all four tasks equally. Resolve ties in favor of the narrower input. Do not use outer_test for selection or replace preregistered S4.
 
-按buggy_文件名前缀分层，成员划分不用标签，评分使用冻结标签。非SolidiFI节点正例只读核对为重入32、访问控制20，后续逐节点概率表及重入全部非SolidiFI误报均预登记。Wilson区间用于P/R，BF1点估计；节点相关性、折重叠与单seed限制必须披露。
+Stratify by the buggy_ filename prefix without using labels for membership. Scoring uses frozen labels. Read-only verification counted 32 non-SolidiFI positive nodes for reentrancy and 20 for access control. The subsequent node probability table and all non-SolidiFI reentrancy false positives are preregistered. Use Wilson intervals for P/R and point estimates for BF1. Disclose limitations from node dependence, fold overlap and a single seed.
 
-**G0+S4仍含DFG生成的CTX/STATIC，不能称完全无DFG对照。** 交互项描述特征和图边进入模型的组合效果，不是纯语义因果贡献。原名CODE/CTX仍可能带注入名字线索；旧匿名8H分数只历史参考，不能充当本批原名配对基线。
+**G0+S4 retains DFG-derived CTX/STATIC and therefore cannot serve as an entirely DFG-free control.** The interaction describes the combined effects of feature and graph-edge inputs without isolating a causal effect of semantics. Original-name CODE/CTX may retain injection name cues. Earlier anonymized 8H scores provide historical context only and cannot serve as paired original-name baselines for this batch.
 
-## 批准事项与资源
+## Approvals and resources
 
-用户批准登记本机RTX3050先导，最终服务器另建批次；批准先证明逐位一致，再复用32组未训练结构，但240份初值仍独立封存。decisions.json保留选择。
+The user approved registration of a local RTX3050 pilot with a separate final server batch. Reuse of 32 untrained structures was approved after demonstrating bitwise equality. All 240 initializations remain independently sealed. See decisions.json for the selections.
 
-同一任务全部折、图和配置绑定同一设备/torch/CUDA/TF32。当前GPU为RTX3050 Laptop 4096MiB，torch1.8.1+cu111/CUDA11.1；matmul/cudnn TF32均true。P4b临时关闭TF32仅用于eval等价验收，不改正式训练默认设置。
+Every fold, graph and configuration within a task uses the same device, torch, CUDA and TF32 settings. The current GPU is an RTX3050 Laptop 4096 MiB with torch1.8.1+cu111/CUDA11.1. Both matmul and cudnn TF32 are true. P4b disabled TF32 temporarily only for evaluation parity checks. Formal training defaults remain unchanged.
 
-240fit名义估算@@LOW@@–@@HIGH@@小时，依据8H对应60fit实测、本轮构造时间及S4的1.1–1.5倍假设。**不是实测ETA或上限**：原名视图可能改变早停，S2没有完整耗时测量，系统占用/显存回退可能显著拖慢。
+The nominal estimate of @@LOW@@–@@HIGH@@ hours for 240 fits uses measurements for the corresponding 60 fits in 8H, construction times in this phase and an assumed S4 factor of 1.1–1.5. **This is neither a measured ETA nor an upper bound.** Original names may alter early stopping, complete S2 timing remains unavailable, and system load or GPU memory fallback could cause substantial delays.
 
-P4b已有单轮数据：节点S4 reserved1434/minfree321MiB；合约S4 2194/44、S1o2074/81MiB。单轮成功不保证完整训练稳定。local_dev_v1启动≥3000MiB，运行低空闲仅提醒；OOM/CUDA/非有限值/输入/checkpoint错误仍整批停止，不自动重试或降配。迁服务器必须另建整任务全部配置的比较批次，不能仅移动失败配置混用。
+Existing P4b single-epoch measurements give S4 nodes reserved 1434/minfree 321 MiB, S4 contracts 2194/44 and S1o contracts 2074/81 MiB. Success over one epoch cannot guarantee full training stability. local_dev_v1 requires ≥3000 MiB free at startup. Low free memory during execution triggers only a warning. OOM, CUDA, nonfinite value, input or checkpoint errors still halt the batch without automatic retry or downscaling. Server migration requires a new comparison batch with every configuration of the task. Never migrate only failed configurations and mix results.
 
-最终实验将按用户安排在显存充足服务器开展；当前4GiB限制仅为本机开发限制，服务器本轮未部署或实测。
+The user plans final experiments on a server with sufficient GPU memory. The current 4 GiB limit applies only to local development. This phase included no server deployment or measurement.
 
-## 验证与命令
+## Verification and commands
 
-846 NodeSem＋2653 DFG v2＋223原回归＝**3722通过，0失败、0跳过**，42条既有弃用警告。定向首轮38通过，后补3项已计入全量NodeSem，不重复计数。覆盖矩阵、篡改、输入SHA、runtime、设备/TF32混用、视图及未授权启动。
+The 846 NodeSem, 2653 DFG v2 and 223 original regression checks yielded **3722 passes, 0 failures and 0 skips**, with 42 existing deprecation warnings. The initial targeted run passed 38 checks. The additional 3 checks already count toward the full NodeSem suite. Coverage includes the matrix, tampering, input SHA, runtime, mixed devices/TF32 settings, views and unauthorized launch attempts.
 
 ```bash
 conda activate mando
@@ -63,6 +63,6 @@ CUDA_VISIBLE_DEVICES='' python -B -m pytest -q -p no:cacheprovider scripts/DFG/d
 CUDA_VISIBLE_DEVICES='' python -B -m pytest -q -p no:cacheprovider scripts/DFG/tests tests/test_graph_utils.py
 ```
 
-prepare已执行，命令和exit记录在ns_p5/run_prepare.py、prepare_exit.json；排他目录拒绝覆盖，不应重复运行prepare。check-launch预期拒绝，是保护验收。旧8H只读load、生效354源码、旧P4的274文件及三文档字节前缀核验通过，UTF8/CJK检查通过。
+The prepare command has run. See ns_p5/run_prepare.py and prepare_exit.json for the command and exit record. The exclusive directory rejects overwrites. Do not repeat prepare. Expected rejection by check-launch verifies the safeguard. Read-only 8H load, the 354 active source files, 274 historical P4 files, byte prefixes of three documents and UTF8/CJK checks passed.
 
-当前authorization.template.json仍false，训练0次，无新F1。旧execution.py仅支持匿名S0/S1，本轮不改白名单；NS-P5A另绑正式worker和用户授权，不改当前seal。沿用NS-P1b显式runtime清单，共364源码归档，特征生产者由manifest绑定。未下载模型/重编码/编译/启动服务器或下一阶段。本地提交NS-P5，不自动推送。
+authorization.template.json remains false, with 0 training runs and no new F1 scores. The prior execution.py supports only anonymized S0/S1. Its allowlist remains unchanged. NS-P5A will bind the formal worker and user authorization separately, preserving the current seal. The explicit NS-P1b runtime manifest covers 364 archived source files and binds feature producers through manifests. No model downloads, re-encoding, compilation, server startup or next-stage work occurred. NS-P5 is committed locally without automatic push.
