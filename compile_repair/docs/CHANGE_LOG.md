@@ -3480,3 +3480,52 @@ CP9 核对：逐条对照 3.6 节，第 4 条（规范化格式后相同的补�
 ### 87.5 验收、资源、未执行事项与停止
 
 费用 0，没有真实 LLM 调用。未执行：代理变体的修复率、费用与消融结论（等 D12）；下游检测按改动等级（等 D13）。doc_check：本节、DECISIONS、HANDOVER、PROGRESS、PROMPTS、AGENT_INTERFACE.md、CP9 与 CP10 报告、cp9_v1 与 cp10_v1 的 README 全部通过。Codex 不需要运行。
+
+
+## English translations of technical specifications and verification reports | 2026-12-13
+
+Modified by Codex. This revision translates the documents below. Reported results, plans and authorization records refer to their original experiments. No training, sample selection, relabeling or changes to the data splits occurred. For the original bytes and historical checksums, see [the source revision](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/3e67871201ef8d456b0849d3d3b6fd3e1164817b).
+
+- `compile_repair/artifacts/cp3_1_review_v1/README.md`
+- `compile_repair/artifacts/cp3_1_v1/README.md`
+- `compile_repair/artifacts/cp3_2_review_v1/README.md`
+- `compile_repair/artifacts/cp4_1_review_v1/README.md`
+- `compile_repair/artifacts/cp4_1_v1/README.md`
+- `compile_repair/artifacts/cp4_1_v1/migration_continuation/README.md`
+- `compile_repair/artifacts/cp4_2_review_v1/README.md`
+- `compile_repair/artifacts/cp4_3_review_v1/README.md`
+- `compile_repair/artifacts/cp4_3_v1/README.md`
+- `compile_repair/artifacts/cp4_4_review_v1/README.md`
+- `compile_repair/artifacts/cp4_4_v1/README.md`
+- `compile_repair/artifacts/cp4_5_review_v1/README.md`
+- `compile_repair/artifacts/cp4_5_v1/README.md`
+- `compile_repair/artifacts/cp5_2_review_v1/README.md`
+- `compile_repair/artifacts/cp5_2_v1/README.md`
+- `compile_repair/artifacts/cp6_0_v1/README.md`
+- `compile_repair/artifacts/cp6_1_v1/README.md`
+- `compile_repair/artifacts/cp6_2_v1/README.md`
+- `compile_repair/artifacts/cp6_3_v1/README.md`
+- `compile_repair/artifacts/cp6_4_v1/README.md`
+- `compile_repair/artifacts/cp6_5_v1/README.md`
+- `compile_repair/artifacts/cp7_v1/README.md`
+- `compile_repair/artifacts/cp8_v1/README.md`
+- `compile_repair/artifacts/cp9_v1/README.md`
+- `compile_repair/docs/AGENT_INTERFACE.md`
+- `compile_repair/docs/README.md`
+- `scripts/DFG/dfg_v2/PROMPT6D_CATEGORY_EXAMPLES.md`
+- `scripts/DFG/dfg_v2/PROMPT6D_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT8B_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT8C_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT8D_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT8E_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT8F_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT8G_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT8H_REPORT.md`
+- `scripts/DFG/dfg_v2/PROMPT8_REPORT.md`
+- `scripts/DFG/dfg_v2/REVIEW_8B_LABELS_AND_LEAKAGE.md`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8d_v1/documentation_drafts/ADE.md`
+- `scripts/DFG/experiments/artifacts/dfg_v2/prompt8d_v1/documentation_drafts/report_fixed.md`
+- `scripts/node_sem/RECON.md`
+- `scripts/node_sem/artifacts/batch_NC1_v1/final_checks/report_before_finalization.md`
+- `scripts/node_sem/artifacts/ns_p5/detail.template.md`
+- `scripts/node_sem/artifacts/ns_p5/report.template.md`

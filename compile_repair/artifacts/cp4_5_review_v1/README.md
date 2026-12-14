@@ -1,29 +1,29 @@
-# cp4_5_review_v1：CP4.5 审查证据（Claude，2026-11-23）
+# cp4_5_review_v1 — CP4.5 review evidence (Claude, 2026-11-23)
 
-审查对象：`compile-repair@0b5fd600b`（Codex 的 CP4.5：`evaluation/benchmark.py` 增 119 行、删 82 行，新增 `_bound_reference_write`、`_ordinary_definition`、`_definition_anchors`，删除 `_prune_name_nodes`；`tests/test_cp45.py` 与 CP4.2–CP4.4 测试断言的更新；产物 `cp4_5_v1/` 与 `cp4_5_v1/continuation/`；CP4_REPORT 的 CP4.5 节、四份记录与 CHANGE_LOG §53）。本目录是独立复核证据，不是生产代码；不含外部语料原文。
+This review covers Codex’s CP4.5 at `compile-repair@0b5fd600b`. Changes to `evaluation/benchmark.py` added 119 lines and removed 82, introducing `_bound_reference_write`, `_ordinary_definition` and `_definition_anchors` and removing `_prune_name_nodes`. The review also covers `tests/test_cp45.py`, updated CP4.2–CP4.4 assertions, artifacts in `cp4_5_v1/` and `cp4_5_v1/continuation/`, the CP4.5 section of CP4_REPORT, four records and CHANGE_LOG §53. This directory contains independent review evidence and excludes production code and external source text.
 
-## 环境
+## Environment
 
-Claude 的云端环境：Python 3.12，Slither 0.11.6 + crytic-compile 0.4.2，solc 0.8.38。
+Claude’s cloud environment used Python 3.12, Slither 0.11.6, crytic-compile 0.4.2 and solc 0.8.38.
 
-## 文件
+## Files
 
-| 文件 | 内容 |
+| File | Contents |
 |---|---|
-| `rerun_review_probes.json` | 在 CP4.5 评分器上重跑 CP4.1–CP4.4 审查的全部探针（`../cp4_1_review_v1/probe_counter_shift.py`、`../cp4_2_review_v1/probe_repair_deletes_kept.py`、`../cp4_3_review_v1/probe_partial_change.py`、`../cp4_3_review_v1/probe_yul_switch.py`、`../cp4_4_review_v1/probe_stale_name.py`） |
+| `rerun_review_probes.json` | All CP4.1–CP4.4 review probes rerun against the CP4.5 scorer (`../cp4_1_review_v1/probe_counter_shift.py`, `../cp4_2_review_v1/probe_repair_deletes_kept.py`, `../cp4_3_review_v1/probe_partial_change.py`, `../cp4_3_review_v1/probe_yul_switch.py`, `../cp4_4_review_v1/probe_stale_name.py`) |
 
-## 结论
+## Findings
 
-1. **CP4.4 审查的问题已正确解决。**
-   - 旧名场景：正确平移 3/3，一个旧名 2/3，三个旧名 2/5（CP4.4 为 4/5），未平移错用 2/3，都等于真正正确的节点数，没有高估。一个旧名场景的名称核验记录 TMP_4 → TMP_8、TMP_5 → TMP_9，name_mismatch 为 1，即被判为不一致的是保留旧名的使用节点。
-   - 其余探针结果不变：中性插入 7/7，插入并改一个常量 6/7，原位恢复加改动 6/7；Yul 插入与加注释 16/16，改错 case 常量 14/16；删除未破坏函数 kept 2/7、removed_by_repair 5；插到开头 2/2。
-   - 代码：`_ordinary_correspondence` 返回被判为相等的节点集合，`_score_facts` 用它计数，不再对不一致节点做原样比较；参与推导只比较节点类型与 IR（不含 length），与主指标一致。
-2. **数据核对。** 由 `cp4_4_v1/moves.jsonl.gz` 与 `cp4_5_v1/continuation/moves.jsonl.gz` 逐项比较 kept、边、调用、surviving、removed_by_repair、exact 与 raw，200 项全部相同；`continuation/exact.jsonl.gz` 14,196 项全部 exact、kept 为 1、removed_by_repair 为 0、状态 identical。测试：审查环境运行 `test_cp45.py` 到 `test_benchmark.py` 共 301 项通过、5 项跳过。
-3. **首轮停点的处理正确。** 首轮 678 项精确还原与 4 项移动不等，原因是 SlithIR 的写回形式（`REF_n (->目标) :=`、引用数组初始化、`delete REF_n`）看起来像定义，同一名称出现多次“定义”而成为争议。Codex 停下、逐处核对、经用户两次批准只识别这三种形式，并保留首轮结果另建续跑。精确还原覆盖的是真实语料的图，这一结果说明在这些图中没有其他未识别的写法。
-4. **带入 CP5 的两项限制（不阻塞）。**
-   - 写回形式按观察到的写法识别。未覆盖的写法只会让相同的图被判为不相等（低估），不会高估。精确还原只覆盖被抽样的基础单元，CP5 第 0 节先在全部 16,136 个基础单元上做真值自比核验。
-   - 源码中出现生成名称（例如标识符 `TMP_4`）时整项退回原分，这时原样比较仍可能高估。这种情况很少，CP5 报告中单列 rejected 状态的数量与原因。
+1. **The issue identified during the CP4.4 review was resolved correctly.**
+   - In the stale-name scenarios, the scores were 3/3 for a correct shift, 2/3 for one stale name, 2/5 for three stale names (4/5 under CP4.4) and 2/3 for an incorrect use without shifting. Each score matched the actual count of correct nodes without overestimation. For one stale name the verification record showed TMP_4 → TMP_8 and TMP_5 → TMP_9, with name_mismatch equal to 1. The mismatched node was the use that retained the earlier name.
+   - Other probes were unchanged. Neutral insertion scored 7/7, insertion with one constant changed scored 6/7, and in-place restoration with an additional change scored 6/7. Yul insertion and comment addition scored 16/16, and an incorrect case constant scored 14/16. Deletion of an undamaged function yielded kept 2/7 and removed_by_repair 5. Insertion at the beginning scored 2/2.
+   - The function `_ordinary_correspondence` returns the set of nodes deemed equivalent. The function `_score_facts` counts from that set and no longer compares mismatched nodes verbatim. Inference compares only node type and IR, excluding length, consistent with the primary metric.
+2. **Data verification.** Comparison of `cp4_4_v1/moves.jsonl.gz` and `cp4_5_v1/continuation/moves.jsonl.gz` found identical kept, edges, calls, surviving, removed_by_repair, exact and raw values for all 200 entries. All 14,196 entries in `continuation/exact.jsonl.gz` were exact with kept equal to 1, removed_by_repair equal to 0 and status identical. Tests from `test_cp45.py` through `test_benchmark.py` yielded 301 passes and 5 skips in the review environment.
+3. **The initial halt was appropriate.** The first run found discrepancies in 678 exact restorations and 4 moves. SlithIR writebacks (`REF_n (->target) :=`, reference array initialization and `delete REF_n`) resembled definitions, producing conflicting apparent definitions for a single name. Codex stopped, checked each occurrence and obtained two user approvals to recognize only these three forms. A separate continuation preserved the initial results. Exact restoration covered graphs from real corpora. The results indicate no other unrecognized forms in those graphs.
+4. **Two limitations carry over to CP5 without blocking it.**
+   - Recognition of writebacks relies on observed forms. Unrecognized forms can lead to false mismatches between identical graphs and thus underestimation only. Exact restoration covered only sampled base units. CP5 section 0 begins with ground-truth self-comparison across all 16,136 base units.
+   - If a generated name such as `TMP_4` appears as a source identifier, the entire case reverts to the original score. Verbatim comparison can then overestimate performance. These cases are rare. The CP5 report should list rejected counts and reasons separately.
 
-## 结论与下一步
+## Conclusion and next step
 
-CP4.5 成立，CP4 系列结束。PROMPTS r2.22 新增 4.6g 节 CP5 的完整提示。
+CP4.5 passed review, completing the CP4 series. PROMPTS r2.22 introduces the full CP5 prompt in §4.6g.

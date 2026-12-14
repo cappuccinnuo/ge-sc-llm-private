@@ -1,40 +1,40 @@
-# CP6.2 证据：第 8 步结构补全与 D27（修改 AI：Claude，2026-11-24）
+# CP6.2 evidence. Structural completion in Step 8 and D27 (modified by Claude, 2026-11-24)
 
-规格见 PROMPTS r2.31 §4.6m，记录见 docs/CHANGE_LOG.md §71。本目录放脚本与云端摘要；本机复核的输出写到仓库外 compile-repair-local/cp6_2_v1/。
+See PROMPTS r2.31 §4.6m for the specification and docs/CHANGE_LOG.md §71 for the record. This directory contains scripts and cloud summaries. Local verification outputs go to compile-repair-local/cp6_2_v1/ outside the repository.
 
-## 先测量，再定范围
+## Measurements used to determine scope
 
-用 CP6.1 的流水线（第 1–5 步）重跑 CP3 中主因或候选类别含 undeclared_identifier、missing_base_contract、unbalanced_structure、parser_error_other、type_error_other 的 562 个未修复单元，把最终诊断按消息模板、按不同来源计数（脚本见 CHANGE_LOG §71.2）：
+The CP6.1 pipeline (Steps 1–5) reran 562 unrepaired CP3 units whose primary cause or candidate categories included undeclared_identifier, missing_base_contract, unbalanced_structure, parser_error_other or type_error_other. Final diagnostics were counted by message template and distinct source (see CHANGE_LOG §71.2 for the script).
 
-| 写法 | 来源 | 处理 |
+| Pattern | Sources | Treatment |
 |---|---|---|
-| 合约成员写在文件级（片段）：以 function 开头约 200 个，另有 mapping、状态变量、struct、constructor、modifier | 约 230 个片段 | 第 8 步片段包装（本阶段） |
-| 未声明标识符 / 基类找不到 | 约 23 个来源 | 第 7 步规则桩（CP6.3） |
-| 括号不平衡 | 主因 55 个来源 | 第 8 步补右花括号（本阶段） |
-| 文件内容只是一个相对路径（符号链接在 core.symlinks=false 时检出的样子） | 1 个项目（PeckShield-starkex，63 个单元） | 暂不做；记入后续 |
-| 非 Solidity（JavaScript 等）、`...` 占位、残缺语句 | 片段 | 不处理 |
+| Contract members at file scope in snippets, including approximately 200 starting with function, plus mappings, state variables, structs, constructors and modifiers | Approximately 230 snippets | Snippet wrapping in Step 8 (this stage) |
+| Undeclared identifier / missing base contract | Approximately 23 sources | Rule-based stubs in Step 7 (CP6.3) |
+| Unbalanced delimiters | Primary cause in 55 sources | Insertion of a closing brace in Step 8 (this stage) |
+| File containing only a relative path, as occurs when a symbolic link is checked out with core.symlinks=false | 1 project (PeckShield-starkex, 63 units) | Deferred and recorded for follow-up |
+| Non-Solidity content such as JavaScript, `...` placeholders and incomplete statements | Snippets | No action |
 
-## 实现
+## Implementation
 
-- `rules/stubs.py`（新文件，非测试文件 20 个）：补右花括号、片段包装；只插入文本，等级 additive。
-- `pipeline.py`：第 8 步与第 5 步共用一段代码；修复资格增加三个解析类别；D27 的阶段度量与接受规则，每次试验记录 phase_before、phase_after、accepted_by。
-- 测试：`tests/test_cp62.py` 19 项；test_cp1_1 的文件数 19 → 20。
+- The new `rules/stubs.py` brings the non-test file count to 20. Closing-brace insertion and snippet wrapping only insert text and are classified as additive.
+- In `pipeline.py`, Step 8 shares code with Step 5. Three parser categories become eligible for repair. The D27 phase metric and acceptance rule record phase_before, phase_after and accepted_by for each trial.
+- Tests comprise 19 cases in `tests/test_cp62.py`. The file count in test_cp1_1 changed from 19 → 20.
 
-## 云端核验
+## Cloud verification
 
-| 核对 | 结果 |
+| Check | Result |
 |---|---|
-| 生产测试 | 1,202 passed / 6 skipped（production_tests_cloud.json） |
-| MANDO 回归 | passed=true：843 个图与 v5 逐字节相同，d3_c 843，历史失败 3，steps_on_truths 0（mando_check_cloud.json；在右花括号改为补在最后一个记号之后之前运行，MANDO 单元不会进入第 8 步） |
-| unbalanced_structure 基准（每个算子 30 个不同内容的 DAppSCAN 单文件基） | 22 个修复成功，严格 exact 22/22；8 个未修复（mini_benchmark_cloud.json） |
-| 真实单元（522 个：DAppSCAN 83、SOChecker 439） | 40 个成功（40 个不同的 SOChecker 片段）；第 8 步被接受 185 个，其中 145 个按 D27 的阶段进展接受，当前主因多为 version_dependent 与 undeclared_identifier（第 7 步及以后）；语料不变（real_check_cloud.json、targets_cloud.json） |
+| Production tests | 1,202 passed / 6 skipped (production_tests_cloud.json) |
+| MANDO regression | passed=true. All 843 graphs matched v5 byte for byte, d3_c 843, historical failures 3, steps_on_truths 0 (mando_check_cloud.json). This run preceded the change to insert the closing brace after the last token. MANDO units do not enter Step 8. |
+| unbalanced_structure benchmark (30 distinct single-file DAppSCAN bases per operator) | 22 successful repairs, strict exact 22/22, and 8 unrepaired cases (mini_benchmark_cloud.json). |
+| Real units (522 total, 83 DAppSCAN and 439 SOChecker) | 40 successes (40 distinct SOChecker snippets). Step 8 was accepted in 185 cases, including 145 accepted for phase advancement under D27. Current primary causes are mostly version_dependent and undeclared_identifier (Step 7 and beyond). The corpus was unchanged (real_check_cloud.json, targets_cloud.json). |
 
-基准逐个核对被删位置：22 个成功全部是文件最后一个定义的右花括号（其后只有空白与注释）；8 个未修复全部是较早定义的右花括号，补在末尾会把后面的定义嵌进去，编译器拒绝，没有接受错误的图。
+Each deletion site was checked in the benchmark. All 22 successes involved the closing brace of the final definition, followed only by whitespace and comments. All 8 unrepaired cases involved an earlier definition. Inserting a brace at the end would nest subsequent definitions within it. The compiler rejected these cases and no incorrect graph was accepted.
 
-第一版把右花括号补在文件末尾（最后的换行之后）：22 个成功的图节点、CFG 边与调用全部相同，但严格 exact 只有 3 个，因为评分要求修复加入的字节靠近破坏处，而末尾换行把两者隔开。改为补在最后一个记号之后，严格 exact 22/22；评分器没有改。脚本另记 graph_equal（除字节位置外的全部条件）与 near_damage。
+The initial version appended the closing brace at the end of the file after the final newline. All 22 successes had identical graph nodes, CFG edges and calls, but only 3 met strict exact because the scorer required inserted bytes to be near the damage site and the intervening newline separated them. Inserting the brace after the last token yielded strict exact of 22/22 with the scorer unchanged. The script also records graph_equal (all criteria except byte position) and near_damage.
 
-## 脚本
+## Scripts
 
-- `select_targets.py <targets.json> <类别,...> [旧前缀=新前缀 ...] [单元号 ...]`：CP6.1 选择器加上类别参数。
-- `real_check.py <targets.json> <输出目录> <summary.json>`：逐单元记录第 5、8 步的接受、accepted_by 与阶段；汇总 success、step8_accepted、phase_advanced 与当前主因分布。
-- `mini_benchmark.py <bases> <DAppSCAN-source> <每个算子样本数> <输出目录> <summary.json> <算子,...>`：CP6.1 运行器加上算子参数，另记 graph_equal、near_damage、added。
+- `select_targets.py <targets.json> <categories,...> [old-prefix=new-prefix ...] [unit-id ...]` extends the CP6.1 selector with a category argument.
+- `real_check.py <targets.json> <output-directory> <summary.json>` records acceptance, accepted_by and phases for Steps 5 and 8 per unit. It summarizes success, step8_accepted, phase_advanced and the current distribution of primary causes.
+- `mini_benchmark.py <bases> <DAppSCAN-source> <samples-per-operator> <output-directory> <summary.json> <operators,...>` extends the CP6.1 runner with an operator argument and records graph_equal, near_damage and added.

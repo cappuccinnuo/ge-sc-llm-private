@@ -1,19 +1,19 @@
-# CP4.4 普通修复的逐节点名称对应
+# CP4.4 node-level name correspondence for ordinary repairs
 
-输入为 `compile-repair@8739c653` 与 PROMPTS r2.20 §4.6e。生产环境使用已安装的 solc 0.8.38、Slither 0.11.6 和 crytic-compile 0.4.2 编译手写夹具。分数包含按原样比较的 `raw`、主指标、`surviving` 和名称证明 `counter_correspondence`。本批次保留了按原判据停止的移动比较和用户随后确认的最终验收。
+Inputs were `compile-repair@8739c653` and PROMPTS r2.20 §4.6e. Handwritten fixtures were compiled in production using the installed solc 0.8.38, Slither 0.11.6 and crytic-compile 0.4.2. Scores include the unadjusted `raw` comparison, primary metrics, `surviving` and name correspondence evidence in `counter_correspondence`. This batch preserves both the relocation comparison stopped under the original criterion and the subsequent final acceptance confirmed by the user.
 
-## 读取结果
+## Reading the results
 
-- 两个审查夹具的六个方案有 CP4.3 基线、CP4.4 分数及节点证据。外部目录 `compile-repair-local/cp4_4_v1/review` 保存实际源码和工具输出。review_inputs 对每个文件记录 SHA256。[基线](review_baseline.json) · [新分数](review_scores.json) · [不等节点与跨节点错误](fixture_facts.json)
-- 普通夹具的 A、B、C 分别为 7/7、6/7、6/7。B 中只有 k 的表达式发生真实改变。嵌套 switch 的三种方案分别为 16/16、16/16、14/16。注释导致三个节点的源码长度各增加 20 字节，这三项退出推导，其原始 IR 仍相等。错误 case 影响具体表达式和条件节点，exact 为 false。
-- 比例性测试使用三个真实函数。损坏和修复均标记三个函数的入口字节，令每个 kept 节点都具有可独立编辑的整数字面量。恢复入口并插入中性函数后为 3/3，分别改动 11、22、33 中的一个后均为 2/3。收据中记录工具结果哈希及原始评分。[比例性](proportionality.json)
-- 三组历史重算沿用固定的原始字节、编辑与工具收据，直接读取图。14,196 个精确还原和 114 个文件迁移均匹配。200 项移动中只有 cp3_00291 的指标变化；该样本仍有两处真实创建字节码差异。用户确认只接受这一项已证明差值。剩余 199 项移动逐项匹配。[精确还原](exact_summary.json) · [迁移](migration_summary.json) · [原判据停点](moves_summary.json) · [逐节点和调用比较](movement_difference.json)
-- 状态和计数在每条普通分数的 `counter_correspondence` 内。`nodes` 记录最终参与数，以及因结构、冲突、定义、switch 移出的节点数。节点在它首次退出的阶段计一次。identical 表示没有应用改名，出现本地冲突时可同时有移出计数。partial 表示仍有名称通过核验，同时有节点因冲突、定义或 switch 被移出。源码名称碰撞时整项回到原分。是否整图精确还原由 `exact` 单独表示。
-- 生产、mando 与 DFG v2 的结果和运行参数位于 suites。历史 22 个错误修复、缺节点对照与两种新跨节点错误均检出。名称交换负例另外验证了反转节点遍历顺序时结果一致。[错误修复](negative.json) · [回归](suites/) · [最后验收](acceptance.json)
+- Six variants across two review fixtures include CP4.3 baseline scores, CP4.4 scores and node evidence. Actual source files and tool outputs reside in the external directory `compile-repair-local/cp4_4_v1/review`. The review_inputs record includes SHA256 for each file. [Baseline](review_baseline.json) · [New scores](review_scores.json) · [Unequal nodes and cross-node errors](fixture_facts.json)
+- For the ordinary fixture, A, B and C yielded 7/7, 6/7 and 6/7. Only the expression in k genuinely changed in B. The three nested switch variants yielded 16/16, 16/16 and 14/16. The comment added 20 bytes to the source length of each of three nodes. Those nodes left inference but retained identical raw IR. The incorrect case affected the corresponding expression and condition nodes and yielded exact false.
+- The proportionality test used three real functions. Both damage and repair marked the entry bytes of all three functions so that each kept node had an independently editable integer literal. Restoring the entries and inserting a neutral function yielded 3/3. Individually changing one of 11, 22 and 33 yielded 2/3 in each case. Receipts record tool result hashes and raw scores. [Proportionality](proportionality.json)
+- Three historical recalculations read graphs directly using the fixed original bytes, edits and tool receipts. All 14,196 exact restorations and 114 file migrations matched. Among 200 relocations, metrics changed only for cp3_00291, which still had two genuine creation bytecode differences. The user explicitly accepted only this demonstrated discrepancy. The other 199 relocations matched individually. [Exact restoration](exact_summary.json) · [Migration](migration_summary.json) · [Original stopping criterion](moves_summary.json) · [Node and call comparison](movement_difference.json)
+- Each ordinary score records status and counts in `counter_correspondence`. The `nodes` field records final participation and exclusions due to structure, conflicts, definitions or switches. Each node counts once at the first stage that excludes it. The identical status indicates that no renaming was applied. Local conflicts can still produce exclusion counts. The partial status means that some names passed verification while conflicts, definitions or switches excluded other nodes. A source name collision restores the raw score for the entire item. The separate `exact` flag indicates exact whole-graph restoration.
+- The suites directory contains production, mando and DFG v2 results and runtime parameters. All 22 historical incorrect repairs, the missing-node control and both new cross-node errors were detected. The name-swap negative case also verified consistency under reversed node traversal. [Incorrect repairs](negative.json) · [Regression](suites/) · [Final acceptance](acceptance.json)
 
-## 只读复核
+## Read-only verification
 
-从仓库根运行下列命令核对本批次和交付文件的 SHA256。科学证据清单为 evidence_seal.json，文档检查后的最终清单为 seal.json。
+Run the commands below at the repository root to verify SHA256 digests for this batch and the delivered files. The research evidence manifest is evidence_seal.json. The final manifest after document checks is seal.json.
 
 ```bash
 q=compile_repair/artifacts/cp4_4_v1
@@ -21,9 +21,9 @@ pp=/home/zhao/miniconda3/envs/compile-repair-production/bin/python
 "$pp" -B "$q/delivery.py" verify
 ```
 
-## 实验复现
+## Experimental reproduction
 
-下列命令为随当前版本保存的重算入口。输出文件独占创建，重算使用同级新目录。历史输入的绝对路径须可读。移动比较会对全部 200 项列出差异，并以退出码 2 标记 r2.20 原门槛；本次最终接受范围见 acceptance_authorization.json。重算分数与工具回归可各自执行。
+The following recalculation entry points accompany this revision. Outputs require exclusive creation in a fresh sibling directory. Absolute paths for historical inputs must remain readable. The relocation comparison lists discrepancies across all 200 cases and returns exit code 2 to signal the original r2.20 threshold. See acceptance_authorization.json for the final acceptance scope. Score recalculation and tool regressions may run separately.
 
 ```bash
 cd /home/zhao/SmartContract/ge-sc-llm-compile
@@ -43,4 +43,4 @@ export CP4_OUTPUT="$dest" CP4_SCRATCH=$(mktemp -d)
 "$mp" -B compile_repair/artifacts/cp4_v1/run_suite.py dfg
 ```
 
-`probe.py capture` 在开发开始时由 CP4.3 评分器运行，保存了两个夹具的原始图和基线。实施后只在原图上运行 `probe.py score`。源文件、版本、两份源码的区间与图身份均可从 review_inputs、review_sources 和对应的 solc、Slither 收据追溯。变更范围、逐函数行数与 354 个 DFG 引用核对见 scope.json。[当前任务授权](authorization.json) · [两项用户决定](acceptance_authorization.json) · [代码范围](scope.json)
+At the start of development, the CP4.3 scorer ran `probe.py capture` to save the original graphs and baselines for both fixtures. After implementation, only `probe.py score` ran on the original graphs. Source files, versions, spans in both sources and graph identities are traceable through review_inputs, review_sources and the corresponding solc and Slither receipts. See scope.json for the scope of changes, per-function line counts and verification of 354 DFG references. [Current task authorization](authorization.json) · [Two user decisions](acceptance_authorization.json) · [Code scope](scope.json)

@@ -1,46 +1,46 @@
-# CP6.1 证据：第 5 步规范化（修改 AI：Claude，2026-11-24）
+# CP6.1 evidence. Step 5 normalization (modified by Claude, 2026-11-24)
 
-规格见 PROMPTS r2.29 §4.6l，记录见 docs/CHANGE_LOG.md §66。本目录只放脚本与云端摘要；运行目录在云端临时空间，本机复核的输出写到仓库外 compile-repair-local/cp6_1_v1/。
+See PROMPTS r2.29 §4.6l for the specification and docs/CHANGE_LOG.md §66 for the record. This directory contains only scripts and cloud summaries. Run directories reside in temporary cloud storage. Local verification outputs go to compile-repair-local/cp6_1_v1/ outside the repository.
 
-## 实现
+## Implementation
 
-- `rules/normalize.py`（新文件，非测试文件 19 个，仍在 3.10 节上限内；分层 rules ← toolchain/core 不变）：五条规则。
-  - identical_duplicates：被报 duplicate_definition 的声明，只有同一作用域中存在逐字节相同的同类同名声明时，把后面的副本换成空格（保留换行，偏移与行号不变），等级 rewrite。
-  - duplicate_licenses：文件中所有 SPDX 标识相同时，删去后面的重复注释；标识不同时不处理（different_licenses）。
-  - duplicate_pragmas：非 solidity 的 pragma 逐字节重复时删去后面的副本；abicoder 取值冲突时不选择（conflicting_abicoder）。
-  - pragma_terminators：`pragma solidity <版本>` 后直接遇到指令或声明关键字，或者到达文件末尾时，补一个分号，等级 additive。
-  - abi_coder_pragma：报 abi_coder_required 且文件没有选择 ABI 编码器时，在 solidity pragma 后加 `pragma experimental ABIEncoderV2;`（文档写法），等级 additive。
-- `pipeline.py`：第 5 步在第 2–4 步之后运行，输入为当前最佳记录的诊断（多个候选版本报告的同一诊断只保留一次，记录 versions）；不修改第 3 步加入的依赖发布版；接受规则与 3.1 节相同；修复资格增加五个规范化类别。
-- 测试：`tests/test_cp61.py` 20 项；CP2.4 的两项测试与 CP1.1 的文件数检查随新行为更新（见 CHANGE_LOG §66.2）。
+- `rules/normalize.py` is a new file, bringing the count of non-test files to 19, within the limit in Section 3.10. The rules ← toolchain/core layering remains unchanged. The module implements five rules.
+  - identical_duplicates applies to declarations flagged as duplicate_definition. Only when the same scope contains a byte-identical declaration of the same kind and name is the later copy replaced with spaces. Newlines, offsets and line numbers are preserved. The change is classified as rewrite.
+  - duplicate_licenses removes subsequent duplicate comments when all SPDX identifiers in a file agree. Different identifiers are left untouched (different_licenses).
+  - duplicate_pragmas removes subsequent byte-identical copies of non-solidity pragmas. Conflicting abicoder settings remain unresolved (conflicting_abicoder).
+  - pragma_terminators inserts a semicolon when `pragma solidity <version>` is immediately followed by a directive or declaration keyword or the end of the file. The change is classified as additive.
+  - abi_coder_pragma inserts `pragma experimental ABIEncoderV2;` in the documented form after the solidity pragma if abi_coder_required is reported and the file has no ABI encoder selection. The change is classified as additive.
+- In `pipeline.py`, Step 5 follows Steps 2–4 and uses diagnostics from the current best record. Identical diagnostics from multiple candidate versions are stored once with their versions. Dependency releases added in Step 3 are left unchanged. Acceptance follows Section 3.1. Five normalization categories become eligible for repair.
+- Tests include 20 cases in `tests/test_cp61.py`. Two CP2.4 tests and the CP1.1 file count check were updated for the new behavior (see CHANGE_LOG §66.2).
 
-## 云端核验
+## Cloud verification
 
-| 核对 | 结果 |
+| Check | Result |
 |---|---|
-| 生产测试 | 1,183 passed / 6 skipped（CP6.0.1 为 1,163 / 6；test_cp61.py 新增 20 项），production_tests_cloud.json |
-| MANDO 回归（cp6_0_v1/mando_check.py） | passed=true：843 个图与 v5 逐字节相同，d3_c 843，历史失败 3，steps_on_truths 0（mando_check_cloud.json；在加入文件末尾分号规则之前运行，MANDO 单元不会进入第 5 步） |
-| 破坏-修复小基准（mini_benchmark.py，每个算子 15 个 DAppSCAN 单文件基） | 45/45 修复成功；字节还原：未终止 pragma 15/15、缺分号 15/15、重复定义 0/15（重复副本被换成空格，按设计不还原）；严格 exact 39/45；屏蔽元数据哈希后 exact 45/45 |
-| 真实单元（real_check.py，select_targets.py 选出的 42 个：DAppSCAN 24、SOChecker 18） | 11 个成功，全部由第 5 步接受；语料文件不变。按来源计：2 个 DAppSCAN 项目、2 个 SOChecker 片段（real_check_cloud.json、targets_cloud.json） |
+| Production tests | 1,183 passed / 6 skipped (CP6.0.1 had 1,163 / 6, with 20 new tests in test_cp61.py). See production_tests_cloud.json. |
+| MANDO regression (cp6_0_v1/mando_check.py) | passed=true. All 843 graphs matched v5 byte for byte, d3_c 843, historical failures 3, steps_on_truths 0 (mando_check_cloud.json). The run preceded the end-of-file semicolon rule. MANDO units do not enter Step 5. |
+| Small corruption-and-repair benchmark (mini_benchmark.py, 15 single-file DAppSCAN bases per operator) | 45/45 successful repairs. Byte restoration was 15/15 for unterminated pragmas, 15/15 for missing semicolons and 0/15 for duplicate definitions, whose duplicate copies are replaced with spaces by design. Strict exact was 39/45. After masking metadata hashes, exact was 45/45. |
+| Real units (42 selected by select_targets.py for real_check.py, comprising 24 DAppSCAN and 18 SOChecker units) | All 11 successful repairs were accepted at Step 5. Corpus files were unchanged. Distinct sources comprised 2 DAppSCAN projects and 2 SOChecker snippets (real_check_cloud.json, targets_cloud.json). |
 
-## 真实单元的结果（按来源计数）
+## Real-unit results by source
 
-| 结果 | 单元 | 来源 | 说明 |
+| Outcome | Units | Sources | Explanation |
 |---|---|---|---|
-| 成功：重复 SPDX | 8 | 1 个项目（Coinfabrik-MintingFactoryV2…） | 展平文件中逐字相同的 SPDX 行 |
-| 成功：逐字节相同的重复声明 | 2 | consensys-Zer0_zNS、片段 cp3_30104 | 同一接口被粘贴两次 |
-| 成功：文件末尾缺分号 | 1 | 片段 cp3_29802 | 片段只有一行 pragma，图为空 |
-| 未修复：ABI 编码器已补，下一个阻碍是 Stack too deep | 4 | Trail_of_Bits-FraxQ42021 | 错误数 1 → 1，不接受；属于第 9 步（CP6.3），届时考虑“错误进入更后的编译阶段”也算进展 |
-| 未修复：同名但内容不同 | 18 | 4 个项目 + 14 个片段 | 不是规范化可以决定的，留给后续步骤或代理 |
-| 未修复：重名但不是同类声明 | 9 | 6 个项目 + 2 个片段 | 例如常量变量与继承来的同名函数（Compound 系 certora 模型，多个审计项目共用）、文件级的非常量变量；不能删 |
+| Success, duplicate SPDX | 8 | 1 project (Coinfabrik-MintingFactoryV2…) | Identical SPDX lines in flattened files |
+| Success, byte-identical duplicate declaration | 2 | consensys-Zer0_zNS and snippet cp3_30104 | The same interface was pasted twice. |
+| Success, missing semicolon at end of file | 1 | Snippet cp3_29802 | The snippet contains only a single pragma line. The graph is empty. |
+| Unrepaired, ABI encoder added but Stack too deep became the next obstacle | 4 | Trail_of_Bits-FraxQ42021 | The error count remained 1 → 1, so the trial was rejected. Step 9 (CP6.3) will consider advancement to a later compilation phase as progress. |
+| Unrepaired, same name with different content | 18 | 4 projects + 14 snippets | Normalization cannot resolve these cases. They are deferred to later steps or an agent. |
+| Unrepaired, same name but declarations of different kinds | 9 | 6 projects + 2 snippets | Examples include a constant variable and a same-name inherited function in Compound-related certora models shared across audit projects, and nonconstant file-level variables. Deletion is unjustified. |
 
-严格 exact 的 6 个例外来自两个工厂合约（Mdex、WaultSwap）。差异只在 `type(X).creationCode` 内嵌子合约元数据的 bzzr1 哈希：真值运行的源单元名是绝对路径，修复运行是项目内的 `input.sol`，哈希随之不同。已有的 normalized_node_ir 只处理末尾的元数据，对 0.5 的 `type(address)(X)` 写法也不触发。这是评测设置造成的差异，不是修复错误；没有修改 CP4 的评分器，脚本同时报告严格值与屏蔽哈希后的值。
+The 6 exceptions to strict exact came from two factory contracts (Mdex and WaultSwap). Only the bzzr1 hash in child contract metadata embedded in `type(X).creationCode` differed. The reference run used an absolute source unit path, whereas the repair run used the project-relative `input.sol`, changing the hash. The existing normalized_node_ir procedure handles only trailing metadata and does not trigger on the 0.5 syntax `type(address)(X)` either. The difference arose from the evaluation setup. There was no repair error. The CP4 scorer was unchanged. The script reports both strict and hash-masked results.
 
-## 脚本
+## Scripts
 
-- `mini_benchmark.py <bases.jsonl.gz> <DAppSCAN-source> <每个算子样本数> <输出目录> <summary.json>`：真值是本流水线对原文件的图；修复后的单文件以单文件项目（文件名 input.sol）编译，评分前用 benchmark 的 `_single_file_wrapper_graph` 转回单文件身份。
-- `select_targets.py <targets.json> [旧前缀=新前缀 ...] [单元号 ...]`：从已提交的 CP3 清单与归因中选出未修复、主因或候选类别含第 5 步类别的单元；逐个校验入口 SHA-256。四个 Frax 单元（cp3_16451/16472/16473/16474）在当前分类器下才出现 abi_coder_required，按单元号加入。
-- `real_check.py <targets.json> <输出目录> <summary.json>`：有项目根的单元按项目修复，片段与单文件不搜索其他文件；核对语料文件运行前后不变。
+- `mini_benchmark.py <bases.jsonl.gz> <DAppSCAN-source> <samples-per-operator> <output-directory> <summary.json>` uses the pipeline's graph of the original file as ground truth. It compiles the repaired file as a single-file project named input.sol and restores single-file identity with the benchmark's `_single_file_wrapper_graph` before scoring.
+- `select_targets.py <targets.json> [old-prefix=new-prefix ...] [unit-id ...]` selects unrepaired units from the committed CP3 manifests and attributions when the primary cause or candidate categories include a Step 5 category. Each entry file's SHA-256 is verified. Four Frax units (cp3_16451/16472/16473/16474) are added by unit ID because abi_coder_required first appeared under the current classifier.
+- `real_check.py <targets.json> <output-directory> <summary.json>` repairs units with a project root at project level. It does not search other files for snippets or single files. It verifies that corpus files are unchanged before and after execution.
 
-## r2.30 修正（修改 AI：Claude）
+## r2.30 correction (modified by Claude)
 
-Codex 本地运行到第 27 个基时中止：cp3_00111 与 cp3_00290 是同一个文件，运行器按内容哈希命名目录。现在每个不同内容只取一次，跳过的相同内容记入 repeated_contents_skipped。云端每个算子 30 个复验（mini_benchmark_cloud_r2.json）：90/90 修复成功；字节还原：两个分号算子 30/30；严格 exact 84/90，屏蔽元数据哈希后 90/90；跳过 15 个相同内容。严格例外仍只来自 Mdex、WaultSwap 两个工厂合约。
+The Codex local run halted at base 27 because cp3_00111 and cp3_00290 were the same file and the runner named directories by content hash. Each distinct content is now selected once and skipped duplicates are recorded in repeated_contents_skipped. A cloud recheck with 30 bases per operator (mini_benchmark_cloud_r2.json) yielded 90/90 successful repairs, 30/30 byte restorations for both semicolon operators, strict exact of 84/90 and hash-masked exact of 90/90. It skipped 15 repeated contents. The only strict exceptions still came from the two factory contracts Mdex and WaultSwap.

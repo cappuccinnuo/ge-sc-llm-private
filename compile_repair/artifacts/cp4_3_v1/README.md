@@ -1,12 +1,12 @@
-# CP4.3 修复删除与 Yul 起点的评分核验
+# CP4.3 verification of scoring for repair-induced deletions and Yul start offsets
 
-基线为 `compile-repair@09a8355e`，依据为 PROMPTS r2.19 §4.6d。CP4.2 的图、源码、编辑与工具收据作为输入。本批次记录了每个样本的新分数，以及重算时核对的输入身份。
+The baseline was `compile-repair@09a8355e`, following PROMPTS r2.19 §4.6d. Inputs consisted of CP4.2 graphs, sources, edits and tool receipts. This batch records each sample’s new scores and the input identities verified during recalculation.
 
-## 复核入口
+## Verification resources
 
-`acceptance.json` 汇总三个重算任务、测试套件与历史输入的哈希。`moves.jsonl.gz`、`exact.jsonl.gz`、`migration.jsonl.gz` 逐行记录单元、图哈希、分数、名称核验及原样分数。`replay_scores.py` 将历史分数与移除新增字段后的完整新记录逐项比较，用每个编辑的原始字节重建映射。移动实验使用原 200 项的终版编辑起点和所有项目文件，核对实际工作副本与编辑重放结果。`scope.json` 记录逐函数增删、生产文件 SHA256 及冻结的 DFG 代码引用。`fixtures.json` 指向手写夹具的真实 solc 与 Slither 收据，包含四种场景的评分与工具身份。`negative.json` 保存 22 个错误修复与一个缺节点对照的结果。[验收](acceptance.json) · [工具收据](fixtures.json) · [代码范围](scope.json)
+The `acceptance.json` file summarizes hashes for the three recalculation tasks, test suites and historical inputs. Each row in `moves.jsonl.gz`, `exact.jsonl.gz` and `migration.jsonl.gz` records the unit, graph hashes, scores, name verification and raw scores. The `replay_scores.py` script compares each historical score to the full new record after stripping added fields and reconstructs the mapping from each edit’s original bytes. The relocation experiment uses final edit start offsets and all project files from the original 200 cases, checking actual working copies against edit replay. The `scope.json` file documents additions and deletions per function, production file SHA256 digests and frozen DFG code references. The `fixtures.json` file links to actual solc and Slither receipts for handwritten fixtures with scores and tool identities for four scenarios. The `negative.json` file preserves results for 22 incorrect repairs and one missing-node control. [Acceptance](acceptance.json) · [Tool receipts](fixtures.json) · [Code scope](scope.json)
 
-在原工作树从仓库根目录执行以下命令，可只读核对本批文件及交付代码、文档的 SHA256。外部历史源码与图位于封存清单登记的路径，完整重算时需要能够读取这些路径。
+Run the following commands from the repository root in the original worktree for read-only SHA256 verification of batch files, delivered code and documentation. Full recalculation requires access to external historical sources and graphs at the paths in the sealed inventory.
 
 ```bash
 q=compile_repair/artifacts/cp4_3_v1
@@ -14,15 +14,15 @@ pp=/home/zhao/miniconda3/envs/compile-repair-production/bin/python
 "$pp" -B "$q/delivery.py" verify
 ```
 
-## 如何解释两个分母
+## Interpreting the two denominators
 
-主 kept 以破坏前真值为基准，所有未落入破坏区的原始节点都进入分母。假如修复又删掉一个完好函数，其节点进入 `missing_kept` 和 `removed_by_repair`，对应的边与调用继续计入主指标。诊断块 `surviving` 仅选取原字节仍有对应位置的 kept 节点。如果源码字节仍存在而 Slither 漏了节点，诊断分母仍包含它。CFG 要求两端存活。解析到函数的调用按文件、合约与函数签名识别目标，排除原节点字节已全部消失的函数目标。对于仅记录文本的调用，直接比较存活调用点的 IR。`lost` 单独统计破坏区中未恢复的节点。
+The primary kept denominator uses the predamage ground truth and includes every original node outside the damage region. If repair also deletes an intact function, its nodes contribute to `missing_kept` and `removed_by_repair`, and the corresponding edges and calls still count toward primary metrics. The `surviving` diagnostic selects only kept nodes whose original bytes still map to a location. When source bytes remain but Slither omits a node, the diagnostic denominator still includes it. CFG edges require both endpoints to survive. For calls resolved to functions, the file, contract and function signature identify the target. Targets whose original node bytes have entirely disappeared are excluded. Text-only calls use direct IR comparisons at surviving call sites. The `lost` count separately tracks unrestored nodes within the damage region.
 
-Yul 源码范围必须落在组合映射的同一个 original 或 restored 片段，长度、范围内字节、变量名其余部分以及 IR 的定义和使用均须吻合。变更源文件编号仍须两份 solc AST 见证。任一名称核验失败时保留整项原分与原因。`cp3_00291` 的嵌入创建字节码保留实测差异。[创建字节码的既有证据](../cp4_2_v1/observed_creation_hashes.json)
+The Yul source span must lie within a single original or restored segment of the composed map. Its length, enclosed bytes, remaining variable name components and IR definitions and uses must all match. A change in source file number still requires two solc AST witnesses. Failure of any name check retains the entire raw score and the reason. The observed embedded creation bytecode discrepancy for `cp3_00291` remains. [Previous creation bytecode evidence](../cp4_2_v1/observed_creation_hashes.json)
 
-## 重算与测试命令
+## Recalculation and test commands
 
-以下示例使用新的同级目录。每项只运行一次，每个分数文件都采用独占创建。手写夹具使用本机已有 solc 0.8.38、Slither 0.11.6 和 crytic-compile 0.4.2，历史图重算直接读取已有产物。负例驱动沿用 CP4.2 的同字节版本，按 CP4 原始收据中的编译结果重新评分。
+The examples below use a fresh sibling directory. Each operation runs once and creates score files exclusively. Handwritten fixtures use the installed solc 0.8.38, Slither 0.11.6 and crytic-compile 0.4.2. Historical graph recalculation reads existing artifacts directly. The negative-case driver remains byte-identical to CP4.2 and recalculates scores using compilation results from the original CP4 receipts.
 
 ```bash
 cd /home/zhao/SmartContract/ge-sc-llm-compile
@@ -42,4 +42,4 @@ export CP4_SCRATCH=$(mktemp -d) CP4_OUTPUT="$dest"
 "$mp" -B compile_repair/artifacts/cp4_v1/run_suite.py dfg
 ```
 
-实际套件的命令、独立临时目录与退出状态见 `suites/*_tests.json`。`evidence_seal.json` 对运行证据和代码计算哈希，供报告引用。`seal.json` 另包含文档与文档检查收据，最终版本按 Git 提交定位。
+See `suites/*_tests.json` for the actual suite commands, separate temporary directories and exit statuses. The report references execution evidence and code hashes in `evidence_seal.json`. The `seal.json` file additionally covers documents and document check receipts. The Git commit identifies the final revision.

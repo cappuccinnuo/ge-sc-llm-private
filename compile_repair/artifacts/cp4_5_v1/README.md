@@ -1,26 +1,26 @@
-# CP4.5 普通评分的定义与使用核验
+# CP4.5 verification of definitions and uses in ordinary scoring
 
-本批次以 `compile-repair@c8ca807a` 和 PROMPTS r2.21 §4.6f 为基线。根目录保存首次实现、测试、两项历史差异清单及逐项归因。第二次用户授权后的完整重验位于 `continuation/`。两轮比较的历史基线均为 CP4.4。
+This batch uses `compile-repair@c8ca807a` and PROMPTS r2.21 §4.6f as its baseline. The root directory preserves the initial implementation, tests, two inventories of differences from historical results and individual attributions. See `continuation/` for the complete recheck after the second user authorization. Both comparisons use CP4.4 as the historical baseline.
 
-## 查看证据
+## Evidence
 
-| 问题 | 文件 |
+| Question | Files |
 |---|---|
-| 哪些 REF 写回已获批准？ | [首次批准](authorization.json)、[中性夹具的重复定义](definition_request.json)、[第二次批准](continuation/authorization.json)、[两种写入的逐项核对](write_semantics_request.json) |
-| 哪些样本在首轮发生了差异？ | [移动](moves_summary.json)、[精确还原](exact_summary.json)。[移动归因](moves_causes.jsonl.gz) 和 [还原归因](exact_causes.jsonl.gz) 每行给出单元、变异身份、受影响节点、指令位置、两侧运算形态和 SHA256。精确还原中单列的 `cp3_13918` 使用 TMP 作为删除目标，证据见写入核对脚本。 |
-| 能否定位错误的节点？ | [探针测试](../../tests/test_cp45.py)、[22 项探针日志](continuation/anchor_tests.log)、[旧名探针与故意错误的新旧分数](continuation/fixture_comparison.json)、[六个生产图夹具](continuation/review_scores.json) |
-| 历史分数是否一致？ | [200 项移动](continuation/moves_summary.json)、[14,196 项精确还原](continuation/exact_summary.json)、[114 项迁移](continuation/migration_summary.json)。每组另有同名压缩 JSONL，每行含输入身份、图哈希、原分、主指标、存活指标及证明。 |
-| 如何核验交付？ | [最终验收](acceptance.json)、[生产函数逐项行数](continuation/scope.json)、[测试](continuation/suites/)、[文档检查](doc_check.json)、[最终 SHA256 清单](seal.json) |
+| Which REF writebacks were approved? | [Initial approval](authorization.json), [repeated definitions in a neutral fixture](definition_request.json), [second approval](continuation/authorization.json) and [individual checks of the two write forms](write_semantics_request.json) |
+| Which samples differed in the first run? | See [moves](moves_summary.json) and [exact restoration](exact_summary.json). Each row in [move attributions](moves_causes.jsonl.gz) and [restoration attributions](exact_causes.jsonl.gz) identifies the unit, mutation, affected nodes, instruction position, operation forms on both sides and SHA256. In the separately reported exact restoration case `cp3_13918`, deletion targets a TMP. See the write verification script for evidence. |
+| Can the incorrect node be located? | [Probe tests](../../tests/test_cp45.py), [log of 22 probes](continuation/anchor_tests.log), [earlier and revised scores for stale names and deliberate errors](continuation/fixture_comparison.json) and [six production graph fixtures](continuation/review_scores.json) |
+| Do scores agree with historical results? | [200 moves](continuation/moves_summary.json), [14,196 exact restorations](continuation/exact_summary.json) and [114 migrations](continuation/migration_summary.json). Each group also has a matching compressed JSONL file. Each row contains the input identity, graph digest, original score, primary and surviving metrics and evidence. |
+| How is delivery verified? | [Final acceptance](acceptance.json), [production function line counts](continuation/scope.json), [tests](continuation/suites/), [document checks](doc_check.json) and [final SHA256 manifest](seal.json) |
 
-## 复核方法
+## Verification procedure
 
-在仓库根目录使用已有的 `compile-repair-production` 环境。用 `gzip -dc` 逐行读取压缩 JSONL，再按 `unit_id`、`operator`、`mutation_sha256` 与 CP4.4 对齐。两个环境的模块测试与 DFG v2 的完整命令、工作目录、退出码和耗时见各自的 `*_tests.json`。真实手写夹具的历史图从 `compile-repair-local/cp4_4_v1/review/` 按已登记的 SHA256 读取。两轮测试的新临时产物在仓库外 `compile-repair-local/cp4_5_v1/`。
+Use the existing `compile-repair-production` environment from the repository root. Read compressed JSONL line by line with `gzip -dc` and align it with CP4.4 by `unit_id`, `operator` and `mutation_sha256`. The respective `*_tests.json` files record complete commands, working directories, exit codes and durations for module tests in both environments and DFG v2. Historical graphs for the handwritten fixtures are read from `compile-repair-local/cp4_4_v1/review/` using the registered SHA256 digests. Temporary outputs for both runs reside outside the repository in `compile-repair-local/cp4_5_v1/`.
 
-`comparison_stop_seal.json` 封存首次比较时的文件和生产实现哈希。清单中的 `initial_code.patch` 在 Git 中以 [无损 gzip](initial_code.patch.gz) 保存，解压后的字节对应清单里的 SHA256。最终证据封存文件记录两轮输入和结果；交付清单另外包含报告及代码。
+The file `comparison_stop_seal.json` records files and production implementation hashes at the first comparison. The listed `initial_code.patch` is stored in Git as a [lossless gzip archive](initial_code.patch.gz). Its decompressed bytes correspond to the manifest SHA256. The final evidence seal records inputs and results for both runs. The delivery manifest additionally includes reports and code.
 
 ```bash
 python -B -m pytest -q -p no:cacheprovider compile_repair/tests/test_cp45.py
 gzip -dc compile_repair/artifacts/cp4_5_v1/initial_code.patch.gz | sha256sum
 ```
 
-审查冻结结果时只读检查收据。重算程序使用 `open("x")` 保护现有结果。运行入口依次为 `review_fixtures.py`、`replay_scores.py moves|exact|migration`、`negative.py` 和 `fixture_comparison.py`；完整历史重算依赖本地归档的工具输出和语料。全程使用 CPU，费用 0 美元。
+Review frozen results by inspecting receipts in read-only mode. Recalculation uses `open("x")` to protect existing results. The entry points in order are `review_fixtures.py`, `replay_scores.py moves|exact|migration`, `negative.py` and `fixture_comparison.py`. Full historical recalculation requires locally archived tool output and corpora. The entire process used CPU and cost USD 0.

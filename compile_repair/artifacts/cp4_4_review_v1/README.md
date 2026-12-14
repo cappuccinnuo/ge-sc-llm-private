@@ -1,35 +1,35 @@
-# cp4_4_review_v1：CP4.4 审查证据（Claude，2026-11-23）
+# cp4_4_review_v1 evidence for the CP4.4 review (Claude, 2026-11-23)
 
-审查对象：`compile-repair@2355afad1`（Codex 的 CP4.4：`evaluation/benchmark.py` 增 147 行、删 17 行，新增 `_ordinary_node_names`、`_prune_name_nodes`、`_ordinary_correspondence`、`_switch_proof`；`tests/test_cp44.py`；产物 `cp4_4_v1/`；CP4_REPORT 的 CP4.4 节、四份记录与 CHANGE_LOG §51）。本目录是独立复核证据，不是生产代码；不含外部语料原文。
+Review target `compile-repair@2355afad1`. Codex’s CP4.4 changes to `evaluation/benchmark.py` added 147 lines, removed 17 and introduced `_ordinary_node_names`, `_prune_name_nodes`, `_ordinary_correspondence` and `_switch_proof`. The review also covered `tests/test_cp44.py`, the `cp4_4_v1/` artifacts, the CP4.4 section of CP4_REPORT, four records and CHANGE_LOG §51. This directory contains independent verification evidence only, with no production code or original external corpus text.
 
-## 环境
+## Environment
 
-Claude 的云端环境：Python 3.12，Slither 0.11.6 + crytic-compile 0.4.2，solc 0.8.38。
+Claude’s cloud environment used Python 3.12, Slither 0.11.6 + crytic-compile 0.4.2 and solc 0.8.38.
 
-## 文件
+## Files
 
-| 文件 | 内容 |
+| File | Contents |
 |---|---|
-| `probe_stale_name.py` / `.json` | 手写图（不调用编译器）：一个函数中定义 TMP_4 的节点、使用它的节点和定义 TMP_5 的节点。正确修复把全部编号平移（TMP_4 → TMP_8，TMP_5 → TMP_9）；错误修复在使用节点中保留旧名 TMP_4，即读到了另一个值。每个场景写明真正正确的节点数 |
+| `probe_stale_name.py` / `.json` | A handcrafted graph without compiler invocation contains a function with a node defining TMP_4, nodes using it and a node defining TMP_5. Correct repair shifts all counters (TMP_4 → TMP_8, TMP_5 → TMP_9). Incorrect repair retains the stale TMP_4 in use nodes, reading a different value. Each scenario specifies the actual number of correct nodes |
 
-## 结论
+## Findings
 
-1. **成立的部分**
-   - CP4.3 审查的两个探针在新评分器下：中性插入 7/7，插入并改一个常量 6/7（CP4.3 为 3/7），原位恢复加改动 6/7（identical）；Yul 插入 16/16、汇编块内加注释 16/16、改错 case 常量 14/16（partial，exact false）。
-   - 移动自检：对比 `cp4_3_v1/moves.jsonl.gz` 与 `cp4_4_v1/moves.jsonl.gz`，200 项中只有 cp3_00291 改变（kept 261 → 262/267，调用匹配 132 → 133），与报告一致；surviving 三个比例为 1 的仍为 199 项。
-   - 测试：审查环境运行 `test_cp44.py` 到 `test_benchmark.py` 共 279 项通过、5 项跳过。
-2. **未解决的问题：被移出推导的节点按原样比较，可能把错误节点计为相等**（`probe_stale_name.json`）。
-   - 编号平移时，原样比较本身不可信：真值中的 `TMP_4` 在修复图中应为 `TMP_8`，如果修复图中某个使用节点仍写 `TMP_4`，它字面上与真值相同，实际上读的是另一个值。
-   - 实测：一个旧名使用节点时，评分 2/3，数量碰巧正确，但计为相等的是错误的使用节点，正确的定义节点被计为不相等。三个旧名使用节点时，只有 2 个节点真正正确，评分为 4/5，高估。
-   - 原因：冲突时把双方节点都移出推导，再按原样比较。高估在 CP4.2 引入的原分回退中就已存在（CP4.3 的整体放弃同样给出原分 3/5），CP4.4 没有引入也没有消除它。
-   - 后果：评分在少数情况下会把错误修复算作更好，这与 CP4 起“故意错误不得计为相等”的要求冲突。
-3. **另一处不一致**：参与推导要求除 IR 外的全部事实相同（含 length），而主指标只比较节点类型与 IR。汇编块内加注释时 ENTRYPOINT、ASSEMBLY、ENDASSEMBLY 三个节点因 length 改变被移出，再按原样比较（Codex 报告中写明）。在新规则下应与主指标使用相同的事实。
+1. **Verified findings**
+   - The new scorer on the two CP4.3 review probes yielded 7/7 for a neutral insertion, 6/7 for insertion plus a constant change (3/7 in CP4.3) and 6/7 for in-place restoration with the same change (identical). Yul results were 16/16 for insertion, 16/16 for a comment added inside assembly and 14/16 for an incorrect case constant (partial, exact false).
+   - Comparing `cp4_3_v1/moves.jsonl.gz` with `cp4_4_v1/moves.jsonl.gz` showed a change in only cp3_00291 among 200 relocation checks (kept 261 → 262/267, matching calls 132 → 133), consistent with the report. All three surviving ratios still equaled 1 in 199 cases.
+   - In the review environment, the suites from `test_cp44.py` through `test_benchmark.py` yielded 279 passes and 5 skips.
+2. **Outstanding issue. Raw comparison of nodes removed from correspondence inference may count incorrect nodes as equal** (`probe_stale_name.json`).
+   - Raw comparison is unreliable when counters shift. A ground-truth `TMP_4` should become `TMP_8` in the repaired graph. If a use node still reads `TMP_4`, it matches the original text but reads a different value.
+   - With one stale-name use node, the score of 2/3 was correct by coincidence. The incorrect use node counted as equal and the correct definition node counted as unequal. With three stale-name use nodes, only 2 nodes were actually correct and the score of 4/5 was inflated.
+   - A conflict removes nodes on both sides from inference and subjects them to raw comparison. The potential overestimate dates to the CP4.2 raw-score fallback. The CP4.3 all-or-nothing fallback also gave a raw score of 3/5. CP4.4 neither introduced nor eliminated the problem.
+   - In rare cases the scoring procedure can rank an incorrect repair higher, conflicting with the CP4 requirement that deliberately incorrect repairs must never count as equal.
+3. **A further inconsistency** concerns the requirement that inference match all facts outside IR, including length, while the primary metric compares only node type and IR. Adding an assembly comment changes length and excludes ENTRYPOINT, ASSEMBLY and ENDASSEMBLY from inference. Those three nodes then undergo raw comparison, as documented by Codex. The revised rule should use the same facts as the primary metric.
 
-## 处理
+## Resolution
 
-CP4.5（PROMPTS §4.6f）：名称对应改为以定义为锚：每个生成名称的映射由它在真值中唯一的定义处决定；使用处必须与定义处的映射一致；没有锚的名称只在不与任何已锚名称冲突时按原名接受；不一致的节点计为不相等，不再按原样比较。
+CP4.5 (PROMPTS §4.6f) will anchor name correspondence in definitions. The unique ground-truth definition of each generated name determines its mapping. Uses must agree with the definition mapping. Unanchored names may retain their original spelling only without conflict with any anchored name. Inconsistent nodes count as unequal without reverting to raw comparison.
 
-## 复现
+## Reproduction
 
 ```bash
 python3 -I probe_stale_name.py <repo>

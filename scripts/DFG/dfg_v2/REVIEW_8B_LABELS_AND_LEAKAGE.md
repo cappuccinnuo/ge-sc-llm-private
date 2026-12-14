@@ -1,219 +1,219 @@
-# Prompt 8B 结果复核：标签缺陷、标识符泄漏与访问控制节点级无提升的原因
+# Review of Prompt 8B results — label defects, identifier leakage and the absence of node-level gains for access control
 
-日期：2026-10-28。审查者：Claude（只读审查，没有修改任何冻结的图、标签、折划分、预测或报告）。
-复现脚本：`scripts/DFG/dfg_v2/review/audit_8b_labels.py`，只用标准库，读取已归档的 outer_test 预测、`experiments/ge-sc-data/source_code` 源码，以及 SolidiFI 官方 bug log（DependableSystemsLab/SolidiFI-benchmark，commit 4b0573e1b3f7031396de6f48f7f3e7380222ad3a）。
+Reviewed by Claude on 2026-10-28. This read-only audit left all frozen graphs, labels, fold assignments, predictions and reports unchanged.
+The reproduction script `scripts/DFG/dfg_v2/review/audit_8b_labels.py` uses only the standard library. It reads archived outer_test predictions, source code under `experiments/ge-sc-data/source_code` and official SolidiFI bug logs (DependableSystemsLab/SolidiFI-benchmark, commit 4b0573e1b3f7031396de6f48f7f3e7380222ad3a).
 
-## 0. 结论摘要
+## 0. Summary of findings
 
-1. **管线计算没有发现错误。** 我直接从 150 个预测 JSON 重新计算了节点任务的折均值和 pooled 混淆矩阵，与 PROMPT8B_REPORT 完全一致（例如 AC 节点 G0：96.175，TP/FP/FN 2922/152/55）。冻结标签与作者的标签规则逐节点吻合（见 §1）。也就是说，我们的代码没有引入标签错位。
-2. **所谓“困难文件”主要是作者标签的缺陷，不是模型学不会。**
-   - AC buggy_18、AC buggy_26、R buggy_18 三个文件的标签在中途被截断：被注入的漏洞只有前一小段被标为正类。AC 节点 G0 的 152 个 FP 中有 134 个、R 节点 G0 的 295 个 FP 中有 213 个，实际上落在 SolidiFI 注入的漏洞代码上。这些预测是对的，被判为 FP 只是因为标签缺失。
-   - AC 节点 G0 的 55 个 FN 中有 35 个是“溢出标签”：状态变量声明、接口函数、合约容器这类不含漏洞的代码被标成了正类。
-   - 剩下 20 个 FN 是**全部**非 SolidiFI 的真实访问控制漏洞。五个剖面在这 20 个节点上都是 0 命中（G1R 命中 1 个）。
-3. **AC 节点级的 96% 主要来自标识符泄漏。** SolidiFI 注入的函数名和参数名中带有 `txorigin`（重入则带 `re_ent`）。一条不经任何学习的规则——“节点位于名字含 txorigin 的函数内”——在修正后的标签上折均 BF1 达到 98.97，高于所有 GNN 剖面（G0 为 98.77）。重入也一样：该规则为 99.44，G0 为 98.49。
-4. 因此，AC 节点“没有提升”，并不能说明 DFG 无用。这个基准测不出 AC 语义上的改进：
-   - 可提升的空间几乎全是标签噪声；
-   - 真正需要语义理解的 20 个节点，所有模型都不会；
-   - 观察到的 −0.2 到 −0.55pp 差值，来自个别折中单 seed 的训练不稳定（见 §4）。
-5. **DFG 规划本身**：对重入是对症的，L2 状态读写的增益 10/10 折一致。对访问控制则没有对准，缺少三样东西：
-   - modifier 的执行与应用关系（RECON 明确写着“outside phase-one scope”）；
-   - 守卫对敏感操作的支配关系；
-   - 构造函数身份。
+1. **No computational errors were found in the pipeline.** I recomputed fold means and pooled confusion matrices for the node tasks directly from 150 prediction JSON files. They matched PROMPT8B_REPORT exactly (e.g., AC nodes, G0, 96.175 with TP/FP/FN 2922/152/55). The frozen labels agree with the authors’ labeling rule at the node level (see §1). Our code introduced no label misalignment.
+2. **The main difficulty in the “difficult files” lies in defects in the authors’ labels rather than the model’s capacity to learn.**
+   - Labels were truncated partway through AC buggy_18, AC buggy_26 and R buggy_18. Only a small initial portion of the injected vulnerabilities was labeled positive. Of 152 FP for AC nodes under G0, 134 actually fall within SolidiFI-injected vulnerable code. The corresponding count for R nodes under G0 is 213 of 295 FP. These predictions were correct under the injection criterion but scored as FP because labels were missing.
+   - Among the 55 FN for AC nodes under G0, 35 arose from label spillover. Nonvulnerable code such as state variable declarations, interface functions and contract containers was labeled positive.
+   - The remaining 20 FN encompass **all** genuine non-SolidiFI access control vulnerabilities. The five profiles recorded 0 hits on these 20 nodes, with the exception of G1R, which recorded 1.
+3. **The 96% node-level AC score is largely attributable to identifier leakage.** SolidiFI-injected function and parameter names contain `txorigin` (or `re_ent` for reentrancy). A rule requiring no learning, “the node lies in a function whose name contains txorigin,” achieves a fold-mean BF1 of 98.97 on corrected labels, exceeding all GNN profiles (98.77 for G0). The same pattern holds for reentrancy, with 99.44 for the rule and 98.49 for G0.
+4. The absence of node-level AC gains therefore does not establish that DFG lacks utility. This benchmark cannot measure improvements in AC semantics for several reasons.
+   - Almost all remaining room for improvement reflects label noise.
+   - All models struggle with the 20 nodes requiring semantic understanding.
+   - Observed differences of −0.2 to −0.55 pp stem from single-seed training instability in individual folds (see §4).
+5. **The DFG design itself** addresses reentrancy directly, with gains from L2 state reads and writes in 10/10 folds. It is less well matched to access control because it lacks three components.
+   - Modifier execution and application relations (explicitly described in RECON as “outside phase-one scope”).
+   - Dominance of sensitive operations by guards.
+   - Constructor identity.
 
-   另外还有一个设计层面的混杂因素：DGL 的 `cross_reducer='mean'` 会把节点类型的所有注册关系一起平均，包括没有边的关系。新增关系会按固定比例稀释原有的 CFG/CG 消息（§5）。
-6. 另有两项数据问题：
-   - 跨折的重复或近重复合约（buggy_22 与 buggy_36 完全相同，另有多组相似度 >0.99 的样本）落在不同的折里，会抬高绝对分数；
-   - 节点任务只含有漏洞文件，不能衡量模型在干净合约上的 FP。
+   An additional design confound arises from DGL’s `cross_reducer='mean'`, which averages all registered relations for a node type, including relations without edges at a given node. Adding relations attenuates existing CFG/CG messages by a fixed proportion (§5).
+6. Two further data issues arose.
+   - Duplicate and near-duplicate contracts occur in different folds, inflating absolute scores. buggy_22 and buggy_36 are identical, and several other sets have similarity >0.99.
+   - Node tasks contain only files with vulnerabilities, precluding measurement of FP on clean contracts.
 
-## 1. 作者标签规则的还原与验证
+## 1. Reconstruction and verification of the authors’ labeling rule
 
-SolidiFI 的 bug log 给出的是**原始文件**的 (loc, length)。图节点的行号来自**去掉注释和空行后**的 cleaned 文件。我按归一化文本顺序把原始行映射到 cleaned 行，再检验下面这条规则：
+SolidiFI bug logs specify (loc, length) in the **original files**. Graph node line numbers refer to cleaned files **after removal of comments and blank lines**. I mapped original lines to cleaned lines using the order of normalized text and then tested the following rule.
 
-- 非容器节点：只要节点的行区间与 bug 行区间相交，就标正类；
-- contract_declaration：起始行落在 bug 行内才标正类。
+- For non-container nodes, assign a positive label whenever the node line interval overlaps a bug line interval.
+- For contract_declaration, assign a positive label only if the starting line falls within the bug lines.
 
-| 任务 | 非截断 SolidiFI 文件的节点 | 与冻结标签一致 |
+| Task | Nodes in nontruncated SolidiFI files | Agreement with frozen labels |
 |---|---|---|
-| AC 节点 | 6764 | 6755（99.87%；剩下 9 个都是 contract_declaration 容器，规则不一致） |
-| R 节点 | 10467 | 10467（100%） |
+| AC nodes | 6764 | 6755 (99.87%. The remaining 9 are contract_declaration containers with inconsistent rules.) |
+| R nodes | 10467 | 10467 (100%) |
 
-这说明冻结标签确实就是“bug log 行 → cleaned 行 → 节点”这条规则的产物，我们的管线原样传递了标签。
+This supports the conclusion that the frozen labels arose from mapping bug log lines → cleaned lines → nodes and that our pipeline passed them through unchanged.
 
-## 2. 截断：三个文件、一个共同原因
+## 2. Truncation in three files with a common pattern
 
-| 文件 | bug log 条目 | 被标注的条目 | 标签截止位置 |
+| File | Bug log entries | Labeled entries | Label cutoff |
 |---|---|---|---|
-| AC buggy_18 | 40 | 前 6 条，另加第 7 条的函数头 | cleaned 第 55 行 = 原始第 89 行 |
-| AC buggy_26 | 23 | 前 7 条，另加第 8 条的函数头 | cleaned 第 83 行 = 原始第 103 行 |
-| R buggy_18 | 42 | 前 6 条，另加第 7 条的首行 | cleaned 第 73 行 = 原始第 111 行 |
+| AC buggy_18 | 40 | First 6 plus the function header of entry 7 | Cleaned line 55 = original line 89 |
+| AC buggy_26 | 23 | First 7 plus the function header of entry 8 | Cleaned line 83 = original line 103 |
+| R buggy_18 | 42 | First 6 plus the first line of entry 7 | Cleaned line 73 = original line 111 |
 
-全部 80 个 SolidiFI 文件（AC 40 个，R 40 个）中，**只有这 3 个**的 bug log 存在相互重叠的条目：
+Among all 80 SolidiFI files (40 AC and 40 R), **only these 3** have overlapping bug log entries.
 
-- AC buggy_18：(86,4) 与 (89,3)；
-- AC buggy_26：(100,4) 与 (103,3)；
-- R buggy_18：(105,10) 与 (111,6)。
+- AC buggy_18 has (86,4) and (89,3).
+- AC buggy_26 has (100,4) and (103,3).
+- R buggy_18 has (105,10) and (111,6).
 
-而且三处截止位置都**恰好落在第一个重叠条目的起始行**。其余 77 个文件没有重叠，也没有截断。作者的标注代码不在本仓库，所以这一点只能说与“遇到首个重叠条目即停止”高度一致，不能视为已证实的机制。
+In each case, the cutoff **coincides exactly with the first line of the first entry that overlaps a preceding entry**. The other 77 files show neither overlap nor truncation. The authors’ labeling code is unavailable in this repository. The pattern is highly consistent with stopping at the first overlapping entry, but the mechanism remains unconfirmed.
 
-（8C 补充）Prompt 8C 发现，这三个文件的正类节点所附带的作者漏洞行列表中，仍有更高的行号（最大分别为 840、687、687），其中 41、23、19 个行号超出了该文件 cleaned 版本的长度。因此“截断”只是观测到的正类缺失模式，作者的转换机制仍然未知。值得注意的是，840 和 686/687 恰好是 R buggy_24 和 AC buggy_24 正类节点的最大行号。附带列表是否来自其他文件，留给 Prompt 8D 核验。
+(8C addendum) Prompt 8C found higher line numbers in the authors’ vulnerability line lists attached to positive nodes in the three files, with maxima of 840, 687 and 687, respectively. Of these line numbers, 41, 23 and 19 exceeded the lengths of the respective cleaned files. “Truncation” therefore describes the observed pattern of missing positives only. The authors’ conversion mechanism remains unknown. Notably, 840 and 686/687 coincide with the maximum line numbers for positive nodes in R buggy_24 and AC buggy_24. Prompt 8D will examine whether the attached lists came from other files.
 
-影响：
+Effects
 
-- AC 节点 G0：buggy_18 的 94 个 FP 和 buggy_26 的 42 个 FP 中，按作者自己的规则补全标签后只剩 2 个，其余 134 个都落在注入的 `require(tx.origin == owner_txoriginN)` 及其函数体上。
-- R 节点 G0：buggy_18 的 221 个 FP 中 213 个属于这种情况。
-- 这三个文件在另外 9 个折里是训练数据，相当于大约 4–5% 的主导模式被反向标注，所有剖面都受同样的影响。
-- 这正是 AC 第 7 折（79.8）、AC 第 8 折（92.1）、R 第 8 折（78.4）偏低的原因。补全标签后它们分别是 98.3、99.5、99.0，节点级折间标准差（报告中约 6pp）大部分由此而来。
+- AC nodes, G0. Completing labels according to the authors’ own rule leaves only 2 of the 94 FP in buggy_18 and 42 FP in buggy_26. The other 134 fall on injected `require(tx.origin == owner_txoriginN)` statements and their enclosing function bodies.
+- R nodes, G0. The same applies to 213 of 221 FP in buggy_18.
+- Each of these files serves as training data in the other 9 folds, effectively reversing labels for approximately 4–5% of the dominant pattern and affecting all profiles alike.
+- This explains the low scores in AC fold 7 (79.8), AC fold 8 (92.1) and R fold 8 (78.4). Completing the labels raises these to 98.3, 99.5 and 99.0, respectively. This accounts for most of the across-fold node-level standard deviation (approximately 6 pp in the report).
 
-## 3. 其他标签问题
+## 3. Other label issues
 
-- **SolidiFI bug log 自身的行号偏移。** 例如 AC buggy_33 的条目 (8,5) 覆盖到了原始第 12 行 `address public owner;`；(14,4) 从 require 起算，并覆盖到 `address public newOwner;`。buggy_33、42、50 等文件中，状态变量、接口函数和容器因此被标成正类。模型拒绝把这些节点判为漏洞，从代码语义看是对的，却被记为 FN（G0 有 28+7 个）。
+- **Line offsets in SolidiFI’s own bug logs.** In AC buggy_33, entry (8,5) extends to original line 12, `address public owner;`. Entry (14,4) begins at require and includes `address public newOwner;`. Consequently, state variables, interface functions and containers in buggy_33, 42, 50 and other files were labeled positive. The model classified those nodes as nonvulnerable, consistent with the code semantics, but they were scored as FN (28+7 for G0).
 - **parity_wallet_bug_2（AC）。**
-  - 源码注释标注的漏洞行是 226 和 233，对应 initWallet 和 kill 两个函数。
-  - 但这个文件的 cleaned 版本只有 17 行（清洗失败），全部节点标签都是 0。
-  - 这个文件的合约级标签是 1，在节点任务里却只能贡献负类。
-  - 两个真实漏洞函数的模型概率分别是 0.159 和 0.010。
+  - Source comments mark vulnerable lines 226 and 233, corresponding to initWallet and kill.
+  - The cleaned version contains only 17 lines because cleaning failed. All node labels are 0.
+  - The contract-level label is 1, yet the file contributes only negative examples to the node task.
+  - The model assigned probabilities of 0.159 and 0.010 to the two genuinely vulnerable functions.
 - **0x627fa62…（R）。**
-  - 源码标注的漏洞在第 94 行 `if(_addr.call.value(_wei)())`，对应 cleaned 节点 [75,78]。该节点标签为 0，模型给出 0.987。
-  - 被标成正类的却是 changeOwner [6,11]，它与重入无关。
-  - 这个文件的 1 个 FP 和 1 个 FN 都是标签错位造成的。
-- **两套标注口径并存。**
-  - SolidiFI 文件把整个注入片段都标为正类，包括函数头、require，以及 `receiver.transfer(amount)` 这类转账语句。
-  - smartbugs 风格文件只标注释所在的那一条语句。
-  - 两套口径混在同一个任务里训练和评分。
+  - The source marks line 94, `if(_addr.call.value(_wei)())`, as vulnerable. Its cleaned node spans [75,78], has label 0 and received probability 0.987.
+  - The positive label instead falls on changeOwner [6,11], which is unrelated to reentrancy.
+  - Label misalignment accounts for both the 1 FP and 1 FN in this file.
+- **Two annotation conventions coexist.**
+  - SolidiFI files label the entire injected fragment positive, including function headers, require and transfer statements such as `receiver.transfer(amount)`.
+  - smartbugs-style files label only the statement marked by the comment.
+  - Training and scoring mix both conventions within the same task.
 
-## 4. 访问控制节点级为什么没有提升
+## 4. Why node-level access control did not improve
 
-1. **天花板与泄漏。** 修正标签后，G0 为 98.77，不经学习的标识符规则为 98.97。剩余误差：
-   - 截断造成的 FP：补全标签后只剩 18 个；
-   - 溢出或容器标签：35 个；
-   - 20 个真实漏洞：所有剖面都漏掉。
+1. **Ceiling effects and leakage.** After label correction, G0 scores 98.77 and the untrained identifier rule scores 98.97. The residual errors comprise the following.
+   - FP due to truncation, with only 18 remaining after label completion.
+   - Spillover or container labels, totaling 35.
+   - The 20 genuine vulnerabilities missed across profiles.
 
-   新关系能改动的只有前两类，而这两类本质上是标签噪声。
-2. **真实 AC 节点上没有可比较的信号。** 17 个非 SolidiFI 文件共 20 个正类节点：G0、G2R、G3R、G3 都是 0/20，G1R 是 1/20。训练集中这类正类每折约 18 个，而 SolidiFI 的正类约 2700 个，模型实际学到的是 `txorigin` 这个标识符。
-3. **负差值来自哪里。**
-   - G3R 的 −0.20 几乎全部来自第 4 折的 buggy_27：G3R 漏掉了 15 条文本完全相同的 `require(tx.origin == owner_txoriginN)` 和 2 个函数头，概率在 0.27–0.47 之间，而 G0 都是 1.00。
-   - G2R 的 −0.55 主要来自第 9 折的 buggy_19：G2R 把 22 条 `msg.sender.transfer(address(this).balance)` 判成了正类。在注入片段里，这条语句和 `_recipient.transfer(...)` 是正类，所以模型本来就在利用上下文区分两者。
-   - 这些是同一词法模式在不同上下文中的判别不稳定，属于单 seed 的优化差异，不是“数据流有害”。best 与 last 在这项任务上方向相反，也支持这一判断。
-4. **语义没有对准。** 本数据集中真实的访问控制缺陷包括：
-   - 缺少 onlyOwner 一类的守卫（multiowned、unprotected 等）；
-   - 构造函数名写错（incorrect_constructor_name、wallet_03）；
-   - 未保护的 selfdestruct 或 initWallet（simple_suicide、parity）；
-   - 用 tx.origin 做鉴权（phishable）；
-   - 任意存储写（arbitrary_location_write）。
+   Only the first two groups are susceptible to change from additional relations, and both primarily reflect label noise.
+2. **Genuine AC nodes provide little signal for comparison.** The 17 non-SolidiFI files contain 20 positive nodes. G0, G2R, G3R and G3 each detect 0/20, while G1R detects 1/20. Each training fold contains approximately 18 such positives compared with about 2700 SolidiFI positives. The model effectively learns the identifier `txorigin`.
+3. **Sources of negative differences.**
+   - Almost the entire −0.20 for G3R comes from buggy_27 in fold 4. G3R missed 15 textually identical `require(tx.origin == owner_txoriginN)` statements and 2 function headers, assigning probabilities of 0.27–0.47 compared with 1.00 for all under G0.
+   - The −0.55 for G2R comes mainly from buggy_19 in fold 9. G2R classified 22 instances of `msg.sender.transfer(address(this).balance)` as positive. In injected fragments, this statement and `_recipient.transfer(...)` are positive, so the model already relies on context to distinguish them.
+   - Instability in distinguishing the same lexical pattern across contexts reflects single-seed optimization differences. It does not establish that data flow is harmful. Opposite directions for best and last in this task also support that interpretation.
+4. **Semantic mismatch.** Genuine access control defects in this dataset include the following.
+   - Missing guards such as onlyOwner (multiowned, unprotected and others).
+   - Misspelled constructor names (incorrect_constructor_name, wallet_03).
+   - Unprotected selfdestruct or initWallet (simple_suicide, parity).
+   - Authentication via tx.origin (phishable).
+   - Arbitrary storage writes (arbitrary_location_write).
 
-   要判断这些缺陷，需要知道“这个敏感操作是否被基于 msg.sender 和 owner 状态的检查所支配”，以及“这个检查是否通过 modifier 应用到函数上”。
-   - L3 的 ENV_FLOW 只表示“哪里用到了 msg.sender”，不表示“哪里被它保护”；
-   - L2 能连上 owner 的读写，但没有支配关系；
-   - v2 没有建模 modifier 的执行与应用（RECON 中有数百个函数因此回退）；
-   - （8C 已核实，更正原表述）在实际训练图中，modifier 调用**根本没有对应的 HCG 节点**：重入 193 处、访问控制 218 处全部如此。原 NX 图中也没有从函数到 modifier 定义的直接或 2 跳路径。原先“逐文件 dot 图中是孤立节点”的说法不适用于实际训练图。结论不变：守卫是否作用于函数，这一信息在图中完全缺失。
-   - 构造函数名错误本质上是名字与合约名不一致的问题，与数据流无关。
-   - 两层 HGT 的感受野只有 2 跳，“语句 → 状态 hub → 另一条语句”就已用尽。
-5. **对比重入（解释 R 为什么有提升）。** G2R 相对 G0 纠正的错误主要在 SolidiFI 的 new_variable 上，正负类都有：注入片段中带的 `mapping(address=>uint) balances_re_ent1;` 是正类，其他状态变量是负类。L2 的读写 hub 让声明节点能看到“我被哪些语句读写”，从而判断它是否属于注入片段。G3R 把 SolidiFI 注入代码上的真实漏判从 41 个降到 12 个。这确实是数据流信息起了作用，但用途是复现 SolidiFI 的片段标注口径。在非 SolidiFI 的重入节点上（33 个正类），G0 为 16 TP / 25 FP，G3R 为 17 TP / 23 FP，差异太小，无法下结论。
+   Identifying these defects requires determining whether a check based on msg.sender and owner state dominates a sensitive operation and whether the function receives that check through a modifier.
+   - L3 ENV_FLOW indicates where msg.sender is used without showing what it protects.
+   - L2 can link reads and writes of owner but lacks dominance relations.
+   - v2 omits modifier execution and application (hundreds of functions fall back for this reason in RECON).
+   - (Verified in 8C, correcting the previous description.) In the actual training graphs, modifier invocations **have no corresponding HCG nodes** at any of the 193 reentrancy sites or 218 access control sites. The original NX graph likewise lacks direct or 2-hop paths from functions to modifier definitions. The earlier description of isolated nodes in per-file dot graphs does not apply to the actual training graphs. The conclusion stands. The graphs entirely omit information about whether a guard applies to a function.
+   - An incorrect constructor name is fundamentally a mismatch with the contract name, independent of data flow.
+   - A two-layer HGT has only a 2-hop receptive field, exhausted by statement → state hub → another statement.
+5. **Contrast with reentrancy and the source of R gains.** Relative to G0, G2R mainly corrected SolidiFI new_variable errors in both classes. The injected declaration `mapping(address=>uint) balances_re_ent1;` is positive, while other state variables are negative. L2 read/write hubs expose declarations to the statements that read or write them, helping identify membership in an injected fragment. G3R reduced genuine misses on SolidiFI-injected code from 41 to 12. Data flow information thus helped reproduce SolidiFI fragment labeling. Among non-SolidiFI reentrancy nodes (33 positives), G0 had 16 TP / 25 FP and G3R had 17 TP / 23 FP. The difference is too small for conclusions.
 
-## 5. 设计层面的混杂因素：cross_reducer='mean'
+## 5. Design confound from cross_reducer='mean'
 
-作者的 HGTLayer 和我们的 shared_projection 都使用 `G.multi_update_all(..., cross_reducer='mean')`。按 DGL 0.6.1 源码（`heterograph.reduce_dict_data`），它对**所有**指向该目标类型的 canonical 关系的输出做 `stack(...).mean(0)`：
+Both the authors’ HGTLayer and our shared_projection use `G.multi_update_all(..., cross_reducer='mean')`. According to the DGL 0.6.1 source (`heterograph.reduce_dict_data`), it applies `stack(...).mean(0)` to outputs from **all** canonical relations targeting the given node type.
 
-- 没有入边的节点，在该关系上取 0；
-- 实际 schema 中，每个已注册关系在全图里至少有一条边（8C 核实）。但对单个节点来说，只要它没有某个关系的入边，该关系仍以零帧参与平均。
+- A node with no incoming edges for a relation receives 0 for it.
+- In the actual schema, each registered relation has at least one edge somewhere in the graph (verified in 8C). For an individual node without incoming edges for a particular relation, that relation still contributes a zero frame to the average.
 
-每类节点被平均的关系数：
+Number of relations averaged by node type
 
-| 节点类型 | G0 | G1R | G2R | G3R | G3 |
+| Node type | G0 | G1R | G2R | G3R | G3 |
 |---|---|---|---|---|---|
 | expression_statement | 18 | 29 | 31 | 32 | 25 |
-| new_variable（AC） | 15 | 25 | 36 | 37 | 23 |
-| new_variable（R） | 16 | 26 | 36 | 37 | 24 |
+| new_variable (AC) | 15 | 25 | 36 | 37 | 23 |
+| new_variable (R) | 16 | 26 | 36 | 37 | 24 |
 
-所以在 G3R 中，一条只有 next_line 入边的语句，收到的 CFG 消息只有 G0 的 18/32。状态声明节点更是只有 15/37。
+Thus in G3R, a statement with only next_line incoming edges receives a CFG message scaled to 18/32 of its G0 value. For a state declaration node the fraction is only 15/37.
 
-`a_linear` 可以学回一个全局尺度，所以这不是正确性错误。但它改变了初始化尺度，也改变了消息与 skip 残差之间的混合，而且与“新增信息”同时变化。现有的剖面差值无法把两者分开。
+The layer `a_linear` can learn a compensating global scale, so this is not a correctness error. However, it changes the initialization scale and the balance between messages and skip residuals concurrently with the added information. Current profile comparisons cannot separate these effects.
 
-## 6. 重复样本
+## 6. Duplicate samples
 
-- buggy_22 与 buggy_36 的源码完全相同，在 AC 和 R 中都出现。
-- 相似度 >0.99 的近重复：buggy_39/49、buggy_28/38、buggy_33/42，以及 R 中十余组 0x 蜜罐合约。
-- 这些对大多落在不同的外层折，例如 AC 节点的 buggy_22 在第 9 折、buggy_36 在第 3 折。
-- R buggy_36 没有任何错误，原因之一就是它的完全相同副本在训练集中。
+- buggy_22 and buggy_36 have identical source code and appear in both AC and R.
+- Near duplicates with similarity >0.99 include buggy_39/49, buggy_28/38, buggy_33/42 and over ten groups of 0x honeypot contracts in R.
+- Most pairs occur in separate outer folds. For example, AC nodes have buggy_22 in fold 9 and buggy_36 in fold 3.
+- One reason R buggy_36 has no errors is the presence of its exact copy in the training set.
 
-这会抬高所有剖面的绝对分数，也会压缩剖面之间的差异。
+This inflates absolute scores across profiles and compresses differences between them.
 
-## 7. 对结论表述的建议
+## 7. Recommendations for interpreting results
 
-- 主结果表照旧使用冻结标签，不改。
-- 必须同时报告：
-  - “作者规则补全标签”下的敏感性分析；
-  - 非 SolidiFI 分层结果；
-  - 不经学习的标识符基线。
-- AC 节点级的结论应写成：“在该基准上无法测出差异（受天花板和标识符泄漏限制）；在真实 AC 漏洞节点上，所有剖面都没有检出能力。”不应写成“DFG 对 AC 无效”。
-- R 节点级的 +0.5pp 可以报告为一致的小幅提升，但要注明：提升发生在 SolidiFI 注入片段的标注口径内，非 SolidiFI 子集样本太少，无法检验。
+- Retain the frozen labels in the primary results table.
+- Also report all of the following.
+  - Sensitivity analysis using labels completed under the authors’ rule.
+  - Stratified non-SolidiFI results.
+  - An identifier baseline without training.
+- The recommended node-level AC conclusion is “Differences cannot be measured on this benchmark because of ceiling effects and identifier leakage. No profile exhibits meaningful detection capability on genuine AC vulnerability nodes.” Avoid claiming “DFG is ineffective for AC.”
+- The node-level R gain of +0.5 pp can be reported as small and consistent, with the caveat that it arises under the SolidiFI injection-fragment labeling convention. The non-SolidiFI subset is too small for testing.
 
-## 8. 更正记录（Prompt 8C 复核后，2026-10-29）
+## 8. Corrections after Prompt 8C review (2026-10-29)
 
-- 参考脚本 `review/audit_8b_labels.py` 原先先处理块注释，会把 `//*****` 误识别为块注释的开头，从而在 buggy_35 中吞掉后续代码（未映射行数为 1，正确值为 0）。现改为一次从左到右的词法扫描，结果与 8C 的独立实现一致。截断清单、规则一致率和 TP/FP/FN 都不受影响。
-- 关于 modifier 的表述、cross mean 的分母说明、R 的 new_variable 关系数，以及截断机制的保留意见，已在原文对应位置更正。
+- The reference script `review/audit_8b_labels.py` previously processed block comments first, mistaking `//*****` for a block comment opening and consuming subsequent code in buggy_35 (1 unmapped line instead of the correct 0). A single left-to-right lexical scan now agrees with the independent 8C implementation. The truncation list, rule agreement and TP/FP/FN remain unchanged.
+- The modifier description, cross-mean denominator, R new_variable relation count and caveat about the truncation mechanism were corrected in the corresponding passages.
 
-## 9. Prompt 8D 之后的更正（2026-10-29）
+## 9. Corrections after Prompt 8D (2026-10-29)
 
-- **“AC 节点模型基本是标识符检测器”这一说法过强，现撤回。**
-  - 8C 的 idN 改名同时改变了 token 序列的长度和位置。8D 的 B_full 保持每个标识符的 token 数不变，位置不移动。
-  - 在 B_full 下，访问控制节点 BF1 仍有 90.1（G0）和 93.4（G3R）。因此 8C 测得的 10% 主要来自原始 token ID 特征对位移的脆弱性，而不是模型依赖名字。
-  - 重入节点在 B_full 下降到 60.1（G0）和 67.8（G3R），对名字的依赖确实很大。
-  - 以上结论都基于单 seed 的测试时干预。
-- **访问控制 SolidiFI 节点的标签本身就能被关键字预测。**
-  - 不经学习的规则“节点或所在函数含 `tx.origin`”，在 orig 标签下 BF1 为 95.6，在 C2 视图下为 99.87。
-  - 这不算泄漏，因为注入的漏洞本身就是 tx.origin 鉴权。但它意味着该任务已经饱和，在这个数据集上无法用来评价 DFG。
-  - 真实的 AC 节点只有 20 个。
-- **`buggy_24` 来源假设被否定。** 截断文件附带的作者漏洞行，与 buggy_24 的 Jaccard 只有 0.05–0.06，来源仍然未知。
-- **8D 中 F 的设计有误，这是审查者的错误。**
-  - 只把标记名替换为 `idN`，会形成一个新的、只在注入代码中出现的名称族。“含 idN 即预测为正”的规则在 C2 视图下 BF1 达到 99.98。
-  - Codex 正确地停在了授权点之前。替代方案见 Prompt 8E。
+- **The claim that “the AC node model is essentially an identifier detector” was too strong and is withdrawn.**
+  - The idN renaming in 8C changed token sequence lengths and positions. In 8D, B_full preserves the token count for each identifier and leaves positions fixed.
+  - Under B_full, access control node BF1 remained 90.1 (G0) and 93.4 (G3R). The 10% measured in 8C thus primarily reflects the sensitivity of raw token ID features to displacement rather than model reliance on names.
+  - The reentrancy node score fell to 60.1 (G0) and 67.8 (G3R) under B_full, indicating substantial reliance on names.
+  - All these conclusions derive from single-seed interventions at test time.
+- **A keyword alone can predict SolidiFI access control node labels.**
+  - The untrained rule “the node or its enclosing function contains `tx.origin`” achieves BF1 of 95.6 under orig labels and 99.87 under the C2 view.
+  - This is not leakage because the injected vulnerability itself is tx.origin authentication. It implies task saturation, making the task unsuitable for evaluating DFG on this dataset.
+  - There are only 20 genuine AC nodes.
+- **The `buggy_24` provenance hypothesis was rejected.** The authors’ vulnerability line lists attached to truncated files have Jaccard similarity of only 0.05–0.06 with buggy_24. Their origin remains unknown.
+- **The design of F in 8D was flawed, an error by the reviewer.**
+  - Replacing only marker names with `idN` creates a new family of names found only in injected code. The rule “predict positive if idN occurs” achieves BF1 of 99.98 under C2.
+  - Codex correctly stopped before the authorization point. See Prompt 8E for the alternative.
 
-## 10. Prompt 8E 的复核（2026-10-29）
+## 10. Review of Prompt 8E (2026-10-29)
 
-N-real 没有通过预先登记的门槛：
-- AC 的 P2 比“全部预测为正”基线高 +9.4pp；
-- P3 的 AUC 为 0.643。
+N-real failed the preregistered thresholds.
+- AC P2 exceeded the all-positive baseline by +9.4 pp.
+- P3 achieved an AUC of 0.643.
 
-审查者从归档的预测中定位了两个原因：
-1. **SolidiFI 模板中不含标记的参数名和局部变量名没有被改。** 例如 `amount`、`to`、`receiver`、`_recipient`、`success`、`_weiToWithdraw`。AC 的 P2 正是被这几个名字推高的。
-2. **替换名的分布与普通声明不一致。** 由于“不得与文件内已有名字相同”的约束，加上按出现次数加权，替换名偏长、偏罕见。
+The reviewer identified two reasons in the archived predictions.
+1. **Unmarked parameters and local variables in SolidiFI templates retained their names.** Examples include `amount`, `to`, `receiver`, `_recipient`, `success` and `_weiToWithdraw`. These names drove the elevated AC P2 result.
+2. **Replacement names differed in distribution from ordinary declarations.** The prohibition against reusing existing names within a file, combined with frequency weighting, favored longer and rarer replacements.
 
-继续修补抽样方式并反复测试，就落入了“分叉路径”问题，所以基准 v2 的主视图改为全标识符匿名化 N-anon（Prompt 8F）。
+Further adjustments to sampling and repeated testing would create a “garden of forking paths.” Benchmark v2 therefore adopted N-anon, full identifier anonymization, as its primary view (Prompt 8F).
 
-N-anon 的代价是，所有文件都失去了名字里的语义，例如 `owner`、`balances`。好处是：
-- 它按构造就不含名字通道，可直接验证；
-- 它正好隔离出 DFG 所提供的结构信息。
+N-anon removes name semantics such as `owner` and `balances` from all files. It has two advantages.
+- It removes the name channel by construction, which can be verified directly.
+- It isolates structural information supplied by the DFG.
 
-原名基准上的 8B 结果仍保留，用于与 MANDO 原文对照。
+Original-name benchmark results from 8B remain available for comparison with the original MANDO paper.
 
-## 11. Prompt 8F 的复核（2026-10-29）
+## 11. Review of Prompt 8F (2026-10-29)
 
-8F 按声明绑定做匿名化，在 159/256 个文件上被阻断，原因包括覆盖/重载、成员接收者无法证明、assembly 等。
+Declaration-bound anonymization in 8F was blocked on 159/256 files due to overriding/overloading, unverifiable member receivers, assembly and other factors.
 
-这是审查者在 8F 中的过度设计。特征视图要去掉的只是“名字内容”这条通道。文件内按拼写一一对应的改名，就能完整保留原文本中“名字是否相同”的结构，而不需要知道每个名字绑定到哪个声明；实体之间的绑定关系本来就由 DFG 边承载。
+The reviewer overengineered 8F. The feature view needs to remove only name content. Within-file one-to-one renaming by spelling preserves all name equality relationships in the original text without resolving each name to a declaration. DFG edges already represent bindings between entities.
 
-Prompt 8G 改为文件内按拼写一一对应的全标识符改名（N-anon-s）。核验方式和泄漏门槛都不变。
+Prompt 8G switches to one-to-one renaming of all identifiers by spelling within each file (N-anon-s). Verification procedures and leakage thresholds remain unchanged.
 
-## 12. 基准 v2 结果的复核（Prompt 8H，2026-10-31）
+## 12. Review of benchmark v2 results (Prompt 8H, 2026-10-31)
 
-审查者从 175 个 outer_test 预测文件中，按“有 receipt 的尝试”取用，独立复算了 L-audit 视图下各折的 Buggy-F1。复算结果与报告完全一致。
+The reviewer selected attempts with receipts from 175 outer_test prediction files and independently recomputed Buggy-F1 for each fold under L-audit. The results matched the report exactly.
 
-| 任务 | G0 | G1R | G2R | G3R | G3 | G0P |
+| Task | G0 | G1R | G2R | G3R | G3 | G0P |
 |---|---:|---:|---:|---:|---:|---:|
-| 重入合约 | 93.68 | 95.11 | 95.02 | 95.02 | 95.15 | — |
-| 访问控制合约 | 91.02 | 92.06 | 92.06 | 93.01 | 93.01 | — |
-| 重入节点 | 98.09 | 98.27 | 99.14 | 99.12 | 98.96 | 98.03 |
-| 访问控制节点 | 97.71 | 97.74 | 98.21 | 98.35 | 98.19 | 97.56 |
+| Reentrancy (contract) | 93.68 | 95.11 | 95.02 | 95.02 | 95.15 | — |
+| Access control (contract) | 91.02 | 92.06 | 92.06 | 93.01 | 93.01 | — |
+| Reentrancy (node) | 98.09 | 98.27 | 99.14 | 99.12 | 98.96 | 98.03 |
+| Access control (node) | 97.71 | 97.74 | 98.21 | 98.35 | 98.19 | 97.56 |
 
-结论：
-- **主终点成立。** 重入节点 G3R−G0 为 +1.04pp，10 折全部提升，逐折差值在 0.27–2.30 之间，Holm p=0.0078。名字通道去掉以后，DFG 的增益比原名基准上的 +0.51pp 更大，也更一致。
-- **G0P 安慰剂低于 G0。** 关系平均造成的稀释解释不了增益；G3R−G0P 为 +1.09（重入）和 +0.79（访问控制）。
-- **增益发生在哪里。** 在重入节点上，G3R 纠正了 178 个 G0 的错误，新增 40 个，其中 new_variable 和 expression_statement 最多。重入非 SolidiFI 子集的 FP 从 39 降到 19。
-- **局限：**
-  - 单 seed，且是本机运行；
-  - 交叉验证的折之间共享训练数据；
-  - 完整固定图前向属于传导式设定；
-  - SolidiFI 样本占主导；
-  - 访问控制关键字基线为 99.5，已经饱和；
-  - 访问控制的真实正例只检出 2/20，phishable 和 mycontract 的 `require(tx.origin == owner)` 都被漏掉，说明模型学的是 SolidiFI 模板的结构，而不是鉴权语义。
+Conclusions
+- **The primary endpoint was met.** Reentrancy node G3R−G0 was +1.04 pp, with gains in all 10 folds ranging from 0.27–2.30 and Holm p=0.0078. After removal of the name channel, the DFG gain was larger and more consistent than the +0.51 pp on the original-name benchmark.
+- **The G0P placebo scored below G0.** Attenuation due to relation averaging cannot explain the gain. G3R−G0P was +1.09 for reentrancy and +0.79 for access control.
+- **Location of gains.** On reentrancy nodes, G3R corrected 178 G0 errors and introduced 40, mostly among new_variable and expression_statement nodes. FP in the non-SolidiFI reentrancy subset declined from 39 to 19.
+- **Limitations**
+  - A single seed and local execution.
+  - Shared training data across cross-validation folds.
+  - Transductive evaluation through full fixed-graph forward propagation.
+  - Dominance of SolidiFI samples.
+  - Saturation of the access control keyword baseline at 99.5.
+  - Detection of only 2/20 genuine access control positives. Both phishable and mycontract had missed `require(tx.origin == owner)` statements, indicating that the model learned SolidiFI template structure rather than authorization semantics.

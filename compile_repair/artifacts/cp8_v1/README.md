@@ -1,33 +1,33 @@
-# CP8 证据：第一阶段代理（模拟 LLM 部分；修改 AI：Claude，2026-11-27）
+# CP8 evidence. First-stage agent with a simulated LLM (modified by Claude, 2026-11-27)
 
-规格见 PROMPTS r2.38 §4.8，记录见 docs/CHANGE_LOG.md §85。本目录只有模拟 LLM 的结果；用户 2026-11-27：D10 确认；D12 的模型与 API 暂不指定（接口已留），第一次授权运行的总费用上限 US$10。没有发生任何真实 LLM 调用，费用 0。
+See PROMPTS r2.38 §4.8 for the specification and docs/CHANGE_LOG.md §85 for the record. This directory contains only simulated LLM results. On 2026-11-27 the user confirmed D10 and deferred selection of the D12 model and API, for which interfaces are available. The first authorized run has a total cost limit of US$10. No actual LLM calls occurred and the cost was 0.
 
-## 实现
+## Implementation
 
-- `agents/llm.py`：客户端基类负责预算（调用数、令牌、美元，发送前检查）、按请求 SHA-256 缓存（命中不计费、可复现）与逐次调用记录；`HttpClient` 支持 Anthropic Messages API 与 OpenAI 兼容 API，密钥只在调用时从环境变量读取；`ScriptedClient` 用于测试与无授权运行。
-- `agents/prompt.py`：D10 视图（文件编号 F1…，入口为 F1；导入字符串显示编号；注释按等长空格遮蔽、换行保留；编译器消息中的路径与文件名换成编号）、每个错误前后 `window` 行（带行号）与错误中点名的声明位置、K1–K3 检索内容（CP7，k=5）、唯一修复模板、语言核对提示。
-- `agents/patch.py`：REPLACE / INSERT 块；原文行（含行号）与视图逐行比较，不一致整候选拒绝；改写只允许错误所在行（D7），新增任意位置；新代码含注释、文件不可编辑（第 3 步的库发布版文件）、块重叠、无改动均拒绝；导入字符串中的编号写回真实相对路径。
-- `agents/stage1.py`：每轮 N 个候选；语言为 unknown 且错误全在解析阶段时先做一次语言核对（r2.16）；被拒候选与其编译错误进入下一轮；轮数、预算用尽或连续两轮未被接受时停止（交第二阶段，CP9）。`agent_from_config` 从 JSON 配置构造（只含密钥的环境变量名，含疑似密钥的配置直接拒绝）。
-- `pipeline.py`：只有传入代理时才运行：规则不再改动时进行代理轮；每个有效候选在副本上编译，按（是否成功、错误数、改动字节、候选序号）取最优，再按原有接受规则（成功、错误减少且阶段不倒退、D27 阶段前进）接受；接受后回到规则循环；每个单元写 `llm_calls.json`。不传代理时行为不变。`cli repair --agent-config <json>`。
-- 非测试文件 23 → 28（agents/ 5 个，PROMPTS 3.10 已列；stage2.py 留给 CP9）；测试 `tests/test_cp8.py` 22 项。
+- `agents/llm.py` provides a client base class responsible for budgets (calls, tokens and dollars, checked before transmission), request caching by SHA-256 (reproducible cache hits at no charge) and per-call logging. The `HttpClient` supports the Anthropic Messages API and OpenAI-compatible APIs, reading keys from environment variables only at call time. The `ScriptedClient` supports testing and runs without authorization for real calls.
+- `agents/prompt.py` constructs the D10 view. Files receive IDs F1 onward, with F1 as the entry file. Import strings display IDs. Equal-length spaces mask comments while preserving newlines. IDs replace paths and filenames in compiler messages. The prompt includes `window` numbered lines before and after each error, declaration sites named by the error, K1–K3 retrieval results (CP7, k=5), a single repair template and a language verification prompt.
+- `agents/patch.py` supports REPLACE / INSERT blocks. Original lines, including line numbers, are compared individually with the view. Any mismatch rejects the entire candidate. Rewrites are restricted to lines containing errors (D7). Insertions are permitted anywhere. The validator rejects comments in new code, edits to protected files (library release files from Step 3), overlapping blocks and proposals with no changes. IDs in import strings are restored to actual relative paths.
+- `agents/stage1.py` produces N candidates per round. If the language is unknown and all errors occur during parsing, it first performs a single language check (r2.16). Rejected candidates and their compiler errors enter the next round. The stage stops at the round or budget limit or after two consecutive rounds without acceptance, with handoff to the second stage (CP9). The `agent_from_config` function constructs an agent from JSON configuration. Only the environment variable name for the key is permitted. Suspected embedded keys cause immediate rejection.
+- In `pipeline.py`, agent rounds run only when an agent is supplied and the rules yield no further changes. Each valid candidate is compiled on a copy. Ranking considers success, error count, changed bytes and candidate index in that order. The best candidate then undergoes the existing acceptance checks (success, fewer errors without phase regression, or D27 phase advancement). After acceptance the rule loop resumes. Each unit writes `llm_calls.json`. Behavior without an agent remains unchanged. The command is `cli repair --agent-config <json>`.
+- Non-test files increased from 23 to 28 (5 in agents/, listed in PROMPTS 3.10, with stage2.py reserved for CP9). The suite `tests/test_cp8.py` contains 22 cases.
 
-## 云端核验
+## Cloud verification
 
-| 核对 | 结果 |
+| Check | Result |
 |---|---|
-| 生产测试 | 1,335 passed / 6 skipped（production_tests_cloud.json；CP7 为 1,313 / 6） |
-| MANDO 回归（不传代理） | passed=true：843 个图不变，3 个 CP6.5 新成功保持（mando_check_cloud.json） |
-| 模拟代理流过 40 个真实失败单元（CP6.5 目标中未修复者随机抽取，dry_run_cloud.json） | 40 个都构造出提示；中位 8,620 字符、最大 12,551；39 个带检索内容；0 个单元的提示含真实文件名、`目录/` 片段、完整路径或注释文本；全部在 2 轮未接受后停止；输入文件不变 |
+| Production tests | 1,335 passed / 6 skipped (production_tests_cloud.json, compared with 1,313 / 6 in CP7) |
+| MANDO regression without an agent | passed=true. The 843 graphs remained unchanged and the 3 new CP6.5 successes were preserved (mando_check_cloud.json). |
+| Simulated agent on 40 real failed units randomly drawn from unrepaired CP6.5 targets (dry_run_cloud.json) | Prompts were constructed for all 40 units, with a median of 8,620 characters and a maximum of 12,551. Of these, 39 included retrieved content. Prompts for 0 units contained real filenames, `directory/` fragments, full paths or comment text. All stopped after 2 rounds without acceptance. Input files were unchanged. |
 
-测试覆盖：视图不含文件名、目录与注释；原文不一致、改写非错误行、加注释、未知文件、未闭合、重叠、不可编辑文件的补丁全部拒绝；预算在发送前检查，缓存命中不计费；密钥不进入记录与缓存；流水线中被拒与较差候选不被选、正确候选成功且改动等级为 rewrite；被拒候选进入下一轮提示；预算为 0 时不发请求；语言核对；K3 不返回本项目的修复；不传代理时不变。
+Tests verified that the view excludes filenames, directories and comments. Patch rejection covered original-text mismatches, rewrites outside error lines, added comments, unknown files, unterminated blocks, overlaps and protected files. Budgets were checked before transmission. Cache hits incurred no charge and keys were absent from logs and caches. The pipeline excluded rejected and inferior candidates, accepted the correct candidate with change class rewrite, included rejected candidates in the next prompt and sent no request at budget 0. Further checks covered language verification, exclusion of the current project's repairs from K3 and unchanged behavior without an agent.
 
-## 用于真实运行
+## Use in real runs
 
-- `agent_config.example.json`：配置模板，预算全为 0（任何调用都会在发送前被拒）；接入模型时填写模型、API、单价，第一次运行 `max_cost_usd` 不超过 10。
-- `build_knowledge.py <docs> <out> [--index <索引>] [--memory <targets> <run>]...`：构建封存的知识目录（云端示例：K1 3,791、K2 75、K3 72 条）。
-- `dry_run.py`：上面的模拟运行。
-- 待定参数：上下文行数 `window`（PROMPTS 3.5 第 1 条要求在基准上确定）、候选数 N 与轮数，在授权的小样本运行的 dev 划分上确定；当前默认 window 10、N 3、轮数 4、停滞 2 轮。
+- `agent_config.example.json` is a configuration template with all budgets set to 0, rejecting any call before transmission. Supply the model, API and unit prices when connecting a model. The first run must set `max_cost_usd` to at most 10.
+- `build_knowledge.py <docs> <out> [--index <index>] [--memory <targets> <run>]...` builds the sealed knowledge directory. The cloud example contains K1 3,791, K2 75 and K3 72 records.
+- `dry_run.py` performs the simulation described above.
+- Parameters to determine on the dev split of the authorized small-sample run include the number of context lines `window` (PROMPTS 3.5 item 1 requires benchmark-based selection), the candidate count N and the number of rounds. Current defaults are window 10, N 3, 4 rounds and a stall limit of 2 rounds.
 
-## 更正（CP9，2026-11-27）
+## Correction (CP9, 2026-11-27)
 
-CP9 把配置改为多模型格式（`models`、`stage1`、`stage2`，构造函数 `agents.stage2.agents_from_config`），原来的单模型 `agent_config.example.json` 已不能加载，故删除；新模板为 `artifacts/cp9_v1/agent_config.example.json`，说明见 `docs/AGENT_INTERFACE.md`。上文“用于真实运行”中对旧模板的描述以此为准。
+CP9 introduced a multimodel configuration (`models`, `stage1`, `stage2`, constructor `agents.stage2.agents_from_config`). The previous single-model `agent_config.example.json` could no longer be loaded and was removed. The new template is `artifacts/cp9_v1/agent_config.example.json`. See `docs/AGENT_INTERFACE.md` for instructions. This correction supersedes the description of the previous template in “Use in real runs” above.

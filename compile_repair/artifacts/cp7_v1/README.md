@@ -1,61 +1,61 @@
-# CP7 证据：RAG 知识库（修改 AI：Claude，2026-11-26）
+# CP7 evidence. RAG knowledge base (modified by Claude, 2026-11-26)
 
-规格见 PROMPTS r2.36 §4.7，记录见 docs/CHANGE_LOG.md §83。云端完成 K1、K3 与全部测试；K2 全量评测由 Codex 在本机运行一次（§4.7 本机步骤），结果见下文。CP7 完成。
+See PROMPTS r2.36 §4.7 for the specification and docs/CHANGE_LOG.md §83 for the record. K1, K3 and all tests were completed in the cloud. Codex ran the full K2 evaluation once locally (local procedure in §4.7). Results appear below. CP7 is complete.
 
-## 实现
+## Implementation
 
-- `rag/knowledge.py`：K1 文档（每个受支持版本的 `docs/*.rst` 按标题切成节，跨版本逐字节相同的节合并并记录所属版本）、K2 库索引（CP5 封存索引中每个 Solidity 文件一条，键为声明的符号与发布的导入路径）、K3 修复记忆（流水线成功记录中带改动的修复，键为被消除错误的模板与类别，带项目分组，不含任何数据集标签）；`message_template` 只保留文档中出现过的术语与类型名，其余引号内的值换成 `<id>`；带 SHA-256 封存的 JSON-lines 存储。
-- `rag/retrieve.py`：每个来源先精确键（K1 术语、K2 符号或导入路径、K3 模板或类别），再用 BM25（k1=1.2，b=0.75，标题词权重 3，轻量词干）补足到 k。过滤：K1 只取查询版本的文档，K2 要求文件 pragma 区间包含该版本，K3 排除查询自己的项目分组；K3 查询没有分组直接报错。
-- `evaluation/report.py`：K1 正确知识表 `K1_TRUTH`（在第一次检索之前按文档写定）、CP4 样本查询、命中率与 k 的选择。
-- 非测试文件 20 → 23（rag/ 包，PROMPTS 3.10 已列）；测试 `tests/test_cp7.py` 15 项。
+- `rag/knowledge.py` builds K1 documentation (split each supported version's `docs/*.rst` into sections by heading, merge byte-identical sections across versions and record version membership), the K2 library index (one entry per Solidity file in the sealed CP5 index, keyed by declared symbols and published import paths) and K3 repair memory (successful pipeline repairs involving changes, keyed by templates and categories of eliminated errors, grouped by project and free of dataset labels). The `message_template` function retains only terms and type names appearing in the documentation and replaces other quoted values with `<id>`. Storage uses JSON Lines sealed with SHA-256.
+- `rag/retrieve.py` first retrieves exact key matches from each source (K1 terms, K2 symbols or import paths, K3 templates or categories), then fills the remaining positions up to k with BM25 (k1=1.2, b=0.75, title term weight 3, light stemming). K1 restricts documentation to the query version. K2 requires the file's pragma range to include that version. K3 excludes the query's own project group. A K3 query without a group raises an error.
+- `evaluation/report.py` provides the K1 reference knowledge table `K1_TRUTH` (specified from the documentation before the first retrieval), CP4 sample queries, hit rates and selection of k.
+- The non-test file count increased from 20 to 23 (rag/ package, already listed in PROMPTS 3.10). The suite `tests/test_cp7.py` contains 15 cases.
 
-## K1 来源
+## K1 sources
 
-`fetch_docs.py` 对 ethereum/solidity 做无 blob 克隆，按 92 个受支持版本（0.4.12–0.8.38，与生产编译器清单一致）的标签导出 `docs/` 下 4,621 个 .rst；`k1_docs_manifest.json` 记录每个标签的提交、docs 目录树 id 与文件哈希。文档本身不提交（上游 GPL-3.0，本地研究使用）。合并后 3,791 节，词表 202 个术语（来自 cheatsheet、units-and-global-variables 与各版 breaking changes）。
+The script `fetch_docs.py` performs a blobless clone of ethereum/solidity and exports 4,621 .rst files under `docs/` from tags for the 92 supported versions (0.4.12–0.8.38, matching the production compiler manifest). The file `k1_docs_manifest.json` records each tag's commit, docs tree ID and file hashes. The documents themselves are excluded from commits (upstream GPL-3.0, local research use). Consolidation yielded 3,791 sections and a vocabulary of 202 terms drawn from cheatsheet, units-and-global-variables and the breaking changes for each version.
 
-## K1 基准（CP4 样本的首个错误行，k1_benchmark_cloud.json）
+## K1 benchmark (first error line from CP4 samples, k1_benchmark_cloud.json)
 
-查询只用记录的首个错误行、类别、版本（选定或环境版本，否则该系列最新版本）。11,858 个包含的样本中，3,170 个属于没有 K1 正确知识的算子（项目或库上下文、或没有文档解释），200 个所在版本的文档没有正确的节，其余 8,488 个计分。开发中的取舍（词干、标题权重、例子样板行去除、`F:` 错误补“版本 pragma”）只在 dev 上判断；test 只运行一次。
+Queries used only the recorded first error line, category and version (selected or environment version, otherwise the latest version in the series). Of 11,858 included samples, 3,170 belonged to operators without K1 reference knowledge because they required project or library context or lacked a documented explanation. For 200 samples, the documentation for the relevant version lacked the correct section. The remaining 8,488 were scored. Development choices (stemming, heading weights, removing boilerplate example lines and adding “version pragma” to `F:` errors) were assessed exclusively on dev. Test ran once.
 
-| 划分 | 样本 | hit@1 | hit@3 | hit@5 | hit@10 |
+| Split | Samples | hit@1 | hit@3 | hit@5 | hit@10 |
 |---|---|---|---|---|---|
 | dev | 1,771 | 0.245 | 0.744 | 0.814 | 0.826 |
 | test | 6,717 | 0.245 | 0.754 | **0.826** | 0.835 |
 
-k 的规则：dev 上命中率达到 k=10 时 95% 的最小 k，得 **k=5**。
+Select the smallest k achieving 95% of the dev hit rate at k=10. This gave **k=5**.
 
-按算子（test hit@5）：版本 pragma 五类、ABI coder、NatSpec、可见性、标准 JSON、io_error 为 1.0，missing_relative_file 0.80，duplicate_definition 0.23，type_error_other 0.0。注意：样本按模板高度重复，8,488 个样本只有 67 种（算子、模板、版本）组合；按完整首行去重后的 960 个查询 hit@5 为 0.46，未命中几乎全是 type_error_other（329）与 duplicate_definition（188）。type_error_other 的正确节定为 control-structures 的 “Control Structures”（文档说明非布尔不转换为布尔），检索返回的是 “Implicit Conversions” 等相关节；这一限制如实保留，不在 test 之后改正确知识表。
+By operator, test hit@5 was 1.0 for the five version pragma categories, ABI coder, NatSpec, visibility, standard JSON and io_error, 0.80 for missing_relative_file, 0.23 for duplicate_definition and 0.0 for type_error_other. Templates were highly repetitive. The 8,488 samples comprised only 67 distinct (operator, template, version) combinations. The 960 queries with distinct complete first lines had hit@5 of 0.46. Nearly all misses involved type_error_other (329) or duplicate_definition (188). The designated reference section for type_error_other was “Control Structures” in control-structures, which documents that non-Boolean values do not convert to Boolean. Retrieval returned related sections such as “Implicit Conversions”. This limitation was retained and the reference table was left unchanged after testing.
 
-## K3 基准与留一项目（k3_benchmark_cloud.json）
+## K3 benchmark and leave-one-project-out evaluation (k3_benchmark_cloud.json)
 
-记忆来自云端 CP6.3 的 550 个与 CP6.5 的 319 个真实单元（合并后 625 个）中带改动的成功修复：72 条、59 个项目。每条记忆以它自己修复前的错误作查询，正确命中为来自其他项目、修复步骤集合相同的记忆。
+The memory drew on successful repairs involving changes among 550 real CP6.3 units and 319 real CP6.5 units in the cloud (625 combined). It contained 72 records from 59 projects. Each record's pre-repair error served as its query. A hit required a record from another project with the same set of repair steps.
 
-| 核对 | 结果 |
+| Check | Result |
 |---|---|
-| 计分查询 | 71 |
+| Scored queries | 71 |
 | hit@1 / hit@5 / hit@10 | 0.859 / 0.930 / 1.0 |
-| 返回自己项目的记忆 | 0 次（全部查询、k=10） |
-| 只含某一项目记忆时该项目的检索 | 59/59 为空 |
+| Retrieval of memory from the query project | 0 occurrences across all queries at k=10 |
+| Retrieval for a project when memory contained only that project's records | 59/59 empty results |
 
-规模小，只说明机制；更大的 K3 在 CP8 由代理运行逐步积累，同样经过这两项检查。
+The small sample demonstrates the mechanism only. A larger K3 will accumulate through agent runs in CP8 and undergo the same two checks.
 
-## K2（本机全量，local/k2_benchmark_local.json、local/k2_run.json）
+## K2 (full local evaluation, local/k2_benchmark_local.json and local/k2_run.json)
 
-`k2_benchmark.py` 以 CP4.1 的 114 个缺包样本（unresolved_package_import）的 mutation.json 为输入：每个被移除的文件一个查询，只给损坏后源码仍在使用的导入路径与版本；正确命中为同包同路径的文件（任意发布版），另计与被移除文件字节相同的发布版。Codex 在本提交 f3cbf712 上用 CP5 的完整索引（20 个包、172 个发布版、13,073 个文件，index_sha256 a02cc091…）运行，脚本与输出哈希经云端核对一致。
+The script `k2_benchmark.py` takes mutation.json from 114 CP4.1 samples with missing packages (unresolved_package_import). Each removed file yields one query containing only the import path still used in the damaged source and the version. A hit requires a file with the same package and path from any release. A separate measure counts releases whose file is byte-identical to the removed file. Codex ran the benchmark at commit f3cbf712 with the complete CP5 index (20 packages, 172 releases, 13,073 files, index_sha256 a02cc091…). Cloud verification confirmed matching script and output hashes.
 
-| 口径 | 查询 | hit@1 | hit@3 | hit@5 |
+| Criterion | Queries | hit@1 | hit@3 | hit@5 |
 |---|---|---|---|---|
-| 同包同路径（test） | 398 | 0.977 | 0.977 | 0.977 |
-| 同包同路径（dev） | 23 | 1.0 | 1.0 | 1.0 |
-| 字节相同的发布版（test） | 202 | 0.668 | 1.0 | 1.0 |
-| 字节相同的发布版（dev） | 4 | 0.0 | 1.0 | 1.0 |
+| Same package and path (test) | 398 | 0.977 | 0.977 | 0.977 |
+| Same package and path (dev) | 23 | 1.0 | 1.0 | 1.0 |
+| Release with byte-identical file (test) | 202 | 0.668 | 1.0 | 1.0 |
+| Release with byte-identical file (dev) | 4 | 0.0 | 1.0 | 1.0 |
 
-215 个查询的被移除文件在索引中没有字节相同的发布版，只计入第一口径。未命中的 9 个查询都来自 @openzeppelin/contracts-ethereum-package：路径在索引中存在，精确键只会给出该包该路径的文件，所以未命中只能是版本过滤排除了所有发布版（索引中的发布版 pragma 不允许样本版本）。这是有意的：不给出与选定编译器不相容的库文件。字节相同的发布版排第 1 的比例较低，是同一路径的多个发布版得分相同、按编号排序；k=5 时全部进入。
+For 215 queries, no indexed release contained a byte-identical copy of the removed file. These queries contributed only to the first criterion. All 9 misses came from @openzeppelin/contracts-ethereum-package. The paths exist in the index and the exact key returns only files matching that package and path. Thus the version filter must have excluded every release because their pragmas disallowed the sample version. This exclusion intentionally prevents retrieval of files incompatible with the selected compiler. Byte-identical releases ranked 1 less often because several releases at the same path tied in score and were ordered by ID. All were retrieved at k=5.
 
-## 云端核验
+## Cloud verification
 
-| 核对 | 结果 |
+| Check | Result |
 |---|---|
-| 生产测试 | 1,313 passed / 6 skipped（production_tests_cloud.json；CP6.5 为 1,298 / 6） |
-| 流水线 | 未改动；MANDO 回归不需要重跑 |
-| 费用 | 0，没有 LLM 调用 |
+| Production tests | 1,313 passed / 6 skipped (production_tests_cloud.json, compared with 1,298 / 6 in CP6.5) |
+| Pipeline | Unchanged. No MANDO regression rerun was required. |
+| Cost | 0, with no LLM calls |

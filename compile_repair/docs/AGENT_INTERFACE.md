@@ -1,40 +1,40 @@
-# CompileRepair 代理接口：如何接入一个模型（修改 AI：Claude，2026-11-27；CP10 补充于 2026-11-29）
+# CompileRepair agent interface and model integration (modified by Claude on 2026-11-27, with CP10 additions on 2026-11-29)
 
-本文说明 LLM 代理（第一阶段 agents/stage1.py、第二阶段 agents/stage2.py）需要什么样的模型 API、配置文件怎么写、运行后留下什么记录。模型尚未选定（D12）：选定后只需按第 3 节填写一个 JSON 文件，不需要改代码。设计依据见 PROMPTS 3.5、3.6 与 4.8、4.9 节。
+This document describes the model API requirements of the LLM agents (agents/stage1.py for the first stage and agents/stage2.py for the second), the configuration file and the records generated during execution. Model selection remains open (D12). Once a model is selected, fill in the JSON file described in Section 3 without changing the code. See PROMPTS Sections 3.5, 3.6, 4.8 and 4.9 for the design rationale.
 
-## 1. 代理在流程中的位置
+## 1. Role of the agents in the workflow
 
-`compile_repair repair <路径> --output <目录> --agent-config <配置.json>`
+`compile_repair repair <path> --output <directory> --agent-config <config.json>`
 
-- 不给 `--agent-config` 时不调用任何 LLM，流程与 CP7 完全相同（MANDO 回归核对）。
-- 给出时：确定性规则不再改动后进入第一阶段（单模型、N 个候选、编译择优）；第一阶段停止后进入第二阶段（失败分析 → 扩展上下文 → 2–3 个模型独立提议 → 编译器裁决 → 至多一轮交流）。任何一个被接受的改动都让单元回到规则循环。
-- 模型只看到 D10 视图：文件名换成 F1、F2…，注释换成等长空格，编译器消息中的路径换成编号。模型的回答只能是 REPLACE / INSERT 补丁块（格式写在提示里，见 agents/prompt.py `FORMAT`），由 agents/patch.py 逐行核对原文后才会被编译。输入文件永远不被修改。
+- Omitting `--agent-config` disables all LLM calls and preserves the CP7 workflow exactly, as verified by MANDO regression checks.
+- With this option enabled, the first stage begins when deterministic rules cease to produce changes. One model generates N candidates and compilation determines the preferred candidate. Once the first stage stops, the second stage proceeds through failure analysis → context expansion → independent proposals by 2–3 models → compiler adjudication → at most one round of exchange. Any accepted change returns the unit to the rule loop.
+- Models see only the D10 view. Filenames become F1, F2 and so on, comments become equal-length runs of spaces and compiler messages use identifiers in place of paths. Model responses must consist solely of REPLACE / INSERT patch blocks. The prompt specifies their format in agents/prompt.py `FORMAT`. Before compilation, agents/patch.py checks the original text line by line. Input files always remain unchanged.
 
-## 2. 对模型 API 的要求
+## 2. Model API requirements
 
-| 要求 | 说明 |
+| Requirement | Description |
 |---|---|
-| 文本输入、文本输出 | 一个 system 提示加一条 user 消息，回答为纯文本；不需要工具调用、函数调用或 JSON 模式 |
-| 上下文长度 | 云端模拟运行中最长的提示约 34,300 字符（第二阶段带整份项目文件时），约 1 万令牌；加上回答上限 2,048 令牌，模型上下文至少约 16k 令牌 |
-| 采样参数 | 支持 temperature（默认 0.8，用于让 N 个候选不同） |
-| 用量返回 | 每次响应必须返回输入与输出令牌数（用于记账；见下表字段） |
-| 认证 | 密钥放在一个环境变量中；配置文件只写该变量的名字 |
-| 网络 | 运行机器能访问该 API 地址（云端会话的网络有白名单，真实调用通常在本机运行） |
+| Text input and output | One system prompt and one user message with a plain-text response. No tool calls, function calls or JSON mode are required |
+| Context length | The longest prompt in cloud simulations was approximately 34,300 characters when the second stage included complete project files, or roughly 10,000 tokens. Including up to 2,048 response tokens, the recommended minimum context is approximately 16k tokens |
+| Sampling parameters | Support temperature, default 0.8, to diversify the N candidates |
+| Usage data | Each response must include input and output token counts for accounting. See the fields below |
+| Authentication | Store the key in an environment variable and specify only its name in the configuration |
+| Network | The execution host must reach the API endpoint. Cloud sessions have a network allowlist, so live calls generally run locally |
 
-已实现的两种协议（agents/llm.py `HttpClient`）：
+The `HttpClient` implementation in agents/llm.py supports two protocols.
 
-| `api` | 默认地址 | 请求 | 读取的响应字段 |
+| `api` | Default endpoint | Request | Response fields read |
 |---|---|---|---|
-| `anthropic` | `https://api.anthropic.com/v1/messages` | 头：`x-api-key`、`anthropic-version: 2023-06-01`；体：`model`、`max_tokens`、`temperature`、`system`、`messages=[{role:user}]`。N 个候选发 N 次请求 | `content[].text`（type 为 text 的块）、`usage.input_tokens`、`usage.output_tokens` |
-| `openai` | `https://api.openai.com/v1/chat/completions` | 头：`authorization: Bearer <key>`；体：`model`、`n`、`max_tokens`、`temperature`、`messages=[system, user]` | `choices[].message.content`、`usage.prompt_tokens`、`usage.completion_tokens` |
+| `anthropic` | `https://api.anthropic.com/v1/messages` | Headers include `x-api-key` and `anthropic-version: 2023-06-01`. The body contains `model`, `max_tokens`, `temperature`, `system` and `messages=[{role:user}]`. N candidates require N requests | `content[].text` for text blocks, `usage.input_tokens`, `usage.output_tokens` |
+| `openai` | `https://api.openai.com/v1/chat/completions` | Use the header `authorization: Bearer <key>`. The body contains `model`, `n`, `max_tokens`, `temperature` and `messages=[system, user]` | `choices[].message.content`, `usage.prompt_tokens`, `usage.completion_tokens` |
 
-OpenAI 兼容协议也适用于提供同样接口的其他服务或本地服务（如 vLLM、Ollama 的兼容端点）：把 `base_url` 设成它的地址即可。若服务不支持 `n`，只会返回一个候选；这时把第一阶段的 `candidates` 设为 1，或改用 anthropic 协议的逐次请求方式。
+The OpenAI-compatible protocol also works with other providers or local services exposing the same interface, such as compatible vLLM and Ollama endpoints. Set `base_url` to the appropriate endpoint. A service without support for `n` returns only one candidate. Set first-stage `candidates` to 1 or use individual requests through the anthropic protocol.
 
-接入第三种协议：在 agents/llm.py 中给 `HttpClient._send` 加一个分支（或写一个 `Client` 子类），实现 `_send(system, prompt, n) -> (texts, input_tokens, output_tokens)`，并把新名字加入 `api` 的允许值。预算、缓存与记录由基类 `Client.complete` 统一处理，子类不需要关心。
+To add a third protocol, extend `HttpClient._send` in agents/llm.py or implement a `Client` subclass. Implement `_send(system, prompt, n) -> (texts, input_tokens, output_tokens)` and add the protocol name to the permitted `api` values. The base method `Client.complete` handles budgets, caching and logging for all subclasses.
 
-## 3. 配置文件
+## 3. Configuration file
 
-示例：`artifacts/cp9_v1/agent_config.example.json`（预算为 0，任何调用都会在发送前被拒）。字段（未知字段一律报错；任何形如 `sk-…` 的值被当作密钥而拒绝整个配置）：
+See `artifacts/cp9_v1/agent_config.example.json` for an example with a budget of 0, which rejects all calls before transmission. Unknown fields raise errors. A value resembling `sk-…` is treated as a key and causes rejection of the entire configuration.
 
 ```json
 {
@@ -42,10 +42,10 @@ OpenAI 兼容协议也适用于提供同样接口的其他服务或本地服务�
  "cache_dir": "/path/outside/the/repo/llm-cache",
  "knowledge": "/path/to/sealed/knowledge",
  "models": {
-  "primary": {"model": "<模型 id>", "api": "anthropic", "key_env": "ANTHROPIC_API_KEY",
+  "primary": {"model": "<model id>", "api": "anthropic", "key_env": "ANTHROPIC_API_KEY",
               "pricing": {"input_per_million": 0.0, "output_per_million": 0.0},
               "temperature": 0.8, "max_output_tokens": 2048, "timeout": 120},
-  "second":  {"model": "<另一模型 id>", "api": "openai", "key_env": "OPENAI_API_KEY",
+  "second":  {"model": "<another model id>", "api": "openai", "key_env": "OPENAI_API_KEY",
               "base_url": "https://api.openai.com/v1/chat/completions",
               "pricing": {"input_per_million": 0.0, "output_per_million": 0.0}}
  },
@@ -55,82 +55,82 @@ OpenAI 兼容协议也适用于提供同样接口的其他服务或本地服务�
 }
 ```
 
-| 字段 | 含义 |
+| Field | Meaning |
 |---|---|
-| `budget` | 全部模型共用的上限：调用次数、令牌总数、美元。每次调用发送前按估算检查，超出即停止该阶段（记为 `budget_exhausted`）。用户定的第一次授权运行上限为 US$10（D12） |
-| `cache_dir` | 响应缓存（按请求 SHA-256）。相同请求再次运行不计费、结果可复现。放在仓库之外 |
-| `knowledge` | `artifacts/cp8_v1/build_knowledge.py` 生成的封存知识目录（K1 文档、K2 库索引、K3 修复记忆）；省略则不做检索 |
-| `models.<名>.pricing` | 每百万输入与输出令牌的美元单价，按服务商价目表填写；为 0 时费用记为 0、只有调用数与令牌数限制有效 |
-| `stage1` | `model` 指向 `models` 中的名字；`candidates`（N）、`rounds`、`stall_rounds`（连续多少轮未接受即停止）、`window`（错误前后行数）、`k`（每个知识来源的条数） |
-| `stage2` | 省略则只运行第一阶段。`analyst` 做失败分析；`proposers` 为 1–3 个模型名（D8 要求 2–3 个不同模型；1 个只用于消融）；`context_limit` 为整份文件上下文的字符上限；`analysis`、`exchange` 为消融开关 |
-| `stage1.sources`、`stage2.sources` | 使用的知识来源，默认 `["K1","K2","K3"]`；`[]` 为无 RAG（消融，第 6 节） |
-| `reviewer` | 审查代理使用的模型名（D9，只用于消融；第 6 节） |
-| `view` | `{"comments": true}` 让模型看到注释（D10 的消融；文件名仍匿名） |
-| `embedding` | 嵌入检索的模型（3.4 节的消融；第 6 节）；省略则用 BM25 |
+| `budget` | Shared limits on calls, total tokens and US dollars across all models. Each request is checked against estimated usage before transmission. Exceeding a limit ends the stage with `budget_exhausted`. The user set a US$10 cap for the first authorized run (D12) |
+| `cache_dir` | Response cache keyed by request SHA-256. Repeating an identical request reproduces the result without a new charge. Store outside the repository |
+| `knowledge` | Sealed knowledge directory generated by `artifacts/cp8_v1/build_knowledge.py`, containing K1 documentation, the K2 library index and K3 repair memory. Omit to disable retrieval |
+| `models.<name>.pricing` | Enter the provider’s USD rates per million input and output tokens. With prices of 0, recorded cost is 0 and only call and token limits apply |
+| `stage1` | `model` references a name in `models`. Set `candidates` (N), `rounds`, `stall_rounds` (consecutive rounds without acceptance before stopping), `window` (lines before and after the error) and `k` (items per knowledge source) |
+| `stage2` | Omit to run only the first stage. The `analyst` analyzes failures. The `proposers` list holds 1–3 model names. D8 requires 2–3 distinct models, with 1 reserved for ablation. The `context_limit` caps full-file context in characters. The `analysis` and `exchange` switches control ablations |
+| `stage1.sources`, `stage2.sources` | Knowledge sources default to `["K1","K2","K3"]`. Set `[]` to disable RAG for ablation (Section 6) |
+| `reviewer` | Model name for the review agent (D9, ablation only, Section 6) |
+| `view` | `{"comments": true}` exposes comments to the model while retaining anonymized filenames (D10 ablation) |
+| `embedding` | Embedding retrieval model (ablation of Section 3.4, see Section 6). Omission selects BM25 |
 
-`window`、`candidates`、`rounds` 目前是暂定值，由第一次授权运行在 CP4 基准 dev 划分上确定（PROMPTS 4.8）。
+The current `window`, `candidates` and `rounds` values are provisional. The first authorized run will determine them on the CP4 benchmark dev split (PROMPTS 4.8).
 
-## 4. 运行与费用控制
+## 4. Execution and cost control
 
-1. 构建知识目录：`python -B compile_repair/artifacts/cp8_v1/build_knowledge.py <K1 文档根> <输出目录> --index <CP5 离线索引> [--memory <targets.json> <运行目录>]...`（K1 文档由 `artifacts/cp7_v1/fetch_docs.py` 获取）。
-2. 在环境变量中放入密钥（例如 `export ANTHROPIC_API_KEY=...`），复制示例配置并填写模型、单价与预算。
-3. 先用 `artifacts/cp8_v1/dry_run.py` 在真实单元上做零费用的模拟运行，确认提示构造与泄露检查无误。
-4. 运行 `repair ... --agent-config <配置>`。预算用尽时流程照常结束，未修复的单元记为未修复。
-5. 第二阶段与“给第一阶段同等额外预算”的对照（CP9 验收、CP10 消融）：同一批单元跑两份配置，A 为 stage1 + stage2，B 为只有 stage1 且 `rounds` 增加到使 `budget.max_calls` 与 A 实际用量相同；比较修复率与费用。
+1. Build the knowledge directory with `python -B compile_repair/artifacts/cp8_v1/build_knowledge.py <K1_document_root> <output_directory> --index <CP5_offline_index> [--memory <targets.json> <run_directory>]...`. Obtain K1 documents using `artifacts/cp7_v1/fetch_docs.py`.
+2. Store the key in an environment variable, for example `export ANTHROPIC_API_KEY=...`. Copy the example configuration and fill in models, prices and budget.
+3. First use `artifacts/cp8_v1/dry_run.py` for a zero-cost simulation on real units to verify prompt construction and leakage checks.
+4. Run `repair ... --agent-config <config>`. Budget exhaustion permits normal termination. Unrepaired units retain that status.
+5. To compare the second stage against additional first-stage work on an equal budget (CP9 acceptance, CP10 ablation), run two configurations on the same units. A uses stage1 + stage2. B runs stage1 alone with additional `rounds` and a `budget.max_calls` equal to A’s actual call count. Compare repair rates and costs.
 
-## 5. 运行后留下的记录
+## 5. Execution records
 
-| 位置 | 内容 |
+| Location | Contents |
 |---|---|
-| `units/<id>/llm_calls.json` | 本单元的每次调用：用途（language_check、stage1_repair、stage2_analysis、stage2_propose、stage2_exchange）、模型、请求 SHA-256、是否命中缓存、输入输出令牌、费用、耗时、错误；本单元结束时的预算快照与停止原因 |
-| `units/<id>/repair_steps.json` | `agent_round`：阶段、轮次、知识条目 id、被拒补丁及原因、有效候选数、第二阶段的失败分析与扩展上下文标题、票数；每个候选的试编译结果（`agent` 字段）；`agent_end` 的停止原因 |
-| `result.json` 的 provenance | 被接受的代理改动，步骤为 `stage1` 或 `stage2`，等级为 rewrite（改写错误行）或 addition（插入） |
-| `summary.json` | `llm_calls`、`cost_usd` 累计 |
-| `seal.json` 的 `tools.agent` | 配置中的模型、阶段参数与预算（不含密钥；只有环境变量名） |
+| `units/<id>/llm_calls.json` | Each call for the unit, including purpose (language_check, stage1_repair, stage2_analysis, stage2_propose, stage2_exchange), model, request SHA-256, cache hit status, input and output tokens, cost, elapsed time and errors. Also includes the final unit budget snapshot and stopping reason |
+| `units/<id>/repair_steps.json` | `agent_round` records stage, round, knowledge item IDs, rejected patches and reasons, valid candidate count, second-stage failure analysis and extended-context headings, and vote counts. The `agent` field gives each candidate’s trial compilation result. The `agent_end` entry gives the stopping reason |
+| provenance in `result.json` | Accepted agent edits with step `stage1` or `stage2` and grade rewrite (rewriting an erroneous line) or addition (insertion) |
+| `summary.json` | Cumulative `llm_calls` and `cost_usd` |
+| `tools.agent` in `seal.json` | Configured models, stage parameters and budget. Only environment variable names are recorded and keys are excluded |
 
-密钥从不进入请求记录、缓存文件、日志或任何产物；测试 `test_http_client_reads_the_key_from_the_environment_only` 核对这一点。
+Keys never enter request records, cache files, logs or artifacts. The test `test_http_client_reads_the_key_from_the_environment_only` checks this property.
 
-## 6. 消融开关（CP10，PROMPTS 3.9）
+## 6. Ablation switches (CP10, PROMPTS 3.9)
 
-每个消融就是一份配置文件；同一批单元上跑多份配置，由 `evaluate`（第 7 节）对照。全部模板在 `artifacts/cp10_v1/ablations/`（预算为 0），示例计划为 `artifacts/cp10_v1/ablation_plan.example.json`。
+Each ablation has its own configuration file. Run multiple configurations on the same units and compare them with `evaluate` (Section 7). All templates reside in `artifacts/cp10_v1/ablations/` with a budget of 0. See `artifacts/cp10_v1/ablation_plan.example.json` for an example plan.
 
-| 消融 | 配置写法 |
+| Ablation | Configuration |
 |---|---|
-| 无 RAG / 去掉某个知识来源 | `stage1.sources`、`stage2.sources` 设为 `[]` 或去掉其中的 K1、K2、K3 |
-| 嵌入检索代替 BM25 | 加 `embedding` 段（下表）；精确键仍先取，其余按余弦相似度 |
-| 候选数 N | `stage1.candidates` |
-| 单模型与异构模型 | `stage2.proposers` 只写一个模型名，或写 2–3 个不同模型 |
-| 第二阶段与“第一阶段同等额外预算”的对照 | A：stage1 + stage2；B：去掉 `stage2`，把 `stage1.rounds` 加大，使 B 的调用上限与 A 的实际调用数相同 |
-| 无失败分析 / 无交流轮 | `stage2.analysis: false` / `stage2.exchange: false` |
-| 加入审查代理（D9） | `reviewer: "<模型名>"`：通过编译、本应被接受的候选先问审查模型是否保持行为，答 KEEP 才接受，否则试下一个候选 |
-| LLM 视图中注释可见（D10） | `view: {"comments": true}` |
+| No RAG or removal of a knowledge source | Set `stage1.sources` and `stage2.sources` to `[]` or remove the selected K1, K2 or K3 entry |
+| Embedding retrieval in place of BM25 | Add the `embedding` section below. Exact keys still take precedence, followed by cosine similarity |
+| Candidate count N | `stage1.candidates` |
+| Single model versus heterogeneous models | Give `stage2.proposers` one model name or 2–3 distinct models |
+| Second stage versus equal additional first-stage budget | A uses stage1 + stage2. For B, omit `stage2` and increase `stage1.rounds`, setting the call limit to A’s actual call count |
+| No failure analysis or no exchange round | `stage2.analysis: false` / `stage2.exchange: false` |
+| Add a review agent (D9) | `reviewer: "<model_name>"` asks the reviewer whether a compilable candidate otherwise eligible for acceptance preserves behavior. Accept only on KEEP. Otherwise try the next candidate |
+| Expose comments in the LLM view (D10) | `view: {"comments": true}` |
 
-嵌入模型的要求与写法（agents/llm.py `EmbeddingClient`）：OpenAI 兼容的 `/v1/embeddings` 接口，请求 `{"model", "input": [文本…]}`，读取 `data[].embedding`（按 `index` 排序）与 `usage.prompt_tokens`；每批 `batch` 条（默认 64），与对话模型共用预算、缓存与记录（用途 `embedding`）。
+The `EmbeddingClient` in agents/llm.py requires an OpenAI-compatible `/v1/embeddings` endpoint. It sends `{"model", "input": [texts…]}` and reads `data[].embedding` sorted by `index`, plus `usage.prompt_tokens`. The `batch` parameter defaults to 64 items. Embeddings share budget, cache and logging with chat models under the purpose `embedding`.
 
 ```json
-"embedding": {"model": "<嵌入模型 id>", "api": "openai", "key_env": "OPENAI_API_KEY",
+"embedding": {"model": "<embedding model id>", "api": "openai", "key_env": "OPENAI_API_KEY",
               "base_url": "https://api.openai.com/v1/embeddings", "pricing": {"input_per_million": 0.0}, "batch": 64}
 ```
 
-## 7. 评估计划与报告（CP10）
+## 7. Evaluation plans and reports (CP10)
 
-`compile_repair evaluate --plan <计划.json> --output <新目录>`：每个变体在同一批单元上运行，写出 `report.json`（记录）与 `report.md`（摘要），以及每个变体的逐单元 `rows.jsonl` 与运行目录。
+Run `compile_repair evaluate --plan <plan.json> --output <new_directory>` to apply all variants to the same batch of units. Outputs include `report.json` (records), `report.md` (summary) and a run directory with per-unit `rows.jsonl` for each variant.
 
 ```json
 {
  "seed": 20261129,
  "baseline": "full",
- "real": [{"name": "DAppSCAN failures", "targets": "<CP6 格式的 targets.json>", "limit": 120}],
- "benchmark": {"bases": "compile_repair/artifacts/cp4_v1/bases.jsonl.gz", "corpus_root": "<DAppSCAN-source 目录>",
+ "real": [{"name": "DAppSCAN failures", "targets": "<CP6-format targets.json>", "limit": 120}],
+ "benchmark": {"bases": "compile_repair/artifacts/cp4_v1/bases.jsonl.gz", "corpus_root": "<DAppSCAN-source directory>",
                "recorded_prefix": "DAppSCAN@66a56619c44770e05c2db600fa6468115ff0dcd5/DAppSCAN-source/",
                "operators": ["missing_base_contract", "syntax_error"], "per_operator": 5},
- "variants": {"rules": null, "full": "<配置.json>", "no_rag": "<配置.json>", "single_model": "<配置.json>"}
+ "variants": {"rules": null, "full": "<config.json>", "no_rag": "<config.json>", "single_model": "<config.json>"}
 }
 ```
 
-- `real`：真实失败单元（字段 unit_id、corpus、primary、path、sha、project_root）；`limit` 按 SHA-256(seed:unit_id) 排序后取前若干个，可复现。每个单元运行后核对输入文件未变，变了即停止。
-- `benchmark`（可选）：单文件 CP4 基础按算子破坏、修复后与原图比较（evaluation/benchmark.py `damage_repair_sample`，即 CP6 mini-benchmark 的评分）；每种内容只用一次。
-- `variants`：`null` 为只用确定性规则；其余为第 3 节的配置文件。`baseline` 是消融表比较的对象。
-- 报告的表（PROMPTS 3.9）：每一步的贡献（按语料、按失败类别：环境、确定性、第一阶段、第二阶段，以及参与的各步骤）；外部语料的修复率、改动等级分布、调用、令牌、费用与每次成功的费用；破坏-修复基准（修复、exact、graph_equal、屏蔽元数据哈希后的 exact、恢复原字节）；消融表（相对基线的成功数、多修复、少修复、调用、费用、停止原因）。下游检测按改动等级的报告在 D13 之后。
-- 可复现性：报告记录计划文件与每份配置的 SHA-256、代码提交号与是否有未提交改动（`code_dirty`）、种子、单元列表及其哈希、基准样本；LLM 响应缓存（`cache_dir`）使重跑不再计费。
+- `real` specifies actual failed units using unit_id, corpus, primary, path, sha and project_root. The `limit` parameter selects the first units after sorting by SHA-256(seed:unit_id) for reproducibility. After each unit, check that input files are unchanged and stop on any change.
+- Optional `benchmark` damages single-file CP4 bases by operator and compares repaired graphs with the originals using `damage_repair_sample` in evaluation/benchmark.py, the CP6 mini-benchmark scoring procedure. Each distinct content item is used once.
+- In `variants`, `null` selects deterministic rules only. Other entries refer to Section 3 configuration files. The `baseline` is the reference for the ablation table.
+- Report tables (PROMPTS 3.9) cover step contributions by corpus and failure category (environment, deterministic rules, first stage, second stage and all contributing steps), external corpus repair rates, edit grade distributions, calls, tokens, cost and cost per success. The damage–repair benchmark reports repair, exact, graph_equal, exact after masking metadata hashes and original byte recovery. The ablation table compares successes, additional and lost repairs, calls, costs and stopping reasons against baseline. Downstream detection by edit grade follows D13.
+- For reproducibility the report records SHA-256 digests for the plan and each configuration, code commit, uncommitted changes (`code_dirty`), seed, unit list and its hash, and benchmark samples. The LLM response cache (`cache_dir`) avoids charges on replay.
 
