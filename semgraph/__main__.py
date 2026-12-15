@@ -1,7 +1,9 @@
-"""Command line: python -m semgraph {build,audit,check-batching,train,check-parallel,report,compare,equivalence,crosscheck}
+"""Command line: python -m semgraph {build,audit,audit-structure,check-batching,train,check-parallel,report,compare,equivalence,crosscheck}
 
-    python -m semgraph build --labels category                # all variants, A, both levels
+    python -m semgraph build --labels category                # the legacy variants, A, both levels
+    python -m semgraph build --labels category --variants V2s V3s Ps   # the stage-1 variants
     python -m semgraph audit --labels category                # gates on the recorded audit
+    python -m semgraph audit-structure --variants V0 V2s V3s Ps --json structure.json
     python -m semgraph check-batching --labels category --variants V3 --batch-files 64
     python -m semgraph train --labels category --variants V0 V3 P --repeat 5
     python -m semgraph report --labels category --variants V0 V1 V2 V3 V3noDFG P
@@ -26,7 +28,8 @@ from semgraph import build as builder
 from semgraph.layers import variants
 
 LEVELS = ("node", "contract")
-ALL_VARIANTS = ("V0",) + tuple(variants.VARIANTS)
+DEFAULT_VARIANTS = ("V0",) + tuple(variants.VARIANTS)     # what ``build`` makes by default
+ALL_VARIANTS = ("V0",) + variants.NAMES
 MIN_MATCHED_SHARE = 0.99
 
 # Cross-stack reference (exported on the faithful stack, Dataset A, category labels):
@@ -113,11 +116,13 @@ def audit(work, dataset, labels, categories, levels, log=print):
                                 f"(gate {100 * MIN_MATCHED_SHARE:.0f}%)")
             built = a["variants"]
             for name, v in built.items():
-                if name in variants.PLACEBO_OF:
-                    real = next((r for r, kinds in variants.VARIANTS.items()
-                                if set(kinds) == set(variants.VARIANTS["V2"]) | set(variants.PLACEBO_OF[name])), None)
-                    if real in built and v["relation_triples"]["triples"] != built[real]["relation_triples"]["triples"]:
-                        failures.append(f"{category} {level}: placebo {name} has other relation triples than {real}")
+                real = variants.PLACEBO_REFERENCE.get(name)
+                if real in built and v["relation_triples"]["triples"] != built[real]["relation_triples"]["triples"]:
+                    failures.append(f"{category} {level}: placebo {name} has other relation triples than {real}")
+            v2 = a.get("rule_set_v2")
+            if v2 and v2["files_converged"] != v2["files"]:
+                failures.append(f"{category} {level}: rule set v2 did not converge in "
+                                f"{v2['files'] - v2['files_converged']} files")
     return failures
 
 
@@ -129,7 +134,7 @@ def build_parser():
     common.add_argument("--categories", nargs="+", default=list(mconfig.CATEGORIES),
                         choices=list(mconfig.CATEGORIES))
     common.add_argument("--levels", nargs="+", default=list(LEVELS), choices=LEVELS)
-    common.add_argument("--variants", nargs="+", default=list(ALL_VARIANTS), choices=ALL_VARIANTS)
+    common.add_argument("--variants", nargs="+", default=list(DEFAULT_VARIANTS), choices=ALL_VARIANTS)
     run = argparse.ArgumentParser(add_help=False)
     run.add_argument("--split", default="fixed", choices=training.splits.PROTOCOLS)
     run.add_argument("--batch-files", type=int, default=0)
@@ -144,6 +149,10 @@ def build_parser():
     b = commands.add_parser("build", parents=[common], help="build the variants and their audit")
     b.add_argument("--processes", type=int, default=None)
     commands.add_parser("audit", parents=[common], help="check the recorded audit against the gates")
+    st = commands.add_parser("audit-structure", parents=[common],
+                             help="versioned structure audit of the built graphs (size, auxiliary nodes, reach)")
+    st.add_argument("--json", type=Path, required=True)
+    st.add_argument("--sample", type=int, default=builder.REACH_SAMPLE, help="statement nodes per file for reach")
     gate = commands.add_parser("check-batching", parents=[common, run],
                                help="whole-graph vs file-batched outputs and gradients")
     gate.add_argument("--tolerance", type=float, default=1e-4)
@@ -230,6 +239,13 @@ def main(argv=None):
         names = [v for v in args.variants if v != "V0"]
         builder.build(args.dataset, args.categories, args.levels, args.labels, names, args.work,
                       args.processes)
+        return
+    if args.command == "audit-structure":
+        doc = builder.structure(args.dataset, args.categories, args.levels, args.labels, args.variants,
+                                args.work, args.sample)
+        args.json.parent.mkdir(parents=True, exist_ok=True)
+        args.json.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n")
+        print(f"structure audit written to {args.json}")
         return
     if args.command == "audit":
         failures = audit(args.work, args.dataset, args.labels, args.categories, args.levels)

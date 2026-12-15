@@ -26,9 +26,14 @@ rebuilding upstream's graphs from Dataset A sources (training change record, 202
 
 ``function_node_type`` gives every function node the type upstream's merge gives the ones
 it reaches, so a function's type no longer depends on whether its label collided.
+
+The stage-1 variants (rule set v2) also drop upstream's CFG edges that cannot execute
+(``remove_cfg_edges``): the normal edge after an unconditional failure or a call that never
+returns, and Slither's shortcut from a try statement past its clauses.
 """
 
 UPSTREAM_CALL_TYPES = ("internal_call", "external_call", "solidity_call")
+CFG_TYPES = ("next", "if_true", "if_false")             # upstream's statement-level CFG edges
 CALL_EDGE_OF_KIND = {"internal": "internal_call", "modifier": "internal_call",
                      "library": "library_call", "external": "external_call", "self": "external_call"}
 CALL_GRAPH = ("internal_call", "library_call", "external_call")
@@ -90,3 +95,15 @@ def apply(graph, function_nodes, file_corrections):
             graph.nodes[node]["node_type"] = node_type
             counts["function_nodes_retyped"] += 1
     return counts
+
+
+def remove_cfg_edges(graph, pairs):
+    """Remove upstream's CFG edges between the given (graph node) pairs: the edges rule set v2
+    finds not executable (``exceptions.blocked_edges``). Returns how many were removed."""
+    removed = 0
+    for u, v in sorted(pairs):
+        if graph.has_edge(u, v):
+            for key in [k for k, d in graph[u][v].items() if d.get("edge_type") in CFG_TYPES]:
+                graph.remove_edge(u, v, key)
+                removed += 1
+    return removed

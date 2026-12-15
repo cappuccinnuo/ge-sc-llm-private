@@ -162,6 +162,30 @@ V3 against P separates "failure semantics help" from "more relation types help".
 * A path through a location says that one statement **may** depend on another through storage; it does not establish equal mapping keys, transaction order or a re-entry path. Not tracked: writes through a library's storage parameters, other contracts' storage, the order of calls within one statement.
 * On the 106-file Dataset A sample: 2,143 slots, 2,106 with an edge, 3,391 `swrite` and 4,578 `sread` edges, at most 56 edges at one location; converged in at most 4 rounds.
 
+**Stage-1 variants** (`layers/variants.py`, `build.file_edges_v2`, since 2026-12-15; stage 3 of the plan). Built from rule set v2 and the storage layer; the legacy variants are built exactly as before (all 42 legacy graphs of the 106-file Dataset A sample, and the `probe_calls` digests frozen in `test_variants_v2.py`, are identical to `d3cb9003`).
+
+| variant | edges added to upstream's corrected graph | auxiliary nodes |
+|---|---|---|
+| V2s | executable CFG (upstream's non-executable CFG edges removed) + ICFG + classic CDG (`cdep`) + DFG + `swrite`, `sread` | STATE_VAR |
+| V3s | V2s with the failure-aware CDG (`cdep` = classic ∩ aware, `cdep_abort` = aware only) + `abort`, `raise`, `catch` | STATE_VAR, EXC_EXIT |
+| Ps | V3s with `cdep_abort`, `abort`, `raise`, `catch` rewired inside their functions | same nodes as V3s |
+
+* A variant holds only the auxiliary nodes incident to its own edges; none is isolated. Every variant scores V0's targets (the B2R line check passes for all seven sample categories).
+* **Placebo Ps** (`placebo_v2`): each edge keeps one end (an `abort` edge its exit, the others their source) and its other end is drawn from the statements of the same node type in the same function or modifier copy, never the original end. Relation triples, edge counts, vertices and anchor degrees equal V3s's. A degree-preserving permutation across the file was tried first and rejected: it connected failure points to other functions' exits and raised 3-hop reach from 8.5% (V3s) to 18.6% of a file, a difference in locality rather than semantics. The local placebo reaches 9.2%. The legacy placebo P has the same problem against V3 (35.0% against 22.9%).
+* **Structure audit** (`python -m semgraph audit-structure`, version `structure-audit-v1`): per set and variant, size and growth over V0, auxiliary nodes, isolated auxiliary nodes, STATE_VAR degree, edges, relation triples, node types without incoming messages after reflection, and reach (share of the file's nodes, auxiliary nodes included, within 1–3 hops of up to 20 seeded statement nodes per file, edges reflected). The reference for the sample is `reference/structure-A-sample.json`, with the sample's files and hashes.
+* `audit` checks that each placebo has its reference variant's relation triples (P against V3, Ps against V3s, `PLACEBO_REFERENCE`) and that rule set v2 converged in every file.
+
+Median reach over the seven sample sets (node level):
+
+| variant | 1 hop | 2 hops | 3 hops |
+|---|---|---|---|
+| V0 | 0.7% | 1.2% | 1.8% |
+| V2s | 1.3% | 3.9% | 8.6% |
+| V3s | 1.2% | 3.9% | 8.5% |
+| Ps | 1.2% | 4.3% | 9.2% |
+| V3 (legacy, file-wide REVERT) | 1.5% | 5.4% | 22.9% |
+| P (legacy) | 1.8% | 8.6% | 35.0% |
+
 ## Gates (Dataset A, category labels; cloud, 2026-12-02)
 
 * **Matching: 100% in every set.** All 7 categories × 2 levels; 0 files without facts. For example, reentrancy line level matched 15,523/15,523 statements and contract level 26,084/26,084. The gate is ≥ 99%.
@@ -342,7 +366,7 @@ semgraph/
   layers/corrections.py  corrections to upstream's graph (modifier bypass, call graph, function node types)
   layers/exceptions.py   exception rule set v2: executable flow, failure summaries, exits, abort/raise/catch, CDG split
   layers/storage.py      storage layer v2: locations, entries, rollback-aware swrite / sread
-  layers/variants.py variant definitions, placebo, writing edges into the graph
+  layers/variants.py variant definitions (legacy and stage-1), placebos, writing edges and auxiliary nodes
 mandohgt/splits.py   recorded splits (shared with mandohgt runs)
 mandohgt/batching.py file-batched exact training, directional reflection, equivalence check
 tests/semgraph/      unit tests (fixtures: probe08 / probe04 / probe_ip / probe_calls / probe_exc / probe_exc04 / probe_store with their facts;
@@ -359,6 +383,7 @@ Work area (`$MANDOHGT_WORK`):
 
 ## Change log
 
+* 2026-12-15 (stage 3 of the plan): stage-1 variants V2s, V3s, Ps assembled from rule set v2 (`build.file_edges_v2`, `variants.VARIANTS_V2`), with EXC_EXIT and STATE_VAR nodes and upstream's non-executable CFG edges removed (`corrections.remove_cfg_edges`); local placebo `placebo_v2`; `audit-structure` command and `reference/structure-A-sample.json`; `audit` uses explicit placebo references and gates rule set v2 convergence. `build` still makes the legacy variants by default; the new ones are chosen with `--variants V2s V3s Ps`. Legacy graphs unchanged. Tests: `test_variants_v2.py`.
 * 2026-12-15 (stage 2 of the plan): storage layer v2 (`layers/storage.py`) and facts format v8 (`state_variables`; `entry_kind` `initializer` for Slither's initializer functions; additive, legacy fields unchanged). Not yet used by any variant; stage 3 assembles it. Tests: `test_storage.py` with `probe_store.sol` (0.8.4).
 * 2026-12-15 (stage 1 of the plan): exception rule set v2 (`layers/exceptions.py`) and facts format v7 (`entry_kind`, `fail_extra`, `asm`, `halts`, `try_ok`; additive, legacy fields unchanged). Not yet used by any variant; stage 3 assembles it into V2s, V3s and Ps. `dependence._control_dependences` takes the statements that end in failure (default: none, the legacy behaviour). Tests: `test_exceptions.py` with `probe_exc.sol` (0.8.4) and `probe_exc04.sol` (0.4.24).
 * 2026-12-15 (stage 0 of `docs/semgraph_stage1_completion_plan.md`): the B2R line driver's target identity treats the function node types as one class, so the corrected V3 and P pass its V0 check again (the corrections had made it fail); one set of auxiliary node types (`REVERT`, `EXC_EXIT`, `STATE_VAR`) replaces the literal `"REVERT"` in scoring, batching and matching. Graphs are unchanged. Test: `test_corrected_variants_keep_v0s_scored_targets`.

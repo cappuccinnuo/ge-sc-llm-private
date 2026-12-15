@@ -1,7 +1,7 @@
 # SemGraph stage 1 · Plan for completing the graph construction
 
 **Author** Claude  ·  **Date** 2026-12-15  ·  **Branch** `train/b2r-contract-4090`  ·  **Base revision** `d3cb9003`
-**Status** Approved 2026-12-15 with four graph settings (section 5). Stages 0–2 implemented the same day; progress is recorded in `docs/history/training_changes_semgraph_stage1.md`.
+**Status** Approved 2026-12-15 with four graph settings (section 5). Stages 0–3 implemented the same day; progress is recorded in `docs/history/training_changes_semgraph_stage1.md`.
 **Supersedes** the plan given in chat on 2026-12-15, revised after Codex's design review of the same day.
 
 ## Contents
@@ -47,7 +47,7 @@ Each point was checked against the code at `d3cb9003`. Verdicts: **Accept**, **M
 | C3 | `raise` must separate handled from escaping outcomes | Accept | Handled outcomes go to the matching catch; only escaping outcomes go to the caller's exit (stage 1). |
 | D1 | Split the CDG into C ∩ A and A ∖ C, and check the identity | Accept | Stage 3 test: the emitted `cdep ∪ cdep_abort` equals A exactly. |
 | D2 | Assembly: Yul AST and text paths; version-aware `unchecked` | Accept | Stage 1 (failure sources); the bits follow with the semantic-enhancement stage. Unclassified cases are recorded. |
-| D3 | Placebo can exhaust attempts or keep original edges; its audit compares too little | Accept, simplified | Degree-preserving target permutation within each canonical relation and file, with a fixed seed. The audit reports per-file triple histograms, changed-edge fractions and singleton groups (stage 3). This is also simpler than the current sampler. |
+| D3 | Placebo can exhaust attempts or keep original edges; its audit compares too little | Accept, revised in stage 3 | Planned: degree-preserving target permutation per canonical relation and file. Measured in stage 3, it broke locality (see section 5), so Ps keeps each edge's anchor and redraws the other end inside the same function copy. The manifest reports edges, changed edges and edges kept for lack of a candidate; `audit` compares relation triples with V3s. |
 | G1 | GraphCodeBERT arm: frozen projection plus `authors` pooling block any trainable IR layer | Accept, generalised | Applies to every contract-level arm, not only GraphCodeBERT (see section 1). GraphCodeBERT itself is deferred from stage 1. |
 | G2 | Share attention and message matrices by directed edge name; keep triple ids for prior and aggregation | Accept as design | Section 6. Deferred. |
 | E1 | V0c removes the bypass without a replacement path | Accept | Confirmed: in V0c the modifier invocation's only forward edge is gone, so the body is unreachable from the entry along forward edges. V0c is dropped from comparisons and kept only as a historical diagnostic. |
@@ -149,9 +149,11 @@ Stage 1 trains every setting with the current `nodetype` features. The design be
 | S0 | V0 | the baseline; every claim is measured against it |
 | S1 | V2s: executable CFG + ICFG + classic CDG + DFG + storage, no exception layer | the only way to show what failure semantics add beyond a standard dependence graph; historically this gap was small (V3 − V2 = +0.67 on Dataset A) |
 | S2 | **V3s**: the method | |
-| S3 | Ps: V3s with `cdep_abort`, `abort`, `raise` and `catch` permuted (degree-preserving, fixed seed) | answers "it is just more edges"; historically P came close to V3 on B2R (74.1 vs 75.9) |
+| S3 | Ps: V3s with `cdep_abort`, `abort`, `raise` and `catch` rewired inside their functions (local placebo, fixed seed; see the note below) | answers "it is just more edges"; historically P came close to V3 on B2R (74.1 vs 75.9) |
 
 All four use `nodetype` features. V0 under upstream reflection stays as a reference from the existing results; it isn't re-run.
+
+**Placebo, revised in stage 3.** The degree-preserving permutation planned for Ps (review item D3) was implemented and measured first. It reconnected failure points to other functions' exits, and raised the median 3-hop reach from 8.5% of a file (V3s) to 18.6%: Ps would have differed from V3s in locality, not only in semantics. Ps now keeps each edge's anchor (an `abort` edge's exit, the other edges' source) and draws its other end from the statements of the same node type in the same function copy: relation triples, edge counts, vertices and anchor degrees equal V3s's, and reach is 9.2%. The structure audit (`semgraph/reference/structure-A-sample.json`) records both. The legacy placebo P shows the same effect against V3 (35.0% against 22.9%), which qualifies the earlier V3-versus-P results.
 
 **Pre-registered claims** (fixed before any outer-test result is inspected):
 

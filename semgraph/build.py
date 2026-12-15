@@ -16,6 +16,10 @@ Every variant (not V0) also corrects upstream's own graph (``layers.corrections`
 modifier bypass edges are removed, the call graph is rebuilt from Slither's resolution with
 typed call kinds, and function nodes get one consistent node type. The manifest and the
 audit record what was corrected.
+
+The stage-1 variants (V2s, V3s, Ps; ``layers.variants``) are assembled from rule set v2
+(``file_edges_v2``): the same corrections, upstream's non-executable CFG edges removed, and
+auxiliary EXC_EXIT and STATE_VAR nodes. The legacy variants are built exactly as before.
 """
 import hashlib
 import json
@@ -31,7 +35,7 @@ from mandohgt import config as mconfig
 from mandohgt import graphs as mgraphs
 from semgraph.extract import facts as factlib
 from semgraph.extract import matching
-from semgraph.layers import corrections, dependence, icfg, variants
+from semgraph.layers import corrections, dependence, exceptions, icfg, storage, variants
 
 FACTS_VERSION = "semgraph-facts-v8"
 
@@ -143,15 +147,7 @@ def file_edges(facts, file_blocks):
                 out[gb].add(ga)
         return out
 
-    fixes = {
-        "bypass": {(gid(a), gid(b)) for a, b in corrections.bypass_edges(functions)
-                   if gid(a) is not None and gid(b) is not None},
-        "call_graph": {t: {(fnode(a), fnode(b)) for a, b in pairs
-                           if fnode(a) is not None and fnode(b) is not None}
-                       for t, pairs in corrections.call_graph(functions).items()},
-        "node_types": {m["function_node"]: corrections.function_node_type(functions[fi])
-                       for fi, m in enumerate(mapping) if m is not None},
-    }
+    fixes = _corrections_of(functions, mapping, gid, fnode)
     matched, total = matching.coverage(file_blocks, mapping)
     kinds = Counter(k for ref, ks in failures.items() if gid(ref) is not None for k in ks)
     swallowed = sum(len(f["swallowed"]) for f in functions)
@@ -160,6 +156,125 @@ def file_edges(facts, file_blocks):
              "failure_kinds": dict(kinds), "swallowed_calls": swallowed,
              "controllers_classic": controllers(classic), "controllers_aware": controllers(aware)}
     return mapped, fixes, audit
+
+
+def _corrections_of(functions, mapping, gid, fnode):
+    """The corrections of upstream's graph for one file, on graph node ids."""
+    return {
+        "bypass": {(gid(a), gid(b)) for a, b in corrections.bypass_edges(functions)
+                   if gid(a) is not None and gid(b) is not None},
+        "call_graph": {t: {(fnode(a), fnode(b)) for a, b in pairs
+                           if fnode(a) is not None and fnode(b) is not None}
+                       for t, pairs in corrections.call_graph(functions).items()},
+        "node_types": {m["function_node"]: corrections.function_node_type(functions[fi])
+                       for fi, m in enumerate(mapping) if m is not None},
+    }
+
+
+def _aux_key(ref):
+    return (1, ref[1], ref[2]) if ref[0] == storage.STATE else (0, ref[0], "")
+
+
+def file_edges_v2(facts, file_blocks, file_name, next_id):
+    """Rule set v2 for one file: {"edges": {v2 edge set: pairs of graph node ids}, "aux":
+    {auxiliary node id: attributes}, "blocked": CFG edges to remove, "fixes": the
+    corrections, "audit": counts}, and the next free node id. Auxiliary nodes are created
+    only for exits and locations with an edge whose other end is in the graph."""
+    functions = facts["functions"]
+    mapping = matching.match_file(file_blocks, facts)
+    summary = exceptions.Summary(functions)
+    store = storage.Storage(functions, facts.get("state_variables", []), summary)
+    typed = dict(exceptions.icfg_edges(functions, summary))
+    split, classic, aware = exceptions.control_edges(functions, summary)
+    typed.update(split)
+    typed["cdep_classic"] = classic
+    typed.update(dependence.data_edges(functions))
+    typed.update(exceptions.exception_edges(functions, summary))
+    storage_edges = store.edges()
+    typed.update(storage_edges)
+
+    def is_aux(ref):
+        return ref[0] == storage.STATE or ref[1] == exceptions.EXC
+
+    def gid(ref):
+        if is_aux(ref):
+            return ref
+        m = mapping[ref[0]]
+        return None if m is None else m["nodes"][ref[1]]
+
+    kept = {}
+    for edge_type, pairs in typed.items():
+        kept[edge_type] = {(gid(a), gid(b)) for a, b in pairs
+                           if gid(a) is not None and gid(b) is not None and gid(a) != gid(b)}
+    refs = sorted({x for pairs in kept.values() for pair in pairs for x in pair if isinstance(x, tuple)}, key=_aux_key)
+    ids, aux = {}, {}
+    declared = {(v["contract"], v["canonical"]): v for v in facts.get("state_variables", [])}
+    for ref in refs:
+        ids[ref] = next_id
+        if ref[0] != storage.STATE:
+            f = functions[ref[0]]
+            aux[next_id] = {"node_type": variants.EXC_EXIT_TYPE, "contract_name": f["contract"],
+                            "function_fullname": f["full_name"], "source_file": file_name}
+        else:
+            aux[next_id] = {"node_type": variants.STATE_VAR_TYPE, "contract_name": ref[1], "node_expression": ref[2],
+                            "declaration_lines": list(declared.get((ref[1], ref[2]), {}).get("lines", [])),
+                            "source_file": file_name}
+        next_id += 1
+    edges = {t: {(ids.get(a, a), ids.get(b, b)) for a, b in pairs} for t, pairs in kept.items()}
+    blocked = {(gid(a), gid(b)) for a, b in exceptions.blocked_edges(functions, summary)
+               if gid(a) is not None and gid(b) is not None}
+
+    def fnode(fi):
+        m = mapping[fi]
+        return None if m is None else m["function_node"]
+
+    audit = {"converged": summary.converged and store.converged,
+             "copies_that_return": len(summary.returns), "copies_that_fail_outward": len(summary.escapes),
+             "failure_points": len(summary.points), "ends_in_failure": len(summary.terminated),
+             "cdg_classic": len(classic), "cdg_aware": len(aware), "cdg_classic_only": len(classic - aware),
+             "blocked_edges": len(blocked), "storage": store.audit(storage_edges)}
+    return {"edges": edges, "aux": aux, "blocked": blocked,
+            "fixes": _corrections_of(functions, mapping, gid, fnode), "audit": audit}, next_id
+
+
+def _placebo_context(graph, file_blocks, aux):
+    """Node types, the function or modifier copy (scope) of every node of one file, and
+    its statement nodes by (scope, node type): what the local placebo draws from."""
+    node_types, node_scope, candidates = {}, {}, defaultdict(list)
+    for (contract, function), block in sorted(file_blocks.items(), key=lambda kv: str(kv[0])):
+        for node, _ in block["statements"]:
+            node_types[node], node_scope[node] = graph.nodes[node]["node_type"], (contract, function)
+            candidates[((contract, function), node_types[node])].append(node)
+        for node in block["function_nodes"]:
+            node_types[node], node_scope[node] = graph.nodes[node]["node_type"], (contract, function)
+    for node, attrs in aux.items():
+        node_types[node] = attrs["node_type"]
+        node_scope[node] = (attrs.get("contract_name"), attrs.get("function_fullname"))
+    return node_types, node_scope, candidates
+
+
+def _assemble_v2(name, base_graph, files, blocks, v2_of):
+    """One v2 variant's graph, and its corrections, auxiliary-node and placebo counts."""
+    graph = base_graph.copy()
+    corrected, aux_count, placebo = Counter(), Counter(), Counter()
+    for f in files:
+        e = v2_of.get(f)
+        if e is None:                      # files without facts keep upstream's graph as it is
+            continue
+        corrected.update(corrections.apply(graph, function_nodes(blocks[f]), e["fixes"]))
+        corrected["blocked_edges_removed"] += corrections.remove_cfg_edges(graph, e["blocked"])
+        chosen = variants.chosen_v2(name, e["edges"])
+        if name in variants.PLACEBO_OF_V2:
+            real = {t: e["edges"][t] for t in variants.PLACEBO_OF_V2[name]}
+            node_types, node_scope, candidates = _placebo_context(graph, blocks[f], e["aux"])
+            permuted, stats = variants.placebo_v2(f, real, node_types, node_scope, candidates)
+            chosen.update(permuted)
+            placebo.update(stats)
+        incident = {x for pairs in chosen.values() for pair in pairs for x in pair if x in e["aux"]}
+        variants.add_auxiliary(graph, {n: e["aux"][n] for n in incident})
+        aux_count.update(e["aux"][n]["node_type"] for n in incident)
+        variants.add_to_graph(graph, f, None, chosen)
+    return graph, corrected, aux_count, placebo
 
 
 # --------------------------------------------------------------------------- one set
@@ -175,6 +290,9 @@ def build_set(dataset, category, level, labels, variant_names, facts_by_file, wo
     next_id = max(base_graph.nodes) + 1
     revert_of = {f: next_id + i for i, f in enumerate(files)}
     per_file, fixes_of, audit_rows = {}, {}, {}
+    legacy_names = [n for n in variant_names if variants.rule_set(n) == "legacy"]
+    v2_names = [n for n in variant_names if variants.rule_set(n) == "v2"]
+    v2_of, v2_next = {}, next_id + len(files)
     for f in files:
         facts = facts_by_file.get(f)
         if facts is None or "error" in facts:
@@ -186,9 +304,13 @@ def build_set(dataset, category, level, labels, variant_names, facts_by_file, wo
         per_file[f] = {t: {(revert if a == dependence.REVERT else a, revert if b == dependence.REVERT else b)
                            for a, b in es} for t, es in edges.items()}
         audit_rows[f] = audit
+        if v2_names:
+            v2_of[f], v2_next = file_edges_v2(facts, blocks[f], f, v2_next)
     labelled = {n for n, d in base_graph.nodes(data=True) if d.get("node_info_vulnerabilities")}
     summary = _audit_summary(dataset, category, level, labels, base_graph, audit_rows, per_file, labelled)
-    for name in variant_names:
+    if v2_names:
+        summary["rule_set_v2"] = _audit_v2(v2_of)
+    for name in legacy_names:
         graph = base_graph.copy()
         corrected = Counter()
         for f in files:
@@ -226,10 +348,61 @@ def build_set(dataset, category, level, labels, variant_names, facts_by_file, wo
                                                               "corrections")}
         log(f"  {category} {level} {name}: {graph.number_of_nodes()} nodes, {graph.number_of_edges()} edges")
         del graph  # release this variant before copying the base for the next one
+    for name in v2_names:
+        graph, corrected, aux_count, placebo = _assemble_v2(name, base_graph, files, blocks, v2_of)
+        out_dir = _set_dir(variant_root(dataset, labels, name, work), category, level, dataset)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        with open(out_dir / "cfg_cg_compressed_graphs.gpickle", "wb") as fh:
+            pickle.dump(graph, fh, protocol=4)
+        if (base_dir / "graph_labels.json").exists():
+            shutil.copyfile(base_dir / "graph_labels.json", out_dir / "graph_labels.json")
+        counts = Counter(d["edge_type"] for _, _, d in graph.edges(data=True))
+        manifest = {
+            "dataset": dataset, "category": category, "level": level, "labels": labels,
+            "variant": name, "rule_set": "v2",
+            "edge_types": list(variants.VARIANTS_V2[name]) + list(variants.PLACEBO_OF_V2.get(name, ())),
+            "base": {"content_sha256": base_manifest["graphs"]["cfg_cg"]["content_sha256"],
+                     "nodes": base_graph.number_of_nodes(), "edges": base_graph.number_of_edges()},
+            "not_compiled": base_manifest.get("not_compiled", []),
+            "graphs": {"cfg_cg": {"nodes": graph.number_of_nodes(), "edges": graph.number_of_edges(),
+                                  "labeled_nodes": len(labelled),
+                                  "content_sha256": mgraphs.content_digest(graph)}},
+            "edge_counts": dict(sorted(counts.items())),
+            "relation_triples": _triples(graph),
+            "corrections": dict(sorted(corrected.items())),
+            "auxiliary_nodes": dict(sorted(aux_count.items())),
+        }
+        if placebo:
+            manifest["placebo"] = dict(sorted(placebo.items()))
+        (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2))
+        summary["variants"][name] = {k: manifest[k] for k in ("graphs", "edge_counts", "relation_triples",
+                                                              "corrections", "auxiliary_nodes", "placebo")
+                                     if k in manifest}
+        log(f"  {category} {level} {name}: {graph.number_of_nodes()} nodes, {graph.number_of_edges()} edges")
+        del graph
     audit_dir = semgraph_root(work) / dataset / labels / "audit"
     audit_dir.mkdir(parents=True, exist_ok=True)
     (audit_dir / f"{category}-{level}.json").write_text(json.dumps(summary, indent=2))
     return summary
+
+
+def _audit_v2(v2_of):
+    """Rule set v2 totals over a set's files."""
+    total = Counter()
+    for e in v2_of.values():
+        a = e["audit"]
+        total["files"] += 1
+        total["files_converged"] += a["converged"]
+        for k, v in a.items():
+            if k == "storage":
+                for sk, sv in v.items():
+                    if sk == "rounds":
+                        total["storage_rounds_max"] = max(total["storage_rounds_max"], sv)
+                    elif isinstance(sv, (int, float)) and not isinstance(sv, bool):
+                        total["storage_" + sk] += sv
+            elif k != "converged":
+                total[k] += v
+    return dict(sorted(total.items()))
 
 
 def blocks_nodes(file_blocks):
@@ -247,7 +420,7 @@ def function_nodes(file_blocks):
 def _triples(graph):
     triples = Counter((graph.nodes[a]["node_type"], d["edge_type"], graph.nodes[b]["node_type"])
                       for a, b, d in graph.edges(data=True))
-    new = {t: n for t, n in triples.items() if t[1] in variants.EDGE_TYPES}
+    new = {t: n for t, n in triples.items() if t[1] in variants.EDGE_TYPES or t[1] in variants.EDGE_TYPES_V2}
     same_type = sum(n for t, n in new.items() if t[0] == t[2])
     return {"triples": len(triples), "rare_triples_lt10": sum(1 for n in triples.values() if n < 10),
             "new_edges": sum(new.values()), "new_edges_same_node_type": same_type}
@@ -289,6 +462,87 @@ def _audit_summary(dataset, category, level, labels, graph, rows, per_file, labe
         "labelled_statements_whose_controllers_change": changed_labelled,
         "variants": {},
     }
+
+
+# --------------------------------------------------------------------------- structure audit
+
+STRUCTURE_AUDIT_VERSION = "structure-audit-v1"
+REACH_HOPS = (1, 2, 3)
+REACH_SAMPLE = 20
+
+
+def graph_path(dataset, category, level, labels, variant, work=None):
+    return _set_dir(variant_root(dataset, labels, variant, work), category, level, dataset) / "cfg_cg_compressed_graphs.gpickle"
+
+
+def graph_structure(graph, base=None, sample=REACH_SAMPLE):
+    """Structure of one built graph: size (and growth over ``base``), auxiliary nodes,
+    edges and relation triples, node types without incoming messages after reflection,
+    and reach. Reach: for up to ``sample`` statement nodes per file (seeded by the file
+    name), the share of the file's nodes, auxiliary ones included, within k hops of the
+    undirected graph (edges reflected, as HGT sees them)."""
+    import random
+    import statistics
+    import networkx as nx
+    types = Counter(d["node_type"] for _, d in graph.nodes(data=True))
+    incident = Counter()
+    for a, b in graph.edges():
+        incident[a] += 1
+        incident[b] += 1
+    aux_types = set(mconfig.AUXILIARY_NODE_TYPES)
+    aux = [n for n, d in graph.nodes(data=True) if d["node_type"] in aux_types]
+    state = [incident[n] for n in aux if graph.nodes[n]["node_type"] == variants.STATE_VAR_TYPE]
+    typed_incident = {graph.nodes[n]["node_type"] for n in incident}
+    undirected = nx.Graph(graph)
+    by_file = defaultdict(list)
+    for n, d in graph.nodes(data=True):
+        by_file[d.get("source_file")].append(n)
+    reach = {k: [] for k in REACH_HOPS}
+    for f in sorted(by_file, key=str):
+        nodes = by_file[f]
+        statements = sorted(n for n in nodes if str(graph.nodes[n].get("label", "")).startswith(matching.STATEMENT_LABEL))
+        rng = random.Random(int(hashlib.sha256(str(f).encode()).hexdigest()[:16], 16))
+        for n in rng.sample(statements, min(sample, len(statements))):
+            dist = Counter(nx.single_source_shortest_path_length(undirected, n, cutoff=max(REACH_HOPS)).values())
+            within = 0
+            for k in range(1, max(REACH_HOPS) + 1):
+                within += dist.get(k, 0)
+                if k in reach:
+                    reach[k].append(within / len(nodes))
+    out = {"nodes": graph.number_of_nodes(), "edges": graph.number_of_edges(),
+           "node_types": dict(sorted(types.items())),
+           "auxiliary_nodes": dict(sorted(Counter(graph.nodes[n]["node_type"] for n in aux).items())),
+           "isolated_auxiliary_nodes": sum(1 for n in aux if not incident[n]),
+           "state_var_degree": {"max": max(state), "mean": statistics.mean(state)} if state else None,
+           "edge_counts": dict(sorted(Counter(d["edge_type"] for _, _, d in graph.edges(data=True)).items())),
+           "relation_triples": _triples(graph),
+           "node_types_without_incoming_after_reflection": sorted(set(types) - typed_incident),
+           "reach": {str(k): {"median": statistics.median(v), "mean": statistics.mean(v), "statements": len(v)}
+                     for k, v in reach.items() if v}}
+    if base is not None:
+        out["growth_over_V0"] = {"nodes": graph.number_of_nodes() / base.number_of_nodes() - 1,
+                                 "edges": graph.number_of_edges() / base.number_of_edges() - 1}
+    return out
+
+
+def structure(dataset, categories, levels, labels, variant_names, work=None, sample=REACH_SAMPLE, log=print):
+    """The versioned structure audit of built graphs (``python -m semgraph audit-structure``)."""
+    import networkx as nx
+    out = {"version": STRUCTURE_AUDIT_VERSION, "dataset": dataset, "labels": labels,
+           "reach": {"hops": list(REACH_HOPS), "statements_per_file": sample, "seed": "sha256 of the file name",
+                     "graph": "undirected: edges reflected, as HGT sees them",
+                     "denominator": "all nodes of the file, auxiliary nodes included"},
+           "sets": {}}
+    for category in categories:
+        for level in levels:
+            base = nx.read_gpickle(graph_path(dataset, category, level, labels, "V0", work))
+            rows = {}
+            for name in variant_names:
+                graph = base if name == "V0" else nx.read_gpickle(graph_path(dataset, category, level, labels, name, work))
+                rows[name] = graph_structure(graph, None if name == "V0" else base, sample)
+                log(f"  {category} {level} {name}: {rows[name]['nodes']} nodes, {rows[name]['edges']} edges")
+            out["sets"][f"{category}-{level}"] = rows
+    return out
 
 
 # --------------------------------------------------------------------------- driver

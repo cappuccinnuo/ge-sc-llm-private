@@ -113,3 +113,32 @@ Base: stage 1.
   - 3,391 `swrite` and 4,578 `sread` edges; at most 56 edges at one location.
 
 **Consequence.** The facts cache key changes again (v8). Legacy graphs come out the same.
+
+## Stage 3 · Stage-1 variants, local placebo, structure audit (2026-12-15, Claude)
+
+Base: stage 2.
+
+**Scope.** Assemble rule set v2 and the storage layer into the stage-1 variants V2s, V3s and Ps; a placebo for them; a versioned structure audit; and proof that the legacy variants are unchanged.
+
+**Changes.**
+
+| File | Change |
+|---|---|
+| `semgraph/layers/variants.py` | `VARIANTS_V2` (V2s, V3s, Ps), `EXCEPTION`, `STORAGE`, `CDEP_SOURCE` (V2s takes the classic CDG, V3s and Ps the part shared with the failure-aware CDG), `PLACEBO_REFERENCE` (P → V3, Ps → V3s), `NAMES`, `rule_set`, `chosen_v2`, `placebo_v2`, `add_auxiliary`. Legacy definitions and the legacy `placebo` unchanged (the diff only adds lines). |
+| `semgraph/layers/corrections.py` | `remove_cfg_edges`: removes upstream's CFG edges (`next`, `if_true`, `if_false`) that rule set v2 finds not executable. |
+| `semgraph/build.py` | `file_edges_v2` (v2 edge sets on graph ids, EXC_EXIT and STATE_VAR nodes for exits and locations with an edge, blocked CFG edges, corrections, audit); `_assemble_v2`; `build_set` builds legacy names exactly as before and v2 names after them; manifests of v2 variants add `rule_set`, `auxiliary_nodes`, `placebo`; set audits add `rule_set_v2`; `graph_structure`, `structure` and `graph_path` for the structure audit. |
+| `semgraph/__main__.py` | `audit-structure --json`; `--variants` accepts V2s, V3s, Ps (the default list stays the legacy one, so existing launchers build what they built); `audit` uses `PLACEBO_REFERENCE` and fails when rule set v2 did not converge in a file. |
+| `semgraph/reference/structure-A-sample.json` (new) | the structure audit of V0, V2s, V3s, Ps, V3 and P on the 106-file Dataset A sample, with the sample's files and hashes, the legacy rebuild check and the v2 build totals |
+| `tests/semgraph/test_variants_v2.py` (new) | 8 tests (below) |
+| `semgraph/README.md`, `docs/semgraph_stage1_completion_plan.md` | the variants, the placebo revision, the audit |
+
+**Placebo: a revision of the plan, found by the structure audit.** The planned degree-preserving permutation (review item D3) was implemented first. On the sample it changed 85–92% of the exception edges and kept every relation triple, but it reconnected failure points to other functions' exits: median 3-hop reach rose from 8.5% of a file (V3s) to 18.6% (Ps). A V3s-versus-Ps difference would then mix semantics with locality. `placebo_v2` therefore keeps each edge's anchor (the exit of an `abort` edge, the source of the others) and draws the other end from the statements of the same node type in the same function or modifier copy, never the original end. Relation triples, edge counts, vertices and anchor degrees equal V3s's; 71–80% of the edges change per category, the rest (small functions without another statement of that type) keep their end and are counted; 3-hop reach is 9.2%. The legacy placebo P has the same problem against V3 (35.0% against 22.9%), which qualifies the earlier V3-versus-P comparisons (Dataset A: V3 − P = +0.85; B2R line level: 75.9 against 74.1).
+
+**Verification.**
+- Legacy variants: all 42 graphs (V0c, V1, V2, V3, V3noDFG, P × 7 categories) of the 106-file sample, built by the final code and by `d3cb9003` from the same upstream graphs and facts, have identical file bytes, content digests and manifests. `test_legacy_variants_are_frozen` keeps the six `probe_calls` digests of `d3cb9003`. (An intermediate edit had dropped the legacy `placebo`; this test caught it before delivery.)
+- New variants on the sample: V2s, V3s and Ps score exactly V0's targets in all seven categories (`b2r_line.scored_support`); no isolated auxiliary node; no node type without incoming messages after reflection; Ps has V3s's relation triples and edge counts in every category; largest STATE_VAR degree 56. Reentrancy, for example: 226 EXC_EXIT and 120 STATE_VAR nodes; rule set v2 converged in all 14 files.
+- Reach (median over the seven sets, 1/2/3 hops): V0 0.7/1.2/1.8%, V2s 1.3/3.9/8.6%, V3s 1.2/3.9/8.5%, Ps 1.2/4.3/9.2%, legacy V3 1.5/5.4/22.9%, legacy P 1.8/8.6/35.0%.
+- Tests: `tests/semgraph` 109 passed, 1 skipped (Python 3.8.20, Slither 0.8.0, networkx 2.5.1); with `tests/mandohgt` 144 passed, 5 skipped (Python 3.13). Deliberate faults (placebo drawing across functions; a changed legacy placebo seed) made 2 and 1 tests fail.
+- Building all nine variants of the sample's seven sets took 17 s.
+
+**Consequence.** Nothing changes for the existing launchers: `build` makes the legacy variants by default, and their graphs are unchanged. The stage-1 variants exist for `--variants V2s V3s Ps`; stage 4 wires them into the B2R drivers.
