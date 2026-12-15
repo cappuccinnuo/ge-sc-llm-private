@@ -166,6 +166,16 @@ def effective_schedule(level):
 CONTRACT_POOLINGS = ("authors", "differentiable")
 DEFAULT_POOLING = "authors"
 
+# Node types a graph variant may add for message passing only (semgraph). They are never
+# scored and never targets: REVERT is the file-wide failure node of the legacy variants,
+# EXC_EXIT and STATE_VAR the exceptional exits and storage locations of the newer ones.
+AUXILIARY_NODE_TYPES = ("REVERT", "EXC_EXIT", "STATE_VAR")
+# Function node types: upstream's merge gives the function nodes it reaches CONTRACT_FUNCTION
+# or FALLBACK_FUNCTION and leaves the others FUNCTION_NAME. semgraph's corrections give every
+# function node one consistent type, so a variant may move a function node within this group;
+# it stays the same scored target.
+FUNCTION_NODE_TYPES = ("FUNCTION_NAME", "CONTRACT_FUNCTION", "FALLBACK_FUNCTION")
+
 
 # Buggy-F1 of MANDO-HGT with node-type one-hot features on source code: Table II
 # (contract level) and Table III (line level) of the paper; averages over 20 runs.

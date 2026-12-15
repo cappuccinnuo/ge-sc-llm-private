@@ -144,3 +144,27 @@ def test_every_variant_but_v0_is_corrected_and_v0c_adds_nothing_else():
     assert variants.VARIANTS["V0c"] == ()
     assert not variants.has_revert("V0c")
     assert "V0" not in variants.VARIANTS                               # V0 stays upstream's graph
+
+
+def test_corrected_variants_keep_v0s_scored_targets():
+    """The B2R line driver requires every variant to score V0's targets. The corrections retype
+    function nodes, auxiliary nodes are added, and the targets must still be the same."""
+    from semgraph import b2r_line as line
+    category = "reentrancy"
+    counts0, _, hash0 = line.scored_support(load_upstream_graph(), category)
+    g = load_upstream_graph()
+    blocks = matching.graph_blocks(g)[FILE]
+    edges, fixes, _ = build.file_edges(load_facts("probe_calls"), blocks)
+    assert corrections.apply(g, build.function_nodes(blocks), fixes)["function_nodes_retyped"] > 0
+    revert = "REVERT@" + FILE
+    typed = {t: {tuple(revert if r == dependence.REVERT else r for r in pair) for pair in edges.get(t, ())}
+             for t in variants.VARIANTS["V3"]}
+    variants.add_to_graph(g, FILE, revert, typed)
+    for extra in ("EXC_EXIT", "STATE_VAR"):
+        g.add_node(extra + "@" + FILE, source_file=FILE, node_type=extra, node_info_vulnerabilities=None)
+    counts, _, retyped_hash = line.scored_support(g, category)
+    assert counts == counts0 and retyped_hash == hash0
+    assert matching.graph_blocks(g)[FILE] == blocks                    # auxiliary nodes are not matched
+    statement = next(n for n, d in g.nodes(data=True) if str(d.get("label", "")).startswith("Node Type:"))
+    g.nodes[statement]["node_type"] = "RETURN" if g.nodes[statement]["node_type"] != "RETURN" else "IF"
+    assert line.scored_support(g, category)[2] != hash0            # any other retyping is a new target

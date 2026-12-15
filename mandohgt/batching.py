@@ -24,6 +24,8 @@ from collections import defaultdict
 import torch
 import torch.nn.functional as F
 
+from mandohgt import config
+
 
 @contextlib.contextmanager
 def directional_reflection(enabled):
@@ -52,9 +54,10 @@ def directional_reflection(enabled):
 
 
 class FileIndex:
-    """Per source file: its global node ids and, per node type, its hetero ids."""
+    """Per source file: its global node ids and, per node type, its hetero ids. Nodes of the
+    auxiliary types (``config.AUXILIARY_NODE_TYPES``) pass messages but are never scored."""
 
-    def __init__(self, model, skip_types=("REVERT",)):
+    def __init__(self, model, skip_types=config.AUXILIARY_NODE_TYPES):
         self.model = model
         self.global_ids = defaultdict(list)
         self.typed = defaultdict(lambda: defaultdict(list))

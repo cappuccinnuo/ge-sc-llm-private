@@ -16,6 +16,8 @@ exact or absent; nothing is matched by similarity.
 """
 from collections import defaultdict
 
+from mandohgt.config import AUXILIARY_NODE_TYPES
+
 STATEMENT_LABEL = "Node Type:"
 
 
@@ -23,7 +25,7 @@ def graph_blocks(graph):
     """{file: {key: {"statements": [(node, signature)], "function_nodes": [node]}}} in graph order."""
     blocks = defaultdict(lambda: defaultdict(lambda: {"statements": [], "function_nodes": []}))
     for node, data in graph.nodes(data=True):
-        if data.get("node_type") == "REVERT":
+        if data.get("node_type") in AUXILIARY_NODE_TYPES:
             continue
         entry = blocks[data["source_file"]][(data["contract_name"], data["function_fullname"])]
         if str(data.get("label", "")).startswith(STATEMENT_LABEL):

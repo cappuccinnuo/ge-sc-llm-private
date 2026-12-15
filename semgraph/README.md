@@ -128,7 +128,7 @@ Known limits:
 
 Every function node gets the type upstream's merge gives the ones it reaches (`CONTRACT_FUNCTION`, `FALLBACK_FUNCTION` for fallback functions). After the corrections, on the same sample: no bypass edge is left, no call into a library is typed or marked external, and every statement-level `call` or `mod_enter` edge has its function-level edge between the same two function copies (3,055 of 3,055). The manifest and the audit of every variant record the counts (`corrections`). The variant V0c holds the corrections alone, so V0 → V0c measures them and V0c → V2 the dependence layer.
 
-**Variants** (`layers/variants.py`). Every variant keeps upstream's nodes and labels and applies the corrections above. The variants with failure edges (V3, V3noDFG, P) add one unlabelled REVERT node per file, the target of `abort`. V1 and V2 have none (since 2026-12-05): their REVERT nodes had no edges, and upstream's HGT layer fails on a node type that receives no messages (`KeyError: 't'`), so V1 and V2 could not train. REVERT nodes are never scored and an unconnected node changes no other node's embedding, so all variants score the same nodes.
+**Variants** (`layers/variants.py`). Every variant keeps upstream's nodes and labels and applies the corrections above. The variants with failure edges (V3, V3noDFG, P) add one unlabelled REVERT node per file, the target of `abort`. V1 and V2 have none (since 2026-12-05): their REVERT nodes had no edges, and upstream's HGT layer fails on a node type that receives no messages (`KeyError: 't'`), so V1 and V2 could not train. REVERT nodes are never scored and an unconnected node changes no other node's embedding, so all variants score the same nodes. REVERT and the auxiliary node types of later variants (`EXC_EXIT`, `STATE_VAR`; `mandohgt.config.AUXILIARY_NODE_TYPES`) are never scored, matched or targets. The B2R line driver's check that every variant scores V0's targets compares node id, file, source lines, labels and a type class in which upstream's three function node types count as one (`b2r_line.target_type`), because the corrections retype function nodes; any other change of type is a different target.
 
 | variant | adds | role |
 |---|---|---|
@@ -337,6 +337,7 @@ Work area (`$MANDOHGT_WORK`):
 
 ## Change log
 
+* 2026-12-15 (stage 0 of `docs/semgraph_stage1_completion_plan.md`): the B2R line driver's target identity treats the function node types as one class, so the corrected V3 and P pass its V0 check again (the corrections had made it fail); one set of auxiliary node types (`REVERT`, `EXC_EXIT`, `STATE_VAR`) replaces the literal `"REVERT"` in scoring, batching and matching. Graphs are unchanged. Test: `test_corrected_variants_keep_v0s_scored_targets`.
 * 2026-12-15: three defects of upstream's graph corrected in every variant (V0 unchanged); see "Corrections to upstream's graph" and `docs/history/training_changes_2026-12-15_graph_corrections.md`.
   * Modifier bypass: upstream's `next` edge from a modifier invocation to the body is removed where the modifier is stitched in.
   * Inherited calls: upstream's declaration-level call graph is replaced by one built from Slither's resolution per contract copy, so the function level agrees with the statement-level `call` edges; function nodes get one consistent type.

@@ -16,6 +16,9 @@ from semgraph import build as builder
 
 SEEDS = (1, 2)
 VARIANTS = ("V0", "V3", "P")
+# How scored_support identifies a target: node id, file, type class (``target_type``), lines,
+# labels. "function-class-v2" since 2026-12-15, when the corrections began retyping function nodes.
+TARGET_RULE = "function-class-v2"
 EPOCHS = 50
 STRICT_REFERENCE = Path(__file__).parent / "reference" / "b2r-line-strict.json"
 WORK = config.REPO / "data" / "mandohgt-b2r-line-kfold5"
@@ -69,18 +72,25 @@ def graph_dir(work, category, variant, level="node"):
     return builder._set_dir(builder.variant_root("B2R", "category", variant, work), category, level, "B2R")
 
 
+def target_type(node_type):
+    """A scored node's type as part of its target identity. A variant may move a function node
+    between upstream's function types (semgraph's corrections give every function node one
+    consistent type), so they count as one class; any other change of type changes the target."""
+    return "FUNCTION" if node_type in config.FUNCTION_NODE_TYPES else node_type
+
+
 def scored_support(graph, category, projection=False):
     counts, direct = defaultdict(Counter), defaultdict(set)
     targets = hashlib.sha256()
     for node, d in graph.nodes(data=True):
         name = d["source_file"]
-        if d["node_type"] == "REVERT":
+        if d["node_type"] in config.AUXILIARY_NODE_TYPES:
             continue
         labels = d["node_info_vulnerabilities"]
         if labels is not None and (not labels or any(v["category"] != category for v in labels)):
             raise ValueError(f"{category}/{name}: unexpected node label")
         counts[name][int(labels is not None)] += 1
-        target = [node, name, d["node_type"], d.get("node_source_code_lines"), labels]
+        target = [node, name, target_type(d["node_type"]), d.get("node_source_code_lines"), labels]
         targets.update((json.dumps(target, sort_keys=True) + "\n").encode())
         if projection and labels and str(d.get("label", "")).startswith("Node Type:") and (
                 d.get("node_expression") or d.get("node_irs")):
@@ -168,7 +178,7 @@ def verify_category(work, out, category):
           f"on statements, {len(zero_direct)} files with no direct statement label.")
     write(out / "graphs" / f"{category}.json",
           {"variants": evidence, "global_sha256": doc["global_sha256"], "test_support": by_fold,
-           "scored_target_sha256": target_hash, "matched_share": audited["matched_share"], "eligible_files": len(doc["files"]),
+           "scored_target_sha256": target_hash, "scored_target_rule": TARGET_RULE, "matched_share": audited["matched_share"], "eligible_files": len(doc["files"]),
            "projection": projection, "parser_revision": reference["parser_revision"],
            "implicit_getter_endpoints": getter_count,
            "other_unmapped_call_endpoints": unexpected_calls,
