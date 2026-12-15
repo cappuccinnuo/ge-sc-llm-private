@@ -76,3 +76,40 @@ Base revision `37ccb3ed` (stage 0).
   - assembly: 33 text blocks, none with `revert` or `invalid`.
 
 **Consequence.** The facts cache key changes (v7), so the next graph build re-extracts facts. Legacy graphs come out the same, because the legacy fields are identical.
+
+## Stage 2 · Storage layer v2 (2026-12-15, Claude)
+
+Base: stage 1.
+
+**Scope.** Storage dependence across transactions, with `STATE_VAR` locations, for the stage-1 variants. Storage flow within one transaction (`ddep`, `param`, `retval` in `dependence`) is unchanged. No variant uses the layer yet; stage 3 assembles it.
+
+**Changes.**
+
+| File | Change |
+|---|---|
+| `semgraph/extract/facts.py` | Format v8, additive. File-level `state_variables`: per concrete contract, its state variables with inherited ones (contract, canonical name, declaration lines, type class, constant, immutable, initialized). Slither 0.8.0 has no `immutable`, so the keyword is read from the declaration's source text (review B5: the compiler AST was not needed). `entry_kind` `initializer` for Slither's `slitherConstructorVariables` functions, which run the initializers at deployment. |
+| `semgraph/layers/storage.py` (new) | `Storage`: per function copy, reaching definitions of its contract's slots over the executable stitched unit of rule set v2, callee summaries (internal, library, `this.f()`) to a fixed point (`converged`, `rounds`); entries and deployment; rollback; `edges()` (`swrite`, `sread`); `audit()`. |
+| `semgraph/build.py` | `FACTS_VERSION = "semgraph-facts-v8"`. |
+| `tests/semgraph/test_storage.py` (new), fixture `probe_store.sol` (0.8.4) with facts | 13 tests (below). |
+| all other fixture facts | re-extracted in format v8: `state_variables` added; every legacy and v7 field identical. |
+| `semgraph/README.md` | storage layer, layout, change log |
+
+**Semantics, and the review points they settle** (Codex review items B1, B2, B3, B5, B6):
+- The variables a copy reads start from its contract's declarations, not from the variables someone writes, so a read of a variable that is never written is linked to its location (default only). (B1)
+- Entries are `public`, `external`, `fallback` and `receive` functions with a body. Deployment (constructors, including inherited constructor copies, and initializer functions) seeds values; its own reads are not linked, since no earlier transaction exists. Internal functions and modifiers contribute only through the entries that reach them. (B2)
+- A definition survives only at a successful boundary of the executable flow (a final normal exit or a halt). A write before a call that never returns does not survive; a write before a conditional failure does, on the success path. A try statement's catch clauses start from the state before the call. (B3)
+- Locations are per contract copy: in `probe_ip`, the derived copy of `Base.bump` writes `(Derived, Base.total)`, and the base copy, reached by no `Base` entry, writes nothing. Constants and immutables are not slots. (B5)
+- A location without an edge gets no node: 37 of 2,143 slots in the sample. (B6)
+
+**Not changed, by decision.** Locations are whole variables, not mapping keys or struct fields. Halts count as successful boundaries; that over-approximates for `selfdestruct`, which deletes the contract's storage at the end of the transaction. Writes through a library's storage parameters and implicit base-constructor call sites are not tracked; each contract's inherited constructor copy seeds its own slots instead.
+
+**Verification.**
+- `tests/semgraph` under Python 3.8.20 with Slither 0.8.0: 101 passed, 1 skipped.
+- Two deliberate faults (no rollback in catch clauses; writes surviving failure ends) each made a test fail.
+- Dataset A sample, 106 files (Python 3.8 stack), v6 code against v8 code:
+  - legacy facts fields identical in all 106 files;
+  - storage summaries converged in every file, in at most 4 rounds and at most 0.11 s per file;
+  - 3,710 entries and 478 deployment copies; 2,143 slots, 2,106 locations with an edge, 37 without;
+  - 3,391 `swrite` and 4,578 `sread` edges; at most 56 edges at one location.
+
+**Consequence.** The facts cache key changes again (v8). Legacy graphs come out the same.

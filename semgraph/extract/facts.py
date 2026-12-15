@@ -25,9 +25,10 @@ in Slither's order, the facts record:
 Since format v7 (read only by the exception rules, ``layers.exceptions``; the legacy layers
 never read them, so the published variants are unchanged):
 
-* ``entry_kind``: how the function can be entered: ``constructor``, ``fallback``,
-  ``receive``, its visibility (``public``, ``external``, ``internal``, ``private``) or
-  ``modifier``.
+* ``entry_kind``: how the function can be entered: ``constructor``, ``initializer``
+  (Slither's functions that run the state variables' initializers at deployment),
+  ``fallback``, ``receive``, its visibility (``public``, ``external``, ``internal``,
+  ``private``) or ``modifier``.
 * ``fail_extra``: failure points outside ``fail`` (FAILURE_KINDS_V2): ``abi.decode``,
   Yul ``invalid()``, and text assembly (compilers before 0.6) that contains ``revert`` or
   ``invalid``, unconditional at the block's top level, conditional inside a construct.
@@ -37,6 +38,14 @@ never read them, so the published variants are unchanged):
 * ``halts``: statements that end the call successfully without returning to the next one:
   Yul ``return`` / ``stop`` and ``selfdestruct`` / ``suicide``.
 * ``try_ok``: per try statement, its success clause (the first CATCH son).
+
+Since format v8 (read only by the storage layer, ``layers.storage``), at file level:
+
+* ``state_variables``: every concrete contract's state variables, inherited ones included,
+  as (``contract``, ``canonical`` name, declaration ``lines``, ``type_class``, ``constant``,
+  ``immutable``, ``initialized``). A function copy of contract C reads and writes C's own
+  slots, so the storage location is (C, canonical name). Slither 0.8.0 does not know
+  ``immutable``; it is read from the declaration's source text.
 
 Data dependence is computed by ``dependence`` from these plain reads and writes, not
 from Slither's SSA. Slither does not version state variables across internal calls, and
@@ -52,6 +61,7 @@ Facts are plain JSON so they can be cached per file and recomputed nowhere else.
 import contextlib
 import io
 import os
+import re
 
 # Failure points (Solidity documentation, "Error handling: Assert, Require, Revert and
 # Exceptions" and "Checked or Unchecked Arithmetic").
@@ -113,7 +123,63 @@ def parsed_facts(slither):
             index[id(function)] = len(functions)
             functions.append((contract, function))
     facts = [_function_facts(contract, function, index) for contract, function in functions]
-    return {"functions": facts}
+    return {"functions": facts, "state_variables": _state_variables(slither)}
+
+
+def _state_variables(slither):
+    """Format v8: the storage declarations of every contract (see the module docstring)."""
+    out, sources = [], {}
+    for contract in slither.contracts:
+        for v in contract.state_variables:
+            text = _declaration_text(v, sources)
+            out.append({"contract": contract.name, "canonical": v.canonical_name,
+                        "lines": list(v.source_mapping.get("lines", [])) if isinstance(v.source_mapping, dict) else [],
+                        "type_class": _type_class(v.type), "constant": bool(v.is_constant),
+                        "immutable": bool(re.search(r"\bimmutable\b", text)) if text else False,
+                        "initialized": v.expression is not None})
+    return out
+
+
+def _declaration_text(variable, sources):
+    """The declaration's own source text, or None when the source cannot be read."""
+    mapping = variable.source_mapping
+    if not isinstance(mapping, dict) or mapping.get("start") is None or not mapping.get("filename_absolute"):
+        return None
+    path = mapping["filename_absolute"]
+    if path not in sources:
+        try:
+            with open(path, "rb") as handle:
+                sources[path] = handle.read()
+        except OSError:
+            sources[path] = None
+    data = sources[path]
+    if data is None:
+        return None
+    return data[mapping["start"]:mapping["start"] + mapping["length"]].decode("utf-8", "replace")
+
+
+def _type_class(t):
+    from slither.core.solidity_types import ArrayType, ElementaryType, MappingType, UserDefinedType
+    from slither.core.declarations import Contract, Enum, Structure
+    if isinstance(t, MappingType):
+        return "mapping"
+    if isinstance(t, ArrayType):
+        return "array"
+    if isinstance(t, UserDefinedType):
+        inner = t.type
+        return ("struct" if isinstance(inner, Structure) else "enum" if isinstance(inner, Enum)
+                else "contract" if isinstance(inner, Contract) else "other")
+    if isinstance(t, ElementaryType):
+        name = t.name
+        if name.startswith(("uint", "int")):
+            return "integer"
+        if name.startswith("address"):
+            return "address"
+        if name == "bool":
+            return "bool"
+        if name in ("string",) or name.startswith("bytes"):
+            return "bytes"
+    return "other"
 
 
 # --------------------------------------------------------------------------- one function
@@ -251,6 +317,8 @@ def _entry_kind(function, is_modifier):
         return "modifier"
     if function.is_constructor:
         return "constructor"
+    if getattr(function, "is_constructor_variables", False):     # Slither's state initializers
+        return "initializer"
     if function.is_fallback:
         return "fallback"
     if function.is_receive:
@@ -297,7 +365,6 @@ def _classify_assembly(text, version=None):
     assembly) makes control flow unknown, so such a block is conditional. From 0.6 on,
     Slither converts the Yul AST into statements of their own (``yul``), whose calls carry
     the failure points."""
-    import re
     if not isinstance(text, str):
         return "yul" if text is None and version is not None and version >= (0, 6) else "unclassified"
     code = re.sub(r"//[^\n]*|/\*.*?\*/", " ", text, flags=re.S)

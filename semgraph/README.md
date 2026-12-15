@@ -152,6 +152,16 @@ V3 against P separates "failure semantics help" from "more relation types help".
 * **New failure facts** (`fail_extra`): `abi.decode`, Yul `invalid()`, text assembly with `revert` / `invalid` (top level: unconditional; inside if, switch, for or a function, or with old-style jumps: conditional). Yul `revert` is already a `revert` failure point, because Slither converts Yul blocks into statements.
 * **Approximations:** calls within one statement are taken as a set; a modifier that returns before `_` is not a normal return of the function; failure while decoding a try call's return data is not modelled; an endless recursion's running out of gas is not modelled.
 
+**Storage layer v2** (`layers/storage.py`, since 2026-12-15; stage 2 of the plan). What one transaction leaves for a later one; storage flow within a transaction stays as in `dependence`. Facts format v8 adds the storage declarations of every concrete contract (`state_variables`: contract, canonical name, lines, type class, constant, immutable, initialized; Slither 0.8.0 does not know `immutable`, so it is read from the declaration's text).
+
+* **Locations.** One per contract copy and storage variable: a function copy of contract C reads and writes C's own slots, so a base contract's and a derived contract's copies of an inherited function use different locations. Constants and immutables are not slots. A `STATE_VAR` node exists only for a location with an edge.
+* **Entries** are `public`, `external`, `fallback` and `receive` functions with a body. **Deployment** (constructors, including each contract's inherited constructor copies, and Slither's initializer functions) seeds values; its reads are not linked.
+* **Reaching definitions** of each copy's slots over its executable stitched unit (rule set v2), with callee summaries for internal, library and `this.f()` calls, to a fixed point over the call graph. Value-type writes replace; element, member, push and storage-pointer writes add a definition (whole-variable locations).
+* **Rollback.** A definition survives only when it reaches a final normal exit or a halt; definitions on paths that end in failure are rolled back, and a try statement's catch clauses start from the state before the call.
+* `swrite`: statement → location, for a definition that may survive an entry or the deployment (in callees too). `sread`: location → statement, for a read of the value from before the transaction (earlier transaction, deployment or default) in an entry or its callees.
+* A path through a location says that one statement **may** depend on another through storage; it does not establish equal mapping keys, transaction order or a re-entry path. Not tracked: writes through a library's storage parameters, other contracts' storage, the order of calls within one statement.
+* On the 106-file Dataset A sample: 2,143 slots, 2,106 with an edge, 3,391 `swrite` and 4,578 `sread` edges, at most 56 edges at one location; converged in at most 4 rounds.
+
 ## Gates (Dataset A, category labels; cloud, 2026-12-02)
 
 * **Matching: 100% in every set.** All 7 categories × 2 levels; 0 files without facts. For example, reentrancy line level matched 15,523/15,523 statements and contract level 26,084/26,084. The gate is ≥ 99%.
@@ -331,10 +341,11 @@ semgraph/
   layers/dependence.py  failure points, classic and failure-aware CDG, DFG, failure edges
   layers/corrections.py  corrections to upstream's graph (modifier bypass, call graph, function node types)
   layers/exceptions.py   exception rule set v2: executable flow, failure summaries, exits, abort/raise/catch, CDG split
+  layers/storage.py      storage layer v2: locations, entries, rollback-aware swrite / sread
   layers/variants.py variant definitions, placebo, writing edges into the graph
 mandohgt/splits.py   recorded splits (shared with mandohgt runs)
 mandohgt/batching.py file-batched exact training, directional reflection, equivalence check
-tests/semgraph/      unit tests (fixtures: probe08 / probe04 / probe_ip / probe_calls / probe_exc / probe_exc04 with their facts;
+tests/semgraph/      unit tests (fixtures: probe08 / probe04 / probe_ip / probe_calls / probe_exc / probe_exc04 / probe_store with their facts;
                      probe_calls also with upstream's own graph)
 ```
 
@@ -348,6 +359,7 @@ Work area (`$MANDOHGT_WORK`):
 
 ## Change log
 
+* 2026-12-15 (stage 2 of the plan): storage layer v2 (`layers/storage.py`) and facts format v8 (`state_variables`; `entry_kind` `initializer` for Slither's initializer functions; additive, legacy fields unchanged). Not yet used by any variant; stage 3 assembles it. Tests: `test_storage.py` with `probe_store.sol` (0.8.4).
 * 2026-12-15 (stage 1 of the plan): exception rule set v2 (`layers/exceptions.py`) and facts format v7 (`entry_kind`, `fail_extra`, `asm`, `halts`, `try_ok`; additive, legacy fields unchanged). Not yet used by any variant; stage 3 assembles it into V2s, V3s and Ps. `dependence._control_dependences` takes the statements that end in failure (default: none, the legacy behaviour). Tests: `test_exceptions.py` with `probe_exc.sol` (0.8.4) and `probe_exc04.sol` (0.4.24).
 * 2026-12-15 (stage 0 of `docs/semgraph_stage1_completion_plan.md`): the B2R line driver's target identity treats the function node types as one class, so the corrected V3 and P pass its V0 check again (the corrections had made it fail); one set of auxiliary node types (`REVERT`, `EXC_EXIT`, `STATE_VAR`) replaces the literal `"REVERT"` in scoring, batching and matching. Graphs are unchanged. Test: `test_corrected_variants_keep_v0s_scored_targets`.
 * 2026-12-15: three defects of upstream's graph corrected in every variant (V0 unchanged); see "Corrections to upstream's graph" and `docs/history/training_changes_2026-12-15_graph_corrections.md`.
