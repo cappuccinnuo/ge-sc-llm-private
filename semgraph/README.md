@@ -44,7 +44,7 @@ Every option combination is its own run directory (`<work>/runs/<id>/`), so runs
 * resolved calls;
 * failure points;
 * catch clauses;
-* the SSA definitions and uses.
+* the plain reads and writes of local and state variables (data dependence does not use Slither's SSA, see below).
 
 Facts are cached per (file content, compiler) under `<work>/semgraph/facts/`.
 
@@ -54,7 +54,7 @@ Facts are cached per (file content, compiler) under `<work>/semgraph/facts/`.
 
 * `require`/`assert`;
 * `revert` and `throw` (unconditional);
-* `external`: high-level calls outside `try`;
+* `external`: high-level calls to another contract (or `this.f()`) outside `try`. Library calls are not external calls: Slither's `LibraryCall` is a subclass of `HighLevelCall`, but an internal library function is compiled into the caller and a public one runs on the caller's storage, so a library call fails only if its body can (`callee`). Before facts v6 every library call was marked `external`;
 * `transfer`;
 * `create`;
 * `checked_arith`: `+ - * **` in checked code, Solidity ≥ 0.8;
@@ -114,15 +114,26 @@ How state variables flow (`dependence.storage_edges`):
 Example (`tests/semgraph/fixtures/probe_ip.sol`): in `deposit`, `total = a; bump(3); uint t = total;`. This gives `total = a` → `bump`'s `total = total + a` (`param`) and `bump`'s write → `t = total` (`retval`). There is no `total = a` → `t = total`, because `bump` always overwrites `total`.
 
 Known limits:
-* External calls whose target has no body in the file (interfaces, addresses, low-level calls) get no `call`/`ret` edges.
+* External calls whose target has no body in the file (interfaces, addresses, low-level calls) get no `call`/`ret` edges. A call to an interface function is still linked at function level (`external_call`, see the corrections).
 * Writes through storage pointers passed to library functions (`self.x = …`) are not tracked; Slither does not report them as state-variable writes.
 * Base constructors called implicitly (no arguments, no call in the source) have no call site to link.
 
-**Variants** (`layers/variants.py`). Every variant keeps upstream's graph. The variants with failure edges (V3, V3noDFG, P) add one unlabelled REVERT node per file, the target of `abort`. V1 and V2 have none (since 2026-12-05): their REVERT nodes had no edges, and upstream's HGT layer fails on a node type that receives no messages (`KeyError: 't'`), so V1 and V2 could not train. REVERT nodes are never scored and an unconnected node changes no other node's embedding, so all variants score the same nodes.
+**Corrections to upstream's graph** (`layers/corrections.py`, since 2026-12-15). Every variant keeps upstream's nodes and labels but corrects three defects of its edges and node types. V0 stays upstream's graph, as the baseline. Each defect was confirmed by building upstream's graphs with its own generators (Slither 0.8.0) for 111 Dataset A sources sampled from all seven categories (106 built):
+
+| defect in upstream's graph | why | sample | correction |
+|---|---|---|---|
+| modifier bypass | Slither puts the modifier invocation in the function's CFG with the body as its successor; upstream keeps that `next` edge, so the body follows the guard's invocation directly | 814 of 814 modifier invocations | the `next` edge is removed wherever the modifier's body is stitched in (`mod_enter` → modifier → `_` → `placeholder` → body → `mod_exit`), exactly as the dependence layers already did |
+| call graph at declaration level | upstream's call graph keeps one node per declared function (deduplicated by canonical name) and names a call's target after the caller's declaring contract; the CFG holds a copy of every function per contract, inherited ones included | 61 self-loops (`super.f()` → itself), 844 resolved calls with no call-graph edge (inherited copies), 876 colliding function labels, 2,951 of 6,744 function nodes never reached by the merge (left as FUNCTION_NAME) | upstream's call edges are replaced by edges between function copies from the same resolution as the statement-level `call` edges (Slither's: overrides, `super`, inherited copies) |
+| library calls as external calls | Slither's `LibraryCall` is a `HighLevelCall`, and upstream types every library call `external_call` | 484 of 651 `external_call` edges go to library functions (36 more library calls are `internal_call`) | rebuilt edges are typed by the call's kind: `internal_call` (functions, modifiers), `library_call`, `external_call` (other contracts, `this.f()`, interfaces) |
+
+Every function node gets the type upstream's merge gives the ones it reaches (`CONTRACT_FUNCTION`, `FALLBACK_FUNCTION` for fallback functions). After the corrections, on the same sample: no bypass edge is left, no call into a library is typed or marked external, and every statement-level `call` or `mod_enter` edge has its function-level edge between the same two function copies (3,055 of 3,055). The manifest and the audit of every variant record the counts (`corrections`). The variant V0c holds the corrections alone, so V0 → V0c measures them and V0c → V2 the dependence layer.
+
+**Variants** (`layers/variants.py`). Every variant keeps upstream's nodes and labels and applies the corrections above. The variants with failure edges (V3, V3noDFG, P) add one unlabelled REVERT node per file, the target of `abort`. V1 and V2 have none (since 2026-12-05): their REVERT nodes had no edges, and upstream's HGT layer fails on a node type that receives no messages (`KeyError: 't'`), so V1 and V2 could not train. REVERT nodes are never scored and an unconnected node changes no other node's embedding, so all variants score the same nodes.
 
 | variant | adds | role |
 |---|---|---|
-| V0 | nothing (mandohgt's graph) | baseline |
+| V0 | nothing (mandohgt's graph, uncorrected) | baseline |
+| V0c | the corrections only | effect of the corrections |
 | V1 | ICFG | interprocedural control flow |
 | V2 | V1 + `cdep` + DFG | standard dependence layer |
 | V3 | V2 + `abort`, `catch`, `cdep_abort` | the method |
@@ -308,10 +319,12 @@ semgraph/
   extract/matching.py  statement -> graph node matching
   layers/icfg.py     interprocedural control flow
   layers/dependence.py  failure points, classic and failure-aware CDG, DFG, failure edges
+  layers/corrections.py  corrections to upstream's graph (modifier bypass, call graph, function node types)
   layers/variants.py variant definitions, placebo, writing edges into the graph
 mandohgt/splits.py   recorded splits (shared with mandohgt runs)
 mandohgt/batching.py file-batched exact training, directional reflection, equivalence check
-tests/semgraph/      unit tests (fixtures: probe08.sol / probe04.sol with their facts)
+tests/semgraph/      unit tests (fixtures: probe08 / probe04 / probe_ip / probe_calls with their facts;
+                     probe_calls also with upstream's own graph)
 ```
 
 Work area (`$MANDOHGT_WORK`):
@@ -323,6 +336,12 @@ Work area (`$MANDOHGT_WORK`):
 * `runs/`.
 
 ## Change log
+
+* 2026-12-15: three defects of upstream's graph corrected in every variant (V0 unchanged); see "Corrections to upstream's graph" and `docs/history/training_changes_2026-12-15_graph_corrections.md`.
+  * Modifier bypass: upstream's `next` edge from a modifier invocation to the body is removed where the modifier is stitched in.
+  * Inherited calls: upstream's declaration-level call graph is replaced by one built from Slither's resolution per contract copy, so the function level agrees with the statement-level `call` edges; function nodes get one consistent type.
+  * Library calls: no longer failure points of kind `external` (facts), and typed `library_call` in the call graph.
+  * Facts format `semgraph-facts-v6`: library calls are not `external`; high-level calls to functions without a body are kept in `calls` (the call graph uses them; the ICFG and data flow skip them). New variant V0c. Every V1–V3, V3noDFG and P graph changes; the G2 graph reference and the V3 G3 fingerprints must be re-exported on the faithful stack before Dataset A `accept` is re-run. Tests: `tests/semgraph/test_corrections.py`, with `probe_calls.sol` and the graph upstream's generators build for it.
 
 * 2026-12-03 (later): three issues from an external review of 061f4e24, all reproduced and fixed.
   * DFG: reading `a.length` was recorded as a partial write of `a` (see "How local variables flow"). In Dataset A, 491 statements in 210 of the 1,269 files, in all 7 categories; 881 of 48,011 `ddep` edges were spurious and 117 `param` edges had the condition as their source. No correct edge was missing (a partial write kills nothing). Facts format `semgraph-facts-v5`; every V3 and P graph changed (V0 does not use these layers), G2 and the V3 G3 references were rewritten; regression tests in `tests/semgraph/test_layers.py` (probe04.sol, contract `L`).

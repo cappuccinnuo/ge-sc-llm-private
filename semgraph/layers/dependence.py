@@ -15,7 +15,8 @@ functions are not inlined; a call whose callee can fail is itself a failure poin
 * ``cdep`` holds the classic dependences; ``cdep_abort`` those that exist only once
   failure is modelled, so removing ``cdep_abort`` gives exactly the classic CDG.
 
-Data dependence (SSA def-use, Slither's SlithIR SSA):
+Data dependence (reaching definitions over Slither's plain reads and writes, not its SSA,
+whose Phi placement is order-dependent; see ``facts``):
 * ``ddep``: definition -> use within a function;
 * ``param``: definition of an argument (the call itself for constants and incoming
   values) -> the callee's uses of that parameter;

@@ -1,12 +1,20 @@
 """Graph variants: which edge types each one adds to MANDO-HGT's graph.
 
-All variants keep upstream's nodes, labels and edges. The variants with failure edges
-(V3, V3noDFG, P) add one unlabelled REVERT node per file, the target of abort edges.
+All variants keep upstream's nodes and labels. Every variant corrects upstream's graph in
+the same way (``corrections``): the modifier bypass edges are removed, the call graph is
+rebuilt from Slither's resolution with typed call kinds (internal_call, library_call,
+external_call), and function nodes get one consistent node type. V0, upstream's graph,
+is the baseline and is not a variant here; V0c is that graph with only the corrections,
+so V0 -> V0c measures the corrections and V0c -> V2 the dependence layer.
+
+The variants with failure edges (V3, V3noDFG, P) add one unlabelled REVERT node per file,
+the target of abort edges.
 V1 and V2 have none: their REVERT nodes would have no edges at all, and upstream's HGT
 layer fails on a node type that receives no messages (KeyError 't'). REVERT nodes are
 never scored, and an unconnected node changes no other node's embedding, so every
 variant scores the same nodes and V2 vs V3 still differs only in V3's failure edges.
 
+    V0c      the corrections only, no semantic layer
     V1       ICFG without failure: call, ret, mod_enter, placeholder, mod_exit
     V2       V1 + cdep + ddep, param, retval      (the standard dependence layer)
     V3       V2 + abort, catch, cdep_abort        (the method: failure-aware layer)
@@ -22,6 +30,7 @@ DFG = ("ddep", "param", "retval")
 FAILURE = ("abort", "catch", "cdep_abort")
 EDGE_TYPES = ICFG + ("cdep",) + DFG + FAILURE
 VARIANTS = {
+    "V0c": (),
     "V1": ICFG,
     "V2": ICFG + ("cdep",) + DFG,
     "V3": ICFG + ("cdep",) + DFG + FAILURE,

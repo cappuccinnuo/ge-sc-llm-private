@@ -11,6 +11,11 @@ level), and their Solidity sources. Output, per variant:
 
 so ``mandohgt`` trains on a variant by pointing a run at that directory (``semgraph
 train``). Facts are cached per (file content, compiler) under <work>/semgraph/facts/.
+
+Every variant (not V0) also corrects upstream's own graph (``layers.corrections``): the
+modifier bypass edges are removed, the call graph is rebuilt from Slither's resolution with
+typed call kinds, and function nodes get one consistent node type. The manifest and the
+audit record what was corrected.
 """
 import hashlib
 import json
@@ -26,9 +31,9 @@ from mandohgt import config as mconfig
 from mandohgt import graphs as mgraphs
 from semgraph.extract import facts as factlib
 from semgraph.extract import matching
-from semgraph.layers import dependence, icfg, variants
+from semgraph.layers import corrections, dependence, icfg, variants
 
-FACTS_VERSION = "semgraph-facts-v5"
+FACTS_VERSION = "semgraph-facts-v6"
 
 
 def semgraph_root(work=None):
@@ -99,7 +104,8 @@ def collect_facts(root, sources, work=None, processes=None, log=print):
 # --------------------------------------------------------------------------- one file
 
 def file_edges(facts, file_blocks):
-    """Typed edges of one file on graph node ids (REVERT as a marker), plus audit data."""
+    """Typed edges of one file on graph node ids (REVERT as a marker), the corrections of
+    upstream's graph (``layers.corrections``) on graph node ids, and audit data."""
     functions = facts["functions"]
     mapping = matching.match_file(file_blocks, facts)
 
@@ -109,6 +115,10 @@ def file_edges(facts, file_blocks):
         fi, p = ref
         m = mapping[fi]
         return None if m is None else m["nodes"][p]
+
+    def fnode(fi):
+        m = mapping[fi]
+        return None if m is None else m["function_node"]
 
     failures = dependence.failure_points(functions)
     typed = {}
@@ -130,6 +140,15 @@ def file_edges(facts, file_blocks):
                 out[gb].add(ga)
         return out
 
+    fixes = {
+        "bypass": {(gid(a), gid(b)) for a, b in corrections.bypass_edges(functions)
+                   if gid(a) is not None and gid(b) is not None},
+        "call_graph": {t: {(fnode(a), fnode(b)) for a, b in pairs
+                           if fnode(a) is not None and fnode(b) is not None}
+                       for t, pairs in corrections.call_graph(functions).items()},
+        "node_types": {m["function_node"]: corrections.function_node_type(functions[fi])
+                       for fi, m in enumerate(mapping) if m is not None},
+    }
     matched, total = matching.coverage(file_blocks, mapping)
     kinds = Counter(k for ref, ks in failures.items() if gid(ref) is not None for k in ks)
     swallowed = sum(len(f["swallowed"]) for f in functions)
@@ -137,7 +156,7 @@ def file_edges(facts, file_blocks):
              "unmatched_functions": sum(m is None for m in mapping),
              "failure_kinds": dict(kinds), "swallowed_calls": swallowed,
              "controllers_classic": controllers(classic), "controllers_aware": controllers(aware)}
-    return mapped, audit
+    return mapped, fixes, audit
 
 
 # --------------------------------------------------------------------------- one set
@@ -152,14 +171,14 @@ def build_set(dataset, category, level, labels, variant_names, facts_by_file, wo
     files = sorted(blocks)
     next_id = max(base_graph.nodes) + 1
     revert_of = {f: next_id + i for i, f in enumerate(files)}
-    per_file, audit_rows = {}, {}
+    per_file, fixes_of, audit_rows = {}, {}, {}
     for f in files:
         facts = facts_by_file.get(f)
         if facts is None or "error" in facts:
             per_file[f] = {t: set() for t in variants.EDGE_TYPES}
             audit_rows[f] = {"error": (facts or {}).get("error", "no facts")}
             continue
-        edges, audit = file_edges(facts, blocks[f])
+        edges, fixes_of[f], audit = file_edges(facts, blocks[f])
         revert = revert_of[f]
         per_file[f] = {t: {(revert if a == dependence.REVERT else a, revert if b == dependence.REVERT else b)
                            for a, b in es} for t, es in edges.items()}
@@ -168,11 +187,14 @@ def build_set(dataset, category, level, labels, variant_names, facts_by_file, wo
     summary = _audit_summary(dataset, category, level, labels, base_graph, audit_rows, per_file, labelled)
     for name in variant_names:
         graph = base_graph.copy()
+        corrected = Counter()
         for f in files:
+            if f in fixes_of:              # files without facts keep upstream's graph as it is
+                corrected.update(corrections.apply(graph, function_nodes(blocks[f]), fixes_of[f]))
             chosen = {t: per_file[f][t] for t in variants.VARIANTS[name]}
             if name in variants.PLACEBO_OF:
                 real = {t: per_file[f][t] for t in variants.PLACEBO_OF[name]}
-                node_types = {n: base_graph.nodes[n]["node_type"] for n in blocks_nodes(blocks[f])}
+                node_types = {n: graph.nodes[n]["node_type"] for n in blocks_nodes(blocks[f])}
                 node_types[revert_of[f]] = variants.REVERT_TYPE
                 chosen.update(variants.placebo(f, real, node_types, revert_of[f]))
             variants.add_to_graph(graph, f, revert_of[f] if variants.has_revert(name) else None, chosen)
@@ -194,9 +216,11 @@ def build_set(dataset, category, level, labels, variant_names, facts_by_file, wo
                                   "content_sha256": mgraphs.content_digest(graph)}},
             "edge_counts": dict(sorted(counts.items())),
             "relation_triples": _triples(graph),
+            "corrections": dict(sorted(corrected.items())),
         }
         (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2))
-        summary["variants"][name] = {k: manifest[k] for k in ("graphs", "edge_counts", "relation_triples")}
+        summary["variants"][name] = {k: manifest[k] for k in ("graphs", "edge_counts", "relation_triples",
+                                                              "corrections")}
         log(f"  {category} {level} {name}: {graph.number_of_nodes()} nodes, {graph.number_of_edges()} edges")
         del graph  # release this variant before copying the base for the next one
     audit_dir = semgraph_root(work) / dataset / labels / "audit"
@@ -211,6 +235,10 @@ def blocks_nodes(file_blocks):
             yield node
         for node in block["function_nodes"]:
             yield node
+
+
+def function_nodes(file_blocks):
+    return [node for block in file_blocks.values() for node in block["function_nodes"]]
 
 
 def _triples(graph):

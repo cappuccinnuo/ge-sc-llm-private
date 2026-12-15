@@ -59,3 +59,13 @@ The launcher checks the accepted commit, GPU stack, graph hashes, fold assignmen
 ## Verification scope
 
 Codex regenerated the real contract fold map and ran the B2R tests with the CPU test stack. A small HGT probe used real file assignments with synthetic graphs. A temporary bare Git remote and stand-in Python executables exercised the launcher, isolated paths, interrupted results, duplicate publication and a conflicting ref. Hardware acceptance, full training and real result publication remain instance operations.
+
+## 2026-12-15 | Corrected V3 graphs
+
+Modified by Claude. Every semantic variant now corrects three defects of upstream's graph: the modifier bypass edge, the declaration-level call graph that contradicts the statement-level calls of inherited functions, and library calls typed as external calls ([change record](training_changes_2026-12-15_graph_corrections.md)). V0 is unchanged. The V3 contract graphs therefore change: a fresh `accept` on this commit rebuilds them, because the graph marker records the earlier commit. Results already published (`results/b2r-4090-20261213-094303Z-80a6e8` and the GraphCodeBERT branches) were trained on the uncorrected V3 graphs; keep them for comparison. The launcher stops rather than mix runs on different graphs, so move the old work directories aside on the instance before the new acceptance:
+
+```bash
+mv data/mandohgt-b2r-contract-4090 data/mandohgt-b2r-contract-4090-uncorrected
+mv runs/b2r-contract-4090 runs/b2r-contract-4090-uncorrected
+bash docker/semgraph-b2r-contract.sh --4090 accept
+```

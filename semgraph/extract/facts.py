@@ -8,8 +8,10 @@ in Slither's order, the facts record:
   (ascending Slither node id, see ``_block_order``), as (node type, source lines,
   expression); ``matching`` maps them to graph nodes by this signature.
 * ``sons``: the CFG successors, by position in ``sig``.
-* ``calls``: resolved calls (internal, library, high-level with a known body, modifier
-  invocations), with the local variable passed as each argument and the result's target.
+* ``calls``: resolved calls (internal, library, high-level, modifier invocations), with
+  the local variable passed as each argument and the result's target. A high-level call
+  whose callee has no body in the file (an interface) is kept: the call graph needs it;
+  the ICFG and the data flow skip it.
 * ``fail``: the failure points of the Solidity specification found in the node (see
   FAILURE_KINDS), ``try``: the catch clauses of a try statement.
 * ``lreads`` / ``lwrites``: the local variables (parameters, named returns, locals) each
@@ -41,14 +43,15 @@ FAILURE_KINDS = {
     "require": "require(c) / assert(c): reverts when c is false",
     "revert": "revert(...) / revert Error(...): always reverts",
     "throw": "throw (before 0.5): always reverts",
-    "external": "high-level external call outside try: the callee's failure propagates",
+    "external": "high-level call to another contract (or this.f()) outside try: the callee's "
+                "failure propagates; library calls are not external calls (see callee)",
     "transfer": "address.transfer: reverts when the transfer fails",
     "create": "new C(...): reverts when creation fails",
     "checked_arith": "+, -, *, ** in a checked scope (0.8+, outside unchecked): reverts on overflow",
     "div_mod": "/ and % by a value that is not a non-zero constant: reverts on zero",
     "index": "array or bytes index: reverts when out of bounds",
     "enum_conv": "conversion to an enum: reverts when out of range",
-    "callee": "internal, library or modifier call whose callee can fail (fixpoint)",
+    "callee": "internal or library call whose callee can fail (fixpoint over the call graph)",
 }
 UNCONDITIONAL = ("revert", "throw")
 # Calls that report failure through a boolean instead of reverting: no failure point.
@@ -159,10 +162,14 @@ def _failure_kinds(node):
     from slither.core.cfg.node import NodeType
     from slither.core.solidity_types import ArrayType, ElementaryType, UserDefinedType
     from slither.core.declarations import Enum
-    from slither.slithir.operations import (Binary, BinaryType, HighLevelCall, Index, NewContract,
-                                            SolidityCall, Transfer, TypeConversion)
+    from slither.slithir.operations import (Binary, BinaryType, HighLevelCall, Index, LibraryCall,
+                                            NewContract, SolidityCall, Transfer, TypeConversion)
     from slither.slithir.variables import Constant
     kinds = []
+    # Slither's LibraryCall is a subclass of HighLevelCall, but a library call is not a
+    # call to another contract: internal library functions are compiled into the caller
+    # (an internal jump), public ones run on the caller's storage (DELEGATECALL). Whether
+    # it can fail is decided by its body, through the "callee" fixpoint.
     if node.type == NodeType.THROW:
         kinds.append("throw")
     in_try = node.type == NodeType.TRY
@@ -174,6 +181,8 @@ def _failure_kinds(node):
                 kinds.append("require")
             elif name.startswith("revert"):
                 kinds.append("revert")
+        elif isinstance(ir, LibraryCall):
+            pass
         elif isinstance(ir, HighLevelCall) and not in_try:
             kinds.append("external")
         elif isinstance(ir, Transfer):
@@ -239,7 +248,7 @@ def _calls(contract, node, index, keys):
             kind, resolved = "library", index.get(id(target))
         elif isinstance(ir, HighLevelCall):         # this.f() runs on the caller's own storage
             kind = "self" if str(ir.destination) == "this" else "external"
-            resolved = index.get(id(target)) if target.nodes else None
+            resolved = index.get(id(target))        # kept without a body (an interface)
         else:
             kind = "modifier" if isinstance(target, Modifier) else "internal"
             resolved = _copy_in(contract, target, index)
