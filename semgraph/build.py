@@ -33,7 +33,7 @@ from semgraph.extract import facts as factlib
 from semgraph.extract import matching
 from semgraph.layers import corrections, dependence, icfg, variants
 
-FACTS_VERSION = "semgraph-facts-v6"
+FACTS_VERSION = "semgraph-facts-v7"
 
 
 def semgraph_root(work=None):
@@ -59,6 +59,9 @@ def _normalize(facts):
     for function in facts.get("functions", []):
         for field in ("fail", "try", "lreads", "lwrites", "sreads", "swrites"):
             function[field] = {int(k): v for k, v in function[field].items()}
+        for field in ("fail_extra", "asm", "try_ok"):            # format v7
+            if field in function:
+                function[field] = {int(k): v for k, v in function[field].items()}
     return facts
 
 

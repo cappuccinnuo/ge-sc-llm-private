@@ -62,12 +62,14 @@ def failure_points(functions):
     return points
 
 
-def _control_dependences(succ, entry, failures=None):
+def _control_dependences(succ, entry, failures=None, failure_terminated=frozenset()):
     """Control-dependence pairs (controller, dependent) of a unit; failures adds REVERT.
 
     Ferrante et al.'s augmentation: the entry also branches to END, so statements that
     run whenever the unit runs depend on its entry. Through the ``call`` edge to that
-    entry this gives the interprocedural control dependence of a system dependence graph."""
+    entry this gives the interprocedural control dependence of a system dependence graph.
+    ``failure_terminated``: statements without successors that end in failure, not at a
+    normal exit (the exception rules, ``layers.exceptions``, prune their successors)."""
     g = nx.DiGraph()
     g.add_node(END)
     for node, sons in succ.items():
@@ -79,7 +81,7 @@ def _control_dependences(succ, entry, failures=None):
             g.add_edge(node, s)
         if kinds:
             g.add_edge(node, REVERT)
-        if not normal and not unconditional:      # a normal exit (e.g. return a + b)
+        if not normal and not unconditional and node not in failure_terminated:   # a normal exit
             g.add_edge(node, EXIT)
     g.add_edge(EXIT, END)
     if failures:

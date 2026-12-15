@@ -22,6 +22,22 @@ in Slither's order, the facts record:
 * ``sreads`` / ``swrites``: the state variables each statement reads and writes (by
   canonical name; ``strong`` = a value-type variable, whose write replaces the whole value).
 
+Since format v7 (read only by the exception rules, ``layers.exceptions``; the legacy layers
+never read them, so the published variants are unchanged):
+
+* ``entry_kind``: how the function can be entered: ``constructor``, ``fallback``,
+  ``receive``, its visibility (``public``, ``external``, ``internal``, ``private``) or
+  ``modifier``.
+* ``fail_extra``: failure points outside ``fail`` (FAILURE_KINDS_V2): ``abi.decode``,
+  Yul ``invalid()``, and text assembly (compilers before 0.6) that contains ``revert`` or
+  ``invalid``, unconditional at the block's top level, conditional inside a construct.
+* ``asm``: the classification of every assembly block (``none``, ``revert``,
+  ``conditional``, ``unclassified`` for text assembly; ``yul`` for a block Slither
+  converted into statements), recorded for the audit.
+* ``halts``: statements that end the call successfully without returning to the next one:
+  Yul ``return`` / ``stop`` and ``selfdestruct`` / ``suicide``.
+* ``try_ok``: per try statement, its success clause (the first CATCH son).
+
 Data dependence is computed by ``dependence`` from these plain reads and writes, not
 from Slither's SSA. Slither does not version state variables across internal calls, and
 its Phi placement for locals is order-dependent: ``is_used_later``
@@ -54,6 +70,15 @@ FAILURE_KINDS = {
     "callee": "internal or library call whose callee can fail (fixpoint over the call graph)",
 }
 UNCONDITIONAL = ("revert", "throw")
+# Failure points recorded in ``fail_extra`` (format v7), read only by the exception rules.
+FAILURE_KINDS_V2 = {
+    "decode": "abi.decode(...): reverts when the data does not decode",
+    "asm_revert": "assembly revert or invalid that runs whenever the block runs (Yul invalid(), "
+                  "or text assembly with revert/invalid at the block's top level)",
+    "asm_cond": "text assembly with revert/invalid inside if, switch, for or a function",
+}
+UNCONDITIONAL_V2 = UNCONDITIONAL + ("asm_revert",)
+HALTING_CALLS = ("return(uint256,uint256)", "selfdestruct(address)", "suicide(address)")
 # Calls that report failure through a boolean instead of reverting: no failure point.
 SWALLOWED = ("low_level", "send")
 
@@ -124,6 +149,8 @@ def _function_facts(contract, function, index):
         "calls": [], "mod_calls": [], "fail": {}, "swallowed": [], "try": {},
         "lreads": {}, "lwrites": {}, "params": [], "named_returns": [], "returns": [],
         "sreads": {}, "swrites": {},
+        "entry_kind": _entry_kind(function, isinstance(function, Modifier)),
+        "fail_extra": {}, "asm": {}, "halts": [], "try_ok": {},
     }
     keys = _local_keys(function)
     facts["params"] = [keys[id(v)] for v in function.parameters]
@@ -138,6 +165,16 @@ def _function_facts(contract, function, index):
         catches = _catch_clauses(node, pos)
         if catches:
             facts["try"][p] = catches
+        success = _success_clause(node, pos)
+        if success is not None:
+            facts["try_ok"][p] = success
+        extra, asm, halts = _exception_facts(node)
+        if extra:
+            facts["fail_extra"][p] = extra
+        if asm is not None:
+            facts["asm"][p] = asm
+        if halts:
+            facts["halts"].append(p)
         for call in _calls(contract, node, index, keys):
             (facts["mod_calls"] if call["kind"] == "modifier" else facts["calls"]).append(dict(call, pos=p))
         _locals(node, p, facts, keys)
@@ -209,6 +246,73 @@ def _failure_kinds(node):
     return sorted(set(kinds))
 
 
+def _entry_kind(function, is_modifier):
+    if is_modifier:
+        return "modifier"
+    if function.is_constructor:
+        return "constructor"
+    if function.is_fallback:
+        return "fallback"
+    if function.is_receive:
+        return "receive"
+    return function.visibility
+
+
+def _exception_facts(node):
+    """(kinds of FAILURE_KINDS_V2, text assembly classification or None, halts) of a node."""
+    from slither.core.cfg.node import NodeType
+    from slither.slithir.operations import SolidityCall
+    kinds, halts = set(), False
+    for ir in node.irs:
+        if isinstance(ir, SolidityCall):
+            name = ir.function.name
+            if name.startswith("abi.decode("):
+                kinds.add("decode")
+            elif name == "invalid()":
+                kinds.add("asm_revert")
+            elif name in HALTING_CALLS:
+                halts = True
+    asm = None
+    if node.type == NodeType.ASSEMBLY:
+        asm = _classify_assembly(node.inline_asm, _version(node))
+        if asm == "revert":
+            kinds.add("asm_revert")
+        elif asm == "conditional":
+            kinds.add("asm_cond")
+    return sorted(kinds), asm, halts
+
+
+def _version(node):
+    try:
+        return tuple(int(x) for x in node.compilation_unit.solc_version.split(".")[:2])
+    except Exception:
+        return None
+
+
+def _classify_assembly(text, version=None):
+    """Text assembly (the legacy AST of compilers before 0.6): ``none`` without revert or
+    invalid, ``revert`` when one runs whenever the block runs (at the block's top level),
+    ``conditional`` when every one sits inside if, switch, for or a function, or
+    ``unclassified`` when the text is missing. A top-level jump or label (old-style
+    assembly) makes control flow unknown, so such a block is conditional. From 0.6 on,
+    Slither converts the Yul AST into statements of their own (``yul``), whose calls carry
+    the failure points."""
+    import re
+    if not isinstance(text, str):
+        return "yul" if text is None and version is not None and version >= (0, 6) else "unclassified"
+    code = re.sub(r"//[^\n]*|/\*.*?\*/", " ", text, flags=re.S)
+    code = re.sub(r'"(?:[^"\\]|\\.)*"', '""', code)
+    hits = [m.start() for m in re.finditer(r"\b(revert|invalid)\b", code)]
+    if not hits:
+        return "none"
+    outer = 1 if code.lstrip().startswith("{") else 0
+    jumps = re.search(r"\bjumpi?\b|^\s*\w+\s*:(?!=)", code, flags=re.M) is not None
+    for at in hits:
+        if code[:at].count("{") - code[:at].count("}") <= outer and not jumps:
+            return "revert"
+    return "conditional"
+
+
 def _is_integer(variable):
     from slither.core.solidity_types import ElementaryType
     t = getattr(variable, "type", None)
@@ -218,6 +322,15 @@ def _is_integer(variable):
 def _swallows(node):
     from slither.slithir.operations import LowLevelCall, Send
     return any(isinstance(ir, (LowLevelCall, Send)) for ir in node.irs)
+
+
+def _success_clause(node, pos):
+    """The success clause of a try statement: its first CATCH son."""
+    from slither.core.cfg.node import NodeType
+    if node.type != NodeType.TRY:
+        return None
+    catches = [s for s in node.sons if s is not None and s.type == NodeType.CATCH]
+    return pos.get(catches[0].node_id) if catches else None
 
 
 def _catch_clauses(node, pos):

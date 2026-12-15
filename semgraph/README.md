@@ -142,6 +142,16 @@ Every function node gets the type upstream's merge gives the ones it reaches (`C
 
 V3 against P separates "failure semantics help" from "more relation types help". Upstream HGT averages over relation types (`cross_reducer='mean'`), so adding relations alone changes every node's aggregation. P has exactly V3's relation triples, and the audit checks this.
 
+**Exception rule set v2** (`layers/exceptions.py`, since 2026-12-15; stage 1 of `docs/semgraph_stage1_completion_plan.md`). The analysis behind the stage-1 variants (V2s, V3s, Ps), which stage 3 assembles into graphs. The legacy variants above keep `icfg` and the failure layer of `dependence`; facts format v7 only adds fields they never read, and the legacy fields are identical to v6 on all fixtures and on the 106-file Dataset A sample.
+
+* **Executable normal flow.** No normal successor after an unconditional failure (`revert`, `throw`, assembly `revert` / `invalid` at a block's top level), after a call to an internal, library or `this.f()` callee that never returns normally, or after a modifier invocation whose modifier never reaches `_`. A halting statement (Yul `return` / `stop`, `selfdestruct`) ends the whole call successfully and does not return to an internal caller. A try statement continues into its success clause when the callee may return and into its catch clauses when it may fail (both for external callees, which are never trusted, and for `new`); Slither's direct edge from a try statement to the statement after it is not executable.
+* **Summaries** per function and modifier copy, as the least fixed point over the call graph: may return normally (through its modifiers), may fail outward, may halt, reaches `_`, completes (modifiers). An endless recursion neither returns nor fails.
+* **Exceptional exits.** One exit per copy that may fail outward. `abort`: a reachable failure point → its own exit; `raise`: the exit of a callee or modifier that may fail → the calling statement or invocation (a try statement included, which then routes to its catch clauses through `catch`). A modifier's failure reaches the function through the invocation (failure kind `modifier`), without adding a guard to the stitched CDG. Low-level calls and `send` stay status results.
+* **ICFG over executable flow.** `ret` leaves the callee's final normal exits, after the code that follows `_` in its modifiers, and reaches the executable continuation (a try statement's success clause only). A terminal `revert` is no longer a normal exit (20 such statements in the Dataset A sample were normal exits for the legacy ICFG).
+* **Control dependence.** C is the classic CDG; A the failure-aware CDG over the executable stitched units. `cdep` = C ∩ A and `cdep_abort` = A ∖ C, so the two together are exactly A; C ∖ A (8,312 of 18,194 classic dependences in the sample) is not exported. `blocked_edges` lists Slither's CFG edges that are not executable (61 in the sample).
+* **New failure facts** (`fail_extra`): `abi.decode`, Yul `invalid()`, text assembly with `revert` / `invalid` (top level: unconditional; inside if, switch, for or a function, or with old-style jumps: conditional). Yul `revert` is already a `revert` failure point, because Slither converts Yul blocks into statements.
+* **Approximations:** calls within one statement are taken as a set; a modifier that returns before `_` is not a normal return of the function; failure while decoding a try call's return data is not modelled; an endless recursion's running out of gas is not modelled.
+
 ## Gates (Dataset A, category labels; cloud, 2026-12-02)
 
 * **Matching: 100% in every set.** All 7 categories × 2 levels; 0 files without facts. For example, reentrancy line level matched 15,523/15,523 statements and contract level 26,084/26,084. The gate is ≥ 99%.
@@ -320,10 +330,11 @@ semgraph/
   layers/icfg.py     interprocedural control flow
   layers/dependence.py  failure points, classic and failure-aware CDG, DFG, failure edges
   layers/corrections.py  corrections to upstream's graph (modifier bypass, call graph, function node types)
+  layers/exceptions.py   exception rule set v2: executable flow, failure summaries, exits, abort/raise/catch, CDG split
   layers/variants.py variant definitions, placebo, writing edges into the graph
 mandohgt/splits.py   recorded splits (shared with mandohgt runs)
 mandohgt/batching.py file-batched exact training, directional reflection, equivalence check
-tests/semgraph/      unit tests (fixtures: probe08 / probe04 / probe_ip / probe_calls with their facts;
+tests/semgraph/      unit tests (fixtures: probe08 / probe04 / probe_ip / probe_calls / probe_exc / probe_exc04 with their facts;
                      probe_calls also with upstream's own graph)
 ```
 
@@ -337,6 +348,7 @@ Work area (`$MANDOHGT_WORK`):
 
 ## Change log
 
+* 2026-12-15 (stage 1 of the plan): exception rule set v2 (`layers/exceptions.py`) and facts format v7 (`entry_kind`, `fail_extra`, `asm`, `halts`, `try_ok`; additive, legacy fields unchanged). Not yet used by any variant; stage 3 assembles it into V2s, V3s and Ps. `dependence._control_dependences` takes the statements that end in failure (default: none, the legacy behaviour). Tests: `test_exceptions.py` with `probe_exc.sol` (0.8.4) and `probe_exc04.sol` (0.4.24).
 * 2026-12-15 (stage 0 of `docs/semgraph_stage1_completion_plan.md`): the B2R line driver's target identity treats the function node types as one class, so the corrected V3 and P pass its V0 check again (the corrections had made it fail); one set of auxiliary node types (`REVERT`, `EXC_EXIT`, `STATE_VAR`) replaces the literal `"REVERT"` in scoring, batching and matching. Graphs are unchanged. Test: `test_corrected_variants_keep_v0s_scored_targets`.
 * 2026-12-15: three defects of upstream's graph corrected in every variant (V0 unchanged); see "Corrections to upstream's graph" and `docs/history/training_changes_2026-12-15_graph_corrections.md`.
   * Modifier bypass: upstream's `next` edge from a modifier invocation to the body is removed where the modifier is stitched in.
