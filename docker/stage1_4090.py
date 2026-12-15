@@ -54,7 +54,110 @@ def write(p, data):
 def run(cmd, **kw):
     return sp.run(cmd, check=True, **kw)
 
-def prepare():
+# Repair path for AutoDL networks where the Git HTTPS transport is unavailable.
+# The JSON describes the Git tree delta. Only runtime files enter the sparse checkout.
+BASE_REV = "288ab422f129e3be2f0e97643e0bb0895ddb28a7"
+DELTA_SHA256 = "c735a3e0d83019785f02435db68fccdd2c4b46d519958aada60bb6de7d1c4b5d"
+DELTA_PATH = Path(__file__).resolve().with_name("stage1_4090_delta.json")
+RAW = "https://raw.githubusercontent.com/cappuccinnuo/ge-sc-llm-private"
+RUNTIME = ("docker", "hcg", "mandohgt", "semgraph")
+
+
+def materialize_raw(dest):
+    import hashlib
+    from concurrent.futures import ThreadPoolExecutor
+    from urllib.parse import quote
+
+    manifest = DELTA_PATH.read_bytes()
+    require(hashlib.sha256(manifest).hexdigest() == DELTA_SHA256, "Wrong recovery manifest")
+    delta = json.loads(manifest)
+    require((delta["base"], delta["target"]) == (BASE_REV, SHA), "Wrong recovery revisions")
+    def git(*args, data=None, cwd=dest):
+        return sp.check_output(["git", *args], cwd=cwd, input=data)
+
+    require(git("rev-parse", "HEAD", cwd=OLD).decode().strip() == BASE_REV,
+            "Expected original 288ab42 checkout; no files changed.")
+    say("Using local Git objects and verified raw downloads only")
+    # No worktree files, configuration, or remote credentials are copied.
+    run(["git", "init", "-q", str(dest)])
+    obj = Path(git("rev-parse", "--git-path", "objects", cwd=OLD).decode().strip())
+    if not obj.is_absolute():
+        obj = OLD / obj
+    # New objects are independent, including when a local pack is later repacked.
+    shutil.copytree(obj, dest/".git/objects", dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("info", "*.lock", "tmp_*"))
+    git("remote", "add", "origin", URL)
+    git("config", "core.sparseCheckout", "true")
+    git("config", "core.sparseCheckoutCone", "true")
+    info = dest/".git/info"
+    info.mkdir(exist_ok=True)
+    (info/"sparse-checkout").write_text("/*\n!/*/\n" + "".join(f"/{d}/\n" for d in RUNTIME))
+    base_commit = git("cat-file", "commit", BASE_REV).decode().splitlines()
+    commit = delta["commit"].split("\n")
+    for i, label in ((2, "author"), (3, "committer")):
+        name = next(x for x in base_commit if x.startswith(label+" ")).rsplit(" ", 2)[0]
+        commit[i] = commit[i].replace(label+" {identity}", name)
+    commit = "\n".join(commit).encode()
+    require(git("hash-object", "-t", "commit", "--stdin", data=commit).decode().strip() == SHA,
+            "Unverified training commit")
+    # Merge changes into the existing tree listings, including excluded subtrees.
+    updates = {}
+    trees = {"": commit.splitlines()[0].split()[1].decode()}
+    files = {}
+    for path, entry in delta["updates"].items():
+        mode, oid = entry.split()
+        parent, _, name = path.rpartition("/")
+        kind = "tree" if mode == "040000" else "blob"
+        updates.setdefault(parent, {})[name] = f"{mode} {kind} {oid}\t{name}".encode()
+        if kind == "tree":
+            trees[path] = oid
+        elif not parent or path.split("/")[0] in RUNTIME:
+            files[path] = oid
+    for parent, changes in updates.items():
+        original = git("ls-tree", "-z", BASE_REV+":"+parent)
+        entries = {x.split(b"\t",1)[1].decode(): x for x in original.split(b"\0") if x}
+        entries.update(changes)
+        tree = git("mktree", "--missing", "-z", data=b"\0".join(entries.values())+b"\0")
+        require(tree.decode().strip() == trees[parent], f"Tree mismatch for {parent}")
+    cache = BASE / ("stage1-raw-" + SHA[:12])
+    cache.mkdir(exist_ok=True)
+    def fetch(item):
+        path, oid = item
+        target = cache / oid
+        def valid(p):
+            if not p.is_file():
+                return False
+            content = p.read_bytes()
+            return hashlib.sha1(f"blob {len(content)}\0".encode()+content).hexdigest() == oid
+        if not valid(target):
+            tmp = target.with_suffix(".part")
+            url = f"{RAW}/{SHA}/{quote(path)}"
+            for attempt in range(3):
+                proc = sp.run(["curl", "-fsSL", "--connect-timeout", "12", "--max-time",
+                               "180", "-o", str(tmp), url])
+                if proc.returncode == 0 and valid(tmp):
+                    tmp.replace(target)
+                    break
+                time.sleep(2**attempt)
+            else:
+                raise RuntimeError(f"Download or Git hash check failed: {path}. Rerun to resume.")
+        result = git("hash-object", "-w", "--", str(target)).decode().strip()
+        require(result == oid, f"Content mismatch for {path}")
+        return path
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for i, path in enumerate(pool.map(fetch, files.items()), 1):
+            say(f"RAW {i}/{len(files)} verified", path)
+    git("hash-object", "-t", "commit", "-w", "--stdin", data=commit)
+    (dest/".git/shallow").write_text(SHA+"\n")
+    # Excluded paths have tree entries but may have no blob in this partial clone.
+    git("config", "remote.origin.promisor", "true")
+    git("config", "remote.origin.partialclonefilter", "blob:none")
+    git("checkout", "-q", "--detach", SHA)
+    git("diff", "--quiet", "HEAD", "--", *RUNTIME)
+    say("RAW_CHECKOUT_OK", SHA)
+
+
+def prepare(raw=False):
     require((OLD / ".git").exists(), "Original checkout missing")
     for key in ("WORKERS", "BATCH", "REPEATS", "B2R_MAX_WORKERS", "PYTHONHOME",
                 "PYTHONPATH", "MANDOHGT_WORK", "BUILD_PYTHON"):
@@ -68,17 +171,20 @@ def prepare():
         # Clone without checking out the repository's large historical data trees.
         with tempfile.TemporaryDirectory(dir=BASE, prefix="stage1-fetch-") as d:
             dest = Path(d) / "src"
-            # Publishing this launcher advances BRANCH past the training revision.
-            # Keep the original experiment ID even after later launcher-only commits.
-            run(["git", "-c", "http.version=HTTP/1.1", "clone", "--no-checkout",
-                 "--single-branch", "--depth=2", "--filter=blob:none", "-b", BRANCH, URL, str(dest)])
-            run(["git", "config", "http.version", "HTTP/1.1"], cwd=dest)
-            history = sp.check_output(["git", "rev-list", "HEAD"], cwd=dest, text=True).splitlines()
-            if SHA not in history:
-                run(["git", "fetch", "--depth=1", "--filter=blob:none", "origin", SHA], cwd=dest)
-            run(["git", "sparse-checkout", "init", "--cone"], cwd=dest)
-            run(["git", "sparse-checkout", "set", "docker", "hcg", "mandohgt", "semgraph"], cwd=dest)
-            run(["git", "checkout", "--detach", SHA], cwd=dest)
+            if raw:
+                materialize_raw(dest)
+            else:
+                # Publishing this launcher advances BRANCH past the training revision.
+                # Keep the original experiment ID even after later launcher-only commits.
+                run(["git", "-c", "http.version=HTTP/1.1", "clone", "--no-checkout",
+                     "--single-branch", "--depth=2", "--filter=blob:none", "-b", BRANCH, URL, str(dest)])
+                run(["git", "config", "http.version", "HTTP/1.1"], cwd=dest)
+                history = sp.check_output(["git", "rev-list", "HEAD"], cwd=dest, text=True).splitlines()
+                if SHA not in history:
+                    run(["git", "fetch", "--depth=1", "--filter=blob:none", "origin", SHA], cwd=dest)
+                run(["git", "sparse-checkout", "init", "--cone"], cwd=dest)
+                run(["git", "sparse-checkout", "set", "docker", "hcg", "mandohgt", "semgraph"], cwd=dest)
+                run(["git", "checkout", "--detach", SHA], cwd=dest)
             require(sp.check_output(["git", "rev-parse", "HEAD"], cwd=dest, text=True).strip() == SHA,
                     "Could not check out the pinned training revision.")
             dest.rename(ROOT)
@@ -201,10 +307,11 @@ def race(data, sig):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--train", action="store_true", help="Run the 140 formal fits after selection")
+    parser.add_argument("--raw", action="store_true", help="Reuse 288ab42 and download changed files via raw HTTPS instead of Git transport")
     args = parser.parse_args()
     with (BASE / "stage1-line.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        prepare()
+        prepare(args.raw)
         data, sig = metadata()
         cache = BENCH/"winner.json"
         old = read(cache) if cache.exists() else {}
