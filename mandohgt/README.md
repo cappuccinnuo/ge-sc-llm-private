@@ -89,6 +89,7 @@ Comparing graph constructions requires the same test files for every variant. Up
   * Files share no edges and HGT normalises per node, so the result equals whole-graph training up to rounding and dropout masks.
   * `python -m mandohgt check-batching --batch-files N` is the gate. On Dataset A reentrancy (2026-12-02) the largest logit difference was 5e-7 and the largest gradient difference 2e-6 of the largest gradient.
 * `--reflect directional`: reverse edges get their own relation `rev_<type>`. Upstream's `reflect_graph` merges both directions whenever source and target node types are equal.
+* `--readout aligned` (contract level): the pooled embedding averages only the nodes that are also V0's, leaving out the auxiliary nodes of graph variants (`config.AUXILIARY_NODE_TYPES`); they still pass messages. Upstream's `all` averages every node. Ignored at line level.
 
 These settings enter the run id only when set, so the ids of earlier runs are unchanged. Batching and directional reflection require a recorded split. `semgraph` uses this path to train its graph variants (`semgraph/README.md`).
 

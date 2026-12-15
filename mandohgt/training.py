@@ -56,10 +56,11 @@ REFLECTIONS = ("upstream", "directional")
 
 def run_config(level, labels=config.DEFAULT_LABELS, epochs=None, seed=1,
                pooling=config.DEFAULT_POOLING, dataset=config.DEFAULT_DATASET, variant=None,
-               split="upstream", batch_files=0, reflect="upstream", capacity_only=False):
-    """Everything that changes a result. `pooling` applies to the contract level only;
-    it is recorded only when it is not upstream's, so the ids of runs made before the
-    option existed (upstream's pooling) stay valid."""
+               split="upstream", batch_files=0, reflect="upstream", capacity_only=False,
+               readout=config.DEFAULT_READOUT):
+    """Everything that changes a result. `pooling` and `readout` apply to the contract level
+    only; each is recorded only when it is not upstream's, so the ids of runs made before the
+    option existed stay valid."""
     protocol = config.PROTOCOL[level]
     if labels not in config.LABEL_POLICIES:
         raise ValueError(f"unknown label policy {labels!r}")
@@ -74,6 +75,12 @@ def run_config(level, labels=config.DEFAULT_LABELS, epochs=None, seed=1,
         cfg["capacity_only"] = True
     if level == "contract" and pooling != config.DEFAULT_POOLING:
         cfg["pooling"] = pooling
+    if readout not in config.READOUTS:
+        raise ValueError(f"unknown readout {readout!r} (one of {config.READOUTS})")
+    if level == "contract" and readout != config.DEFAULT_READOUT:     # line level: not used
+        if split == "upstream":
+            raise ValueError("a readout other than upstream's runs on recorded splits")
+        cfg["readout"] = readout
     if dataset != config.DEFAULT_DATASET:     # recorded only for B: A's run ids stay valid
         cfg["dataset"] = dataset
     if split == b2r_folds.PROTOCOL:
@@ -315,11 +322,12 @@ def _device(name):
 def train(level, categories, labels=config.DEFAULT_LABELS, epochs=None, repeat=config.REPEAT,
           seed=1, device="auto", work=None, log=print, pooling=config.DEFAULT_POOLING,
           dataset=config.DEFAULT_DATASET, variant=None, graph_root=None, split="upstream",
-          batch_files=0, reflect="upstream", adopt_stack=False, capacity_only=False):
+          batch_files=0, reflect="upstream", adopt_stack=False, capacity_only=False,
+          readout=config.DEFAULT_READOUT):
     """Train `repeat` runs per category for one configuration; resumes an interrupted run
     (on the software stack of its earlier results: bind_stack, ``adopt_stack``)."""
     cfg = run_config(level, labels, epochs, seed, pooling, dataset, variant, split, batch_files,
-                     reflect, capacity_only)
+                     reflect, capacity_only, readout)
     legacy = Path(work or config.WORK) / "run"
     if legacy.exists():
         log(f"note: {legacy} is from an earlier mandohgt layout; its graphs and results are "
@@ -484,6 +492,7 @@ def train_repeat(root, cfg, category, r, device, work, stack):
     level, batch = cfg["level"], cfg.get("batch_files", 0)
     graph_path = str(_graph_path(root, cfg, category).relative_to(root))
     differentiable = cfg.get("pooling") == "differentiable"
+    readout = cfg.get("readout", config.DEFAULT_READOUT)
     torch_seed = int(hashlib.sha256(f"{cfg['seed']}:{r}".encode()).hexdigest()[:8], 16)
     if cfg["split"] == b2r_folds.PROTOCOL:
         import numpy as np
@@ -513,11 +522,11 @@ def train_repeat(root, cfg, category, r, device, work, stack):
         y, logits = batching.evaluate_node(model, index, split["test"], targets, batch)
     else:
         batching.train_contract(model, index, split["train"], targets, cfg["epochs"], cfg["lr"],
-                                cfg["max_lr"], batch, differentiable)
+                                cfg["max_lr"], batch, differentiable, readout)
         t1 = time.time()
         if cfg.get("capacity_only"):
             import os
-            logits = batching.contract_logits(model, index, split["test"], batch, differentiable)
+            logits = batching.contract_logits(model, index, split["test"], batch, differentiable, readout)
             if logits.shape != (len(split["test"]), 2) or not torch.isfinite(logits).all().item():
                 raise ValueError(f"{category} fold {r}: invalid contract inference output")
             return {"repeat": r, "training_seed": torch_seed, "capacity_only": True,
@@ -527,7 +536,7 @@ def train_repeat(root, cfg, category, r, device, work, stack):
                     "peak_allocated_bytes": torch.cuda.max_memory_allocated(device) if measure_cuda else None,
                     "peak_reserved_bytes": torch.cuda.max_memory_reserved(device) if measure_cuda else None}
         y, logits = batching.evaluate_contract(model, index, split["test"], targets, batch,
-                                               differentiable)
+                                               differentiable, readout)
         if cfg["split"] == b2r_folds.PROTOCOL and not torch.isfinite(logits).all().item():
             raise ValueError(f"{category} fold {r}: non-finite contract predictions")
     result = get_classification_report(y, logits, output_dict=True)

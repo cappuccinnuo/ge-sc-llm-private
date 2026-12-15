@@ -1,7 +1,7 @@
 # SemGraph stage 1 · Plan for completing the graph construction
 
 **Author** Claude  ·  **Date** 2026-12-15  ·  **Branch** `train/b2r-contract-4090`  ·  **Base revision** `d3cb9003`
-**Status** Approved 2026-12-15 with four graph settings (section 5). Stages 0–3 implemented the same day; progress is recorded in `docs/history/training_changes_semgraph_stage1.md`.
+**Status** Approved 2026-12-15 with four graph settings (section 5). Stages 0–4 implemented the same day (stage 5 runs on the 4090); progress is recorded in `docs/history/training_changes_semgraph_stage1.md`.
 **Supersedes** the plan given in chat on 2026-12-15, revised after Codex's design review of the same day.
 
 ## Contents

@@ -165,6 +165,12 @@ def effective_schedule(level):
 # keeps the pooled embeddings on the autograd graph.
 CONTRACT_POOLINGS = ("authors", "differentiable")
 DEFAULT_POOLING = "authors"
+# Contract-level readout: which nodes of a file the pooled embedding averages. "all" is
+# upstream's (every node); "aligned" averages only the nodes that are also V0's (it leaves
+# out the auxiliary nodes of AUXILIARY_NODE_TYPES), so graph variants are read out over the
+# same nodes and differ only through message passing.
+READOUTS = ("all", "aligned")
+DEFAULT_READOUT = "all"
 
 # Node types a graph variant may add for message passing only (semgraph). They are never
 # scored and never targets: REVERT is the file-wide failure node of the legacy variants,

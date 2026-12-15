@@ -15,6 +15,8 @@ def test_contract_stages_selection_resume_and_publish(tmp_path):
     src = Path(__file__).resolve().parents[2] / "docker"
     for name in ("semgraph-b2r-contract.sh", "semgraph-b2r-common.sh"):
         shutil.copy(src / name, docker)
+    (checkout / "semgraph").mkdir()
+    shutil.copy(src.parent / "semgraph/b2r_experiments.json", checkout / "semgraph")
     host = checkout / "host"
     host.write_text('#!/bin/bash\ncat >/dev/null\nexit 0\n')
     host.chmod(0o755)

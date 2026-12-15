@@ -113,7 +113,8 @@ def build_category(category, work, processes, log=print, level="node"):
         manifest.update(parser_revision=b2r_parser.REVISION, strict_files=len(observations))
         (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
         (out / "parser_audit.json").write_text(json.dumps(observations, sort_keys=True))
-    variants = ("V3",) if level == "contract" else ("V3", "P")
+    from semgraph.b2r_line import CONTRACT_VARIANTS, VARIANTS       # the selected experiment's
+    variants = tuple(v for v in (CONTRACT_VARIANTS if level == "contract" else VARIANTS) if v != "V0")
     semantic.build_set("B2R", category, level, "category", variants, file_facts, work, log)
 
 

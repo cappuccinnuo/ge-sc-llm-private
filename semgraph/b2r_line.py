@@ -14,15 +14,39 @@ from mandohgt import b2r_folds as folds
 from mandohgt import config, graphs, splits, training
 from semgraph import build as builder
 
-SEEDS = (1, 2)
-VARIANTS = ("V0", "V3", "P")
+EXPERIMENTS_FILE = Path(__file__).parent / "b2r_experiments.json"
+DEFAULT_EXPERIMENT = "legacy"
+
+
+def experiment(name=None):
+    """A B2R experiment of ``b2r_experiments.json`` (what it trains, with which settings, in
+    which folders): ``name``, else the environment's SEMGRAPH_EXPERIMENT, else "legacy" (the
+    published protocol). The launchers read the same table."""
+    name = name or os.environ.get("SEMGRAPH_EXPERIMENT", DEFAULT_EXPERIMENT)
+    table = json.loads(EXPERIMENTS_FILE.read_text())
+    if name not in table:
+        raise ValueError(f"unknown B2R experiment {name!r} (one of {sorted(table)})")
+    return dict(table[name], name=name)
+
+
+def _with_v0_first(names):
+    return ("V0",) + tuple(v for v in names if v != "V0")
+
+
+EXPERIMENT = experiment()
+SEEDS = tuple(EXPERIMENT["line"]["seeds"])
+VARIANTS = _with_v0_first(EXPERIMENT["line"]["variants"])          # V0 first: verification order
+CONTRACT_VARIANTS = _with_v0_first(EXPERIMENT["contract"]["variants"])
+PROBE_VARIANT = EXPERIMENT["probe"]
+REFLECT = EXPERIMENT["reflect"]
+READOUT = EXPERIMENT["readout"]
 # How scored_support identifies a target: node id, file, type class (``target_type``), lines,
 # labels. "function-class-v2" since 2026-12-15, when the corrections began retyping function nodes.
 TARGET_RULE = "function-class-v2"
 EPOCHS = 50
 STRICT_REFERENCE = Path(__file__).parent / "reference" / "b2r-line-strict.json"
-WORK = config.REPO / "data" / "mandohgt-b2r-line-kfold5"
-OUT = config.REPO / "runs" / "b2r-line-5080"
+WORK = config.REPO / EXPERIMENT["line"]["work"]
+OUT = config.REPO / EXPERIMENT["line"]["out"]
 
 
 def read(path):
@@ -53,8 +77,18 @@ def file_hash(path):
     return h.hexdigest()
 
 
+def check_experiment(out):
+    """Results folders belong to one experiment: refuse another experiment's folder."""
+    marker = out / "experiment"
+    if marker.exists() and marker.read_text().strip() != EXPERIMENT["name"]:
+        raise ValueError(f"{out} holds experiment {marker.read_text().strip()!r}, not {EXPERIMENT['name']!r}")
+
+
 def freeze(work, out, level="node"):
     from hcg.datasets.dataset_b2 import verify_manifests
+    check_experiment(out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "experiment").write_text(EXPERIMENT["name"] + "\n")
     comp, mapping = folds.inputs()
     verify_manifests(comp, read(folds.DATA / "dataset_b2r_compiled.json"))
     counts = {}
@@ -108,8 +142,8 @@ def verify_category(work, out, category):
         raise ValueError(failures)
     audit_path = builder.semgraph_root(work) / "B2R/category/audit" / f"{category}-node.json"
     audited = read(audit_path)
-    if audited["files_without_facts"] or set(audited["variants"]) != {"V3", "P"}:
-        raise ValueError(f"{category}: incomplete V3/P facts or variants")
+    if audited["files_without_facts"] or set(audited["variants"]) != set(VARIANTS) - {"V0"}:
+        raise ValueError(f"{category}: incomplete facts or variants (expected {sorted(set(VARIANTS) - {'V0'})})")
     doc = folds.category_split(category)
     overlay = read(folds.DATA / "dataset_b2r_compiled.json")["files"]
     evidence, base, incomplete = {}, {}, {}
@@ -188,6 +222,7 @@ def verify_category(work, out, category):
 
 
 def frozen_graphs(work, out, category):
+    check_experiment(out)
     evidence = read(out / "graphs" / f"{category}.json")
     reference = read(STRICT_REFERENCE)
     if (evidence["global_sha256"] != folds.category_split(category)["global_sha256"]
@@ -207,15 +242,16 @@ def formal_config(variant, seed, batch, level="node"):
     return training.run_config(level, "category", EPOCHS, seed, dataset="B2R",
                                pooling="differentiable" if level == "contract" else config.DEFAULT_POOLING,
                                variant=None if variant == "V0" else variant,
-                               split=folds.PROTOCOL, batch_files=batch)
+                               split=folds.PROTOCOL, batch_files=batch, reflect=REFLECT,
+                               readout=READOUT if level == "contract" else config.DEFAULT_READOUT)
 
 
 def probe_target(out):
-    """Select the largest V3 graph by node count, as the Dataset A launcher does."""
+    """Select the largest graph of the probe variant by node count, as the Dataset A launcher does."""
     evidence = {c: read(out / "graphs" / f"{c}.json") for c in config.CATEGORIES}
-    category = max(evidence, key=lambda c: evidence[c]["variants"]["V3"]["nodes"])
+    category = max(evidence, key=lambda c: evidence[c]["variants"][PROBE_VARIANT]["nodes"])
     doc = folds.category_split(category)
-    target = {"category": category, "variant": "V3", "fold": 0, "epochs": 2,
+    target = {"category": category, "variant": PROBE_VARIANT, "fold": 0, "epochs": 2,
               "split_sha256": folds.digest(doc), "inference_files": len(doc["repeats"][0]["test"]),
               "inference_nodes": sum(evidence[category]["test_support"][0])}
     hashes = {c: {v: e["variants"][v]["content_sha256"] for v in VARIANTS} for c, e in evidence.items()}
@@ -226,12 +262,12 @@ def verify_probes(probe_work, out, batch, workers):
     """Check the one real two-epoch fit against its frozen graph, partition and node count."""
     hashes, target = probe_target(out)
     category = target["category"]
-    cfg = training.run_config("node", "category", 2, 1, dataset="B2R", variant="V3",
-                              split=folds.PROTOCOL, batch_files=batch, capacity_only=True)
+    cfg = training.run_config("node", "category", 2, 1, dataset="B2R", variant=PROBE_VARIANT,
+                              split=folds.PROTOCOL, batch_files=batch, reflect=REFLECT, capacity_only=True)
     root = training.run_root(cfg, probe_work)
     meta = read(root / "run.json")
-    if meta["config"] != cfg or meta["graphs"].get(category) != hashes[category]["V3"]:
-        raise ValueError(f"{category}/V3: capacity probe graph or configuration differs")
+    if meta["config"] != cfg or meta["graphs"].get(category) != hashes[category][PROBE_VARIANT]:
+        raise ValueError(f"{category}/{PROBE_VARIANT}: capacity probe graph or configuration differs")
     rows = read(root / str(training.REPORTS["node"]).format(category=category))
     if len(rows) != 1:
         raise ValueError("the capacity probe requires exactly one fold")
@@ -239,7 +275,7 @@ def verify_probes(probe_work, out, batch, workers):
     if (row.get("repeat") != target["fold"] or row.get("capacity_only") is not True
             or row.get("training_seed") != 1 or "1" in row or not row.get("stack", {}).get("device")
             or any(row.get(k) != target[k] for k in ("split_sha256", "inference_files", "inference_nodes"))):
-        raise ValueError(f"{category}/V3: invalid capacity probe record")
+        raise ValueError(f"{category}/{PROBE_VARIANT}: invalid capacity probe record")
     return {"graphs": hashes, "sample": target, "workers": workers, "batch_files": batch,
             "completed": 1, "train_seconds": row["train_time"], "stack": row["stack"]}
 
@@ -268,11 +304,12 @@ def run_probe(work, out, batch, workers, commit):
 
     _, target = probe_target(out)
     category = target["category"]
-    print(f"Testing {category} V3 fold 0 for two epochs with WORKERS={workers} BATCH={batch}.", flush=True)
+    print(f"Testing {category} {PROBE_VARIANT} fold 0 for two epochs with WORKERS={workers} BATCH={batch}.", flush=True)
     start = time.monotonic()
     subprocess.run([sys.executable, "-u", "-m", "semgraph", "train", "--dataset", "B2R",
                     "--labels", "category", "--levels", "node", "--categories", category,
-                    "--variants", "V3", "--split", folds.PROTOCOL, "--device", "cuda:0", "--work", str(work),
+                    "--variants", PROBE_VARIANT, "--reflect", REFLECT,
+                    "--split", folds.PROTOCOL, "--device", "cuda:0", "--work", str(work),
                     "--epochs", "2", "--repeat", "1", "--seed", "1", "--capacity-only",
                     "--workers", str(workers), "--batch-files", str(batch)], check=True)
     proof = verify_probes(work, out, batch, workers)
@@ -300,13 +337,14 @@ def summarize(work, out, batch, expected_stack=None, level="node"):
     reference_stack = expected_stack
     count_path = out / "training_repeats"
     # Earlier launchers always used both seeds and did not record the count.
+    check_experiment(out)
     if level == "contract":
-        count, variants = 1, ("V0", "V3")
+        count, variants = 1, CONTRACT_VARIANTS
     else:
         variants = VARIANTS
         count = read(count_path) if count_path.exists() else len(SEEDS)
         if type(count) is not int or not 1 <= count <= len(SEEDS):
-            raise ValueError("training_repeats must specify one or two training seeds")
+            raise ValueError(f"training_repeats must specify 1 to {len(SEEDS)} training seeds")
     selected_seeds = SEEDS[:count]
     for category in config.CATEGORIES:
         doc = folds.category_split(category, level)

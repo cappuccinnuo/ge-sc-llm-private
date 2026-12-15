@@ -32,9 +32,12 @@ Options shared by `train`, `report`, `compare` and `check-batching`:
 * `--batch-files N`: train and score in batches of N whole files. This gives the same result as one batch (see "File batching") and uses less memory.
 * `--reflect upstream|directional`: how reverse edges are added (see "Edge direction").
 * `--pooling authors|differentiable`: contract level only, as in `mandohgt`.
+* `--readout all|aligned`: contract level only; `aligned` averages only V0's nodes, leaving the auxiliary nodes (REVERT, EXC_EXIT, STATE_VAR) out of the readout. With upstream's `authors` pooling the HGT layers do not train at contract level, so graph variants are compared with `differentiable` pooling.
 * `--levels`, `--categories`, `--dataset`, `--epochs`, `--seed` and `--device` work as in `mandohgt`.
 
 Every option combination is its own run directory (`<work>/runs/<id>/`), so runs with different settings are never mixed. V0 is mandohgt's graph on the same split. `--repeat 5` is the development setting; final runs use 20.
+
+**B2R experiments** (`b2r_experiments.json`, since 2026-12-15). The B2R drivers (`b2r_line`, `b2r_contract`, `b2r_build`) and launchers (`docker/semgraph-b2r-line.sh`, `docker/semgraph-b2r-contract.sh`) train one named experiment, chosen with `SEMGRAPH_EXPERIMENT` (default `legacy`): its variants, seeds, capacity-probe variant, reflection, contract readout and folders. `legacy` is the published protocol, unchanged (V0/V3/P at line level, V0/V3 at contract level, upstream reflection). `stage1` is the comparison of `docs/semgraph_stage1_completion_plan.md`: V0, V2s, V3s, Ps, directional reflection, three seeds at line level, contract readout over V0's nodes, in its own folders (a results folder records its experiment and refuses another). Both launchers take `--4090` for the AutoDL runtime (chosen automatically on `train/b2r-contract-4090`).
 
 ## What is built
 
@@ -383,6 +386,7 @@ Work area (`$MANDOHGT_WORK`):
 
 ## Change log
 
+* 2026-12-15 (stage 4 of the plan): B2R experiments (`b2r_experiments.json`, `SEMGRAPH_EXPERIMENT`, legacy unchanged, `stage1` new); contract readout `--readout aligned`; the line launcher runs on the AutoDL 4090 too (`--4090`); publication labels results by runtime and experiment. Tests: `test_b2r_experiments.py`, new launcher tests.
 * 2026-12-15 (stage 3 of the plan): stage-1 variants V2s, V3s, Ps assembled from rule set v2 (`build.file_edges_v2`, `variants.VARIANTS_V2`), with EXC_EXIT and STATE_VAR nodes and upstream's non-executable CFG edges removed (`corrections.remove_cfg_edges`); local placebo `placebo_v2`; `audit-structure` command and `reference/structure-A-sample.json`; `audit` uses explicit placebo references and gates rule set v2 convergence. `build` still makes the legacy variants by default; the new ones are chosen with `--variants V2s V3s Ps`. Legacy graphs unchanged. Tests: `test_variants_v2.py`.
 * 2026-12-15 (stage 2 of the plan): storage layer v2 (`layers/storage.py`) and facts format v8 (`state_variables`; `entry_kind` `initializer` for Slither's initializer functions; additive, legacy fields unchanged). Not yet used by any variant; stage 3 assembles it. Tests: `test_storage.py` with `probe_store.sol` (0.8.4).
 * 2026-12-15 (stage 1 of the plan): exception rule set v2 (`layers/exceptions.py`) and facts format v7 (`entry_kind`, `fail_extra`, `asm`, `halts`, `try_ok`; additive, legacy fields unchanged). Not yet used by any variant; stage 3 assembles it into V2s, V3s and Ps. `dependence._control_dependences` takes the statements that end in failure (default: none, the legacy behaviour). Tests: `test_exceptions.py` with `probe_exc.sol` (0.8.4) and `probe_exc04.sol` (0.4.24).

@@ -140,6 +140,8 @@ def build_parser():
     run.add_argument("--batch-files", type=int, default=0)
     run.add_argument("--reflect", default="upstream", choices=training.REFLECTIONS)
     run.add_argument("--pooling", default=mconfig.DEFAULT_POOLING, choices=mconfig.CONTRACT_POOLINGS)
+    run.add_argument("--readout", default=mconfig.DEFAULT_READOUT, choices=mconfig.READOUTS,
+                     help="contract level: average all nodes, or only the V0-aligned ones (no auxiliary nodes)")
     run.add_argument("--epochs", type=int, default=None)
     run.add_argument("--seed", type=int, default=1)
     run.add_argument("--device", default="auto")
@@ -274,7 +276,7 @@ def main(argv=None):
         return
     common = dict(labels=args.labels, epochs=args.epochs, seed=args.seed, work=args.work,
                   pooling=args.pooling, dataset=args.dataset, split=args.split,
-                  batch_files=args.batch_files, reflect=args.reflect)
+                  batch_files=args.batch_files, reflect=args.reflect, readout=args.readout)
     if getattr(args, "capacity_only", False):
         common["capacity_only"] = True
     if getattr(args, "workers", 1) < 1:

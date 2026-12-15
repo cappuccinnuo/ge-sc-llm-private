@@ -142,3 +142,49 @@ Base: stage 2.
 - Building all nine variants of the sample's seven sets took 17 s.
 
 **Consequence.** Nothing changes for the existing launchers: `build` makes the legacy variants by default, and their graphs are unchanged. The stage-1 variants exist for `--variants V2s V3s Ps`; stage 4 wires them into the B2R drivers.
+
+## Stage 4 · Training integration (2026-12-15, Claude)
+
+Base: stage 3.
+
+**Scope.** Let the B2R drivers and launchers train the stage-1 comparison (V0, V2s, V3s, Ps) without touching the published protocol, with the settings of plan section 5: directional reflection, three line-level seeds, and at contract level differentiable pooling over V0's nodes only.
+
+**Changes.**
+
+| File | Change |
+|---|---|
+| `semgraph/b2r_experiments.json` (new, data) | the B2R experiments: `legacy` (the published protocol) and `stage1`; per experiment the line and contract variants, seeds, probe variant, reflection, readout and folders. The one source both the drivers and the launchers read. |
+| `semgraph/b2r_line.py` | `experiment()` (from `SEMGRAPH_EXPERIMENT`, default `legacy`); `VARIANTS`, `SEEDS`, `CONTRACT_VARIANTS`, `PROBE_VARIANT`, `REFLECT`, `READOUT`, `WORK`, `OUT` come from it; `formal_config` adds reflection and the contract readout; the capacity probe uses the probe variant; `check_experiment`: a results folder records its experiment (`experiment` file written by `folds`) and refuses another. |
+| `semgraph/b2r_contract.py` | variants, folders, probe variant, reflection and readout from the experiment; fold pressure ranked on the probe variant's graph (`training_pressure`, read back with the earlier key `v3_training_pressure`). |
+| `semgraph/b2r_build.py` | builds the experiment's variants (was `V3` / `V3, P`). |
+| `mandohgt/config.py`, `mandohgt/training.py`, `mandohgt/batching.py` | `READOUTS = ("all", "aligned")`; `run_config(..., readout)`: recorded only at contract level and only when not upstream's, so earlier run ids are unchanged; requires a recorded split; `train`, `train_repeat` and the contract functions of `batching` pass it on; `contract_embeddings` averages `index.scored` (V0's nodes) for `aligned`. |
+| `semgraph/__main__.py`, `semgraph/analysis.py` | `--readout` for `train`, `report`, `compare`. |
+| `docker/semgraph-b2r-common.sh` | `experiment_field` (reads the table), exports `SEMGRAPH_EXPERIMENT`; publication labels the runtime by profile and adds the experiment to stage-1 branch names (legacy names unchanged). |
+| `docker/semgraph-b2r-line.sh` | folders, variants, seed limit and reflection from the table; passes the experiment into the GPU runtime; new `--4090` profile (AutoDL runtime from `docker/b2r-autodl.sh`, chosen automatically on `train/b2r-contract-4090`). |
+| `docker/semgraph-b2r-contract.sh` | folders from the table; passes the experiment into the Docker runtime (the AutoDL runtime inherits it). |
+| tests | `test_b2r_experiments.py` (new, 6 tests); 3 new launcher tests (stage-1 training command, unchanged legacy command, line launcher on the AutoDL runtime); the launcher tests copy the experiments table into their checkouts. |
+| READMEs, B2R change records | the experiments, the readout, the AutoDL line runtime |
+
+**Unchanged by design.** With `SEMGRAPH_EXPERIMENT` unset, the drivers use the same variants, seeds, folders and run configurations as before (tested against the earlier formula), and the launchers issue the same training commands (plus an explicit `--reflect upstream`, the default). `check-batching` keeps upstream's readout, because it compares batched training with upstream's whole-graph forward.
+
+**Verification.**
+- `tests/semgraph` and `tests/mandohgt` under Python 3.13 with PyTorch 2.15 (CPU): 157 passed, 1 skipped (DGL). The five PyTorch tests skipped in earlier stages now run and pass, as does the new readout test (V0-aligned mean, gradient through differentiable pooling).
+- `tests/semgraph` under Python 3.8.20 with Slither 0.8.0: 117 passed, 2 skipped (PyTorch).
+- Not run here: the DGL training path (DGL is not installed in this workspace). The launchers' capacity probe is a real two-epoch fit of the probe variant (V3s) on the largest category, so it is the smoke run of stage 5.
+
+**Stage 5 on the RTX 4090 (Codex), with this commit:**
+
+```bash
+export SEMGRAPH_EXPERIMENT=stage1
+# line level (primary): builds V2s, V3s, Ps, verifies V0's targets, probes capacity on V3s
+WORKERS=1 BATCH=16 bash docker/semgraph-b2r-line.sh --4090 accept
+REPEATS=1 bash docker/semgraph-b2r-line.sh --4090 final      # pass A: one seed, 140 fits
+REPEATS=3 bash docker/semgraph-b2r-line.sh --4090 final      # pass B: three seeds (seed 1 is reused)
+bash docker/semgraph-b2r-line.sh --4090 publish
+# contract level (secondary, one seed, 140 fits)
+bash docker/semgraph-b2r-contract.sh --4090 accept
+bash docker/semgraph-b2r-contract.sh --4090 final
+bash docker/semgraph-b2r-contract.sh --4090 publish
+```
+
+The claims C1 (V3s > V0) and C2 (V3s > V2s and V3s > Ps) are fixed in plan section 5 before any result is read. `WORKERS`/`BATCH` are a starting point: directional reflection doubles the relation types, so the probe's memory reading decides. The Dataset A references (G2 graph digests and V3 fingerprints) still need re-exporting on the faithful stack for the corrected legacy graphs (`python -m semgraph build --labels category`, then `python -m semgraph crosscheck graphs --write` and `crosscheck export`); that is independent of the stage-1 runs.

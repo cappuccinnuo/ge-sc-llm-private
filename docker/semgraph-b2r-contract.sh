@@ -14,11 +14,12 @@ case "$stage" in check|accept|final|publish) ;; *)
     echo "Usage: bash docker/semgraph-b2r-contract.sh [--4090] {check|accept|final|publish}" >&2
     exit 2
 esac
-work=data/mandohgt-b2r-contract-kfold5
-out=runs/b2r-contract-$profile
+source docker/semgraph-b2r-common.sh
+work=$(experiment_field "contract.work.$profile")
+out=$(experiment_field contract.out)
+out=${out/\{profile\}/$profile}
 paths=()
 if [[ $profile == 4090 ]]; then
-    work=data/mandohgt-b2r-contract-4090
     paths=(--work "$work" --out "$out")
 fi
 module=semgraph.b2r_contract
@@ -29,12 +30,11 @@ commit=$(git rev-parse HEAD)
 git diff --quiet HEAD -- mandohgt semgraph hcg docker || { echo "Commit pipeline changes before running." >&2; exit 1; }
 export PYTHONHASHSEED=0 PYTHONUNBUFFERED=1
 exec > >(tee -a "$out/logs/$stage.log") 2>&1
-echo "B2R contract RTX $profile $stage at $commit, $(date -Is)"
-source docker/semgraph-b2r-common.sh
+echo "B2R contract RTX $profile $stage ($experiment experiment) at $commit, $(date -Is)"
 if [[ $profile == 4090 ]]; then
     source docker/b2r-autodl.sh
 else
-    gpu() { bash docker/run.sh env PYTHONHASHSEED=0 PYTHONUNBUFFERED=1 "$@"; }
+    gpu() { bash docker/run.sh env PYTHONHASHSEED=0 PYTHONUNBUFFERED=1 SEMGRAPH_EXPERIMENT="$experiment" "$@"; }
 fi
 settings=()
 if [[ -n ${WORKERS:-} ]]; then
@@ -81,7 +81,7 @@ PYCACHE
     for c in access_control arithmetic denial_of_service front_running reentrancy time_manipulation unchecked_low_level_calls; do
         marker="$out/graphs/$c.commit"
         if [[ -s $marker && $(<"$marker") == "$commit" ]] && "$py" -m "$module" check "${paths[@]}" --category "$c"; then
-            echo "$c reuses its verified V0 and V3 contract graphs."
+            echo "$c reuses its verified $(experiment_field contract.variants) contract graphs."
             continue
         fi
         if ((fetched == 0)); then

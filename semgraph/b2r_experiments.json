@@ -1,0 +1,24 @@
+{
+  "legacy": {
+    "description": "The published B2R protocol: V0, V3 and P at line level, V0 and V3 at contract level, upstream reflection, contract readout over all nodes.",
+    "probe": "V3",
+    "reflect": "upstream",
+    "readout": "all",
+    "line": {"variants": ["V3", "P", "V0"], "seeds": [1, 2],
+             "work": "data/mandohgt-b2r-line-kfold5", "out": "runs/b2r-line-5080"},
+    "contract": {"variants": ["V0", "V3"], "seeds": [1],
+                 "work": {"5080": "data/mandohgt-b2r-contract-kfold5", "4090": "data/mandohgt-b2r-contract-4090"},
+                 "out": "runs/b2r-contract-{profile}"}
+  },
+  "stage1": {
+    "description": "The stage-1 comparison of docs/semgraph_stage1_completion_plan.md: V0, V2s, V3s and Ps, directional reflection, contract readout over the V0-aligned nodes with differentiable pooling.",
+    "probe": "V3s",
+    "reflect": "directional",
+    "readout": "aligned",
+    "line": {"variants": ["V3s", "Ps", "V2s", "V0"], "seeds": [1, 2, 3],
+             "work": "data/mandohgt-b2r-stage1-line", "out": "runs/b2r-stage1-line"},
+    "contract": {"variants": ["V0", "V2s", "V3s", "Ps"], "seeds": [1],
+                 "work": {"5080": "data/mandohgt-b2r-stage1-contract", "4090": "data/mandohgt-b2r-stage1-contract-4090"},
+                 "out": "runs/b2r-stage1-contract-{profile}"}
+  }
+}

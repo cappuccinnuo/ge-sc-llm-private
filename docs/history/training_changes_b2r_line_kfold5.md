@@ -137,3 +137,7 @@ At revision `40f5403`, the regression suite passed 75 tests and a synthetic two-
 ## 2026-12-15 | Target identity after the graph corrections
 
 Modified by Claude. The corrections of 2026-12-15 retype function nodes in every semantic variant, and the V0/V3/P target-identity check hashed each scored node's type, so `accept` would have stopped at V3. The check now treats upstream's function node types as one class; node ids, files, lines, labels and every other type must still match V0 exactly. The evidence records the rule as `scored_target_rule: function-class-v2`. Graphs and folds are unchanged. [Change record](training_changes_semgraph_stage1.md)
+
+## 2026-12-15 | Experiments and the AutoDL runtime
+
+Modified by Claude. The launcher and driver train a named experiment from `semgraph/b2r_experiments.json`, selected with `SEMGRAPH_EXPERIMENT`. The default, `legacy`, is the protocol above: same variants (V0, V3, P), seeds, folders and run configurations (`test_legacy_reproduces_the_published_protocol`). `stage1` trains V0, V2s, V3s and Ps with directional reflection and three seeds in its own folders (`data/mandohgt-b2r-stage1-line`, `runs/b2r-stage1-line`). The launcher also runs on the AutoDL RTX 4090 (`--4090`, chosen automatically on `train/b2r-contract-4090`). [Change record](training_changes_semgraph_stage1.md)

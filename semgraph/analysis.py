@@ -38,7 +38,8 @@ PERMUTATIONS = 100_000
 def _results(level, category, work, options):
     cfg = training.run_config(level, options["labels"], options["epochs"], options["seed"],
                               options["pooling"], options["dataset"], options["variant"],
-                              options["split"], options["batch_files"], options["reflect"])
+                              options["split"], options["batch_files"], options["reflect"],
+                              readout=options.get("readout", "all"))
     path = training.run_root(cfg, work) / str(training.REPORTS[level]).format(category=category)
     return json.loads(path.read_text()) if path.exists() else []
 

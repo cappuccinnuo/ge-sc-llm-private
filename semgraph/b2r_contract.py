@@ -12,11 +12,13 @@ from pathlib import Path
 from mandohgt import b2r_folds as folds
 from mandohgt import config, graphs, schedule, training
 from semgraph import build as builder
-from semgraph.b2r_line import STRICT_REFERENCE, file_hash, freeze, graph_dir, read, summarize, write
+from semgraph.b2r_line import (CONTRACT_VARIANTS, EXPERIMENT, PROBE_VARIANT, READOUT, REFLECT, STRICT_REFERENCE,
+                               check_experiment, file_hash, freeze, graph_dir, read, summarize, write)
 
-WORK = config.REPO / "data/mandohgt-b2r-contract-kfold5"
-OUT = config.REPO / "runs/b2r-contract-5080"
-VARIANTS = ("V0", "V3")
+# The selected experiment (b2r_line.experiment) decides the variants and folders.
+WORK = config.REPO / EXPERIMENT["contract"]["work"]["5080"]
+OUT = config.REPO / EXPERIMENT["contract"]["out"].format(profile="5080")
+VARIANTS = CONTRACT_VARIANTS
 CANDIDATES = ((2, 16), (1, 16), (1, 32))
 TOTAL = len(config.CATEGORIES) * len(VARIANTS) * folds.N_FOLDS
 OOM = re.compile(r"out of memory|OutOfMemoryError|cudaErrorMemoryAllocation|CUDA_ERROR_OUT_OF_MEMORY|"
@@ -38,9 +40,10 @@ def verify_graphs(work, out, category):
     doc = folds.category_split(category, "contract")
     targets = labels_for(category)
     audited = read(builder.semgraph_root(work) / "B2R/category/audit" / f"{category}-contract.json")
-    if audited["files_without_facts"] or audited["files"] != len(targets) or set(audited["variants"]) != {"V3"}:
-        raise ValueError(f"{category}: incomplete V3 contract graph audit")
-    variants = {}
+    built = set(VARIANTS) - {"V0"}
+    if audited["files_without_facts"] or audited["files"] != len(targets) or set(audited["variants"]) != built:
+        raise ValueError(f"{category}: incomplete contract graph audit (expected {sorted(built)})")
+    variants, pressure_counts = {}, None
     for variant in VARIANTS:
         root = graph_dir(work, category, variant, "contract")
         manifest = read(root / "manifest.json")
@@ -53,7 +56,7 @@ def verify_graphs(work, out, category):
                     or set(read(root / "parser_audit.json")) != set(targets)):
                 raise ValueError(f"{category}: incomplete strict parse")
         elif manifest["base"]["content_sha256"] != variants["V0"]["content_sha256"]:
-            raise ValueError(f"{category}: V3 was built on a different baseline")
+            raise ValueError(f"{category}: {variant} was built on a different baseline")
         path = root / "cfg_cg_compressed_graphs.gpickle"
         graph = graphs._load(path)
         nodes = Counter(d["source_file"] for _, d in graph.nodes(data=True))
@@ -68,9 +71,12 @@ def verify_graphs(work, out, category):
                 or sum(edges.values()) != meta["edges"]):
             raise ValueError(f"{category}/{variant}: graph and manifest differ")
         del graph
+        if variant == PROBE_VARIANT:
+            pressure_counts = (nodes, edges)
         variants[variant] = {**meta, "file_sha256": file_hash(path), "labels_sha256": file_hash(root / "graph_labels.json")}
-    # The final pass above is V3. Use the same sorted 16-file batches as the trainer
-    # to rank folds without consulting outcomes or favoring any vulnerability category.
+    # Rank folds by the probe variant's graph, in the same sorted 16-file batches as the
+    # trainer, without consulting outcomes or favoring any vulnerability category.
+    nodes, edges = pressure_counts
     pressure, support = [], []
     for row in doc["repeats"]:
         files = row["train"]
@@ -83,10 +89,12 @@ def verify_graphs(work, out, category):
         support.append([counts[0], counts[1]])
     write(out / "graphs" / f"{category}.json", {"variants": variants, "test_support": support,
           "global_sha256": doc["global_sha256"], "split_sha256": folds.digest(doc),
-          "eligible_files": len(targets), "v3_training_pressure": pressure, "parser_revision": REVISION})
+          "eligible_files": len(targets), "training_pressure": pressure, "probe_variant": PROBE_VARIANT,
+          "parser_revision": REVISION})
 
 
 def frozen_graphs(work, out, category):
+    check_experiment(out)
     evidence = read(out / "graphs" / f"{category}.json")
     if evidence["split_sha256"] != folds.digest(folds.category_split(category, "contract")):
         raise ValueError(f"{category}: frozen file folds differ")
@@ -116,10 +124,11 @@ def probe_folds(out, workers):
     ranked = []
     for c in config.CATEGORIES:
         evidence = read(out / "graphs" / f"{c}.json")
-        ranked.extend((pressure, c, f) for f, pressure in enumerate(evidence["v3_training_pressure"]))
+        recorded = evidence.get("training_pressure", evidence.get("v3_training_pressure"))   # earlier key
+        ranked.extend((pressure, c, f) for f, pressure in enumerate(recorded))
     ordered = [(c, f) for _, c, f in sorted(ranked, reverse=True)]
     if workers > len(ordered):
-        raise ValueError(f"only {len(ordered)} distinct V3 folds are available for a concurrent probe")
+        raise ValueError(f"only {len(ordered)} distinct {PROBE_VARIANT} folds are available for a concurrent probe")
     return ordered[:max(2, workers)]
 
 
@@ -128,6 +137,7 @@ def jobs(work, categories, variants, batch, probe=False):
         yield dict(level="contract", labels="category", categories=categories, dataset="B2R",
                    pooling="differentiable", split=folds.PROTOCOL, seed=1, epochs=2 if probe else 50,
                    capacity_only=probe, batch_files=batch, repeat=folds.N_FOLDS, work=work,
+                   reflect=REFLECT, readout=READOUT,
                    variant=None if v == "V0" else v, graph_root=builder.variant_root("B2R", "category", v, work))
 
 
@@ -154,13 +164,13 @@ def run_folds(work, jobs_to_run, workers, device, selected=None):
 def probe(work, out, workers, batch, result_path, device="cuda:0"):
     selected = probe_folds(out, workers)
     categories = sorted({category for category, _ in selected})
-    opts = list(jobs(work, categories, ("V3",), batch, probe=True))
-    print(f"V3 two-epoch probe on {selected}, WORKERS={workers} BATCH={batch}", flush=True)
+    opts = list(jobs(work, categories, (PROBE_VARIANT,), batch, probe=True))
+    print(f"{PROBE_VARIANT} two-epoch probe on {selected}, WORKERS={workers} BATCH={batch}", flush=True)
     start = time.monotonic()
     run_folds(work, opts, workers, device, selected)
     elapsed = time.monotonic() - start
-    cfg = training.run_config("contract", "category", 2, 1, "differentiable", "B2R", "V3",
-                              folds.PROTOCOL, batch, capacity_only=True)
+    cfg = training.run_config("contract", "category", 2, 1, "differentiable", "B2R", PROBE_VARIANT,
+                              folds.PROTOCOL, batch, REFLECT, capacity_only=True, readout=READOUT)
     root = training.run_root(cfg, work)
     meta = read(root / "run.json")
     records = []
@@ -168,7 +178,7 @@ def probe(work, out, workers, batch, result_path, device="cuda:0"):
         doc = folds.category_split(category, "contract")
         wanted = {f for c, f in selected if c == category}
         rows = read(root / str(training.REPORTS["contract"]).format(category=category))
-        graph_hash = read(out / "graphs" / f"{category}.json")["variants"]["V3"]["content_sha256"]
+        graph_hash = read(out / "graphs" / f"{category}.json")["variants"][PROBE_VARIANT]["content_sha256"]
         if (meta["graphs"][category] != graph_hash or meta["config"] != cfg or
                 len(rows) != len(wanted) or {r["repeat"] for r in rows} != wanted):
             raise ValueError(f"{category}: wrong capacity probe graph, settings or folds")

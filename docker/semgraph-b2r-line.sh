@@ -1,11 +1,21 @@
 #!/usr/bin/env bash
-# B2R line-level training on the RTX 5080. See docs/history/training_changes_b2r_line_kfold5.md.
+# B2R line-level training with a Docker (5080) or AutoDL (4090) runtime.
+# See docs/history/training_changes_b2r_line_kfold5.md; SEMGRAPH_EXPERIMENT selects the experiment
+# (semgraph/b2r_experiments.json, default legacy).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+profile=5080
+if [[ ${1:-} == --4090 ]]; then
+    profile=4090
+    shift
+elif [[ $(git branch --show-current 2>/dev/null) == train/b2r-contract-4090 ]]; then
+    profile=4090
+fi
 stage=${1:-}
-case "$stage" in accept|final|publish) ;; *) echo "Usage: bash docker/semgraph-b2r-line.sh {accept|final|publish}" >&2; exit 2 ;; esac
-work=data/mandohgt-b2r-line-kfold5
-out=runs/b2r-line-5080
+case "$stage" in accept|final|publish) ;; *) echo "Usage: bash docker/semgraph-b2r-line.sh [--4090] {accept|final|publish}" >&2; exit 2 ;; esac
+source docker/semgraph-b2r-common.sh
+work=$(experiment_field line.work)
+out=$(experiment_field line.out)
 mkdir -p "$work" "$out/logs"
 exec 9>"$work/.stage.lock"
 flock -n 9 || { echo "Another B2R stage is active in this checkout." >&2; exit 1; }
@@ -14,13 +24,15 @@ commit=$(git rev-parse HEAD)
 git diff --quiet HEAD -- mandohgt semgraph hcg docker || { echo "Commit the local pipeline changes before running." >&2; exit 1; }
 export PYTHONHASHSEED=0 PYTHONUNBUFFERED=1
 exec > >(tee -a "$out/logs/$stage.log") 2>&1
-echo "B2R $stage at $commit, $(date -Is)"
+echo "B2R line RTX $profile $stage ($experiment experiment) at $commit, $(date -Is)"
 categories=(access_control arithmetic denial_of_service front_running reentrancy time_manipulation unchecked_low_level_calls)
 common=(--dataset B2R --labels category --levels node)
 protocol=(--split file_kfold5 --device cuda:0)
-gpu() { bash docker/run.sh env PYTHONHASHSEED=0 PYTHONUNBUFFERED=1 "$@"; }
-
-source docker/semgraph-b2r-common.sh
+if [[ $profile == 4090 ]]; then
+    source docker/b2r-autodl.sh
+else
+    gpu() { bash docker/run.sh env PYTHONHASHSEED=0 PYTHONUNBUFFERED=1 SEMGRAPH_EXPERIMENT="$experiment" "$@"; }
+fi
 
 # WORKERS and BATCH follow the Dataset A launcher. Zero files means one batch for the fold.
 validate_settings() {
@@ -92,13 +104,18 @@ reuse_graphs() {
 
 accept() {
     local category marker py fetched=0
-    if ! py=$(host_python); then
-        if [[ -n ${BUILD_PYTHON:-} ]]; then echo "BUILD_PYTHON must provide Python 3.8 and slither-analyzer 0.8.0." >&2; return 1; fi
-        bash mandohgt/env/setup.sh cpu "$work/build-env"
-        py=$(host_python)
+    if [[ $profile == 4090 ]]; then
+        py=build_cpu
+        check_autodl
+    else
+        if ! py=$(host_python); then
+            if [[ -n ${BUILD_PYTHON:-} ]]; then echo "BUILD_PYTHON must provide Python 3.8 and slither-analyzer 0.8.0." >&2; return 1; fi
+            bash mandohgt/env/setup.sh cpu "$work/build-env"
+            py=$(host_python)
+        fi
+        # When a sibling venv is reused, solc-select and its wrappers must be on the host PATH too.
+        export PATH="$(dirname "$py"):$PATH"
     fi
-    # When a sibling venv is reused, solc-select and its wrappers must be on the host PATH too.
-    export PATH="$(dirname "$py"):$PATH"
     "$py" - <<'PY'
 import sys, slither
 from importlib.metadata import version
@@ -108,7 +125,7 @@ from mandohgt.sources import vendored_code_matches
 if vendored_code_matches():
     raise SystemExit("Vendored graph/training code differs from its pinned source")
 PY
-    gpu python docker/check_env.py --hgt-only
+    if [[ $profile != 4090 ]]; then gpu python docker/check_env.py --hgt-only; fi
     "$py" -m semgraph.b2r_line folds
     for category in "${categories[@]}"; do
         marker="$out/graphs/$category.commit"
@@ -147,14 +164,17 @@ need_accept() {
 
 final() {
     need_accept
-    local batch workers seed repeats=${REPEATS:-2}
+    local batch workers seed variants reflect seeds
+    seeds=$(experiment_field line.seeds | wc -w)
+    variants=$(experiment_field line.variants)
+    reflect=$(experiment_field reflect)
+    local repeats=${REPEATS:-$seeds}
     if [[ -z ${REPEATS:-} && -f $out/training_repeats ]]; then
         repeats=$(<"$out/training_repeats")
     fi
-    case $repeats in
-        1|2) ;;
-        *) echo "REPEATS must be 1 or 2 training seeds. Each seed uses all five folds." >&2; return 2 ;;
-    esac
+    if [[ ! $repeats =~ ^[1-9][0-9]*$ ]] || ((repeats > seeds)); then
+        echo "REPEATS must be 1 to $seeds training seeds. Each seed uses all five folds." >&2; return 2
+    fi
     select_gpu_setting
     workers=$(selection workers)
     batch=$(selection batch_files)
@@ -163,9 +183,10 @@ final() {
     printf '%s\n' "$repeats" > "$out/training_repeats.tmp"
     mv "$out/training_repeats.tmp" "$out/training_repeats"
     for ((seed=1; seed<=repeats; seed++)); do
-        echo "Training seed $seed on V0/V3/P, seven categories, five folds with WORKERS=$workers BATCH=$batch."
-        gpu python -u -m semgraph train --work "$work" "${common[@]}" "${protocol[@]}" \
-            --variants V3 P V0 --epochs 50 --seed "$seed" --repeat 5 --batch-files "$batch" --workers "$workers"
+        echo "Training seed $seed on $variants, seven categories, five folds with WORKERS=$workers BATCH=$batch."
+        # shellcheck disable=SC2086  # the variant list splits into separate arguments
+        gpu python -u -m semgraph train --work "$work" "${common[@]}" "${protocol[@]}" --reflect "$reflect" \
+            --variants $variants --epochs 50 --seed "$seed" --repeat 5 --batch-files "$batch" --workers "$workers"
     done
     gpu python -m semgraph.b2r_line report --batch-files "$batch"
     echo "Completed all five folds for the requested training seeds. See $out/summary.csv."

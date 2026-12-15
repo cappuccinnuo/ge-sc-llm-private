@@ -69,3 +69,7 @@ mv data/mandohgt-b2r-contract-4090 data/mandohgt-b2r-contract-4090-uncorrected
 mv runs/b2r-contract-4090 runs/b2r-contract-4090-uncorrected
 bash docker/semgraph-b2r-contract.sh --4090 accept
 ```
+
+## 2026-12-15 | Stage-1 experiment
+
+Modified by Claude. `SEMGRAPH_EXPERIMENT=stage1` trains V0, V2s, V3s and Ps at contract level, with directional reflection, differentiable pooling and a readout over V0's nodes only (`--readout aligned`), in `data/mandohgt-b2r-stage1-contract-4090` and `runs/b2r-stage1-contract-4090`. Without the variable the launcher runs the protocol above, unchanged. Stage-1 results publish to `results/b2r-contract-stage1-4090-…`. [Change record](training_changes_semgraph_stage1.md)

@@ -1,5 +1,23 @@
 #!/usr/bin/env bash
-# Shared host environment and isolated results publication for the B2R launchers.
+# Shared host environment, experiment selection and isolated results publication for the B2R launchers.
+
+# The B2R experiment (semgraph/b2r_experiments.json): SEMGRAPH_EXPERIMENT, default "legacy"
+# (the published protocol). Exported so the drivers, inside or outside a GPU runtime, agree.
+experiment=${SEMGRAPH_EXPERIMENT:-legacy}
+export SEMGRAPH_EXPERIMENT=$experiment
+
+experiment_field() {
+    python3 - "$experiment" "$1" <<'PY'
+import json, sys
+table = json.load(open("semgraph/b2r_experiments.json"))
+if sys.argv[1] not in table:
+    sys.exit(f"unknown B2R experiment {sys.argv[1]!r} (one of {sorted(table)})")
+value = table[sys.argv[1]]
+for key in sys.argv[2].split("."):
+    value = value[key]
+print(" ".join(map(str, value)) if isinstance(value, list) else value)
+PY
+}
 
 faithful() {
     "$1" -c 'import slither, sys; from importlib.metadata import version; sys.exit(sys.version_info[:2] != (3, 8) or version("slither-analyzer") != "0.8.0")' >/dev/null 2>&1
@@ -23,10 +41,9 @@ host_python() {
 publish_b2r_results() (
     local level=$1 module=$2
     shift 2
-    local tmp branch digest existing staging device=5080
-    if [[ $level == contract && $out == runs/b2r-contract-4090 ]]; then
-        device=4090
-    fi
+    local tmp branch digest existing staging device=${profile:-5080}
+    local tag=""
+    [[ $experiment == legacy ]] || tag="$experiment-"
     # Stage only portable evidence for this protocol. Raw graphs and the probe run trees stay local.
     tmp=$(mktemp -d "${TMPDIR:-/tmp}/b2r-${level}-publish-XXXXXX")
     local bundle="$work/bundles"
@@ -43,7 +60,7 @@ publish_b2r_results() (
     cp -R "$staging/." "$tmp/"
     git -C "$tmp" add --sparse -f "$work/runs" "$work/splits/B2R/file_kfold5" "$out"
     digest=$(git -C "$tmp" write-tree)
-    branch="results/b2r-${level}-${device}-${commit:0:8}-${digest:0:10}"
+    branch="results/b2r-${level}-${tag}${device}-${commit:0:8}-${digest:0:10}"
     existing=$(git ls-remote origin "refs/heads/$branch")
     if [[ -n $existing ]]; then
         git -C "$tmp" fetch --quiet origin "refs/heads/$branch"

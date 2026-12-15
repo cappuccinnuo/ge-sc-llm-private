@@ -15,6 +15,8 @@ def test_autodl_contract_runtime_and_isolated_publication(tmp_path):
     src = Path(__file__).resolve().parents[2] / "docker"
     for name in ("semgraph-b2r-contract.sh", "semgraph-b2r-common.sh", "b2r-autodl.sh"):
         shutil.copy(src / name, docker)
+    (repo / "semgraph").mkdir()
+    shutil.copy(src.parent / "semgraph/b2r_experiments.json", repo / "semgraph")
     work = "data/mandohgt-b2r-contract-4090"
     out = "runs/b2r-contract-4090"
     for env in ("build", "train"):

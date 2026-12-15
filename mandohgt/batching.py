@@ -157,8 +157,13 @@ def evaluate_node(model, index, test_files, targets, batch_size):
 
 # --------------------------------------------------------------------------- contract level
 
-def contract_embeddings(model, index, files, batch_size, differentiable):
-    """Mean of each file's node embeddings (upstream's pooling, or the differentiable one)."""
+def contract_embeddings(model, index, files, batch_size, differentiable, readout="all"):
+    """Mean of each file's node embeddings (upstream's pooling, or the differentiable one),
+    over all its nodes or, with ``readout="aligned"``, over its scored (V0-aligned) nodes:
+    every node still passes messages, only the average leaves auxiliary nodes out."""
+    pool = index.global_ids if readout == "all" else index.scored
+    if readout not in ("all", "aligned"):
+        raise ValueError(f"unknown readout {readout!r}")
     pooled = []
     for chunk in batches(files, batch_size):
         hidden = {}
@@ -169,42 +174,44 @@ def contract_embeddings(model, index, files, batch_size, differentiable):
             for i, node in enumerate(ids):
                 hidden[node] = feature[i]
         for f in chunk:
-            mean = torch.stack([hidden[n] for n in index.global_ids[f]]).mean(0)
+            mean = torch.stack([hidden[n] for n in pool[f]]).mean(0)
             pooled.append(mean if differentiable else mean.detach())
     return torch.stack(pooled)
 
 
-def contract_backward(model, index, train_files, labels, batch_size, differentiable):
+def contract_backward(model, index, train_files, labels, batch_size, differentiable, readout="all"):
     """One epoch's gradient: mean cross-entropy over the training contracts."""
     train_files = sorted(train_files)
     for chunk in batches(train_files, batch_size):
-        embedded = contract_embeddings(model, index, chunk, 0, differentiable)
+        embedded = contract_embeddings(model, index, chunk, 0, differentiable, readout)
         y = torch.tensor([labels[f] for f in chunk], device=embedded.device)
         loss = F.cross_entropy(model.classify(embedded), y, reduction="sum") / len(train_files)
         loss.backward()
 
 
-def train_contract(model, index, train_files, labels, epochs, lr, max_lr, batch_size, differentiable):
+def train_contract(model, index, train_files, labels, epochs, lr, max_lr, batch_size, differentiable,
+                   readout="all"):
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
     scheduler = torch.optim.lr_scheduler.OneCycleLR(optimizer, max_lr=max_lr, total_steps=epochs)
     model.train()
     for _ in range(epochs):
         optimizer.zero_grad()
-        contract_backward(model, index, train_files, labels, batch_size, differentiable)
+        contract_backward(model, index, train_files, labels, batch_size, differentiable, readout)
         optimizer.step()
         scheduler.step()
     return model
 
 
-def contract_logits(model, index, test_files, batch_size, differentiable):
+def contract_logits(model, index, test_files, batch_size, differentiable, readout="all"):
     model.eval()
     with torch.no_grad():
-        return model.classify(contract_embeddings(model, index, sorted(test_files), batch_size, differentiable))
+        return model.classify(contract_embeddings(model, index, sorted(test_files), batch_size,
+                                                  differentiable, readout))
 
 
-def evaluate_contract(model, index, test_files, labels, batch_size, differentiable):
+def evaluate_contract(model, index, test_files, labels, batch_size, differentiable, readout="all"):
     test_files = sorted(test_files)
-    logits = contract_logits(model, index, test_files, batch_size, differentiable)
+    logits = contract_logits(model, index, test_files, batch_size, differentiable, readout)
     y = torch.tensor([labels[f] for f in test_files], device=logits.device)
     return y, logits
 
