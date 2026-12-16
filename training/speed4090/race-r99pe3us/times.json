@@ -1,0 +1,147 @@
+{
+  "signature": {
+    "profile": "2largest-v3s-fold01-v1",
+    "commit": "b2154a0020ed93ff5af240bdfc3561c792eda7cc",
+    "gpu": "GPU-20208dd8-c9dd-e322-716d-f675f315bd25, 595.58.03",
+    "categories": [
+      "arithmetic",
+      "denial_of_service"
+    ],
+    "graphs": {
+      "access_control": "62c24befe93581a384ed841718fc397ae001873b2b280e05590a10c14ebd4466",
+      "arithmetic": "3c31f540c9176f899624dc2cc71557690daff9a09f9adf1fec28c5e5a35b9f8f",
+      "denial_of_service": "d4f877023411f144b977a4bd43a0e07c1edf4a57ace1d7e03ff9702f0d284bd4",
+      "front_running": "d3bedf82c9e5c48e78e5762f6c833568365506f0610da5ed67bd632c06c6a088",
+      "reentrancy": "acb20f3baf27ead208bf303988bad59b6844c48fc0369dad7dfdf1cd6639e89c",
+      "time_manipulation": "4ff61ab5ae763de1db4e5a615f9f42a94b68c0c137329a8453722dc5c7a81b1a",
+      "unchecked_low_level_calls": "efb210ca6ed4899128171f4974023c3e0bcf4837f3538c193d2c735a1c6d8d98"
+    }
+  },
+  "probes": [
+    {
+      "workers": 1,
+      "batch": 32,
+      "seconds": 418.062,
+      "round": 1,
+      "active_workers": 1,
+      "status": "passed"
+    },
+    {
+      "workers": 2,
+      "batch": 32,
+      "seconds": 31.73,
+      "round": 1,
+      "status": "cuda_oom"
+    },
+    {
+      "workers": 4,
+      "batch": 32,
+      "seconds": 22.656,
+      "round": 1,
+      "status": "cuda_oom"
+    },
+    {
+      "workers": 1,
+      "batch": 64,
+      "seconds": 264.181,
+      "round": 1,
+      "active_workers": 1,
+      "status": "passed"
+    },
+    {
+      "workers": 2,
+      "batch": 64,
+      "seconds": 20.415,
+      "round": 1,
+      "status": "cuda_oom"
+    },
+    {
+      "workers": 4,
+      "batch": 64,
+      "seconds": 19.215,
+      "round": 1,
+      "status": "cuda_oom"
+    },
+    {
+      "workers": 1,
+      "batch": 128,
+      "seconds": 22.612,
+      "round": 1,
+      "status": "cuda_oom"
+    },
+    {
+      "workers": 2,
+      "batch": 128,
+      "seconds": 20.232,
+      "round": 1,
+      "status": "cuda_oom"
+    },
+    {
+      "workers": 4,
+      "batch": 128,
+      "seconds": 19.113,
+      "round": 1,
+      "status": "cuda_oom"
+    },
+    {
+      "workers": 1,
+      "batch": 16,
+      "seconds": 752.587,
+      "round": 1,
+      "active_workers": 1,
+      "status": "passed"
+    },
+    {
+      "workers": 2,
+      "batch": 16,
+      "seconds": 436.49,
+      "round": 1,
+      "active_workers": 2,
+      "status": "passed"
+    },
+    {
+      "workers": 4,
+      "batch": 16,
+      "seconds": 36.887,
+      "round": 1,
+      "status": "cuda_oom"
+    },
+    {
+      "workers": 1,
+      "batch": 0,
+      "seconds": 19.72,
+      "round": 1,
+      "status": "cuda_oom"
+    },
+    {
+      "workers": 2,
+      "batch": 0,
+      "seconds": 20.782,
+      "round": 1,
+      "status": "cuda_oom"
+    },
+    {
+      "workers": 4,
+      "batch": 0,
+      "seconds": 18.875,
+      "round": 1,
+      "status": "cuda_oom"
+    },
+    {
+      "workers": 1,
+      "batch": 64,
+      "seconds": 254.203,
+      "round": 2,
+      "active_workers": 1,
+      "status": "passed"
+    },
+    {
+      "workers": 1,
+      "batch": 32,
+      "seconds": 425.894,
+      "round": 2,
+      "active_workers": 1,
+      "status": "passed"
+    }
+  ]
+}
