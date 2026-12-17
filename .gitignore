@@ -26,6 +26,7 @@ results/
 !hcg/datasets/dataset_b.json
 !hcg/datasets/dataset_b_compiled.json
 !semgraph/b2r_experiments.json
+!semgraph/stage2/models.lock.json
 forensics/graph_hiddends/*
 experiments/DAppSCAN/
 docs/superpowers/
@@ -65,6 +66,7 @@ runs/
 # test reference data is tracked despite the *.json rule above
 !tests/**/reference/*.json
 !tests/semgraph/fixtures/*.json
+!tests/stage2/fixtures/*.json
 
 # cross-stack reference data of semgraph (python -m semgraph crosscheck)
 !semgraph/reference/*.json
