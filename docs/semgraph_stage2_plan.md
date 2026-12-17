@@ -1,6 +1,6 @@
 # SemGraph Stage 2: dependency-aware semantic features, a corrected joint student, training-only teacher
 
-Status: implemented (code and tests, three commits: the third holds the review fixes), not yet run. Basis: Codex's "SemGraph Stage 2 — Complete Proposal"
+Stage 2 code and tests are in place. The full experiments are pending. The design follows "SemGraph Stage 2 — Complete Proposal"
 (17 December 2026) with the changes of Claude's review of the same day (section 2). Working graph: **V2s**
 (Stage 1 line results: V2s 78.44, V3s 76.75, Ps 76.70, V0 53.83, seven-category mean of positive-class F1,
 seed 1; C2 failed). Code: `semgraph/stage2/`. Launcher: `docker/stage2-4090.sh`. Change record:
@@ -16,7 +16,7 @@ teacher is removed, and improves localization (line level: scored graph nodes) a
 |---|---|---|
 | Node type | upstream's structural identity | yes |
 | N1 (`ir-bits-v1`) | deterministic SlithIR operation bits and facts of a node | yes |
-| R (`edge-attrs-v1`) | why an existing edge connects two nodes | yes |
+| R (`edge-attrs-v2`) | why an existing edge connects two nodes | yes |
 | N2 (`n2-v1`) | frozen GraphCodeBERT states pooled over the node's span in its function | yes |
 | N3 (teacher) | evidence-cited role and purpose of selected uses | training only |
 | Student | local score, two-layer HGT, gated correction, file readout | yes |
@@ -63,8 +63,9 @@ swrite), `arg_pos` (param), `result_use` (retval), `carrier` (ddep, param, retva
 `callee_body` (call-graph relations). The data relations take their causes from a repetition of Stage 1's
 `dependence.data_edges` that records why each pair is added, before identical pairs merge; several causes are
 kept (multi-hot). A field enters the model, through an attention bias and a value term on both HGT layers
-initialised to zero, only in the relations where its values or availability vary (`r_admitted` per run); the
-store records each field's variation and the share of one-edge groups (where only the value path can act).
+initialised to zero, only in the relations where its values or availability vary among training files.
+Each inner and outer fit records its own `r_admitted` list and applies it unchanged to held-out files.
+The whole-store variation and the share of one-edge groups are descriptive diagnostics.
 
 ## 4. Student and losses
 
@@ -98,18 +99,21 @@ binary cross-entropy over the training files (λ_f = 1). Schedule: Stage 1's lin
 | C-mean, C-max | file | | yes | graph | mean / max | policy | all | LogAvgExp against plain pooling on the same nodes, by file size |
 | E-rule, E-LLM, E-shuf, E-ctx | file | as C | yes | graph | LogAvgExp | policy | all | teacher comparison (section 7) |
 
-`policy` is the node-loss weighting fixed after the pilot and before the main arms run (`POLICY=orig|bal`).
+Record the primary node-loss weighting (`POLICY=orig|bal`) before viewing any outer-fold pilot scores.
+The inner fit calibrates thresholds. It does not select the weighting. If outer scores inform the choice,
+label those categories exploratory. An independent estimate after selection would require new held-out
+data or selection nested inside every outer training partition.
 
 ## 6. Decisions and gates
 
 **Pilot (DoS, arithmetic; 40 graph fits plus 40 inner fits for the thresholds; P1-local needs no graph fit).** Contrasts P1−P0, P2−P0, P3−P2, P3−P1 and the interaction
 (P3−P2)−(P1−P0), overall, on D+L and per source (`report pilot`), each on all rows and on the common unexposed subset. Decision metric: D+L AP and per-file Top-1/Top-3, and inner-
-threshold F1; engineering target +1 point against P0 and P1-local, fixed before comparison. The pilot's choice is
-the node-loss policy of the main arms.
+threshold F1. The prespecified engineering target is +1 point against P0 and P1-local. Use the pilot to
+decide whether to continue and disclose that decision when reporting results on the same categories.
 
 | Gate | Check | Rule |
 |---|---|---|
-| G0 | line and file stores hold the same scored nodes and labels on shared files | exact, else separate passes and no claim of identical evidence |
+| G0 | the file store covers every line file, with matching scored node keys, order and labels | reject empty overlap, missing files and mismatches. This check does not certify edge or feature identity |
 | G1 | statement span coverage, truncated units (`n2` entry, `features` coverage) | targets ≥ 95% covered, ≤ 2% in several windows |
 | G2 | R variation within relation, one-edge groups, effective shuffle share | report; a shuffle that changes little makes B-Rshuf inconclusive |
 | G3–G7 | teacher reach, quality, leakage, LLM-only value, cost | section 7 |
@@ -125,6 +129,11 @@ for every population and metric, on all rows and on the common subset unexposed 
 3.1): per-fold differences, improvements and the worst decline per category and cell, the corrected resampled
 t-test, and for F1 on ALL and D+L a `split_group` bootstrap. Every arm of the main experiment also trains the
 inner models for the calibrated comparison (`INNER=0` skips them).
+
+Reports require all five folds of each requested category and arm. The optional pooling and matched
+teacher arms can be absent in full. A-file contributes file scores only. Negative IFA differences indicate
+improvement. If every fold difference is zero, the reported p-value is 1. For a constant nonzero difference
+the test has no variance estimate, so the statistic and p-value are null.
 
 ## 7. Teacher (N3)
 
@@ -152,7 +161,9 @@ is dropped and counted, so zero invalid references reach training.
 
 **Targets** (`targets.py`). Visibility per field: `graph` (every cited statement within two message-passing
 steps of the anchor), `n2` (the rest in the anchor's own unit, encoded in one window), else masked. Two uses at
-one node with different values of a field: masked at that node. Arm target sets:
+one node with conflicting values are masked for that field. Matched teacher comparisons require support
+for the same operand in the same request at the same anchor and field. The audit records excluded
+matches as `different_use`. The table lists the training targets for each arm.
 
 | Arm | Targets | Claim it supports |
 |---|---|---|
@@ -183,6 +194,11 @@ E-cov above E-rule and E-cov-shuf. Falsified if E-LLM ≤ C or E-LLM ≈ E-shuf.
 
 ## 8. Runbook (AutoDL RTX 4090)
 
+The example below uses `orig`. Record the prespecified choice before running the pilot and use it
+consistently for all main arms. Use a fresh `STAGE2_OUT` for the `stage2-fold-local-v1` protocol.
+Reuse the Stage 1 graphs. If older Stage 2 stores exist, rebuild them with `edge-attrs-v2`, refresh
+the corresponding N2 encodings and regenerate teacher targets with `teacher-targets-v3` before use.
+
 ```bash
 bash docker/stage2-4090.sh features          # build env: extraction + stores, both levels (CPU, hours)
 RESOLVE=1 bash docker/stage2-4090.sh models  # once, where the Hub is reachable; commit semgraph/stage2/models.lock.json
@@ -190,8 +206,8 @@ bash docker/stage2-4090.sh models            # afterwards: verify/download what 
 ISOLATED=1 bash docker/stage2-4090.sh encode # N2 (context and isolated)
 bash docker/stage2-4090.sh align             # G0
 bash docker/stage2-4090.sh pilot             # P0-P3, P1-local on DoS and arithmetic
-bash docker/stage2-4090.sh report pilot      # decide POLICY from the pilot (section 6)
-POLICY=orig bash docker/stage2-4090.sh main  # or POLICY=bal
+bash docker/stage2-4090.sh report pilot      # evaluate the prespecified pilot criteria
+POLICY=orig bash docker/stage2-4090.sh main
 POLICY=orig bash docker/stage2-4090.sh controls
 POLICY=orig bash docker/stage2-4090.sh readouts   # C-mean, C-max
 POLICY=orig bash docker/stage2-4090.sh report main
@@ -200,13 +216,16 @@ POLICY=orig bash docker/stage2-4090.sh report controls
 bash docker/stage2-4090.sh teacher-data prepare
 bash docker/stage2-4090.sh teacher-data rules
 LIMIT=50 bash docker/stage2-4090.sh teacher-data generate     # timing sample (G7), then without LIMIT
+bash docker/stage2-4090.sh teacher-data generate
 LIMIT=100 NAMES=original bash docker/stage2-4090.sh teacher-data generate   # renaming check (G5)
 bash docker/stage2-4090.sh teacher-data ctx
 bash docker/stage2-4090.sh teacher-data targets                 # G3, G6
 bash docker/stage2-4090.sh teacher-data audit-sample            # review audit-sample.csv, then:
 bash docker/stage2-4090.sh teacher-data audit-score             # G4
 bash docker/stage2-4090.sh teacher-data probes                  # G5, G7
-POLICY=orig bash docker/stage2-4090.sh teacher                  # after the gates, with TEACHER_CATEGORIES = all
+# After the gates, prepare teacher data through targets for the remaining categories.
+# Set TEACHER_CATEGORIES to their space-separated names. Training and reporting use CATEGORIES.
+POLICY=orig bash docker/stage2-4090.sh teacher
 POLICY=orig bash docker/stage2-4090.sh report teacher
 ```
 

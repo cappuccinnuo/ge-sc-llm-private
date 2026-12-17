@@ -122,6 +122,8 @@ def probes(folder, rows, folds):
             continue
         f = requests[row["request"]]["file"]
         for field, v in row["record"]["fields"].items():
+            if v["value"] == schema.UNKNOWN:
+                continue
             for value in (v["value"] if field in schema.MULTI else [v["value"]]):
                 if value != schema.UNKNOWN:
                     tags[f][f"{field}={value}"] += 1
@@ -131,27 +133,34 @@ def probes(folder, rows, folds):
     if vocab and len({rows[f]["target"] for f in files}) == 2:
         X = np.array([[tags[f][t] / max(sum(tags[f].values()), 1) for t in vocab] for f in files])
         y = np.array([rows[f]["target"] for f in files])
-        scores = np.zeros(len(files))
+        scores = np.full(len(files), np.nan)
         index = {f: i for i, f in enumerate(files)}
         for train, test in folds:
             tr = [index[f] for f in train if f in index]
             te = [index[f] for f in test if f in index]
             if tr and te and len(set(y[tr])) == 2:
                 scores[te] = LogisticRegression(max_iter=1000).fit(X[tr], y[tr]).predict_proba(X[te])[:, 1]
-        result["tag_only_file_auc"] = float(roc_auc_score(y, scores))
-        result["tag_only_files"] = len(files)
+        scored = np.isfinite(scores)
+        result["tag_only_files"] = int(scored.sum())
+        result["tag_only_unscored"] = int((~scored).sum())
+        result["tag_only_file_auc"] = (float(roc_auc_score(y[scored], scores[scored]))
+                                       if len(set(y[scored])) == 2 else None)
     original = {tuple(r["use"]) + (r["request"],): r for r in T.read_records(folder, "llm-original")}
     if original:
-        agree, total = Counter(), Counter()
+        agree, total, compared = Counter(), Counter(), 0
         for r in T.read_records(folder, "llm"):
             o = original.get(tuple(r["use"]) + (r["request"],))
             if o is None or r["record"] is None or o["record"] is None:
                 continue
-            for field in schema.FIELDS:
+            a, b = r["record"]["fields"], o["record"]["fields"]
+            shared = {f for f in a.keys() & b.keys() if schema.UNKNOWN not in (a[f]["value"], b[f]["value"])}
+            compared += int(bool(shared))
+            for field in shared:
                 total[field] += 1
-                agree[field] += r["record"]["fields"][field]["value"] == o["record"]["fields"][field]["value"]
+                agree[field] += a[field]["value"] == b[field]["value"]
         result["renaming_agreement"] = {f: agree[f] / total[f] for f in total if total[f]}
-        result["renaming_uses"] = max(total.values()) if total else 0
+        result["renaming_uses"] = compared
+        result["renaming_fields"] = dict(total)
     stats = folder / "stats-llm.json"
     if stats.exists():
         s = json.loads(stats.read_text())

@@ -93,36 +93,49 @@ class CategoryData:
                                         self.arrays["n2_mask"].reshape(-1, 1).astype(np.float32)], 1)
         return out
 
-    def edge_attributes(self, seed=0):
-        """[edges, attr width + fields] float32 of the admitted fields (``edges.admitted``:
-        values or availability vary within the relation; others are zeroed, recorded in
-        ``admission``); with ``shuffle_r`` the attribute rows of each relation are permuted
-        within each file (masks travel with their rows), and the share of edges whose
-        attributes actually changed is recorded (``shuffle_stats``)."""
+    def edge_attributes(self, train_files, seed=0):
+        """Use fields whose values or availability vary in the training files.
+
+        Apply the same admission mask to all files. For the shuffle control, permute
+        the values and masks together within each file and relation.
+        """
         from semgraph.stage2 import edges as R
         e = self.arrays["edges"]
-        values, masks = e["attr"].astype(np.float32), e["attr_mask"].astype(np.float32)
-        variation = (self.manifest.get("coverage") or {}).get("edge_attribute_variation")
-        if variation is not None:
-            admitted = R.admitted(variation)
-            keep = np.zeros((len(self.edge_types), len(R.FIELDS)), dtype=bool)
-            for t, name in enumerate(self.edge_types):
-                for field in admitted.get(name, ()):
-                    keep[t, R.FIELD_INDEX[field]] = True
-            width = np.zeros((len(R.FIELDS), R.WIDTH), dtype=bool)
-            for field, i in R.FIELD_INDEX.items():
-                width[i, R.OFFSET[field]:R.OFFSET[field] + len(dict(R.FIELDS)[field])] = True
-            field_keep = keep[e["type"]]                                  # [edges, fields]
-            masks = masks * field_keep
-            values = values * (field_keep.astype(np.float32) @ width.astype(np.float32) > 0)
-            self.admission = {name: sorted(admitted.get(name, ())) for name in self.edge_types
-                              if name in R.APPLIES}
-        else:
-            self.admission = None
-        attr = np.concatenate([values, masks], 1).astype(np.float32)
+        values, masks = e["attr"], e["attr_mask"]
+        if (self.manifest.get("edges") != R.VERSION or values.shape[1] != R.WIDTH
+                or masks.shape[1] != len(R.FIELDS)):
+            raise ValueError(f"R schema mismatch. Rebuild Stage 2 features with {R.VERSION}.")
+        # The store-wide variation in the manifest is descriptive only. Fit a fresh
+        # mask on both endpoints of this partition, then apply it to every file.
+        inside = np.zeros(len(self.files), dtype=bool)
+        inside[[self.file_index[f] for f in train_files]] = True
+        if not inside.any():
+            raise ValueError("R admission requires training files")
+        train = inside[self.node_file[e["src"]]] & inside[self.node_file[e["dst"]]]
+        self.admission = {}
+        attr = np.zeros((len(values), R.WIDTH + len(R.FIELDS)), dtype=np.float32)
+        for t, name in enumerate(self.edge_types):
+            if name not in R.APPLIES:
+                continue
+            indices = np.flatnonzero(e["type"] == t)
+            sample = indices[train[indices]]
+            self.admission[name] = []
+            for field in sorted(R.APPLIES[name]):
+                i = R.FIELD_INDEX[field]
+                observed = sample[masks[sample, i] != 0]
+                if not len(observed):
+                    continue
+                start = R.OFFSET[field]
+                cols = slice(start, start + len(R.FIELDS[i][1]))
+                if len(observed) == len(sample) and np.all(values[observed, cols] == values[observed[0], cols]):
+                    continue
+                self.admission[name].append(field)
+                attr[indices, cols] = values[indices, cols]
+                attr[indices, R.WIDTH + i] = masks[indices, i]
         if not self.shuffle_r:
             return attr
-        rng = np.random.default_rng(seed)
+        # Held-out groups must not advance the training permutation stream.
+        train_rng, other_rng = np.random.default_rng(seed), np.random.default_rng(seed + 1)
         groups = defaultdict(list)
         for k in range(len(e["src"])):
             groups[(self.node_file[e["src"][k]], int(e["type"][k]))].append(k)
@@ -131,6 +144,7 @@ class CategoryData:
             ids = np.array(ids)
             if not attr[ids, :].any():
                 continue
+            rng = train_rng if train[ids[0]] else other_rng
             perm = rng.permutation(len(ids))
             shuffled[ids] = attr[ids[perm]]
             changed += int((attr[ids] != shuffled[ids]).any(1).sum())
@@ -161,6 +175,7 @@ class CategoryData:
 def align(line, contract):
     """Gate G0: for files in both stores, the scored nodes (stable keys, in order) and labels."""
     shared = sorted(set(line.files) & set(contract.files))
+    missing = sorted(set(line.files) - set(contract.files))
     exact, differing = 0, []
     for f in shared:
         a = [(line.nodes[i]["key"], line.nodes[i]["label"]) for i in line.by_file[f] if line.scored[i]]
@@ -172,7 +187,8 @@ def align(line, contract):
                               "label_differences": sum(x[1] != y[1] for x, y in zip(a, b)),
                               "key_differences": sum(x[0] != y[0] for x, y in zip(a, b))})
     return {"shared_files": len(shared), "exact": exact, "differing": differing[:50],
-            "differing_files": len(differing), "pass": not differing}
+            "differing_files": len(differing), "missing_files": len(missing), "missing": missing[:50],
+            "pass": bool(shared) and not missing and not differing}
 
 
 def repeated_groups(data, idx):

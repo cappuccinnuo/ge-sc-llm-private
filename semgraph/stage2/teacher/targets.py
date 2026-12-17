@@ -34,7 +34,7 @@ import numpy as np
 from semgraph.stage2.teacher import candidates as C
 from semgraph.stage2.teacher import schema
 
-VERSION = "teacher-targets-v2"
+VERSION = "teacher-targets-v3"
 LAMBDA_S = 0.5
 CTX_DIM = 32
 ARM_SETS = {"E-LLM": "llm", "E-shuf": "llm_shuffled", "E-ctx": "llm_ctx", "E-rule": "rule",
@@ -82,7 +82,7 @@ def visibility(anchor, evidence, adj, nodes, single_window_units):
     return "unavailable"
 
 
-def field_targets(records, requests, nodes, adj, single_window_units):
+def field_targets(records, requests, nodes, adj, single_window_units, *, uses=None):
     """{(node, field): value} after visibility and ambiguity, with an audit."""
     by_request = {r["request"]: r for r in requests}
     values = defaultdict(set)
@@ -105,6 +105,8 @@ def field_targets(records, requests, nodes, adj, single_window_units):
                 continue
             value = tuple(f["value"]) if field in schema.MULTI else f["value"]
             values[(anchor, field)].add(value)
+            if uses is not None:
+                uses[(anchor, field)].add((row["request"], row["record"]["operand"]))
     out = {}
     for key, vs in values.items():
         if len(vs) > 1:
@@ -147,12 +149,16 @@ def build(work, variant, category, rows, seed=0):
     adj = _neighbours(arrays["edges"], len(nodes))
     windows_path = store / "n2_units.json"
     single = set(json.loads(windows_path.read_text())["single_window_units"]) if windows_path.exists() else set()
-    rule, rule_audit = field_targets(read_records(folder, "rule"), requests, nodes, adj, single)
-    llm, llm_audit = field_targets(read_records(folder, "llm"), requests, nodes, adj, single)
+    rule_uses, llm_uses = defaultdict(set), defaultdict(set)
+    rule, rule_audit = field_targets(read_records(folder, "rule"), requests, nodes, adj, single, uses=rule_uses)
+    llm, llm_audit = field_targets(read_records(folder, "llm"), requests, nodes, adj, single, uses=llm_uses)
 
     def entries(mapping):
         return [{"node": n, "field": f, "target": _encode(f, v)} for (n, f), v in sorted(mapping.items())]
-    shared = sorted(set(rule) & set(llm))
+    # Both producers must support the same operand in the same request. Ambiguous
+    # fields were already excluded for each producer before comparing the two.
+    overlap = set(rule) & set(llm)
+    shared = sorted(k for k in overlap if rule_uses[k] & llm_uses[k])
     agree = sum(rule[k] == llm[k] for k in shared)
     supplement = {k: v for k, v in llm.items() if k not in rule}
     sets = {"llm": entries(llm), "rule": entries(rule),
@@ -166,7 +172,8 @@ def build(work, variant, category, rows, seed=0):
     sets["coverage_shuffled"] = sets["rule"] + shuffled_supplement
     audit = {"version": VERSION, "schema": schema.VERSION, "store_graph_sha256": manifest["graph_sha256"],
              "rule": rule_audit, "llm": llm_audit,
-             "intersection": {"fields": len(shared), "agreement": agree / len(shared) if shared else None},
+             "intersection": {"fields": len(shared), "different_use": len(overlap) - len(shared),
+                              "agreement": agree / len(shared) if shared else None},
              "llm_only_fields": len(supplement), "shuffle": {"llm": shuffle_llm, "coverage": shuffle_cov},
              "sizes": {k: len(v) for k, v in sets.items()}}
     doc = {"audit": audit, "sets": sets}
@@ -243,6 +250,8 @@ class Loader:
         variant = variant or data.manifest.get("variant") or "V2s"
         folder = C.teacher_dir(work, variant, data.category)
         doc = json.loads((folder / "targets.json").read_text())
+        if doc["audit"].get("version") != VERSION:
+            raise ValueError(f"Expected {VERSION}. Rebuild with teacher-data targets.")
         if doc["audit"]["store_graph_sha256"] != data.manifest["graph_sha256"]:
             raise ValueError(f"{folder}/targets.json was built for another graph")
         self.spec, self.data, self.lambda_s, self.device = spec, data, lambda_s, device
@@ -255,16 +264,21 @@ class Loader:
                 raise ValueError(f"{folder}/targets.json predates {VERSION}; rebuild it (teacher-data targets)")
             self.base = doc["sets"][base]
             self.prefix = doc["sets"][prefix] if prefix else []
-        self.digest = hashlib.sha256(json.dumps(self.entries, sort_keys=True).encode()).hexdigest()
-        self.ctx = None
+        inputs = [self.base, self.prefix] if self.set_name in SHUFFLED else self.entries
+        digest = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode())
         if self.set_name == "llm_ctx":
             index = json.loads((folder / "ctx_index.json").read_text())
             vectors = np.load(folder / "ctx.npy").astype(np.float32)
+            if len(index["nodes"]) != len(vectors) or len(set(index["nodes"])) != len(vectors):
+                raise ValueError("E-ctx requires one index entry per context vector")
+            digest.update(json.dumps([index["nodes"], vectors.shape]).encode())
+            digest.update(np.ascontiguousarray(vectors))
             self.ctx_raw = {int(n): vectors[k] for k, n in enumerate(index["nodes"])}
             self.entries = [e for e in self.entries if e["node"] in self.ctx_raw]
+        self.digest = digest.hexdigest()
 
     def describe(self):
-        return {"set": self.set_name, "targets_sha256": self.digest, "lambda_s": self.lambda_s,
+        return {"set": self.set_name, "version": VERSION, "targets_sha256": self.digest, "lambda_s": self.lambda_s,
                 "schema": schema.VERSION, "ctx_dim": CTX_DIM if self.set_name == "llm_ctx" else None}
 
     def for_files(self, files):

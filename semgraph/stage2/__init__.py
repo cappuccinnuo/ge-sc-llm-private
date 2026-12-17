@@ -7,7 +7,7 @@ Layers, each in its own module:
   file; Stage 1 facts plus what the graphs do not keep (byte spans, SlithIR operation kinds,
   local variable types, declared names). Cached per file content.
 * ``n1``, ``edges`` (any Python): the deterministic operation bits of a node (N1,
-  ``ir-bits-v1``) and the attributes of an existing edge (R, ``edge-attrs-v1``).
+  ``ir-bits-v1``) and the attributes of an existing edge (R, ``edge-attrs-v2``).
 * ``normalize``, ``units`` (any Python): identifier normalisation with a byte-offset map, and
   the text unit (function, modifier or declaration) and span of every node, for N2.
 * ``store``: the versioned feature store of one graph (aligned with its node order).

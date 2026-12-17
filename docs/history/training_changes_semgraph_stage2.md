@@ -101,3 +101,19 @@ option); the report lists contrasts whose arms have not run.
 and arithmetic positives (3.2), the matched arithmetic edit test of N2 visibility (5.3), the deployment-selection
 study with λ_s = 0 allowed (6, `--lambda-s 0` runs it by hand), the same-teacher hidden-state control (7.2, only
 if E-LLM beats E-ctx), extra seeds (`--seed`).
+
+## Follow-up review before the pilot
+
+The Stage 1 split, graph and training schedule are unchanged. Record the primary loss policy before
+viewing outer scores. The launcher requires a policy for the main arms. Nested selection is outside this run.
+
+- Fit the relation field masks on the training files of each fit. Keep training and held-out shuffle
+  streams separate. Reject incompatible R schemas and record both inner and outer masks.
+- Reject incomplete five-fold reports and missing file predictions. Report A-file at file level only,
+  count decreases in IFA as improvements and handle constant nonzero differences without infinite statistics.
+- Require all line files to pass G0. The comparison covers scored node identities, order and labels.
+- Match teacher fields by request and operand as well as node and field. Compare shared known fields for
+  the renaming probe and count missing predictions in the tag-only probe. Include context vectors and
+  their index in the resume digest. Rebuild old targets with `teacher-targets-v3`.
+- Add CPU tests in `tests/stage2/test_evaluation_integrity.py`. GPU training and an independent reload
+  check of the deployed student remain to be validated.

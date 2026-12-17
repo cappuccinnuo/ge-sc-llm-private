@@ -97,7 +97,8 @@ def arm_spec(name, policy="orig"):
 
 def config(spec, category, fold, seed, batch_files, store_manifest, split_sha, inner_threshold):
     n2 = (store_manifest.get("n2") or {}).get(spec["n2_mode"]) if "n2" in spec["inputs"] else None
-    return {"arm": spec, "category": category, "fold": fold, "seed": seed, "batch_files": batch_files,
+    return {"protocol": "stage2-fold-local-v1", "arm": spec, "category": category, "fold": fold,
+            "seed": seed, "batch_files": batch_files,
             "schedule": {"epochs": EPOCHS, "lr": LR, "max_lr": MAX_LR, "hidden": HIDDEN, "heads": HEADS,
                          "layers": LAYERS, "lambda_f": LAMBDA_F, "alpha": ALPHA, "tau": TAU,
                          "temperature": TEMPERATURE},
@@ -116,7 +117,7 @@ def digest(value):
 class Session:
     """One arm's data on a device: the graph, inputs, R attributes, file batches."""
 
-    def __init__(self, data, spec, device="cpu", seed=1):
+    def __init__(self, data, spec, device="cpu", seed=1, *, train_files):
         import torch
 
         from semgraph.stage2 import model as M
@@ -135,7 +136,7 @@ class Session:
                 self.graph.nodes[nt].data[m] = torch.tensor(x[pos], device=device)
             self.graph.nodes[nt].data["local"] = torch.zeros(len(pos), device=device)
         if spec["attr"]:
-            attr = torch.tensor(data.edge_attributes(seed), device=device)
+            attr = torch.tensor(data.edge_attributes(train_files, seed), device=device)
             self.dims["attr"] = attr.shape[1]
             for key in self.graph.canonical_etypes:
                 self.graph.edges[key].data["u"] = attr[self.graph.edges[key].data["eid"]]
@@ -340,7 +341,7 @@ def fit_and_predict(data, spec, train_files, test_files, seed, batch_files, devi
     """Train on ``train_files`` and score ``test_files``: (node logits, file logits, audit)."""
     from semgraph.stage2 import local
     audit = {}
-    session = Session(data, spec, device, seed)
+    session = Session(data, spec, device, seed, train_files=train_files)
     if spec["shuffle_r"]:
         audit["r_shuffle"] = data.shuffle_stats
     a = None
@@ -477,29 +478,38 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
         logits, file_logit, audit = fit_and_predict(data, spec, inner_train, held, seed, batch_files, device, aux, log)
         local = audit.pop("_local", None)
         idx = data.nodes_of(held)
-        thresholds = {"node": best_threshold(logits[idx], data.label[idx])[0]}
-        write_csv(folder / "inner_nodes.csv.gz", NODE_HEADER, node_rows(data, fold, held, logits, inner_train, local))
+        thresholds = {}
+        if spec["node_loss"]:
+            thresholds["node"] = best_threshold(logits[idx], data.label[idx])[0]
+            write_csv(folder / "inner_nodes.csv.gz", NODE_HEADER, node_rows(data, fold, held, logits, inner_train, local))
         if file_logit:
             files = [f for f in held if file_logit.get(f) is not None]
             thresholds["file"] = best_threshold(np.array([file_logit[f] for f in files]), data.file_label(files))[0]
             write_csv(folder / "inner_files.csv.gz", FILE_HEADER, file_rows(data, fold, held, file_logit, inner_train))
         result["inner"] = {"held_out_files": len(held), "thresholds": thresholds}
+        if spec["attr"]:
+            result["inner"]["r_admitted"] = audit["r_admitted"]
     aux = aux_loader.for_files(train_files) if aux_loader else None
     logits, file_logit, audit = fit_and_predict(data, spec, train_files, test_files, seed, batch_files, device, aux, log)
     local = audit.pop("_local", None)
-    write_csv(folder / "nodes.csv.gz", NODE_HEADER, node_rows(data, fold, test_files, logits, train_files, local))
+    if spec["node_loss"]:
+        write_csv(folder / "nodes.csv.gz", NODE_HEADER, node_rows(data, fold, test_files, logits, train_files, local))
     if file_logit:
         write_csv(folder / "files.csv.gz", FILE_HEADER, file_rows(data, fold, test_files, file_logit, train_files))
     idx = data.nodes_of(test_files)
-    y, s = data.label[idx], logits[idx]
+    if spec["node_loss"]:
+        task, y, s = "node", data.label[idx], logits[idx]
+    else:
+        task, y = "file", data.file_label(test_files)
+        s = np.array([file_logit[f] for f in test_files])
     tp, fp, fn = int(((s > 0) & (y == 1)).sum()), int(((s > 0) & (y == 0)).sum()), int(((s <= 0) & (y == 1)).sum())
     result.update(audit=audit, test_files=len(test_files), train_files=len(train_files),
                   test_composition=composition(data, idx), finished=time.time(),
-                  quick={"node_f1_all_sources": 2 * tp / max(2 * tp + fp + fn, 1), "test_nodes": int(len(idx))},
+                  quick={f"{task}_f1_all_sources": 2 * tp / max(2 * tp + fp + fn, 1), f"test_{task}s": len(y)},
                   stack=_stack(device), python=platform.python_version())
     write_json(result_path, result)
-    log(f"{spec['name']} {category} fold {fold}: node F1 (all sources, logit > 0) "
-        f"{100 * result['quick']['node_f1_all_sources']:.2f}")
+    score = result["quick"][f"{task}_f1_all_sources"]
+    log(f"{spec['name']} {category} fold {fold}: {task} F1 (all sources, logit > 0) {100 * score:.2f}")
     return result
 
 

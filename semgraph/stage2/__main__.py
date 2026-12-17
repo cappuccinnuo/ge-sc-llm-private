@@ -127,7 +127,9 @@ def main(argv=None):
             contract = D.CategoryData(features.store_dir(args.work_contract, args.variant, c, "contract"), c,
                                       "contract", rows, None)
             out[c] = D.align(line, contract)
-            print(c, "G0", "pass" if out[c]["pass"] else f"FAIL ({out[c]['differing_files']} files differ)")
+            print(c, "G0", "pass" if out[c]["pass"] else
+                  f"FAIL (shared={out[c]['shared_files']}, missing={out[c]['missing_files']}, "
+                  f"differing={out[c]['differing_files']})")
         D.write_json(args.out, out)
         if not all(v["pass"] for v in out.values()):
             return 1
@@ -150,7 +152,7 @@ def main(argv=None):
         if args.write:
             folder = Path(args.write)
             folder.mkdir(parents=True, exist_ok=True)
-            (folder / "report.json").write_text(json.dumps(doc, indent=1, default=str))
+            (folder / "report.json").write_text(json.dumps(doc, indent=1, default=str, allow_nan=False))
             (folder / "report.md").write_text(text)
     else:
         return teacher_cli.run(args)

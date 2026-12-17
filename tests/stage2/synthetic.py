@@ -62,8 +62,11 @@ def store(folder, files, b2r, seed=0, with_n2=True):
             if a != b:
                 src.append(int(a)), dst.append(int(b)), et.append(1)
         src.append(state), dst.append(start + 4), et.append(2)
+    n_ddep = 0
     for t in et:
-        vec, mask = R.encode({"var_type": {"integer"}, "write": {"whole"}} if t == 1 else None)
+        write = "partial" if n_ddep % 2 else "whole"
+        vec, mask = R.encode({"var_type": {"integer"}, "write": {write}} if t == 1 else None)
+        n_ddep += int(t == 1)
         attr.append(vec)
         am.append(mask)
     np.save(folder / "n1.npy", np.array(n1, np.uint8))

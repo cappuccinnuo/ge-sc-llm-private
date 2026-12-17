@@ -58,10 +58,18 @@ def load(out, arm, category):
         if not (folder / "result.json").exists():
             continue
         fold = int(folder.name.split("-")[1])
-        entry = {"result": json.loads((folder / "result.json").read_text()), "nodes": _read(folder / "nodes.csv.gz")}
+        entry = {"result": json.loads((folder / "result.json").read_text()),
+                 "nodes": [] if arm == "A-file" else _read(folder / "nodes.csv.gz")}
         for name in ("files", "inner_nodes", "inner_files"):
+            if arm == "A-file" and name == "inner_nodes":
+                continue
             if (folder / f"{name}.csv.gz").exists():
                 entry[name] = _read(folder / f"{name}.csv.gz")
+        config = entry["result"].get("config", {})
+        if arm == "A-file" or config.get("arm", {}).get("readout"):
+            expected = entry["result"].get("test_files")
+            if not entry.get("files") or (expected is not None and len(entry["files"]) != expected):
+                raise ValueError(f"Missing or incomplete file predictions in {folder}")
         folds[fold] = entry
     return folds
 
@@ -311,7 +319,7 @@ def arm_report(out, arm, category, with_baselines=True):
         for k in ("corrected_errors", "introduced_errors"):
             if any(k in c for c in by_fold.values()):
                 report["nodes"][pop][k] = int(sum(c.get(k, 0) for c in by_fold.values()))
-    if with_baselines and len(rows_by_fold) > 1:
+    if with_baselines and len(rows_by_fold) > 1 and any(rows_by_fold.values()):
         base = baseline_cells(rows_by_fold, flag_rates)
         for pop in POPULATIONS:
             values = [v for (f, p), v in base.items() if p == pop]
@@ -361,6 +369,10 @@ def _load(out, arm, category):
     key = (str(out), arm, category)
     if key not in _CACHE:
         _CACHE[key] = load(out, arm, category)
+        for entry in _CACHE[key].values():
+            entry["_thresholds"] = inner_thresholds(entry)
+            entry.pop("inner_nodes", None)
+            entry.pop("inner_files", None)
     return _CACHE[key]
 
 
@@ -401,7 +413,7 @@ def _cells(out, terms, category, level, population, subset):
         for folds_of, w in loaded:
             entry = folds_of[fold]
             rows = [r for r in _scored(entry.get(table) or ()) if in_population(r[group], population)]
-            per.append((w, {r[ident]: r for r in rows}, inner_thresholds(entry)))
+            per.append((w, {r[ident]: r for r in rows}, entry["_thresholds"]))
         common = set.intersection(*[set(rows) for _, rows, _ in per])
         if subset == "unexposed":
             common = {k for k in common if all(rows[k].get("exposed") == "0" for _, rows, _ in per)}
@@ -432,14 +444,17 @@ def compare(out, terms, categories, metric="fixed_f1", population="ALL", level="
                 by_fold[k].append(v)
     cells = [v for d in per.values() for v in d.values() if v is not None]
     category_means = {c: mean(list(d.values())) for c, d in per.items()}
+    # Raw differences keep their sign. Fewer initial false alarms is better.
+    direction = -1 if metric == "ifa" else 1
+    worst = max if metric == "ifa" else min
     doc = {"terms": [list(t) for t in terms], "metric": metric, "population": population, "level": level,
            "subset": subset, "per_category_fold": per, "category_means": category_means,
            "headline": mean(list(category_means.values())),
-           "improved_categories": sum(1 for v in category_means.values() if v is not None and v > 0),
+           "improved_categories": sum(1 for v in category_means.values() if v is not None and direction * v > 0),
            "defined_categories": sum(1 for v in category_means.values() if v is not None),
-           "worst_category": min(((v, c) for c, v in category_means.items() if v is not None), default=(None, None)),
-           "improved_cells": sum(1 for v in cells if v > 0), "defined_cells": len(cells),
-           "worst_cell": min(cells) if cells else None,
+           "worst_category": worst(((v, c) for c, v in category_means.items() if v is not None), default=(None, None)),
+           "improved_cells": sum(1 for v in cells if direction * v > 0), "defined_cells": len(cells),
+           "worst_cell": worst(cells) if cells else None,
            "corrected_t_test": corrected_t_test([float(np.mean(v)) for k, v in sorted(by_fold.items())])}
     if bootstrap and metric in THRESHOLDED:
         doc["group_bootstrap"] = group_bootstrap(out, terms, categories, metric, population, level, subset,
@@ -512,14 +527,20 @@ def corrected_t_test(differences, test_fraction=0.2):
     k = len(d)
     if k < 2:
         return None
+    if not np.isfinite(d).all():
+        raise ValueError("Non-finite fold difference")
+    if np.all(d == d[0]):
+        # No estimable sampling variance. Keep the no-change convention for all zeros.
+        zero = d[0] == 0
+        return {"mean": float(d[0]), "t": 0.0 if zero else None, "df": k - 1,
+                "p_two_sided": 1.0 if zero else None, "reason": "zero_variance"}
     ratio = test_fraction / (1 - test_fraction)
     var = d.var(ddof=1) * (1 / k + ratio)
-    if var > 0:
-        t = d.mean() / math.sqrt(var)
-    else:                                        # identical differences: no variation to test against
-        t = 0.0 if d.mean() == 0 else math.copysign(math.inf, d.mean())
+    if var <= 0:
+        return None
+    t = d.mean() / math.sqrt(var)
     return {"mean": float(d.mean()), "t": float(t), "df": k - 1,
-            "p_two_sided": float(2 * stats.t.sf(abs(t), k - 1)) if math.isfinite(t) else 0.0}
+            "p_two_sided": float(2 * stats.t.sf(abs(t), k - 1))}
 
 
 def _c(name, plus, minus, levels=("node",)):
@@ -557,11 +578,30 @@ def _has(out, arm, categories):
     return any(_load(out, arm, c) for c in categories)
 
 
+def _check_coverage(out, arms, categories):
+    """Fail before averaging incomplete experiments. A missing optional arm may be skipped in full."""
+    expected = set(range(5))
+    optional = {"C-mean", "C-max", "E-rule-x", "E-LLM-x"}
+    missing = []
+    for arm in arms:
+        found = {c: {int(p.parent.name[5:]) for p in (Path(out) / arm / c).glob("fold-*/result.json")}
+                 for c in categories}
+        if arm in optional and not any(found.values()):
+            continue
+        for c, folds in found.items():
+            if folds != expected:
+                missing.append(f"{arm}/{c} has folds {sorted(folds)}, expected 0 to 4")
+    if missing:
+        raise ValueError("Incomplete five-fold report. " + " | ".join(missing))
+
+
 def report(out, arms, categories, contrasts=None, bootstrap=1000):
     """Per-arm reports and the contrasts (``CONTRASTS[name]`` or a list in that form) for every
-    population, metric and subset (all rows; the common unexposed subset). Contrasts whose
-    arms have no results are listed as skipped."""
+    population, metric and subset (all rows and the common unexposed subset).
+    Require complete folds for requested arms. A contrast can omit an optional arm
+    that was never run, which is recorded as skipped."""
     clear_cache()
+    _check_coverage(out, arms, categories)
     doc = {"arms": {}, "comparisons": [], "skipped": []}
     for arm in arms:
         doc["arms"][arm] = {c: arm_report(out, arm, c) for c in categories}
@@ -620,7 +660,7 @@ def markdown(doc, categories):
             worst = c["worst_category"][0]
             lines.append(f"| {name} | {level} | {pop} | {metric} | {scale(c['headline'])} | "
                          f"{c['improved_categories']}/{c['defined_categories']} | {scale(worst)} | "
-                         f"{'' if not t else format(t['p_two_sided'], '.3f')} | "
+                         f"{'' if t.get('p_two_sided') is None else format(t['p_two_sided'], '.3f')} | "
                          f"{'' if not b else '[' + fmt(b['low']) + ', ' + fmt(b['high']) + ']'} | "
                          f"{scale(u.get('headline'))} |")
     for s in doc.get("skipped", ()):

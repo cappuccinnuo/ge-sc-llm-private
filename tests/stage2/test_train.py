@@ -67,7 +67,7 @@ def test_file_arms_run(setup, arm):
 def test_correction_without_messages_returns_the_local_score(setup):
     _, _, _, contract = setup
     spec = train.arm_spec("C")
-    s = train.Session(contract, spec, "cpu")
+    s = train.Session(contract, spec, "cpu", train_files=contract.files)
     a = np.linspace(-1, 1, len(contract.nodes)).astype(np.float32)
     s.set_local(a)
     model = train.build_model(s, spec).eval()
@@ -163,11 +163,12 @@ def test_exposure_and_local_columns(setup, tmp_path):
 def test_constant_edge_fields_are_not_admitted(setup):
     _, _, _, contract = setup
     from semgraph.stage2 import edges as R
+    # Deliberately contradict the training arrays to catch use of the whole-store summary.
     contract.manifest["coverage"] = {"edge_attribute_variation": {
-        "ddep.var_type": {"varies": False, "availability_varies": False},
-        "ddep.write": {"varies": True, "availability_varies": False}}}
+        "ddep.var_type": {"varies": True, "availability_varies": False},
+        "ddep.write": {"varies": False, "availability_varies": False}}}
     try:
-        attr = contract.edge_attributes()
+        attr = contract.edge_attributes(contract.files)
         width = R.WIDTH
         var = slice(R.OFFSET["var_type"], R.OFFSET["var_type"] + len(dict(R.FIELDS)["var_type"]))
         assert attr[:, var].sum() == 0 and attr[:, width + R.FIELD_INDEX["var_type"]].sum() == 0

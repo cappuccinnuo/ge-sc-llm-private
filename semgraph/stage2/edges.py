@@ -1,4 +1,4 @@
-"""R, ``edge-attrs-v1``: why an existing edge connects its two nodes.
+"""R, ``edge-attrs-v2``: why an existing edge connects its two nodes.
 
 Edges keep their endpoints, direction, count and relation; this module only describes
 them, from the same facts the Stage 1 layers built them from. Every field is recomputed
