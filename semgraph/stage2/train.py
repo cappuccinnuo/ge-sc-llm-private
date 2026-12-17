@@ -10,12 +10,15 @@ Stage 1's line-level schedule for every arm: 50 epochs, Adam 2e-4 with a one-cyc
 Per fold, under ``<out>/<arm>/<category>/fold-<r>/``:
 
     nodes.csv.gz   the held-out line-task nodes: file, source, split_group, key, node type,
-                   repeated-position group, label, logit
+                   repeated-position group, label, logit, exposed (a training file of this
+                   store shares the split_group), local (the frozen local score, arms with one)
     files.csv.gz   the held-out files (file-level arms): file, source, family, split_group,
-                   target, logit, node count, node-type histogram
+                   target, logit, node count, node-type histogram, exposed
     inner_*.csv.gz with ``--inner-threshold``: predictions of an inner model trained without
                    one training fold, on that fold (for training-only threshold selection)
-    result.json    configuration and its digest, store digests, thresholds, audits, timing
+    result.json    configuration and its digest, store digests, thresholds, audits (node-loss
+                   weights, admitted R fields, parameter counts, the node, file and
+                   auxiliary loss gradients at three epochs: norms and cosines), timing
 
 A fold whose result.json holds the same configuration digest is skipped (resume); another
 digest is refused.
@@ -30,6 +33,8 @@ from collections import Counter
 from pathlib import Path
 
 import numpy as np
+
+from semgraph.stage2.metrics import best_threshold  # noqa: F401  (one threshold rule for training and evaluation)
 
 EPOCHS, LR, MAX_LR = 50, 2e-4, 5e-3
 HIDDEN, HEADS, LAYERS = 128, 8, 2
@@ -65,8 +70,16 @@ ARMS = {
     # training files), and with file loss on line-eligible positives only (calibration fixed)
     "C-nofile": dict(_BASE, store="contract", inputs=FULL, attr=True, readout="lae", node_loss="policy",
                      local=True, correction="graph", post_readout=True),
+    # file loss on line-eligible positives with the calibration fixed during training; like
+    # C-nofile, its file scores come from a readout fitted afterwards on all training files
     "C-filepos": dict(_BASE, store="contract", inputs=FULL, attr=True, readout="lae", node_loss="policy",
-                      file_loss="line_positive", local=True, correction="graph", fixed_readout=True),
+                      file_loss="line_positive", local=True, correction="graph", fixed_readout=True,
+                      post_readout=True),
+    # readouts on the same nodes (proposal 4.3): C with mean and with max pooling
+    "C-mean": dict(_BASE, store="contract", inputs=FULL, attr=True, readout="mean", node_loss="policy",
+                   file_loss="all", local=True, correction="graph"),
+    "C-max": dict(_BASE, store="contract", inputs=FULL, attr=True, readout="max", node_loss="policy",
+                  file_loss="all", local=True, correction="graph"),
 }
 # Teacher arms (C plus an auxiliary field loss) are added by ``semgraph.stage2.teacher.arms``.
 
@@ -206,7 +219,19 @@ def file_loss_files(data, spec, train_files):
     return []
 
 
+GRADIENT_EPOCHS = ("first", "middle", "last")
+
+
+def _flat_grad(term, params):
+    import torch
+    grads = torch.autograd.grad(term, params, retain_graph=True, allow_unused=True)
+    return torch.cat([(g if g is not None else torch.zeros_like(p)).reshape(-1) for g, p in zip(grads, params)])
+
+
 def train_model(session, spec, train_files, seed, batch_files, aux=None, log=print):
+    """(model, audit). The audit holds the node-loss weights and, where more than one loss
+    term trains the model, the gradient of each term (node, file, aux) over all parameters at
+    the first, middle and last epoch: norms and pairwise cosines (proposal 6.2)."""
     import torch
     import torch.nn.functional as F
 
@@ -227,18 +252,21 @@ def train_model(session, spec, train_files, seed, batch_files, aux=None, log=pri
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.Adam(params, lr=LR)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=MAX_LR, total_steps=EPOCHS)
+    probes = dict(zip((0, EPOCHS // 2, EPOCHS - 1), GRADIENT_EPOCHS))
+    gradients = []
     model.train()
     n_files = max(len(file_targets), 1)
     for epoch in range(EPOCHS):
         opt.zero_grad()
+        sums = {} if epoch in probes else None
         for chunk in batches(train_files, batch_files):
             pos, s, rep, h = session.batch_outputs(model, chunk)
-            loss = s.new_zeros(())
+            terms = {}
             if spec["node_loss"]:
                 wi = w[pos]
                 sel = wi > 0
                 if sel.any():
-                    loss = loss + (wi[sel] * F.binary_cross_entropy_with_logits(
+                    terms["node"] = (wi[sel] * F.binary_cross_entropy_with_logits(
                         s[sel], session.label[pos][sel], reduction="none")).sum()
             if file_targets:
                 files = [f for f in chunk if f in file_targets]
@@ -246,14 +274,24 @@ def train_model(session, spec, train_files, seed, batch_files, aux=None, log=pri
                     fs, fh = file_pools(session, files, pos, s, h)
                     logits = model.file_logits(fs, fh)
                     y = torch.tensor([file_targets[f] for f in files], device=session.device)
-                    loss = loss + LAMBDA_F * F.binary_cross_entropy_with_logits(logits, y, reduction="sum") / n_files
+                    terms["file"] = LAMBDA_F * F.binary_cross_entropy_with_logits(logits, y, reduction="sum") / n_files
             if aux is not None:
-                loss = loss + aux.loss(model, pos, rep)
-            if loss.requires_grad:
-                loss.backward()
+                terms["aux"] = aux.loss(model, pos, rep)
+            live = {k: v for k, v in terms.items() if v.requires_grad}
+            if sums is not None:
+                for k, v in live.items():
+                    g = _flat_grad(v, params)
+                    sums[k] = g if k not in sums else sums[k] + g
+            if live:
+                sum(live.values()).backward()
+        if sums is not None and len(sums) > 1:
+            names = sorted(sums)
+            gradients.append({"epoch": probes[epoch], "norm": {k: float(sums[k].norm()) for k in names},
+                              "cosine": {f"{a}/{b}": float(F.cosine_similarity(sums[a], sums[b], dim=0))
+                                         for i, a in enumerate(names) for b in names[i + 1:]}})
         opt.step()
         sched.step()
-    return model, weight_audit
+    return model, {"weights": weight_audit, "gradients": gradients}
 
 
 def predict(session, model, files, batch_files):
@@ -274,7 +312,7 @@ def predict(session, model, files, batch_files):
 
 
 def fit_readout(scores, labels, device="cpu"):
-    """b0 and gamma > 0 of p_f = sigmoid(b0 + gamma A_f) on fixed pooled scores (C-nofile, P1-local)."""
+    """b0 and gamma > 0 of p_f = sigmoid(b0 + gamma A_f) on fixed pooled scores (C-nofile, C-filepos)."""
     import torch
     a = torch.tensor(scores, dtype=torch.float32, device=device)
     y = torch.tensor(labels, dtype=torch.float32, device=device)
@@ -312,11 +350,17 @@ def fit_and_predict(data, spec, train_files, test_files, seed, batch_files, devi
         logits = np.full(len(data.nodes), np.nan, dtype=np.float32)
         idx = np.array([i for f in test_files for i in data.by_file[f]], dtype=np.int64)
         logits[idx] = a[idx]
+        audit["_local"] = a
         return logits, {}, audit
     session.set_local(a if a is not None else np.zeros(len(data.nodes), np.float32))
     t0 = time.time()
-    model, audit["weights"] = train_model(session, spec, train_files, seed, batch_files, aux, log)
+    model, train_audit = train_model(session, spec, train_files, seed, batch_files, aux, log)
+    audit.update(train_audit)
     audit["train_seconds"] = time.time() - t0
+    audit["parameters"] = parameter_counts(model)
+    if spec["attr"]:
+        audit["r_admitted"] = data.admission
+    audit["_local"] = a
     logits, file_logit = predict(session, model, test_files, batch_files)
     if spec["post_readout"]:
         train_logits, _ = predict(session, model, train_files, batch_files)
@@ -328,6 +372,18 @@ def fit_and_predict(data, spec, train_files, test_files, seed, batch_files, devi
         audit["aux"] = aux.audit
         audit["deployment_check"] = deployment_check(session, model, test_files, batch_files, logits, file_logit)
     return logits, file_logit, audit
+
+
+def parameter_counts(model):
+    """Trainable parameters in total and by part (the capacity of C against C-node)."""
+    parts = {"total": sum(p.numel() for p in model.parameters() if p.requires_grad)}
+    for name in ("proj", "layers", "correct", "out", "aux"):
+        module = getattr(model, name, None)
+        if module is not None:
+            parts[name] = sum(p.numel() for p in module.parameters() if p.requires_grad)
+    if model.correction == "local":                  # C-node's HGT layers run but never reach the logit
+        parts["unused_layers"] = parts.get("layers", 0)
+    return parts
 
 
 def deployment_check(session, model, files, batch_files, logits, file_logit):
@@ -354,18 +410,6 @@ def inner_split(category_folds, fold, train_files):
     return [f for f in train_files if f not in held], sorted(held)
 
 
-def best_threshold(logits, labels):
-    """The threshold maximising positive-class F1 (ties: the higher threshold)."""
-    order = np.argsort(-logits, kind="stable")
-    y = labels[order]
-    tp = np.cumsum(y)
-    fp = np.cumsum(1 - y)
-    fn = y.sum() - tp
-    f1 = np.where(2 * tp + fp + fn > 0, 2 * tp / np.maximum(2 * tp + fp + fn, 1), 0)
-    k = int(np.argmax(f1))
-    return float(logits[order][k]), float(f1[k])
-
-
 def write_csv(path, header, rows):
     with gzip.open(path, "wt", newline="") as stream:
         w = csv.writer(stream)
@@ -373,27 +417,36 @@ def write_csv(path, header, rows):
         w.writerows(rows)
 
 
-NODE_HEADER = ["fold", "file", "source", "split_group", "key", "type", "group", "label", "logit"]
-FILE_HEADER = ["fold", "file", "source", "family", "split_group", "target", "logit", "nodes", "types"]
+NODE_HEADER = ["fold", "file", "source", "split_group", "key", "type", "group", "label", "logit", "exposed", "local"]
+FILE_HEADER = ["fold", "file", "source", "family", "split_group", "target", "logit", "nodes", "types", "exposed"]
 
 
-def node_rows(data, fold, files, logits):
+def exposed_groups(data, train_files):
+    """The split groups of the training files (proposal 3.1: a held-out record is exposed
+    when a training file of the same store shares its group)."""
+    return {data.rows[f]["split_group"] for f in train_files}
+
+
+def node_rows(data, fold, files, logits, train_files=(), local=None):
+    groups = exposed_groups(data, train_files)
     rows = []
     for i in data.nodes_of(files):
         r, f = data.nodes[i], data.nodes[i]["file"]
         rows.append([fold, f, data.rows[f]["source"], data.rows[f]["split_group"], r["key"], r["type"],
-                     r["group"], int(data.label[i]), float(logits[i])])
+                     r["group"], int(data.label[i]), float(logits[i]), int(data.rows[f]["split_group"] in groups),
+                     "" if local is None else float(local[i])])
     return rows
 
 
-def file_rows(data, fold, files, file_logit):
+def file_rows(data, fold, files, file_logit, train_files=()):
+    groups = exposed_groups(data, train_files)
     rows = []
     for f in files:
         scored = [i for i in data.by_file[f] if data.scored[i]]
         types = Counter(data.nodes[i]["type"] for i in scored)
         d = data.describe_file(f)
         rows.append([fold, f, d["source"], d["family"], d["split_group"], d["target"], file_logit.get(f),
-                     len(scored), json.dumps(dict(sorted(types.items())))])
+                     len(scored), json.dumps(dict(sorted(types.items()))), int(d["split_group"] in groups)])
     return rows
 
 
@@ -422,19 +475,21 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
         inner_train, held = inner_split(category_folds, fold, train_files)
         aux = aux_loader.for_files(inner_train) if aux_loader else None
         logits, file_logit, audit = fit_and_predict(data, spec, inner_train, held, seed, batch_files, device, aux, log)
+        local = audit.pop("_local", None)
         idx = data.nodes_of(held)
-        thresholds = {"node": best_threshold(logits[idx], data.label[idx])[0] if len(idx) else 0.0}
-        write_csv(folder / "inner_nodes.csv.gz", NODE_HEADER, node_rows(data, fold, held, logits))
+        thresholds = {"node": best_threshold(logits[idx], data.label[idx])[0]}
+        write_csv(folder / "inner_nodes.csv.gz", NODE_HEADER, node_rows(data, fold, held, logits, inner_train, local))
         if file_logit:
             files = [f for f in held if file_logit.get(f) is not None]
             thresholds["file"] = best_threshold(np.array([file_logit[f] for f in files]), data.file_label(files))[0]
-            write_csv(folder / "inner_files.csv.gz", FILE_HEADER, file_rows(data, fold, held, file_logit))
+            write_csv(folder / "inner_files.csv.gz", FILE_HEADER, file_rows(data, fold, held, file_logit, inner_train))
         result["inner"] = {"held_out_files": len(held), "thresholds": thresholds}
     aux = aux_loader.for_files(train_files) if aux_loader else None
     logits, file_logit, audit = fit_and_predict(data, spec, train_files, test_files, seed, batch_files, device, aux, log)
-    write_csv(folder / "nodes.csv.gz", NODE_HEADER, node_rows(data, fold, test_files, logits))
+    local = audit.pop("_local", None)
+    write_csv(folder / "nodes.csv.gz", NODE_HEADER, node_rows(data, fold, test_files, logits, train_files, local))
     if file_logit:
-        write_csv(folder / "files.csv.gz", FILE_HEADER, file_rows(data, fold, test_files, file_logit))
+        write_csv(folder / "files.csv.gz", FILE_HEADER, file_rows(data, fold, test_files, file_logit, train_files))
     idx = data.nodes_of(test_files)
     y, s = data.label[idx], logits[idx]
     tp, fp, fn = int(((s > 0) & (y == 1)).sum()), int(((s > 0) & (y == 0)).sum()), int(((s <= 0) & (y == 1)).sum())

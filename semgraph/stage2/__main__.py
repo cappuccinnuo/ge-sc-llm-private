@@ -83,7 +83,10 @@ def main(argv=None):
     _common(p, levels=False)
     p.add_argument("--out", required=True)
     p.add_argument("--arms", nargs="+", required=True)
-    p.add_argument("--baseline-arm", default=None)
+    p.add_argument("--contrasts", default=None,
+                   help="prespecified contrasts: pilot, main, controls or teacher (metrics.CONTRASTS)")
+    p.add_argument("--baseline-arm", default=None, help="also compare every arm with this one (node level)")
+    p.add_argument("--bootstrap", type=int, default=1000)
     p.add_argument("--write", default=None, help="folder for report.json and report.md")
 
     from semgraph.stage2.teacher import cli as teacher_cli
@@ -137,7 +140,11 @@ def main(argv=None):
         from pathlib import Path
 
         from semgraph.stage2 import metrics
-        doc = metrics.report(args.out, args.arms, args.categories, args.baseline_arm)
+        contrasts = list(metrics.CONTRASTS[args.contrasts]) if args.contrasts else []
+        if args.baseline_arm:
+            contrasts += [{"name": f"{a} - {args.baseline_arm}", "terms": [(a, 1), (args.baseline_arm, -1)],
+                           "levels": ("node",)} for a in args.arms if a != args.baseline_arm]
+        doc = metrics.report(args.out, args.arms, args.categories, contrasts, args.bootstrap)
         text = metrics.markdown(doc, args.categories)
         print(text)
         if args.write:

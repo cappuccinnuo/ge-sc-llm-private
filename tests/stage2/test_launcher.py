@@ -44,6 +44,7 @@ def test_main_requires_a_prespecified_policy(tmp_path):
     assert args[args.index("--arms") + 1:args.index("--arms") + 5] == ["A-node", "A-file", "B", "C"]
     assert args[args.index("--policy") + 1] == "bal" and args[args.index("--out") + 1] == "runs/stage2/main-bal"
     assert args[args.index("--categories") + 1:args.index("--categories") + 3] == ["reentrancy", "arithmetic"]
+    assert "--inner-threshold" in args
 
 
 def test_pilot_runs_two_categories_with_inner_thresholds(tmp_path):
@@ -64,7 +65,7 @@ def test_encode_and_report(tmp_path):
     assert [c[c.index("--mode") + 1] for c in encodes] == ["context", "context", "isolated", "isolated"]
     assert {c[c.index("--levels") + 1] for c in encodes} == {"node", "contract"}
     result, calls = run(tmp_path, "report", "pilot")
-    assert result.returncode == 0 and "report" in calls[0] and calls[0][calls[0].index("--baseline-arm") + 1] == "P0"
+    assert result.returncode == 0 and "report" in calls[0] and calls[0][calls[0].index("--contrasts") + 1] == "pilot"
 
 
 def test_teacher_steps(tmp_path):

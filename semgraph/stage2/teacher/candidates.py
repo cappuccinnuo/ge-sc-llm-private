@@ -75,6 +75,7 @@ def build(store_dir, records, sources, out):
         return None if sp is None else source_of[f][sp[0]:sp[0] + sp[1]].decode("utf-8", "replace")
 
     requests = []
+    found, truncated = 0, 0                    # candidate uses before the per-request limit
     by_file_function = {}
     for i, r in enumerate(nodes):
         if r.get("ref") and r["ref"][0] == "stmt" and r["unit"] is not None:
@@ -98,6 +99,8 @@ def build(store_dir, records, sources, out):
                     cands.append((i, "param", key))
         if not cands:
             continue
+        found += len(cands)
+        truncated += max(len(cands) - MAX_CANDIDATES, 0)
         cands = cands[:MAX_CANDIDATES]
         ids, statements = {}, []
         for k, i in enumerate(sorted(stmts, key=lambda k: nodes[k]["ref"][2]), 1):
@@ -149,7 +152,8 @@ def build(store_dir, records, sources, out):
         for r in requests:
             stream.write(json.dumps(r) + "\n")
     doc = {"version": VERSION, "store_graph_sha256": manifest["graph_sha256"], "requests": len(requests),
-           "uses": sum(len(r["uses"]) for r in requests), "files": len({r["file"] for r in requests}),
+           "uses": sum(len(r["uses"]) for r in requests), "candidates_found": found,
+           "candidates_over_limit": truncated, "files": len({r["file"] for r in requests}),
            "limits": {"max_candidates": MAX_CANDIDATES, "max_writers": MAX_WRITERS, "max_chars": MAX_CHARS}}
     (out / "requests.manifest.json").write_text(json.dumps(doc, indent=1))
     return doc

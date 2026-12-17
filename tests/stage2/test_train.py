@@ -94,15 +94,87 @@ def test_run_fold_resume_inner_threshold_and_report(setup, tmp_path):
     for fold in range(5):
         train.run_fold(contract, train.arm_spec("B"), "synthetic", fold, folds, "sha", out, batch_files=8,
                        log=lambda *a: None)
+    metrics.clear_cache()
     rep = metrics.arm_report(out, "C", "synthetic")
     assert rep["nodes"]["ALL"]["defined_folds"] == 5
-    for key in ("fixed_f1", "ap", "file_top1", "flag_all_f1", "type_lookup_f1", "unique_fixed_f1"):
+    for key in ("fixed_f1", "ap", "file_top1", "flag_all_f1", "type_lookup_f1", "unique_fixed_f1",
+                "corrected_errors", "introduced_errors", "local_fixed_f1"):
         assert key in rep["nodes"]["ALL"], key
-    assert "size_type_baseline_f1" in rep["files"]["ALL"]
-    cmp = metrics.compare(out, "C", "B", ["synthetic"], bootstrap=50)
-    assert cmp["corrected_t_test"] is not None and cmp["group_bootstrap"]["replicates"] == 50
-    md = metrics.markdown(metrics.report(out, ["B", "C"], ["synthetic"], baseline_arm="B"), ["synthetic"])
-    assert "C - B" in md
+    assert "size_type_baseline_f1" in rep["files"]["ALL"] and "ALL/size:large" in rep["files"]
+    for level in ("node", "file"):
+        cmp = metrics.compare(out, [("C", 1), ("B", -1)], ["synthetic"], level=level, bootstrap=50)
+        assert cmp["corrected_t_test"] is not None and cmp["group_bootstrap"]["replicates"] == 50, level
+        # the common unexposed subset: rows unexposed under both arms only
+        cells = metrics._cells(out, [("C", 1), ("B", -1)], "synthetic", level, "ALL", "unexposed")
+        assert all(r["exposed"] == "0" for parts in cells.values() for _, rows, _ in parts for r in rows)
+        every = metrics._cells(out, [("C", 1), ("B", -1)], "synthetic", level, "ALL", "all")
+        n_unexposed = sum(r["exposed"] == "0" for parts in every.values() for r in parts[0][1])
+        assert sum(len(parts[0][1]) for parts in cells.values()) == n_unexposed
+    same = metrics.compare(out, [("C", 1), ("C", -1)], ["synthetic"], metric="ap", level="file")
+    assert same["headline"] == 0 and same["improved_cells"] == 0
+    # (C - B) - (C - B) of the interaction form is zero in every cell
+    inter = metrics.compare(out, [("C", 1), ("B", -1), ("C", -1), ("B", 1)], ["synthetic"], metric="top3", bootstrap=0)
+    assert inter["headline"] == pytest.approx(0) and inter["defined_cells"] >= 1
+    contrasts = [{"name": "C - B", "terms": [("C", 1), ("B", -1)], "levels": ("node", "file")},
+                 {"name": "C - X", "terms": [("C", 1), ("X", -1)], "levels": ("node",)}]
+    doc = metrics.report(out, ["B", "C"], ["synthetic"], contrasts, bootstrap=20)
+    md = metrics.markdown(doc, ["synthetic"])
+    assert "| C - B | node | ALL | fixed_f1 |" in md and "| C - B | file | D+L | ap |" in md
+    assert doc["skipped"] == [{"name": "C - X", "missing_arms": ["X"]}]
+    assert {c["population"] for c in doc["comparisons"]} == set(metrics.POPULATIONS)
+
+
+def test_threshold_reproduces_its_f1_with_ties():
+    rng = np.random.default_rng(0)
+    for trial in range(200):
+        n = int(rng.integers(1, 40))
+        s = np.round(rng.normal(size=n), int(rng.integers(0, 3)))     # coarse rounding: many ties
+        y = (rng.random(n) < 0.3).astype(np.float32)
+        t, best = metrics.best_threshold(s, y)
+        if y.sum() == 0:
+            assert t is None
+            continue
+        assert metrics.f1(y, s, t)["f1"] == pytest.approx(best)
+        cuts = sorted(set(s)) + [min(s) - 1]
+        assert best >= max(metrics.f1(y, s, c - 1e-9)["f1"] or 0 for c in cuts) - 1e-12
+    t, best = train.best_threshold(np.array([3.0, 1.0, 0.5]), np.array([1, 0, 0], np.float32))
+    assert 1.0 < t < 3.0 and best == 1.0
+    t, best = metrics.best_threshold([0.9, 0.9, 0.9, 0.1], [1, 1, 0, 0])
+    assert 0.1 < t < 0.9 and best == pytest.approx(0.8)
+
+
+def test_exposure_and_local_columns(setup, tmp_path):
+    _, b2r, _, contract = setup
+    folds = synthetic.folds(contract.files)
+    out = tmp_path / "out"
+    train.run_fold(contract, train.arm_spec("C"), "synthetic", 0, folds, "sha", out, batch_files=8,
+                   log=lambda *a: None)
+    rows = metrics.load(out, "C", "synthetic")[0]["nodes"]
+    groups = {b2r[f]["split_group"] for f in folds[0][0]}
+    assert all(r["exposed"] == str(int(b2r[r["file"]]["split_group"] in groups)) for r in rows)
+    assert all(r["local"] != "" for r in rows)
+    result = metrics.load(out, "C", "synthetic")[0]["result"]
+    grads = result["audit"]["gradients"]
+    assert [g["epoch"] for g in grads] == list(train.GRADIENT_EPOCHS) and "file/node" in grads[0]["cosine"]
+    assert result["audit"]["parameters"]["total"] > result["audit"]["parameters"]["correct"] > 0
+    assert "_local" not in result["audit"]
+
+
+def test_constant_edge_fields_are_not_admitted(setup):
+    _, _, _, contract = setup
+    from semgraph.stage2 import edges as R
+    contract.manifest["coverage"] = {"edge_attribute_variation": {
+        "ddep.var_type": {"varies": False, "availability_varies": False},
+        "ddep.write": {"varies": True, "availability_varies": False}}}
+    try:
+        attr = contract.edge_attributes()
+        width = R.WIDTH
+        var = slice(R.OFFSET["var_type"], R.OFFSET["var_type"] + len(dict(R.FIELDS)["var_type"]))
+        assert attr[:, var].sum() == 0 and attr[:, width + R.FIELD_INDEX["var_type"]].sum() == 0
+        assert attr[:, width + R.FIELD_INDEX["write"]].sum() > 0
+        assert contract.admission["ddep"] == ["write"]
+    finally:
+        del contract.manifest["coverage"]
 
 
 def test_alignment_gate(setup):

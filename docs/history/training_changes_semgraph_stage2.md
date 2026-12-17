@@ -61,3 +61,43 @@ and ambiguity masking, E-ctx, the teacher arms with the deployment check, the au
 Two defects found by the new tests and fixed before the commit: the E-ctx head now takes its size from the PCA
 basis (fewer than 32 components when the data has fewer), and the original-text lookup of a declaration uses the
 state variable's own span.
+
+## Commit 3 · Review fixes before the first run (2026-12-17, Claude)
+
+A line-by-line review of commits 1 and 2 against the proposal, before any 4090 run. No results existed, so
+nothing is invalidated; the R attribute and teacher-target versions are bumped (`edge-attrs-v2`,
+`teacher-targets-v2`), and the stores and `targets.json` are built with them from the start.
+
+**Defects (would have changed reported numbers).**
+
+| Defect | Effect | Fix |
+|---|---|---|
+| The inner threshold was the k-th highest logit applied as `score > threshold` | the node it was chosen at, and all tied nodes, were never flagged: the inner F1 actually applied differed from the F1 selected (when the best cut flags one node, the applied F1 was 0); tie groups were split | `metrics.best_threshold`: cuts only between distinct scores, threshold at the midpoint below the lowest flagged score, used by training and evaluation; evaluation recomputes thresholds from the saved inner predictions |
+| `param` and `retval` attributes were rebuilt from what the target statement reads and any call to the callee | a statement reading two parameters gave both positions to each `param` edge; a `named` result was attributed to every call of that callee; `ddep` took any written key read at the target, reached or not | `edges.causes` repeats Stage 1's `dependence.data_edges` and records why it adds each pair (argument position, parameter, variable, write, call); tests check it yields exactly Stage 1's pairs on all three fixtures |
+| R fields were documented as admitted only where they vary, but all fields entered training | constant fields acted as per-relation biases | `data.CategoryData.edge_attributes` zeroes fields whose values and availability are constant within the relation (recorded per run as `r_admitted`) |
+| E-shuf and E-cov-shuf permuted targets over the whole category | a held-out file's teacher output could be moved onto a training node (against "authorise cache reads by the training partition") | the permutation is drawn per fold among the training files' targets (`targets.Loader.for_files`) |
+| Group bootstrap: a cell where one arm's F1 was undefined contributed the other arm's F1 alone | biased intervals for small populations | a cell enters a replicate only where every arm's F1 is defined |
+| Corrected t-test with identical fold differences of zero | t = NaN | t = 0, p = 1 |
+
+**Plan items that were missing.**
+
+| Proposal | Added |
+|---|---|
+| 3.1 common subset unexposed under both models, for every comparison | `exposed` column per held-out node and file (a training file of the arm's store shares the `split_group`; reproduces 403 line-only and 464 joint exposures, 398 of 1,541 D+L); every contrast is also computed on the common unexposed subset |
+| 7.1 contrasts P3 − P2, P3 − P1, the interaction (P3 − P2) − (P1 − P0), each overall, on D+L and per source | `metrics.CONTRASTS["pilot"]`: weighted contrasts, every population; decision metrics (AP, Top-1, Top-3, inner F1) are paired-tested, not only fixed F1 |
+| 7.3/8 file F1 as a required second outcome; E-LLM − C and E-LLM − A at both levels | contrasts at the file level (F1 fixed and inner, AP, by source family); `main`, `controls`, `teacher` contrast sets; improvements and the worst decline per category and per cell |
+| 8 the calibrated comparison for every arm | the launcher trains inner-threshold models for main, controls, readouts and teacher arms too (`INNER=0` skips) |
+| 4.2 corrected versus introduced errors of the correction | `local` column (the frozen a_i); reported per arm against s_i at the fixed decision |
+| 4.3 mean and max pooling on the same nodes, by file size | arms `C-mean`, `C-max` (launcher step `readouts`); file metrics by size tercile |
+| 6.2 an identically fitted readout for every file-loss condition; gradient magnitudes and disagreement | `C-filepos` file scores come from the post-hoc readout like `C-nofile`; node, file and aux gradient norms and cosines at the first, middle and last epoch |
+| 7.2 E-ctx: retained variance and target scale | audited per fold |
+| 5.1 count candidates before filtering | `candidates_found`, `candidates_over_limit` in the request manifest |
+| C-node "capacity-matched" | parameter counts per part recorded with every fit |
+
+Also: `report --contrasts pilot|main|controls|teacher` replaces `--baseline-arm` in the launcher (kept as an
+option); the report lists contrasts whose arms have not run.
+
+**Not implemented (manual or deferred diagnostics, unchanged):** the 30 + 30 annotation audit of DAppSCAN DoS
+and arithmetic positives (3.2), the matched arithmetic edit test of N2 visibility (5.3), the deployment-selection
+study with λ_s = 0 allowed (6, `--lambda-s 0` runs it by hand), the same-teacher hidden-state control (7.2, only
+if E-LLM beats E-ctx), extra seeds (`--seed`).

@@ -72,6 +72,7 @@ class CategoryData:
         self.task_node = self.scored & self.line_eligible          # line-task population
         self.shuffle_r = shuffle_r
         self.shuffle_stats = None
+        self.admission = None
 
     # ------------------------------------------------------------------ inputs
 
@@ -93,11 +94,32 @@ class CategoryData:
         return out
 
     def edge_attributes(self, seed=0):
-        """[edges, attr width + fields] float32; with ``shuffle_r`` the attribute rows of each
-        relation are permuted within each file (masks travel with their rows), and the share
-        of edges whose attributes actually changed is recorded (``shuffle_stats``)."""
+        """[edges, attr width + fields] float32 of the admitted fields (``edges.admitted``:
+        values or availability vary within the relation; others are zeroed, recorded in
+        ``admission``); with ``shuffle_r`` the attribute rows of each relation are permuted
+        within each file (masks travel with their rows), and the share of edges whose
+        attributes actually changed is recorded (``shuffle_stats``)."""
+        from semgraph.stage2 import edges as R
         e = self.arrays["edges"]
-        attr = np.concatenate([e["attr"], e["attr_mask"]], 1).astype(np.float32)
+        values, masks = e["attr"].astype(np.float32), e["attr_mask"].astype(np.float32)
+        variation = (self.manifest.get("coverage") or {}).get("edge_attribute_variation")
+        if variation is not None:
+            admitted = R.admitted(variation)
+            keep = np.zeros((len(self.edge_types), len(R.FIELDS)), dtype=bool)
+            for t, name in enumerate(self.edge_types):
+                for field in admitted.get(name, ()):
+                    keep[t, R.FIELD_INDEX[field]] = True
+            width = np.zeros((len(R.FIELDS), R.WIDTH), dtype=bool)
+            for field, i in R.FIELD_INDEX.items():
+                width[i, R.OFFSET[field]:R.OFFSET[field] + len(dict(R.FIELDS)[field])] = True
+            field_keep = keep[e["type"]]                                  # [edges, fields]
+            masks = masks * field_keep
+            values = values * (field_keep.astype(np.float32) @ width.astype(np.float32) > 0)
+            self.admission = {name: sorted(admitted.get(name, ())) for name in self.edge_types
+                              if name in R.APPLIES}
+        else:
+            self.admission = None
+        attr = np.concatenate([values, masks], 1).astype(np.float32)
         if not self.shuffle_r:
             return attr
         rng = np.random.default_rng(seed)

@@ -7,21 +7,31 @@ Conventions (proposal section 8):
   weight (the headline). Cells without the needed labels are left out and counted.
 * Populations: ``ALL`` sources, ``D+L`` (DAppSCAN and LLMAV pooled inside each fold) and each
   source. Files: by source family (a negative counts with the family it was drawn for).
-* Decisions: ``fixed`` (logit > 0, the historical rule) and ``inner`` (the threshold chosen
-  on inner held-out training predictions, ``train --inner-threshold``). AP (non-interpolated
-  average precision) needs no threshold.
+* Decisions: ``fixed`` (logit > 0, the historical rule); ``inner``: one threshold per task
+  and category chosen on all sources of the inner held-out training predictions
+  (``train --inner-threshold``; the prespecified calibrated comparison); ``inner_pop``: the
+  threshold chosen on the same population's inner predictions (D+L, a source; reported, not
+  decided on). Thresholds cut between distinct scores (``best_threshold``) and are recomputed
+  here from the saved inner predictions. AP (non-interpolated average precision) needs none.
 * Per file (positive files of the line task, each file equal): Top-1, Top-3 (a positive among
   the k highest-scored nodes; ties by stable key order) and IFA (negatives ranked above the
   first positive). ``unique``: node F1 after merging repeated positions (same file, node
-  type and lines) to their highest score.
+  type and lines) to their highest score. Arms with a local score also report the errors the
+  correction fixed and introduced against that score (fixed decision).
+* Exposure (proposal 3.1): a held-out record is exposed when a training file of its arm's
+  store shares its ``split_group`` (column ``exposed``). Every contrast is also computed on
+  the common subset unexposed under all its arms.
 * Baselines on the same nodes: flag every node, random flags at the model's own flag rate
   (expected F1 2pq/(p+q)), and the node-type lookup (positive rate per node type on the
   training folds, threshold chosen on inner out-of-fold scores of the training folds; no
   source identity). For files: a logistic model on log node count and the node-type
-  histogram, fitted on the training folds.
-* Paired comparison of two arms: per category and fold differences; the corrected resampled
-  t-test (Nadeau and Bengio, 2003) on the five fold differences (averaged over categories),
-  and a ``split_group`` bootstrap of the headline difference on fixed predictions.
+  histogram, fitted on the training folds; file results are also given by size tercile.
+* Contrasts (``CONTRASTS``): weighted sums of arms (a difference, or the pilot interaction
+  (P3 - P2) - (P1 - P0)) at the node and file level, for every population, metric and
+  subset: per category and fold on the rows all arms share, the corrected resampled t-test
+  (Nadeau and Bengio, 2003) on the five fold means, improvements and the worst decline per
+  category and per cell, and for F1 in ALL and D+L a ``split_group`` bootstrap (the same
+  group weights for every arm, category and fold).
 """
 import csv
 import gzip
@@ -68,8 +78,33 @@ def f1(y, s, threshold=0.0):
             "flag_rate": float(flag.mean()) if len(flag) else None, "tp": tp, "fp": fp, "fn": fn}
 
 
+def best_threshold(scores, labels):
+    """(threshold, F1) maximising positive-class F1 under the rule ``score > threshold``.
+
+    Only cuts between distinct scores are considered (a tie group is flagged whole), and the
+    threshold is the midpoint between the lowest flagged score and the next lower distinct
+    score, so applying it with ``f1`` reproduces the selected F1 exactly. Ties in F1: the cut
+    flagging fewer nodes. (None, None) without positives (no threshold is defined)."""
+    s = np.asarray(scores, dtype=np.float64)
+    y = np.asarray(labels, dtype=np.float64)
+    if len(s) == 0 or y.sum() == 0:
+        return None, None
+    order = np.argsort(-s, kind="stable")
+    s, y = s[order], y[order]
+    tp, fp = np.cumsum(y), np.cumsum(1 - y)
+    ends = np.flatnonzero(np.r_[s[1:] != s[:-1], True])          # last index of every tie group
+    f1_at = 2 * tp[ends] / (tp[ends] + fp[ends] + y.sum())
+    j = int(np.argmax(f1_at))
+    k = ends[j]
+    lower = s[k + 1] if k + 1 < len(s) else s[k] - 1.0
+    t = (s[k] + lower) / 2
+    if not lower < t < s[k]:                                      # adjacent floats: the lower score itself
+        t = lower
+    return float(t), float(f1_at[j])
+
+
 def average_precision(y, s):
-    if y.sum() == 0:
+    if len(y) == 0 or y.sum() == 0:
         return None
     from sklearn.metrics import average_precision_score
     return float(average_precision_score(y, s))
@@ -105,18 +140,63 @@ def unique_positions(rows, threshold=0.0):
     return f1(y, s, threshold)["f1"]
 
 
-def node_cell(rows, threshold_inner=None):
+def _float(value):
+    return None if value in (None, "", "None", "nan") else float(value)
+
+
+def inner_thresholds(entry):
+    """Thresholds of one fold recomputed from its saved inner held-out predictions:
+    ``(level, population)``. ``(level, "ALL")`` is the prespecified rule (one threshold per
+    task and category, chosen on all sources); the other populations are chosen on that
+    population's inner predictions (reported as ``inner_pop_f1``). Falls back to the
+    thresholds recorded in result.json (all sources) for runs without inner predictions."""
+    out = {}
+    for level, name, label, group in (("node", "inner_nodes", "label", "source"),
+                                      ("file", "inner_files", "target", "family")):
+        rows = [r for r in entry.get(name) or () if _float(r["logit"]) is not None]
+        for pop in POPULATIONS:
+            sel = [r for r in rows if in_population(r[group], pop)]
+            t, _ = best_threshold([float(r["logit"]) for r in sel], [int(r[label]) for r in sel])
+            if t is not None:
+                out[(level, pop)] = t
+    recorded = (entry.get("result", {}).get("inner") or {}).get("thresholds") or {}
+    for level in ("node", "file"):
+        if (level, "ALL") not in out and recorded.get(level) is not None:
+            out[(level, "ALL")] = recorded[level]
+    return out
+
+
+def node_cell(rows, threshold_all=None, threshold_pop=None):
     y = np.array([int(r["label"]) for r in rows])
     s = np.array([float(r["logit"]) for r in rows])
     out = {"nodes": len(rows), "positives": int(y.sum())}
     fixed = f1(y, s, 0.0)
     out.update({f"fixed_{k}": v for k, v in fixed.items() if k in ("f1", "precision", "recall", "flag_rate")})
-    if threshold_inner is not None:
-        out["inner_f1"] = f1(y, s, threshold_inner)["f1"]
+    if threshold_all is not None:
+        out["inner_f1"] = f1(y, s, threshold_all)["f1"]
+    if threshold_pop is not None:
+        out["inner_pop_f1"] = f1(y, s, threshold_pop)["f1"]
     out["ap"] = average_precision(y, s)
     out["unique_fixed_f1"] = unique_positions(rows)
     out.update({f"file_{k}": v for k, v in per_file(rows).items()})
+    local = [_float(r.get("local")) for r in rows]
+    if rows and all(v is not None for v in local):        # the correction against its frozen local score
+        before, after = np.array(local) > 0, s > 0
+        out["corrected_errors"] = int(((before != (y == 1)) & (after == (y == 1))).sum())
+        out["introduced_errors"] = int(((before == (y == 1)) & (after != (y == 1))).sum())
+        out["local_fixed_f1"] = f1(y, np.array(local), 0.0)["f1"]
     return out
+
+
+def file_cell(rows, threshold_all=None, threshold_pop=None):
+    y = np.array([int(r["target"]) for r in rows])
+    s = np.array([float(r["logit"]) for r in rows])
+    cell = {"fixed_f1": f1(y, s)["f1"], "ap": average_precision(y, s), "files": len(rows)}
+    if threshold_all is not None:
+        cell["inner_f1"] = f1(y, s, threshold_all)["f1"]
+    if threshold_pop is not None:
+        cell["inner_pop_f1"] = f1(y, s, threshold_pop)["f1"]
+    return cell
 
 
 # --------------------------------------------------------------------------- baselines
@@ -137,12 +217,7 @@ def type_lookup(rows_by_fold, fold):
         rates = _lookup_rates([r for j in train if j != k for r in rows_by_fold[j]])
         inner_s += [rates.get(r["type"], 0.0) for r in rows_by_fold[k]]
         inner_y += [int(r["label"]) for r in rows_by_fold[k]]
-    s, y = np.array(inner_s), np.array(inner_y)
-    best, threshold = -1.0, 0.5
-    for t in sorted(set(inner_s)):
-        value = f1(y, s, t - 1e-12)["f1"] or 0.0
-        if value > best:
-            best, threshold = value, t - 1e-12
+    threshold, _ = best_threshold(inner_s, inner_y)
     rates = _lookup_rates([r for k in train for r in rows_by_fold[k]])
     return np.array([rates.get(r["type"], 0.0) for r in rows_by_fold[fold]]), threshold
 
@@ -162,7 +237,7 @@ def baseline_cells(rows_by_fold, flag_rates=None):
             out[(fold, pop)] = {
                 "flag_all_f1": f1(y, np.ones(len(y)), 0.5)["f1"],
                 "random_f1": (2 * p * q / (p + q)) if q is not None and p + q > 0 else None,
-                "type_lookup_f1": f1(y, scores[sel], threshold)["f1"],
+                "type_lookup_f1": f1(y, scores[sel], threshold)["f1"] if threshold is not None else None,
                 "type_lookup_ap": average_precision(y, scores[sel]),
             }
     return out
@@ -192,25 +267,50 @@ def mean(values):
     return float(np.mean(v)) if v else None
 
 
+SIZE_STRATA = ("small", "medium", "large")
+
+
+def _size_strata(files_by_fold):
+    """{file: stratum}: terciles of the scored node count over the category's test files."""
+    sizes = np.array([int(r["nodes"]) for rows in files_by_fold.values() for r in rows])
+    if len(sizes) < 3:
+        return {}
+    cuts = np.quantile(sizes, [1 / 3, 2 / 3])
+    return {r["file"]: SIZE_STRATA[int(np.searchsorted(cuts, int(r["nodes"]), side="right"))]
+            for rows in files_by_fold.values() for r in rows}
+
+
+def _scored(rows):
+    return [r for r in rows if _float(r["logit"]) is not None]
+
+
 def arm_report(out, arm, category, with_baselines=True):
     folds = load(out, arm, category)
     if not folds:
         return None
     report = {"folds": sorted(folds), "nodes": {}, "files": {}}
     rows_by_fold = {k: v["nodes"] for k, v in folds.items()}
+    thresholds = {k: inner_thresholds(v) for k, v in folds.items()}
     flag_rates = {}
     cells = defaultdict(dict)
     for fold, entry in folds.items():
-        inner = (entry["result"].get("inner") or {}).get("thresholds", {})
         for pop in POPULATIONS:
             rows = [r for r in entry["nodes"] if in_population(r["source"], pop)]
             if rows:
-                cells[pop][fold] = node_cell(rows, inner.get("node"))
+                cells[pop][fold] = node_cell(rows, thresholds[fold].get(("node", "ALL")),
+                                             thresholds[fold].get(("node", pop)))
                 flag_rates[(fold, pop)] = cells[pop][fold]["fixed_flag_rate"]
+            unexposed = [r for r in rows if r.get("exposed") == "0"]
+            if unexposed:
+                cells[pop + "/unexposed"][fold] = node_cell(unexposed, thresholds[fold].get(("node", "ALL")),
+                                                            thresholds[fold].get(("node", pop)))
     for pop, by_fold in cells.items():
         keys = sorted({k for c in by_fold.values() for k in c})
         report["nodes"][pop] = {k: mean([c.get(k) for c in by_fold.values()]) for k in keys}
         report["nodes"][pop]["defined_folds"] = len(by_fold)
+        for k in ("corrected_errors", "introduced_errors"):
+            if any(k in c for c in by_fold.values()):
+                report["nodes"][pop][k] = int(sum(c.get(k, 0) for c in by_fold.values()))
     if with_baselines and len(rows_by_fold) > 1:
         base = baseline_cells(rows_by_fold, flag_rates)
         for pop in POPULATIONS:
@@ -218,42 +318,191 @@ def arm_report(out, arm, category, with_baselines=True):
             if values:
                 report["nodes"].setdefault(pop, {}).update(
                     {k: mean([v[k] for v in values]) for k in values[0]})
-    files_by_fold = {k: v["files"] for k, v in folds.items() if "files" in v}
+    files_by_fold = {k: _scored(v["files"]) for k, v in folds.items() if "files" in v}
     if files_by_fold:
+        strata = _size_strata(files_by_fold)
         fam = defaultdict(dict)
         for fold, rows in files_by_fold.items():
-            inner = (folds[fold]["result"].get("inner") or {}).get("thresholds", {})
             base = file_baseline(files_by_fold, fold) if with_baselines and len(files_by_fold) > 1 else None
+            t = thresholds[fold]
             for pop in POPULATIONS:
                 sel = [i for i, r in enumerate(rows) if in_population(r["family"], pop)]
                 if not sel:
                     continue
-                y = np.array([int(rows[i]["target"]) for i in sel])
-                s = np.array([float(rows[i]["logit"]) for i in sel])
-                cell = {"fixed_f1": f1(y, s)["f1"], "ap": average_precision(y, s), "files": len(sel)}
-                if "file" in inner:
-                    cell["inner_f1"] = f1(y, s, inner["file"])["f1"]
+                cell = file_cell([rows[i] for i in sel], t.get(("file", "ALL")), t.get(("file", pop)))
                 if base is not None:
+                    y = np.array([int(rows[i]["target"]) for i in sel])
                     cell["size_type_baseline_f1"] = f1(y, base[sel], 0.5)["f1"]
                 fam[pop][fold] = cell
+                unexposed = [rows[i] for i in sel if rows[i].get("exposed") == "0"]
+                if unexposed:
+                    fam[pop + "/unexposed"][fold] = file_cell(unexposed, t.get(("file", "ALL")), t.get(("file", pop)))
+            for stratum in SIZE_STRATA:                     # proposal 4.3: readouts by file size
+                part = [r for r in rows if strata.get(r["file"]) == stratum]
+                if part:
+                    fam[f"ALL/size:{stratum}"][fold] = file_cell(part, t.get(("file", "ALL")))
         for pop, by_fold in fam.items():
             keys = sorted({k for c in by_fold.values() for k in c})
             report["files"][pop] = {k: mean([c.get(k) for c in by_fold.values()]) for k in keys}
+            report["files"][pop]["defined_folds"] = len(by_fold)
     return report
 
 
 # --------------------------------------------------------------------------- comparisons
 
-def fold_metric(folds, metric="fixed_f1", population="ALL"):
-    """{fold: value} of a node metric for one arm and category."""
-    out = {}
-    for fold, entry in folds.items():
-        rows = [r for r in entry["nodes"] if in_population(r["source"], population)]
-        if rows:
-            y = np.array([int(r["label"]) for r in rows])
-            s = np.array([float(r["logit"]) for r in rows])
-            out[fold] = f1(y, s)["f1"] if metric == "fixed_f1" else average_precision(y, s)
-    return out
+NODE_METRICS = ("fixed_f1", "inner_f1", "inner_pop_f1", "ap", "top1", "top3", "ifa")
+FILE_METRICS = ("fixed_f1", "inner_f1", "inner_pop_f1", "ap")
+THRESHOLDED = ("fixed_f1", "inner_f1", "inner_pop_f1")
+_LEVEL = {"node": ("nodes", "label", "source", "key"), "file": ("files", "target", "family", "file")}
+_CACHE = {}
+
+
+def _load(out, arm, category):
+    key = (str(out), arm, category)
+    if key not in _CACHE:
+        _CACHE[key] = load(out, arm, category)
+    return _CACHE[key]
+
+
+def clear_cache():
+    _CACHE.clear()
+
+
+def _threshold(metric, thresholds, level, population):
+    if metric == "fixed_f1":
+        return 0.0
+    if metric == "inner_f1":
+        return thresholds.get((level, "ALL"))
+    return thresholds.get((level, population))
+
+
+def _value(rows, level, metric, threshold):
+    _, label, _, _ = _LEVEL[level]
+    if not rows:
+        return None
+    y = np.array([int(r[label]) for r in rows])
+    s = np.array([float(r["logit"]) for r in rows])
+    if metric in THRESHOLDED:
+        return None if threshold is None else f1(y, s, threshold)["f1"]
+    if metric == "ap":
+        return average_precision(y, s)
+    return per_file(rows)[metric]                           # top1, top3, ifa (node level)
+
+
+def _cells(out, terms, category, level, population, subset):
+    """{fold: [(weight, rows, thresholds)] per term} on the rows every term holds (and, for
+    ``subset="unexposed"``, that are unexposed under every term)."""
+    table, label, group, ident = _LEVEL[level]
+    loaded = [(_load(out, arm, category), w) for arm, w in terms]
+    folds = set.intersection(*[set(f) for f, _ in loaded]) if loaded else set()
+    cells = {}
+    for fold in sorted(folds):
+        per = []
+        for folds_of, w in loaded:
+            entry = folds_of[fold]
+            rows = [r for r in _scored(entry.get(table) or ()) if in_population(r[group], population)]
+            per.append((w, {r[ident]: r for r in rows}, inner_thresholds(entry)))
+        common = set.intersection(*[set(rows) for _, rows, _ in per])
+        if subset == "unexposed":
+            common = {k for k in common if all(rows[k].get("exposed") == "0" for _, rows, _ in per)}
+        if common:
+            cells[fold] = [(w, [rows[k] for k in sorted(common)], t) for w, rows, t in per]
+    return cells
+
+
+def compare(out, terms, categories, metric="fixed_f1", population="ALL", level="node", subset="all",
+            bootstrap=1000, seed=0):
+    """A contrast sum_k w_k metric(arm_k): per category and fold on the rows all arms share,
+    averaged over folds, then categories; the corrected t-test on the five fold means; for
+    thresholded F1, a ``split_group`` bootstrap. ``terms``: [(arm, weight)], e.g.
+    [("C", 1), ("B", -1)] or the pilot interaction [("P3", 1), ("P2", -1), ("P1", -1), ("P0", 1)]."""
+    if isinstance(terms, str):
+        raise TypeError("terms is a list of (arm, weight)")
+    per = {}
+    for c in categories:
+        per[c] = {}
+        for fold, parts in _cells(out, terms, c, level, population, subset).items():
+            values = [_value(rows, level, metric, _threshold(metric, t, level, population)) for _, rows, t in parts]
+            per[c][fold] = (sum(w * v for (w, _, _), v in zip(parts, values))
+                            if all(v is not None for v in values) else None)
+    by_fold = defaultdict(list)
+    for diffs in per.values():
+        for k, v in diffs.items():
+            if v is not None:
+                by_fold[k].append(v)
+    cells = [v for d in per.values() for v in d.values() if v is not None]
+    category_means = {c: mean(list(d.values())) for c, d in per.items()}
+    doc = {"terms": [list(t) for t in terms], "metric": metric, "population": population, "level": level,
+           "subset": subset, "per_category_fold": per, "category_means": category_means,
+           "headline": mean(list(category_means.values())),
+           "improved_categories": sum(1 for v in category_means.values() if v is not None and v > 0),
+           "defined_categories": sum(1 for v in category_means.values() if v is not None),
+           "worst_category": min(((v, c) for c, v in category_means.items() if v is not None), default=(None, None)),
+           "improved_cells": sum(1 for v in cells if v > 0), "defined_cells": len(cells),
+           "worst_cell": min(cells) if cells else None,
+           "corrected_t_test": corrected_t_test([float(np.mean(v)) for k, v in sorted(by_fold.items())])}
+    if bootstrap and metric in THRESHOLDED:
+        doc["group_bootstrap"] = group_bootstrap(out, terms, categories, metric, population, level, subset,
+                                                 bootstrap, seed)
+    return doc
+
+
+def group_bootstrap(out, terms, categories, metric="fixed_f1", population="ALL", level="node", subset="all",
+                    replicates=1000, seed=0):
+    """95% interval of a contrast's headline F1, resampling ``split_group`` with replacement on
+    fixed predictions; one group weight per replicate for every arm, category and fold. A
+    category and fold enters a replicate only where every term's F1 is defined."""
+    _, label, _, _ = _LEVEL[level]
+    groups, cells = {}, []
+    for c in categories:
+        for fold, parts in _cells(out, terms, c, level, population, subset).items():
+            counts = []
+            for w, rows, t in parts:
+                threshold = _threshold(metric, t, level, population)
+                if threshold is None:
+                    counts = None
+                    break
+                pairs = []
+                for r in rows:
+                    g = groups.setdefault(r["split_group"], len(groups))
+                    flag, lab = float(r["logit"]) > threshold, int(r[label])
+                    pairs.append((g, flag and lab, flag and not lab, (not flag) and lab))
+                counts.append((w, pairs))
+            if counts:
+                cells.append((c, fold, counts))
+    if not groups or not cells:
+        return None
+    n = len(groups)
+    dense = []
+    for c, fold, counts in cells:
+        terms_dense = []
+        for w, pairs in counts:
+            m = np.zeros((n, 3))
+            for g, tp, fp, fn in pairs:
+                m[g] += (tp, fp, fn)
+            terms_dense.append((w, m))
+        dense.append((c, terms_dense))
+    rng = np.random.default_rng(seed)
+    draws = []
+    for _ in range(replicates):
+        weights = np.bincount(rng.integers(0, n, n), minlength=n).astype(float)
+        per_cat = defaultdict(list)
+        for c, terms_dense in dense:
+            total, ok = 0.0, True
+            for w, m in terms_dense:
+                tp, fp, fn = weights @ m
+                if 2 * tp + fp + fn == 0:
+                    ok = False
+                    break
+                total += w * 2 * tp / (2 * tp + fp + fn)
+            if ok:
+                per_cat[c].append(total)
+        values = [np.mean(v) for v in per_cat.values() if v]
+        if values:
+            draws.append(np.mean(values))
+    if not draws:
+        return None
+    return {"replicates": len(draws), "low": float(np.percentile(draws, 2.5)), "high": float(np.percentile(draws, 97.5))}
 
 
 def corrected_t_test(differences, test_fraction=0.2):
@@ -265,105 +514,115 @@ def corrected_t_test(differences, test_fraction=0.2):
         return None
     ratio = test_fraction / (1 - test_fraction)
     var = d.var(ddof=1) * (1 / k + ratio)
-    t = d.mean() / math.sqrt(var) if var > 0 else math.inf * np.sign(d.mean())
+    if var > 0:
+        t = d.mean() / math.sqrt(var)
+    else:                                        # identical differences: no variation to test against
+        t = 0.0 if d.mean() == 0 else math.copysign(math.inf, d.mean())
     return {"mean": float(d.mean()), "t": float(t), "df": k - 1,
             "p_two_sided": float(2 * stats.t.sf(abs(t), k - 1)) if math.isfinite(t) else 0.0}
 
 
-def compare(out, arm_a, arm_b, categories, metric="fixed_f1", population="ALL", bootstrap=1000, seed=0):
-    """arm_a - arm_b: per category and fold, the corrected t-test, and a group bootstrap."""
-    per = {}
-    for c in categories:
-        fa, fb = fold_metric(load(out, arm_a, c), metric, population), fold_metric(load(out, arm_b, c), metric, population)
-        per[c] = {k: (fa[k] - fb[k]) if fa.get(k) is not None and fb.get(k) is not None else None
-                  for k in sorted(set(fa) & set(fb))}
-    by_fold = defaultdict(list)
-    for c, diffs in per.items():
-        for k, v in diffs.items():
-            if v is not None:
-                by_fold[k].append(v)
-    fold_means = [float(np.mean(v)) for k, v in sorted(by_fold.items())]
-    category_means = {c: mean(list(d.values())) for c, d in per.items()}
-    out_doc = {"a": arm_a, "b": arm_b, "metric": metric, "population": population, "per_category_fold": per,
-               "category_means": category_means, "headline": mean(list(category_means.values())),
-               "improved_categories": sum(1 for v in category_means.values() if v is not None and v > 0),
-               "worst_category": min(((v, c) for c, v in category_means.items() if v is not None), default=(None, None)),
-               "corrected_t_test": corrected_t_test(fold_means)}
-    if bootstrap and metric == "fixed_f1":
-        out_doc["group_bootstrap"] = group_bootstrap(out, arm_a, arm_b, categories, population, bootstrap, seed)
-    return out_doc
+def _c(name, plus, minus, levels=("node",)):
+    return {"name": name, "terms": [(plus, 1), (minus, -1)], "levels": levels}
 
 
-def group_bootstrap(out, arm_a, arm_b, categories, population="ALL", replicates=1000, seed=0):
-    """95% interval of the headline F1 difference, resampling ``split_group`` with replacement on
-    fixed predictions; one group weight per replicate for every arm, category and fold."""
-    groups, cells = {}, []
-    for c in categories:
-        for arm, sign in ((arm_a, 1), (arm_b, -1)):
-            for fold, entry in load(out, arm, c).items():
-                counts = defaultdict(lambda: np.zeros(3))
-                for r in entry["nodes"]:
-                    if not in_population(r["source"], population):
-                        continue
-                    g = groups.setdefault(r["split_group"], len(groups))
-                    flag, lab = float(r["logit"]) > 0, int(r["label"])
-                    counts[g] += (flag and lab, flag and not lab, (not flag) and lab)
-                cells.append((c, fold, sign, counts))
-    if not groups:
-        return None
-    rng = np.random.default_rng(seed)
-    n = len(groups)
-    draws = []
-    for _ in range(replicates):
-        weights = np.bincount(rng.integers(0, n, n), minlength=n)
-        per_cat = defaultdict(lambda: defaultdict(float))
-        for c, fold, sign, counts in cells:
-            tp = sum(weights[g] * v[0] for g, v in counts.items())
-            fp = sum(weights[g] * v[1] for g, v in counts.items())
-            fn = sum(weights[g] * v[2] for g, v in counts.items())
-            if 2 * tp + fp + fn:
-                per_cat[c][fold] += sign * 2 * tp / (2 * tp + fp + fn)
-        values = [np.mean(list(f.values())) for f in per_cat.values() if f]
-        if values:
-            draws.append(np.mean(values))
-    return {"replicates": len(draws), "low": float(np.percentile(draws, 2.5)), "high": float(np.percentile(draws, 97.5))}
+# The prespecified contrasts of each report (proposal 7.1-7.3; review of 17 December 2026).
+CONTRASTS = {
+    "pilot": [_c("P1 - P0", "P1", "P0"), _c("P2 - P0", "P2", "P0"), _c("P3 - P2", "P3", "P2"),
+              _c("P3 - P1", "P3", "P1"), _c("P3 - P0", "P3", "P0"),
+              {"name": "(P3 - P2) - (P1 - P0)", "terms": [("P3", 1), ("P2", -1), ("P1", -1), ("P0", 1)],
+               "levels": ("node",)},
+              _c("P1 - P1-local", "P1", "P1-local"), _c("P3 - P1-local", "P3", "P1-local")],
+    "main": [_c("B - A", "B", "A-node"), _c("C - A", "C", "A-node"), _c("B - A", "B", "A-file", ("file",)),
+             _c("C - A", "C", "A-file", ("file",)), _c("C - B", "C", "B", ("node", "file"))],
+    "controls": [_c("C - B", "C", "B", ("node", "file")), _c("C - C-node", "C", "C-node", ("node", "file")),
+                 _c("B - B-noN1", "B", "B-noN1", ("node", "file")), _c("B - B-Rshuf", "B", "B-Rshuf", ("node", "file")),
+                 _c("C - C-isolated", "C", "C-isolated", ("node", "file")),
+                 _c("C - C-nofile", "C", "C-nofile", ("node", "file")),
+                 _c("C-filepos - C-nofile", "C-filepos", "C-nofile", ("node", "file")),
+                 _c("C - C-filepos", "C", "C-filepos", ("node", "file")),
+                 _c("C - C-mean", "C", "C-mean", ("node", "file")), _c("C - C-max", "C", "C-max", ("node", "file"))],
+    "teacher": [_c("E-LLM - C", "E-LLM", "C", ("node", "file")), _c("E-LLM - E-shuf", "E-LLM", "E-shuf", ("node", "file")),
+                _c("E-LLM - E-ctx", "E-LLM", "E-ctx", ("node", "file")),
+                _c("E-LLM - E-rule", "E-LLM", "E-rule", ("node", "file")),
+                _c("E-cov - E-rule", "E-cov", "E-rule", ("node", "file")),
+                _c("E-cov - E-cov-shuf", "E-cov", "E-cov-shuf", ("node", "file")),
+                _c("E-LLM - A", "E-LLM", "A-node"), _c("E-LLM - A", "E-LLM", "A-file", ("file",)),
+                _c("E-LLM-x - E-rule-x", "E-LLM-x", "E-rule-x", ("node", "file"))],
+}
+MARKDOWN = {"node": ("fixed_f1", "inner_f1", "ap", "top1", "top3"), "file": ("fixed_f1", "inner_f1", "ap")}
 
 
-def report(out, arms, categories, baseline_arm=None):
-    doc = {"arms": {}, "comparisons": []}
+def _has(out, arm, categories):
+    return any(_load(out, arm, c) for c in categories)
+
+
+def report(out, arms, categories, contrasts=None, bootstrap=1000):
+    """Per-arm reports and the contrasts (``CONTRASTS[name]`` or a list in that form) for every
+    population, metric and subset (all rows; the common unexposed subset). Contrasts whose
+    arms have no results are listed as skipped."""
+    clear_cache()
+    doc = {"arms": {}, "comparisons": [], "skipped": []}
     for arm in arms:
         doc["arms"][arm] = {c: arm_report(out, arm, c) for c in categories}
         headline = {}
         for pop in POPULATIONS:
-            for key in ("fixed_f1", "inner_f1", "ap", "file_top1", "file_top3", "type_lookup_f1"):
+            for key in ("fixed_f1", "inner_f1", "inner_pop_f1", "ap", "file_top1", "file_top3", "type_lookup_f1"):
                 v = [((doc["arms"][arm][c] or {}).get("nodes", {}).get(pop, {}) or {}).get(key) for c in categories]
                 headline[f"{pop}/{key}"] = mean(v)
+            for key in ("fixed_f1", "inner_f1", "ap", "size_type_baseline_f1"):
+                v = [((doc["arms"][arm][c] or {}).get("files", {}).get(pop, {}) or {}).get(key) for c in categories]
+                headline[f"file:{pop}/{key}"] = mean(v)
         doc["arms"][arm]["_headline"] = headline
-    if baseline_arm:
-        for arm in arms:
-            if arm != baseline_arm:
-                for pop, metric in (("ALL", "fixed_f1"), ("D+L", "fixed_f1"), ("D+L", "ap")):
-                    doc["comparisons"].append(compare(out, arm, baseline_arm, categories, metric, pop,
-                                                      bootstrap=1000 if pop == "ALL" else 0))
+    for spec in (CONTRASTS[contrasts] if isinstance(contrasts, str) else contrasts or ()):
+        missing = [a for a, _ in spec["terms"] if not _has(out, a, categories)]
+        if missing:
+            doc["skipped"].append({"name": spec["name"], "missing_arms": missing})
+            continue
+        for level in spec["levels"]:
+            for pop in POPULATIONS:
+                for metric in (NODE_METRICS if level == "node" else FILE_METRICS):
+                    for subset in ("all", "unexposed"):
+                        boot = bootstrap if (metric in ("fixed_f1", "inner_f1") and pop in ("ALL", "D+L")) else 0
+                        cmp = compare(out, spec["terms"], categories, metric, pop, level, subset, boot)
+                        cmp["name"] = spec["name"]
+                        doc["comparisons"].append(cmp)
     return doc
 
 
 def markdown(doc, categories):
-    lines = ["| Arm | Population | Node F1 (fixed) | Node F1 (inner) | AP | Top-1 | Top-3 | Type lookup F1 |",
-             "|---|---|---:|---:|---:|---:|---:|---:|"]
     fmt = lambda v: "" if v is None else f"{100 * v:.2f}"
+    lines = ["| Arm | Population | Node F1 (fixed) | Node F1 (inner) | AP | Top-1 | Top-3 | Type lookup F1 | "
+             "File F1 (fixed) | File F1 (inner) | File AP |",
+             "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for arm, by_cat in doc["arms"].items():
         h = by_cat["_headline"]
         for pop in POPULATIONS:
             lines.append(f"| {arm} | {pop} | {fmt(h.get(f'{pop}/fixed_f1'))} | {fmt(h.get(f'{pop}/inner_f1'))} | "
                          f"{fmt(h.get(f'{pop}/ap'))} | {fmt(h.get(f'{pop}/file_top1'))} | "
-                         f"{fmt(h.get(f'{pop}/file_top3'))} | {fmt(h.get(f'{pop}/type_lookup_f1'))} |")
-    for cmp in doc["comparisons"]:
-        t = cmp.get("corrected_t_test") or {}
-        b = cmp.get("group_bootstrap") or {}
-        lines.append("")
-        lines.append(f"{cmp['a']} - {cmp['b']} ({cmp['population']} {cmp['metric']}): headline "
-                     f"{fmt(cmp['headline'])} points, improved categories {cmp['improved_categories']}/{len(categories)}, "
-                     f"corrected t p={t.get('p_two_sided', float('nan')):.3f}"
-                     + (f", bootstrap 95% [{fmt(b.get('low'))}, {fmt(b.get('high'))}]" if b else ""))
+                         f"{fmt(h.get(f'{pop}/file_top3'))} | {fmt(h.get(f'{pop}/type_lookup_f1'))} | "
+                         f"{fmt(h.get(f'file:{pop}/fixed_f1'))} | {fmt(h.get(f'file:{pop}/inner_f1'))} | "
+                         f"{fmt(h.get(f'file:{pop}/ap'))} |")
+    if doc["comparisons"]:
+        lines += ["", "Contrasts (points; IFA in nodes). `unexposed`: the common subset unexposed under every arm. "
+                  "Per source and inner_pop_f1: report.json.", "",
+                  "| Contrast | Level | Population | Metric | All rows | Improved categories | Worst category | "
+                  "corrected t p | bootstrap 95% | Unexposed |",
+                  "|---|---|---|---|---:|---:|---:|---:|---|---:|"]
+        index = {(c["name"], c["level"], c["population"], c["metric"], c["subset"]): c for c in doc["comparisons"]}
+        for (name, level, pop, metric, subset), c in index.items():
+            if subset != "all" or pop not in ("ALL", "D+L") or metric not in MARKDOWN[level]:
+                continue
+            u = index.get((name, level, pop, metric, "unexposed")) or {}
+            scale = (lambda v: "" if v is None else f"{v:.2f}") if metric == "ifa" else fmt
+            t = c.get("corrected_t_test") or {}
+            b = c.get("group_bootstrap") or {}
+            worst = c["worst_category"][0]
+            lines.append(f"| {name} | {level} | {pop} | {metric} | {scale(c['headline'])} | "
+                         f"{c['improved_categories']}/{c['defined_categories']} | {scale(worst)} | "
+                         f"{'' if not t else format(t['p_two_sided'], '.3f')} | "
+                         f"{'' if not b else '[' + fmt(b['low']) + ', ' + fmt(b['high']) + ']'} | "
+                         f"{scale(u.get('headline'))} |")
+    for s in doc.get("skipped", ()):
+        lines.append(f"\nSkipped {s['name']}: no results for {', '.join(s['missing_arms'])}.")
     return "\n".join(lines) + "\n"

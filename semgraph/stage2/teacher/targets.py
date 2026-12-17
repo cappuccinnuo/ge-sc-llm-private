@@ -14,6 +14,10 @@ From the validated records of each producer (``records-rule.jsonl``, ``records-l
    with equal-context encoder targets (E-ctx), the full rule targets (E-rule), full rules plus
    the LLM's values where the rules abstain (E-cov) or those values permuted (E-cov-shuf), and
    the rule/LLM intersection with each producer's values (E-rule-x, E-LLM-x; diagnostics).
+   The permutations of E-shuf and E-cov-shuf are drawn per outer fold among the training
+   files' targets only (``Loader.for_files``), so no held-out file's teacher output reaches
+   training; ``targets.json`` keeps a whole-category permutation for the audit of its strata.
+   E-ctx's PCA basis is fitted on the training anchors only; its retained variance is audited.
 
 Loss (``Targets.loss``): per target, cross-entropy (one value), mean binary cross-entropy (the
 effect values) or 1 - cosine (E-ctx), weighted so that targets average within a node, nodes
@@ -30,7 +34,7 @@ import numpy as np
 from semgraph.stage2.teacher import candidates as C
 from semgraph.stage2.teacher import schema
 
-VERSION = "teacher-targets-v1"
+VERSION = "teacher-targets-v2"
 LAMBDA_S = 0.5
 CTX_DIM = 32
 ARM_SETS = {"E-LLM": "llm", "E-shuf": "llm_shuffled", "E-ctx": "llm_ctx", "E-rule": "rule",
@@ -157,6 +161,7 @@ def build(work, variant, category, rows, seed=0):
     sets["llm_shuffled"], shuffle_llm = _shuffle(sets["llm"], nodes, rows, seed)
     sets["llm_ctx"] = [{"node": n, "field": "ctx"} for n in sorted({e["node"] for e in sets["llm"]})]
     sets["coverage"] = sets["rule"] + entries(supplement)
+    sets["llm_supplement"] = entries(supplement)
     shuffled_supplement, shuffle_cov = _shuffle(entries(supplement), nodes, rows, seed + 1)
     sets["coverage_shuffled"] = sets["rule"] + shuffled_supplement
     audit = {"version": VERSION, "schema": schema.VERSION, "store_graph_sha256": manifest["graph_sha256"],
@@ -172,10 +177,14 @@ def build(work, variant, category, rows, seed=0):
 
 # --------------------------------------------------------------------------- training
 
+# sets permuted per fold within the training partition: (base set, unpermuted prefix set)
+SHUFFLED = {"llm_shuffled": ("llm", None), "coverage_shuffled": ("llm_supplement", "rule")}
+
+
 class Targets:
     """The auxiliary targets of one arm restricted to a training partition (``Loader.for_files``)."""
 
-    def __init__(self, entries, data, files, device, lambda_s, ctx=None):
+    def __init__(self, entries, data, files, device, lambda_s, ctx=None, extra_audit=None):
         import torch
         files = set(files)
         self.entries = [e for e in entries if data.nodes[e["node"]]["file"] in files]
@@ -201,7 +210,8 @@ class Targets:
                 target = torch.tensor([e["target"] for e in sel], dtype=torch.long, device=device)
             self.by_field[field] = (nodes, target, torch.tensor(w, dtype=torch.float32, device=device))
         self.audit = {"entries": len(self.entries), "nodes": len(per_node), "files": n_files,
-                      "fields": {f: int(v[0].numel()) for f, v in self.by_field.items()}, "lambda_s": lambda_s}
+                      "fields": {f: int(v[0].numel()) for f, v in self.by_field.items()}, "lambda_s": lambda_s,
+                      **(extra_audit or {})}
         self.lookup = torch.full((len(data.nodes),), -1, dtype=torch.long, device=device)
 
     def loss(self, model, pos, rep):
@@ -238,6 +248,13 @@ class Loader:
         self.spec, self.data, self.lambda_s, self.device = spec, data, lambda_s, device
         self.set_name = ARM_SETS[spec["name"]]
         self.entries = doc["sets"][self.set_name]
+        self.sets = doc["sets"]
+        if self.set_name in SHUFFLED:
+            base, prefix = SHUFFLED[self.set_name]
+            if base not in doc["sets"]:
+                raise ValueError(f"{folder}/targets.json predates {VERSION}; rebuild it (teacher-data targets)")
+            self.base = doc["sets"][base]
+            self.prefix = doc["sets"][prefix] if prefix else []
         self.digest = hashlib.sha256(json.dumps(self.entries, sort_keys=True).encode()).hexdigest()
         self.ctx = None
         if self.set_name == "llm_ctx":
@@ -252,15 +269,27 @@ class Loader:
 
     def for_files(self, files):
         device = self.device
-        ctx = None
+        ctx, extra, entries = None, {}, self.entries
+        files = set(files)
         if self.set_name == "llm_ctx":
-            files = set(files)
             train = np.stack([v for n, v in self.ctx_raw.items() if self.data.nodes[n]["file"] in files])
             mean = train.mean(0)
-            _, _, vt = np.linalg.svd(train - mean, full_matrices=False)      # PCA on training anchors only
+            _, sv, vt = np.linalg.svd(train - mean, full_matrices=False)     # PCA on training anchors only
             basis = vt[:CTX_DIM]                 # fewer components when the data has fewer dimensions
             ctx = {n: (v - mean) @ basis.T for n, v in self.ctx_raw.items()}
-        return Targets(self.entries, self.data, files, device, self.lambda_s, ctx)
+            variance = sv ** 2
+            projected = np.stack([ctx[n] for n, v in self.ctx_raw.items() if self.data.nodes[n]["file"] in files])
+            extra["ctx"] = {"anchors": int(len(train)), "components": int(len(basis)),
+                            "retained_variance": float(variance[:len(basis)].sum() / variance.sum())
+                            if variance.sum() > 0 else None,
+                            "target_norm_mean": float(np.linalg.norm(projected, axis=1).mean()),
+                            "target_norm_std": float(np.linalg.norm(projected, axis=1).std())}
+        elif self.set_name in SHUFFLED:
+            inside = lambda rows: [e for e in rows if self.data.nodes[e["node"]]["file"] in files]
+            permuted, stats = _shuffle(inside(self.base), self.data.nodes, self.data.rows, seed=0)
+            entries = inside(self.prefix) + permuted
+            extra["shuffle"] = stats
+        return Targets(entries, self.data, files, device, self.lambda_s, ctx, extra)
 
 
 def loader(spec, data, work, lambda_s=LAMBDA_S, device="cpu"):

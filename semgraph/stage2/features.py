@@ -187,15 +187,18 @@ def build_store(graph, records, sources, out, category=None, level=None, variant
     position = {node: i for i, node in enumerate(graph.nodes())}
     edge_types, src, dst, types, attrs, masks = [], [], [], [], [], []
     type_ids = {}
+    file_causes = {}                                  # file -> R.causes (Stage 1's data edges, with causes)
     for u, v, _, d in graph.edges(keys=True, data=True):
         t = d["edge_type"]
         type_ids.setdefault(t, len(type_ids))
         fu, fv = graph.nodes[u]["source_file"], graph.nodes[v]["source_file"]
         record = records.get(fu) or {}
         values = None
-        if t in R.APPLIES and fu == fv and "facts" in record:
+        if t in R.APPLIES and fu == fv and "facts" in record and "extras" in record:
+            if t in ("ddep", "param", "retval") and fu not in file_causes:
+                file_causes[fu] = R.causes(record["facts"]["functions"], record["extras"]["functions"])
             values = R.attributes(t, refs.get(u), refs.get(v), record["facts"]["functions"],
-                                  record["extras"]["functions"], None)
+                                  record["extras"]["functions"], None, file_causes.get(fu))
         elif t in R.APPLIES:
             values = {f: set() for f in R.APPLIES[t]}
         vec, mask = R.encode(values)

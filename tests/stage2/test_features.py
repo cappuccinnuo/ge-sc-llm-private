@@ -101,3 +101,35 @@ def test_store_of_a_v2s_graph(tmp_path):
     variation = c["edge_attribute_variation"]
     assert variation["ddep.var_type"]["available"] > 0 and variation["swrite.write"]["available"] > 0
     assert manifest["graph_sha256"] == man["graph_sha256"]
+
+
+@pytest.mark.parametrize("fixture", ["probe_calls", "probe_store", "probe_exc"])
+def test_edge_causes_are_exactly_stage1_data_edges(fixture):
+    """R's causes cover exactly the pairs Stage 1's dependence layer adds, each with a carrier."""
+    from semgraph import build
+    from semgraph.layers import dependence
+    record = json.loads((FIXTURES / f"{fixture}.extract.json").read_text())
+    functions = build._normalize(record["facts"])["functions"]
+    causes = R.causes(functions, record["extras"]["functions"])
+    edges = dependence.data_edges(functions)
+    for kind in ("ddep", "param", "retval"):
+        got = {(a, b) for (k, a, b) in causes if k == kind}
+        assert got == {(tuple(a), tuple(b)) for a, b in edges[kind]}, kind
+    assert all(c["carrier"] for c in causes.values())
+    params = [c for (k, _, _), c in causes.items() if k == "param" and "local" in c["carrier"]]
+    assert all(c["arg_pos"] for c in params)
+
+
+def test_store_attributes_every_data_edge(tmp_path):
+    pytest.importorskip("numpy")
+    from semgraph.stage2 import features
+    graph, records = _graph_and_record(tmp_path)
+    features.build_store(graph, records, SEMGRAPH_FIXTURES, tmp_path / "store", "reentrancy", "node", "V2s")
+    man, nodes, arrays = features.load_store(tmp_path / "store")
+    e = arrays["edges"]
+    carrier = R.FIELD_INDEX["carrier"]
+    for k in range(len(e["src"])):
+        t = man["edge_types"][int(e["type"][k])]
+        if t in ("ddep", "param", "retval") and nodes[int(e["src"][k])]["ref"] and nodes[int(e["dst"][k])]["ref"]:
+            assert e["attr_mask"][k][carrier] == 1, (t, nodes[int(e["src"][k])]["key"], nodes[int(e["dst"][k])]["key"])
+    assert R.admitted(man["coverage"]["edge_attribute_variation"])

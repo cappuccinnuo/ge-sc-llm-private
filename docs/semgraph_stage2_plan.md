@@ -1,6 +1,6 @@
 # SemGraph Stage 2: dependency-aware semantic features, a corrected joint student, training-only teacher
 
-Status: implemented (code and tests, two commits), not yet run. Basis: Codex's "SemGraph Stage 2 — Complete Proposal"
+Status: implemented (code and tests, three commits: the third holds the review fixes), not yet run. Basis: Codex's "SemGraph Stage 2 — Complete Proposal"
 (17 December 2026) with the changes of Claude's review of the same day (section 2). Working graph: **V2s**
 (Stage 1 line results: V2s 78.44, V3s 76.75, Ps 76.70, V0 53.83, seven-category mean of positive-class F1,
 seed 1; C2 failed). Code: `semgraph/stage2/`. Launcher: `docker/stage2-4090.sh`. Change record:
@@ -58,11 +58,13 @@ Identifier normalisation (`normalize`): every name declared in a file gets an al
 S, V), the same for all its occurrences in that file; Solidity built-ins and an external API list (token,
 ownership, SafeMath, Address names) keep their names; comments are removed and strings become `""`.
 
-Edge attributes (R): `call_kind` (call, ret), `var_type` (ddep, param), `write` (ddep, swrite), `arg_pos`
-(param), `result_use` (retval), `callee_body` (call-graph relations), each recomputed from the facts that created
-the edge; several causes are kept (multi-hot); a field enters the model through an attention bias and a value
-term on both HGT layers, initialised to zero; the store records each field's variation within its relation and
-the share of one-edge groups (where only the value path can act).
+Edge attributes (R, `edge-attrs-v2`): `call_kind` (call, ret), `var_type` (ddep, param), `write` (ddep,
+swrite), `arg_pos` (param), `result_use` (retval), `carrier` (ddep, param, retval: a local or a state variable),
+`callee_body` (call-graph relations). The data relations take their causes from a repetition of Stage 1's
+`dependence.data_edges` that records why each pair is added, before identical pairs merge; several causes are
+kept (multi-hot). A field enters the model, through an attention bias and a value term on both HGT layers
+initialised to zero, only in the relations where its values or availability vary (`r_admitted` per run); the
+store records each field's variation and the share of one-edge groups (where only the value path can act).
 
 ## 4. Student and losses
 
@@ -92,7 +94,8 @@ binary cross-entropy over the training files (λ_f = 1). Schedule: Stage 1's lin
 | B-noN1, B-Rshuf | file | | | | | policy | all | N1 and R claims (R shuffled within file and relation; changed share recorded) |
 | C-node | file | | yes | capacity-matched local head | LogAvgExp | policy | all | structure versus capacity |
 | C-isolated | file | N2 isolated | yes | graph | LogAvgExp | policy | all | function context |
-| C-nofile, C-filepos | file | | yes | graph | LogAvgExp (fitted afterwards / fixed calibration) | policy | none / line positives | effect of the file loss (proposal 6.2) |
+| C-nofile, C-filepos | file | | yes | graph | LogAvgExp, calibration fixed in training (C-filepos); file scores from a readout fitted afterwards on the training files (both) | policy | none / line positives | effect of the file loss (proposal 6.2) |
+| C-mean, C-max | file | | yes | graph | mean / max | policy | all | LogAvgExp against plain pooling on the same nodes, by file size |
 | E-rule, E-LLM, E-shuf, E-ctx | file | as C | yes | graph | LogAvgExp | policy | all | teacher comparison (section 7) |
 
 `policy` is the node-loss weighting fixed after the pilot and before the main arms run (`POLICY=orig|bal`).
@@ -100,7 +103,7 @@ binary cross-entropy over the training files (λ_f = 1). Schedule: Stage 1's lin
 ## 6. Decisions and gates
 
 **Pilot (DoS, arithmetic; 40 graph fits plus 40 inner fits for the thresholds; P1-local needs no graph fit).** Contrasts P1−P0, P2−P0, P3−P2, P3−P1 and the interaction
-(P3−P2)−(P1−P0), overall, on D+L and per source. Decision metric: D+L AP and per-file Top-1/Top-3, and inner-
+(P3−P2)−(P1−P0), overall, on D+L and per source (`report pilot`), each on all rows and on the common unexposed subset. Decision metric: D+L AP and per-file Top-1/Top-3, and inner-
 threshold F1; engineering target +1 point against P0 and P1-local, fixed before comparison. The pilot's choice is
 the node-loss policy of the main arms.
 
@@ -113,8 +116,15 @@ the node-loss policy of the main arms.
 
 **Evaluation.** Primary: all-source positive-class node F1 (fold mean per category, then the seven categories
 equally). Required with it: D+L and each source, the flag-all and node-type baselines, AP, per-file Top-1/Top-3
-and IFA, unique-position F1, file F1 with the size/type baseline, inner-threshold F1. Paired tests: per-fold
-differences, the corrected resampled t-test, a `split_group` bootstrap of the headline difference.
+and IFA, unique-position F1, file F1 with the size/type baseline (also by size tercile), inner-threshold F1 (one
+threshold per task and category chosen on all sources of inner held-out training predictions; thresholds cut
+between distinct scores; a per-population threshold is reported beside it, not decided on), the errors the
+correction fixed and introduced against its local score. Contrasts (`metrics.CONTRASTS`: pilot, main,
+controls, teacher) are weighted sums of arms, including the pilot interaction, at the node and the file level,
+for every population and metric, on all rows and on the common subset unexposed under every arm (proposal
+3.1): per-fold differences, improvements and the worst decline per category and cell, the corrected resampled
+t-test, and for F1 on ALL and D+L a `split_group` bootstrap. Every arm of the main experiment also trains the
+inner models for the calibrated comparison (`INNER=0` skips them).
 
 ## 7. Teacher (N3)
 
@@ -147,7 +157,7 @@ one node with different values of a field: masked at that node. Arm target sets:
 | Arm | Targets | Claim it supports |
 |---|---|---|
 | E-LLM | LLM values, all visible positions | the generative teacher helps (vs C) |
-| E-shuf | E-LLM's values permuted within (source, field, anchor node type) strata; changed share recorded | assignment to the use matters |
+| E-shuf | E-LLM's values permuted within (source, field, anchor node type) strata, per fold among the training files' targets only; changed share recorded | assignment to the use matters |
 | E-ctx | the same anchors; frozen-encoder states of the same context at the anchor, PCA (≤ 32, training anchors only), cosine loss | more than extra context |
 | E-rule | full rule values | the inexpensive alternative |
 | E-cov / E-cov-shuf | full rules plus LLM values where the rules abstain / those values permuted | value of LLM-only coverage |
@@ -183,7 +193,9 @@ bash docker/stage2-4090.sh pilot             # P0-P3, P1-local on DoS and arithm
 bash docker/stage2-4090.sh report pilot      # decide POLICY from the pilot (section 6)
 POLICY=orig bash docker/stage2-4090.sh main  # or POLICY=bal
 POLICY=orig bash docker/stage2-4090.sh controls
+POLICY=orig bash docker/stage2-4090.sh readouts   # C-mean, C-max
 POLICY=orig bash docker/stage2-4090.sh report main
+POLICY=orig bash docker/stage2-4090.sh report controls
 # teacher (pilot categories by default: TEACHER_CATEGORIES)
 bash docker/stage2-4090.sh teacher-data prepare
 bash docker/stage2-4090.sh teacher-data rules

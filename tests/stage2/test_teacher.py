@@ -219,3 +219,36 @@ def test_candidates_and_rules_on_a_v2s_graph(tmp_path):
     for req in requests:
         assert all(n is not None for n in C.evidence_nodes(req).values())
     assert FIXTURES.exists()
+
+
+@pytest.mark.parametrize("arm", ["E-shuf", "E-cov-shuf"])
+def test_shuffled_targets_stay_inside_the_training_partition(teacher_work, arm):
+    """E-shuf and E-cov-shuf permute per fold among training files' targets only."""
+    from semgraph.stage2 import train
+    from tests.stage2 import synthetic
+    work, rows, data, folder = teacher_work
+    T.build(work, "V2s", "synthetic", rows)
+    sets = json.loads((folder / "targets.json").read_text())["sets"]
+    folds = synthetic.folds(data.files)
+    train_files = set(folds[0][0])
+    loader = T.loader(train.arm_spec(arm), data, work, 0.5, "cpu")
+    targets = loader.for_files(folds[0][0])
+    base = sets["llm"] if arm == "E-shuf" else sets["rule"] + sets["llm_supplement"]
+    inside = [e for e in base if data.nodes[e["node"]]["file"] in train_files]
+    assert sorted((e["node"], e["field"]) for e in targets.entries) == sorted((e["node"], e["field"]) for e in inside)
+    # the multiset of values per field is the training partition's own
+    for field in ("role", "purpose"):
+        got = sorted(json.dumps(e["target"]) for e in targets.entries if e["field"] == field)
+        want = sorted(json.dumps(e["target"]) for e in inside if e["field"] == field)
+        assert got == want, field
+    assert targets.audit["shuffle"]["entries"] > 0
+
+
+def test_ctx_targets_report_retained_variance(teacher_work):
+    from semgraph.stage2 import train
+    from tests.stage2 import synthetic
+    work, rows, data, folder = teacher_work
+    T.build(work, "V2s", "synthetic", rows)
+    loader = T.loader(train.arm_spec("E-ctx"), data, work, 0.5, "cpu")
+    audit = loader.for_files(synthetic.folds(data.files)[0][0]).audit["ctx"]
+    assert 0 < audit["retained_variance"] <= 1 + 1e-9 and audit["components"] <= T.CTX_DIM
