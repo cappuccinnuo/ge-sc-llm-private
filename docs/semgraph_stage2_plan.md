@@ -1,6 +1,6 @@
 # SemGraph Stage 2: dependency-aware semantic features, a corrected joint student, training-only teacher
 
-Status: implemented (code and tests), not yet run. Basis: Codex's "SemGraph Stage 2 — Complete Proposal"
+Status: implemented (code and tests, two commits), not yet run. Basis: Codex's "SemGraph Stage 2 — Complete Proposal"
 (17 December 2026) with the changes of Claude's review of the same day (section 2). Working graph: **V2s**
 (Stage 1 line results: V2s 78.44, V3s 76.75, Ps 76.70, V0 53.83, seven-category mean of positive-class F1,
 seed 1; C2 failed). Code: `semgraph/stage2/`. Launcher: `docker/stage2-4090.sh`. Change record:
@@ -118,7 +118,58 @@ differences, the corrected resampled t-test, a `split_group` bootstrap of the he
 
 ## 7. Teacher (N3)
 
-Implemented in the second commit of this stage; see the change record.
+**Schema** (`teacher-schema-v1`, `semgraph/stage2/teacher/schema.py`). A record describes one use: an operand (a
+state variable or a parameter, by its normalised alias) read at an anchor statement. Fields: `role` (amount,
+scale_factor, bound, counter, time_point, account, flag, running_total, identifier, other), `purpose`
+(proportional_adjustment, increment, decrement, comparison_guard, authorization_check, time_check,
+value_transfer, state_update, iteration, lookup, other), `effect` (several of changes_stored_value,
+gates_execution, sends_value, calls_external, emits_record, returned). `unknown` is masked. Every value cites the
+supplied statement IDs. The vocabulary names no vulnerability, risk or fix (checked at import). It was drafted from
+Solidity semantics before any teacher output was read; any refinement uses fold-0 training files only and is
+recorded in the change record.
+
+**Candidates and requests** (`candidates.py`), fixed before any output: a candidate use is a matched statement
+that reads a state variable or parameter and performs an operation (arithmetic, comparison, guard, call, index,
+return, state write, event). One request per function copy: its statements (`L1`…), up to 12 statements of
+other functions of the same contract copy that write the state variables read (`X1`…), their declarations
+(`D1`…), within 6,000 characters. Rules, the LLM and the equal-context encoder receive the same request.
+
+**Producers.** The rule teacher (`rules.py`) sets fields from facts and N1 or abstains. The LLM teacher
+(`llm.py`): the GGUF pinned as `teacher` (Qwen2.5-Coder-7B-Instruct Q4_K_M), llama-cpp-python, greedy, the
+response constrained to the request's JSON schema (only its anchors, operands, values and IDs), cached by prompt,
+model SHA-256 and decoding. Every record is validated; a value with an unsupplied ID or outside the vocabulary
+is dropped and counted, so zero invalid references reach training.
+
+**Targets** (`targets.py`). Visibility per field: `graph` (every cited statement within two message-passing
+steps of the anchor), `n2` (the rest in the anchor's own unit, encoded in one window), else masked. Two uses at
+one node with different values of a field: masked at that node. Arm target sets:
+
+| Arm | Targets | Claim it supports |
+|---|---|---|
+| E-LLM | LLM values, all visible positions | the generative teacher helps (vs C) |
+| E-shuf | E-LLM's values permuted within (source, field, anchor node type) strata; changed share recorded | assignment to the use matters |
+| E-ctx | the same anchors; frozen-encoder states of the same context at the anchor, PCA (≤ 32, training anchors only), cosine loss | more than extra context |
+| E-rule | full rule values | the inexpensive alternative |
+| E-cov / E-cov-shuf | full rules plus LLM values where the rules abstain / those values permuted | value of LLM-only coverage |
+| E-rule-x / E-LLM-x | the rule/LLM intersection, each producer's values | teacher quality at matched coverage (diagnostic; run when disagreement is material) |
+
+Loss: cross-entropy (role, purpose), mean binary cross-entropy (effect), 1 − cosine (E-ctx), averaged within a
+node, nodes within a file, files over the partition, times λ_s = 0.5 (fixed for the attribution test; C is the
+zero-weight reference). The heads read d_i and are removed at deployment; every teacher fold checks that removing
+them changes no node or file score (`deployment_check`).
+
+**Claims.** Primary: E-LLM − C, with E-shuf and E-ctx (a strong claim needs E-LLM above all three). LLM-specific:
+E-cov above E-rule and E-cov-shuf. Falsified if E-LLM ≤ C or E-LLM ≈ E-shuf.
+
+**Teacher gates** (pilot on arithmetic, DoS and front running; training files only where a choice is made):
+
+| Gate | Check (`teacher` step) | Rule |
+|---|---|---|
+| G3 | visibility counts per field (`targets.audit.json`) | report per category; only `graph` and `n2` fields train |
+| G4 | blinded manual sample of about 100 fields from both producers, fold-0 training files (`audit-sample`, `audit-score`) | zero invalid IDs; supported share with its Wilson interval (proposal: lower bound ≥ 60%) |
+| G5 | tag-only file-label AUC, renaming agreement on a sample (`probes`, `generate --names original`) | warnings: investigate, remove artefacts, regenerate |
+| G6 | LLM-only fields and their audited accuracy (`targets.audit.json`, audit) | reported separately |
+| G7 | accepted fields per GPU-hour, cache hits, overflow (`probes`) | the user sets the budget |
 
 ## 8. Runbook (AutoDL RTX 4090)
 
@@ -133,7 +184,22 @@ bash docker/stage2-4090.sh report pilot      # decide POLICY from the pilot (sec
 POLICY=orig bash docker/stage2-4090.sh main  # or POLICY=bal
 POLICY=orig bash docker/stage2-4090.sh controls
 POLICY=orig bash docker/stage2-4090.sh report main
+# teacher (pilot categories by default: TEACHER_CATEGORIES)
+bash docker/stage2-4090.sh teacher-data prepare
+bash docker/stage2-4090.sh teacher-data rules
+LIMIT=50 bash docker/stage2-4090.sh teacher-data generate     # timing sample (G7), then without LIMIT
+LIMIT=100 NAMES=original bash docker/stage2-4090.sh teacher-data generate   # renaming check (G5)
+bash docker/stage2-4090.sh teacher-data ctx
+bash docker/stage2-4090.sh teacher-data targets                 # G3, G6
+bash docker/stage2-4090.sh teacher-data audit-sample            # review audit-sample.csv, then:
+bash docker/stage2-4090.sh teacher-data audit-score             # G4
+bash docker/stage2-4090.sh teacher-data probes                  # G5, G7
+POLICY=orig bash docker/stage2-4090.sh teacher                  # after the gates, with TEACHER_CATEGORIES = all
+POLICY=orig bash docker/stage2-4090.sh report teacher
 ```
+
+The teacher needs `llama-cpp-python==0.3.19` built with CUDA in the training environment (the launcher prints the
+command) and the GGUF pinned in `models.lock.json`.
 
 The training environment needs `transformers==4.46.3` and `tokenizers==0.20.3` for N2 (the launcher says so if
 they are missing). Results go to `runs/stage2/`; they are not tracked by git.

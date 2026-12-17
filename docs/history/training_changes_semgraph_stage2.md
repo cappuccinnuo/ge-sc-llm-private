@@ -37,3 +37,27 @@ without PyTorch). The extraction was run with Slither 0.8.0 and solc 0.5.17/0.8.
 **Not run here.** Real B2R stores, N2 with the real encoder (the Hugging Face Hub is not reachable from the
 development workspace: the lock is created on the 4090) and GPU training. The first 4090 steps are the
 runbook's `features`, `models`, `encode`, `align` and `pilot`.
+
+## Commit 2 · Teacher supervision and the teacher arms (2026-12-17, Claude)
+
+**Scope.** The N3 layer: schema, candidate uses and requests, the rule and LLM teachers, targets with visibility
+and ambiguity masking, E-ctx, the teacher arms with the deployment check, the audits; launcher steps.
+
+| File | Change |
+|---|---|
+| `semgraph/stage2/teacher/schema.py` | `teacher-schema-v1`: role, purpose, effect; validation; constrained-decoding schema; vocabulary check |
+| `semgraph/stage2/teacher/candidates.py` | candidate uses and requests (normalised and original texts), fixed before outputs |
+| `semgraph/stage2/teacher/rules.py` | the rule teacher |
+| `semgraph/stage2/teacher/llm.py` | prompts, llama.cpp backend, cache, parsing and validation, cost statistics |
+| `semgraph/stage2/teacher/targets.py` | visibility (G3), one answer per node and field, arm target sets, the auxiliary loss |
+| `semgraph/stage2/teacher/ctx.py` | E-ctx: the frozen encoder on the teacher's context, pooled at the anchor |
+| `semgraph/stage2/teacher/audit.py` | blinded manual sample and scoring with Wilson intervals (G4), tag-only probe and renaming agreement (G5), cost (G7) |
+| `semgraph/stage2/teacher/arms.py`, `cli.py` | E-LLM, E-shuf, E-ctx, E-rule, E-cov, E-cov-shuf, E-rule-x, E-LLM-x; `teacher` commands |
+| `semgraph/stage2/train.py` | `--lambda-s`; deployment check after every teacher fold |
+| `semgraph/stage2/n2.py` | records which units fit in one window (`n2_units.json`, for visibility) |
+| `docker/stage2-4090.sh` | `teacher-data` steps and the teacher arms |
+| `tests/stage2/test_teacher.py` | schema, parsing and cache with a fake model, visibility, targets and shuffles, teacher arms end to end with the deployment check, audits, candidates and rules on a real V2s graph |
+
+Two defects found by the new tests and fixed before the commit: the E-ctx head now takes its size from the PCA
+basis (fewer than 32 components when the data has fewer), and the original-text lookup of a declaration uses the
+state variable's own span.

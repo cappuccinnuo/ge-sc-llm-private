@@ -65,3 +65,19 @@ def test_encode_and_report(tmp_path):
     assert {c[c.index("--levels") + 1] for c in encodes} == {"node", "contract"}
     result, calls = run(tmp_path, "report", "pilot")
     assert result.returncode == 0 and "report" in calls[0] and calls[0][calls[0].index("--baseline-arm") + 1] == "P0"
+
+
+def test_teacher_steps(tmp_path):
+    result, calls = run(tmp_path, "teacher-data", "generate", LIMIT="20", NAMES="original")
+    assert result.returncode == 0, result.stderr
+    gen = [c for c in calls if "teacher" in c][0]
+    assert gen[gen.index("teacher") + 1] == "generate" and gen[gen.index("--limit") + 1] == "20"
+    assert gen[gen.index("--names") + 1] == "original"
+    assert gen[gen.index("--work") + 1] == "data/mandohgt-b2r-stage1-contract-4090"
+    i = gen.index("--categories")
+    assert gen[i + 1:i + 4] == ["arithmetic", "denial_of_service", "front_running"]
+    result, calls = run(tmp_path, "teacher", POLICY="orig", TEACHER_DIAG="1", CATEGORIES="reentrancy")
+    assert result.returncode == 0, result.stderr
+    (args,) = calls
+    j = args.index("--arms")
+    assert args[j + 1:j + 9] == ["E-LLM", "E-shuf", "E-ctx", "E-rule", "E-cov", "E-cov-shuf", "E-rule-x", "E-LLM-x"]

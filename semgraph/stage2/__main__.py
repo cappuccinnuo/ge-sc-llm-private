@@ -76,6 +76,8 @@ def main(argv=None):
                    help="node-loss weighting of the main arms, fixed before they run (proposal section 6)")
     p.add_argument("--inner-threshold", action="store_true",
                    help="also train an inner model per fold to choose thresholds on training data only")
+    p.add_argument("--lambda-s", type=float, default=None,
+                   help="weight of the teacher arms' auxiliary loss (default teacher.targets.LAMBDA_S)")
 
     p = sub.add_parser("report", help="evaluate saved predictions")
     _common(p, levels=False)
@@ -129,7 +131,8 @@ def main(argv=None):
     elif args.command == "train":
         from semgraph.stage2 import train
         train.run(args.arms, args.categories, args.work_line, args.work_contract, args.out, args.variant,
-                  args.folds, args.seed, args.batch_files, args.device, args.policy, args.inner_threshold)
+                  args.folds, args.seed, args.batch_files, args.device, args.policy, args.inner_threshold,
+                  args.lambda_s)
     elif args.command == "report":
         from pathlib import Path
 

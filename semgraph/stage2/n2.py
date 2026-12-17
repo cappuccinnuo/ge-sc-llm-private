@@ -101,12 +101,15 @@ def encode_store(folder, encoder, mode="context", log=print, chunk=256):
         if row["unit"] is not None and row["span"] is not None:
             by_unit.setdefault(row["unit"], []).append(i)
     windows_over_one, tokens_total, missing = 0, 0, 0
+    single_window = []
     if mode == "context":
         ids = sorted(by_unit)
         for k in range(0, len(ids), chunk):
             part = ids[k:k + chunk]
             for u, (offsets, states, n_windows) in zip(part, encoder.encode([units[u]["text"] for u in part])):
                 windows_over_one += n_windows > 1
+                if n_windows == 1:
+                    single_window.append(u)
                 tokens_total += len(offsets)
                 for i in by_unit[u]:
                     b, e = nodes[i]["span"]
@@ -133,6 +136,8 @@ def encode_store(folder, encoder, mode="context", log=print, chunk=256):
     else:
         raise ValueError(f"unknown N2 mode {mode!r}")
     suffix = "" if mode == "context" else "_" + mode
+    if mode == "context":                 # the teacher's visibility check (teacher.targets) reads it
+        (folder / "n2_units.json").write_text(json.dumps({"single_window_units": sorted(single_window)}))
     np.save(folder / f"n2{suffix}.npy", vectors)
     np.save(folder / f"n2{suffix}_mask.npy", mask)
     statements = [i for i, r in enumerate(nodes) if r["kind"] == "statement"]

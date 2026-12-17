@@ -326,7 +326,25 @@ def fit_and_predict(data, spec, train_files, test_files, seed, batch_files, devi
         audit["post_readout"] = {"b0": b0, "gamma": gamma}
     if aux is not None:
         audit["aux"] = aux.audit
+        audit["deployment_check"] = deployment_check(session, model, test_files, batch_files, logits, file_logit)
     return logits, file_logit, audit
+
+
+def deployment_check(session, model, files, batch_files, logits, file_logit):
+    """Scores without the auxiliary heads must equal the scores with them (no inference
+    dependency on the teacher); raises otherwise."""
+    import torch.nn as nn
+    heads, model.aux = model.aux, nn.ModuleDict()
+    try:
+        again, file_again = predict(session, model, files, batch_files)
+    finally:
+        model.aux = heads
+    idx = ~np.isnan(logits)
+    node_gap = float(np.abs(again[idx] - logits[idx]).max()) if idx.any() else 0.0
+    file_gap = max((abs(file_again[f] - v) for f, v in file_logit.items()), default=0.0)
+    if node_gap or file_gap:
+        raise RuntimeError(f"removing the teacher heads changed scores (node {node_gap}, file {file_gap})")
+    return {"node_max_abs_change": node_gap, "file_max_abs_change": file_gap, "heads_removed": sorted(heads.keys())}
 
 
 def inner_split(category_folds, fold, train_files):
@@ -441,7 +459,7 @@ def _stack(device):
 
 
 def run(arms, categories, work_line, work_contract, out, variant="V2s", folds_to_run=range(5), seed=1,
-        batch_files=16, device="cpu", policy="orig", inner_threshold=False, log=print):
+        batch_files=16, device="cpu", policy="orig", inner_threshold=False, lambda_s=None, log=print):
     from mandohgt import b2r_folds
 
     from semgraph.stage2 import data as D
@@ -462,7 +480,8 @@ def run(arms, categories, work_line, work_contract, out, variant="V2s", folds_to
                 raise ValueError(f"{category} {level}: store and official fold files differ ({len(missing)}), "
                                  f"e.g. {missing[:3]}")
             split_sha = b2r_folds.digest(doc)
-            aux_loader = T.loader(spec, data, work) if spec.get("aux") else None
+            aux_loader = (T.loader(spec, data, work, T.LAMBDA_S if lambda_s is None else lambda_s, device)
+                          if spec.get("aux") else None)
             for fold in folds_to_run:
                 results.append(run_fold(data, spec, category, fold, category_folds, split_sha, out, seed,
                                         batch_files, device, inner_threshold, aux_loader, log))

@@ -9,7 +9,11 @@
 #   bash docker/stage2-4090.sh pilot           P0-P3 and the no-graph row, DoS and arithmetic, inner thresholds
 #   POLICY=orig|bal bash docker/stage2-4090.sh main       A-node, A-file, B, C on seven categories
 #   POLICY=orig|bal bash docker/stage2-4090.sh controls   B-noN1, B-Rshuf, C-node, C-nofile, C-filepos, C-isolated
-#   POLICY=orig|bal bash docker/stage2-4090.sh teacher    teacher arms (after the teacher pilot, see the runbook)
+#   bash docker/stage2-4090.sh teacher-data STEP   teacher data on the file-level work folder, STEP one of
+#                                              prepare rules generate ctx targets audit-sample audit-score probes
+#                                              (generate: LIMIT=N first requests, NAMES=original for the renaming check;
+#                                              TEACHER_CATEGORIES, default arithmetic denial_of_service front_running)
+#   POLICY=orig|bal bash docker/stage2-4090.sh teacher    teacher arms (TEACHER_DIAG=1 adds the intersection arms)
 #   bash docker/stage2-4090.sh report pilot|main|controls|teacher
 #
 # Graph work folders are Stage 1's (STAGE2_WORK_LINE, STAGE2_WORK_CONTRACT); results go to STAGE2_OUT.
@@ -85,9 +89,27 @@ case "$step" in
         need_policy
         train "main-$POLICY" --arms B-noN1 B-Rshuf C-node C-nofile C-filepos C-isolated --categories "${categories[@]}" \
             --policy "$POLICY" ;;
+    teacher-data)
+        sub=${2:?teacher-data prepare|rules|generate|ctx|targets|audit-sample|audit-score|probes}
+        read -r -a tcats <<< "${TEACHER_CATEGORIES:-arithmetic denial_of_service front_running}"
+        extra=()
+        [[ -n ${LIMIT:-} ]] && extra+=(--limit "$LIMIT")
+        [[ -n ${NAMES:-} ]] && extra+=(--names "$NAMES")
+        if [[ $sub == generate ]]; then
+            gpu python -c 'import llama_cpp' 2>/dev/null || {
+                echo "The training environment lacks llama-cpp-python (CUDA build): CMAKE_ARGS=\"-DGGML_CUDA=on\"" \
+                     "$autodl_root/train/bin/python -m pip install llama-cpp-python==0.3.19" >&2
+                exit 2
+            }
+        fi
+        [[ $sub == ctx ]] && need_transformers
+        gpu python -u -m semgraph.stage2 teacher "$sub" --work "$contract" --device "$device" \
+            --categories "${tcats[@]}" "${extra[@]}" ;;
     teacher)
         need_policy
-        train "main-$POLICY" --arms E-rule E-LLM E-shuf E-ctx --categories "${categories[@]}" --policy "$POLICY" ;;
+        arms=(E-LLM E-shuf E-ctx E-rule E-cov E-cov-shuf)
+        [[ ${TEACHER_DIAG:-0} == 1 ]] && arms+=(E-rule-x E-LLM-x)
+        train "main-$POLICY" --arms "${arms[@]}" --categories "${categories[@]}" --policy "$POLICY" ;;
     report)
         which=${2:?report pilot|main|controls|teacher}
         case "$which" in
@@ -95,12 +117,13 @@ case "$step" in
             main) need_policy; dir=main-$POLICY; arms=(A-node A-file B C); base=A-node; cats=("${categories[@]}") ;;
             controls) need_policy; dir=main-$POLICY; arms=(C B-noN1 B-Rshuf C-node C-nofile C-filepos C-isolated)
                       base=C; cats=("${categories[@]}") ;;
-            teacher) need_policy; dir=main-$POLICY; arms=(C E-rule E-LLM E-shuf E-ctx); base=C; cats=("${categories[@]}") ;;
+            teacher) need_policy; dir=main-$POLICY; arms=(C E-LLM E-shuf E-ctx E-rule E-cov E-cov-shuf); base=C
+                     cats=("${categories[@]}") ;;
             *) echo "report pilot|main|controls|teacher" >&2; exit 2 ;;
         esac
         gpu python -u -m semgraph.stage2 report --out "$out/$dir" --arms "${arms[@]}" --baseline-arm "$base" \
             --categories "${cats[@]}" --write "$out/$dir/report-$which" ;;
     *)
-        sed -n '2,16p' "$0" >&2
+        sed -n '2,20p' "$0" >&2
         exit 2 ;;
 esac
