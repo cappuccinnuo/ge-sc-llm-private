@@ -2,6 +2,7 @@
 # Sourced by the contract launcher. The installer puts both prefixes beside the checkout.
 autodl_root=${B2R_HOME:-/root/autodl-tmp/b2r4090}
 autodl_root=$(cd "$autodl_root" && pwd -P)
+autodl_train="$autodl_root/train"
 export PYTHONNOUSERSITE=1 DGLBACKEND=pytorch
 unset PYTHONPATH PYTHONHOME
 
@@ -14,9 +15,9 @@ build_cpu() (
 )
 
 gpu() (
-    local prefix="$autodl_root/train" lib
+    local prefix="$autodl_train" lib
     local libs="$prefix/lib"
-    for lib in "$prefix"/lib/python3.11/site-packages/nvidia/*/lib; do
+    for lib in "$prefix"/lib/python3.*/site-packages/nvidia/*/lib; do
         if [[ -d $lib ]]; then libs="$lib:$libs"; fi
     done
     export LD_LIBRARY_PATH="$libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
@@ -26,7 +27,7 @@ gpu() (
     exec "$prefix/bin/python" "$@"
 )
 
-check_autodl() {
+check_autodl_build() {
     build_cpu - <<'PY'
 import sys
 from importlib.metadata import version
@@ -41,6 +42,11 @@ if vendored_code_matches():
     raise SystemExit("Vendored build code differs")
 print("BUILD_PASS", sys.version.split()[0], version("slither-analyzer"), version("crytic-compile"))
 PY
+}
+
+# Retain the pinned Stage 1 check for the original reproduction commands.
+check_autodl() {
+    check_autodl_build
     gpu python docker/check_env.py --hgt-only --rtx4090
     gpu python -c 'from torch_geometric.nn import MetaPath2Vec; from semgraph import b2r_contract'
 }

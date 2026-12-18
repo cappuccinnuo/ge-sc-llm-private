@@ -5,6 +5,7 @@ Build environment (Python 3.8, Slither 0.8.0):
     features   the feature store of each built graph: N1, R, text units and spans
 
 Training environment (PyTorch + DGL):
+    device     show a usable CUDA device for the student (optional)
     models     verify or download the pinned encoder and teacher (``--resolve`` pins them)
     encode     N2 vectors of the stores (frozen encoder; ``--mode isolated`` for the control)
     align      gate G0: the line and file stores hold the same scored nodes and labels
@@ -12,7 +13,7 @@ Training environment (PyTorch + DGL):
     report     evaluation of saved predictions (by source, AP, per file, baselines, paired tests)
     teacher    candidate uses, rule targets, LLM generation, audit samples, E-ctx targets
 
-``docker/stage2-4090.sh`` runs these steps on the AutoDL RTX 4090 runtime.
+``docker/stage2-autodl.sh`` runs these steps on AutoDL.
 """
 import argparse
 import json
@@ -43,6 +44,9 @@ def main(argv=None):
     _common(p)
     p.add_argument("--work", required=True)
 
+    p = sub.add_parser("device", help="choose a CUDA device and exercise the student kernels")
+    p.add_argument("--device", default="auto")
+
     p = sub.add_parser("models", help="verify or download the pinned models")
     p.add_argument("--resolve", action="store_true", help="pin the current Hub revisions in models.lock.json")
     p.add_argument("--names", nargs="+", default=["graphcodebert", "teacher"])
@@ -52,7 +56,7 @@ def main(argv=None):
     _common(p)
     p.add_argument("--work", required=True)
     p.add_argument("--mode", default="context", choices=["context", "isolated"])
-    p.add_argument("--device", default="cuda:0")
+    p.add_argument("--device", default="auto", help="auto, cuda, cuda:N or cpu")
     p.add_argument("--batch", type=int, default=32)
     p.add_argument("--cache", default=None)
 
@@ -70,7 +74,7 @@ def main(argv=None):
     p.add_argument("--out", required=True)
     p.add_argument("--folds", nargs="+", type=int, default=[0, 1, 2, 3, 4])
     p.add_argument("--seed", type=int, default=1)
-    p.add_argument("--device", default="cuda:0")
+    p.add_argument("--device", default="auto", help="auto, cuda, cuda:N or cpu")
     p.add_argument("--batch-files", type=int, default=16)
     p.add_argument("--policy", default="orig", choices=["orig", "bal"],
                    help="node-loss weighting of the main arms, fixed before they run (proposal section 6)")
@@ -93,6 +97,18 @@ def main(argv=None):
     teacher_cli.add(sub)
 
     args = ap.parse_args(argv)
+    if (args.command in ("device", "train", "encode")
+            or (args.command == "teacher" and args.step in ("ctx", "generate"))):
+        from semgraph.stage2 import device
+        if args.command == "device" and args.device == "cpu":
+            ap.error("the GPU diagnostic needs a CUDA device")
+        try:
+            args.device = device.resolve(args.device, graph=args.command in ("device", "train"))
+        except (RuntimeError, ValueError) as exc:
+            ap.error(str(exc))
+        if args.command == "device":
+            return 0
+
     if args.command == "extract":
         from semgraph.stage2 import extract
         for c in args.categories:

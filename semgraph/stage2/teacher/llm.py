@@ -81,11 +81,23 @@ def cache_key(messages, model_sha256, parameters, response_schema):
 
 
 class LlamaBackend:
-    def __init__(self, path, parameters=PARAMETERS):
-        from llama_cpp import Llama
-        self.parameters = parameters
-        self.model = Llama(model_path=str(path), verbose=False,
-                           **{k: parameters[k] for k in ("n_ctx", "n_gpu_layers", "n_batch", "n_threads", "seed")})
+    def __init__(self, path, parameters=PARAMETERS, *, device="auto"):
+        if device in ("auto", "cuda"):
+            from semgraph.stage2.device import resolve
+            device = resolve(device)
+        import llama_cpp
+        self.parameters = dict(parameters)
+        placement = {}
+        if device == "cpu":
+            self.parameters["n_gpu_layers"] = 0
+            placement["offload_kqv"] = False
+        else:
+            if not llama_cpp.llama_supports_gpu_offload():
+                raise RuntimeError("Teacher generation needs a CUDA build of llama-cpp-python or --device cpu")
+            # The default layer-splitting mode ignores main_gpu and spans other visible cards.
+            placement.update(split_mode=llama_cpp.LLAMA_SPLIT_MODE_NONE, main_gpu=int(device.split(":")[1]))
+        options = {k: self.parameters[k] for k in ("n_ctx", "n_gpu_layers", "n_batch", "n_threads", "seed")}
+        self.model = llama_cpp.Llama(model_path=str(path), verbose=False, **options, **placement)
 
     def generate(self, messages, response_schema):
         start = time.monotonic()

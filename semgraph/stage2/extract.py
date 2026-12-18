@@ -155,6 +155,9 @@ def _job(args):
     try:
         parsed, _ = b2r_parser.parse(source, solc)
         record = file_record(parsed, source)
+    except ImportError:
+        # A missing build dependency affects the entire run. Never cache it as a source failure.
+        raise
     except Exception as exc:
         record = {"version": EXTRACT_VERSION, "error": f"{type(exc).__name__}: {exc}"[:500]}
     record["solc"] = os.path.basename(solc)
@@ -181,6 +184,8 @@ def extract_set(work, category, level, processes=None, log=print, dataset="B2R")
     out = {}
     with graphs._upstream_cwd(root):
         sources = sorted(str(p) for p in (graphs.SOURCE_CODE / category / subset).glob("*.sol"))
+        if not sources:
+            raise FileNotFoundError(f"No Solidity inputs under {root / graphs.SOURCE_CODE / category / subset}")
         jobs = [(s, factlib.solc_for(s), str(folder)) for s in sources]
         log(f"{category} {level}: stage-2 extraction of {len(jobs)} files")
         with ProcessPoolExecutor(processes) as pool:

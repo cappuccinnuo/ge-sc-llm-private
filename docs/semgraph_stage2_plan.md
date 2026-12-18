@@ -3,7 +3,7 @@
 Stage 2 code and tests are in place. The full experiments are pending. The design follows "SemGraph Stage 2 — Complete Proposal"
 (17 December 2026) with the changes of Claude's review of the same day (section 2). Working graph: **V2s**
 (Stage 1 line results: V2s 78.44, V3s 76.75, Ps 76.70, V0 53.83, seven-category mean of positive-class F1,
-seed 1; C2 failed). Code: `semgraph/stage2/`. Launcher: `docker/stage2-4090.sh`. Change record:
+seed 1; C2 failed). Code: `semgraph/stage2/`. Launcher: `docker/stage2-autodl.sh`. Change record:
 `docs/history/training_changes_semgraph_stage2.md`.
 
 ## 1. What Stage 2 tests
@@ -192,7 +192,36 @@ E-cov above E-rule and E-cov-shuf. Falsified if E-LLM ≤ C or E-LLM ≈ E-shuf.
 | G6 | LLM-only fields and their audited accuracy (`targets.audit.json`, audit) | reported separately |
 | G7 | accepted fields per GPU-hour, cache hits, overflow (`probes`) | the user sets the budget |
 
-## 8. Runbook (AutoDL RTX 4090)
+## 8. Runbook (AutoDL)
+
+Use the same launcher across GPU models. Existing jobs using `docker/stage2-4090.sh` forward to it.
+The launcher looks for both Stage 1 work folders together in `data/` or
+`$B2R_HOME/semgraph-stage1/data/`. A checkout next to `build/` and `semgraph-stage1/` discovers
+the parent automatically. The `-4090` suffix of a migrated folder can stay on any machine.
+Set `STAGE2_WORK_LINE` and `STAGE2_WORK_CONTRACT` to override the paths.
+
+On a small CPU-only instance, run the following two steps in place of `features`.
+Run the second when there is enough host RAM to load the graphs. Both use the existing CPU
+build environment. Re-running extraction reuses completed records. The default worker count
+is one. Increase `STAGE2_BUILD_JOBS` on hosts with enough memory.
+
+```bash
+bash docker/stage2-autodl.sh extract
+bash docker/stage2-autodl.sh stores
+```
+
+GPU steps use `STAGE2_TRAIN_PREFIX/bin/python` if configured, then `$B2R_HOME/train/bin/python`
+if present, otherwise the active Python. Supply a CUDA-compatible training environment.
+The launcher leaves the driver, installed packages and `CUDA_VISIBLE_DEVICES` unchanged.
+
+Each GPU process selects one visible device by descending free memory and tests a small FP32
+multiply. Student training also exercises DGL subgraph, edge softmax and reduction operations.
+Selection tries the next visible card on failure. These operations run automatically, so there
+is no separate preflight command. Free memory at launch cannot guarantee that a full batch fits.
+Use `DEVICE=cuda:1` to require logical device 1, or `DEVICE=cpu` to request CPU execution.
+The default `DEVICE=auto` stops when no usable GPU is visible. This is single-device execution.
+Keep the same batch size and protocol across comparisons. The optional `check-build` and
+`check-gpu` commands help diagnose environment issues.
 
 The example below uses `orig`. Record the prespecified choice before running the pilot and use it
 consistently for all main arms. Use a fresh `STAGE2_OUT` for the `stage2-fold-local-v1` protocol.
@@ -200,37 +229,35 @@ Reuse the Stage 1 graphs. If older Stage 2 stores exist, rebuild them with `edge
 the corresponding N2 encodings and regenerate teacher targets with `teacher-targets-v3` before use.
 
 ```bash
-bash docker/stage2-4090.sh features          # build env: extraction + stores, both levels (CPU, hours)
-RESOLVE=1 bash docker/stage2-4090.sh models  # once, where the Hub is reachable; commit semgraph/stage2/models.lock.json
-bash docker/stage2-4090.sh models            # afterwards: verify/download what the lock pins
-ISOLATED=1 bash docker/stage2-4090.sh encode # N2 (context and isolated)
-bash docker/stage2-4090.sh align             # G0
-bash docker/stage2-4090.sh pilot             # P0-P3, P1-local on DoS and arithmetic
-bash docker/stage2-4090.sh report pilot      # evaluate the prespecified pilot criteria
-POLICY=orig bash docker/stage2-4090.sh main
-POLICY=orig bash docker/stage2-4090.sh controls
-POLICY=orig bash docker/stage2-4090.sh readouts   # C-mean, C-max
-POLICY=orig bash docker/stage2-4090.sh report main
-POLICY=orig bash docker/stage2-4090.sh report controls
+bash docker/stage2-autodl.sh features          # build env: extraction + stores, both levels (CPU, hours)
+RESOLVE=1 bash docker/stage2-autodl.sh models  # once, where the Hub is reachable; commit semgraph/stage2/models.lock.json
+bash docker/stage2-autodl.sh models            # afterwards: verify/download what the lock pins
+ISOLATED=1 bash docker/stage2-autodl.sh encode # N2 (context and isolated)
+bash docker/stage2-autodl.sh align             # G0
+bash docker/stage2-autodl.sh pilot             # P0-P3, P1-local on DoS and arithmetic
+bash docker/stage2-autodl.sh report pilot      # evaluate the prespecified pilot criteria
+POLICY=orig bash docker/stage2-autodl.sh main
+POLICY=orig bash docker/stage2-autodl.sh controls
+POLICY=orig bash docker/stage2-autodl.sh readouts   # C-mean, C-max
+POLICY=orig bash docker/stage2-autodl.sh report main
+POLICY=orig bash docker/stage2-autodl.sh report controls
 # teacher (pilot categories by default: TEACHER_CATEGORIES)
-bash docker/stage2-4090.sh teacher-data prepare
-bash docker/stage2-4090.sh teacher-data rules
-LIMIT=50 bash docker/stage2-4090.sh teacher-data generate     # timing sample (G7), then without LIMIT
-bash docker/stage2-4090.sh teacher-data generate
-LIMIT=100 NAMES=original bash docker/stage2-4090.sh teacher-data generate   # renaming check (G5)
-bash docker/stage2-4090.sh teacher-data ctx
-bash docker/stage2-4090.sh teacher-data targets                 # G3, G6
-bash docker/stage2-4090.sh teacher-data audit-sample            # review audit-sample.csv, then:
-bash docker/stage2-4090.sh teacher-data audit-score             # G4
-bash docker/stage2-4090.sh teacher-data probes                  # G5, G7
+bash docker/stage2-autodl.sh teacher-data prepare
+bash docker/stage2-autodl.sh teacher-data rules
+LIMIT=50 bash docker/stage2-autodl.sh teacher-data generate     # timing sample (G7), then without LIMIT
+bash docker/stage2-autodl.sh teacher-data generate
+LIMIT=100 NAMES=original bash docker/stage2-autodl.sh teacher-data generate   # renaming check (G5)
+bash docker/stage2-autodl.sh teacher-data ctx
+bash docker/stage2-autodl.sh teacher-data targets                 # G3, G6
+bash docker/stage2-autodl.sh teacher-data audit-sample            # review audit-sample.csv, then:
+bash docker/stage2-autodl.sh teacher-data audit-score             # G4
+bash docker/stage2-autodl.sh teacher-data probes                  # G5, G7
 # After the gates, prepare teacher data through targets for the remaining categories.
 # Set TEACHER_CATEGORIES to their space-separated names. Training and reporting use CATEGORIES.
-POLICY=orig bash docker/stage2-4090.sh teacher
-POLICY=orig bash docker/stage2-4090.sh report teacher
+POLICY=orig bash docker/stage2-autodl.sh teacher
+POLICY=orig bash docker/stage2-autodl.sh report teacher
 ```
 
-The teacher needs `llama-cpp-python==0.3.19` built with CUDA in the training environment (the launcher prints the
-command) and the GGUF pinned in `models.lock.json`.
-
-The training environment needs `transformers==4.46.3` and `tokenizers==0.20.3` for N2 (the launcher says so if
-they are missing). Results go to `runs/stage2/`; they are not tracked by git.
+GPU teacher generation requires a CUDA build of `llama-cpp-python==0.3.19` and the GGUF
+pinned in `models.lock.json`. It loads the teacher once per invocation on the selected device.
+N2 uses `transformers==4.46.3` and `tokenizers==0.20.3`. Results go to `runs/stage2/` by default.

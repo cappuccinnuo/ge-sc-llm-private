@@ -23,7 +23,7 @@ def add(sub):
     p.add_argument("--names", default="normalized", choices=["normalized", "original"])
     p.add_argument("--limit", type=int, default=None, help="generate: first N requests only (a pilot or sample)")
     p.add_argument("--cache", default=None, help="model cache folder")
-    p.add_argument("--device", default="cuda:0")
+    p.add_argument("--device", default="auto", help="auto, cuda, cuda:N or cpu")
     p.add_argument("--n", type=int, default=100, help="audit-sample: number of items")
 
 
@@ -33,7 +33,7 @@ def run(args):
     from semgraph.stage2 import extract, features
     from semgraph.stage2.teacher import audit, candidates, llm, rules, targets
     categories = args.categories or list(main.CATEGORIES)
-    encoder = None
+    encoder = backend = None
     for category in categories:
         folder = candidates.teacher_dir(args.work, args.variant, category)
         if args.step == "prepare":
@@ -47,9 +47,10 @@ def run(args):
             print(category, "rule records", sum(r["record"] is not None for r in out), "of", len(out))
         elif args.step == "generate":
             from semgraph.stage2 import models
-            path = models.path("teacher", args.cache)
-            sha = next(iter(models.read_lock()["teacher"]["files"].values()))[1]
-            backend = llm.LlamaBackend(path)
+            if backend is None:
+                path = models.path("teacher", args.cache)
+                sha = next(iter(models.read_lock()["teacher"]["files"].values()))[1]
+                backend = llm.LlamaBackend(path, device=args.device)
             out, stats = llm.generate(candidates.read(folder), backend, sha, folder / "cache", args.names,
                                       limit=args.limit)
             suffix = "llm" if args.names == "normalized" else "llm-original"
