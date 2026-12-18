@@ -40,3 +40,31 @@ The two categories, three arms and five folds produce 30 result files. Each incl
 ## Tests
 
 From the repository root run `python -m pytest tests/stage2` with a compatible Torch, DGL, NumPy, SciPy and scikit-learn environment. The synthetic CPU tests check the optimized kernels, both losses, isolated nodes, parallel edges, split isolation, resume and report equivalence. Hardware-specific speed and numerical checks run on the target device.
+
+## Optional CPU comparison after JOINT_DONE
+
+The original report contains C minus B and C minus C-node at both evaluation levels. Run the following once after JOINT_DONE to add C minus P1-local and C-node minus P1-local at node level. The original launcher, training cache and original reports are unchanged. This command can also run after an earlier launch has completed.
+
+```bash
+cd /root/autodl-tmp && (
+  set -e
+  r=cappuccinnuo/ge-sc-llm-private
+  f=$(mktemp)
+  trap 'rm -f "$f"' EXIT
+  for url in "https://api.github.com/repos/$r/git/blobs/93a988746a0f391849c9beee135212012fd917bf" \
+             "https://raw.githubusercontent.com/$r/stage2-joint-speed/docker/stage2_compare_local.py"; do
+    if curl -q -fsSL --retry 1 --connect-timeout 5 --max-time 20 \
+      -H 'Accept: application/vnd.github.raw+json' "$url" -o "$f" &&
+      echo "4f6d70f2678575c2c31bc721b4d05990b034c1b722aad6024d07aad00d811992  $f" | sha256sum -c -; then
+      /root/autodl-tmp/b2r4090/train/bin/python -I -u "$f"
+      exit 0
+    fi
+  done
+  echo DOWNLOAD_FAILED
+  exit 1
+)
+```
+
+The script reads the local Pilot view 5e6f9988175607ee, verifies 31 files against the published Pilot commit a58a5d127c96887ace05fca186358898af22f909, and reads the latest completed joint view and pinned metric code. It requires no GPU and performs no training or publication. Keep the original views, runs and joint src-cache on the same disk. LOCAL_REPORT_DONE prints the new directory under semgraph-stage2-joint-v1/auto/with-local. Its report.json and report.md include 220 joint and 140 additional node comparisons.
+
+The contract and line files have different manifests and split hashes. The comparison requires matching inner and outer node identities, labels, training node counts, solver settings and compatible feature configurations. Calibration uses each arm's own inner scores. The unexposed subset excludes records flagged by either arm, since contract training includes additional files. The local_audit record shows differences between the actual frozen local logits and P1-local. Check that record before attributing any change solely to the correction. This supplement uses the same two exploratory categories as the Pilot.
