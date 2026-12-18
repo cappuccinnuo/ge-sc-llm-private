@@ -25,7 +25,7 @@ jobs:
       PIP_DISABLE_PIP_VERSION_CHECK: '1'
       PIP_NO_CACHE_DIR: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -37,20 +37,25 @@ jobs:
             hcg/datasets
             hcg/sources
             hcg/labels
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Inspect the upstream DGL GPU binary
         run: |
-          mkdir -p "$RUNNER_TEMP/wheels"
-          python -m pip download --no-deps --no-index --only-binary=:all: \
-            --find-links https://data.dgl.ai/wheels/torch-2.4/cu124/repo.html \
-            -d "$RUNNER_TEMP/wheels" 'dgl==2.4.0+cu124'
-          cd "$RUNNER_TEMP/wheels"
-          sha256sum *.whl
-          unzip -p *.whl '*dist-info/METADATA' | grep 'Requires-Dist:'
-          unzip -p *.whl dgl/libdgl.so > libdgl.so
-          readelf -d libdgl.so | grep NEEDED
+          pkg=dgl-2.4.0.th24.cu124-py312_0.tar.bz2
+          base=https://conda.anaconda.org/dglteam/label/th24_cu124/linux-64
+          mkdir -p "$RUNNER_TEMP/dgl-core"
+          cd "$RUNNER_TEMP/dgl-core"
+          curl --retry 3 -fsSL "$base/repodata.json" -o repodata.json
+          python -c 'import json; print({k:v.get("sha256") for k,v in json.load(open("repodata.json"))["packages"].items() if ".cu124-py31" in k})'
+          curl --retry 3 -fsSL "$base/$pkg" -o "$pkg"
+          sha256sum "$pkg"
+          python -c 'import json,sys; print(json.load(open("repodata.json"))["packages"][sys.argv[1]]["sha256"], sys.argv[1])' "$pkg" | sha256sum -c -
+          tar -xjf "$pkg" --no-same-owner
+          cat info/index.json
+          find . -name 'libdgl.so' -o -name 'libtensoradapter*' -o -name 'libgraphbolt*'
+          lib=$(find . -name 'libdgl.so' | head -1)
+          readelf -d "$lib" | grep NEEDED
           python - <<'PY'
           import hashlib, json, pathlib, urllib.request
           url = 'https://developer.download.nvidia.com/compute/cuda/redist/'
@@ -63,14 +68,18 @@ jobs:
           PY
           tar -xf cuobjdump.tar.xz --strip-components=1 --wildcards '*/bin/cuobjdump'
           for kind in elf ptx; do
-            bin/cuobjdump --list-$kind libdgl.so | grep -oE 'sm_[[:digit:]]+[af]?' | sort | uniq -c
+            bin/cuobjdump --list-$kind "$lib" > "$kind.txt" || true
+            head -3 "$kind.txt"
+            grep -oE 'sm_[[:digit:]]+[af]?' "$kind.txt" | sort | uniq -c || true
           done
       - name: Exercise only the DGL core used by Stage 2 with the target PyTorch
+        if: always() && !cancelled()
         run: |
+          test -e "$RUNNER_TEMP/dgl-core/lib/python3.12/site-packages/dgl/__init__.py"
           python -m pip install 'torch==2.8.0' 'numpy<2' 'scipy<1.16' 'scikit-learn<1.7' networkx \
             psutil 'pydantic>=2' requests tqdm pandas pyyaml packaging pytest 'torch-geometric==2.6.1'
           # A throwaway runner isolates this compatibility test from normal pip resolution.
-          python -m pip install --no-deps "$RUNNER_TEMP"/wheels/*.whl
+          export PYTHONPATH="$RUNNER_TEMP/dgl-core/lib/python3.12/site-packages"
           export LD_LIBRARY_PATH="$(python -c 'import site,glob; print(":".join(glob.glob(site.getsitepackages()[0]+"/nvidia/*/lib")))'):${LD_LIBRARY_PATH:-}"
           python - <<'PY'
           import torch, dgl
