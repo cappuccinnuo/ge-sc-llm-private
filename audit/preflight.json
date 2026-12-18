@@ -1,0 +1,228 @@
+{
+ "arithmetic": {
+  "folds": [
+   {
+    "fold": 0,
+    "table_sha256": "7224c14ac54ab93c0d8e7ec8a179322abe32d9241df4d5d7dff4f282845cd761",
+    "test": {
+     "P": 145,
+     "Q": 139,
+     "U": 0,
+     "rankable_dl": 133
+    },
+    "train": {
+     "P": 585,
+     "P_negative_nodes": 122715,
+     "P_positive_nodes": 12238,
+     "Q": 593,
+     "Q_nodes": 192871,
+     "U": 2
+    }
+   },
+   {
+    "fold": 1,
+    "table_sha256": "25a26e1beff4d5d4a8d7da48eca04c3b5683f9ed75d3a4d6f5da7b9c8b02d340",
+    "test": {
+     "P": 155,
+     "Q": 147,
+     "U": 1,
+     "rankable_dl": 147
+    },
+    "train": {
+     "P": 575,
+     "P_negative_nodes": 123002,
+     "P_positive_nodes": 13036,
+     "Q": 585,
+     "Q_nodes": 196028,
+     "U": 1
+    }
+   },
+   {
+    "fold": 2,
+    "table_sha256": "7cadc3a85821e297551fbee4c3a55d2c65dc37d049e3578890518ecd5d9190cf",
+    "test": {
+     "P": 143,
+     "Q": 149,
+     "U": 0,
+     "rankable_dl": 137
+    },
+    "train": {
+     "P": 587,
+     "P_negative_nodes": 125988,
+     "P_positive_nodes": 12653,
+     "Q": 583,
+     "Q_nodes": 189160,
+     "U": 2
+    }
+   },
+   {
+    "fold": 3,
+    "table_sha256": "e9b85dc554d94045cf74a1b611d750b40c2efa425317394eafa0381689d40cc0",
+    "test": {
+     "P": 146,
+     "Q": 135,
+     "U": 1,
+     "rankable_dl": 131
+    },
+    "train": {
+     "P": 584,
+     "P_negative_nodes": 132178,
+     "P_positive_nodes": 12004,
+     "Q": 597,
+     "Q_nodes": 187889,
+     "U": 1
+    }
+   },
+   {
+    "fold": 4,
+    "table_sha256": "8e0ff7438e163a92e9a49173736416e910744fe4a4c57b23ffdba005e56e61e6",
+    "test": {
+     "P": 141,
+     "Q": 162,
+     "U": 0,
+     "rankable_dl": 129
+    },
+    "train": {
+     "P": 589,
+     "P_negative_nodes": 129109,
+     "P_positive_nodes": 12721,
+     "Q": 570,
+     "Q_nodes": 184828,
+     "U": 2
+    }
+   }
+  ],
+  "label_spans": {
+   "DAppSCAN": {
+    "files": 122,
+    "positive_share": 0.016689642250090342,
+    "positives_per_file_median": 5.0
+   },
+   "LLMAV": {
+    "files": 558,
+    "positive_share": 0.05276798545686807,
+    "positives_per_file_median": 7.0
+   },
+   "SolidiFI": {
+    "files": 50,
+    "positive_share": 0.5691468421348631,
+    "positives_per_file_median": 216.5
+   }
+  },
+  "n2_zero_rows_scored": 0.004363461533791938,
+  "published_sha256": "efafa5cefc0546b607e255a60de40f4b0b3b2df9d9682dbe6e846c15340959ce"
+ },
+ "denial_of_service": {
+  "folds": [
+   {
+    "fold": 0,
+    "table_sha256": "aef63538460ce38bee1029760c5fb906177c687cb25752ff467d88ba0a02c561",
+    "test": {
+     "P": 50,
+     "Q": 54,
+     "U": 1,
+     "rankable_dl": 40
+    },
+    "train": {
+     "P": 201,
+     "P_negative_nodes": 98493,
+     "P_positive_nodes": 9733,
+     "Q": 200,
+     "Q_nodes": 86138,
+     "U": 2
+    }
+   },
+   {
+    "fold": 1,
+    "table_sha256": "8b86de1e112a19c9d01d824cd5a89d61f7ddd8b0c4ae4987ea108092ca75aaec",
+    "test": {
+     "P": 38,
+     "Q": 45,
+     "U": 1,
+     "rankable_dl": 31
+    },
+    "train": {
+     "P": 213,
+     "P_negative_nodes": 101030,
+     "P_positive_nodes": 10369,
+     "Q": 209,
+     "Q_nodes": 84471,
+     "U": 2
+    }
+   },
+   {
+    "fold": 2,
+    "table_sha256": "b85e3adadf06a3c071b71fb9e1ec30af0c5afd11146cb7058593652407695d32",
+    "test": {
+     "P": 50,
+     "Q": 45,
+     "U": 1,
+     "rankable_dl": 37
+    },
+    "train": {
+     "P": 201,
+     "P_negative_nodes": 104288,
+     "P_positive_nodes": 8573,
+     "Q": 209,
+     "Q_nodes": 87155,
+     "U": 2
+    }
+   },
+   {
+    "fold": 3,
+    "table_sha256": "8423cd54b8b4e739a75ce241db64b94b3770158ae4caa8fc47adce7d0404cfe3",
+    "test": {
+     "P": 55,
+     "Q": 51,
+     "U": 0,
+     "rankable_dl": 46
+    },
+    "train": {
+     "P": 196,
+     "P_negative_nodes": 95726,
+     "P_positive_nodes": 9674,
+     "Q": 203,
+     "Q_nodes": 78567,
+     "U": 3
+    }
+   },
+   {
+    "fold": 4,
+    "table_sha256": "6e8f9e75403c2a7675237d6ff194349461068907779a2f468b309d637e38384f",
+    "test": {
+     "P": 58,
+     "Q": 59,
+     "U": 0,
+     "rankable_dl": 47
+    },
+    "train": {
+     "P": 193,
+     "P_negative_nodes": 102015,
+     "P_positive_nodes": 9055,
+     "Q": 195,
+     "Q_nodes": 86769,
+     "U": 3
+    }
+   }
+  ],
+  "label_spans": {
+   "DAppSCAN": {
+    "files": 93,
+    "positive_share": 0.018302303565793626,
+    "positives_per_file_median": 11.0
+   },
+   "LLMAV": {
+    "files": 108,
+    "positive_share": 0.038923594425756845,
+    "positives_per_file_median": 10.0
+   },
+   "SolidiFI": {
+    "files": 50,
+    "positive_share": 0.53562278882518,
+    "positives_per_file_median": 184.5
+   }
+  },
+  "n2_zero_rows_scored": 0.00515421745888898,
+  "published_sha256": "11031181cbc6338ad1071ba053f7f5f208cb15ce51f4d86cf4b8bcedd8f9478f"
+ }
+}

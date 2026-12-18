@@ -1,0 +1,461 @@
+{
+ "audit": {
+  "gradients": [],
+  "local": {
+   "fit_nodes": 134953,
+   "held_out_files": [
+    266,
+    310,
+    302,
+    302
+   ],
+   "inner_folds": 4,
+   "l2": 0.01
+  },
+  "local_partition_sha256": "0ec7f492a8109da9437748151b4d58ba1fa7384e79ac449f4fa1c7336b3bf0c0",
+  "local_train_sha256": "9181d4e41ee2026866ede8f03503ebf0f1a6bca9e86b7e9e9f5d4d685fde21ea",
+  "parameters": {
+   "aux": 0,
+   "correct": 4316205,
+   "evidence": 129,
+   "layers": 4154284,
+   "out": 128,
+   "proj": 116096,
+   "total": 8586842
+  },
+  "populations": {
+   "P_files": 585,
+   "P_task_nodes": 134953,
+   "Q_files": 593,
+   "U_files": 2
+  },
+  "r_admitted": {
+   "call": [
+    "call_kind"
+   ],
+   "ddep": [
+    "carrier",
+    "var_type",
+    "write"
+   ],
+   "external_call": [
+    "callee_body"
+   ],
+   "internal_call": [
+    "callee_body"
+   ],
+   "library_call": [],
+   "param": [
+    "arg_pos",
+    "carrier",
+    "var_type"
+   ],
+   "ret": [
+    "call_kind"
+   ],
+   "retval": [
+    "carrier",
+    "result_use"
+   ],
+   "swrite": [
+    "write"
+   ]
+  },
+  "split_gradients": [
+   {
+    "cosine_node_file_delivered": null,
+    "cosine_node_file_raw": 0.15286707878112793,
+    "epoch": 1,
+    "lambda": 0.0,
+    "norm": {
+     "file/head": 0.29755935072898865,
+     "file/node_path": 0.0,
+     "file_delivered/encoder": 0.0,
+     "file_raw/encoder": 0.5094272494316101,
+     "node/encoder": 0.0002637157740537077,
+     "node/node_path": 0.003008204512298107
+    },
+    "ratio_file_delivered_to_node": 0.0,
+    "ratio_file_raw_to_node": 1931.728396830223
+   },
+   {
+    "cosine_node_file_delivered": null,
+    "cosine_node_file_raw": -0.053021371364593506,
+    "epoch": 10,
+    "lambda": 0.0,
+    "norm": {
+     "file/head": 0.3853878378868103,
+     "file/node_path": 0.0,
+     "file_delivered/encoder": 0.0,
+     "file_raw/encoder": 0.5241836309432983,
+     "node/encoder": 0.0017689126543700695,
+     "node/node_path": 0.003832664340734482
+    },
+    "ratio_file_delivered_to_node": 0.0,
+    "ratio_file_raw_to_node": 296.3309859581316
+   },
+   {
+    "cosine_node_file_delivered": 0.029419679194688797,
+    "cosine_node_file_raw": 0.029419686645269394,
+    "epoch": 11,
+    "lambda": 0.1,
+    "norm": {
+     "file/head": 0.49852460622787476,
+     "file/node_path": 0.0,
+     "file_delivered/encoder": 0.0626453310251236,
+     "file_raw/encoder": 0.6264532804489136,
+     "node/encoder": 0.0038437864277511835,
+     "node/node_path": 0.004668208304792643
+    },
+    "ratio_file_delivered_to_node": 16.297817842541892,
+    "ratio_file_raw_to_node": 162.97817067204267
+   },
+   {
+    "cosine_node_file_delivered": 0.06303741782903671,
+    "cosine_node_file_raw": 0.06303741037845612,
+    "epoch": 25,
+    "lambda": 0.1,
+    "norm": {
+     "file/head": 0.19442977011203766,
+     "file/node_path": 0.0,
+     "file_delivered/encoder": 0.0031708218157291412,
+     "file_raw/encoder": 0.03170821815729141,
+     "node/encoder": 0.0014946562005206943,
+     "node/node_path": 0.0012412117794156075
+    },
+    "ratio_file_delivered_to_node": 2.121438906568962,
+    "ratio_file_raw_to_node": 21.214389065689623
+   },
+   {
+    "cosine_node_file_delivered": 0.0007252469658851624,
+    "cosine_node_file_raw": 0.0007252953946590424,
+    "epoch": 50,
+    "lambda": 0.1,
+    "norm": {
+     "file/head": 0.1174619197845459,
+     "file/node_path": 0.0,
+     "file_delivered/encoder": 0.001621896866708994,
+     "file_raw/encoder": 0.016218967735767365,
+     "node/encoder": 0.0015409530606120825,
+     "node/node_path": 0.0011270688846707344
+    },
+    "ratio_file_delivered_to_node": 1.0525284047683838,
+    "ratio_file_raw_to_node": 10.525283443302953
+   }
+  ],
+  "train_seconds": 38.773759603500366,
+  "weights": {
+   "files": {
+    "P": 585,
+    "Q": 593,
+    "U": 2
+   },
+   "nodes": {
+    "P": 134953,
+    "P_negative": 122715,
+    "P_positive": 12238,
+    "Q": 192871
+   },
+   "version": "cleanneg-v1",
+   "weight": "mean_positive_file",
+   "weight_share": {
+    "P_negative": 0.4515706260408815,
+    "P_positive": 0.04503378822057864,
+    "Q": 0.5033955857385399
+   },
+   "weight_share_by_population_source": {
+    "P/DAppSCAN": 0.198188,
+    "P/LLMAV": 0.246545,
+    "P/SolidiFI": 0.051871,
+    "Q/DAppSCAN-clean": 0.080645,
+    "Q/LLMAV-clean": 0.386248,
+    "Q/SmartBugs-Wild-clean": 0.036503
+   },
+   "weight_sum": 0.9999999999999999
+  }
+ },
+ "config": {
+  "arm": {
+   "attr": true,
+   "aux": null,
+   "clean_negatives": {
+    "version": "cleanneg-v1",
+    "weight": "mean_positive_file"
+   },
+   "correction": "graph",
+   "engine": "joint-packed-split-v1",
+   "file_loss": "all",
+   "fixed_readout": false,
+   "graph": true,
+   "inputs": [
+    "type",
+    "n1",
+    "n2"
+   ],
+   "local": true,
+   "n2_mode": "context",
+   "name": "C-split-lambda-cleanneg",
+   "node_loss": "orig",
+   "post_readout": false,
+   "readout": null,
+   "shuffle_r": false,
+   "split": {
+    "lambda": 0.1,
+    "pool": "mean",
+    "source": "pre_correction_h",
+    "temperature": 1.0,
+    "version": "split-v1",
+    "warmup_epochs": 10
+   },
+   "store": "contract"
+  },
+  "batch_files": 256,
+  "category": "arithmetic",
+  "fold": 0,
+  "inner_threshold": true,
+  "n2": {
+   "encoder": {
+    "files": "97f5b47621f81de0",
+    "repo_id": "microsoft/graphcodebert-base",
+    "revision": "2b0488a7bb0eefc7041f1bb2cad1ab26b0da269d"
+   },
+   "mode": "context",
+   "version": "n2-v1"
+  },
+  "protocol": "stage2-fold-local-v1",
+  "schedule": {
+   "alpha": 0.5,
+   "epochs": 50,
+   "heads": 8,
+   "hidden": 128,
+   "lambda_f": 1.0,
+   "layers": 2,
+   "lr": 0.0002,
+   "max_lr": 0.005,
+   "tau": 5.0,
+   "temperature": 1.0
+  },
+  "seed": 1,
+  "split_sha256": "2eee570f40ce99e6d7f0adac2bac3b11a7d93d33974b61661040186073a2d117",
+  "store": {
+   "edges": "edge-attrs-v2",
+   "graph_sha256": "95e9da823adb7ad7cdea496b26477127f8ef662343e7fe70b2528d29f9ac2efa",
+   "level": "contract",
+   "n1": "ir-bits-v1",
+   "normalize": "normalize-v1",
+   "variant": "V2s",
+   "version": "stage2-store-v1"
+  }
+ },
+ "config_sha256": "02c0c9a4fab6654f76c3ad3ef6f23c9e0c0ae469fb2dff0a0b78c26c644a4f2b",
+ "finished": 1797602316.180948,
+ "inner": {
+  "held_out_files": 303,
+  "local": {
+   "fit_nodes": 97080,
+   "held_out_files": [
+    199,
+    230,
+    237,
+    211
+   ],
+   "inner_folds": 4,
+   "l2": 0.01
+  },
+  "local_partition_sha256": "f4886f2dcfb881f73025850ca75d904a1960b9da82724090fe2ad7565106944a",
+  "local_train_sha256": "2d392cb6e58ed08fbd02a121fd7c25d09738449a724694cfaa75ee80642f5d99",
+  "parameters": {
+   "aux": 0,
+   "correct": 4316205,
+   "evidence": 129,
+   "layers": 4154284,
+   "out": 128,
+   "proj": 116096,
+   "total": 8586842
+  },
+  "populations": {
+   "P_files": 430,
+   "P_task_nodes": 97080,
+   "Q_files": 446,
+   "U_files": 1
+  },
+  "r_admitted": {
+   "call": [
+    "call_kind"
+   ],
+   "ddep": [
+    "carrier",
+    "var_type",
+    "write"
+   ],
+   "external_call": [
+    "callee_body"
+   ],
+   "internal_call": [
+    "callee_body"
+   ],
+   "library_call": [],
+   "param": [
+    "arg_pos",
+    "carrier",
+    "var_type"
+   ],
+   "ret": [
+    "call_kind"
+   ],
+   "retval": [
+    "carrier",
+    "result_use"
+   ],
+   "swrite": [
+    "write"
+   ]
+  },
+  "split_gradients": [
+   {
+    "cosine_node_file_delivered": null,
+    "cosine_node_file_raw": 0.15898175537586212,
+    "epoch": 1,
+    "lambda": 0.0,
+    "norm": {
+     "file/head": 0.34734928607940674,
+     "file/node_path": 0.0,
+     "file_delivered/encoder": 0.0,
+     "file_raw/encoder": 0.588157057762146,
+     "node/encoder": 0.00026474305195733905,
+     "node/node_path": 0.003063228679820895
+    },
+    "ratio_file_delivered_to_node": 0.0,
+    "ratio_file_raw_to_node": 2221.614706840058
+   },
+   {
+    "cosine_node_file_delivered": null,
+    "cosine_node_file_raw": -0.03675534948706627,
+    "epoch": 10,
+    "lambda": 0.0,
+    "norm": {
+     "file/head": 0.31726768612861633,
+     "file/node_path": 0.0,
+     "file_delivered/encoder": 0.0,
+     "file_raw/encoder": 0.4390941560268402,
+     "node/encoder": 0.001943238195963204,
+     "node/node_path": 0.003904860932379961
+    },
+    "ratio_file_delivered_to_node": 0.0,
+    "ratio_file_raw_to_node": 225.96002741145927
+   },
+   {
+    "cosine_node_file_delivered": 0.051055751740932465,
+    "cosine_node_file_raw": 0.05105576291680336,
+    "epoch": 11,
+    "lambda": 0.1,
+    "norm": {
+     "file/head": 0.4106995761394501,
+     "file/node_path": 0.0,
+     "file_delivered/encoder": 0.051961369812488556,
+     "file_raw/encoder": 0.5196136236190796,
+     "node/encoder": 0.003516614669933915,
+     "node/node_path": 0.004046988673508167
+    },
+    "ratio_file_delivered_to_node": 14.775963444827756,
+    "ratio_file_raw_to_node": 147.7596132614792
+   },
+   {
+    "cosine_node_file_delivered": 0.03727473318576813,
+    "cosine_node_file_raw": 0.03727470338344574,
+    "epoch": 25,
+    "lambda": 0.1,
+    "norm": {
+     "file/head": 0.13975277543067932,
+     "file/node_path": 0.0,
+     "file_delivered/encoder": 0.0035570196341723204,
+     "file_raw/encoder": 0.03557019680738449,
+     "node/encoder": 0.0016850384417921305,
+     "node/node_path": 0.0014769764384254813
+    },
+    "ratio_file_delivered_to_node": 2.110942721513959,
+    "ratio_file_raw_to_node": 21.10942749149013
+   },
+   {
+    "cosine_node_file_delivered": 0.1749230921268463,
+    "cosine_node_file_raw": 0.1749231070280075,
+    "epoch": 50,
+    "lambda": 0.1,
+    "norm": {
+     "file/head": 0.13678374886512756,
+     "file/node_path": 0.0,
+     "file_delivered/encoder": 0.001962794689461589,
+     "file_raw/encoder": 0.019627945497632027,
+     "node/encoder": 0.0014630610821768641,
+     "node/node_path": 0.001289528445340693
+    },
+    "ratio_file_delivered_to_node": 1.341567152166456,
+    "ratio_file_raw_to_node": 13.415670566828238
+   }
+  ],
+  "thresholds": {
+   "file": -0.5167986154556274,
+   "node": -0.7215762734413147
+  },
+  "train_seconds": 35.664610147476196,
+  "weights": {
+   "files": {
+    "P": 430,
+    "Q": 446,
+    "U": 1
+   },
+   "nodes": {
+    "P": 97080,
+    "P_negative": 87469,
+    "P_positive": 9611,
+    "Q": 151205
+   },
+   "version": "cleanneg-v1",
+   "weight": "mean_positive_file",
+   "weight_share": {
+    "P_negative": 0.4422712849920886,
+    "P_positive": 0.04859629491658718,
+    "Q": 0.5091324200913242
+   },
+   "weight_share_by_population_source": {
+    "P/DAppSCAN": 0.186654,
+    "P/LLMAV": 0.247856,
+    "P/SolidiFI": 0.056358,
+    "Q/DAppSCAN-clean": 0.079909,
+    "Q/LLMAV-clean": 0.388128,
+    "Q/SmartBugs-Wild-clean": 0.041096
+   },
+   "weight_sum": 0.9999999999999998
+  }
+ },
+ "prediction_sha256": {
+  "all_nodes": "76c78a479f42b8e7b06e31e9be8ae0cecd96641e12edc66d004e6875fb299a2a",
+  "files": "0ce4eaf04c1d7b13e54f54ffae8a18f723781f43db60983fac9dd1f42f0a6640",
+  "inner_files": "3065f4f33bc484e673554a0b36c4026df3a87befb4fde2362a9734b32dbafc96",
+  "inner_nodes": "b07067799ff478f650e82dba8511bf09ae096bf6eda6af6ec9db4ae010a60ca4",
+  "nodes": "848848446909ae2f03ddfc532085dc4fb8fefb27b20f8ed8943ace9e204e8e6b"
+ },
+ "python": "3.12.3",
+ "quick": {
+  "node_f1_all_sources": 0.8650664936749919,
+  "test_nodes": 38958
+ },
+ "stack": {
+  "device": "cuda:0",
+  "dgl": "2.4.0+cu124",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "tf32": false,
+  "torch": "2.8.0+cu128"
+ },
+ "started": 1797602189.8395994,
+ "test_composition": {
+  "DAppSCAN/nodes": 20859,
+  "DAppSCAN/positives": 353,
+  "LLMAV/nodes": 14414,
+  "LLMAV/positives": 781,
+  "SolidiFI/nodes": 3685,
+  "SolidiFI/positives": 2291
+ },
+ "test_files": 284,
+ "train_files": 1180
+}

@@ -1,0 +1,313 @@
+{
+ "candidates": {
+  "C-split-LAE": {
+   "file_ap": 0.8096664636954436,
+   "fpr": 0.3291073322875199,
+   "pass": false,
+   "top1": 0.5892297547711409
+  },
+  "C-split-detach": {
+   "file_ap": 0.6522226068456993,
+   "fpr": 0.5312509294077274,
+   "pass": false,
+   "top1": 0.5306722297156419
+  },
+  "C-split-lambda": {
+   "file_ap": 0.7494710440404729,
+   "fpr": 0.4442599672720848,
+   "pass": false,
+   "top1": 0.6244941828890784
+  },
+  "C-split-lambda-cleanneg": {
+   "file_ap": 0.7488587892313787,
+   "fpr": 0.44175523652714244,
+   "pass": false,
+   "top1": 0.5843342592628047
+  }
+ },
+ "kind": "two models",
+ "metrics": {
+  "A-file-full gate + C-nofile": {
+   "all_file_ap/D+L": null,
+   "file_ap/D+L": 0.8227872022816747,
+   "file_f1_inner/D+L": 0.7664521405634113,
+   "file_fpr/D+L": 0.33784495439720386,
+   "top1": 0.6436658134083617
+  },
+  "C gate + C-nofile": {
+   "all_file_ap/D+L": null,
+   "file_ap/D+L": 0.8501618377344549,
+   "file_f1_inner/D+L": 0.8085463510146716,
+   "file_fpr/D+L": 0.2622124759730933,
+   "top1": 0.6566289144981317
+  },
+  "C-nofile": {
+   "all_file_ap/D+L": null,
+   "file_ap/D+L": 0.7418149123421274,
+   "file_f1_inner/D+L": 0.7302916169062175,
+   "file_fpr/D+L": 0.40057832739878624,
+   "top1": 0.6384780778148733
+  },
+  "C-nofile-cleanneg (own post-hoc gate)": {
+   "all_file_ap/D+L": 0.4280583489661481,
+   "file_ap/D+L": 0.8414381856305918,
+   "file_f1_inner/D+L": 0.788535594405769,
+   "file_fpr/D+L": 0.29989837464987484,
+   "top1": 0.6299076865719244
+  },
+  "C-split-LAE": {
+   "all_file_ap/D+L": 0.39747824020872596,
+   "file_ap/D+L": 0.8096664636954436,
+   "file_f1_inner/D+L": 0.7577159752892303,
+   "file_fpr/D+L": 0.3291073322875199,
+   "top1": 0.5892297547711409
+  },
+  "C-split-detach": {
+   "all_file_ap/D+L": 0.414793337790063,
+   "file_ap/D+L": 0.6522226068456993,
+   "file_f1_inner/D+L": 0.5914607632693045,
+   "file_fpr/D+L": 0.5312509294077274,
+   "top1": 0.5306722297156419
+  },
+  "C-split-lambda": {
+   "all_file_ap/D+L": 0.4014530471802724,
+   "file_ap/D+L": 0.7494710440404729,
+   "file_f1_inner/D+L": 0.7322229050070448,
+   "file_fpr/D+L": 0.4442599672720848,
+   "top1": 0.6244941828890784
+  },
+  "C-split-lambda-cleanneg": {
+   "all_file_ap/D+L": 0.39196064544420994,
+   "file_ap/D+L": 0.7488587892313787,
+   "file_f1_inner/D+L": 0.7309105874891383,
+   "file_fpr/D+L": 0.44175523652714244,
+   "top1": 0.5843342592628047
+  },
+  "L-full": {
+   "all_file_ap/D+L": null,
+   "file_ap/D+L": 0.7145939222083748,
+   "file_f1_inner/D+L": 0.7115350968241392,
+   "file_fpr/D+L": 0.40762655491062816,
+   "top1": 0.5772570331434166
+  },
+  "Original C": {
+   "all_file_ap/D+L": null,
+   "file_ap/D+L": 0.8501618377344549,
+   "file_f1_inner/D+L": 0.8085463510146716,
+   "file_fpr/D+L": 0.2622124759730933,
+   "top1": 0.5687427503842899
+  }
+ },
+ "rules": {
+  "1_localisation": {
+   "C-nofile-cleanneg": {
+    "headline": -0.011157212513552705,
+    "high": -0.000601725021896304,
+    "low": -0.021461738328828247,
+    "pass": false,
+    "reason": "missing interval or lower bound <= -1.00 pp"
+   },
+   "C-split-LAE": {
+    "headline": -0.00259473790885337,
+    "high": 0.004879393653090398,
+    "low": -0.010123880564921754,
+    "pass": false,
+    "reason": "missing interval or lower bound <= -1.00 pp"
+   },
+   "C-split-detach": {
+    "headline": 1.5630919581631367e-05,
+    "high": 3.296364193902038e-05,
+    "low": 1.8016721201076716e-06,
+    "pass": true,
+    "reason": null
+   },
+   "C-split-lambda": {
+    "headline": -0.0012477538808218834,
+    "high": 0.0072946453967533435,
+    "low": -0.009488939310573326,
+    "pass": true,
+    "reason": null
+   },
+   "C-split-lambda-cleanneg": {
+    "headline": -0.03119047760367474,
+    "high": -0.0195856155651072,
+    "low": -0.042565769626185225,
+    "pass": false,
+    "reason": "missing interval or lower bound <= -1.00 pp"
+   }
+  },
+  "2_reference": {
+   "a_file_full_preferred": false,
+   "selected": "C gate + C-nofile"
+  },
+  "3_screen": {
+   "C-split-LAE": {
+    "pass": false,
+    "reasons": [
+     "file AP more than 1 pp below the reference",
+     "gated Top-1 more than 1 pp below the reference",
+     "file FPR more than 1 pp above the reference"
+    ]
+   },
+   "C-split-detach": {
+    "pass": false,
+    "reasons": [
+     "file AP more than 1 pp below the reference",
+     "gated Top-1 more than 1 pp below the reference",
+     "file FPR more than 1 pp above the reference"
+    ]
+   },
+   "C-split-lambda": {
+    "pass": false,
+    "reasons": [
+     "file AP more than 1 pp below the reference",
+     "gated Top-1 more than 1 pp below the reference",
+     "file FPR more than 1 pp above the reference"
+    ]
+   },
+   "C-split-lambda-cleanneg": {
+    "pass": false,
+    "reasons": [
+     "file AP more than 1 pp below the reference",
+     "gated Top-1 more than 1 pp below the reference",
+     "file FPR more than 1 pp above the reference"
+    ]
+   }
+  },
+  "4_sharing": {
+   "C-split-LAE": {
+    "file_ap_minus_detach": 0.15744385684974427,
+    "pass": true,
+    "top1_minus_detach": 0.05855752505549905
+   },
+   "C-split-lambda": {
+    "file_ap_minus_detach": 0.09724843719477361,
+    "pass": true,
+    "top1_minus_detach": 0.09382195317343656
+   },
+   "C-split-lambda-cleanneg": {
+    "file_ap_minus_detach": 0.09663618238567939,
+    "pass": true,
+    "top1_minus_detach": 0.053662029547162815
+   }
+  },
+  "5_weak_labels": {
+   "all_file_ap_minus_without_q": -0.009492401736062472,
+   "pass": false
+  }
+ },
+ "sanity": {
+  "folds": {
+   "arithmetic/0": {
+    "fixed_flips": 0,
+    "max_abs": 7.724761962890625e-05,
+    "mean_abs": 5.192299348059924e-06,
+    "pass": true,
+    "rankable": 133,
+    "rows": 38958,
+    "top1_changes": 0,
+    "within_file_ap_diff": -3.1625531545856866e-07
+   },
+   "arithmetic/1": {
+    "fixed_flips": 0,
+    "max_abs": 1.621246337890625e-05,
+    "mean_abs": 1.6004330279743833e-06,
+    "pass": true,
+    "rankable": 147,
+    "rows": 37873,
+    "top1_changes": 0,
+    "within_file_ap_diff": 1.81940126857515e-05
+   },
+   "arithmetic/2": {
+    "fixed_flips": 0,
+    "max_abs": 8.7738037109375e-05,
+    "mean_abs": 7.828097734499964e-06,
+    "pass": true,
+    "rankable": 137,
+    "rows": 35270,
+    "top1_changes": 0,
+    "within_file_ap_diff": -2.127252145723384e-18
+   },
+   "arithmetic/3": {
+    "fixed_flips": 0,
+    "max_abs": 0.00020647048950195312,
+    "mean_abs": 1.6228806462649273e-05,
+    "pass": true,
+    "rankable": 131,
+    "rows": 29729,
+    "top1_changes": 0,
+    "within_file_ap_diff": -4.2374924604013607e-19
+   },
+   "arithmetic/4": {
+    "fixed_flips": 0,
+    "max_abs": 0.0014011859893798828,
+    "mean_abs": 6.520719769972266e-05,
+    "pass": true,
+    "rankable": 129,
+    "rows": 32081,
+    "top1_changes": 0,
+    "within_file_ap_diff": 7.455480951034263e-07
+   },
+   "denial_of_service/0": {
+    "fixed_flips": 0,
+    "max_abs": 0.000179290771484375,
+    "mean_abs": 2.5918544760428487e-05,
+    "pass": true,
+    "rankable": 40,
+    "rows": 29013,
+    "top1_changes": 0,
+    "within_file_ap_diff": 3.134441953406702e-05
+   },
+   "denial_of_service/1": {
+    "fixed_flips": 0,
+    "max_abs": 0.00013780593872070312,
+    "mean_abs": 2.1806734991793292e-05,
+    "pass": true,
+    "rankable": 31,
+    "rows": 25840,
+    "top1_changes": 0,
+    "within_file_ap_diff": 7.047235957209406e-05
+   },
+   "denial_of_service/2": {
+    "fixed_flips": 0,
+    "max_abs": 0.0001735687255859375,
+    "mean_abs": 1.4027543322785506e-05,
+    "pass": true,
+    "rankable": 37,
+    "rows": 24378,
+    "top1_changes": 0,
+    "within_file_ap_diff": -6.00120553851436e-18
+   },
+   "denial_of_service/3": {
+    "fixed_flips": 0,
+    "max_abs": 5.340576171875e-05,
+    "mean_abs": 7.350220300469919e-06,
+    "pass": true,
+    "rankable": 46,
+    "rows": 31839,
+    "top1_changes": 0,
+    "within_file_ap_diff": 2.8342065753602183e-05
+   },
+   "denial_of_service/4": {
+    "fixed_flips": 0,
+    "max_abs": 1.52587890625e-05,
+    "mean_abs": 1.6188135179073373e-06,
+    "pass": true,
+    "rankable": 47,
+    "rows": 26169,
+    "top1_changes": 0,
+    "within_file_ap_diff": 7.527045491162631e-06
+   }
+  },
+  "full_run_detach_minus_cnofile": 1.5630919581631367e-05,
+  "mean_abs_tolerance": 0.0001,
+  "pass": true,
+  "smoke_pass": true,
+  "tolerance": 0.002
+ },
+ "selected": "C gate + C-nofile",
+ "selected_components": {
+  "gate": "C",
+  "ranker": "C-nofile"
+ }
+}
