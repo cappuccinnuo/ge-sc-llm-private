@@ -51,7 +51,7 @@ def _read(path):
         return list(csv.DictReader(stream))
 
 
-def load(out, arm, category):
+def load(out, arm, category, *, files_only=False):
     """{fold: {"nodes", "files", "inner_nodes", "inner_files", "result"}} of an arm."""
     folds = {}
     for folder in sorted((Path(out) / arm / category).glob("fold-*")):
@@ -59,9 +59,9 @@ def load(out, arm, category):
             continue
         fold = int(folder.name.split("-")[1])
         entry = {"result": json.loads((folder / "result.json").read_text()),
-                 "nodes": [] if arm == "A-file" else _read(folder / "nodes.csv.gz")}
+                 "nodes": [] if files_only or arm == "A-file" else _read(folder / "nodes.csv.gz")}
         for name in ("files", "inner_nodes", "inner_files"):
-            if arm == "A-file" and name == "inner_nodes":
+            if (files_only or arm == "A-file") and name == "inner_nodes":
                 continue
             if (folder / f"{name}.csv.gz").exists():
                 entry[name] = _read(folder / f"{name}.csv.gz")
@@ -370,10 +370,12 @@ _LEVEL = {"node": ("nodes", "label", "source", "key"), "file": ("files", "target
 _CACHE = {}
 
 
-def _load(out, arm, category):
-    key = (str(out), arm, category)
+def _load(out, arm, category, *, files_only=False):
+    # The fast path has already reduced millions of node rows to group counts.
+    # Keep the file-contrast cache independent so it never reloads those rows.
+    key = (str(out), arm, category, files_only)
     if key not in _CACHE:
-        _CACHE[key] = load(out, arm, category)
+        _CACHE[key] = load(out, arm, category, files_only=True) if files_only else load(out, arm, category)
         for entry in _CACHE[key].values():
             entry["_thresholds"] = inner_thresholds(entry)
             entry.pop("inner_nodes", None)
@@ -410,7 +412,7 @@ def _cells(out, terms, category, level, population, subset):
     """{fold: [(weight, rows, thresholds)] per term} on the rows every term holds (and, for
     ``subset="unexposed"``, that are unexposed under every term)."""
     table, label, group, ident = _LEVEL[level]
-    loaded = [(_load(out, arm, category), w) for arm, w in terms]
+    loaded = [(_load(out, arm, category, files_only=level == "file"), w) for arm, w in terms]
     folds = set.intersection(*[set(f) for f, _ in loaded]) if loaded else set()
     cells = {}
     for fold in sorted(folds):
@@ -572,6 +574,17 @@ CONTRASTS = {
              _c("C - A", "C", "A-file", ("file",)), _c("C - B", "C", "B", ("node", "file"))],
     "joint": [_c("C - B", "C", "B", ("node", "file")),
               _c("C - C-node", "C", "C-node", ("node", "file"))],
+    # exploratory follow-up (docs/stage2_followup.md): every model against the local score alone,
+    # the file-loss conditions, the local-score mismatch, and the local feature ablations
+    "followup": [_c(f"{a} - L-full", a, "L-full", ("node", "file"))
+                 for a in ("C-nofile", "C-nofile-avg", "C-filepos", "C", "B")] + [
+                 _c("C-nofile - C", "C-nofile", "C", ("node", "file")),
+                 _c("C-filepos - C-nofile", "C-filepos", "C-nofile", ("node", "file")),
+                 _c("C-nofile-avg - C-nofile", "C-nofile-avg", "C-nofile", ("node", "file")),
+                 _c("L-full - L-N1", "L-full", "L-N1", ("node", "file")),
+                 _c("L-full - L-N2", "L-full", "L-N2", ("node", "file")),
+                 _c("L-N1 - L-type", "L-N1", "L-type", ("node", "file")),
+                 _c("L-N2 - L-type", "L-N2", "L-type", ("node", "file"))],
     "controls": [_c("C - B", "C", "B", ("node", "file")), _c("C - C-node", "C", "C-node", ("node", "file")),
                  _c("B - B-noN1", "B", "B-noN1", ("node", "file")), _c("B - B-Rshuf", "B", "B-Rshuf", ("node", "file")),
                  _c("C - C-isolated", "C", "C-isolated", ("node", "file")),
@@ -631,7 +644,7 @@ def report(out, arms, categories, contrasts=None, bootstrap=1000, workers=1):
                 print(preview, flush=True)
         print(f"REPORT_START {out} workers={workers} bootstrap={bootstrap}", flush=True)
         summaries, states = _pilot_prepare(out, arms, categories, workers)
-    elif contrasts == "joint" and set(arms) == {"B", "C", "C-node"}:
+    elif (contrasts == "joint" and set(arms) == {"B", "C", "C-node"}) or contrasts == "followup":
         print(f"REPORT_START {out} workers={workers} bootstrap={bootstrap}", flush=True)
         summaries, states = _pilot_prepare(out, arms, categories, workers)
     for arm in arms:

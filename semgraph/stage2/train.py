@@ -81,7 +81,24 @@ ARMS = {
                    file_loss="all", local=True, correction="graph"),
     "C-max": dict(_BASE, store="contract", inputs=FULL, attr=True, readout="max", node_loss="policy",
                   file_loss="all", local=True, correction="graph"),
+    # follow-up (docs/stage2_followup.md). C-nofile with the test nodes' local score averaged over
+    # the inner models, the same kind of score the training nodes get (out of fold), instead of
+    # the full training fit
+    "C-nofile-avg": dict(_BASE, store="contract", inputs=FULL, attr=True, readout="lae", node_loss="policy",
+                         local=True, correction="graph", post_readout=True, local_test="average"),
+    # the local score alone on the file store, with a file readout fitted on the training files'
+    # out-of-fold local scores; L-full has P1-local's inputs, the others are feature ablations
+    "L-full": dict(_BASE, store="contract", inputs=FULL, local=True, graph=False, readout="lae", post_readout=True),
+    "L-type": dict(_BASE, store="contract", inputs=("type",), local=True, graph=False, readout="lae",
+                   post_readout=True),
+    "L-N1": dict(_BASE, store="contract", inputs=("type", "n1"), local=True, graph=False, readout="lae",
+                 post_readout=True),
+    "L-N2": dict(_BASE, store="contract", inputs=("type", "n2"), local=True, graph=False, readout="lae",
+                 post_readout=True),
 }
+# Arms the packed file-store engine accepts: graph arms get its engine tag, no-graph arms run unchanged.
+JOINT_GRAPH_ARMS = ("B", "C", "C-node", "C-nofile", "C-filepos", "C-nofile-avg")
+JOINT_LOCAL_ARMS = ("L-full", "L-type", "L-N1", "L-N2")
 # Teacher arms (C plus an auxiliary field loss) are added by ``semgraph.stage2.teacher.arms``.
 
 
@@ -97,9 +114,10 @@ def arm_spec(name, policy="orig"):
     if engine not in ("dgl", "packed", "joint-packed"):
         raise ValueError(f"Unknown STAGE2_ENGINE={engine}")
     if engine == "joint-packed":
-        if name not in ("B", "C", "C-node"):
-            raise ValueError("STAGE2_ENGINE=joint-packed accepts B, C, C-node only")
-        spec["engine"] = "joint-packed-v1"
+        if name not in JOINT_GRAPH_ARMS + JOINT_LOCAL_ARMS:
+            raise ValueError(f"STAGE2_ENGINE=joint-packed accepts {', '.join(JOINT_GRAPH_ARMS + JOINT_LOCAL_ARMS)}")
+        if spec["graph"]:
+            spec["engine"] = "joint-packed-v1"
     if engine == "packed":
         if name not in ("P0", "P1", "P2", "P3", "P1-local"):
             raise ValueError("STAGE2_ENGINE=packed is for the pilot only")
@@ -195,15 +213,22 @@ class Session:
             self._batches[key] = sub
         return sub
 
-    def file_logits(self, model, files, pos, s, h):
+    def file_logits(self, model, files, pos, s, h, chunk=None):
+        """File logits of ``files`` from the outputs of the batch ``chunk`` (default: ``files``).
+        C-filepos pools only the line-eligible positives of a batch, so ``files`` can be a
+        subset; the packed plan is cached on the batch's subgraph per pooled file list."""
         if not self.joint:
             return model.file_logits(*file_pools(self, files, pos, s, h))
         from semgraph.stage2.packed import FilePlan
-        # All three joint arms score every file in each fixed subgraph.
-        sub = self.subgraph(files)
-        if not hasattr(sub, "_file_plan"):
-            sub._file_plan = FilePlan(self, files, pos)
-        return sub._file_plan.logits(model, s)
+        sub = self.subgraph(chunk if chunk is not None else files)
+        plans = getattr(sub, "_file_plans", None)
+        if plans is None:
+            plans = {}
+            sub._file_plans = plans
+        key = tuple(files)
+        if key not in plans:
+            plans[key] = FilePlan(self, files, pos)
+        return plans[key].logits(model, s)
 
     def batch_outputs(self, model, files):
         """(node positions, logits s, representation d or h, last hidden h) for a file batch."""
@@ -326,7 +351,7 @@ def train_model(session, spec, train_files, seed, batch_files, aux=None, log=pri
             if file_targets:
                 files = [f for f in chunk if f in file_targets]
                 if files:
-                    logits = session.file_logits(model, files, pos, s, h)
+                    logits = session.file_logits(model, files, pos, s, h, chunk)
                     y = torch.tensor([file_targets[f] for f in files], device=session.device)
                     terms["file"] = LAMBDA_F * F.binary_cross_entropy_with_logits(logits, y, reduction="sum") / n_files
             if aux is not None:
@@ -412,13 +437,23 @@ def fit_and_predict(data, spec, train_files, test_files, seed, batch_files, devi
         audit["r_shuffle"] = data.shuffle_stats
     a = None
     if spec["local"]:
-        a, audit["local"] = local.cross_fit(data, session.x, train_files, device)
+        a, audit["local"] = local.cross_fit(data, session.x, train_files, device,
+                                            rest_mode=spec.get("local_test", "full"))
     if not spec["graph"]:                               # the no-graph row: the local score itself
         logits = np.full(len(data.nodes), np.nan, dtype=np.float32)
         idx = np.array([i for f in test_files for i in data.by_file[f]], dtype=np.int64)
         logits[idx] = a[idx]
         audit["_local"] = a
-        return logits, {}, audit
+        file_logit = {}
+        if spec["post_readout"]:
+            # LogAvgExp of the local score over each file's scored nodes; b0 and gamma fitted on
+            # the training files' out-of-fold scores (no file was scored by a model fitted on it)
+            def pooled(f):
+                return lae(a[[i for i in data.by_file[f] if data.scored[i]]])
+            b0, gamma = fit_readout([pooled(f) for f in train_files], data.file_label(train_files), device)
+            file_logit = {f: b0 + gamma * pooled(f) for f in test_files}
+            audit["post_readout"] = {"b0": b0, "gamma": gamma, "training_scores": "out_of_fold"}
+        return logits, file_logit, audit
     session.set_local(a if a is not None else np.zeros(len(data.nodes), np.float32))
     t0 = time.time()
     model, train_audit = train_model(session, spec, train_files, seed, batch_files, aux, log)

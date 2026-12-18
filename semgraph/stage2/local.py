@@ -53,13 +53,20 @@ def predict(model, X, device="cpu"):
         return (((X - model["mean"]) / model["std"]) @ model["w"] + model["b"]).cpu().numpy()
 
 
-def cross_fit(data, X, train_files, device="cpu", *, training_only=False):
-    """Local logits for every node of ``data``: out-of-fold for the training files' nodes,
-    from the full training fit for every other node. Also returns an audit record."""
+def cross_fit(data, X, train_files, device="cpu", *, training_only=False, rest_mode="full"):
+    """Local logits for every node of ``data``: out-of-fold for the training files' nodes; for
+    every other node, from the full training fit (``rest_mode="full"``) or the mean of the inner
+    models' logits (``"average"``, the same kind of score the training nodes get). Also returns
+    an audit record."""
+    if rest_mode not in ("full", "average"):
+        raise ValueError(f"rest_mode {rest_mode!r}")
     groups = {f: data.rows[f]["split_group"] for f in train_files}
     inner = {f: inner_fold(groups[f]) for f in train_files}
     a = np.zeros(len(data.nodes), dtype=np.float32)
     sizes = []
+    train_set = set(train_files)
+    rest = np.array([i for f in data.files if f not in train_set for i in data.by_file[f]], dtype=np.int64)
+    rest_sum, models = np.zeros(len(rest), dtype=np.float64), 0
     for k in range(INNER):
         fit_files = [f for f in train_files if inner[f] != k]
         held = [f for f in train_files if inner[f] == k]
@@ -72,13 +79,19 @@ def cross_fit(data, X, train_files, device="cpu", *, training_only=False):
         held_idx = np.array([i for f in held for i in data.by_file[f]], dtype=np.int64)
         a[held_idx] = predict(model, X[held_idx], device)
         sizes.append(len(held))
+        if rest_mode == "average" and not training_only and len(rest):
+            rest_sum += predict(model, X[rest], device)
+            models += 1
     idx = data.nodes_of(train_files)
     audit = {"inner_folds": INNER, "held_out_files": sizes, "fit_nodes": int(len(idx)), "l2": L2}
     if training_only:      # timing needs only the cross-fitted training scores
         return a, audit
+    if rest_mode == "average":
+        if len(rest):
+            a[rest] = (rest_sum / models).astype(np.float32)
+        audit["rest"] = {"mode": "inner_average", "models": models}
+        return a, audit
     model = fit(X[idx], data.label[idx], device)
-    train_set = set(train_files)
-    rest = np.array([i for f in data.files if f not in train_set for i in data.by_file[f]], dtype=np.int64)
     if len(rest):
         a[rest] = predict(model, X[rest], device)
     return a, audit
