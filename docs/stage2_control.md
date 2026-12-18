@@ -70,6 +70,39 @@ cd /root/autodl-tmp && (
 
 The report directory printed after `CONTROL_DONE` contains `report.md`, `report.json` and `execution.json`. To verify an export locally, run `python3 stage2_publish_control.py <16-character-id>` using the matching publisher. Only an explicit `--push-public` requests creation of a public results branch. Training never publishes.
 
+## Publish the completed control
+
+Run this on the instance holding the original stores and report. This example selects the completed control `57a9238e22a552b5`. It checks the publisher hash, verifies the new folds against their originals and publishes to the **public** branch `results/b2r-stage2-control-57a9238e22a552b5`. The training branch and earlier result branches stay unchanged. Omitting `--push-public` runs only the local checks.
+
+```bash
+cd /root/autodl-tmp && (
+  set -e
+  d=$(mktemp -d)
+  trap 'rm -rf -- "$d"' EXIT
+  get_publisher() (
+    if [ "$1" = turbo ]; then source /etc/network_turbo || exit 1; fi
+    export GIT_TERMINAL_PROMPT=0
+    timeout 90 git -c http.version=HTTP/1.1 clone --depth 1 --filter=blob:none \
+      --no-checkout --single-branch -b stage2-control \
+      https://github.com/cappuccinnuo/ge-sc-llm-private.git "$d/$1" || exit 1
+    timeout 90 git -C "$d/$1" -c http.version=HTTP/1.1 show \
+      HEAD:docker/stage2_publish_control.py > "$d/pub.py" || exit 1
+    echo "eea9e8b88296f0cfd4f29de119f9edf25d8dfca5d4cfc18ad0c05c7ed83808d6  $d/pub.py" | sha256sum -c -
+  )
+  if [ -r /etc/network_turbo ]; then
+    get_publisher turbo || get_publisher normal
+  else
+    get_publisher normal
+  fi
+  install -m 700 "$d/pub.py" stage2_publish_control.py
+  python3 -u stage2_publish_control.py 57a9238e22a552b5 --push-public
+)
+```
+
+`EXPORT_OK` confirms local checks. Only `UPLOAD_OK` verifies the remote commit. The expected output includes 10 fold results, 40 prediction files, the reports, execution metadata, fold summary and checksums. A matching filtered run log is included when available. Investigate `LOG_MISSING` if the log is needed. The 40 previously trained folds are referenced through the follow-up report.
+
+After successful installation, retry a failed push from the same directory with `python3 -u stage2_publish_control.py 57a9238e22a552b5 --push-public`. Append `--ssh` to use an existing authorized GitHub SSH setup. The publisher refuses to replace a different remote commit. No GPU training is started by this command.
+
 ## Interpreting the report
 
 The primary contrast is C-nofile minus C-nofile-rewire on within-file node AP for DAppSCAN + LLMAV. Only files with both positive and negative scored nodes are rankable. Average within each category and fold, average folds, then give the two categories equal weight. This ranking needs no classification threshold. The bootstrap draws 5,000 samples of split groups with seed 0 and shares each group's weight across folds and categories. The corrected t-test uses the five paired fold means.

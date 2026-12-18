@@ -1,5 +1,11 @@
 # SemGraph Stage 2 — change record
 
+## 2026-12-18 · Structure control completed on A51
+
+The operator's terminal reported completion of all 10 new folds and the report for `57a9238e22a552b5`. The original V2s graph scored 3.21 points higher than the rewired control on DAppSCAN and LLMAV within-file node AP, with a paired split-group bootstrap interval of +2.14 to +4.34 points across 5,000 resamples. This is an exploratory result on two categories and one rewiring. It does not establish gains on unseen categories or individual edge types. Source attribution includes edge-attribute alignment.
+
+The [publication command](../stage2_control.md#publish-the-completed-control) passed a local test using synthetic data and a temporary Git remote. Actual publication awaits verification of the GitHub branch. Training code and settings are unchanged. See the [handover](handover.md).
+
 ## 2026-12-18 · Online bootstrap recovery
 
 The initial A51 download at `4ce0daa9` failed before training. GitHub REST returned HTTP 403 and Raw connections timed out. The exact 403 cause is unknown. The [new runbook](../stage2_control.md#recovery-for-http-403-and-raw-timeouts) uses a shallow filtered Git checkout on github.com with optional AutoDL network acceleration. The launcher checks cached hashes, stages missing files from the checkout with SHA-256 verification and atomic rename, and preserves the standalone HTTP fallback. No model code, feature store, fold, batch, worker policy, objective or training output changed.
