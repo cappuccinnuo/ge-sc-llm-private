@@ -198,7 +198,7 @@ class Student(nn.Module):
     paths), ``correction`` ("graph", "local" or None), ``readout`` (READOUTS or None)."""
 
     def __init__(self, ntypes, etypes, dims, inputs=("type",), attr=False, correction=None, readout=None,
-                 hidden=128, heads=8, layers=2, temperature=1.0, aux_fields=None):
+                 hidden=128, heads=8, layers=2, temperature=1.0, aux_fields=None, split=False):
         super().__init__()
         self.inputs, self.correction, self.readout_kind = tuple(inputs), correction, readout
         self.ntypes, self.etypes = list(ntypes), list(etypes)
@@ -223,6 +223,19 @@ class Student(nn.Module):
         elif readout == "hmean":
             self.file_out = nn.Linear(hidden, 1)
         self.aux = nn.ModuleDict({name: nn.Linear(hidden, size) for name, size in (aux_fields or {}).items()})
+        self.evidence = None
+        if split:
+            # Split file head (docs/stage2_split.md): u_i = w^T h_i + b on the hidden state before
+            # the graph correction, pooled per file by the session. Built without touching the
+            # global RNG, so the node path initialises exactly as the same arm without the head.
+            with torch.random.fork_rng(devices=[]):
+                self.evidence = nn.Linear(hidden, 1)
+            if correction is None:  # A-file-full never optimises the unused node readout
+                self.out.requires_grad_(False)
+
+    def file_evidence(self, h):
+        """Per-node file evidence u = w^T h + b of the split head (h: [nodes, hidden])."""
+        return self.evidence(h).squeeze(-1)
 
     def embed(self, g):
         h, x = {}, {}

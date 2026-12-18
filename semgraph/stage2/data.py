@@ -71,6 +71,7 @@ class CategoryData:
         self.line_eligible = np.array([self.rows[r["file"]]["line_eligible"] for r in self.nodes])
         self.task_node = self.scored & self.line_eligible          # line-task population
         self.shuffle_r = shuffle_r
+        self.n2_mode = n2_mode or "context"   # checked against each arm (a shared worker store)
         self.shuffle_stats = None
         self.admission = None
 

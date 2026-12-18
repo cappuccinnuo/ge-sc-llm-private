@@ -36,6 +36,7 @@ from pathlib import Path
 import numpy as np
 
 from semgraph.stage2.metrics import best_threshold  # noqa: F401  (one threshold rule for training and evaluation)
+from semgraph.stage2.losses import CLEAN_NEGATIVES
 from semgraph.stage2.rewire import SPEC as REWIRE
 
 EPOCHS, LR, MAX_LR = 50, 2e-4, 5e-3
@@ -102,6 +103,36 @@ ARMS = {
     "C-nofile-rewire": dict(_BASE, store="contract", inputs=FULL, attr=True, readout="lae", node_loss="policy",
                             local=True, correction="graph", post_readout=True, rewire=REWIRE),
 }
+
+
+# Step A (docs/stage2_split.md): a file head of its own on the hidden state before the graph
+# correction, u_i = w^T h_i + b pooled per file (mean or LogAvgExp_1), with the gradient into the
+# shared encoder scaled by lambda (zero during the warm-up); and clean files' scored nodes as weak
+# negatives. The node path of every split arm is C-nofile's; A-file-full is a dedicated file model.
+SPLIT_ENGINE = "joint-packed-split-v1"
+SPLIT_WARMUP = 10
+
+
+def _split(pool, lam, warmup):
+    return {"version": "split-v1", "source": "pre_correction_h", "pool": pool, "lambda": lam,
+            "warmup_epochs": warmup, "temperature": 1.0}
+
+
+_C_SPLIT = dict(_BASE, store="contract", inputs=FULL, attr=True, node_loss="policy", file_loss="all", local=True,
+                correction="graph")
+ARMS.update({
+    "C-split-detach": dict(_C_SPLIT, split=_split("mean", 0.0, 0)),
+    "C-split-lambda": dict(_C_SPLIT, split=_split("mean", 0.1, SPLIT_WARMUP)),
+    "C-split-LAE": dict(_C_SPLIT, split=_split("lae", 0.1, SPLIT_WARMUP)),
+    "C-nofile-cleanneg": dict(ARMS["C-nofile"], clean_negatives=dict(CLEAN_NEGATIVES)),
+    "C-split-lambda-cleanneg": dict(_C_SPLIT, split=_split("mean", 0.1, SPLIT_WARMUP),
+                                    clean_negatives=dict(CLEAN_NEGATIVES)),
+    # two standard HGT layers, the same inputs and admitted R, mean pooling, file loss alone
+    "A-file-full": dict(_BASE, store="contract", inputs=FULL, attr=True, node_loss=None, file_loss="all",
+                        split=_split("mean", 1.0, 0)),
+})
+SPLIT_ARMS = ("C-split-detach", "C-split-lambda", "C-split-LAE", "C-nofile-cleanneg", "C-split-lambda-cleanneg",
+              "A-file-full")
 # Arms the packed file-store engine accepts: graph arms get its engine tag, no-graph arms run unchanged.
 JOINT_GRAPH_ARMS = ("B", "C", "C-node", "C-nofile", "C-filepos", "C-nofile-avg", "C-nofile-rewire")
 JOINT_LOCAL_ARMS = ("L-full", "L-type", "L-N1", "L-N2")
@@ -113,6 +144,8 @@ def arm_spec(name, policy="orig"):
     table = dict(ARMS, **teacher_arms.ARMS)
     if name not in table:
         raise ValueError(f"unknown arm {name!r} (one of {sorted(table)})")
+    if name in SPLIT_ARMS and policy != "orig":
+        raise ValueError("Step A requires the original node policy")
     spec = dict(table[name], name=name)
     if spec["node_loss"] == "policy":
         spec["node_loss"] = policy
@@ -120,9 +153,12 @@ def arm_spec(name, policy="orig"):
     if engine not in ("dgl", "packed", "joint-packed"):
         raise ValueError(f"Unknown STAGE2_ENGINE={engine}")
     if engine == "joint-packed":
-        if name not in JOINT_GRAPH_ARMS + JOINT_LOCAL_ARMS:
-            raise ValueError(f"STAGE2_ENGINE=joint-packed accepts {', '.join(JOINT_GRAPH_ARMS + JOINT_LOCAL_ARMS)}")
-        if spec["graph"]:
+        accepted = JOINT_GRAPH_ARMS + JOINT_LOCAL_ARMS + SPLIT_ARMS
+        if name not in accepted:
+            raise ValueError(f"STAGE2_ENGINE=joint-packed accepts {', '.join(accepted)}")
+        if name in SPLIT_ARMS:
+            spec["engine"] = SPLIT_ENGINE
+        elif spec["graph"]:
             spec["engine"] = "joint-packed-v1"
     if engine == "packed":
         if name not in ("P0", "P1", "P2", "P3", "P1-local"):
@@ -159,7 +195,7 @@ class Session:
 
         from semgraph.stage2 import model as M
         self.data, self.spec, self.device = data, spec, device
-        self.joint = spec.get("engine") == "joint-packed-v1"
+        self.joint = spec.get("engine") in ("joint-packed-v1", SPLIT_ENGINE)
         self.packed = self.joint or spec.get("engine") == "packed-v1"
         self._batches = {}
         self.inputs = data.inputs(spec["inputs"])
@@ -229,6 +265,9 @@ class Session:
         subset; the packed plan is cached on the batch's subgraph per pooled file list."""
         if not self.joint:
             return model.file_logits(*file_pools(self, files, pos, s, h))
+        return self._file_plan(files, pos, chunk).logits(model, s)
+
+    def _file_plan(self, files, pos, chunk=None):
         from semgraph.stage2.packed import FilePlan
         sub = self.subgraph(chunk if chunk is not None else files)
         plans = getattr(sub, "_file_plans", None)
@@ -238,7 +277,23 @@ class Session:
         key = tuple(files)
         if key not in plans:
             plans[key] = FilePlan(self, files, pos)
-        return plans[key].logits(model, s)
+        return plans[key]
+
+    def split_file_logits(self, model, files, pos, h, chunk=None):
+        """File logits of the split head: per-node evidence u = w^T h + b pooled over each file's
+        scored nodes (mean, or LogAvgExp at the head's temperature). ``h`` may be gated."""
+        import torch
+        split = self.spec["split"]
+        u = model.file_evidence(h)
+        if self.joint:
+            return self._file_plan(files, pos, chunk).pool(u, split["pool"], split["temperature"])
+        t, pooled = split["temperature"], []
+        for v in file_pools(self, files, pos, u, h)[0]:
+            if not len(v):
+                raise ValueError("A file in the batch has no scored nodes")
+            pooled.append(v.mean() if split["pool"] == "mean"
+                          else t * (torch.logsumexp(v / t, 0) - math.log(len(v))))
+        return torch.stack(pooled)
 
     def batch_outputs(self, model, files):
         """(node positions, logits s, representation d or h, last hidden h) for a file batch."""
@@ -279,7 +334,8 @@ def build_model(session, spec, aux_fields=None):
     from semgraph.stage2 import model as M
     return M.Student(session.graph.ntypes, session.etypes, session.dims, inputs=spec["inputs"], attr=spec["attr"],
                      correction=spec["correction"], readout=spec["readout"], hidden=HIDDEN, heads=HEADS,
-                     layers=LAYERS, temperature=TEMPERATURE, aux_fields=aux_fields).to(session.device)
+                     layers=LAYERS, temperature=TEMPERATURE, aux_fields=aux_fields,
+                     split=bool(spec.get("split"))).to(session.device)
 
 
 def file_loss_files(data, spec, train_files):
@@ -299,6 +355,46 @@ def _flat_grad(term, params):
     return torch.cat([(g if g is not None else torch.zeros_like(p)).reshape(-1) for g, p in zip(grads, params)])
 
 
+def split_lambda(split, epoch):
+    """The encoder gate at a 0-based epoch: zero during the warm-up, then the arm's lambda."""
+    return 0.0 if epoch < split["warmup_epochs"] else float(split["lambda"])
+
+
+def gate(h, lam):
+    """h_file = stopgrad(h) + lam (h - stopgrad(h)): forward value h, gradient into h scaled by lam."""
+    if lam == 1.0:
+        return h
+    if lam == 0.0:
+        return h.detach()
+    d = h.detach()
+    return d + lam * (h - d)
+
+
+def split_probes(split, epochs=None):
+    """1-based audit epochs, the same for every split arm: first, the last epoch of the standard
+    warm-up, the first epoch after it, middle, last (1, 10, 11, 25, 50 at 50 epochs)."""
+    epochs = epochs or EPOCHS
+    w = split["warmup_epochs"] or SPLIT_WARMUP
+    return sorted({e for e in (1, w, w + 1, epochs // 2, epochs) if 1 <= e <= epochs})
+
+
+def _split_groups(model):
+    """Parameter groups of the split audit: the shared encoder (input projections and the HGT
+    layers before the correction), the node-only path (correction and output), the file head."""
+    enc = [p for m in (model.proj, model.layers) for p in m.parameters() if p.requires_grad]
+    node = [p for name in ("correct", "out") if getattr(model, name, None) is not None
+            for p in getattr(model, name).parameters() if p.requires_grad]
+    head = [p for p in model.evidence.parameters() if p.requires_grad]
+    return enc, node, head
+
+
+def _cosine(a, b):
+    import torch.nn.functional as F
+    if a is None or b is None or float(a.norm()) == 0.0 or float(b.norm()) == 0.0:
+        return None                                        # undefined for a zero-norm gradient
+    return float(F.cosine_similarity(a, b, dim=0))
+
+
 def train_model(session, spec, train_files, seed, batch_files, aux=None, log=print, *, probe_epochs=None):
     """(model, audit). The audit holds the node-loss weights and, where more than one loss
     term trains the model, the gradient of each term (node, file, aux) over all parameters at
@@ -309,8 +405,15 @@ def train_model(session, spec, train_files, seed, batch_files, aux=None, log=pri
     from semgraph.stage2 import losses
     torch.manual_seed(seed)
     data = session.data
-    weights, weight_audit = (losses.node_weights(data, train_files, ALPHA if spec["node_loss"] == "bal" else 0.0, TAU)
-                             if spec["node_loss"] else (np.zeros(len(data.nodes), np.float32), None))
+    split = spec.get("split")
+    if spec.get("clean_negatives"):
+        if spec["node_loss"] != "orig":
+            raise ValueError("Clean-file negatives are defined for the original node loss only")
+        weights, weight_audit = losses.clean_negative_weights(data, train_files)
+    else:
+        weights, weight_audit = (losses.node_weights(data, train_files, ALPHA if spec["node_loss"] == "bal" else 0.0,
+                                                     TAU)
+                                 if spec["node_loss"] else (np.zeros(len(data.nodes), np.float32), None))
     w = torch.tensor(weights, device=session.device)
     file_targets = {f: float(data.rows[f]["target"]) for f in file_loss_files(data, spec, train_files)}
     model = build_model(session, spec, aux.fields if aux else None)
@@ -325,6 +428,10 @@ def train_model(session, spec, train_files, seed, batch_files, aux=None, log=pri
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=MAX_LR, total_steps=EPOCHS)
     probes = dict(zip((0, EPOCHS // 2, EPOCHS - 1), GRADIENT_EPOCHS))
     gradients = []
+    split_audit = []
+    if split:
+        enc_params, node_params, head_params = _split_groups(model)
+        audit_epochs = {e - 1 for e in split_probes(split)}
     model.train()
     n_files = max(len(file_targets), 1)
     chunks = batches(train_files, batch_files)
@@ -337,7 +444,9 @@ def train_model(session, spec, train_files, seed, batch_files, aux=None, log=pri
     for epoch in range(steps):
         opt.zero_grad()
         # Joint runs preserve the gradient audit on both training objectives.
-        sums = {} if epoch in probes and (not session.packed or session.joint) else None
+        sums = {} if epoch in probes and (not session.packed or session.joint) and not split else None
+        lam = split_lambda(split, epoch) if split else None
+        ssum = {} if split and epoch in audit_epochs else None
         for batch_id, chunk in enumerate(chunks):
             pos, s, rep, h = session.batch_outputs(model, chunk)
             terms = {}
@@ -361,12 +470,32 @@ def train_model(session, spec, train_files, seed, batch_files, aux=None, log=pri
             if file_targets:
                 files = [f for f in chunk if f in file_targets]
                 if files:
-                    logits = session.file_logits(model, files, pos, s, h, chunk)
                     y = torch.tensor([file_targets[f] for f in files], device=session.device)
+                    if split:
+                        logits = session.split_file_logits(model, files, pos, gate(h, lam), chunk)
+                    else:
+                        logits = session.file_logits(model, files, pos, s, h, chunk)
                     terms["file"] = LAMBDA_F * F.binary_cross_entropy_with_logits(logits, y, reduction="sum") / n_files
+                    if ssum is not None:
+                        # Diagnostic only: the same file loss through an ungated head (identical
+                        # forward values), differentiated without touching .grad or the optimiser.
+                        raw = LAMBDA_F * F.binary_cross_entropy_with_logits(
+                            session.split_file_logits(model, files, pos, h, chunk), y, reduction="sum") / n_files
+                        for key, term, group in (("file_raw/encoder", raw, enc_params),
+                                                 ("file_delivered/encoder", terms["file"], enc_params),
+                                                 ("file/node_path", terms["file"], node_params),
+                                                 ("file/head", terms["file"], head_params)):
+                            if group:
+                                g = _flat_grad(term, group)
+                                ssum[key] = g if key not in ssum else ssum[key] + g
             if aux is not None:
                 terms["aux"] = aux.loss(model, pos, rep)
             live = {k: v for k, v in terms.items() if v.requires_grad}
+            if ssum is not None and "node" in live:
+                for key, group in (("node/encoder", enc_params), ("node/node_path", node_params)):
+                    if group:
+                        g = _flat_grad(live["node"], group)
+                        ssum[key] = g if key not in ssum else ssum[key] + g
             if sums is not None:
                 for k, v in live.items():
                     g = _flat_grad(v, params)
@@ -378,6 +507,17 @@ def train_model(session, spec, train_files, seed, batch_files, aux=None, log=pri
             gradients.append({"epoch": probes[epoch], "norm": {k: float(sums[k].norm()) for k in names},
                               "cosine": {f"{a}/{b}": float(F.cosine_similarity(sums[a], sums[b], dim=0))
                                          for i, a in enumerate(names) for b in names[i + 1:]}})
+        if ssum is not None:
+            norm = {k: float(v.norm()) for k, v in sorted(ssum.items())}
+            node_n = norm.get("node/encoder")
+            split_audit.append({
+                "epoch": epoch + 1, "lambda": lam, "norm": norm,
+                "ratio_file_raw_to_node": (norm["file_raw/encoder"] / node_n
+                                           if node_n and "file_raw/encoder" in norm else None),
+                "ratio_file_delivered_to_node": (norm["file_delivered/encoder"] / node_n
+                                                 if node_n and "file_delivered/encoder" in norm else None),
+                "cosine_node_file_raw": _cosine(ssum.get("node/encoder"), ssum.get("file_raw/encoder")),
+                "cosine_node_file_delivered": _cosine(ssum.get("node/encoder"), ssum.get("file_delivered/encoder"))})
         opt.step()
         sched.step()
         done = epoch + 1
@@ -391,6 +531,8 @@ def train_model(session, spec, train_files, seed, batch_files, aux=None, log=pri
                 f"seconds/epoch={rate:.3f} remaining_fit={(steps - done) * rate:.0f}s")
             last, last_epoch = now, done
     audit = {"weights": weight_audit, "gradients": gradients}
+    if split:
+        audit["split_gradients"] = split_audit
     if probe_epochs is not None:
         audit["probe_seconds"] = times
     return model, audit
@@ -406,10 +548,14 @@ def predict(session, model, files, batch_files):
         for chunk in batches(files, batch_files):
             pos, s, _, h = session.batch_outputs(model, chunk)
             logits[pos.cpu().numpy()] = s.cpu().numpy()
-            if session.spec["readout"]:
+            if session.spec.get("split"):
+                fs = session.split_file_logits(model, chunk, pos, h)
+            elif session.spec["readout"]:
                 fs = session.file_logits(model, chunk, pos, s, h)
-                for f, v in zip(chunk, fs.cpu().numpy()):
-                    file_logit[f] = float(v)
+            else:
+                continue
+            for f, v in zip(chunk, fs.cpu().numpy()):
+                file_logit[f] = float(v)
     return logits, file_logit
 
 
@@ -440,8 +586,19 @@ def lae(values, t=TEMPERATURE):
 
 def fit_and_predict(data, spec, train_files, test_files, seed, batch_files, device, aux=None, log=print):
     """Train on ``train_files`` and score ``test_files``: (node logits, file logits, audit)."""
-    from semgraph.stage2 import local
+    from semgraph.stage2 import local, losses
+    # A worker builds one store per process with default options: an arm whose R shuffle or N2
+    # mode differs from the store's would otherwise run silently with the store's (pool bug).
+    if bool(spec["shuffle_r"]) != bool(getattr(data, "shuffle_r", None)) or \
+            spec["n2_mode"] != getattr(data, "n2_mode", "context"):
+        raise ValueError(f"{spec['name']}: store built with shuffle_r={getattr(data, 'shuffle_r', None)} "
+                         f"n2_mode={getattr(data, 'n2_mode', 'context')}, arm needs shuffle_r={spec['shuffle_r']} "
+                         f"n2_mode={spec['n2_mode']}")
     audit = {}
+    if spec.get("split") or spec.get("clean_negatives"):
+        p, q, u = losses.populations(data, train_files)
+        audit["populations"] = {"P_files": len(p), "Q_files": len(q), "U_files": len(u),
+                                "P_task_nodes": int(len(data.nodes_of(train_files)))}
     session = Session(data, spec, device, seed, train_files=train_files)
     if spec.get("rewire"):
         audit["rewire"] = session.rewire_audit
@@ -451,7 +608,7 @@ def fit_and_predict(data, spec, train_files, test_files, seed, batch_files, devi
     if spec["local"]:
         a, audit["local"] = local.cross_fit(data, session.x, train_files, device,
                                             rest_mode=spec.get("local_test", "full"))
-        if spec.get("rewire"):
+        if spec.get("rewire") or spec["name"] in SPLIT_ARMS:
             # Historical folds saved held-out values and outer fit counts only.
             # Fingerprint every training node, including unscored context nodes.
             idx = np.sort(np.concatenate([np.asarray(data.by_file[f]) for f in train_files]))
@@ -502,7 +659,7 @@ def fit_and_predict(data, spec, train_files, test_files, seed, batch_files, devi
 def parameter_counts(model):
     """Trainable parameters in total and by part (the capacity of C against C-node)."""
     parts = {"total": sum(p.numel() for p in model.parameters() if p.requires_grad)}
-    for name in ("proj", "layers", "correct", "out", "aux"):
+    for name in ("proj", "layers", "correct", "out", "aux", "evidence"):
         module = getattr(model, name, None)
         if module is not None:
             parts[name] = sum(p.numel() for p in module.parameters() if p.requires_grad)
@@ -543,6 +700,32 @@ def write_csv(path, header, rows):
 
 
 NODE_HEADER = ["fold", "file", "source", "split_group", "key", "type", "group", "label", "logit", "exposed", "local"]
+# Step A: every scored node of every test file, with its population (P line task, Q weak zero,
+# U no usable line label) and label provenance; the legacy nodes table keeps P alone.
+ALL_NODE_HEADER = ["fold", "file", "source", "family", "split_group", "key", "type", "group", "population",
+                   "target", "label", "label_source", "logit", "exposed"]
+
+
+def all_node_rows(data, fold, files, logits, train_files=()):
+    groups = exposed_groups(data, train_files)
+    rows = []
+    for i in data.nodes_of(files, task=False):
+        r, f = data.nodes[i], data.nodes[i]["file"]
+        row = data.rows[f]
+        if data.task_node[i]:
+            pop, label, provenance = "P", int(data.label[i]), "observed"
+        elif not row["target"]:
+            pop, label, provenance = "Q", 0, "weak_zero"
+        else:
+            pop, label, provenance = "U", "", "none"
+        if not np.isfinite(logits[i]):
+            raise ValueError(f"Non-finite node logit in {f}")
+        rows.append([fold, f, row["source"], row["family"], row["split_group"], r["key"], r["type"], r["group"],
+                     pop, int(row["target"]), label, provenance, float(logits[i]),
+                     int(row["split_group"] in groups)])
+    return rows
+
+
 FILE_HEADER = ["fold", "file", "source", "family", "split_group", "target", "logit", "nodes", "types", "exposed"]
 
 
@@ -575,6 +758,18 @@ def file_rows(data, fold, files, file_logit, train_files=()):
     return rows
 
 
+def prediction_hashes(folder, config):
+    """Only for the new Step A outputs. Missing files must fail on resume."""
+    names = ["files"]
+    if config["arm"]["node_loss"]:
+        names.append("nodes")
+    if config["inner_threshold"]:
+        names += ["inner_" + name for name in names]
+    if config["arm"]["node_loss"]:
+        names.append("all_nodes")
+    return {n: hashlib.sha256((folder / (n + ".csv.gz")).read_bytes()).hexdigest() for n in names}
+
+
 def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1, batch_files=16, device="cpu",
              inner_threshold=False, aux_loader=None, log=print):
     import platform
@@ -589,6 +784,9 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
     if result_path.exists():
         old = json.loads(result_path.read_text())
         if old.get("config_sha256") == key:
+            if spec["name"] in SPLIT_ARMS and (digest(old["config"]) != key or
+                    old.get("prediction_sha256") != prediction_hashes(folder, cfg)):
+                raise ValueError(f"Changed Step A fold. Move {folder} aside and resume to refit just that fold.")
             log(f"{spec['name']} {category} fold {fold}: present, skipped")
             return old
         raise RuntimeError(f"{result_path} holds another configuration ({old.get('config_sha256', '?')[:12]}); "
@@ -615,6 +813,11 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
         if spec.get("rewire"):
             for field in ("local", "local_train_sha256", "local_partition_sha256", "rewire"):
                 result["inner"][field] = audit[field]
+        if spec["name"] in SPLIT_ARMS:
+            for field in ("weights", "populations", "split_gradients", "parameters", "local",
+                          "local_train_sha256", "local_partition_sha256", "post_readout"):
+                if field in audit:
+                    result["inner"][field] = audit[field]
         if "train_seconds" in audit:
             result["inner"]["train_seconds"] = audit["train_seconds"]
         if spec["attr"]:
@@ -625,6 +828,9 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
     local = audit.pop("_local", None)
     if spec["node_loss"]:
         write_csv(folder / "nodes.csv.gz", NODE_HEADER, node_rows(data, fold, test_files, logits, train_files, local))
+        if spec.get("split") or spec.get("clean_negatives"):
+            write_csv(folder / "all_nodes.csv.gz", ALL_NODE_HEADER,
+                      all_node_rows(data, fold, test_files, logits, train_files))
     if file_logit:
         write_csv(folder / "files.csv.gz", FILE_HEADER, file_rows(data, fold, test_files, file_logit, train_files))
     idx = data.nodes_of(test_files)
@@ -638,6 +844,8 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
                   test_composition=composition(data, idx), finished=time.time(),
                   quick={f"{task}_f1_all_sources": 2 * tp / max(2 * tp + fp + fn, 1), f"test_{task}s": len(y)},
                   stack=_stack(device), python=platform.python_version())
+    if spec["name"] in SPLIT_ARMS:
+        result["prediction_sha256"] = prediction_hashes(folder, cfg)
     write_json(result_path, result)
     score = result["quick"][f"{task}_f1_all_sources"]
     log(f"{spec['name']} {category} fold {fold}: {task} F1 (all sources, logit > 0) {100 * score:.2f}")

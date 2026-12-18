@@ -139,6 +139,20 @@ class FilePlan:
         if (counts == 0).any():
             raise ValueError("A file in the batch has no scored nodes")
         self.log_count = counts.float().log()
+        self.counts = counts.float()
+
+    def pool(self, values, kind, t=1.0):
+        """Per-file mean or stable LogAvgExp_t of per-node ``values`` over scored nodes (split head)."""
+        v = values.index_select(0, self.keep)
+        if kind == "mean":
+            return v.new_zeros(self.count).index_add_(0, self.file, v) / self.counts
+        if kind != "lae":
+            raise ValueError(f"Unknown split pooling {kind!r}")
+        s = v / t
+        maxima = s.new_full((self.count,), -torch.inf)
+        maxima.scatter_reduce_(0, self.file, s.detach(), "amax")
+        sums = s.new_zeros(self.count).index_add_(0, self.file, (s - maxima.index_select(0, self.file)).exp())
+        return t * (maxima + sums.log() - self.log_count)
 
     def logits(self, model, scores):
         if model.readout_kind != "lae":

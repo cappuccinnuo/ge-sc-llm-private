@@ -1,5 +1,40 @@
 # SemGraph Stage 2 — change record
 
+## 2026-12-18 · Split-loss Step A on `stage2-split-loss`
+
+### Reason and scope
+
+Joint training (C) ranked scored nodes 10.2 within-file AP points below C-nofile but detected files better (D+L file AP 85.02 against 74.18). Step A tests a file head of its own on the hidden state before the graph correction, with the gradient into the shared encoder scaled by lambda, and clean files' lines as weak negatives. It selects one system on DoS and arithmetic before the five-category confirmation. The [runbook](../stage2_split.md) holds the design, the metrics, the six decision rules and the commands.
+
+### Changes
+
+| File | Change | Default for existing arms |
+|---|---|---|
+| `model.py` | Optional evidence head `u = w^T h + b`, created without touching the global RNG | absent; no change to parameters or initialisation |
+| `packed.py` | `FilePlan.pool`: segmented mean and stable LogAvgExp of per-node values | unused |
+| `losses.py` | `populations` (P, Q, U) and `clean_negative_weights` (cleanneg-v1) | unused |
+| `data.py` | Records the store's N2 mode | none |
+| `train.py` | Six arms (engine `joint-packed-split-v1`), the gate with warm-up, the encoder-only gradient audit at epochs 1, 10, 11, 25 and 50, the split file path in training and prediction, the expanded `all_nodes` export, and a guard refusing arms whose R shuffle or N2 mode differs from the worker's store | published arm specifications and digests unchanged (pinned by tests) |
+| `split_metrics.py` | File metrics with FPR, gated Top-1/Top-3, raw and gate-aware all-file node AP, systems and the decision rules | new |
+| `split_auto.py` | `check`, `smoke`, `auto`, `report`: reuse by digest, preflight, repeat tolerance, 60 folds, verification, report and `decision.json` | new |
+| `docker/stage2_split.sh`, `docker/stage2_publish_split.py` | Pinned launcher (16 modules) and create-only exporter | new |
+| `split_checks.py` | Reference and packed parity, memory probe, per-file and per-node coverage, inner and outer consistency, prior output verification and view hashes | new |
+| `tests/stage2/test_split.py` | Routing, losses, controls, drift, worker budget, incomplete predictions, thresholds and end-to-end export regression tests | new |
+
+### Review and operational changes
+
+- The split head uses the pre-correction representation. Scaling applies to the encoder gradient alone. Freeze the unused node readout in A-file-full so the trainable count describes the actual detector. Reject overlapping P/Q roles. Record inner and outer weighting, local-fit fingerprints and gradient checks.
+- Reject stale failed smoke records on restart and recompute successful comparisons. Verify each of the ten paired detach folds, including logit drift and within-file AP. Record fixed-decision flips and Top-1 changes. Stop model choice on drift and retain a review report.
+- Verify the 150 archived inputs for control view `57a9238e22a552b5` against the follow-up checksums and pin all inputs for report regeneration. Recompute the A-file-full threshold from its inner predictions, verify the identities of all P, Q and U nodes, and reject incomplete or non-finite cells. Verify the expanded exports and result digests before publishing.
+- Include C, C-nofile and L-full alongside the six new arms and both gate/ranker pairings. Report source and fold metrics, raw and gated AP, clean-file false alarms and threshold-free ranking. Do not impute unavailable historical Q logits. Limit reporting concurrency by available RAM and CPU.
+- Verify same-weight DGL versus packed gradients at launch. Bound workers by the available CPU, RAM and GPU memory using a training-only probe. Retain OOM backoff without a batch change. The launcher logs historical fit estimates as well as the actual smoke duration. The optional hourly price changes logging only.
+
+### Tests and remaining issues
+
+CPU checks on the supplied patch passed 153 Stage 2 tests in the available model environment. The 13 additional installer and download tests passed separately under Python 3.12. After hardening, all 17 split tests and 45 selected model, training, packed and report regressions passed. The graph and B2R suite passed 123 tests. The full synthetic 60-fold run used 50 epochs. Rerunning preserved every result hash. Report-only regeneration and the two-worker report matched the serial report. The export was checked locally without uploading. A local filtered Git checkout exercised fallback and detached launch.
+
+The archived C gate gave 611/881 versus 545/881 Top-1 hits with C-nofile versus C ranking. The 743 accepted decisions were identical. No Step A result ID exists on AutoDL yet. On-device CUDA parity and timing remain to be measured. Follow the [runbook](../stage2_split.md#autodl). Use `auto` to start or resume, `report` to rebuild only. The next five categories stay disabled pending a frozen decision.
+
 ## 2026-12-18 · Verified upload and independent ranking check
 
 The [published report](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/374b5997beaeb0ea8a8d85651c53d3ff061fac86/reports/report.json) for run `57a9238e22a552b5` is pinned to commit `374b5997beaeb0ea8a8d85651c53d3ff061fac86`. Checked 57 Git objects and all 56 SHA-256 entries. The ten rewired results and 40 prediction tables also matched the checksums recorded with the paired predictions. The [execution record](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/374b5997beaeb0ea8a8d85651c53d3ff061fac86/reports/execution.json) shows batch 256 and four workers for both categories. No training settings or results were changed.
