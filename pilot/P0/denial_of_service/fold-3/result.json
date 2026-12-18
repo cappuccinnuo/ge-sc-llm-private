@@ -1,0 +1,101 @@
+{
+ "audit": {
+  "gradients": [],
+  "parameters": {
+   "aux": 0,
+   "layers": 7773992,
+   "out": 129,
+   "proj": 2688,
+   "total": 7776809
+  },
+  "train_seconds": 16.77029037475586,
+  "weights": {
+   "alpha": 0.0,
+   "eligible_nodes": 105400,
+   "tau": 5.0
+  }
+ },
+ "config": {
+  "arm": {
+   "attr": false,
+   "aux": null,
+   "correction": null,
+   "engine": "packed-v1",
+   "file_loss": null,
+   "fixed_readout": false,
+   "graph": true,
+   "inputs": [
+    "type"
+   ],
+   "local": false,
+   "n2_mode": "context",
+   "name": "P0",
+   "node_loss": "orig",
+   "post_readout": false,
+   "readout": null,
+   "shuffle_r": false,
+   "store": "node"
+  },
+  "batch_files": 0,
+  "category": "denial_of_service",
+  "fold": 3,
+  "inner_threshold": true,
+  "n2": null,
+  "protocol": "stage2-fold-local-v1",
+  "schedule": {
+   "alpha": 0.5,
+   "epochs": 50,
+   "heads": 8,
+   "hidden": 128,
+   "lambda_f": 1.0,
+   "layers": 2,
+   "lr": 0.0002,
+   "max_lr": 0.005,
+   "tau": 5.0,
+   "temperature": 1.0
+  },
+  "seed": 1,
+  "split_sha256": "0aadb05afebd76a0a10a20cc7744aba5aa53d450ebc1d173482eec2ee2745621",
+  "store": {
+   "edges": "edge-attrs-v2",
+   "graph_sha256": "ae1f130c11d13c6160972424508a3ccdb7b479f8843c5b35187040dc0801d992",
+   "level": "node",
+   "n1": "ir-bits-v1",
+   "normalize": "normalize-v1",
+   "variant": "V2s",
+   "version": "stage2-store-v1"
+  }
+ },
+ "config_sha256": "da259bf07b7092f3a5d904f3a296c98d63bae53437c0cfc4620e9b2d00b551d3",
+ "finished": 1797570590.2713718,
+ "inner": {
+  "held_out_files": 58,
+  "thresholds": {
+   "node": -0.32992689311504364
+  },
+  "train_seconds": 14.303684949874878
+ },
+ "python": "3.12.3",
+ "quick": {
+  "node_f1_all_sources": 0.5062937062937063,
+  "test_nodes": 31839
+ },
+ "stack": {
+  "device": "cuda:0",
+  "dgl": "2.4.0+cu124",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+  "tf32": false,
+  "torch": "2.8.0+cu128"
+ },
+ "started": 1797570551.1018386,
+ "test_composition": {
+  "DAppSCAN/nodes": 22496,
+  "DAppSCAN/positives": 395,
+  "LLMAV/nodes": 6671,
+  "LLMAV/positives": 304,
+  "SolidiFI/nodes": 2672,
+  "SolidiFI/positives": 1478
+ },
+ "test_files": 55,
+ "train_files": 196
+}

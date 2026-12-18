@@ -1,0 +1,1160 @@
+PACKED_READY mode=auto
+Stage 2 device cuda:0 NVIDIA RTX PRO 6000 Blackwell Workstation Edition, sm_120, 94.4/95.0 GiB free (FP32 + DGL)
+HARDWARE gpu=NVIDIA RTX PRO 6000 Blackwell Workstation Edition free_GiB=94.3 cpus=16 ram_available_GiB=110.0
+TUNE denial_of_service reference=P1 training_partitions_only
+PARITY_OK P0 files=8 nodes=2850 logit_abs_max=1.19e-07 grad_rel_l2=6.1e-08 dgl_step_ms=1565.10 packed_step_ms=86.17 step_ratio=18.16x
+PARITY_OK P1 files=8 nodes=2850 logit_abs_max=1.19e-07 grad_rel_l2=6.82e-08 dgl_step_ms=1726.54 packed_step_ms=95.07 step_ratio=18.16x
+TRY denial_of_service workers=1 batch=full
+MEASURE denial_of_service workers=1 batch=full epoch_s=0.122 peak_reserved_each_GiB=9.82 estimated_fits_per_hour=370.63
+TRY denial_of_service workers=1 batch=128
+MEASURE denial_of_service workers=1 batch=128 epoch_s=0.238 peak_reserved_each_GiB=7.53 estimated_fits_per_hour=231.18
+TRY denial_of_service workers=1 batch=64
+MEASURE denial_of_service workers=1 batch=64 epoch_s=0.465 peak_reserved_each_GiB=5.68 estimated_fits_per_hour=131.32
+TRY denial_of_service workers=1 batch=32
+MEASURE denial_of_service workers=1 batch=32 epoch_s=0.788 peak_reserved_each_GiB=4.03 estimated_fits_per_hour=81.22
+TRY denial_of_service workers=1 batch=16
+MEASURE denial_of_service workers=1 batch=16 epoch_s=1.411 peak_reserved_each_GiB=2.92 estimated_fits_per_hour=46.87
+TRY denial_of_service workers=2 batch=full
+MEASURE denial_of_service workers=2 batch=full epoch_s=0.176 peak_reserved_each_GiB=9.85 estimated_fits_per_hour=373.11
+TRY denial_of_service workers=2 batch=128
+MEASURE denial_of_service workers=2 batch=128 epoch_s=0.234 peak_reserved_each_GiB=7.52 estimated_fits_per_hour=436.51
+TRY denial_of_service workers=4 batch=full
+MEASURE denial_of_service workers=4 batch=full epoch_s=0.350 peak_reserved_each_GiB=9.85 estimated_fits_per_hour=612.43
+TRY denial_of_service workers=4 batch=128
+MEASURE denial_of_service workers=4 batch=128 epoch_s=0.349 peak_reserved_each_GiB=7.85 estimated_fits_per_hour=606.67
+SELECT denial_of_service batch=full workers=4 threads_per_worker=4
+TUNE arithmetic reference=P1 training_partitions_only
+PARITY_OK P0 files=8 nodes=2914 logit_abs_max=1.19e-07 grad_rel_l2=6.16e-08 dgl_step_ms=1386.74 packed_step_ms=85.73 step_ratio=16.18x
+PARITY_OK P1 files=8 nodes=2914 logit_abs_max=2.38e-07 grad_rel_l2=4.91e-08 dgl_step_ms=1681.00 packed_step_ms=91.05 step_ratio=18.46x
+TRY arithmetic workers=1 batch=full
+MEASURE arithmetic workers=1 batch=full epoch_s=0.124 peak_reserved_each_GiB=11.12 estimated_fits_per_hour=341.13
+TRY arithmetic workers=1 batch=128
+MEASURE arithmetic workers=1 batch=128 epoch_s=0.870 peak_reserved_each_GiB=6.34 estimated_fits_per_hour=74.67
+TRY arithmetic workers=1 batch=64
+MEASURE arithmetic workers=1 batch=64 epoch_s=1.076 peak_reserved_each_GiB=4.92 estimated_fits_per_hour=60.06
+TRY arithmetic workers=1 batch=32
+MEASURE arithmetic workers=1 batch=32 epoch_s=1.965 peak_reserved_each_GiB=3.64 estimated_fits_per_hour=33.90
+TRY arithmetic workers=1 batch=16
+MEASURE arithmetic workers=1 batch=16 epoch_s=3.652 peak_reserved_each_GiB=2.74 estimated_fits_per_hour=18.57
+TRY arithmetic workers=2 batch=full
+MEASURE arithmetic workers=2 batch=full epoch_s=0.217 peak_reserved_each_GiB=11.35 estimated_fits_per_hour=432.41
+TRY arithmetic workers=2 batch=128
+MEASURE arithmetic workers=2 batch=128 epoch_s=0.530 peak_reserved_each_GiB=6.35 estimated_fits_per_hour=213.60
+TRY arithmetic workers=4 batch=full
+MEASURE arithmetic workers=4 batch=full epoch_s=0.425 peak_reserved_each_GiB=11.35 estimated_fits_per_hour=518.63
+TRY arithmetic workers=4 batch=128
+MEASURE arithmetic workers=4 batch=128 epoch_s=0.620 peak_reserved_each_GiB=6.35 estimated_fits_per_hour=355.63
+SELECT arithmetic batch=full workers=4 threads_per_worker=4
+RUN denial_of_service batch=full workers=4 out=$RUN_ROOT/b2r4090/semgraph-stage2-packed-v1/auto/runs/denial_of_service-f893564785d9048e/b-full
+[denial_of_service P0 fold=0 pid=11916] P0 denial_of_service fold 0 inner train=163 batch=0
+[denial_of_service P0 fold=1 pid=11917] P0 denial_of_service fold 1 inner train=163 batch=0
+[denial_of_service P0 fold=2 pid=11913] P0 denial_of_service fold 2 inner train=146 batch=0
+[denial_of_service P0 fold=3 pid=11918] P0 denial_of_service fold 3 inner train=138 batch=0
+[denial_of_service P0 fold=1 pid=11917]   epoch 1/50 batches=1 elapsed=2.4s seconds/epoch=2.368 remaining_fit=116s
+[denial_of_service P0 fold=1 pid=11917]   epoch 2/50 batches=1 elapsed=2.5s seconds/epoch=0.104 remaining_fit=5s
+[denial_of_service P0 fold=1 pid=11917]   epoch 5/50 batches=1 elapsed=2.8s seconds/epoch=0.120 remaining_fit=5s
+[denial_of_service P0 fold=0 pid=11916]   epoch 1/50 batches=1 elapsed=2.8s seconds/epoch=2.770 remaining_fit=136s
+[denial_of_service P0 fold=2 pid=11913]   epoch 1/50 batches=1 elapsed=2.9s seconds/epoch=2.876 remaining_fit=141s
+[denial_of_service P0 fold=3 pid=11918]   epoch 1/50 batches=1 elapsed=2.8s seconds/epoch=2.785 remaining_fit=136s
+[denial_of_service P0 fold=0 pid=11916]   epoch 2/50 batches=1 elapsed=3.0s seconds/epoch=0.193 remaining_fit=9s
+[denial_of_service P0 fold=2 pid=11913]   epoch 2/50 batches=1 elapsed=3.1s seconds/epoch=0.221 remaining_fit=11s
+[denial_of_service P0 fold=3 pid=11918]   epoch 2/50 batches=1 elapsed=3.0s seconds/epoch=0.222 remaining_fit=11s
+[denial_of_service P0 fold=0 pid=11916]   epoch 5/50 batches=1 elapsed=3.6s seconds/epoch=0.218 remaining_fit=10s
+[denial_of_service P0 fold=3 pid=11918]   epoch 5/50 batches=1 elapsed=3.7s seconds/epoch=0.221 remaining_fit=10s
+[denial_of_service P0 fold=2 pid=11913]   epoch 5/50 batches=1 elapsed=3.8s seconds/epoch=0.223 remaining_fit=10s
+[denial_of_service P0 fold=1 pid=11917]   epoch 10/50 batches=1 elapsed=3.9s seconds/epoch=0.222 remaining_fit=9s
+[denial_of_service P0 fold=0 pid=11916]   epoch 10/50 batches=1 elapsed=4.7s seconds/epoch=0.218 remaining_fit=9s
+[denial_of_service P0 fold=3 pid=11918]   epoch 10/50 batches=1 elapsed=4.8s seconds/epoch=0.218 remaining_fit=9s
+[denial_of_service P0 fold=2 pid=11913]   epoch 10/50 batches=1 elapsed=4.9s seconds/epoch=0.223 remaining_fit=9s
+[denial_of_service P0 fold=1 pid=11917]   epoch 15/50 batches=1 elapsed=5.1s seconds/epoch=0.229 remaining_fit=8s
+[denial_of_service P0 fold=0 pid=11916]   epoch 15/50 batches=1 elapsed=5.8s seconds/epoch=0.218 remaining_fit=8s
+[denial_of_service P0 fold=3 pid=11918]   epoch 15/50 batches=1 elapsed=5.9s seconds/epoch=0.218 remaining_fit=8s
+[denial_of_service P0 fold=2 pid=11913]   epoch 15/50 batches=1 elapsed=6.0s seconds/epoch=0.222 remaining_fit=8s
+[denial_of_service P0 fold=1 pid=11917]   epoch 20/50 batches=1 elapsed=6.2s seconds/epoch=0.229 remaining_fit=7s
+[denial_of_service P0 fold=0 pid=11916]   epoch 20/50 batches=1 elapsed=6.9s seconds/epoch=0.218 remaining_fit=7s
+[denial_of_service P0 fold=3 pid=11918]   epoch 20/50 batches=1 elapsed=6.9s seconds/epoch=0.218 remaining_fit=7s
+[denial_of_service P0 fold=2 pid=11913]   epoch 20/50 batches=1 elapsed=7.1s seconds/epoch=0.224 remaining_fit=7s
+[denial_of_service P0 fold=1 pid=11917]   epoch 25/50 batches=1 elapsed=7.4s seconds/epoch=0.229 remaining_fit=6s
+[denial_of_service P0 fold=0 pid=11916]   epoch 25/50 batches=1 elapsed=8.0s seconds/epoch=0.218 remaining_fit=5s
+[denial_of_service P0 fold=3 pid=11918]   epoch 25/50 batches=1 elapsed=8.0s seconds/epoch=0.218 remaining_fit=5s
+[denial_of_service P0 fold=2 pid=11913]   epoch 25/50 batches=1 elapsed=8.2s seconds/epoch=0.222 remaining_fit=6s
+[denial_of_service P0 fold=1 pid=11917]   epoch 30/50 batches=1 elapsed=8.5s seconds/epoch=0.229 remaining_fit=5s
+[denial_of_service P0 fold=0 pid=11916]   epoch 30/50 batches=1 elapsed=9.1s seconds/epoch=0.218 remaining_fit=4s
+[denial_of_service P0 fold=3 pid=11918]   epoch 30/50 batches=1 elapsed=9.1s seconds/epoch=0.218 remaining_fit=4s
+[denial_of_service P0 fold=2 pid=11913]   epoch 30/50 batches=1 elapsed=9.3s seconds/epoch=0.222 remaining_fit=4s
+[denial_of_service P0 fold=1 pid=11917]   epoch 35/50 batches=1 elapsed=9.7s seconds/epoch=0.229 remaining_fit=3s
+[denial_of_service P0 fold=0 pid=11916]   epoch 35/50 batches=1 elapsed=10.2s seconds/epoch=0.218 remaining_fit=3s
+[denial_of_service P0 fold=3 pid=11918]   epoch 35/50 batches=1 elapsed=10.2s seconds/epoch=0.220 remaining_fit=3s
+[denial_of_service P0 fold=2 pid=11913]   epoch 35/50 batches=1 elapsed=10.4s seconds/epoch=0.222 remaining_fit=3s
+[denial_of_service P0 fold=1 pid=11917]   epoch 40/50 batches=1 elapsed=10.8s seconds/epoch=0.229 remaining_fit=2s
+[denial_of_service P0 fold=0 pid=11916]   epoch 40/50 batches=1 elapsed=11.3s seconds/epoch=0.218 remaining_fit=2s
+[denial_of_service P0 fold=3 pid=11918]   epoch 40/50 batches=1 elapsed=11.3s seconds/epoch=0.218 remaining_fit=2s
+[denial_of_service P0 fold=2 pid=11913]   epoch 40/50 batches=1 elapsed=11.5s seconds/epoch=0.222 remaining_fit=2s
+[denial_of_service P0 fold=1 pid=11917]   epoch 45/50 batches=1 elapsed=12.0s seconds/epoch=0.231 remaining_fit=1s
+[denial_of_service P0 fold=0 pid=11916]   epoch 45/50 batches=1 elapsed=12.3s seconds/epoch=0.218 remaining_fit=1s
+[denial_of_service P0 fold=3 pid=11918]   epoch 45/50 batches=1 elapsed=12.4s seconds/epoch=0.218 remaining_fit=1s
+[denial_of_service P0 fold=2 pid=11913]   epoch 45/50 batches=1 elapsed=12.7s seconds/epoch=0.222 remaining_fit=1s
+[denial_of_service P0 fold=1 pid=11917]   epoch 50/50 batches=1 elapsed=13.1s seconds/epoch=0.229 remaining_fit=0s
+[denial_of_service P0 fold=0 pid=11916]   epoch 50/50 batches=1 elapsed=13.3s seconds/epoch=0.198 remaining_fit=0s
+[denial_of_service P0 fold=3 pid=11918]   epoch 50/50 batches=1 elapsed=13.4s seconds/epoch=0.193 remaining_fit=0s
+[denial_of_service P0 fold=2 pid=11913]   epoch 50/50 batches=1 elapsed=13.5s seconds/epoch=0.175 remaining_fit=0s
+[denial_of_service P0 fold=3 pid=11918] P0 denial_of_service fold 3 outer train=196 batch=0
+[denial_of_service P0 fold=1 pid=11917] P0 denial_of_service fold 1 outer train=213 batch=0
+[denial_of_service P0 fold=0 pid=11916] P0 denial_of_service fold 0 outer train=201 batch=0
+[denial_of_service P0 fold=2 pid=11913] P0 denial_of_service fold 2 outer train=201 batch=0
+[denial_of_service P0 fold=3 pid=11918]   epoch 1/50 batches=1 elapsed=2.2s seconds/epoch=2.162 remaining_fit=106s
+[denial_of_service P0 fold=1 pid=11917]   epoch 1/50 batches=1 elapsed=2.2s seconds/epoch=2.241 remaining_fit=110s
+[denial_of_service P0 fold=0 pid=11916]   epoch 1/50 batches=1 elapsed=2.3s seconds/epoch=2.272 remaining_fit=111s
+[denial_of_service P0 fold=3 pid=11918]   epoch 2/50 batches=1 elapsed=2.4s seconds/epoch=0.216 remaining_fit=10s
+[denial_of_service P0 fold=1 pid=11917]   epoch 2/50 batches=1 elapsed=2.5s seconds/epoch=0.231 remaining_fit=11s
+[denial_of_service P0 fold=0 pid=11916]   epoch 2/50 batches=1 elapsed=2.5s seconds/epoch=0.228 remaining_fit=11s
+[denial_of_service P0 fold=3 pid=11918]   epoch 5/50 batches=1 elapsed=3.1s seconds/epoch=0.232 remaining_fit=10s
+[denial_of_service P0 fold=1 pid=11917]   epoch 5/50 batches=1 elapsed=3.2s seconds/epoch=0.234 remaining_fit=11s
+[denial_of_service P0 fold=0 pid=11916]   epoch 5/50 batches=1 elapsed=3.2s seconds/epoch=0.232 remaining_fit=10s
+[denial_of_service P0 fold=2 pid=11913]   epoch 1/50 batches=1 elapsed=3.4s seconds/epoch=3.362 remaining_fit=165s
+[denial_of_service P0 fold=2 pid=11913]   epoch 2/50 batches=1 elapsed=3.7s seconds/epoch=0.320 remaining_fit=15s
+[denial_of_service P0 fold=3 pid=11918]   epoch 10/50 batches=1 elapsed=4.5s seconds/epoch=0.279 remaining_fit=11s
+[denial_of_service P0 fold=0 pid=11916]   epoch 10/50 batches=1 elapsed=4.6s seconds/epoch=0.290 remaining_fit=12s
+[denial_of_service P0 fold=1 pid=11917]   epoch 10/50 batches=1 elapsed=4.6s seconds/epoch=0.293 remaining_fit=12s
+[denial_of_service P0 fold=2 pid=11913]   epoch 5/50 batches=1 elapsed=4.6s seconds/epoch=0.317 remaining_fit=14s
+[denial_of_service P0 fold=3 pid=11918]   epoch 15/50 batches=1 elapsed=6.0s seconds/epoch=0.306 remaining_fit=11s
+[denial_of_service P0 fold=0 pid=11916]   epoch 15/50 batches=1 elapsed=6.2s seconds/epoch=0.306 remaining_fit=11s
+[denial_of_service P0 fold=1 pid=11917]   epoch 15/50 batches=1 elapsed=6.2s seconds/epoch=0.309 remaining_fit=11s
+[denial_of_service P0 fold=2 pid=11913]   epoch 10/50 batches=1 elapsed=6.2s seconds/epoch=0.318 remaining_fit=13s
+[denial_of_service P0 fold=3 pid=11918]   epoch 20/50 batches=1 elapsed=7.5s seconds/epoch=0.304 remaining_fit=9s
+[denial_of_service P0 fold=0 pid=11916]   epoch 20/50 batches=1 elapsed=7.7s seconds/epoch=0.306 remaining_fit=9s
+[denial_of_service P0 fold=1 pid=11917]   epoch 20/50 batches=1 elapsed=7.7s seconds/epoch=0.309 remaining_fit=9s
+[denial_of_service P0 fold=2 pid=11913]   epoch 15/50 batches=1 elapsed=7.8s seconds/epoch=0.318 remaining_fit=11s
+[denial_of_service P0 fold=3 pid=11918]   epoch 25/50 batches=1 elapsed=9.0s seconds/epoch=0.306 remaining_fit=8s
+[denial_of_service P0 fold=0 pid=11916]   epoch 25/50 batches=1 elapsed=9.2s seconds/epoch=0.306 remaining_fit=8s
+[denial_of_service P0 fold=1 pid=11917]   epoch 25/50 batches=1 elapsed=9.3s seconds/epoch=0.309 remaining_fit=8s
+[denial_of_service P0 fold=2 pid=11913]   epoch 20/50 batches=1 elapsed=9.4s seconds/epoch=0.318 remaining_fit=10s
+[denial_of_service P0 fold=3 pid=11918]   epoch 30/50 batches=1 elapsed=10.6s seconds/epoch=0.306 remaining_fit=6s
+[denial_of_service P0 fold=0 pid=11916]   epoch 30/50 batches=1 elapsed=10.8s seconds/epoch=0.305 remaining_fit=6s
+[denial_of_service P0 fold=1 pid=11917]   epoch 30/50 batches=1 elapsed=10.8s seconds/epoch=0.309 remaining_fit=6s
+[denial_of_service P0 fold=2 pid=11913]   epoch 25/50 batches=1 elapsed=11.0s seconds/epoch=0.318 remaining_fit=8s
+[denial_of_service P0 fold=3 pid=11918]   epoch 35/50 batches=1 elapsed=12.1s seconds/epoch=0.306 remaining_fit=5s
+[denial_of_service P0 fold=0 pid=11916]   epoch 35/50 batches=1 elapsed=12.3s seconds/epoch=0.306 remaining_fit=5s
+[denial_of_service P0 fold=1 pid=11917]   epoch 35/50 batches=1 elapsed=12.4s seconds/epoch=0.309 remaining_fit=5s
+[denial_of_service P0 fold=2 pid=11913]   epoch 30/50 batches=1 elapsed=12.6s seconds/epoch=0.318 remaining_fit=6s
+[denial_of_service P0 fold=3 pid=11918]   epoch 40/50 batches=1 elapsed=13.6s seconds/epoch=0.305 remaining_fit=3s
+[denial_of_service P0 fold=0 pid=11916]   epoch 40/50 batches=1 elapsed=13.8s seconds/epoch=0.306 remaining_fit=3s
+[denial_of_service P0 fold=1 pid=11917]   epoch 40/50 batches=1 elapsed=13.9s seconds/epoch=0.309 remaining_fit=3s
+[denial_of_service P0 fold=2 pid=11913]   epoch 35/50 batches=1 elapsed=14.2s seconds/epoch=0.318 remaining_fit=5s
+[denial_of_service P0 fold=3 pid=11918]   epoch 45/50 batches=1 elapsed=15.2s seconds/epoch=0.306 remaining_fit=2s
+[denial_of_service P0 fold=0 pid=11916]   epoch 45/50 batches=1 elapsed=15.3s seconds/epoch=0.306 remaining_fit=2s
+[denial_of_service P0 fold=1 pid=11917]   epoch 45/50 batches=1 elapsed=15.5s seconds/epoch=0.309 remaining_fit=2s
+[denial_of_service P0 fold=2 pid=11913]   epoch 40/50 batches=1 elapsed=15.8s seconds/epoch=0.318 remaining_fit=3s
+[denial_of_service P0 fold=3 pid=11918]   epoch 50/50 batches=1 elapsed=16.7s seconds/epoch=0.305 remaining_fit=0s
+[denial_of_service P0 fold=0 pid=11916]   epoch 50/50 batches=1 elapsed=16.8s seconds/epoch=0.294 remaining_fit=0s
+[denial_of_service P0 fold=1 pid=11917]   epoch 50/50 batches=1 elapsed=16.9s seconds/epoch=0.283 remaining_fit=0s
+[denial_of_service P0 fold=2 pid=11913]   epoch 45/50 batches=1 elapsed=16.7s seconds/epoch=0.193 remaining_fit=1s
+[denial_of_service P0 fold=2 pid=11913]   epoch 50/50 batches=1 elapsed=17.3s seconds/epoch=0.114 remaining_fit=0s
+[denial_of_service P0 fold=1 pid=11917] P0 denial_of_service fold 1: node F1 (all sources, logit > 0) 62.99
+[denial_of_service P0 fold=2 pid=11913] P0 denial_of_service fold 2: node F1 (all sources, logit > 0) 56.86
+[denial_of_service P0 fold=0 pid=11916] P0 denial_of_service fold 0: node F1 (all sources, logit > 0) 60.59
+[denial_of_service P0 fold=3 pid=11918] P0 denial_of_service fold 3: node F1 (all sources, logit > 0) 50.63
+[denial_of_service P0 fold=4 pid=11917] P0 denial_of_service fold 4 inner train=143 batch=0
+[denial_of_service P1 fold=0 pid=11913] P1 denial_of_service fold 0 inner train=163 batch=0
+[denial_of_service P1 fold=1 pid=11916] P1 denial_of_service fold 1 inner train=163 batch=0
+[denial_of_service P1 fold=2 pid=11918] P1 denial_of_service fold 2 inner train=146 batch=0
+[denial_of_service P0 fold=4 pid=11917]   epoch 1/50 batches=1 elapsed=0.6s seconds/epoch=0.625 remaining_fit=31s
+[denial_of_service P0 fold=4 pid=11917]   epoch 2/50 batches=1 elapsed=0.7s seconds/epoch=0.092 remaining_fit=4s
+[denial_of_service P0 fold=4 pid=11917]   epoch 5/50 batches=1 elapsed=1.0s seconds/epoch=0.089 remaining_fit=4s
+[denial_of_service P0 fold=4 pid=11917]   epoch 10/50 batches=1 elapsed=1.6s seconds/epoch=0.115 remaining_fit=5s
+[denial_of_service P0 fold=4 pid=11917]   epoch 15/50 batches=1 elapsed=2.1s seconds/epoch=0.117 remaining_fit=4s
+[denial_of_service P0 fold=4 pid=11917]   epoch 20/50 batches=1 elapsed=2.7s seconds/epoch=0.114 remaining_fit=3s
+[denial_of_service P0 fold=4 pid=11917]   epoch 25/50 batches=1 elapsed=3.3s seconds/epoch=0.113 remaining_fit=3s
+[denial_of_service P0 fold=4 pid=11917]   epoch 30/50 batches=1 elapsed=3.8s seconds/epoch=0.113 remaining_fit=2s
+[denial_of_service P0 fold=4 pid=11917]   epoch 35/50 batches=1 elapsed=4.4s seconds/epoch=0.114 remaining_fit=2s
+[denial_of_service P0 fold=4 pid=11917]   epoch 40/50 batches=1 elapsed=5.0s seconds/epoch=0.114 remaining_fit=1s
+[denial_of_service P0 fold=4 pid=11917]   epoch 45/50 batches=1 elapsed=5.6s seconds/epoch=0.114 remaining_fit=1s
+[denial_of_service P1 fold=0 pid=11913]   epoch 1/50 batches=1 elapsed=3.6s seconds/epoch=3.637 remaining_fit=178s
+[denial_of_service P1 fold=2 pid=11918]   epoch 1/50 batches=1 elapsed=3.7s seconds/epoch=3.707 remaining_fit=182s
+[denial_of_service P1 fold=0 pid=11913]   epoch 2/50 batches=1 elapsed=3.9s seconds/epoch=0.240 remaining_fit=11s
+[denial_of_service P1 fold=1 pid=11916]   epoch 1/50 batches=1 elapsed=3.9s seconds/epoch=3.859 remaining_fit=189s
+[denial_of_service P1 fold=2 pid=11918]   epoch 2/50 batches=1 elapsed=4.0s seconds/epoch=0.249 remaining_fit=12s
+[denial_of_service P0 fold=4 pid=11917]   epoch 50/50 batches=1 elapsed=6.4s seconds/epoch=0.170 remaining_fit=0s
+[denial_of_service P1 fold=1 pid=11916]   epoch 2/50 batches=1 elapsed=4.1s seconds/epoch=0.260 remaining_fit=12s
+[denial_of_service P1 fold=0 pid=11913]   epoch 5/50 batches=1 elapsed=4.5s seconds/epoch=0.206 remaining_fit=9s
+[denial_of_service P1 fold=2 pid=11918]   epoch 5/50 batches=1 elapsed=4.6s seconds/epoch=0.205 remaining_fit=9s
+[denial_of_service P1 fold=1 pid=11916]   epoch 5/50 batches=1 elapsed=4.7s seconds/epoch=0.197 remaining_fit=9s
+[denial_of_service P1 fold=0 pid=11913]   epoch 10/50 batches=1 elapsed=5.4s seconds/epoch=0.187 remaining_fit=7s
+[denial_of_service P1 fold=2 pid=11918]   epoch 10/50 batches=1 elapsed=5.5s seconds/epoch=0.191 remaining_fit=8s
+[denial_of_service P1 fold=1 pid=11916]   epoch 10/50 batches=1 elapsed=5.7s seconds/epoch=0.196 remaining_fit=8s
+[denial_of_service P1 fold=0 pid=11913]   epoch 15/50 batches=1 elapsed=6.4s seconds/epoch=0.187 remaining_fit=7s
+[denial_of_service P1 fold=2 pid=11918]   epoch 15/50 batches=1 elapsed=6.5s seconds/epoch=0.191 remaining_fit=7s
+[denial_of_service P1 fold=1 pid=11916]   epoch 15/50 batches=1 elapsed=6.7s seconds/epoch=0.196 remaining_fit=7s
+[denial_of_service P1 fold=0 pid=11913]   epoch 20/50 batches=1 elapsed=7.3s seconds/epoch=0.187 remaining_fit=6s
+[denial_of_service P1 fold=2 pid=11918]   epoch 20/50 batches=1 elapsed=7.4s seconds/epoch=0.191 remaining_fit=6s
+[denial_of_service P1 fold=1 pid=11916]   epoch 20/50 batches=1 elapsed=7.7s seconds/epoch=0.196 remaining_fit=6s
+[denial_of_service P1 fold=0 pid=11913]   epoch 25/50 batches=1 elapsed=8.2s seconds/epoch=0.187 remaining_fit=5s
+[denial_of_service P1 fold=2 pid=11918]   epoch 25/50 batches=1 elapsed=8.4s seconds/epoch=0.191 remaining_fit=5s
+[denial_of_service P1 fold=1 pid=11916]   epoch 25/50 batches=1 elapsed=8.6s seconds/epoch=0.197 remaining_fit=5s
+[denial_of_service P1 fold=0 pid=11913]   epoch 30/50 batches=1 elapsed=9.2s seconds/epoch=0.187 remaining_fit=4s
+[denial_of_service P1 fold=2 pid=11918]   epoch 30/50 batches=1 elapsed=9.3s seconds/epoch=0.191 remaining_fit=4s
+[denial_of_service P1 fold=1 pid=11916]   epoch 30/50 batches=1 elapsed=9.6s seconds/epoch=0.196 remaining_fit=4s
+[denial_of_service P1 fold=0 pid=11913]   epoch 35/50 batches=1 elapsed=10.1s seconds/epoch=0.187 remaining_fit=3s
+[denial_of_service P1 fold=2 pid=11918]   epoch 35/50 batches=1 elapsed=10.3s seconds/epoch=0.191 remaining_fit=3s
+[denial_of_service P1 fold=1 pid=11916]   epoch 35/50 batches=1 elapsed=10.6s seconds/epoch=0.197 remaining_fit=3s
+[denial_of_service P1 fold=0 pid=11913]   epoch 40/50 batches=1 elapsed=11.0s seconds/epoch=0.187 remaining_fit=2s
+[denial_of_service P1 fold=2 pid=11918]   epoch 40/50 batches=1 elapsed=11.3s seconds/epoch=0.191 remaining_fit=2s
+[denial_of_service P1 fold=1 pid=11916]   epoch 40/50 batches=1 elapsed=11.6s seconds/epoch=0.197 remaining_fit=2s
+[denial_of_service P1 fold=0 pid=11913]   epoch 45/50 batches=1 elapsed=12.0s seconds/epoch=0.187 remaining_fit=1s
+[denial_of_service P1 fold=2 pid=11918]   epoch 45/50 batches=1 elapsed=12.2s seconds/epoch=0.191 remaining_fit=1s
+[denial_of_service P1 fold=1 pid=11916]   epoch 45/50 batches=1 elapsed=12.6s seconds/epoch=0.197 remaining_fit=1s
+[denial_of_service P1 fold=0 pid=11913]   epoch 50/50 batches=1 elapsed=12.9s seconds/epoch=0.187 remaining_fit=0s
+[denial_of_service P1 fold=2 pid=11918]   epoch 50/50 batches=1 elapsed=13.1s seconds/epoch=0.175 remaining_fit=0s
+[denial_of_service P1 fold=1 pid=11916]   epoch 50/50 batches=1 elapsed=13.3s seconds/epoch=0.145 remaining_fit=0s
+[denial_of_service P0 fold=4 pid=11917] P0 denial_of_service fold 4 outer train=193 batch=0
+[denial_of_service P1 fold=0 pid=11913] P1 denial_of_service fold 0 outer train=201 batch=0
+[denial_of_service P1 fold=1 pid=11916] P1 denial_of_service fold 1 outer train=213 batch=0
+[denial_of_service P1 fold=2 pid=11918] P1 denial_of_service fold 2 outer train=201 batch=0
+[denial_of_service P0 fold=4 pid=11917]   epoch 1/50 batches=1 elapsed=0.7s seconds/epoch=0.699 remaining_fit=34s
+[denial_of_service P0 fold=4 pid=11917]   epoch 2/50 batches=1 elapsed=0.8s seconds/epoch=0.112 remaining_fit=5s
+[denial_of_service P0 fold=4 pid=11917]   epoch 5/50 batches=1 elapsed=1.2s seconds/epoch=0.116 remaining_fit=5s
+[denial_of_service P0 fold=4 pid=11917]   epoch 10/50 batches=1 elapsed=1.7s seconds/epoch=0.111 remaining_fit=4s
+[denial_of_service P0 fold=4 pid=11917]   epoch 15/50 batches=1 elapsed=2.3s seconds/epoch=0.112 remaining_fit=4s
+[denial_of_service P0 fold=4 pid=11917]   epoch 20/50 batches=1 elapsed=2.8s seconds/epoch=0.114 remaining_fit=3s
+[denial_of_service P0 fold=4 pid=11917]   epoch 25/50 batches=1 elapsed=3.4s seconds/epoch=0.114 remaining_fit=3s
+[denial_of_service P0 fold=4 pid=11917]   epoch 30/50 batches=1 elapsed=4.0s seconds/epoch=0.114 remaining_fit=2s
+[denial_of_service P0 fold=4 pid=11917]   epoch 35/50 batches=1 elapsed=4.5s seconds/epoch=0.113 remaining_fit=2s
+[denial_of_service P0 fold=4 pid=11917]   epoch 40/50 batches=1 elapsed=5.1s seconds/epoch=0.115 remaining_fit=1s
+[denial_of_service P0 fold=4 pid=11917]   epoch 45/50 batches=1 elapsed=5.7s seconds/epoch=0.113 remaining_fit=1s
+[denial_of_service P0 fold=4 pid=11917]   epoch 50/50 batches=1 elapsed=6.3s seconds/epoch=0.114 remaining_fit=0s
+[denial_of_service P1 fold=1 pid=11916]   epoch 1/50 batches=1 elapsed=4.8s seconds/epoch=4.773 remaining_fit=234s
+[denial_of_service P1 fold=0 pid=11913]   epoch 1/50 batches=1 elapsed=4.7s seconds/epoch=4.714 remaining_fit=231s
+[denial_of_service P1 fold=1 pid=11916]   epoch 2/50 batches=1 elapsed=5.0s seconds/epoch=0.255 remaining_fit=12s
+[denial_of_service P1 fold=2 pid=11918]   epoch 1/50 batches=1 elapsed=4.8s seconds/epoch=4.794 remaining_fit=235s
+[denial_of_service P1 fold=0 pid=11913]   epoch 2/50 batches=1 elapsed=5.0s seconds/epoch=0.259 remaining_fit=12s
+[denial_of_service P1 fold=2 pid=11918]   epoch 2/50 batches=1 elapsed=5.1s seconds/epoch=0.275 remaining_fit=13s
+[denial_of_service P1 fold=1 pid=11916]   epoch 5/50 batches=1 elapsed=5.8s seconds/epoch=0.262 remaining_fit=12s
+[denial_of_service P1 fold=0 pid=11913]   epoch 5/50 batches=1 elapsed=5.8s seconds/epoch=0.260 remaining_fit=12s
+[denial_of_service P1 fold=2 pid=11918]   epoch 5/50 batches=1 elapsed=5.9s seconds/epoch=0.272 remaining_fit=12s
+[denial_of_service P1 fold=1 pid=11916]   epoch 10/50 batches=1 elapsed=7.1s seconds/epoch=0.263 remaining_fit=11s
+[denial_of_service P1 fold=0 pid=11913]   epoch 10/50 batches=1 elapsed=7.1s seconds/epoch=0.261 remaining_fit=10s
+[denial_of_service P1 fold=2 pid=11918]   epoch 10/50 batches=1 elapsed=7.2s seconds/epoch=0.271 remaining_fit=11s
+[denial_of_service P1 fold=1 pid=11916]   epoch 15/50 batches=1 elapsed=8.4s seconds/epoch=0.263 remaining_fit=9s
+[denial_of_service P1 fold=0 pid=11913]   epoch 15/50 batches=1 elapsed=8.4s seconds/epoch=0.260 remaining_fit=9s
+[denial_of_service P1 fold=2 pid=11918]   epoch 15/50 batches=1 elapsed=8.6s seconds/epoch=0.271 remaining_fit=9s
+[denial_of_service P1 fold=1 pid=11916]   epoch 20/50 batches=1 elapsed=9.8s seconds/epoch=0.263 remaining_fit=8s
+[denial_of_service P1 fold=0 pid=11913]   epoch 20/50 batches=1 elapsed=9.7s seconds/epoch=0.261 remaining_fit=8s
+[denial_of_service P1 fold=2 pid=11918]   epoch 20/50 batches=1 elapsed=10.0s seconds/epoch=0.272 remaining_fit=8s
+[denial_of_service P0 fold=4 pid=11917] P0 denial_of_service fold 4: node F1 (all sources, logit > 0) 64.20
+[denial_of_service P1 fold=3 pid=11917] P1 denial_of_service fold 3 inner train=138 batch=0
+[denial_of_service P1 fold=1 pid=11916]   epoch 25/50 batches=1 elapsed=11.1s seconds/epoch=0.262 remaining_fit=7s
+[denial_of_service P1 fold=0 pid=11913]   epoch 25/50 batches=1 elapsed=11.0s seconds/epoch=0.260 remaining_fit=7s
+[denial_of_service P1 fold=2 pid=11918]   epoch 25/50 batches=1 elapsed=11.3s seconds/epoch=0.269 remaining_fit=7s
+[denial_of_service P1 fold=1 pid=11916]   epoch 30/50 batches=1 elapsed=12.4s seconds/epoch=0.260 remaining_fit=5s
+[denial_of_service P1 fold=0 pid=11913]   epoch 30/50 batches=1 elapsed=12.2s seconds/epoch=0.257 remaining_fit=5s
+[denial_of_service P1 fold=2 pid=11918]   epoch 30/50 batches=1 elapsed=12.6s seconds/epoch=0.268 remaining_fit=5s
+[denial_of_service P1 fold=1 pid=11916]   epoch 35/50 batches=1 elapsed=13.7s seconds/epoch=0.262 remaining_fit=4s
+[denial_of_service P1 fold=0 pid=11913]   epoch 35/50 batches=1 elapsed=13.5s seconds/epoch=0.259 remaining_fit=4s
+[denial_of_service P1 fold=2 pid=11918]   epoch 35/50 batches=1 elapsed=14.0s seconds/epoch=0.272 remaining_fit=4s
+[denial_of_service P1 fold=1 pid=11916]   epoch 40/50 batches=1 elapsed=15.0s seconds/epoch=0.263 remaining_fit=3s
+[denial_of_service P1 fold=0 pid=11913]   epoch 40/50 batches=1 elapsed=14.8s seconds/epoch=0.260 remaining_fit=3s
+[denial_of_service P1 fold=2 pid=11918]   epoch 40/50 batches=1 elapsed=15.4s seconds/epoch=0.271 remaining_fit=3s
+[denial_of_service P1 fold=1 pid=11916]   epoch 45/50 batches=1 elapsed=16.3s seconds/epoch=0.263 remaining_fit=1s
+[denial_of_service P1 fold=0 pid=11913]   epoch 45/50 batches=1 elapsed=16.1s seconds/epoch=0.260 remaining_fit=1s
+[denial_of_service P1 fold=2 pid=11918]   epoch 45/50 batches=1 elapsed=16.7s seconds/epoch=0.272 remaining_fit=1s
+[denial_of_service P1 fold=1 pid=11916]   epoch 50/50 batches=1 elapsed=17.6s seconds/epoch=0.263 remaining_fit=0s
+[denial_of_service P1 fold=0 pid=11913]   epoch 50/50 batches=1 elapsed=17.4s seconds/epoch=0.258 remaining_fit=0s
+[denial_of_service P1 fold=2 pid=11918]   epoch 50/50 batches=1 elapsed=17.7s seconds/epoch=0.188 remaining_fit=0s
+[denial_of_service P1 fold=3 pid=11917]   epoch 1/50 batches=1 elapsed=1.3s seconds/epoch=1.267 remaining_fit=62s
+[denial_of_service P1 fold=1 pid=11916] P1 denial_of_service fold 1: node F1 (all sources, logit > 0) 83.88
+[denial_of_service P1 fold=3 pid=11917]   epoch 2/50 batches=1 elapsed=1.4s seconds/epoch=0.101 remaining_fit=5s
+[denial_of_service P1 fold=2 pid=11918] P1 denial_of_service fold 2: node F1 (all sources, logit > 0) 90.98
+[denial_of_service P1 fold=0 pid=11913] P1 denial_of_service fold 0: node F1 (all sources, logit > 0) 78.46
+[denial_of_service P1 fold=3 pid=11917]   epoch 5/50 batches=1 elapsed=1.7s seconds/epoch=0.102 remaining_fit=5s
+[denial_of_service P1 fold=4 pid=11916] P1 denial_of_service fold 4 inner train=143 batch=0
+[denial_of_service P2 fold=0 pid=11918] P2 denial_of_service fold 0 inner train=163 batch=0
+[denial_of_service P2 fold=1 pid=11913] P2 denial_of_service fold 1 inner train=163 batch=0
+[denial_of_service P1 fold=3 pid=11917]   epoch 10/50 batches=1 elapsed=2.2s seconds/epoch=0.109 remaining_fit=4s
+[denial_of_service P1 fold=3 pid=11917]   epoch 15/50 batches=1 elapsed=2.8s seconds/epoch=0.120 remaining_fit=4s
+[denial_of_service P1 fold=3 pid=11917]   epoch 20/50 batches=1 elapsed=3.4s seconds/epoch=0.121 remaining_fit=4s
+[denial_of_service P1 fold=3 pid=11917]   epoch 25/50 batches=1 elapsed=4.0s seconds/epoch=0.121 remaining_fit=3s
+[denial_of_service P1 fold=3 pid=11917]   epoch 30/50 batches=1 elapsed=4.6s seconds/epoch=0.120 remaining_fit=2s
+[denial_of_service P1 fold=3 pid=11917]   epoch 35/50 batches=1 elapsed=5.2s seconds/epoch=0.121 remaining_fit=2s
+[denial_of_service P1 fold=3 pid=11917]   epoch 40/50 batches=1 elapsed=5.8s seconds/epoch=0.121 remaining_fit=1s
+[denial_of_service P1 fold=3 pid=11917]   epoch 45/50 batches=1 elapsed=6.4s seconds/epoch=0.120 remaining_fit=1s
+[denial_of_service P1 fold=3 pid=11917]   epoch 50/50 batches=1 elapsed=7.1s seconds/epoch=0.124 remaining_fit=0s
+[denial_of_service P2 fold=0 pid=11918]   epoch 1/50 batches=1 elapsed=3.4s seconds/epoch=3.394 remaining_fit=166s
+[denial_of_service P2 fold=0 pid=11918]   epoch 2/50 batches=1 elapsed=3.5s seconds/epoch=0.111 remaining_fit=5s
+[denial_of_service P2 fold=1 pid=11913]   epoch 1/50 batches=1 elapsed=3.6s seconds/epoch=3.570 remaining_fit=175s
+[denial_of_service P2 fold=1 pid=11913]   epoch 2/50 batches=1 elapsed=3.7s seconds/epoch=0.127 remaining_fit=6s
+[denial_of_service P2 fold=0 pid=11918]   epoch 5/50 batches=1 elapsed=3.9s seconds/epoch=0.116 remaining_fit=5s
+[denial_of_service P2 fold=1 pid=11913]   epoch 5/50 batches=1 elapsed=4.1s seconds/epoch=0.120 remaining_fit=5s
+[denial_of_service P2 fold=0 pid=11918]   epoch 10/50 batches=1 elapsed=4.4s seconds/epoch=0.115 remaining_fit=5s
+[denial_of_service P2 fold=1 pid=11913]   epoch 10/50 batches=1 elapsed=4.6s seconds/epoch=0.118 remaining_fit=5s
+[denial_of_service P2 fold=0 pid=11918]   epoch 15/50 batches=1 elapsed=5.0s seconds/epoch=0.115 remaining_fit=4s
+[denial_of_service P2 fold=1 pid=11913]   epoch 15/50 batches=1 elapsed=5.2s seconds/epoch=0.117 remaining_fit=4s
+[denial_of_service P2 fold=0 pid=11918]   epoch 20/50 batches=1 elapsed=5.6s seconds/epoch=0.115 remaining_fit=3s
+[denial_of_service P2 fold=1 pid=11913]   epoch 20/50 batches=1 elapsed=5.8s seconds/epoch=0.117 remaining_fit=4s
+[denial_of_service P2 fold=0 pid=11918]   epoch 25/50 batches=1 elapsed=6.2s seconds/epoch=0.115 remaining_fit=3s
+[denial_of_service P2 fold=1 pid=11913]   epoch 25/50 batches=1 elapsed=6.4s seconds/epoch=0.118 remaining_fit=3s
+[denial_of_service P2 fold=0 pid=11918]   epoch 30/50 batches=1 elapsed=6.7s seconds/epoch=0.114 remaining_fit=2s
+[denial_of_service P2 fold=1 pid=11913]   epoch 30/50 batches=1 elapsed=7.0s seconds/epoch=0.117 remaining_fit=2s
+[denial_of_service P2 fold=0 pid=11918]   epoch 35/50 batches=1 elapsed=7.3s seconds/epoch=0.115 remaining_fit=2s
+[denial_of_service P2 fold=1 pid=11913]   epoch 35/50 batches=1 elapsed=7.6s seconds/epoch=0.118 remaining_fit=2s
+[denial_of_service P2 fold=0 pid=11918]   epoch 40/50 batches=1 elapsed=7.9s seconds/epoch=0.114 remaining_fit=1s
+[denial_of_service P2 fold=1 pid=11913]   epoch 40/50 batches=1 elapsed=8.2s seconds/epoch=0.117 remaining_fit=1s
+[denial_of_service P2 fold=0 pid=11918]   epoch 45/50 batches=1 elapsed=8.4s seconds/epoch=0.116 remaining_fit=1s
+[denial_of_service P2 fold=1 pid=11913]   epoch 45/50 batches=1 elapsed=8.7s seconds/epoch=0.116 remaining_fit=1s
+[denial_of_service P2 fold=0 pid=11918]   epoch 50/50 batches=1 elapsed=9.0s seconds/epoch=0.116 remaining_fit=0s
+[denial_of_service P2 fold=1 pid=11913]   epoch 50/50 batches=1 elapsed=9.3s seconds/epoch=0.112 remaining_fit=0s
+[denial_of_service P1 fold=4 pid=11916]   epoch 1/50 batches=1 elapsed=8.5s seconds/epoch=8.483 remaining_fit=416s
+[denial_of_service P1 fold=4 pid=11916]   epoch 2/50 batches=1 elapsed=8.6s seconds/epoch=0.118 remaining_fit=6s
+[denial_of_service P1 fold=4 pid=11916]   epoch 5/50 batches=1 elapsed=9.0s seconds/epoch=0.119 remaining_fit=5s
+[denial_of_service P1 fold=3 pid=11917] P1 denial_of_service fold 3 outer train=196 batch=0
+[denial_of_service P1 fold=4 pid=11916]   epoch 10/50 batches=1 elapsed=9.6s seconds/epoch=0.120 remaining_fit=5s
+[denial_of_service P2 fold=0 pid=11918] P2 denial_of_service fold 0 outer train=201 batch=0
+[denial_of_service P2 fold=1 pid=11913] P2 denial_of_service fold 1 outer train=213 batch=0
+[denial_of_service P1 fold=4 pid=11916]   epoch 15/50 batches=1 elapsed=10.2s seconds/epoch=0.120 remaining_fit=4s
+[denial_of_service P1 fold=4 pid=11916]   epoch 20/50 batches=1 elapsed=10.8s seconds/epoch=0.119 remaining_fit=4s
+[denial_of_service P1 fold=4 pid=11916]   epoch 25/50 batches=1 elapsed=11.4s seconds/epoch=0.122 remaining_fit=3s
+[denial_of_service P1 fold=4 pid=11916]   epoch 30/50 batches=1 elapsed=12.0s seconds/epoch=0.122 remaining_fit=2s
+[denial_of_service P1 fold=4 pid=11916]   epoch 35/50 batches=1 elapsed=12.6s seconds/epoch=0.122 remaining_fit=2s
+[denial_of_service P1 fold=4 pid=11916]   epoch 40/50 batches=1 elapsed=13.2s seconds/epoch=0.119 remaining_fit=1s
+[denial_of_service P1 fold=4 pid=11916]   epoch 45/50 batches=1 elapsed=13.8s seconds/epoch=0.119 remaining_fit=1s
+[denial_of_service P1 fold=4 pid=11916]   epoch 50/50 batches=1 elapsed=14.4s seconds/epoch=0.120 remaining_fit=0s
+[denial_of_service P2 fold=0 pid=11918]   epoch 1/50 batches=1 elapsed=3.4s seconds/epoch=3.354 remaining_fit=164s
+[denial_of_service P2 fold=0 pid=11918]   epoch 2/50 batches=1 elapsed=3.5s seconds/epoch=0.152 remaining_fit=7s
+[denial_of_service P2 fold=1 pid=11913]   epoch 1/50 batches=1 elapsed=3.3s seconds/epoch=3.266 remaining_fit=160s
+[denial_of_service P2 fold=1 pid=11913]   epoch 2/50 batches=1 elapsed=3.4s seconds/epoch=0.168 remaining_fit=8s
+[denial_of_service P2 fold=0 pid=11918]   epoch 5/50 batches=1 elapsed=4.0s seconds/epoch=0.155 remaining_fit=7s
+[denial_of_service P2 fold=1 pid=11913]   epoch 5/50 batches=1 elapsed=3.9s seconds/epoch=0.160 remaining_fit=7s
+[denial_of_service P2 fold=0 pid=11918]   epoch 10/50 batches=1 elapsed=4.8s seconds/epoch=0.158 remaining_fit=6s
+[denial_of_service P2 fold=1 pid=11913]   epoch 10/50 batches=1 elapsed=4.7s seconds/epoch=0.160 remaining_fit=6s
+[denial_of_service P2 fold=0 pid=11918]   epoch 15/50 batches=1 elapsed=5.6s seconds/epoch=0.158 remaining_fit=6s
+[denial_of_service P2 fold=1 pid=11913]   epoch 15/50 batches=1 elapsed=5.5s seconds/epoch=0.160 remaining_fit=6s
+[denial_of_service P2 fold=0 pid=11918]   epoch 20/50 batches=1 elapsed=6.3s seconds/epoch=0.158 remaining_fit=5s
+[denial_of_service P2 fold=1 pid=11913]   epoch 20/50 batches=1 elapsed=6.3s seconds/epoch=0.160 remaining_fit=5s
+[denial_of_service P2 fold=0 pid=11918]   epoch 25/50 batches=1 elapsed=7.1s seconds/epoch=0.158 remaining_fit=4s
+[denial_of_service P2 fold=1 pid=11913]   epoch 25/50 batches=1 elapsed=7.1s seconds/epoch=0.160 remaining_fit=4s
+[denial_of_service P2 fold=0 pid=11918]   epoch 30/50 batches=1 elapsed=7.9s seconds/epoch=0.158 remaining_fit=3s
+[denial_of_service P2 fold=1 pid=11913]   epoch 30/50 batches=1 elapsed=7.9s seconds/epoch=0.160 remaining_fit=3s
+[denial_of_service P2 fold=0 pid=11918]   epoch 35/50 batches=1 elapsed=8.7s seconds/epoch=0.158 remaining_fit=2s
+[denial_of_service P2 fold=1 pid=11913]   epoch 35/50 batches=1 elapsed=8.7s seconds/epoch=0.160 remaining_fit=2s
+[denial_of_service P2 fold=0 pid=11918]   epoch 40/50 batches=1 elapsed=9.5s seconds/epoch=0.158 remaining_fit=2s
+[denial_of_service P2 fold=1 pid=11913]   epoch 40/50 batches=1 elapsed=9.5s seconds/epoch=0.160 remaining_fit=2s
+[denial_of_service P2 fold=0 pid=11918]   epoch 45/50 batches=1 elapsed=10.3s seconds/epoch=0.158 remaining_fit=1s
+[denial_of_service P2 fold=1 pid=11913]   epoch 45/50 batches=1 elapsed=10.3s seconds/epoch=0.160 remaining_fit=1s
+[denial_of_service P2 fold=0 pid=11918]   epoch 50/50 batches=1 elapsed=11.1s seconds/epoch=0.159 remaining_fit=0s
+[denial_of_service P2 fold=1 pid=11913]   epoch 50/50 batches=1 elapsed=11.0s seconds/epoch=0.134 remaining_fit=0s
+[denial_of_service P1 fold=3 pid=11917]   epoch 1/50 batches=1 elapsed=10.5s seconds/epoch=10.499 remaining_fit=514s
+[denial_of_service P1 fold=3 pid=11917]   epoch 2/50 batches=1 elapsed=10.6s seconds/epoch=0.117 remaining_fit=6s
+[denial_of_service P1 fold=3 pid=11917]   epoch 5/50 batches=1 elapsed=10.9s seconds/epoch=0.092 remaining_fit=4s
+[denial_of_service P1 fold=4 pid=11916] P1 denial_of_service fold 4 outer train=193 batch=0
+[denial_of_service P1 fold=3 pid=11917]   epoch 10/50 batches=1 elapsed=11.4s seconds/epoch=0.092 remaining_fit=4s
+[denial_of_service P1 fold=3 pid=11917]   epoch 15/50 batches=1 elapsed=11.8s seconds/epoch=0.091 remaining_fit=3s
+[denial_of_service P1 fold=3 pid=11917]   epoch 20/50 batches=1 elapsed=12.3s seconds/epoch=0.091 remaining_fit=3s
+[denial_of_service P1 fold=3 pid=11917]   epoch 25/50 batches=1 elapsed=12.7s seconds/epoch=0.091 remaining_fit=2s
+[denial_of_service P1 fold=3 pid=11917]   epoch 30/50 batches=1 elapsed=13.2s seconds/epoch=0.091 remaining_fit=2s
+[denial_of_service P1 fold=3 pid=11917]   epoch 35/50 batches=1 elapsed=13.6s seconds/epoch=0.092 remaining_fit=1s
+[denial_of_service P1 fold=3 pid=11917]   epoch 40/50 batches=1 elapsed=14.1s seconds/epoch=0.094 remaining_fit=1s
+[denial_of_service P1 fold=3 pid=11917]   epoch 45/50 batches=1 elapsed=14.6s seconds/epoch=0.094 remaining_fit=0s
+[denial_of_service P1 fold=3 pid=11917]   epoch 50/50 batches=1 elapsed=15.0s seconds/epoch=0.094 remaining_fit=0s
+[denial_of_service P2 fold=1 pid=11913] P2 denial_of_service fold 1: node F1 (all sources, logit > 0) 42.99
+[denial_of_service P2 fold=0 pid=11918] P2 denial_of_service fold 0: node F1 (all sources, logit > 0) 47.98
+[denial_of_service P1 fold=4 pid=11916]   epoch 1/50 batches=1 elapsed=0.7s seconds/epoch=0.672 remaining_fit=33s
+[denial_of_service P1 fold=3 pid=11917] P1 denial_of_service fold 3: node F1 (all sources, logit > 0) 81.85
+[denial_of_service P1 fold=4 pid=11916]   epoch 2/50 batches=1 elapsed=0.8s seconds/epoch=0.102 remaining_fit=5s
+[denial_of_service P2 fold=2 pid=11918] P2 denial_of_service fold 2 inner train=146 batch=0
+[denial_of_service P2 fold=3 pid=11913] P2 denial_of_service fold 3 inner train=138 batch=0
+[denial_of_service P1 fold=4 pid=11916]   epoch 5/50 batches=1 elapsed=1.1s seconds/epoch=0.102 remaining_fit=5s
+[denial_of_service P2 fold=4 pid=11917] P2 denial_of_service fold 4 inner train=143 batch=0
+[denial_of_service P1 fold=4 pid=11916]   epoch 10/50 batches=1 elapsed=1.7s seconds/epoch=0.116 remaining_fit=5s
+[denial_of_service P1 fold=4 pid=11916]   epoch 15/50 batches=1 elapsed=2.3s seconds/epoch=0.120 remaining_fit=4s
+[denial_of_service P1 fold=4 pid=11916]   epoch 20/50 batches=1 elapsed=2.9s seconds/epoch=0.120 remaining_fit=4s
+[denial_of_service P1 fold=4 pid=11916]   epoch 25/50 batches=1 elapsed=3.5s seconds/epoch=0.119 remaining_fit=3s
+[denial_of_service P1 fold=4 pid=11916]   epoch 30/50 batches=1 elapsed=4.0s seconds/epoch=0.119 remaining_fit=2s
+[denial_of_service P1 fold=4 pid=11916]   epoch 35/50 batches=1 elapsed=4.7s seconds/epoch=0.121 remaining_fit=2s
+[denial_of_service P1 fold=4 pid=11916]   epoch 40/50 batches=1 elapsed=5.3s seconds/epoch=0.120 remaining_fit=1s
+[denial_of_service P1 fold=4 pid=11916]   epoch 45/50 batches=1 elapsed=5.8s seconds/epoch=0.115 remaining_fit=1s
+[denial_of_service P1 fold=4 pid=11916]   epoch 50/50 batches=1 elapsed=6.4s seconds/epoch=0.121 remaining_fit=0s
+[denial_of_service P2 fold=2 pid=11918]   epoch 1/50 batches=1 elapsed=4.4s seconds/epoch=4.445 remaining_fit=218s
+[denial_of_service P2 fold=3 pid=11913]   epoch 1/50 batches=1 elapsed=4.5s seconds/epoch=4.486 remaining_fit=220s
+[denial_of_service P2 fold=2 pid=11918]   epoch 2/50 batches=1 elapsed=4.6s seconds/epoch=0.125 remaining_fit=6s
+[denial_of_service P2 fold=3 pid=11913]   epoch 2/50 batches=1 elapsed=4.6s seconds/epoch=0.133 remaining_fit=6s
+[denial_of_service P2 fold=4 pid=11917]   epoch 1/50 batches=1 elapsed=4.2s seconds/epoch=4.196 remaining_fit=206s
+[denial_of_service P2 fold=4 pid=11917]   epoch 2/50 batches=1 elapsed=4.4s seconds/epoch=0.172 remaining_fit=8s
+[denial_of_service P2 fold=2 pid=11918]   epoch 5/50 batches=1 elapsed=5.1s seconds/epoch=0.162 remaining_fit=7s
+[denial_of_service P1 fold=4 pid=11916] P1 denial_of_service fold 4: node F1 (all sources, logit > 0) 86.89
+[denial_of_service P2 fold=3 pid=11913]   epoch 5/50 batches=1 elapsed=5.1s seconds/epoch=0.164 remaining_fit=7s
+[denial_of_service P2 fold=4 pid=11917]   epoch 5/50 batches=1 elapsed=4.9s seconds/epoch=0.167 remaining_fit=8s
+[denial_of_service P3 fold=0 pid=11916] P3 denial_of_service fold 0 inner train=163 batch=0
+[denial_of_service P2 fold=2 pid=11918]   epoch 10/50 batches=1 elapsed=5.9s seconds/epoch=0.169 remaining_fit=7s
+[denial_of_service P2 fold=3 pid=11913]   epoch 10/50 batches=1 elapsed=5.9s seconds/epoch=0.166 remaining_fit=7s
+[denial_of_service P2 fold=4 pid=11917]   epoch 10/50 batches=1 elapsed=5.7s seconds/epoch=0.167 remaining_fit=7s
+[denial_of_service P2 fold=2 pid=11918]   epoch 15/50 batches=1 elapsed=6.7s seconds/epoch=0.167 remaining_fit=6s
+[denial_of_service P2 fold=3 pid=11913]   epoch 15/50 batches=1 elapsed=6.8s seconds/epoch=0.164 remaining_fit=6s
+[denial_of_service P2 fold=4 pid=11917]   epoch 15/50 batches=1 elapsed=6.5s seconds/epoch=0.167 remaining_fit=6s
+[denial_of_service P2 fold=2 pid=11918]   epoch 20/50 batches=1 elapsed=7.6s seconds/epoch=0.167 remaining_fit=5s
+[denial_of_service P2 fold=3 pid=11913]   epoch 20/50 batches=1 elapsed=7.6s seconds/epoch=0.165 remaining_fit=5s
+[denial_of_service P2 fold=4 pid=11917]   epoch 20/50 batches=1 elapsed=7.4s seconds/epoch=0.167 remaining_fit=5s
+[denial_of_service P2 fold=2 pid=11918]   epoch 25/50 batches=1 elapsed=8.4s seconds/epoch=0.168 remaining_fit=4s
+[denial_of_service P2 fold=3 pid=11913]   epoch 25/50 batches=1 elapsed=8.4s seconds/epoch=0.166 remaining_fit=4s
+[denial_of_service P2 fold=4 pid=11917]   epoch 25/50 batches=1 elapsed=8.2s seconds/epoch=0.168 remaining_fit=4s
+[denial_of_service P2 fold=2 pid=11918]   epoch 30/50 batches=1 elapsed=9.3s seconds/epoch=0.169 remaining_fit=3s
+[denial_of_service P2 fold=3 pid=11913]   epoch 30/50 batches=1 elapsed=9.2s seconds/epoch=0.166 remaining_fit=3s
+[denial_of_service P2 fold=4 pid=11917]   epoch 30/50 batches=1 elapsed=9.1s seconds/epoch=0.169 remaining_fit=3s
+[denial_of_service P2 fold=2 pid=11918]   epoch 35/50 batches=1 elapsed=10.1s seconds/epoch=0.169 remaining_fit=3s
+[denial_of_service P2 fold=3 pid=11913]   epoch 35/50 batches=1 elapsed=10.1s seconds/epoch=0.166 remaining_fit=2s
+[denial_of_service P2 fold=4 pid=11917]   epoch 35/50 batches=1 elapsed=9.9s seconds/epoch=0.169 remaining_fit=3s
+[denial_of_service P2 fold=2 pid=11918]   epoch 40/50 batches=1 elapsed=10.9s seconds/epoch=0.169 remaining_fit=2s
+[denial_of_service P2 fold=3 pid=11913]   epoch 40/50 batches=1 elapsed=10.9s seconds/epoch=0.167 remaining_fit=2s
+[denial_of_service P2 fold=4 pid=11917]   epoch 40/50 batches=1 elapsed=10.7s seconds/epoch=0.168 remaining_fit=2s
+[denial_of_service P2 fold=3 pid=11913]   epoch 45/50 batches=1 elapsed=11.7s seconds/epoch=0.167 remaining_fit=1s
+[denial_of_service P2 fold=2 pid=11918]   epoch 45/50 batches=1 elapsed=11.8s seconds/epoch=0.168 remaining_fit=1s
+[denial_of_service P2 fold=4 pid=11917]   epoch 45/50 batches=1 elapsed=11.6s seconds/epoch=0.168 remaining_fit=1s
+[denial_of_service P2 fold=3 pid=11913]   epoch 50/50 batches=1 elapsed=12.6s seconds/epoch=0.165 remaining_fit=0s
+[denial_of_service P2 fold=2 pid=11918]   epoch 50/50 batches=1 elapsed=12.6s seconds/epoch=0.167 remaining_fit=0s
+[denial_of_service P2 fold=4 pid=11917]   epoch 50/50 batches=1 elapsed=12.2s seconds/epoch=0.117 remaining_fit=0s
+[denial_of_service P3 fold=0 pid=11916]   epoch 1/50 batches=1 elapsed=1.4s seconds/epoch=1.427 remaining_fit=70s
+[denial_of_service P2 fold=3 pid=11913] P2 denial_of_service fold 3 outer train=196 batch=0
+[denial_of_service P3 fold=0 pid=11916]   epoch 2/50 batches=1 elapsed=1.5s seconds/epoch=0.118 remaining_fit=6s
+[denial_of_service P2 fold=4 pid=11917] P2 denial_of_service fold 4 outer train=193 batch=0
+[denial_of_service P2 fold=2 pid=11918] P2 denial_of_service fold 2 outer train=201 batch=0
+[denial_of_service P3 fold=0 pid=11916]   epoch 5/50 batches=1 elapsed=1.9s seconds/epoch=0.120 remaining_fit=5s
+[denial_of_service P3 fold=0 pid=11916]   epoch 10/50 batches=1 elapsed=2.5s seconds/epoch=0.119 remaining_fit=5s
+[denial_of_service P3 fold=0 pid=11916]   epoch 15/50 batches=1 elapsed=3.1s seconds/epoch=0.120 remaining_fit=4s
+[denial_of_service P3 fold=0 pid=11916]   epoch 20/50 batches=1 elapsed=3.7s seconds/epoch=0.119 remaining_fit=4s
+[denial_of_service P3 fold=0 pid=11916]   epoch 25/50 batches=1 elapsed=4.3s seconds/epoch=0.118 remaining_fit=3s
+[denial_of_service P3 fold=0 pid=11916]   epoch 30/50 batches=1 elapsed=4.9s seconds/epoch=0.121 remaining_fit=2s
+[denial_of_service P3 fold=0 pid=11916]   epoch 35/50 batches=1 elapsed=5.5s seconds/epoch=0.118 remaining_fit=2s
+[denial_of_service P3 fold=0 pid=11916]   epoch 40/50 batches=1 elapsed=6.1s seconds/epoch=0.121 remaining_fit=1s
+[denial_of_service P3 fold=0 pid=11916]   epoch 45/50 batches=1 elapsed=6.7s seconds/epoch=0.119 remaining_fit=1s
+[denial_of_service P2 fold=3 pid=11913]   epoch 1/50 batches=1 elapsed=3.9s seconds/epoch=3.873 remaining_fit=190s
+[denial_of_service P2 fold=3 pid=11913]   epoch 2/50 batches=1 elapsed=4.0s seconds/epoch=0.160 remaining_fit=8s
+[denial_of_service P3 fold=0 pid=11916]   epoch 50/50 batches=1 elapsed=7.3s seconds/epoch=0.123 remaining_fit=0s
+[denial_of_service P2 fold=3 pid=11913]   epoch 5/50 batches=1 elapsed=4.4s seconds/epoch=0.112 remaining_fit=5s
+[denial_of_service P2 fold=4 pid=11917]   epoch 1/50 batches=1 elapsed=4.4s seconds/epoch=4.431 remaining_fit=217s
+[denial_of_service P2 fold=4 pid=11917]   epoch 2/50 batches=1 elapsed=4.7s seconds/epoch=0.238 remaining_fit=11s
+[denial_of_service P2 fold=2 pid=11918]   epoch 1/50 batches=1 elapsed=4.7s seconds/epoch=4.696 remaining_fit=230s
+[denial_of_service P2 fold=3 pid=11913]   epoch 10/50 batches=1 elapsed=5.2s seconds/epoch=0.157 remaining_fit=6s
+[denial_of_service P2 fold=2 pid=11918]   epoch 2/50 batches=1 elapsed=4.9s seconds/epoch=0.245 remaining_fit=12s
+[denial_of_service P2 fold=4 pid=11917]   epoch 5/50 batches=1 elapsed=5.4s seconds/epoch=0.238 remaining_fit=11s
+[denial_of_service P2 fold=2 pid=11918]   epoch 5/50 batches=1 elapsed=5.7s seconds/epoch=0.242 remaining_fit=11s
+[denial_of_service P2 fold=3 pid=11913]   epoch 15/50 batches=1 elapsed=6.3s seconds/epoch=0.231 remaining_fit=8s
+[denial_of_service P2 fold=4 pid=11917]   epoch 10/50 batches=1 elapsed=6.6s seconds/epoch=0.240 remaining_fit=10s
+[denial_of_service P2 fold=2 pid=11918]   epoch 10/50 batches=1 elapsed=6.9s seconds/epoch=0.242 remaining_fit=10s
+[denial_of_service P2 fold=3 pid=11913]   epoch 20/50 batches=1 elapsed=7.5s seconds/epoch=0.233 remaining_fit=7s
+[denial_of_service P2 fold=4 pid=11917]   epoch 15/50 batches=1 elapsed=7.8s seconds/epoch=0.239 remaining_fit=8s
+[denial_of_service P2 fold=2 pid=11918]   epoch 15/50 batches=1 elapsed=8.1s seconds/epoch=0.242 remaining_fit=8s
+[denial_of_service P2 fold=3 pid=11913]   epoch 25/50 batches=1 elapsed=8.6s seconds/epoch=0.233 remaining_fit=6s
+[denial_of_service P2 fold=4 pid=11917]   epoch 20/50 batches=1 elapsed=9.0s seconds/epoch=0.238 remaining_fit=7s
+[denial_of_service P2 fold=2 pid=11918]   epoch 20/50 batches=1 elapsed=9.3s seconds/epoch=0.242 remaining_fit=7s
+[denial_of_service P2 fold=3 pid=11913]   epoch 30/50 batches=1 elapsed=9.8s seconds/epoch=0.233 remaining_fit=5s
+[denial_of_service P2 fold=4 pid=11917]   epoch 25/50 batches=1 elapsed=10.2s seconds/epoch=0.240 remaining_fit=6s
+[denial_of_service P2 fold=2 pid=11918]   epoch 25/50 batches=1 elapsed=10.5s seconds/epoch=0.241 remaining_fit=6s
+[denial_of_service P2 fold=3 pid=11913]   epoch 35/50 batches=1 elapsed=11.0s seconds/epoch=0.233 remaining_fit=3s
+[denial_of_service P2 fold=4 pid=11917]   epoch 30/50 batches=1 elapsed=11.4s seconds/epoch=0.239 remaining_fit=5s
+[denial_of_service P2 fold=2 pid=11918]   epoch 30/50 batches=1 elapsed=11.7s seconds/epoch=0.242 remaining_fit=5s
+[denial_of_service P2 fold=3 pid=11913]   epoch 40/50 batches=1 elapsed=12.1s seconds/epoch=0.232 remaining_fit=2s
+[denial_of_service P2 fold=4 pid=11917]   epoch 35/50 batches=1 elapsed=12.6s seconds/epoch=0.239 remaining_fit=4s
+[denial_of_service P2 fold=2 pid=11918]   epoch 35/50 batches=1 elapsed=12.9s seconds/epoch=0.241 remaining_fit=4s
+[denial_of_service P2 fold=3 pid=11913]   epoch 45/50 batches=1 elapsed=13.3s seconds/epoch=0.233 remaining_fit=1s
+[denial_of_service P2 fold=4 pid=11917]   epoch 40/50 batches=1 elapsed=13.8s seconds/epoch=0.239 remaining_fit=2s
+[denial_of_service P2 fold=3 pid=11913]   epoch 50/50 batches=1 elapsed=14.4s seconds/epoch=0.232 remaining_fit=0s
+[denial_of_service P2 fold=2 pid=11918]   epoch 40/50 batches=1 elapsed=14.1s seconds/epoch=0.239 remaining_fit=2s
+[denial_of_service P2 fold=4 pid=11917]   epoch 45/50 batches=1 elapsed=14.7s seconds/epoch=0.184 remaining_fit=1s
+[denial_of_service P2 fold=2 pid=11918]   epoch 45/50 batches=1 elapsed=14.9s seconds/epoch=0.164 remaining_fit=1s
+[denial_of_service P2 fold=4 pid=11917]   epoch 50/50 batches=1 elapsed=15.5s seconds/epoch=0.163 remaining_fit=0s
+[denial_of_service P2 fold=2 pid=11918]   epoch 50/50 batches=1 elapsed=15.7s seconds/epoch=0.144 remaining_fit=0s
+[denial_of_service P3 fold=0 pid=11916] P3 denial_of_service fold 0 outer train=201 batch=0
+[denial_of_service P2 fold=4 pid=11917] P2 denial_of_service fold 4: node F1 (all sources, logit > 0) 49.86
+[denial_of_service P2 fold=2 pid=11918] P2 denial_of_service fold 2: node F1 (all sources, logit > 0) 45.69
+[denial_of_service P2 fold=3 pid=11913] P2 denial_of_service fold 3: node F1 (all sources, logit > 0) 38.08
+[denial_of_service P3 fold=1 pid=11917] P3 denial_of_service fold 1 inner train=163 batch=0
+[denial_of_service P3 fold=2 pid=11918] P3 denial_of_service fold 2 inner train=146 batch=0
+[denial_of_service P3 fold=3 pid=11913] P3 denial_of_service fold 3 inner train=138 batch=0
+[denial_of_service P3 fold=0 pid=11916]   epoch 1/50 batches=1 elapsed=0.8s seconds/epoch=0.806 remaining_fit=40s
+[denial_of_service P3 fold=0 pid=11916]   epoch 2/50 batches=1 elapsed=0.9s seconds/epoch=0.113 remaining_fit=5s
+[denial_of_service P3 fold=0 pid=11916]   epoch 5/50 batches=1 elapsed=1.3s seconds/epoch=0.119 remaining_fit=5s
+[denial_of_service P3 fold=0 pid=11916]   epoch 10/50 batches=1 elapsed=1.9s seconds/epoch=0.119 remaining_fit=5s
+[denial_of_service P3 fold=0 pid=11916]   epoch 15/50 batches=1 elapsed=2.5s seconds/epoch=0.120 remaining_fit=4s
+[denial_of_service P3 fold=0 pid=11916]   epoch 20/50 batches=1 elapsed=3.1s seconds/epoch=0.118 remaining_fit=4s
+[denial_of_service P3 fold=0 pid=11916]   epoch 25/50 batches=1 elapsed=3.7s seconds/epoch=0.119 remaining_fit=3s
+[denial_of_service P3 fold=0 pid=11916]   epoch 30/50 batches=1 elapsed=4.3s seconds/epoch=0.120 remaining_fit=2s
+[denial_of_service P3 fold=0 pid=11916]   epoch 35/50 batches=1 elapsed=4.9s seconds/epoch=0.119 remaining_fit=2s
+[denial_of_service P3 fold=0 pid=11916]   epoch 40/50 batches=1 elapsed=5.5s seconds/epoch=0.120 remaining_fit=1s
+[denial_of_service P3 fold=0 pid=11916]   epoch 45/50 batches=1 elapsed=6.1s seconds/epoch=0.119 remaining_fit=1s
+[denial_of_service P3 fold=0 pid=11916]   epoch 50/50 batches=1 elapsed=6.7s seconds/epoch=0.121 remaining_fit=0s
+[denial_of_service P3 fold=1 pid=11917]   epoch 1/50 batches=1 elapsed=6.2s seconds/epoch=6.189 remaining_fit=303s
+[denial_of_service P3 fold=2 pid=11918]   epoch 1/50 batches=1 elapsed=6.2s seconds/epoch=6.181 remaining_fit=303s
+[denial_of_service P3 fold=2 pid=11918]   epoch 2/50 batches=1 elapsed=6.3s seconds/epoch=0.131 remaining_fit=6s
+[denial_of_service P3 fold=1 pid=11917]   epoch 2/50 batches=1 elapsed=6.3s seconds/epoch=0.140 remaining_fit=7s
+[denial_of_service P3 fold=2 pid=11918]   epoch 5/50 batches=1 elapsed=6.7s seconds/epoch=0.132 remaining_fit=6s
+[denial_of_service P3 fold=1 pid=11917]   epoch 5/50 batches=1 elapsed=6.7s seconds/epoch=0.134 remaining_fit=6s
+[denial_of_service P3 fold=2 pid=11918]   epoch 10/50 batches=1 elapsed=7.4s seconds/epoch=0.131 remaining_fit=5s
+[denial_of_service P3 fold=1 pid=11917]   epoch 10/50 batches=1 elapsed=7.4s seconds/epoch=0.134 remaining_fit=5s
+[denial_of_service P3 fold=2 pid=11918]   epoch 15/50 batches=1 elapsed=8.0s seconds/epoch=0.131 remaining_fit=5s
+[denial_of_service P3 fold=1 pid=11917]   epoch 15/50 batches=1 elapsed=8.1s seconds/epoch=0.135 remaining_fit=5s
+[denial_of_service P3 fold=3 pid=11913]   epoch 1/50 batches=1 elapsed=7.7s seconds/epoch=7.657 remaining_fit=375s
+[denial_of_service P3 fold=3 pid=11913]   epoch 2/50 batches=1 elapsed=7.9s seconds/epoch=0.194 remaining_fit=9s
+[denial_of_service P3 fold=2 pid=11918]   epoch 20/50 batches=1 elapsed=8.9s seconds/epoch=0.184 remaining_fit=6s
+[denial_of_service P3 fold=1 pid=11917]   epoch 20/50 batches=1 elapsed=9.1s seconds/epoch=0.195 remaining_fit=6s
+[denial_of_service P3 fold=3 pid=11913]   epoch 5/50 batches=1 elapsed=8.4s seconds/epoch=0.188 remaining_fit=8s
+[denial_of_service P3 fold=2 pid=11918]   epoch 25/50 batches=1 elapsed=9.9s seconds/epoch=0.191 remaining_fit=5s
+[denial_of_service P3 fold=3 pid=11913]   epoch 10/50 batches=1 elapsed=9.4s seconds/epoch=0.189 remaining_fit=8s
+[denial_of_service P3 fold=1 pid=11917]   epoch 25/50 batches=1 elapsed=10.0s seconds/epoch=0.197 remaining_fit=5s
+[denial_of_service P3 fold=2 pid=11918]   epoch 30/50 batches=1 elapsed=10.8s seconds/epoch=0.191 remaining_fit=4s
+[denial_of_service P3 fold=3 pid=11913]   epoch 15/50 batches=1 elapsed=10.3s seconds/epoch=0.188 remaining_fit=7s
+[denial_of_service P3 fold=1 pid=11917]   epoch 30/50 batches=1 elapsed=11.0s seconds/epoch=0.197 remaining_fit=4s
+[denial_of_service P3 fold=2 pid=11918]   epoch 35/50 batches=1 elapsed=11.8s seconds/epoch=0.191 remaining_fit=3s
+[denial_of_service P3 fold=3 pid=11913]   epoch 20/50 batches=1 elapsed=11.2s seconds/epoch=0.189 remaining_fit=6s
+[denial_of_service P3 fold=1 pid=11917]   epoch 35/50 batches=1 elapsed=12.0s seconds/epoch=0.197 remaining_fit=3s
+[denial_of_service P3 fold=2 pid=11918]   epoch 40/50 batches=1 elapsed=12.8s seconds/epoch=0.191 remaining_fit=2s
+[denial_of_service P3 fold=3 pid=11913]   epoch 25/50 batches=1 elapsed=12.2s seconds/epoch=0.189 remaining_fit=5s
+[denial_of_service P3 fold=1 pid=11917]   epoch 40/50 batches=1 elapsed=13.0s seconds/epoch=0.197 remaining_fit=2s
+[denial_of_service P3 fold=2 pid=11918]   epoch 45/50 batches=1 elapsed=13.7s seconds/epoch=0.191 remaining_fit=1s
+[denial_of_service P3 fold=3 pid=11913]   epoch 30/50 batches=1 elapsed=13.1s seconds/epoch=0.189 remaining_fit=4s
+[denial_of_service P3 fold=1 pid=11917]   epoch 45/50 batches=1 elapsed=14.0s seconds/epoch=0.197 remaining_fit=1s
+[denial_of_service P3 fold=2 pid=11918]   epoch 50/50 batches=1 elapsed=14.7s seconds/epoch=0.191 remaining_fit=0s
+[denial_of_service P3 fold=3 pid=11913]   epoch 35/50 batches=1 elapsed=14.1s seconds/epoch=0.187 remaining_fit=3s
+[denial_of_service P3 fold=1 pid=11917]   epoch 50/50 batches=1 elapsed=14.9s seconds/epoch=0.179 remaining_fit=0s
+[denial_of_service P3 fold=3 pid=11913]   epoch 40/50 batches=1 elapsed=14.7s seconds/epoch=0.119 remaining_fit=1s
+[denial_of_service P3 fold=3 pid=11913]   epoch 45/50 batches=1 elapsed=15.3s seconds/epoch=0.121 remaining_fit=1s
+[denial_of_service P3 fold=3 pid=11913]   epoch 50/50 batches=1 elapsed=15.9s seconds/epoch=0.121 remaining_fit=0s
+[denial_of_service P3 fold=0 pid=11916] P3 denial_of_service fold 0: node F1 (all sources, logit > 0) 76.65
+[denial_of_service P3 fold=1 pid=11917] P3 denial_of_service fold 1 outer train=213 batch=0
+[denial_of_service P3 fold=4 pid=11916] P3 denial_of_service fold 4 inner train=143 batch=0
+[denial_of_service P3 fold=2 pid=11918] P3 denial_of_service fold 2 outer train=201 batch=0
+[denial_of_service P3 fold=3 pid=11913] P3 denial_of_service fold 3 outer train=196 batch=0
+[denial_of_service P3 fold=1 pid=11917]   epoch 1/50 batches=1 elapsed=2.1s seconds/epoch=2.101 remaining_fit=103s
+[denial_of_service P3 fold=1 pid=11917]   epoch 2/50 batches=1 elapsed=2.2s seconds/epoch=0.115 remaining_fit=6s
+[denial_of_service P3 fold=1 pid=11917]   epoch 5/50 batches=1 elapsed=2.6s seconds/epoch=0.136 remaining_fit=6s
+[denial_of_service P3 fold=4 pid=11916]   epoch 1/50 batches=1 elapsed=2.5s seconds/epoch=2.497 remaining_fit=122s
+[denial_of_service P3 fold=4 pid=11916]   epoch 2/50 batches=1 elapsed=2.6s seconds/epoch=0.137 remaining_fit=7s
+[denial_of_service P3 fold=4 pid=11916]   epoch 5/50 batches=1 elapsed=3.0s seconds/epoch=0.133 remaining_fit=6s
+[denial_of_service P3 fold=1 pid=11917]   epoch 10/50 batches=1 elapsed=3.5s seconds/epoch=0.176 remaining_fit=7s
+[denial_of_service P3 fold=4 pid=11916]   epoch 10/50 batches=1 elapsed=3.7s seconds/epoch=0.137 remaining_fit=5s
+[denial_of_service P3 fold=2 pid=11918]   epoch 1/50 batches=1 elapsed=3.8s seconds/epoch=3.835 remaining_fit=188s
+[denial_of_service P3 fold=2 pid=11918]   epoch 2/50 batches=1 elapsed=4.1s seconds/epoch=0.276 remaining_fit=13s
+[denial_of_service P3 fold=1 pid=11917]   epoch 15/50 batches=1 elapsed=4.7s seconds/epoch=0.236 remaining_fit=8s
+[denial_of_service P3 fold=4 pid=11916]   epoch 15/50 batches=1 elapsed=4.7s seconds/epoch=0.191 remaining_fit=7s
+[denial_of_service P3 fold=2 pid=11918]   epoch 5/50 batches=1 elapsed=4.9s seconds/epoch=0.271 remaining_fit=12s
+[denial_of_service P3 fold=4 pid=11916]   epoch 20/50 batches=1 elapsed=5.6s seconds/epoch=0.192 remaining_fit=6s
+[denial_of_service P3 fold=1 pid=11917]   epoch 20/50 batches=1 elapsed=6.0s seconds/epoch=0.263 remaining_fit=8s
+[denial_of_service P3 fold=2 pid=11918]   epoch 10/50 batches=1 elapsed=6.4s seconds/epoch=0.288 remaining_fit=12s
+[denial_of_service P3 fold=3 pid=11913]   epoch 1/50 batches=1 elapsed=6.4s seconds/epoch=6.395 remaining_fit=313s
+[denial_of_service P3 fold=4 pid=11916]   epoch 25/50 batches=1 elapsed=6.7s seconds/epoch=0.221 remaining_fit=6s
+[denial_of_service P3 fold=3 pid=11913]   epoch 2/50 batches=1 elapsed=6.7s seconds/epoch=0.345 remaining_fit=17s
+[denial_of_service P3 fold=1 pid=11917]   epoch 25/50 batches=1 elapsed=7.7s seconds/epoch=0.331 remaining_fit=8s
+[denial_of_service P3 fold=3 pid=11913]   epoch 5/50 batches=1 elapsed=7.8s seconds/epoch=0.344 remaining_fit=15s
+[denial_of_service P3 fold=4 pid=11916]   epoch 30/50 batches=1 elapsed=8.0s seconds/epoch=0.253 remaining_fit=5s
+[denial_of_service P3 fold=2 pid=11918]   epoch 15/50 batches=1 elapsed=8.2s seconds/epoch=0.359 remaining_fit=13s
+[denial_of_service P3 fold=1 pid=11917]   epoch 30/50 batches=1 elapsed=9.4s seconds/epoch=0.349 remaining_fit=7s
+[denial_of_service P3 fold=4 pid=11916]   epoch 35/50 batches=1 elapsed=9.3s seconds/epoch=0.254 remaining_fit=4s
+[denial_of_service P3 fold=3 pid=11913]   epoch 10/50 batches=1 elapsed=9.5s seconds/epoch=0.343 remaining_fit=14s
+[denial_of_service P3 fold=2 pid=11918]   epoch 20/50 batches=1 elapsed=10.0s seconds/epoch=0.360 remaining_fit=11s
+[denial_of_service P3 fold=4 pid=11916]   epoch 40/50 batches=1 elapsed=10.6s seconds/epoch=0.256 remaining_fit=3s
+[denial_of_service P3 fold=1 pid=11917]   epoch 35/50 batches=1 elapsed=11.2s seconds/epoch=0.354 remaining_fit=5s
+[denial_of_service P3 fold=3 pid=11913]   epoch 15/50 batches=1 elapsed=11.2s seconds/epoch=0.350 remaining_fit=12s
+[denial_of_service P3 fold=4 pid=11916]   epoch 45/50 batches=1 elapsed=11.8s seconds/epoch=0.258 remaining_fit=1s
+[denial_of_service P3 fold=2 pid=11918]   epoch 25/50 batches=1 elapsed=11.8s seconds/epoch=0.368 remaining_fit=9s
+[denial_of_service P3 fold=1 pid=11917]   epoch 40/50 batches=1 elapsed=12.9s seconds/epoch=0.354 remaining_fit=4s
+[denial_of_service P3 fold=3 pid=11913]   epoch 20/50 batches=1 elapsed=13.0s seconds/epoch=0.350 remaining_fit=11s
+[denial_of_service P3 fold=4 pid=11916]   epoch 50/50 batches=1 elapsed=13.1s seconds/epoch=0.258 remaining_fit=0s
+[denial_of_service P3 fold=2 pid=11918]   epoch 30/50 batches=1 elapsed=13.5s seconds/epoch=0.338 remaining_fit=7s
+[denial_of_service P3 fold=1 pid=11917]   epoch 45/50 batches=1 elapsed=14.4s seconds/epoch=0.284 remaining_fit=1s
+[denial_of_service P3 fold=3 pid=11913]   epoch 25/50 batches=1 elapsed=14.3s seconds/epoch=0.267 remaining_fit=7s
+[denial_of_service P3 fold=2 pid=11918]   epoch 35/50 batches=1 elapsed=14.9s seconds/epoch=0.279 remaining_fit=4s
+[denial_of_service P3 fold=1 pid=11917]   epoch 50/50 batches=1 elapsed=15.7s seconds/epoch=0.269 remaining_fit=0s
+[denial_of_service P3 fold=3 pid=11913]   epoch 30/50 batches=1 elapsed=15.6s seconds/epoch=0.256 remaining_fit=5s
+[denial_of_service P3 fold=2 pid=11918]   epoch 40/50 batches=1 elapsed=16.0s seconds/epoch=0.228 remaining_fit=2s
+[denial_of_service P3 fold=3 pid=11913]   epoch 35/50 batches=1 elapsed=16.5s seconds/epoch=0.180 remaining_fit=3s
+[denial_of_service P3 fold=2 pid=11918]   epoch 45/50 batches=1 elapsed=17.0s seconds/epoch=0.188 remaining_fit=1s
+[denial_of_service P3 fold=3 pid=11913]   epoch 40/50 batches=1 elapsed=17.4s seconds/epoch=0.182 remaining_fit=2s
+[denial_of_service P3 fold=2 pid=11918]   epoch 50/50 batches=1 elapsed=17.9s seconds/epoch=0.188 remaining_fit=0s
+[denial_of_service P3 fold=3 pid=11913]   epoch 45/50 batches=1 elapsed=18.2s seconds/epoch=0.147 remaining_fit=1s
+[denial_of_service P3 fold=3 pid=11913]   epoch 50/50 batches=1 elapsed=18.8s seconds/epoch=0.120 remaining_fit=0s
+[denial_of_service P3 fold=1 pid=11917] P3 denial_of_service fold 1: node F1 (all sources, logit > 0) 81.23
+[denial_of_service P3 fold=4 pid=11916] P3 denial_of_service fold 4 outer train=193 batch=0
+[denial_of_service P3 fold=2 pid=11918] P3 denial_of_service fold 2: node F1 (all sources, logit > 0) 90.05
+[denial_of_service P3 fold=3 pid=11913] P3 denial_of_service fold 3: node F1 (all sources, logit > 0) 81.08
+[denial_of_service P3 fold=4 pid=11916]   epoch 1/50 batches=1 elapsed=0.7s seconds/epoch=0.741 remaining_fit=36s
+[denial_of_service P3 fold=4 pid=11916]   epoch 2/50 batches=1 elapsed=0.9s seconds/epoch=0.115 remaining_fit=6s
+[denial_of_service P3 fold=4 pid=11916]   epoch 5/50 batches=1 elapsed=1.2s seconds/epoch=0.118 remaining_fit=5s
+[denial_of_service P3 fold=4 pid=11916]   epoch 10/50 batches=1 elapsed=1.8s seconds/epoch=0.120 remaining_fit=5s
+[denial_of_service P3 fold=4 pid=11916]   epoch 15/50 batches=1 elapsed=2.4s seconds/epoch=0.121 remaining_fit=4s
+[denial_of_service P3 fold=4 pid=11916]   epoch 20/50 batches=1 elapsed=3.0s seconds/epoch=0.121 remaining_fit=4s
+[denial_of_service P3 fold=4 pid=11916]   epoch 25/50 batches=1 elapsed=3.6s seconds/epoch=0.119 remaining_fit=3s
+[denial_of_service P3 fold=4 pid=11916]   epoch 30/50 batches=1 elapsed=4.2s seconds/epoch=0.122 remaining_fit=2s
+[denial_of_service P3 fold=4 pid=11916]   epoch 35/50 batches=1 elapsed=4.8s seconds/epoch=0.122 remaining_fit=2s
+[denial_of_service P3 fold=4 pid=11916]   epoch 40/50 batches=1 elapsed=5.4s seconds/epoch=0.121 remaining_fit=1s
+[denial_of_service P3 fold=4 pid=11916]   epoch 45/50 batches=1 elapsed=6.0s seconds/epoch=0.121 remaining_fit=1s
+[denial_of_service P3 fold=4 pid=11916]   epoch 50/50 batches=1 elapsed=6.6s seconds/epoch=0.120 remaining_fit=0s
+[denial_of_service P3 fold=4 pid=11916] P3 denial_of_service fold 4: node F1 (all sources, logit > 0) 86.30
+[denial_of_service P1-local fold=0 pid=12067] P1-local denial_of_service fold 0 inner train=163 batch=0
+[denial_of_service P1-local fold=0 pid=12067] P1-local denial_of_service fold 0 outer train=201 batch=0
+[denial_of_service P1-local fold=0 pid=12067] P1-local denial_of_service fold 0: node F1 (all sources, logit > 0) 80.01
+[denial_of_service P1-local fold=1 pid=12067] P1-local denial_of_service fold 1 inner train=163 batch=0
+[denial_of_service P1-local fold=1 pid=12067] P1-local denial_of_service fold 1 outer train=213 batch=0
+[denial_of_service P1-local fold=1 pid=12067] P1-local denial_of_service fold 1: node F1 (all sources, logit > 0) 84.48
+[denial_of_service P1-local fold=2 pid=12067] P1-local denial_of_service fold 2 inner train=146 batch=0
+[denial_of_service P1-local fold=2 pid=12067] P1-local denial_of_service fold 2 outer train=201 batch=0
+[denial_of_service P1-local fold=2 pid=12067] P1-local denial_of_service fold 2: node F1 (all sources, logit > 0) 88.91
+[denial_of_service P1-local fold=3 pid=12067] P1-local denial_of_service fold 3 inner train=138 batch=0
+[denial_of_service P1-local fold=3 pid=12067] P1-local denial_of_service fold 3 outer train=196 batch=0
+[denial_of_service P1-local fold=3 pid=12067] P1-local denial_of_service fold 3: node F1 (all sources, logit > 0) 82.18
+[denial_of_service P1-local fold=4 pid=12067] P1-local denial_of_service fold 4 inner train=143 batch=0
+[denial_of_service P1-local fold=4 pid=12067] P1-local denial_of_service fold 4 outer train=193 batch=0
+[denial_of_service P1-local fold=4 pid=12067] P1-local denial_of_service fold 4: node F1 (all sources, logit > 0) 86.45
+RUN arithmetic batch=full workers=4 out=$RUN_ROOT/b2r4090/semgraph-stage2-packed-v1/auto/runs/arithmetic-56abac745cc3abc5/b-full
+[arithmetic P0 fold=0 pid=12118] P0 arithmetic fold 0 inner train=430 batch=0
+[arithmetic P0 fold=1 pid=12113] P0 arithmetic fold 1 inner train=432 batch=0
+[arithmetic P0 fold=2 pid=12116] P0 arithmetic fold 2 inner train=441 batch=0
+[arithmetic P0 fold=3 pid=12117] P0 arithmetic fold 3 inner train=443 batch=0
+[arithmetic P0 fold=0 pid=12118]   epoch 1/50 batches=1 elapsed=2.9s seconds/epoch=2.859 remaining_fit=140s
+[arithmetic P0 fold=1 pid=12113]   epoch 1/50 batches=1 elapsed=2.7s seconds/epoch=2.714 remaining_fit=133s
+[arithmetic P0 fold=3 pid=12117]   epoch 1/50 batches=1 elapsed=2.6s seconds/epoch=2.606 remaining_fit=128s
+[arithmetic P0 fold=0 pid=12118]   epoch 2/50 batches=1 elapsed=3.1s seconds/epoch=0.199 remaining_fit=10s
+[arithmetic P0 fold=1 pid=12113]   epoch 2/50 batches=1 elapsed=3.0s seconds/epoch=0.238 remaining_fit=11s
+[arithmetic P0 fold=2 pid=12116]   epoch 1/50 batches=1 elapsed=2.8s seconds/epoch=2.814 remaining_fit=138s
+[arithmetic P0 fold=3 pid=12117]   epoch 2/50 batches=1 elapsed=2.9s seconds/epoch=0.280 remaining_fit=13s
+[arithmetic P0 fold=2 pid=12116]   epoch 2/50 batches=1 elapsed=3.1s seconds/epoch=0.302 remaining_fit=15s
+[arithmetic P0 fold=0 pid=12118]   epoch 5/50 batches=1 elapsed=3.8s seconds/epoch=0.241 remaining_fit=11s
+[arithmetic P0 fold=1 pid=12113]   epoch 5/50 batches=1 elapsed=3.8s seconds/epoch=0.283 remaining_fit=13s
+[arithmetic P0 fold=3 pid=12117]   epoch 5/50 batches=1 elapsed=3.8s seconds/epoch=0.304 remaining_fit=14s
+[arithmetic P0 fold=2 pid=12116]   epoch 5/50 batches=1 elapsed=4.0s seconds/epoch=0.301 remaining_fit=14s
+[arithmetic P0 fold=0 pid=12118]   epoch 10/50 batches=1 elapsed=5.0s seconds/epoch=0.246 remaining_fit=10s
+[arithmetic P0 fold=1 pid=12113]   epoch 10/50 batches=1 elapsed=5.2s seconds/epoch=0.284 remaining_fit=11s
+[arithmetic P0 fold=3 pid=12117]   epoch 10/50 batches=1 elapsed=5.3s seconds/epoch=0.307 remaining_fit=12s
+[arithmetic P0 fold=2 pid=12116]   epoch 10/50 batches=1 elapsed=5.5s seconds/epoch=0.301 remaining_fit=12s
+[arithmetic P0 fold=0 pid=12118]   epoch 15/50 batches=1 elapsed=6.2s seconds/epoch=0.246 remaining_fit=9s
+[arithmetic P0 fold=1 pid=12113]   epoch 15/50 batches=1 elapsed=6.6s seconds/epoch=0.284 remaining_fit=10s
+[arithmetic P0 fold=3 pid=12117]   epoch 15/50 batches=1 elapsed=6.9s seconds/epoch=0.307 remaining_fit=11s
+[arithmetic P0 fold=2 pid=12116]   epoch 15/50 batches=1 elapsed=7.0s seconds/epoch=0.302 remaining_fit=11s
+[arithmetic P0 fold=0 pid=12118]   epoch 20/50 batches=1 elapsed=7.5s seconds/epoch=0.246 remaining_fit=7s
+[arithmetic P0 fold=1 pid=12113]   epoch 20/50 batches=1 elapsed=8.1s seconds/epoch=0.284 remaining_fit=9s
+[arithmetic P0 fold=0 pid=12118]   epoch 25/50 batches=1 elapsed=8.7s seconds/epoch=0.245 remaining_fit=6s
+[arithmetic P0 fold=3 pid=12117]   epoch 20/50 batches=1 elapsed=8.4s seconds/epoch=0.306 remaining_fit=9s
+[arithmetic P0 fold=2 pid=12116]   epoch 20/50 batches=1 elapsed=8.5s seconds/epoch=0.302 remaining_fit=9s
+[arithmetic P0 fold=1 pid=12113]   epoch 25/50 batches=1 elapsed=9.5s seconds/epoch=0.285 remaining_fit=7s
+[arithmetic P0 fold=0 pid=12118]   epoch 30/50 batches=1 elapsed=9.9s seconds/epoch=0.246 remaining_fit=5s
+[arithmetic P0 fold=3 pid=12117]   epoch 25/50 batches=1 elapsed=9.9s seconds/epoch=0.307 remaining_fit=8s
+[arithmetic P0 fold=2 pid=12116]   epoch 25/50 batches=1 elapsed=10.0s seconds/epoch=0.301 remaining_fit=8s
+[arithmetic P0 fold=1 pid=12113]   epoch 30/50 batches=1 elapsed=10.9s seconds/epoch=0.283 remaining_fit=6s
+[arithmetic P0 fold=0 pid=12118]   epoch 35/50 batches=1 elapsed=11.2s seconds/epoch=0.245 remaining_fit=4s
+[arithmetic P0 fold=3 pid=12117]   epoch 30/50 batches=1 elapsed=11.5s seconds/epoch=0.306 remaining_fit=6s
+[arithmetic P0 fold=2 pid=12116]   epoch 30/50 batches=1 elapsed=11.6s seconds/epoch=0.302 remaining_fit=6s
+[arithmetic P0 fold=0 pid=12118]   epoch 40/50 batches=1 elapsed=12.4s seconds/epoch=0.248 remaining_fit=2s
+[arithmetic P0 fold=1 pid=12113]   epoch 35/50 batches=1 elapsed=12.3s seconds/epoch=0.285 remaining_fit=4s
+[arithmetic P0 fold=3 pid=12117]   epoch 35/50 batches=1 elapsed=13.0s seconds/epoch=0.305 remaining_fit=5s
+[arithmetic P0 fold=2 pid=12116]   epoch 35/50 batches=1 elapsed=13.1s seconds/epoch=0.301 remaining_fit=5s
+[arithmetic P0 fold=0 pid=12118]   epoch 45/50 batches=1 elapsed=13.6s seconds/epoch=0.244 remaining_fit=1s
+[arithmetic P0 fold=1 pid=12113]   epoch 40/50 batches=1 elapsed=13.7s seconds/epoch=0.284 remaining_fit=3s
+[arithmetic P0 fold=3 pid=12117]   epoch 40/50 batches=1 elapsed=14.5s seconds/epoch=0.306 remaining_fit=3s
+[arithmetic P0 fold=0 pid=12118]   epoch 50/50 batches=1 elapsed=14.8s seconds/epoch=0.245 remaining_fit=0s
+[arithmetic P0 fold=2 pid=12116]   epoch 40/50 batches=1 elapsed=14.6s seconds/epoch=0.299 remaining_fit=3s
+[arithmetic P0 fold=1 pid=12113]   epoch 45/50 batches=1 elapsed=15.0s seconds/epoch=0.260 remaining_fit=1s
+[arithmetic P0 fold=3 pid=12117]   epoch 45/50 batches=1 elapsed=15.7s seconds/epoch=0.232 remaining_fit=1s
+[arithmetic P0 fold=2 pid=12116]   epoch 45/50 batches=1 elapsed=15.7s seconds/epoch=0.228 remaining_fit=1s
+[arithmetic P0 fold=1 pid=12113]   epoch 50/50 batches=1 elapsed=16.1s seconds/epoch=0.213 remaining_fit=0s
+[arithmetic P0 fold=2 pid=12116]   epoch 50/50 batches=1 elapsed=16.6s seconds/epoch=0.172 remaining_fit=0s
+[arithmetic P0 fold=3 pid=12117]   epoch 50/50 batches=1 elapsed=16.6s seconds/epoch=0.174 remaining_fit=0s
+[arithmetic P0 fold=2 pid=12116] P0 arithmetic fold 2 outer train=587 batch=0
+[arithmetic P0 fold=1 pid=12113] P0 arithmetic fold 1 outer train=575 batch=0
+[arithmetic P0 fold=0 pid=12118] P0 arithmetic fold 0 outer train=585 batch=0
+[arithmetic P0 fold=3 pid=12117] P0 arithmetic fold 3 outer train=584 batch=0
+[arithmetic P0 fold=0 pid=12118]   epoch 1/50 batches=1 elapsed=2.4s seconds/epoch=2.373 remaining_fit=116s
+[arithmetic P0 fold=3 pid=12117]   epoch 1/50 batches=1 elapsed=2.5s seconds/epoch=2.466 remaining_fit=121s
+[arithmetic P0 fold=1 pid=12113]   epoch 1/50 batches=1 elapsed=2.6s seconds/epoch=2.551 remaining_fit=125s
+[arithmetic P0 fold=0 pid=12118]   epoch 2/50 batches=1 elapsed=2.7s seconds/epoch=0.292 remaining_fit=14s
+[arithmetic P0 fold=2 pid=12116]   epoch 1/50 batches=1 elapsed=2.7s seconds/epoch=2.708 remaining_fit=133s
+[arithmetic P0 fold=3 pid=12117]   epoch 2/50 batches=1 elapsed=2.8s seconds/epoch=0.380 remaining_fit=18s
+[arithmetic P0 fold=1 pid=12113]   epoch 2/50 batches=1 elapsed=2.9s seconds/epoch=0.370 remaining_fit=18s
+[arithmetic P0 fold=2 pid=12116]   epoch 2/50 batches=1 elapsed=3.1s seconds/epoch=0.372 remaining_fit=18s
+[arithmetic P0 fold=0 pid=12118]   epoch 5/50 batches=1 elapsed=3.8s seconds/epoch=0.364 remaining_fit=16s
+[arithmetic P0 fold=3 pid=12117]   epoch 5/50 batches=1 elapsed=4.0s seconds/epoch=0.391 remaining_fit=18s
+[arithmetic P0 fold=1 pid=12113]   epoch 5/50 batches=1 elapsed=4.0s seconds/epoch=0.368 remaining_fit=17s
+[arithmetic P0 fold=2 pid=12116]   epoch 5/50 batches=1 elapsed=4.2s seconds/epoch=0.376 remaining_fit=17s
+[arithmetic P0 fold=0 pid=12118]   epoch 10/50 batches=1 elapsed=5.6s seconds/epoch=0.365 remaining_fit=15s
+[arithmetic P0 fold=1 pid=12113]   epoch 10/50 batches=1 elapsed=5.9s seconds/epoch=0.367 remaining_fit=15s
+[arithmetic P0 fold=3 pid=12117]   epoch 10/50 batches=1 elapsed=6.0s seconds/epoch=0.390 remaining_fit=16s
+[arithmetic P0 fold=2 pid=12116]   epoch 10/50 batches=1 elapsed=6.1s seconds/epoch=0.377 remaining_fit=15s
+[arithmetic P0 fold=0 pid=12118]   epoch 15/50 batches=1 elapsed=7.4s seconds/epoch=0.365 remaining_fit=13s
+[arithmetic P0 fold=1 pid=12113]   epoch 15/50 batches=1 elapsed=7.7s seconds/epoch=0.367 remaining_fit=13s
+[arithmetic P0 fold=3 pid=12117]   epoch 15/50 batches=1 elapsed=7.9s seconds/epoch=0.392 remaining_fit=14s
+[arithmetic P0 fold=2 pid=12116]   epoch 15/50 batches=1 elapsed=8.0s seconds/epoch=0.376 remaining_fit=13s
+[arithmetic P0 fold=0 pid=12118]   epoch 20/50 batches=1 elapsed=9.2s seconds/epoch=0.363 remaining_fit=11s
+[arithmetic P0 fold=1 pid=12113]   epoch 20/50 batches=1 elapsed=9.5s seconds/epoch=0.367 remaining_fit=11s
+[arithmetic P0 fold=2 pid=12116]   epoch 20/50 batches=1 elapsed=9.9s seconds/epoch=0.378 remaining_fit=11s
+[arithmetic P0 fold=3 pid=12117]   epoch 20/50 batches=1 elapsed=9.9s seconds/epoch=0.390 remaining_fit=12s
+[arithmetic P0 fold=0 pid=12118]   epoch 25/50 batches=1 elapsed=11.0s seconds/epoch=0.365 remaining_fit=9s
+[arithmetic P0 fold=1 pid=12113]   epoch 25/50 batches=1 elapsed=11.4s seconds/epoch=0.368 remaining_fit=9s
+[arithmetic P0 fold=2 pid=12116]   epoch 25/50 batches=1 elapsed=11.7s seconds/epoch=0.376 remaining_fit=9s
+[arithmetic P0 fold=3 pid=12117]   epoch 25/50 batches=1 elapsed=11.8s seconds/epoch=0.390 remaining_fit=10s
+[arithmetic P0 fold=0 pid=12118]   epoch 30/50 batches=1 elapsed=12.9s seconds/epoch=0.365 remaining_fit=7s
+[arithmetic P0 fold=1 pid=12113]   epoch 30/50 batches=1 elapsed=13.2s seconds/epoch=0.369 remaining_fit=7s
+[arithmetic P0 fold=2 pid=12116]   epoch 30/50 batches=1 elapsed=13.6s seconds/epoch=0.376 remaining_fit=8s
+[arithmetic P0 fold=3 pid=12117]   epoch 30/50 batches=1 elapsed=13.8s seconds/epoch=0.390 remaining_fit=8s
+[arithmetic P0 fold=0 pid=12118]   epoch 35/50 batches=1 elapsed=14.7s seconds/epoch=0.365 remaining_fit=5s
+[arithmetic P0 fold=1 pid=12113]   epoch 35/50 batches=1 elapsed=15.0s seconds/epoch=0.367 remaining_fit=6s
+[arithmetic P0 fold=2 pid=12116]   epoch 35/50 batches=1 elapsed=15.5s seconds/epoch=0.376 remaining_fit=6s
+[arithmetic P0 fold=3 pid=12117]   epoch 35/50 batches=1 elapsed=15.7s seconds/epoch=0.392 remaining_fit=6s
+[arithmetic P0 fold=0 pid=12118]   epoch 40/50 batches=1 elapsed=16.5s seconds/epoch=0.365 remaining_fit=4s
+[arithmetic P0 fold=1 pid=12113]   epoch 40/50 batches=1 elapsed=16.9s seconds/epoch=0.368 remaining_fit=4s
+[arithmetic P0 fold=2 pid=12116]   epoch 40/50 batches=1 elapsed=17.4s seconds/epoch=0.376 remaining_fit=4s
+[arithmetic P0 fold=3 pid=12117]   epoch 40/50 batches=1 elapsed=17.7s seconds/epoch=0.392 remaining_fit=4s
+[arithmetic P0 fold=0 pid=12118]   epoch 45/50 batches=1 elapsed=18.4s seconds/epoch=0.365 remaining_fit=2s
+[arithmetic P0 fold=1 pid=12113]   epoch 45/50 batches=1 elapsed=18.7s seconds/epoch=0.369 remaining_fit=2s
+[arithmetic P0 fold=2 pid=12116]   epoch 45/50 batches=1 elapsed=19.3s seconds/epoch=0.377 remaining_fit=2s
+[arithmetic P0 fold=3 pid=12117]   epoch 45/50 batches=1 elapsed=19.7s seconds/epoch=0.391 remaining_fit=2s
+[arithmetic P0 fold=0 pid=12118]   epoch 50/50 batches=1 elapsed=20.2s seconds/epoch=0.365 remaining_fit=0s
+[arithmetic P0 fold=1 pid=12113]   epoch 50/50 batches=1 elapsed=20.5s seconds/epoch=0.344 remaining_fit=0s
+[arithmetic P0 fold=2 pid=12116]   epoch 50/50 batches=1 elapsed=20.8s seconds/epoch=0.296 remaining_fit=0s
+[arithmetic P0 fold=3 pid=12117]   epoch 50/50 batches=1 elapsed=20.9s seconds/epoch=0.244 remaining_fit=0s
+[arithmetic P0 fold=3 pid=12117] P0 arithmetic fold 3: node F1 (all sources, logit > 0) 72.41
+[arithmetic P0 fold=2 pid=12116] P0 arithmetic fold 2: node F1 (all sources, logit > 0) 56.69
+[arithmetic P0 fold=1 pid=12113] P0 arithmetic fold 1: node F1 (all sources, logit > 0) 68.27
+[arithmetic P0 fold=0 pid=12118] P0 arithmetic fold 0: node F1 (all sources, logit > 0) 70.30
+[arithmetic P0 fold=4 pid=12117] P0 arithmetic fold 4 inner train=444 batch=0
+[arithmetic P1 fold=0 pid=12116] P1 arithmetic fold 0 inner train=430 batch=0
+[arithmetic P1 fold=1 pid=12113] P1 arithmetic fold 1 inner train=432 batch=0
+[arithmetic P1 fold=2 pid=12118] P1 arithmetic fold 2 inner train=441 batch=0
+[arithmetic P0 fold=4 pid=12117]   epoch 1/50 batches=1 elapsed=0.8s seconds/epoch=0.772 remaining_fit=38s
+[arithmetic P0 fold=4 pid=12117]   epoch 2/50 batches=1 elapsed=0.9s seconds/epoch=0.120 remaining_fit=6s
+[arithmetic P0 fold=4 pid=12117]   epoch 5/50 batches=1 elapsed=1.3s seconds/epoch=0.121 remaining_fit=5s
+[arithmetic P0 fold=4 pid=12117]   epoch 10/50 batches=1 elapsed=1.9s seconds/epoch=0.122 remaining_fit=5s
+[arithmetic P0 fold=4 pid=12117]   epoch 15/50 batches=1 elapsed=2.5s seconds/epoch=0.117 remaining_fit=4s
+[arithmetic P0 fold=4 pid=12117]   epoch 20/50 batches=1 elapsed=3.1s seconds/epoch=0.132 remaining_fit=4s
+[arithmetic P0 fold=4 pid=12117]   epoch 25/50 batches=1 elapsed=3.8s seconds/epoch=0.131 remaining_fit=3s
+[arithmetic P0 fold=4 pid=12117]   epoch 30/50 batches=1 elapsed=4.4s seconds/epoch=0.128 remaining_fit=3s
+[arithmetic P0 fold=4 pid=12117]   epoch 35/50 batches=1 elapsed=5.0s seconds/epoch=0.126 remaining_fit=2s
+[arithmetic P0 fold=4 pid=12117]   epoch 40/50 batches=1 elapsed=5.6s seconds/epoch=0.116 remaining_fit=1s
+[arithmetic P1 fold=0 pid=12116]   epoch 1/50 batches=1 elapsed=3.3s seconds/epoch=3.306 remaining_fit=162s
+[arithmetic P1 fold=0 pid=12116]   epoch 2/50 batches=1 elapsed=3.5s seconds/epoch=0.146 remaining_fit=7s
+[arithmetic P0 fold=4 pid=12117]   epoch 45/50 batches=1 elapsed=6.3s seconds/epoch=0.136 remaining_fit=1s
+[arithmetic P1 fold=0 pid=12116]   epoch 5/50 batches=1 elapsed=3.9s seconds/epoch=0.139 remaining_fit=6s
+[arithmetic P1 fold=0 pid=12116]   epoch 10/50 batches=1 elapsed=4.6s seconds/epoch=0.140 remaining_fit=6s
+[arithmetic P0 fold=4 pid=12117]   epoch 50/50 batches=1 elapsed=7.0s seconds/epoch=0.147 remaining_fit=0s
+[arithmetic P1 fold=0 pid=12116]   epoch 15/50 batches=1 elapsed=5.3s seconds/epoch=0.141 remaining_fit=5s
+[arithmetic P1 fold=0 pid=12116]   epoch 20/50 batches=1 elapsed=6.0s seconds/epoch=0.142 remaining_fit=4s
+[arithmetic P1 fold=1 pid=12113]   epoch 1/50 batches=1 elapsed=5.6s seconds/epoch=5.635 remaining_fit=276s
+[arithmetic P1 fold=2 pid=12118]   epoch 1/50 batches=1 elapsed=5.5s seconds/epoch=5.548 remaining_fit=272s
+[arithmetic P1 fold=1 pid=12113]   epoch 2/50 batches=1 elapsed=5.9s seconds/epoch=0.240 remaining_fit=12s
+[arithmetic P1 fold=2 pid=12118]   epoch 2/50 batches=1 elapsed=5.8s seconds/epoch=0.257 remaining_fit=12s
+[arithmetic P1 fold=0 pid=12116]   epoch 25/50 batches=1 elapsed=6.9s seconds/epoch=0.179 remaining_fit=4s
+[arithmetic P1 fold=1 pid=12113]   epoch 5/50 batches=1 elapsed=6.6s seconds/epoch=0.236 remaining_fit=11s
+[arithmetic P1 fold=2 pid=12118]   epoch 5/50 batches=1 elapsed=6.6s seconds/epoch=0.254 remaining_fit=11s
+[arithmetic P1 fold=0 pid=12116]   epoch 30/50 batches=1 elapsed=7.9s seconds/epoch=0.208 remaining_fit=4s
+[arithmetic P1 fold=1 pid=12113]   epoch 10/50 batches=1 elapsed=7.8s seconds/epoch=0.235 remaining_fit=9s
+[arithmetic P1 fold=2 pid=12118]   epoch 10/50 batches=1 elapsed=7.8s seconds/epoch=0.250 remaining_fit=10s
+[arithmetic P1 fold=0 pid=12116]   epoch 35/50 batches=1 elapsed=9.0s seconds/epoch=0.207 remaining_fit=3s
+[arithmetic P1 fold=1 pid=12113]   epoch 15/50 batches=1 elapsed=8.9s seconds/epoch=0.235 remaining_fit=8s
+[arithmetic P1 fold=0 pid=12116]   epoch 40/50 batches=1 elapsed=10.0s seconds/epoch=0.207 remaining_fit=2s
+[arithmetic P1 fold=2 pid=12118]   epoch 15/50 batches=1 elapsed=9.1s seconds/epoch=0.251 remaining_fit=9s
+[arithmetic P0 fold=4 pid=12117] P0 arithmetic fold 4 outer train=589 batch=0
+[arithmetic P1 fold=1 pid=12113]   epoch 20/50 batches=1 elapsed=10.1s seconds/epoch=0.239 remaining_fit=7s
+[arithmetic P1 fold=0 pid=12116]   epoch 45/50 batches=1 elapsed=11.0s seconds/epoch=0.211 remaining_fit=1s
+[arithmetic P1 fold=2 pid=12118]   epoch 20/50 batches=1 elapsed=10.3s seconds/epoch=0.255 remaining_fit=8s
+[arithmetic P1 fold=0 pid=12116]   epoch 50/50 batches=1 elapsed=12.1s seconds/epoch=0.209 remaining_fit=0s
+[arithmetic P1 fold=1 pid=12113]   epoch 25/50 batches=1 elapsed=11.3s seconds/epoch=0.236 remaining_fit=6s
+[arithmetic P1 fold=2 pid=12118]   epoch 25/50 batches=1 elapsed=11.5s seconds/epoch=0.224 remaining_fit=6s
+[arithmetic P1 fold=1 pid=12113]   epoch 30/50 batches=1 elapsed=12.1s seconds/epoch=0.161 remaining_fit=3s
+[arithmetic P1 fold=2 pid=12118]   epoch 30/50 batches=1 elapsed=12.3s seconds/epoch=0.173 remaining_fit=3s
+[arithmetic P1 fold=1 pid=12113]   epoch 35/50 batches=1 elapsed=12.9s seconds/epoch=0.161 remaining_fit=2s
+[arithmetic P1 fold=2 pid=12118]   epoch 35/50 batches=1 elapsed=13.2s seconds/epoch=0.174 remaining_fit=3s
+[arithmetic P1 fold=1 pid=12113]   epoch 40/50 batches=1 elapsed=13.7s seconds/epoch=0.164 remaining_fit=2s
+[arithmetic P1 fold=2 pid=12118]   epoch 40/50 batches=1 elapsed=14.1s seconds/epoch=0.176 remaining_fit=2s
+[arithmetic P1 fold=1 pid=12113]   epoch 45/50 batches=1 elapsed=14.6s seconds/epoch=0.164 remaining_fit=1s
+[arithmetic P1 fold=2 pid=12118]   epoch 45/50 batches=1 elapsed=15.0s seconds/epoch=0.175 remaining_fit=1s
+[arithmetic P1 fold=1 pid=12113]   epoch 50/50 batches=1 elapsed=15.4s seconds/epoch=0.163 remaining_fit=0s
+[arithmetic P1 fold=2 pid=12118]   epoch 50/50 batches=1 elapsed=15.7s seconds/epoch=0.148 remaining_fit=0s
+[arithmetic P0 fold=4 pid=12117]   epoch 1/50 batches=1 elapsed=1.8s seconds/epoch=1.849 remaining_fit=91s
+[arithmetic P0 fold=4 pid=12117]   epoch 2/50 batches=1 elapsed=2.0s seconds/epoch=0.119 remaining_fit=6s
+[arithmetic P1 fold=2 pid=12118] P1 arithmetic fold 2 outer train=587 batch=0
+[arithmetic P1 fold=1 pid=12113] P1 arithmetic fold 1 outer train=575 batch=0
+[arithmetic P1 fold=0 pid=12116] P1 arithmetic fold 0 outer train=585 batch=0
+[arithmetic P0 fold=4 pid=12117]   epoch 5/50 batches=1 elapsed=2.3s seconds/epoch=0.123 remaining_fit=6s
+[arithmetic P0 fold=4 pid=12117]   epoch 10/50 batches=1 elapsed=3.0s seconds/epoch=0.126 remaining_fit=5s
+[arithmetic P0 fold=4 pid=12117]   epoch 15/50 batches=1 elapsed=3.6s seconds/epoch=0.133 remaining_fit=5s
+[arithmetic P0 fold=4 pid=12117]   epoch 20/50 batches=1 elapsed=4.3s seconds/epoch=0.130 remaining_fit=4s
+[arithmetic P0 fold=4 pid=12117]   epoch 25/50 batches=1 elapsed=4.9s seconds/epoch=0.133 remaining_fit=3s
+[arithmetic P0 fold=4 pid=12117]   epoch 30/50 batches=1 elapsed=5.6s seconds/epoch=0.138 remaining_fit=3s
+[arithmetic P0 fold=4 pid=12117]   epoch 35/50 batches=1 elapsed=6.3s seconds/epoch=0.132 remaining_fit=2s
+[arithmetic P0 fold=4 pid=12117]   epoch 40/50 batches=1 elapsed=6.9s seconds/epoch=0.130 remaining_fit=1s
+[arithmetic P0 fold=4 pid=12117]   epoch 45/50 batches=1 elapsed=7.6s seconds/epoch=0.134 remaining_fit=1s
+[arithmetic P0 fold=4 pid=12117]   epoch 50/50 batches=1 elapsed=8.3s seconds/epoch=0.130 remaining_fit=0s
+[arithmetic P1 fold=2 pid=12118]   epoch 1/50 batches=1 elapsed=3.1s seconds/epoch=3.119 remaining_fit=153s
+[arithmetic P0 fold=4 pid=12117] P0 arithmetic fold 4: node F1 (all sources, logit > 0) 69.58
+[arithmetic P1 fold=1 pid=12113]   epoch 1/50 batches=1 elapsed=2.9s seconds/epoch=2.919 remaining_fit=143s
+[arithmetic P1 fold=2 pid=12118]   epoch 2/50 batches=1 elapsed=3.4s seconds/epoch=0.311 remaining_fit=15s
+[arithmetic P1 fold=0 pid=12116]   epoch 1/50 batches=1 elapsed=2.9s seconds/epoch=2.925 remaining_fit=143s
+[arithmetic P1 fold=1 pid=12113]   epoch 2/50 batches=1 elapsed=3.2s seconds/epoch=0.313 remaining_fit=15s
+[arithmetic P1 fold=0 pid=12116]   epoch 2/50 batches=1 elapsed=3.2s seconds/epoch=0.317 remaining_fit=15s
+[arithmetic P1 fold=3 pid=12117] P1 arithmetic fold 3 inner train=443 batch=0
+[arithmetic P1 fold=2 pid=12118]   epoch 5/50 batches=1 elapsed=4.4s seconds/epoch=0.324 remaining_fit=15s
+[arithmetic P1 fold=1 pid=12113]   epoch 5/50 batches=1 elapsed=4.2s seconds/epoch=0.321 remaining_fit=14s
+[arithmetic P1 fold=0 pid=12116]   epoch 5/50 batches=1 elapsed=4.2s seconds/epoch=0.316 remaining_fit=14s
+[arithmetic P1 fold=2 pid=12118]   epoch 10/50 batches=1 elapsed=6.0s seconds/epoch=0.325 remaining_fit=13s
+[arithmetic P1 fold=1 pid=12113]   epoch 10/50 batches=1 elapsed=5.8s seconds/epoch=0.318 remaining_fit=13s
+[arithmetic P1 fold=0 pid=12116]   epoch 10/50 batches=1 elapsed=5.8s seconds/epoch=0.314 remaining_fit=13s
+[arithmetic P1 fold=2 pid=12118]   epoch 15/50 batches=1 elapsed=7.7s seconds/epoch=0.325 remaining_fit=11s
+[arithmetic P1 fold=1 pid=12113]   epoch 15/50 batches=1 elapsed=7.4s seconds/epoch=0.320 remaining_fit=11s
+[arithmetic P1 fold=0 pid=12116]   epoch 15/50 batches=1 elapsed=7.3s seconds/epoch=0.316 remaining_fit=11s
+[arithmetic P1 fold=2 pid=12118]   epoch 20/50 batches=1 elapsed=9.3s seconds/epoch=0.327 remaining_fit=10s
+[arithmetic P1 fold=1 pid=12113]   epoch 20/50 batches=1 elapsed=9.0s seconds/epoch=0.321 remaining_fit=10s
+[arithmetic P1 fold=0 pid=12116]   epoch 20/50 batches=1 elapsed=8.9s seconds/epoch=0.317 remaining_fit=10s
+[arithmetic P1 fold=2 pid=12118]   epoch 25/50 batches=1 elapsed=10.9s seconds/epoch=0.327 remaining_fit=8s
+[arithmetic P1 fold=1 pid=12113]   epoch 25/50 batches=1 elapsed=10.6s seconds/epoch=0.321 remaining_fit=8s
+[arithmetic P1 fold=0 pid=12116]   epoch 25/50 batches=1 elapsed=10.5s seconds/epoch=0.317 remaining_fit=8s
+[arithmetic P1 fold=2 pid=12118]   epoch 30/50 batches=1 elapsed=12.5s seconds/epoch=0.325 remaining_fit=7s
+[arithmetic P1 fold=1 pid=12113]   epoch 30/50 batches=1 elapsed=12.2s seconds/epoch=0.319 remaining_fit=6s
+[arithmetic P1 fold=0 pid=12116]   epoch 30/50 batches=1 elapsed=12.1s seconds/epoch=0.315 remaining_fit=6s
+[arithmetic P1 fold=2 pid=12118]   epoch 35/50 batches=1 elapsed=14.2s seconds/epoch=0.326 remaining_fit=5s
+[arithmetic P1 fold=1 pid=12113]   epoch 35/50 batches=1 elapsed=13.8s seconds/epoch=0.322 remaining_fit=5s
+[arithmetic P1 fold=0 pid=12116]   epoch 35/50 batches=1 elapsed=13.7s seconds/epoch=0.317 remaining_fit=5s
+[arithmetic P1 fold=2 pid=12118]   epoch 40/50 batches=1 elapsed=15.8s seconds/epoch=0.326 remaining_fit=3s
+[arithmetic P1 fold=0 pid=12116]   epoch 40/50 batches=1 elapsed=15.3s seconds/epoch=0.318 remaining_fit=3s
+[arithmetic P1 fold=1 pid=12113]   epoch 40/50 batches=1 elapsed=15.4s seconds/epoch=0.321 remaining_fit=3s
+[arithmetic P1 fold=0 pid=12116]   epoch 45/50 batches=1 elapsed=16.9s seconds/epoch=0.318 remaining_fit=2s
+[arithmetic P1 fold=1 pid=12113]   epoch 45/50 batches=1 elapsed=17.0s seconds/epoch=0.322 remaining_fit=2s
+[arithmetic P1 fold=2 pid=12118]   epoch 45/50 batches=1 elapsed=17.4s seconds/epoch=0.327 remaining_fit=2s
+[arithmetic P1 fold=0 pid=12116]   epoch 50/50 batches=1 elapsed=18.4s seconds/epoch=0.318 remaining_fit=0s
+[arithmetic P1 fold=1 pid=12113]   epoch 50/50 batches=1 elapsed=18.6s seconds/epoch=0.319 remaining_fit=0s
+[arithmetic P1 fold=2 pid=12118]   epoch 50/50 batches=1 elapsed=19.0s seconds/epoch=0.319 remaining_fit=0s
+[arithmetic P1 fold=3 pid=12117]   epoch 1/50 batches=1 elapsed=5.3s seconds/epoch=5.349 remaining_fit=262s
+[arithmetic P1 fold=3 pid=12117]   epoch 2/50 batches=1 elapsed=5.5s seconds/epoch=0.126 remaining_fit=6s
+[arithmetic P1 fold=1 pid=12113] P1 arithmetic fold 1: node F1 (all sources, logit > 0) 85.47
+[arithmetic P1 fold=3 pid=12117]   epoch 5/50 batches=1 elapsed=5.9s seconds/epoch=0.139 remaining_fit=6s
+[arithmetic P1 fold=2 pid=12118] P1 arithmetic fold 2: node F1 (all sources, logit > 0) 87.95
+[arithmetic P1 fold=0 pid=12116] P1 arithmetic fold 0: node F1 (all sources, logit > 0) 88.72
+[arithmetic P1 fold=3 pid=12117]   epoch 10/50 batches=1 elapsed=6.6s seconds/epoch=0.134 remaining_fit=5s
+[arithmetic P1 fold=4 pid=12113] P1 arithmetic fold 4 inner train=444 batch=0
+[arithmetic P2 fold=0 pid=12118] P2 arithmetic fold 0 inner train=430 batch=0
+[arithmetic P2 fold=1 pid=12116] P2 arithmetic fold 1 inner train=432 batch=0
+[arithmetic P1 fold=3 pid=12117]   epoch 15/50 batches=1 elapsed=7.2s seconds/epoch=0.136 remaining_fit=5s
+[arithmetic P1 fold=3 pid=12117]   epoch 20/50 batches=1 elapsed=7.9s seconds/epoch=0.141 remaining_fit=4s
+[arithmetic P1 fold=3 pid=12117]   epoch 25/50 batches=1 elapsed=8.7s seconds/epoch=0.151 remaining_fit=4s
+[arithmetic P1 fold=3 pid=12117]   epoch 30/50 batches=1 elapsed=9.4s seconds/epoch=0.140 remaining_fit=3s
+[arithmetic P1 fold=3 pid=12117]   epoch 35/50 batches=1 elapsed=10.1s seconds/epoch=0.144 remaining_fit=2s
+[arithmetic P1 fold=3 pid=12117]   epoch 40/50 batches=1 elapsed=10.8s seconds/epoch=0.143 remaining_fit=1s
+[arithmetic P1 fold=3 pid=12117]   epoch 45/50 batches=1 elapsed=11.5s seconds/epoch=0.142 remaining_fit=1s
+[arithmetic P1 fold=3 pid=12117]   epoch 50/50 batches=1 elapsed=12.2s seconds/epoch=0.139 remaining_fit=0s
+[arithmetic P2 fold=0 pid=12118]   epoch 1/50 batches=1 elapsed=3.5s seconds/epoch=3.499 remaining_fit=171s
+[arithmetic P2 fold=0 pid=12118]   epoch 2/50 batches=1 elapsed=3.6s seconds/epoch=0.135 remaining_fit=6s
+[arithmetic P2 fold=0 pid=12118]   epoch 5/50 batches=1 elapsed=4.0s seconds/epoch=0.126 remaining_fit=6s
+[arithmetic P2 fold=1 pid=12116]   epoch 1/50 batches=1 elapsed=3.7s seconds/epoch=3.673 remaining_fit=180s
+[arithmetic P2 fold=1 pid=12116]   epoch 2/50 batches=1 elapsed=3.8s seconds/epoch=0.157 remaining_fit=8s
+[arithmetic P2 fold=1 pid=12116]   epoch 5/50 batches=1 elapsed=4.3s seconds/epoch=0.143 remaining_fit=6s
+[arithmetic P2 fold=0 pid=12118]   epoch 10/50 batches=1 elapsed=4.7s seconds/epoch=0.133 remaining_fit=5s
+[arithmetic P2 fold=0 pid=12118]   epoch 15/50 batches=1 elapsed=5.3s seconds/epoch=0.131 remaining_fit=5s
+[arithmetic P2 fold=1 pid=12116]   epoch 10/50 batches=1 elapsed=5.0s seconds/epoch=0.142 remaining_fit=6s
+[arithmetic P2 fold=0 pid=12118]   epoch 20/50 batches=1 elapsed=6.0s seconds/epoch=0.129 remaining_fit=4s
+[arithmetic P2 fold=1 pid=12116]   epoch 15/50 batches=1 elapsed=5.7s seconds/epoch=0.143 remaining_fit=5s
+[arithmetic P2 fold=0 pid=12118]   epoch 25/50 batches=1 elapsed=6.6s seconds/epoch=0.132 remaining_fit=3s
+[arithmetic P2 fold=1 pid=12116]   epoch 20/50 batches=1 elapsed=6.4s seconds/epoch=0.142 remaining_fit=4s
+[arithmetic P2 fold=0 pid=12118]   epoch 30/50 batches=1 elapsed=7.3s seconds/epoch=0.133 remaining_fit=3s
+[arithmetic P2 fold=1 pid=12116]   epoch 25/50 batches=1 elapsed=7.1s seconds/epoch=0.143 remaining_fit=4s
+[arithmetic P2 fold=0 pid=12118]   epoch 35/50 batches=1 elapsed=8.0s seconds/epoch=0.132 remaining_fit=2s
+[arithmetic P2 fold=1 pid=12116]   epoch 30/50 batches=1 elapsed=7.8s seconds/epoch=0.145 remaining_fit=3s
+[arithmetic P2 fold=0 pid=12118]   epoch 40/50 batches=1 elapsed=8.6s seconds/epoch=0.134 remaining_fit=1s
+[arithmetic P2 fold=1 pid=12116]   epoch 35/50 batches=1 elapsed=8.6s seconds/epoch=0.143 remaining_fit=2s
+[arithmetic P2 fold=0 pid=12118]   epoch 45/50 batches=1 elapsed=9.3s seconds/epoch=0.136 remaining_fit=1s
+[arithmetic P2 fold=1 pid=12116]   epoch 40/50 batches=1 elapsed=9.3s seconds/epoch=0.140 remaining_fit=1s
+[arithmetic P2 fold=0 pid=12118]   epoch 50/50 batches=1 elapsed=10.0s seconds/epoch=0.134 remaining_fit=0s
+[arithmetic P2 fold=1 pid=12116]   epoch 45/50 batches=1 elapsed=9.9s seconds/epoch=0.130 remaining_fit=1s
+[arithmetic P2 fold=1 pid=12116]   epoch 50/50 batches=1 elapsed=10.5s seconds/epoch=0.127 remaining_fit=0s
+[arithmetic P1 fold=3 pid=12117] P1 arithmetic fold 3 outer train=584 batch=0
+[arithmetic P1 fold=4 pid=12113]   epoch 1/50 batches=1 elapsed=8.5s seconds/epoch=8.524 remaining_fit=418s
+[arithmetic P1 fold=4 pid=12113]   epoch 2/50 batches=1 elapsed=8.7s seconds/epoch=0.141 remaining_fit=7s
+[arithmetic P1 fold=4 pid=12113]   epoch 5/50 batches=1 elapsed=9.1s seconds/epoch=0.134 remaining_fit=6s
+[arithmetic P2 fold=0 pid=12118] P2 arithmetic fold 0 outer train=585 batch=0
+[arithmetic P2 fold=1 pid=12116] P2 arithmetic fold 1 outer train=575 batch=0
+[arithmetic P1 fold=4 pid=12113]   epoch 10/50 batches=1 elapsed=9.7s seconds/epoch=0.133 remaining_fit=5s
+[arithmetic P1 fold=4 pid=12113]   epoch 15/50 batches=1 elapsed=10.4s seconds/epoch=0.136 remaining_fit=5s
+[arithmetic P1 fold=4 pid=12113]   epoch 20/50 batches=1 elapsed=11.1s seconds/epoch=0.133 remaining_fit=4s
+[arithmetic P1 fold=4 pid=12113]   epoch 25/50 batches=1 elapsed=11.8s seconds/epoch=0.139 remaining_fit=3s
+[arithmetic P1 fold=4 pid=12113]   epoch 30/50 batches=1 elapsed=12.4s seconds/epoch=0.136 remaining_fit=3s
+[arithmetic P1 fold=4 pid=12113]   epoch 35/50 batches=1 elapsed=13.2s seconds/epoch=0.144 remaining_fit=2s
+[arithmetic P1 fold=4 pid=12113]   epoch 40/50 batches=1 elapsed=13.8s seconds/epoch=0.133 remaining_fit=1s
+[arithmetic P1 fold=4 pid=12113]   epoch 45/50 batches=1 elapsed=14.5s seconds/epoch=0.132 remaining_fit=1s
+[arithmetic P1 fold=4 pid=12113]   epoch 50/50 batches=1 elapsed=15.2s seconds/epoch=0.136 remaining_fit=0s
+[arithmetic P2 fold=0 pid=12118]   epoch 1/50 batches=1 elapsed=4.0s seconds/epoch=4.007 remaining_fit=196s
+[arithmetic P2 fold=0 pid=12118]   epoch 2/50 batches=1 elapsed=4.1s seconds/epoch=0.128 remaining_fit=6s
+[arithmetic P2 fold=0 pid=12118]   epoch 5/50 batches=1 elapsed=4.6s seconds/epoch=0.146 remaining_fit=7s
+[arithmetic P2 fold=1 pid=12116]   epoch 1/50 batches=1 elapsed=4.0s seconds/epoch=4.025 remaining_fit=197s
+[arithmetic P2 fold=1 pid=12116]   epoch 2/50 batches=1 elapsed=4.2s seconds/epoch=0.204 remaining_fit=10s
+[arithmetic P2 fold=1 pid=12116]   epoch 5/50 batches=1 elapsed=4.8s seconds/epoch=0.198 remaining_fit=9s
+[arithmetic P2 fold=0 pid=12118]   epoch 10/50 batches=1 elapsed=5.5s seconds/epoch=0.191 remaining_fit=8s
+[arithmetic P2 fold=1 pid=12116]   epoch 10/50 batches=1 elapsed=5.8s seconds/epoch=0.196 remaining_fit=8s
+[arithmetic P2 fold=0 pid=12118]   epoch 15/50 batches=1 elapsed=6.5s seconds/epoch=0.194 remaining_fit=7s
+[arithmetic P2 fold=1 pid=12116]   epoch 15/50 batches=1 elapsed=6.8s seconds/epoch=0.196 remaining_fit=7s
+[arithmetic P2 fold=0 pid=12118]   epoch 20/50 batches=1 elapsed=7.5s seconds/epoch=0.194 remaining_fit=6s
+[arithmetic P2 fold=1 pid=12116]   epoch 20/50 batches=1 elapsed=7.8s seconds/epoch=0.196 remaining_fit=6s
+[arithmetic P2 fold=0 pid=12118]   epoch 25/50 batches=1 elapsed=8.4s seconds/epoch=0.194 remaining_fit=5s
+[arithmetic P2 fold=1 pid=12116]   epoch 25/50 batches=1 elapsed=8.7s seconds/epoch=0.196 remaining_fit=5s
+[arithmetic P2 fold=0 pid=12118]   epoch 30/50 batches=1 elapsed=9.4s seconds/epoch=0.194 remaining_fit=4s
+[arithmetic P2 fold=1 pid=12116]   epoch 30/50 batches=1 elapsed=9.7s seconds/epoch=0.196 remaining_fit=4s
+[arithmetic P2 fold=0 pid=12118]   epoch 35/50 batches=1 elapsed=10.4s seconds/epoch=0.194 remaining_fit=3s
+[arithmetic P2 fold=1 pid=12116]   epoch 35/50 batches=1 elapsed=10.7s seconds/epoch=0.196 remaining_fit=3s
+[arithmetic P2 fold=0 pid=12118]   epoch 40/50 batches=1 elapsed=11.3s seconds/epoch=0.193 remaining_fit=2s
+[arithmetic P2 fold=1 pid=12116]   epoch 40/50 batches=1 elapsed=11.7s seconds/epoch=0.196 remaining_fit=2s
+[arithmetic P2 fold=0 pid=12118]   epoch 45/50 batches=1 elapsed=12.3s seconds/epoch=0.193 remaining_fit=1s
+[arithmetic P1 fold=3 pid=12117]   epoch 1/50 batches=1 elapsed=11.5s seconds/epoch=11.510 remaining_fit=564s
+[arithmetic P1 fold=3 pid=12117]   epoch 2/50 batches=1 elapsed=11.9s seconds/epoch=0.342 remaining_fit=16s
+[arithmetic P2 fold=1 pid=12116]   epoch 45/50 batches=1 elapsed=12.9s seconds/epoch=0.248 remaining_fit=1s
+[arithmetic P2 fold=0 pid=12118]   epoch 50/50 batches=1 elapsed=13.6s seconds/epoch=0.249 remaining_fit=0s
+[arithmetic P1 fold=3 pid=12117]   epoch 5/50 batches=1 elapsed=12.6s seconds/epoch=0.248 remaining_fit=11s
+[arithmetic P2 fold=1 pid=12116]   epoch 50/50 batches=1 elapsed=13.9s seconds/epoch=0.198 remaining_fit=0s
+[arithmetic P1 fold=3 pid=12117]   epoch 10/50 batches=1 elapsed=13.4s seconds/epoch=0.161 remaining_fit=6s
+[arithmetic P1 fold=3 pid=12117]   epoch 15/50 batches=1 elapsed=14.1s seconds/epoch=0.132 remaining_fit=5s
+[arithmetic P1 fold=4 pid=12113] P1 arithmetic fold 4 outer train=589 batch=0
+[arithmetic P1 fold=3 pid=12117]   epoch 20/50 batches=1 elapsed=14.7s seconds/epoch=0.132 remaining_fit=4s
+[arithmetic P1 fold=3 pid=12117]   epoch 25/50 batches=1 elapsed=15.4s seconds/epoch=0.132 remaining_fit=3s
+[arithmetic P1 fold=3 pid=12117]   epoch 30/50 batches=1 elapsed=16.0s seconds/epoch=0.132 remaining_fit=3s
+[arithmetic P1 fold=3 pid=12117]   epoch 35/50 batches=1 elapsed=16.7s seconds/epoch=0.131 remaining_fit=2s
+[arithmetic P1 fold=3 pid=12117]   epoch 40/50 batches=1 elapsed=17.4s seconds/epoch=0.132 remaining_fit=1s
+[arithmetic P1 fold=3 pid=12117]   epoch 45/50 batches=1 elapsed=18.0s seconds/epoch=0.131 remaining_fit=1s
+[arithmetic P1 fold=3 pid=12117]   epoch 50/50 batches=1 elapsed=18.7s seconds/epoch=0.130 remaining_fit=0s
+[arithmetic P2 fold=0 pid=12118] P2 arithmetic fold 0: node F1 (all sources, logit > 0) 60.90
+[arithmetic P2 fold=1 pid=12116] P2 arithmetic fold 1: node F1 (all sources, logit > 0) 59.14
+[arithmetic P2 fold=2 pid=12118] P2 arithmetic fold 2 inner train=441 batch=0
+[arithmetic P2 fold=3 pid=12116] P2 arithmetic fold 3 inner train=443 batch=0
+[arithmetic P1 fold=3 pid=12117] P1 arithmetic fold 3: node F1 (all sources, logit > 0) 91.83
+[arithmetic P1 fold=4 pid=12113]   epoch 1/50 batches=1 elapsed=0.9s seconds/epoch=0.907 remaining_fit=44s
+[arithmetic P2 fold=4 pid=12117] P2 arithmetic fold 4 inner train=444 batch=0
+[arithmetic P1 fold=4 pid=12113]   epoch 2/50 batches=1 elapsed=1.0s seconds/epoch=0.129 remaining_fit=6s
+[arithmetic P1 fold=4 pid=12113]   epoch 5/50 batches=1 elapsed=1.4s seconds/epoch=0.130 remaining_fit=6s
+[arithmetic P1 fold=4 pid=12113]   epoch 10/50 batches=1 elapsed=2.1s seconds/epoch=0.132 remaining_fit=5s
+[arithmetic P1 fold=4 pid=12113]   epoch 15/50 batches=1 elapsed=2.7s seconds/epoch=0.132 remaining_fit=5s
+[arithmetic P1 fold=4 pid=12113]   epoch 20/50 batches=1 elapsed=3.4s seconds/epoch=0.128 remaining_fit=4s
+[arithmetic P1 fold=4 pid=12113]   epoch 25/50 batches=1 elapsed=4.0s seconds/epoch=0.132 remaining_fit=3s
+[arithmetic P1 fold=4 pid=12113]   epoch 30/50 batches=1 elapsed=4.7s seconds/epoch=0.132 remaining_fit=3s
+[arithmetic P1 fold=4 pid=12113]   epoch 35/50 batches=1 elapsed=5.4s seconds/epoch=0.133 remaining_fit=2s
+[arithmetic P1 fold=4 pid=12113]   epoch 40/50 batches=1 elapsed=6.0s seconds/epoch=0.132 remaining_fit=1s
+[arithmetic P1 fold=4 pid=12113]   epoch 45/50 batches=1 elapsed=6.7s seconds/epoch=0.132 remaining_fit=1s
+[arithmetic P1 fold=4 pid=12113]   epoch 50/50 batches=1 elapsed=7.3s seconds/epoch=0.131 remaining_fit=0s
+[arithmetic P2 fold=2 pid=12118]   epoch 1/50 batches=1 elapsed=5.5s seconds/epoch=5.535 remaining_fit=271s
+[arithmetic P2 fold=3 pid=12116]   epoch 1/50 batches=1 elapsed=5.4s seconds/epoch=5.405 remaining_fit=265s
+[arithmetic P2 fold=2 pid=12118]   epoch 2/50 batches=1 elapsed=5.7s seconds/epoch=0.189 remaining_fit=9s
+[arithmetic P2 fold=3 pid=12116]   epoch 2/50 batches=1 elapsed=5.6s seconds/epoch=0.197 remaining_fit=9s
+[arithmetic P2 fold=4 pid=12117]   epoch 1/50 batches=1 elapsed=4.7s seconds/epoch=4.729 remaining_fit=232s
+[arithmetic P1 fold=4 pid=12113] P1 arithmetic fold 4: node F1 (all sources, logit > 0) 85.67
+[arithmetic P2 fold=4 pid=12117]   epoch 2/50 batches=1 elapsed=5.1s seconds/epoch=0.357 remaining_fit=17s
+[arithmetic P2 fold=2 pid=12118]   epoch 5/50 batches=1 elapsed=6.3s seconds/epoch=0.203 remaining_fit=9s
+[arithmetic P2 fold=3 pid=12116]   epoch 5/50 batches=1 elapsed=6.2s seconds/epoch=0.208 remaining_fit=9s
+[arithmetic P3 fold=0 pid=12113] P3 arithmetic fold 0 inner train=430 batch=0
+[arithmetic P2 fold=4 pid=12117]   epoch 5/50 batches=1 elapsed=5.7s seconds/epoch=0.216 remaining_fit=10s
+[arithmetic P2 fold=2 pid=12118]   epoch 10/50 batches=1 elapsed=7.5s seconds/epoch=0.229 remaining_fit=9s
+[arithmetic P2 fold=3 pid=12116]   epoch 10/50 batches=1 elapsed=7.4s seconds/epoch=0.233 remaining_fit=9s
+[arithmetic P2 fold=4 pid=12117]   epoch 10/50 batches=1 elapsed=6.8s seconds/epoch=0.216 remaining_fit=9s
+[arithmetic P2 fold=2 pid=12118]   epoch 15/50 batches=1 elapsed=8.6s seconds/epoch=0.228 remaining_fit=8s
+[arithmetic P2 fold=3 pid=12116]   epoch 15/50 batches=1 elapsed=8.5s seconds/epoch=0.232 remaining_fit=8s
+[arithmetic P2 fold=4 pid=12117]   epoch 15/50 batches=1 elapsed=7.9s seconds/epoch=0.215 remaining_fit=8s
+[arithmetic P2 fold=2 pid=12118]   epoch 20/50 batches=1 elapsed=9.8s seconds/epoch=0.229 remaining_fit=7s
+[arithmetic P2 fold=3 pid=12116]   epoch 20/50 batches=1 elapsed=9.7s seconds/epoch=0.232 remaining_fit=7s
+[arithmetic P2 fold=4 pid=12117]   epoch 20/50 batches=1 elapsed=9.0s seconds/epoch=0.216 remaining_fit=6s
+[arithmetic P2 fold=2 pid=12118]   epoch 25/50 batches=1 elapsed=10.9s seconds/epoch=0.230 remaining_fit=6s
+[arithmetic P2 fold=3 pid=12116]   epoch 25/50 batches=1 elapsed=10.9s seconds/epoch=0.235 remaining_fit=6s
+[arithmetic P2 fold=4 pid=12117]   epoch 25/50 batches=1 elapsed=10.1s seconds/epoch=0.217 remaining_fit=5s
+[arithmetic P2 fold=2 pid=12118]   epoch 30/50 batches=1 elapsed=12.1s seconds/epoch=0.229 remaining_fit=5s
+[arithmetic P2 fold=3 pid=12116]   epoch 30/50 batches=1 elapsed=12.1s seconds/epoch=0.235 remaining_fit=5s
+[arithmetic P2 fold=4 pid=12117]   epoch 30/50 batches=1 elapsed=11.1s seconds/epoch=0.217 remaining_fit=4s
+[arithmetic P2 fold=2 pid=12118]   epoch 35/50 batches=1 elapsed=13.2s seconds/epoch=0.230 remaining_fit=3s
+[arithmetic P2 fold=4 pid=12117]   epoch 35/50 batches=1 elapsed=12.2s seconds/epoch=0.218 remaining_fit=3s
+[arithmetic P2 fold=3 pid=12116]   epoch 35/50 batches=1 elapsed=13.2s seconds/epoch=0.234 remaining_fit=4s
+[arithmetic P2 fold=2 pid=12118]   epoch 40/50 batches=1 elapsed=14.4s seconds/epoch=0.229 remaining_fit=2s
+[arithmetic P2 fold=4 pid=12117]   epoch 40/50 batches=1 elapsed=13.3s seconds/epoch=0.217 remaining_fit=2s
+[arithmetic P2 fold=3 pid=12116]   epoch 40/50 batches=1 elapsed=14.4s seconds/epoch=0.234 remaining_fit=2s
+[arithmetic P2 fold=2 pid=12118]   epoch 45/50 batches=1 elapsed=15.5s seconds/epoch=0.228 remaining_fit=1s
+[arithmetic P2 fold=4 pid=12117]   epoch 45/50 batches=1 elapsed=14.4s seconds/epoch=0.216 remaining_fit=1s
+[arithmetic P2 fold=3 pid=12116]   epoch 45/50 batches=1 elapsed=15.6s seconds/epoch=0.233 remaining_fit=1s
+[arithmetic P2 fold=4 pid=12117]   epoch 50/50 batches=1 elapsed=15.5s seconds/epoch=0.218 remaining_fit=0s
+[arithmetic P2 fold=2 pid=12118]   epoch 50/50 batches=1 elapsed=16.6s seconds/epoch=0.228 remaining_fit=0s
+[arithmetic P2 fold=3 pid=12116]   epoch 50/50 batches=1 elapsed=16.6s seconds/epoch=0.204 remaining_fit=0s
+[arithmetic P3 fold=0 pid=12113]   epoch 1/50 batches=1 elapsed=1.8s seconds/epoch=1.830 remaining_fit=90s
+[arithmetic P2 fold=2 pid=12118] P2 arithmetic fold 2 outer train=587 batch=0
+[arithmetic P3 fold=0 pid=12113]   epoch 2/50 batches=1 elapsed=2.0s seconds/epoch=0.125 remaining_fit=6s
+[arithmetic P2 fold=3 pid=12116] P2 arithmetic fold 3 outer train=584 batch=0
+[arithmetic P2 fold=4 pid=12117] P2 arithmetic fold 4 outer train=589 batch=0
+[arithmetic P3 fold=0 pid=12113]   epoch 5/50 batches=1 elapsed=2.3s seconds/epoch=0.130 remaining_fit=6s
+[arithmetic P3 fold=0 pid=12113]   epoch 10/50 batches=1 elapsed=3.0s seconds/epoch=0.128 remaining_fit=5s
+[arithmetic P3 fold=0 pid=12113]   epoch 15/50 batches=1 elapsed=3.6s seconds/epoch=0.131 remaining_fit=5s
+[arithmetic P3 fold=0 pid=12113]   epoch 20/50 batches=1 elapsed=4.3s seconds/epoch=0.131 remaining_fit=4s
+[arithmetic P3 fold=0 pid=12113]   epoch 25/50 batches=1 elapsed=4.9s seconds/epoch=0.129 remaining_fit=3s
+[arithmetic P3 fold=0 pid=12113]   epoch 30/50 batches=1 elapsed=5.6s seconds/epoch=0.126 remaining_fit=3s
+[arithmetic P3 fold=0 pid=12113]   epoch 35/50 batches=1 elapsed=6.2s seconds/epoch=0.120 remaining_fit=2s
+[arithmetic P3 fold=0 pid=12113]   epoch 40/50 batches=1 elapsed=6.8s seconds/epoch=0.119 remaining_fit=1s
+[arithmetic P3 fold=0 pid=12113]   epoch 45/50 batches=1 elapsed=7.4s seconds/epoch=0.119 remaining_fit=1s
+[arithmetic P3 fold=0 pid=12113]   epoch 50/50 batches=1 elapsed=8.0s seconds/epoch=0.119 remaining_fit=0s
+[arithmetic P2 fold=2 pid=12118]   epoch 1/50 batches=1 elapsed=4.2s seconds/epoch=4.222 remaining_fit=207s
+[arithmetic P2 fold=4 pid=12117]   epoch 1/50 batches=1 elapsed=4.2s seconds/epoch=4.153 remaining_fit=204s
+[arithmetic P2 fold=3 pid=12116]   epoch 1/50 batches=1 elapsed=4.2s seconds/epoch=4.160 remaining_fit=204s
+[arithmetic P2 fold=2 pid=12118]   epoch 2/50 batches=1 elapsed=4.5s seconds/epoch=0.274 remaining_fit=13s
+[arithmetic P2 fold=4 pid=12117]   epoch 2/50 batches=1 elapsed=4.4s seconds/epoch=0.286 remaining_fit=14s
+[arithmetic P2 fold=3 pid=12116]   epoch 2/50 batches=1 elapsed=4.5s seconds/epoch=0.299 remaining_fit=14s
+[arithmetic P2 fold=2 pid=12118]   epoch 5/50 batches=1 elapsed=5.4s seconds/epoch=0.285 remaining_fit=13s
+[arithmetic P2 fold=4 pid=12117]   epoch 5/50 batches=1 elapsed=5.3s seconds/epoch=0.291 remaining_fit=13s
+[arithmetic P2 fold=3 pid=12116]   epoch 5/50 batches=1 elapsed=5.3s seconds/epoch=0.296 remaining_fit=13s
+[arithmetic P2 fold=2 pid=12118]   epoch 10/50 batches=1 elapsed=6.8s seconds/epoch=0.285 remaining_fit=11s
+[arithmetic P2 fold=4 pid=12117]   epoch 10/50 batches=1 elapsed=6.8s seconds/epoch=0.291 remaining_fit=12s
+[arithmetic P2 fold=3 pid=12116]   epoch 10/50 batches=1 elapsed=6.8s seconds/epoch=0.298 remaining_fit=12s
+[arithmetic P2 fold=2 pid=12118]   epoch 15/50 batches=1 elapsed=8.2s seconds/epoch=0.285 remaining_fit=10s
+[arithmetic P2 fold=4 pid=12117]   epoch 15/50 batches=1 elapsed=8.2s seconds/epoch=0.291 remaining_fit=10s
+[arithmetic P2 fold=3 pid=12116]   epoch 15/50 batches=1 elapsed=8.3s seconds/epoch=0.297 remaining_fit=10s
+[arithmetic P2 fold=2 pid=12118]   epoch 20/50 batches=1 elapsed=9.6s seconds/epoch=0.285 remaining_fit=9s
+[arithmetic P2 fold=4 pid=12117]   epoch 20/50 batches=1 elapsed=9.7s seconds/epoch=0.291 remaining_fit=9s
+[arithmetic P2 fold=3 pid=12116]   epoch 20/50 batches=1 elapsed=9.8s seconds/epoch=0.298 remaining_fit=9s
+[arithmetic P2 fold=2 pid=12118]   epoch 25/50 batches=1 elapsed=11.1s seconds/epoch=0.285 remaining_fit=7s
+[arithmetic P2 fold=4 pid=12117]   epoch 25/50 batches=1 elapsed=11.1s seconds/epoch=0.290 remaining_fit=7s
+[arithmetic P2 fold=3 pid=12116]   epoch 25/50 batches=1 elapsed=11.3s seconds/epoch=0.298 remaining_fit=7s
+[arithmetic P2 fold=2 pid=12118]   epoch 30/50 batches=1 elapsed=12.5s seconds/epoch=0.286 remaining_fit=6s
+[arithmetic P2 fold=4 pid=12117]   epoch 30/50 batches=1 elapsed=12.6s seconds/epoch=0.291 remaining_fit=6s
+[arithmetic P2 fold=3 pid=12116]   epoch 30/50 batches=1 elapsed=12.8s seconds/epoch=0.298 remaining_fit=6s
+[arithmetic P2 fold=2 pid=12118]   epoch 35/50 batches=1 elapsed=13.9s seconds/epoch=0.285 remaining_fit=4s
+[arithmetic P2 fold=4 pid=12117]   epoch 35/50 batches=1 elapsed=14.0s seconds/epoch=0.290 remaining_fit=4s
+[arithmetic P2 fold=3 pid=12116]   epoch 35/50 batches=1 elapsed=14.3s seconds/epoch=0.298 remaining_fit=4s
+[arithmetic P2 fold=2 pid=12118]   epoch 40/50 batches=1 elapsed=15.3s seconds/epoch=0.285 remaining_fit=3s
+[arithmetic P2 fold=4 pid=12117]   epoch 40/50 batches=1 elapsed=15.5s seconds/epoch=0.290 remaining_fit=3s
+[arithmetic P2 fold=3 pid=12116]   epoch 40/50 batches=1 elapsed=15.8s seconds/epoch=0.297 remaining_fit=3s
+[arithmetic P2 fold=2 pid=12118]   epoch 45/50 batches=1 elapsed=16.8s seconds/epoch=0.286 remaining_fit=1s
+[arithmetic P2 fold=4 pid=12117]   epoch 45/50 batches=1 elapsed=16.9s seconds/epoch=0.291 remaining_fit=1s
+[arithmetic P2 fold=3 pid=12116]   epoch 45/50 batches=1 elapsed=17.3s seconds/epoch=0.298 remaining_fit=1s
+[arithmetic P2 fold=2 pid=12118]   epoch 50/50 batches=1 elapsed=18.2s seconds/epoch=0.284 remaining_fit=0s
+[arithmetic P2 fold=4 pid=12117]   epoch 50/50 batches=1 elapsed=18.3s seconds/epoch=0.264 remaining_fit=0s
+[arithmetic P2 fold=3 pid=12116]   epoch 50/50 batches=1 elapsed=18.4s seconds/epoch=0.221 remaining_fit=0s
+[arithmetic P3 fold=0 pid=12113] P3 arithmetic fold 0 outer train=585 batch=0
+[arithmetic P2 fold=3 pid=12116] P2 arithmetic fold 3: node F1 (all sources, logit > 0) 62.28
+[arithmetic P2 fold=4 pid=12117] P2 arithmetic fold 4: node F1 (all sources, logit > 0) 58.55
+[arithmetic P2 fold=2 pid=12118] P2 arithmetic fold 2: node F1 (all sources, logit > 0) 49.19
+[arithmetic P3 fold=1 pid=12117] P3 arithmetic fold 1 inner train=432 batch=0
+[arithmetic P3 fold=2 pid=12118] P3 arithmetic fold 2 inner train=441 batch=0
+[arithmetic P3 fold=3 pid=12116] P3 arithmetic fold 3 inner train=443 batch=0
+[arithmetic P3 fold=0 pid=12113]   epoch 1/50 batches=1 elapsed=0.9s seconds/epoch=0.946 remaining_fit=46s
+[arithmetic P3 fold=0 pid=12113]   epoch 2/50 batches=1 elapsed=1.1s seconds/epoch=0.122 remaining_fit=6s
+[arithmetic P3 fold=0 pid=12113]   epoch 5/50 batches=1 elapsed=1.4s seconds/epoch=0.123 remaining_fit=6s
+[arithmetic P3 fold=0 pid=12113]   epoch 10/50 batches=1 elapsed=2.1s seconds/epoch=0.123 remaining_fit=5s
+[arithmetic P3 fold=0 pid=12113]   epoch 15/50 batches=1 elapsed=2.7s seconds/epoch=0.122 remaining_fit=4s
+[arithmetic P3 fold=0 pid=12113]   epoch 20/50 batches=1 elapsed=3.3s seconds/epoch=0.122 remaining_fit=4s
+[arithmetic P3 fold=0 pid=12113]   epoch 25/50 batches=1 elapsed=3.9s seconds/epoch=0.124 remaining_fit=3s
+[arithmetic P3 fold=0 pid=12113]   epoch 30/50 batches=1 elapsed=4.5s seconds/epoch=0.123 remaining_fit=2s
+[arithmetic P3 fold=0 pid=12113]   epoch 35/50 batches=1 elapsed=5.1s seconds/epoch=0.123 remaining_fit=2s
+[arithmetic P3 fold=0 pid=12113]   epoch 40/50 batches=1 elapsed=5.7s seconds/epoch=0.123 remaining_fit=1s
+[arithmetic P3 fold=0 pid=12113]   epoch 45/50 batches=1 elapsed=6.4s seconds/epoch=0.123 remaining_fit=1s
+[arithmetic P3 fold=0 pid=12113]   epoch 50/50 batches=1 elapsed=7.0s seconds/epoch=0.122 remaining_fit=0s
+[arithmetic P3 fold=1 pid=12117]   epoch 1/50 batches=1 elapsed=6.6s seconds/epoch=6.644 remaining_fit=326s
+[arithmetic P3 fold=2 pid=12118]   epoch 1/50 batches=1 elapsed=6.3s seconds/epoch=6.314 remaining_fit=309s
+[arithmetic P3 fold=3 pid=12116]   epoch 1/50 batches=1 elapsed=6.4s seconds/epoch=6.360 remaining_fit=312s
+[arithmetic P3 fold=1 pid=12117]   epoch 2/50 batches=1 elapsed=6.9s seconds/epoch=0.232 remaining_fit=11s
+[arithmetic P3 fold=2 pid=12118]   epoch 2/50 batches=1 elapsed=6.6s seconds/epoch=0.256 remaining_fit=12s
+[arithmetic P3 fold=3 pid=12116]   epoch 2/50 batches=1 elapsed=6.6s seconds/epoch=0.256 remaining_fit=12s
+[arithmetic P3 fold=1 pid=12117]   epoch 5/50 batches=1 elapsed=7.6s seconds/epoch=0.238 remaining_fit=11s
+[arithmetic P3 fold=2 pid=12118]   epoch 5/50 batches=1 elapsed=7.3s seconds/epoch=0.252 remaining_fit=11s
+[arithmetic P3 fold=3 pid=12116]   epoch 5/50 batches=1 elapsed=7.4s seconds/epoch=0.257 remaining_fit=12s
+[arithmetic P3 fold=0 pid=12113] P3 arithmetic fold 0: node F1 (all sources, logit > 0) 86.62
+[arithmetic P3 fold=4 pid=12113] P3 arithmetic fold 4 inner train=444 batch=0
+[arithmetic P3 fold=1 pid=12117]   epoch 10/50 batches=1 elapsed=8.8s seconds/epoch=0.234 remaining_fit=9s
+[arithmetic P3 fold=2 pid=12118]   epoch 10/50 batches=1 elapsed=8.6s seconds/epoch=0.250 remaining_fit=10s
+[arithmetic P3 fold=3 pid=12116]   epoch 10/50 batches=1 elapsed=8.7s seconds/epoch=0.254 remaining_fit=10s
+[arithmetic P3 fold=1 pid=12117]   epoch 15/50 batches=1 elapsed=9.9s seconds/epoch=0.233 remaining_fit=8s
+[arithmetic P3 fold=2 pid=12118]   epoch 15/50 batches=1 elapsed=9.8s seconds/epoch=0.248 remaining_fit=9s
+[arithmetic P3 fold=3 pid=12116]   epoch 15/50 batches=1 elapsed=9.9s seconds/epoch=0.253 remaining_fit=9s
+[arithmetic P3 fold=1 pid=12117]   epoch 20/50 batches=1 elapsed=11.1s seconds/epoch=0.232 remaining_fit=7s
+[arithmetic P3 fold=2 pid=12118]   epoch 20/50 batches=1 elapsed=11.1s seconds/epoch=0.249 remaining_fit=7s
+[arithmetic P3 fold=3 pid=12116]   epoch 20/50 batches=1 elapsed=11.2s seconds/epoch=0.254 remaining_fit=8s
+[arithmetic P3 fold=1 pid=12117]   epoch 25/50 batches=1 elapsed=12.3s seconds/epoch=0.235 remaining_fit=6s
+[arithmetic P3 fold=2 pid=12118]   epoch 25/50 batches=1 elapsed=12.3s seconds/epoch=0.251 remaining_fit=6s
+[arithmetic P3 fold=3 pid=12116]   epoch 25/50 batches=1 elapsed=12.5s seconds/epoch=0.256 remaining_fit=6s
+[arithmetic P3 fold=1 pid=12117]   epoch 30/50 batches=1 elapsed=13.4s seconds/epoch=0.234 remaining_fit=5s
+[arithmetic P3 fold=2 pid=12118]   epoch 30/50 batches=1 elapsed=13.6s seconds/epoch=0.251 remaining_fit=5s
+[arithmetic P3 fold=3 pid=12116]   epoch 30/50 batches=1 elapsed=13.7s seconds/epoch=0.255 remaining_fit=5s
+[arithmetic P3 fold=1 pid=12117]   epoch 35/50 batches=1 elapsed=14.6s seconds/epoch=0.235 remaining_fit=4s
+[arithmetic P3 fold=2 pid=12118]   epoch 35/50 batches=1 elapsed=14.8s seconds/epoch=0.251 remaining_fit=4s
+[arithmetic P3 fold=3 pid=12116]   epoch 35/50 batches=1 elapsed=15.0s seconds/epoch=0.255 remaining_fit=4s
+[arithmetic P3 fold=1 pid=12117]   epoch 40/50 batches=1 elapsed=15.8s seconds/epoch=0.235 remaining_fit=2s
+[arithmetic P3 fold=2 pid=12118]   epoch 40/50 batches=1 elapsed=16.1s seconds/epoch=0.250 remaining_fit=3s
+[arithmetic P3 fold=3 pid=12116]   epoch 40/50 batches=1 elapsed=16.3s seconds/epoch=0.255 remaining_fit=3s
+[arithmetic P3 fold=1 pid=12117]   epoch 45/50 batches=1 elapsed=17.0s seconds/epoch=0.235 remaining_fit=1s
+[arithmetic P3 fold=2 pid=12118]   epoch 45/50 batches=1 elapsed=17.3s seconds/epoch=0.251 remaining_fit=1s
+[arithmetic P3 fold=3 pid=12116]   epoch 45/50 batches=1 elapsed=17.6s seconds/epoch=0.255 remaining_fit=1s
+[arithmetic P3 fold=1 pid=12117]   epoch 50/50 batches=1 elapsed=18.1s seconds/epoch=0.235 remaining_fit=0s
+[arithmetic P3 fold=2 pid=12118]   epoch 50/50 batches=1 elapsed=18.3s seconds/epoch=0.198 remaining_fit=0s
+[arithmetic P3 fold=3 pid=12116]   epoch 50/50 batches=1 elapsed=18.4s seconds/epoch=0.171 remaining_fit=0s
+[arithmetic P3 fold=1 pid=12117] P3 arithmetic fold 1 outer train=575 batch=0
+[arithmetic P3 fold=4 pid=12113]   epoch 1/50 batches=1 elapsed=1.8s seconds/epoch=1.840 remaining_fit=90s
+[arithmetic P3 fold=4 pid=12113]   epoch 2/50 batches=1 elapsed=2.0s seconds/epoch=0.118 remaining_fit=6s
+[arithmetic P3 fold=2 pid=12118] P3 arithmetic fold 2 outer train=587 batch=0
+[arithmetic P3 fold=3 pid=12116] P3 arithmetic fold 3 outer train=584 batch=0
+[arithmetic P3 fold=4 pid=12113]   epoch 5/50 batches=1 elapsed=2.3s seconds/epoch=0.120 remaining_fit=5s
+[arithmetic P3 fold=4 pid=12113]   epoch 10/50 batches=1 elapsed=2.9s seconds/epoch=0.117 remaining_fit=5s
+[arithmetic P3 fold=4 pid=12113]   epoch 15/50 batches=1 elapsed=3.5s seconds/epoch=0.121 remaining_fit=4s
+[arithmetic P3 fold=4 pid=12113]   epoch 20/50 batches=1 elapsed=4.1s seconds/epoch=0.119 remaining_fit=4s
+[arithmetic P3 fold=4 pid=12113]   epoch 25/50 batches=1 elapsed=4.7s seconds/epoch=0.118 remaining_fit=3s
+[arithmetic P3 fold=4 pid=12113]   epoch 30/50 batches=1 elapsed=5.3s seconds/epoch=0.120 remaining_fit=2s
+[arithmetic P3 fold=4 pid=12113]   epoch 35/50 batches=1 elapsed=5.9s seconds/epoch=0.120 remaining_fit=2s
+[arithmetic P3 fold=4 pid=12113]   epoch 40/50 batches=1 elapsed=6.5s seconds/epoch=0.120 remaining_fit=1s
+[arithmetic P3 fold=4 pid=12113]   epoch 45/50 batches=1 elapsed=7.1s seconds/epoch=0.120 remaining_fit=1s
+[arithmetic P3 fold=4 pid=12113]   epoch 50/50 batches=1 elapsed=7.7s seconds/epoch=0.119 remaining_fit=0s
+[arithmetic P3 fold=1 pid=12117]   epoch 1/50 batches=1 elapsed=3.3s seconds/epoch=3.277 remaining_fit=161s
+[arithmetic P3 fold=1 pid=12117]   epoch 2/50 batches=1 elapsed=3.4s seconds/epoch=0.123 remaining_fit=6s
+[arithmetic P3 fold=1 pid=12117]   epoch 5/50 batches=1 elapsed=3.8s seconds/epoch=0.123 remaining_fit=6s
+[arithmetic P3 fold=4 pid=12113] P3 arithmetic fold 4 outer train=589 batch=0
+[arithmetic P3 fold=3 pid=12116]   epoch 1/50 batches=1 elapsed=3.4s seconds/epoch=3.412 remaining_fit=167s
+[arithmetic P3 fold=2 pid=12118]   epoch 1/50 batches=1 elapsed=3.7s seconds/epoch=3.705 remaining_fit=182s
+[arithmetic P3 fold=3 pid=12116]   epoch 2/50 batches=1 elapsed=3.7s seconds/epoch=0.326 remaining_fit=16s
+[arithmetic P3 fold=2 pid=12118]   epoch 2/50 batches=1 elapsed=4.0s seconds/epoch=0.312 remaining_fit=15s
+[arithmetic P3 fold=1 pid=12117]   epoch 10/50 batches=1 elapsed=5.1s seconds/epoch=0.270 remaining_fit=11s
+[arithmetic P3 fold=3 pid=12116]   epoch 5/50 batches=1 elapsed=4.7s seconds/epoch=0.330 remaining_fit=15s
+[arithmetic P3 fold=2 pid=12118]   epoch 5/50 batches=1 elapsed=5.0s seconds/epoch=0.316 remaining_fit=14s
+[arithmetic P3 fold=1 pid=12117]   epoch 15/50 batches=1 elapsed=6.7s seconds/epoch=0.307 remaining_fit=11s
+[arithmetic P3 fold=3 pid=12116]   epoch 10/50 batches=1 elapsed=6.4s seconds/epoch=0.330 remaining_fit=13s
+[arithmetic P3 fold=2 pid=12118]   epoch 10/50 batches=1 elapsed=6.5s seconds/epoch=0.317 remaining_fit=13s
+[arithmetic P3 fold=1 pid=12117]   epoch 20/50 batches=1 elapsed=8.2s seconds/epoch=0.311 remaining_fit=9s
+[arithmetic P3 fold=3 pid=12116]   epoch 15/50 batches=1 elapsed=8.0s seconds/epoch=0.333 remaining_fit=12s
+[arithmetic P3 fold=2 pid=12118]   epoch 15/50 batches=1 elapsed=8.1s seconds/epoch=0.318 remaining_fit=11s
+[arithmetic P3 fold=1 pid=12117]   epoch 25/50 batches=1 elapsed=9.8s seconds/epoch=0.311 remaining_fit=8s
+[arithmetic P3 fold=3 pid=12116]   epoch 20/50 batches=1 elapsed=9.7s seconds/epoch=0.334 remaining_fit=10s
+[arithmetic P3 fold=2 pid=12118]   epoch 20/50 batches=1 elapsed=9.7s seconds/epoch=0.319 remaining_fit=10s
+[arithmetic P3 fold=1 pid=12117]   epoch 30/50 batches=1 elapsed=11.3s seconds/epoch=0.310 remaining_fit=6s
+[arithmetic P3 fold=2 pid=12118]   epoch 25/50 batches=1 elapsed=11.3s seconds/epoch=0.318 remaining_fit=8s
+[arithmetic P3 fold=3 pid=12116]   epoch 25/50 batches=1 elapsed=11.4s seconds/epoch=0.332 remaining_fit=8s
+[arithmetic P3 fold=1 pid=12117]   epoch 35/50 batches=1 elapsed=12.9s seconds/epoch=0.310 remaining_fit=5s
+[arithmetic P3 fold=2 pid=12118]   epoch 30/50 batches=1 elapsed=12.9s seconds/epoch=0.318 remaining_fit=6s
+[arithmetic P3 fold=3 pid=12116]   epoch 30/50 batches=1 elapsed=13.0s seconds/epoch=0.333 remaining_fit=7s
+[arithmetic P3 fold=1 pid=12117]   epoch 40/50 batches=1 elapsed=14.4s seconds/epoch=0.310 remaining_fit=3s
+[arithmetic P3 fold=2 pid=12118]   epoch 35/50 batches=1 elapsed=14.5s seconds/epoch=0.318 remaining_fit=5s
+[arithmetic P3 fold=3 pid=12116]   epoch 35/50 batches=1 elapsed=14.7s seconds/epoch=0.332 remaining_fit=5s
+[arithmetic P3 fold=1 pid=12117]   epoch 45/50 batches=1 elapsed=16.0s seconds/epoch=0.311 remaining_fit=2s
+[arithmetic P3 fold=2 pid=12118]   epoch 40/50 batches=1 elapsed=16.1s seconds/epoch=0.319 remaining_fit=3s
+[arithmetic P3 fold=3 pid=12116]   epoch 40/50 batches=1 elapsed=16.4s seconds/epoch=0.332 remaining_fit=3s
+[arithmetic P3 fold=1 pid=12117]   epoch 50/50 batches=1 elapsed=17.5s seconds/epoch=0.311 remaining_fit=0s
+[arithmetic P3 fold=2 pid=12118]   epoch 45/50 batches=1 elapsed=17.4s seconds/epoch=0.265 remaining_fit=1s
+[arithmetic P3 fold=3 pid=12116]   epoch 45/50 batches=1 elapsed=17.6s seconds/epoch=0.258 remaining_fit=1s
+[arithmetic P3 fold=2 pid=12118]   epoch 50/50 batches=1 elapsed=18.5s seconds/epoch=0.217 remaining_fit=0s
+[arithmetic P3 fold=3 pid=12116]   epoch 50/50 batches=1 elapsed=18.7s seconds/epoch=0.202 remaining_fit=0s
+[arithmetic P3 fold=4 pid=12113]   epoch 1/50 batches=1 elapsed=6.1s seconds/epoch=6.117 remaining_fit=300s
+[arithmetic P3 fold=4 pid=12113]   epoch 2/50 batches=1 elapsed=6.2s seconds/epoch=0.129 remaining_fit=6s
+[arithmetic P3 fold=1 pid=12117] P3 arithmetic fold 1: node F1 (all sources, logit > 0) 83.43
+[arithmetic P3 fold=2 pid=12118] P3 arithmetic fold 2: node F1 (all sources, logit > 0) 85.94
+[arithmetic P3 fold=4 pid=12113]   epoch 5/50 batches=1 elapsed=6.6s seconds/epoch=0.122 remaining_fit=5s
+[arithmetic P3 fold=3 pid=12116] P3 arithmetic fold 3: node F1 (all sources, logit > 0) 90.55
+[arithmetic P3 fold=4 pid=12113]   epoch 10/50 batches=1 elapsed=7.2s seconds/epoch=0.122 remaining_fit=5s
+[arithmetic P3 fold=4 pid=12113]   epoch 15/50 batches=1 elapsed=7.8s seconds/epoch=0.120 remaining_fit=4s
+[arithmetic P3 fold=4 pid=12113]   epoch 20/50 batches=1 elapsed=8.4s seconds/epoch=0.120 remaining_fit=4s
+[arithmetic P3 fold=4 pid=12113]   epoch 25/50 batches=1 elapsed=9.0s seconds/epoch=0.119 remaining_fit=3s
+[arithmetic P3 fold=4 pid=12113]   epoch 30/50 batches=1 elapsed=9.6s seconds/epoch=0.121 remaining_fit=2s
+[arithmetic P3 fold=4 pid=12113]   epoch 35/50 batches=1 elapsed=10.2s seconds/epoch=0.122 remaining_fit=2s
+[arithmetic P3 fold=4 pid=12113]   epoch 40/50 batches=1 elapsed=10.8s seconds/epoch=0.116 remaining_fit=1s
+[arithmetic P3 fold=4 pid=12113]   epoch 45/50 batches=1 elapsed=11.4s seconds/epoch=0.120 remaining_fit=1s
+[arithmetic P3 fold=4 pid=12113]   epoch 50/50 batches=1 elapsed=12.0s seconds/epoch=0.118 remaining_fit=0s
+[arithmetic P3 fold=4 pid=12113] P3 arithmetic fold 4: node F1 (all sources, logit > 0) 84.68
+[arithmetic P1-local fold=0 pid=12366] P1-local arithmetic fold 0 inner train=430 batch=0
+[arithmetic P1-local fold=0 pid=12366] P1-local arithmetic fold 0 outer train=585 batch=0
+[arithmetic P1-local fold=0 pid=12366] P1-local arithmetic fold 0: node F1 (all sources, logit > 0) 88.18
+[arithmetic P1-local fold=1 pid=12366] P1-local arithmetic fold 1 inner train=432 batch=0
+[arithmetic P1-local fold=1 pid=12366] P1-local arithmetic fold 1 outer train=575 batch=0
+[arithmetic P1-local fold=1 pid=12366] P1-local arithmetic fold 1: node F1 (all sources, logit > 0) 85.36
+[arithmetic P1-local fold=2 pid=12366] P1-local arithmetic fold 2 inner train=441 batch=0
+[arithmetic P1-local fold=2 pid=12366] P1-local arithmetic fold 2 outer train=587 batch=0
+[arithmetic P1-local fold=2 pid=12366] P1-local arithmetic fold 2: node F1 (all sources, logit > 0) 86.86
+[arithmetic P1-local fold=3 pid=12366] P1-local arithmetic fold 3 inner train=443 batch=0
+[arithmetic P1-local fold=3 pid=12366] P1-local arithmetic fold 3 outer train=584 batch=0
+[arithmetic P1-local fold=3 pid=12366] P1-local arithmetic fold 3: node F1 (all sources, logit > 0) 91.22
+[arithmetic P1-local fold=4 pid=12366] P1-local arithmetic fold 4 inner train=444 batch=0
+[arithmetic P1-local fold=4 pid=12366] P1-local arithmetic fold 4 outer train=589 batch=0
+[arithmetic P1-local fold=4 pid=12366] P1-local arithmetic fold 4: node F1 (all sources, logit > 0) 85.47
+PILOT_DONE $RUN_ROOT/b2r4090/semgraph-stage2-packed-v1/auto/reports/5e6f9988175607ee

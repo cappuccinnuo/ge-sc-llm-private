@@ -1,0 +1,113 @@
+{
+ "audit": {
+  "gradients": [],
+  "parameters": {
+   "aux": 0,
+   "layers": 7773992,
+   "out": 129,
+   "proj": 2688,
+   "total": 7776809
+  },
+  "train_seconds": 11.358226537704468,
+  "weights": {
+   "alpha": 0.5,
+   "class_fraction": {
+    "0": 0.9069201698399447,
+    "1": 0.09307983016005529
+   },
+   "eligible_nodes": 111399,
+   "source_weights": {
+    "0/DAppSCAN": 0.337787,
+    "0/LLMAV": 0.34046,
+    "0/SolidiFI": 0.321753,
+    "1/DAppSCAN": 0.337787,
+    "1/LLMAV": 0.34046,
+    "1/SolidiFI": 0.321753
+   },
+   "tau": 5.0
+  }
+ },
+ "config": {
+  "arm": {
+   "attr": false,
+   "aux": null,
+   "correction": null,
+   "engine": "packed-v1",
+   "file_loss": null,
+   "fixed_readout": false,
+   "graph": true,
+   "inputs": [
+    "type"
+   ],
+   "local": false,
+   "n2_mode": "context",
+   "name": "P2",
+   "node_loss": "bal",
+   "post_readout": false,
+   "readout": null,
+   "shuffle_r": false,
+   "store": "node"
+  },
+  "batch_files": 0,
+  "category": "denial_of_service",
+  "fold": 1,
+  "inner_threshold": true,
+  "n2": null,
+  "protocol": "stage2-fold-local-v1",
+  "schedule": {
+   "alpha": 0.5,
+   "epochs": 50,
+   "heads": 8,
+   "hidden": 128,
+   "lambda_f": 1.0,
+   "layers": 2,
+   "lr": 0.0002,
+   "max_lr": 0.005,
+   "tau": 5.0,
+   "temperature": 1.0
+  },
+  "seed": 1,
+  "split_sha256": "0aadb05afebd76a0a10a20cc7744aba5aa53d450ebc1d173482eec2ee2745621",
+  "store": {
+   "edges": "edge-attrs-v2",
+   "graph_sha256": "ae1f130c11d13c6160972424508a3ccdb7b479f8843c5b35187040dc0801d992",
+   "level": "node",
+   "n1": "ir-bits-v1",
+   "normalize": "normalize-v1",
+   "variant": "V2s",
+   "version": "stage2-store-v1"
+  }
+ },
+ "config_sha256": "6befe72d57c0c4fc43d9cdec84f1485f7f25ac98ccdb9750ca4e28915f87baf4",
+ "finished": 1797570664.4580612,
+ "inner": {
+  "held_out_files": 50,
+  "thresholds": {
+   "node": -1.764672875404358
+  },
+  "train_seconds": 9.552828311920166
+ },
+ "python": "3.12.3",
+ "quick": {
+  "node_f1_all_sources": 0.4298531810766721,
+  "test_nodes": 25840
+ },
+ "stack": {
+  "device": "cuda:0",
+  "dgl": "2.4.0+cu124",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+  "tf32": false,
+  "torch": "2.8.0+cu128"
+ },
+ "started": 1797570632.816361,
+ "test_composition": {
+  "DAppSCAN/nodes": 15686,
+  "DAppSCAN/positives": 203,
+  "LLMAV/nodes": 8064,
+  "LLMAV/positives": 205,
+  "SolidiFI/nodes": 2090,
+  "SolidiFI/positives": 1074
+ },
+ "test_files": 38,
+ "train_files": 213
+}
