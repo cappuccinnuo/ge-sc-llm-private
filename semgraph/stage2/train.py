@@ -28,6 +28,7 @@ import gzip
 import hashlib
 import json
 import math
+import os
 import time
 from collections import Counter
 from pathlib import Path
@@ -92,6 +93,14 @@ def arm_spec(name, policy="orig"):
     spec = dict(table[name], name=name)
     if spec["node_loss"] == "policy":
         spec["node_loss"] = policy
+    engine = os.environ.get("STAGE2_ENGINE", "dgl")
+    if engine not in ("dgl", "packed"):
+        raise ValueError(f"Unknown STAGE2_ENGINE={engine}")
+    if engine == "packed":
+        if name not in ("P0", "P1", "P2", "P3", "P1-local"):
+            raise ValueError("STAGE2_ENGINE=packed is for the pilot only")
+        if spec["graph"]:
+            spec["engine"] = "packed-v1"   # included in the fold digest
     return spec
 
 
@@ -122,6 +131,8 @@ class Session:
 
         from semgraph.stage2 import model as M
         self.data, self.spec, self.device = data, spec, device
+        self.packed = spec.get("engine") == "packed-v1"
+        self._batches = {}
         self.inputs = data.inputs(spec["inputs"])
         self.dims = {m: x.shape[1] for m, x in self.inputs.items()}
         self.x = np.concatenate([self.inputs[m] for m in spec["inputs"]], 1)
@@ -147,6 +158,7 @@ class Session:
 
     def set_local(self, a):
         import torch
+        self._batches.clear()
         for nt, positions in self.by_type.items():
             self.graph.nodes[nt].data["local"] = torch.tensor(a[np.array(positions)], device=self.device)
 
@@ -163,12 +175,20 @@ class Session:
     def subgraph(self, files):
         import dgl
         import torch
+        key = tuple(files)
+        if self.packed and key in self._batches:
+            return self._batches[key]
         ids = {nt: [] for nt in self.graph.ntypes}
         for f in files:
             for nt, v in self.typed_ids(f).items():
                 ids[nt].extend(v)
-        return dgl.node_subgraph(self.graph, {nt: torch.tensor(sorted(v), dtype=torch.long, device=self.device)
-                                              for nt, v in ids.items()})
+        indices = {nt: torch.tensor(sorted(v), dtype=torch.long, device=self.device) for nt, v in ids.items()}
+        sub = dgl.node_subgraph(self.graph, indices)
+        if self.packed:
+            from semgraph.stage2.packed import Plan
+            sub._stage2_plan = Plan(sub, self.spec["attr"])
+            self._batches[key] = sub
+        return sub
 
     def batch_outputs(self, model, files):
         """(node positions, logits s, representation d or h, last hidden h) for a file batch."""
@@ -229,7 +249,7 @@ def _flat_grad(term, params):
     return torch.cat([(g if g is not None else torch.zeros_like(p)).reshape(-1) for g, p in zip(grads, params)])
 
 
-def train_model(session, spec, train_files, seed, batch_files, aux=None, log=print):
+def train_model(session, spec, train_files, seed, batch_files, aux=None, log=print, *, probe_epochs=None):
     """(model, audit). The audit holds the node-loss weights and, where more than one loss
     term trains the model, the gradient of each term (node, file, aux) over all parameters at
     the first, middle and last epoch: norms and pairwise cosines (proposal 6.2)."""
@@ -257,13 +277,32 @@ def train_model(session, spec, train_files, seed, batch_files, aux=None, log=pri
     gradients = []
     model.train()
     n_files = max(len(file_targets), 1)
-    for epoch in range(EPOCHS):
+    chunks = batches(train_files, batch_files)
+    targets = {}
+    t0 = last = time.monotonic()
+    last_epoch = 0
+    # The benchmark executes a prefix of the real schedule, with no result files.
+    steps = EPOCHS if probe_epochs is None else probe_epochs
+    times = []
+    for epoch in range(steps):
         opt.zero_grad()
-        sums = {} if epoch in probes else None
-        for chunk in batches(train_files, batch_files):
+        # The packed pilot trains on node loss alone, so there is no cross-loss audit.
+        sums = {} if epoch in probes and not session.packed else None
+        for batch_id, chunk in enumerate(chunks):
             pos, s, rep, h = session.batch_outputs(model, chunk)
             terms = {}
-            if spec["node_loss"]:
+            if spec["node_loss"] and session.packed:
+                # In the packed engine the subgraph has a fixed node order. Cache
+                # target indices once and avoid a GPU -> host sync every batch.
+                if batch_id not in targets:
+                    wi = w[pos]
+                    sel = torch.nonzero(wi > 0, as_tuple=True)[0]
+                    targets[batch_id] = (sel, wi[sel], session.label[pos[sel]])
+                sel, weight, y_node = targets[batch_id]
+                if sel.numel():
+                    terms["node"] = (weight * F.binary_cross_entropy_with_logits(
+                        s.index_select(0, sel), y_node, reduction="none")).sum()
+            elif spec["node_loss"]:
                 wi = w[pos]
                 sel = wi > 0
                 if sel.any():
@@ -292,7 +331,20 @@ def train_model(session, spec, train_files, seed, batch_files, aux=None, log=pri
                                          for i, a in enumerate(names) for b in names[i + 1:]}})
         opt.step()
         sched.step()
-    return model, {"weights": weight_audit, "gradients": gradients}
+        done = epoch + 1
+        if probe_epochs is not None or done in (1, 2, steps) or done % 5 == 0:
+            if torch.device(session.device).type == "cuda":
+                torch.cuda.synchronize(session.device)
+            now = time.monotonic()
+            rate = (now - last) / (done - last_epoch)
+            times.append(rate)
+            log(f"  epoch {done}/{steps} batches={len(chunks)} elapsed={now - t0:.1f}s "
+                f"seconds/epoch={rate:.3f} remaining_fit={(steps - done) * rate:.0f}s")
+            last, last_epoch = now, done
+    audit = {"weights": weight_audit, "gradients": gradients}
+    if probe_epochs is not None:
+        audit["probe_seconds"] = times
+    return model, audit
 
 
 def predict(session, model, files, batch_files):
@@ -475,6 +527,7 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
     if inner_threshold:
         inner_train, held = inner_split(category_folds, fold, train_files)
         aux = aux_loader.for_files(inner_train) if aux_loader else None
+        log(f"{spec['name']} {category} fold {fold} inner train={len(inner_train)} batch={batch_files}")
         logits, file_logit, audit = fit_and_predict(data, spec, inner_train, held, seed, batch_files, device, aux, log)
         local = audit.pop("_local", None)
         idx = data.nodes_of(held)
@@ -487,9 +540,12 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
             thresholds["file"] = best_threshold(np.array([file_logit[f] for f in files]), data.file_label(files))[0]
             write_csv(folder / "inner_files.csv.gz", FILE_HEADER, file_rows(data, fold, held, file_logit, inner_train))
         result["inner"] = {"held_out_files": len(held), "thresholds": thresholds}
+        if "train_seconds" in audit:
+            result["inner"]["train_seconds"] = audit["train_seconds"]
         if spec["attr"]:
             result["inner"]["r_admitted"] = audit["r_admitted"]
     aux = aux_loader.for_files(train_files) if aux_loader else None
+    log(f"{spec['name']} {category} fold {fold} outer train={len(train_files)} batch={batch_files}")
     logits, file_logit, audit = fit_and_predict(data, spec, train_files, test_files, seed, batch_files, device, aux, log)
     local = audit.pop("_local", None)
     if spec["node_loss"]:

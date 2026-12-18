@@ -135,18 +135,23 @@ class HGTLayer(nn.Module):
         return out
 
     def forward(self, g, h):
-        with g.local_scope():
-            messages = self.relation_messages(g, h)
-            new = {}
+        plan = getattr(g, "_stage2_plan", None)
+        if plan is not None:
+            inputs = plan.aggregate(self, h)
+        else:
+            with g.local_scope():
+                messages = self.relation_messages(g, h)
+            inputs = {}
             for nt in g.ntypes:
                 parts = [m for (st, et, dt), (m, _) in messages.items() if dt == nt]
-                # upstream: multi_update_all(..., cross_reducer="mean") over the relations into nt
-                t = torch.stack(parts).mean(0) if parts else torch.zeros_like(h[nt])
-                i = self.ntypes[nt]
-                alpha = torch.sigmoid(self.skip[i])
-                out = self.drop(self.a_linears[i](t)) * alpha + h[nt] * (1 - alpha)
-                new[nt] = self.norms[i](out) if self.norms is not None else out
-            return new
+                inputs[nt] = torch.stack(parts).mean(0) if parts else torch.zeros_like(h[nt])
+        new = {}
+        for nt in g.ntypes:
+            i = self.ntypes[nt]
+            alpha = torch.sigmoid(self.skip[i])
+            out = self.drop(self.a_linears[i](inputs[nt])) * alpha + h[nt] * (1 - alpha)
+            new[nt] = self.norms[i](out) if self.norms is not None else out
+        return new
 
 
 class CorrectionLayer(nn.Module):
