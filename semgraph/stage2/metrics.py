@@ -292,7 +292,7 @@ def _scored(rows):
     return [r for r in rows if _float(r["logit"]) is not None]
 
 
-def arm_report(out, arm, category, with_baselines=True):
+def arm_report(out, arm, category, with_baselines=True, collect=None):
     folds = load(out, arm, category)
     if not folds:
         return None
@@ -308,10 +308,15 @@ def arm_report(out, arm, category, with_baselines=True):
                 cells[pop][fold] = node_cell(rows, thresholds[fold].get(("node", "ALL")),
                                              thresholds[fold].get(("node", pop)))
                 flag_rates[(fold, pop)] = cells[pop][fold]["fixed_flag_rate"]
+                if collect is not None:
+                    collect(fold, pop, "all", rows, cells[pop][fold], thresholds[fold].get(("node", "ALL")))
             unexposed = [r for r in rows if r.get("exposed") == "0"]
             if unexposed:
                 cells[pop + "/unexposed"][fold] = node_cell(unexposed, thresholds[fold].get(("node", "ALL")),
                                                             thresholds[fold].get(("node", pop)))
+                if collect is not None:
+                    collect(fold, pop, "unexposed", unexposed, cells[pop + "/unexposed"][fold],
+                            thresholds[fold].get(("node", "ALL")))
     for pop, by_fold in cells.items():
         keys = sorted({k for c in by_fold.values() for k in c})
         report["nodes"][pop] = {k: mean([c.get(k) for c in by_fold.values()]) for k in keys}
@@ -437,6 +442,14 @@ def compare(out, terms, categories, metric="fixed_f1", population="ALL", level="
             values = [_value(rows, level, metric, _threshold(metric, t, level, population)) for _, rows, t in parts]
             per[c][fold] = (sum(w * v for (w, _, _), v in zip(parts, values))
                             if all(v is not None for v in values) else None)
+    doc = _contrast_doc(per, terms, metric, population, level, subset)
+    if bootstrap and metric in THRESHOLDED:
+        doc["group_bootstrap"] = group_bootstrap(out, terms, categories, metric, population, level, subset,
+                                                 bootstrap, seed)
+    return doc
+
+
+def _contrast_doc(per, terms, metric, population, level, subset):
     by_fold = defaultdict(list)
     for diffs in per.values():
         for k, v in diffs.items():
@@ -456,9 +469,6 @@ def compare(out, terms, categories, metric="fixed_f1", population="ALL", level="
            "improved_cells": sum(1 for v in cells if direction * v > 0), "defined_cells": len(cells),
            "worst_cell": worst(cells) if cells else None,
            "corrected_t_test": corrected_t_test([float(np.mean(v)) for k, v in sorted(by_fold.items())])}
-    if bootstrap and metric in THRESHOLDED:
-        doc["group_bootstrap"] = group_bootstrap(out, terms, categories, metric, population, level, subset,
-                                                 bootstrap, seed)
     return doc
 
 
@@ -485,6 +495,10 @@ def group_bootstrap(out, terms, categories, metric="fixed_f1", population="ALL",
                 counts.append((w, pairs))
             if counts:
                 cells.append((c, fold, counts))
+    return _resample(groups, cells, replicates, seed)
+
+
+def _resample(groups, cells, replicates, seed):
     if not groups or not cells:
         return None
     n = len(groups)
@@ -595,7 +609,7 @@ def _check_coverage(out, arms, categories):
         raise ValueError("Incomplete five-fold report. " + " | ".join(missing))
 
 
-def report(out, arms, categories, contrasts=None, bootstrap=1000):
+def report(out, arms, categories, contrasts=None, bootstrap=1000, workers=1):
     """Per-arm reports and the contrasts (``CONTRASTS[name]`` or a list in that form) for every
     population, metric and subset (all rows and the common unexposed subset).
     Require complete folds for requested arms. A contrast can omit an optional arm
@@ -603,8 +617,20 @@ def report(out, arms, categories, contrasts=None, bootstrap=1000):
     clear_cache()
     _check_coverage(out, arms, categories)
     doc = {"arms": {}, "comparisons": [], "skipped": []}
+    summaries = states = None
+    if contrasts == "pilot" and set(arms) == {"P0", "P1", "P2", "P3", "P1-local"}:
+        import os
+        if (Path(out) / "execution.json").is_file() and tuple(categories) == ("denial_of_service", "arithmetic"):
+            if workers == 1 and os.environ.get("STAGE2_ENGINE") == "packed":
+                workers = min(4, len(os.sched_getaffinity(0))) if hasattr(os, "sched_getaffinity") else 1
+            if not (Path(out) / "fixed_f1.md").exists():
+                preview = _preview(Path(out))
+                _publish(Path(out) / "fixed_f1.md", preview)
+                print(preview, flush=True)
+        print(f"REPORT_START {out} workers={workers} bootstrap={bootstrap}", flush=True)
+        summaries, states = _pilot_prepare(out, arms, categories, workers)
     for arm in arms:
-        doc["arms"][arm] = {c: arm_report(out, arm, c) for c in categories}
+        doc["arms"][arm] = {c: (summaries[arm, c] if summaries else arm_report(out, arm, c)) for c in categories}
         headline = {}
         for pop in POPULATIONS:
             for key in ("fixed_f1", "inner_f1", "inner_pop_f1", "ap", "file_top1", "file_top3", "type_lookup_f1"):
@@ -615,7 +641,9 @@ def report(out, arms, categories, contrasts=None, bootstrap=1000):
                 headline[f"file:{pop}/{key}"] = mean(v)
         doc["arms"][arm]["_headline"] = headline
     for spec in (CONTRASTS[contrasts] if isinstance(contrasts, str) else contrasts or ()):
-        missing = [a for a, _ in spec["terms"] if not _has(out, a, categories)]
+        if summaries:
+            print(f"REPORT_COMPARE {spec['name']}", flush=True)
+        missing = [] if states else [a for a, _ in spec["terms"] if not _has(out, a, categories)]
         if missing:
             doc["skipped"].append({"name": spec["name"], "missing_arms": missing})
             continue
@@ -624,7 +652,10 @@ def report(out, arms, categories, contrasts=None, bootstrap=1000):
                 for metric in (NODE_METRICS if level == "node" else FILE_METRICS):
                     for subset in ("all", "unexposed"):
                         boot = bootstrap if (metric in ("fixed_f1", "inner_f1") and pop in ("ALL", "D+L")) else 0
-                        cmp = compare(out, spec["terms"], categories, metric, pop, level, subset, boot)
+                        if states is not None:
+                            cmp = _pilot_compare(states, spec["terms"], categories, metric, pop, subset, boot)
+                        else:
+                            cmp = compare(out, spec["terms"], categories, metric, pop, level, subset, boot)
                         cmp["name"] = spec["name"]
                         doc["comparisons"].append(cmp)
     return doc
@@ -666,3 +697,172 @@ def markdown(doc, categories):
     for s in doc.get("skipped", ()):
         lines.append(f"\nSkipped {s['name']}: no results for {', '.join(s['missing_arms'])}.")
     return "\n".join(lines) + "\n"
+
+
+# --------------------------------------------------------------------------- reusable pilot statistics
+
+def _by_group(rows, t):
+    """Sufficient statistics in the same first-seen group order as _cells."""
+    if t is None:
+        return None
+    groups = {}
+    for r in rows:
+        counts = groups.setdefault(r["split_group"], [0, 0, 0])
+        if float(r["logit"]) > t:
+            counts[0 if int(r["label"]) else 1] += 1
+        elif int(r["label"]):
+            counts[2] += 1
+    return groups
+
+
+def _pilot_arm(job):
+    """Compute each node metric once. Discard the CSV records before transmitting results."""
+    import hashlib
+    out, arm, category = job
+    stats, signature = {}, {}
+    compatible = True
+
+    def collect(fold, pop, subset, rows, values, t):
+        nonlocal compatible
+        counts = {}
+        if pop in ("ALL", "D+L"):
+            ordered = sorted(rows, key=lambda r: r["key"])
+            if pop == "ALL" and subset == "all":
+                # Reuse cell scores only if every comparison would have kept
+                # exactly these same keys, labels, groups and exposure masks.
+                digest = hashlib.sha256()
+                previous = None
+                for r in ordered:
+                    if previous == r["key"] or not math.isfinite(float(r["logit"])):
+                        compatible = False
+                    previous = r["key"]
+                    digest.update(repr((previous, r["label"], r["file"], r["source"],
+                                        r["split_group"], r.get("exposed"))).encode())
+                signature[fold] = digest.hexdigest()
+            counts = {"fixed_f1": _by_group(ordered, 0.0), "inner_f1": _by_group(ordered, t)}
+        scores = {m: values.get("file_" + m if m in ("top1", "top3", "ifa") else m) for m in NODE_METRICS}
+        stats[fold, pop, subset] = (scores, counts)
+
+    summary = arm_report(out, arm, category, collect=collect)
+    return arm, category, summary, signature if compatible else None, stats
+
+
+def _pilot_prepare(out, arms, categories, workers):
+    import multiprocessing as mp
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    jobs = [(str(out), arm, c) for arm in arms for c in categories]
+    states, summaries, signatures = {}, {}, {}
+    compatible = True
+
+    def receive(result):
+        nonlocal compatible
+        arm, c, summary, signature, stats = result
+        if signature is None or signatures.setdefault(c, signature) != signature:
+            compatible = False
+        states[arm, c] = stats
+        summaries[arm, c] = summary
+        print(f"REPORT_METRICS {len(states)}/{len(jobs)} {c} {arm}", flush=True)
+
+    if workers > 1:
+        with ProcessPoolExecutor(max_workers=workers, mp_context=mp.get_context("spawn")) as pool:
+            for future in as_completed([pool.submit(_pilot_arm, job) for job in jobs]):
+                receive(future.result())
+    else:
+        for job in jobs:
+            receive(_pilot_arm(job))
+    if not compatible:
+        print("REPORT common node sets differ, using pairwise intersection", flush=True)
+    return summaries, states if compatible else None
+
+
+def _pilot_compare(states, terms, categories, metric, pop, subset, bootstrap):
+    """Reuse fold scores and group counts after the equality check in _pilot_prepare."""
+    per = {c: {} for c in categories}
+    groups, cells = {}, []
+    for c in categories:
+        for fold in range(5):
+            parts = [(w, states[arm, c].get((fold, pop, subset))) for arm, w in terms]
+            if any(part is None for w, part in parts):
+                continue
+            vals = [(w, part[0][metric]) for w, part in parts]
+            per[c][fold] = sum(w * v for w, v in vals) if all(v is not None for w, v in vals) else None
+            if bootstrap:
+                counts = []
+                for w, part in parts:
+                    grouped = part[1][metric]
+                    if grouped is None:
+                        break
+                    pairs = [(groups.setdefault(g, len(groups)), *values) for g, values in grouped.items()]
+                    counts.append((w, pairs))
+                else:
+                    cells.append((c, fold, counts))
+    doc = _contrast_doc(per, terms, metric, pop, "node", subset)
+    if bootstrap:
+        doc["group_bootstrap"] = _resample(groups, cells, bootstrap, 0)
+    return doc
+
+
+def _preview(view):
+    lines = ["| Category | Arm | Fold 0 | Fold 1 | Fold 2 | Fold 3 | Fold 4 | Mean F1 (%) |",
+             "|---|---|---:|---:|---:|---:|---:|---:|"]
+    for category in ("denial_of_service", "arithmetic"):
+        for arm in ("P0", "P1", "P2", "P3", "P1-local"):
+            scores = []
+            for k in range(5):
+                folder = view / arm / category / f"fold-{k}"
+                result = json.loads((folder / "result.json").read_text())
+                cfg = result["config"]
+                if (cfg["arm"]["name"], cfg["category"], cfg["fold"]) != (arm, category, k):
+                    raise ValueError(f"Fold metadata mismatch in {folder}")
+                for name in ("nodes.csv.gz", "inner_nodes.csv.gz"):
+                    if not (folder / name).is_file():
+                        raise FileNotFoundError(folder / name)
+                scores.append(100 * result["quick"]["node_f1_all_sources"])
+            lines.append(f"| {category} | {arm} | " + " | ".join(f"{v:.2f}" for v in scores + [mean(scores)]) + " |")
+    return "\n".join(lines) + "\n"
+
+
+def _publish(path, text):
+    import os
+    tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
+    tmp.write_text(text)
+    tmp.replace(path)
+
+
+def _report_only():
+    """CPU entry point, independent of model code, CUDA and training environments."""
+    import argparse
+    import fcntl
+    import os
+    parser = argparse.ArgumentParser()
+    parser.add_argument("view", type=Path, nargs="?", default=Path.cwd())
+    parser.add_argument("--workers", type=int, default=4)
+    args = parser.parse_args()
+    view = args.view.resolve()
+    if not (view / "execution.json").is_file():
+        parser.error("Specify the Pilot reports directory containing execution.json")
+    if not 1 <= args.workers <= 10:
+        parser.error("Use between 1 and 10 CPU workers")
+    for key in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+        os.environ[key] = "1"
+    with (view / ".report-only.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        preview = _preview(view)
+        print(preview, flush=True)
+        _publish(view / "fixed_f1.md", preview)
+        if all((view / f"report.{ext}").is_file() for ext in ("json", "md")):
+            existing = json.loads((view / "report.json").read_text())
+            if len(existing.get("comparisons", [])) == 560 and (view / "report.md").stat().st_size:
+                print(f"REPORT_ALREADY_COMPLETE {view}")
+                return
+        output = view / "cpu-report"
+        output.mkdir(exist_ok=True)
+        doc = report(view, ["P0", "P1", "P2", "P3", "P1-local"], ["denial_of_service", "arithmetic"],
+                     contrasts="pilot", workers=args.workers)
+        _publish(output / "report.json", json.dumps(doc, indent=1, sort_keys=True, allow_nan=False, default=float))
+        _publish(output / "report.md", markdown(doc, ["denial_of_service", "arithmetic"]))
+        print(f"REPORT_DONE {output}", flush=True)
+
+
+if __name__ == "__main__":
+    _report_only()
