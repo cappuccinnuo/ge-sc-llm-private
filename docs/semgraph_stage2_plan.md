@@ -200,6 +200,53 @@ The launcher looks for both Stage 1 work folders together in `data/` or
 the parent automatically. The `-4090` suffix of a migrated folder can stay on any machine.
 Set `STAGE2_WORK_LINE` and `STAGE2_WORK_CONTRACT` to override the paths.
 
+### Preparing a training environment
+
+Use the image Python on Linux x86-64 with Python 3.12 and PyTorch 2.8.0+cu128.
+Set `B2R_HOME` for non-default data roots. A working DGL environment can also be reused
+by pointing `STAGE2_TRAIN_PREFIX` at its prefix. Existing external DGL installs are tested
+and left intact, including their dependency choices.
+
+```bash
+export B2R_HOME=/root/autodl-tmp/b2r4090
+python -u docker/stage2_dgl.py
+```
+
+The installer creates `$B2R_HOME/train` with access to the image packages if it is missing.
+It installs into this venv, keeps the image PyTorch and CUDA libraries and leaves `build/`
+and all Stage 1 work folders alone. The same file can run standalone beside the data root
+when the source was fetched with `docker/stage2_raw.py`. Retain the venv at the same path
+and the same base image to reuse it on another supported GPU. A new instance with a blank
+data disk needs access to these files or a fresh setup.
+
+The DGL team CUDA 12.4 archive for Python 3.12 was built for PyTorch 2.4. This is a
+project-specific use of its graph core with PyTorch 2.8. The installer verifies the SHA-256
+digest and extracts the Python modules, the DGL shared library and the Python FFI if present.
+It omits the Torch-version-specific GraphBolt, sparse extension and tensor adapter binaries.
+The local core has a `dgl/.semgraph-core.json` marker and is outside pip's package registry.
+Use the import and operation checks below to identify it. The bootstrap also installs the
+evaluation and N2 packages unless invoked with `--core-only`. Model weights and the optional
+llama.cpp teacher backend are separate. No model or dataset is downloaded by this command.
+
+Rerunning the command reuses verified DGL downloads in `$B2R_HOME/.stage2-dgl-cache` and
+resumes interrupted transfers where supported. The pip fallback order is Tsinghua, USTC and
+PyPI. Set `STAGE2_PYPI` to prefer another HTTPS index.
+
+| Output | What was verified |
+|---|---|
+| `DGL_CPU_OK` | CPU subgraph extraction, attention, both message paths and their gradients agree with PyTorch. |
+| `GPU_PENDING` | CUDA is unavailable to the current process. The training environment can be prepared in this mode. |
+| `DGL_GPU_OK` | A real visible device passed FP32 matrix multiplication and the same DGL forward and backward checks. |
+| `STAGE2_DEPS_OK` | The installed environment imported the student evaluation and encoder dependencies. |
+
+The binary contains native code for SM 8.0 and 8.9. On SM 12.0 it relies on the driver's
+PTX JIT, so the first CUDA call can take longer and needs a working driver with JIT enabled.
+CI checks the native targets and assembles all embedded PTX modules for SM 12.0 with CUDA 12.8.
+This checks compilation only. To run the gradient test on a GPU without any downloads, use
+`python -u docker/stage2_dgl.py --verify-only --require-gpu`.
+
+### Launching the experiment
+
 On a small CPU-only instance, run the following two steps in place of `features`.
 Run the second when there is enough host RAM to load the graphs. Both use the existing CPU
 build environment. Re-running extraction reuses completed records. The default worker count
