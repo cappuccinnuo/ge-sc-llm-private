@@ -1,5 +1,11 @@
 # SemGraph Stage 2 — change record
 
+## 2026-12-18 · Online bootstrap recovery
+
+The initial A51 download at `4ce0daa9` failed before training. GitHub REST returned HTTP 403 and Raw connections timed out. The exact 403 cause is unknown. The [new runbook](../stage2_control.md#recovery-for-http-403-and-raw-timeouts) uses a shallow filtered Git checkout on github.com with optional AutoDL network acceleration. The launcher checks cached hashes, stages missing files from the checkout with SHA-256 verification and atomic rename, and preserves the standalone HTTP fallback. No model code, feature store, fold, batch, worker policy, objective or training output changed.
+
+The local fixture verified all 11 modules without invoking curl, rejected a modified train.py and passed CPU preflight. A simulated acceleration failure also fell back successfully. AutoDL reachability and the actual GPU run remain unverified. The [handover](handover.md) records the same recovery.
+
 ## 2026-12-18 · Paired V2s control on `stage2-control`
 
 **Standing update rule.** Pair every project change and requested adjustment with a dated [handover](handover.md) entry. Include actual run state and distinguish planned work, fixture tests and real results.

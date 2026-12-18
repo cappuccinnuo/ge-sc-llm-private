@@ -23,6 +23,10 @@ if [[ ! -f $joint_root/latest.json ]]; then echo "No completed joint run under $
 if ! grep -q '"view"' "$followup_root/latest.json" 2>/dev/null; then
     echo "No completed follow-up report under $followup_root" >&2; exit 1
 fi
+# Resolve the checkout before switching to the verified Raw working directory.
+# A standalone launcher can still use the normal cache and HTTP sources.
+checkout=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+modules=$checkout/../semgraph/stage2
 cd "$src"
 exec 9>>.pilot.lock
 flock -n 9 || { echo 'Pilot, joint, follow-up or control lock busy, nothing started.' >&2; exit 1; }
@@ -38,6 +42,18 @@ fetch() {
     local file=$1 blob=$2 sha=$3 url temp dest
     dest=$work/src-cache/$sha
     if [[ -f $dest ]] && echo "$sha  $dest" | sha256sum --status -c -; then return 0; fi
+    # A filtered Git checkout needs no API or Raw requests. Fail closed on bad content.
+    if [[ -f $modules/$file ]]; then
+        echo "$sha  $modules/$file" | sha256sum --status -c - || {
+            echo "Checkout checksum mismatch: $file" >&2
+            return 1
+        }
+        temp=$(mktemp "$work/src-cache/partial.XXXXXXXX")
+        install -m 600 "$modules/$file" "$temp"
+        mv "$temp" "$dest"
+        echo "Verified $file from Git checkout"
+        return 0
+    fi
     local prior
     for prior in "$B2R_HOME/semgraph-stage2-followup-v1/src-cache/$sha" "$B2R_HOME/semgraph-stage2-joint-v1/src-cache/$sha"; do
         if [[ -f $prior ]] && echo "$sha  $prior" | sha256sum --status -c -; then

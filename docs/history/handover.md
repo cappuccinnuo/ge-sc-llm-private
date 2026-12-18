@@ -1,5 +1,9 @@
 # MANDO-LLM reproduction handover
 
+## Stage 2 launcher recovery · 2026-12-18
+
+The A51 terminal reported two GitHub API 403 responses and Raw connection timeouts during bootstrap at `4ce0daa9`. That command exited before starting the trainer. Use the [filtered Git download and launch command](../stage2_control.md#recovery-for-http-403-and-raw-timeouts) on the existing data disk. The verified launcher now reads pinned modules from the checkout and stages them in the existing control cache. A local filtered Git fixture passed CPU preflight with HTTP retrieval disabled. The real instance still needs to confirm launch. Keep model, data, folds, loss, worker policy and output paths as recorded in the [training changes](training_changes_semgraph_stage2.md).
+
 ## Stage 2 structure control · 2026-12-18
 
 **Ongoing project practice.** Record every requested change and completed action in both this handover and the [Stage 2 training change record](training_changes_semgraph_stage2.md). Include the reason, affected data or settings, actual verification, outstanding work and the next step. Keep requests distinct from confirmed run status.

@@ -28,31 +28,41 @@ The runner checks the actual joint and follow-up views and records their IDs. Ea
 
 Use the data disk containing the original Raw tree and `.n2-ready` marker, training environment, V2s stores and completed joint and follow-up views. The default home is `/root/autodl-tmp/b2r4090`. Save the verified launcher as `/root/autodl-tmp/stage2_control.sh`. It reuses cached modules and checks all 11 staged module hashes. The Raw tree and previous results stay in place. The output namespace is `semgraph-stage2-control-v2/auto`.
 
-The following command downloads and checks the launcher before starting the job. Run it once on the instance.
+### Recovery for HTTP 403 and Raw timeouts
+
+Use the command below on the original instance. It uses a filtered Git checkout over HTTPS on github.com. Only the launcher and the Stage 2 Python source directory are checked out. The first attempt uses [AutoDL academic acceleration](https://www.autodl.com/docs/network_turbo/) if installed. A second attempt uses the original shell's network settings. No credentials, offline bundle or extra Python packages are required for the public repository.
+
+The launcher is verified before execution. The prepare step checks each of the 11 pinned modules and copies verified missing files to the existing control cache before the temporary checkout is removed. A checkout checksum failure stops preparation. The resulting training run uses that cache. It does not require the Raw or REST endpoint when the cache is complete. Existing standalone HTTP download paths remain available for other installations. An installation error stops before launching the GPU job. If the output ends with a Git transport error, record that error and the stage that failed. The command keeps the instance on.
 
 ```bash
 cd /root/autodl-tmp && (
-  set -eu
-  r=cappuccinnuo/ge-sc-llm-private
-  v=stage2-control
-  f=$(mktemp)
-  trap 'rm -f "$f"' EXIT
-  for u in "https://api.github.com/repos/$r/git/blobs/5392110ea56c12c634336d7909a0a97eccfc42ee" \
-           "https://raw.githubusercontent.com/$r/$v/docker/stage2_control.sh" \
-           "https://api.github.com/repos/$r/contents/docker/stage2_control.sh?ref=$v"; do
-    if curl -q -fsSL --connect-timeout 5 --max-time 18 --retry 1 -H 'Accept: application/vnd.github.raw+json' "$u" -o "$f" &&
-       echo "a57478d742f4c6a082093340dc136da6369af52b1d92574b6f69c9292b047394  $f" | sha256sum -c -; then
-      install -m 700 "$f" stage2_control.sh
-      AUTO_OFF=0 DEVICE=auto POLICY=orig nohup bash stage2_control.sh auto >>stage2-control.log 2>&1 </dev/null &
-      pid=$!
-      echo "Stage 2 control PID=$pid"
-      tail --pid="$pid" -n 12 -F stage2-control.log
-      wait "$pid"
-      exit 0
-    fi
-  done
-  echo "No verified launcher downloaded" >&2
-  exit 1
+  set -e
+  d=$(mktemp -d)
+  trap 'rm -rf -- "$d"' EXIT
+  export GIT_TERMINAL_PROMPT=0
+  unset WORKERS
+  pull_control() (
+    if [ "$1" = turbo ]; then source /etc/network_turbo || exit 1; fi
+    set -e
+    timeout 90 git -c http.version=HTTP/1.1 clone --depth 1 --filter=blob:none \
+      --no-checkout --single-branch -b stage2-control \
+      https://github.com/cappuccinnuo/ge-sc-llm-private.git "$d/$1" || exit 1
+    cd "$d/$1" || exit 1
+    timeout 90 git -c http.version=HTTP/1.1 checkout HEAD -- docker/stage2_control.sh semgraph/stage2 || exit 1
+    echo "ad253a69a30986002621a42ea10a4dbf6ce640df6b7ec6288ff8d523291f4c04  docker/stage2_control.sh" | sha256sum -c - || exit 1
+    bash docker/stage2_control.sh prepare || exit 1
+    install -m 700 docker/stage2_control.sh /root/autodl-tmp/stage2_control.sh
+  )
+  if [ -r /etc/network_turbo ]; then
+    pull_control turbo || pull_control normal
+  else
+    pull_control normal
+  fi
+  AUTO_OFF=0 DEVICE=auto POLICY=orig nohup bash stage2_control.sh auto >>stage2-control.log 2>&1 </dev/null &
+  p=$!
+  echo "PID=$p"
+  tail --pid="$p" -n 15 -F stage2-control.log
+  wait "$p"
 )
 ```
 
