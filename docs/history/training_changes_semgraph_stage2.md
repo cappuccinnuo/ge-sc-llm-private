@@ -1,5 +1,24 @@
 # SemGraph Stage 2 — change record
 
+## 2026-12-18 · Verified upload and independent ranking check
+
+The [published report](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/374b5997beaeb0ea8a8d85651c53d3ff061fac86/reports/report.json) for run `57a9238e22a552b5` is pinned to commit `374b5997beaeb0ea8a8d85651c53d3ff061fac86`. Checked 57 Git objects and all 56 SHA-256 entries. The ten rewired results and 40 prediction tables also matched the checksums recorded with the paired predictions. The [execution record](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/374b5997beaeb0ea8a8d85651c53d3ff061fac86/reports/execution.json) shows batch 256 and four workers for both categories. No training settings or results were changed.
+
+Paired the original and rewired predictions against the [follow-up](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/fc60155f9976ccb606acedef205b706ab1017986) across 311,150 outer test node rows. All non-logit columns in both inner and outer prediction tables matched between the original and rewired models, including the frozen local scores. Verified aligned node keys, labels, source and exposure for L-full. Recomputed AP by grouping tied scores, averaging over files with both labels within each fold, averaging five folds and weighting categories equally. All 15 contrasts involving these three arms across five populations matched the saved per-fold and aggregate results.
+
+| DAppSCAN + LLMAV | Rankable file records | C-nofile | C-nofile-rewire | L-full |
+|---|---:|---:|---:|---:|
+| Denial of service | 201 | 57.89 | 53.94 | 55.02 |
+| Arithmetic | 677 | 77.38 | 74.92 | 74.30 |
+| Equal category average | 878 | 67.64 | 64.43 | 64.66 |
+| Unexposed subset, equal category average | 628 | 67.52 | 64.39 | 64.38 |
+
+The original graph beat rewiring by 3.21 points (95% paired group bootstrap interval +2.14 to +4.34, corrected two-sided p = 0.0021) and L-full by 2.98 (+1.58 to +4.32, p = 0.0257). Both differences were positive in all ten cells. Rewiring minus L-full was −0.23 (−1.54 to +1.07). The primary comparison included 677 split groups. Relative to rewiring, 390 file records improved, 279 tied and 209 declined. Rewiring changed edges in 876 of 878 rankable records.
+
+An additional sensitivity check kept only records with `exposed == 0` in all three arms. The 628 records spanned 597 groups. Repeating the 5,000 draws with seed 0 and shared group weights yielded +3.13 (+2.00 to +4.25) against rewiring and +3.14 (+1.62 to +4.60) against L-full. This check is exploratory and does not change the uploaded report or fold assignment.
+
+This supports within-file ranking on two development categories under one seeded rewiring, including the alignment of edge attributes. The D+L inner-threshold node F1 differences were −0.35 points against rewiring and +0.65 against L-full, with both intervals crossing zero. File F1 at the inner threshold was 80.85 for C and 73.03 for C-nofile. Evaluate file classification separately. Keep the four multi-window review flags from the [run log](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/374b5997beaeb0ea8a8d85651c53d3ff061fac86/audit/control.log) visible. The [handover](handover.md) summarizes the next decision.
+
 ## 2026-12-18 · Structure control completed on A51
 
 The operator's terminal reported completion of all 10 new folds and the report for `57a9238e22a552b5`. The original V2s graph scored 3.21 points higher than the rewired control on DAppSCAN and LLMAV within-file node AP, with a paired split-group bootstrap interval of +2.14 to +4.34 points across 5,000 resamples. This is an exploratory result on two categories and one rewiring. It does not establish gains on unseen categories or individual edge types. Source attribution includes edge-attribute alignment.

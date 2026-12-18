@@ -1,5 +1,11 @@
 # MANDO-LLM reproduction handover
 
+## Stage 2 control publication verified · 2026-12-18
+
+GitHub branch `results/b2r-stage2-control-57a9238e22a552b5` now points to [`374b5997`](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/374b5997beaeb0ea8a8d85651c53d3ff061fac86). All 57 tracked files matched their Git object IDs. All 56 entries in the [checksum list](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/374b5997beaeb0ea8a8d85651c53d3ff061fac86/SHA256SUMS) passed. The run includes ten new fold results, 40 prediction tables, the filtered training log, the execution record and the [completed report](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/374b5997beaeb0ea8a8d85651c53d3ff061fac86/reports/report.md). The report contains 440 standard comparisons and 20 within-file contrasts.
+
+Recomputation from predictions confirmed that original V2s edges with their attributes ranked vulnerable nodes higher than both the rewired graph and L-full on DAppSCAN plus LLMAV in every category-fold cell. The gains were +3.21 and +2.98 within-file AP points. After excluding records with a split group seen in training, the gains were +3.13 and +3.14 points. See the [training record](training_changes_semgraph_stage2.md) for definitions and limitations. Preserve the existing five-fold runs. Before evaluating the other five categories, fix the primary comparison, decision rule, seeds and separate file-classification baseline. No new training started during this verification.
+
 ## Stage 2 structure control completed · 2026-12-18
 
 The operator's terminal reached `CONTROL_FOLDS_DONE` for 10 new folds and `CONTROL_DONE` for `57a9238e22a552b5`. The two development categories and report are complete. No further training is needed to publish them. Use the [verified export and upload steps](../stage2_control.md#publish-the-completed-control). The new results branch was absent when checked. Confirm the remote SHA before recording publication. See the [training record](training_changes_semgraph_stage2.md) for the exploratory finding.
