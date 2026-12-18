@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Run via bash. The default is a bounded benchmark. "prepare" uses no GPU,
-# "first" trains P0 DoS fold 0 only, "pilot" runs/resumes the entire pilot.
+# GitHub bootstrap for the verified Raw checkout. No positional argument or
+# "tune" only selects settings. "auto" tunes and runs/resumes the full pilot.
+# "prepare" needs no GPU. "first" and "bench" retain manual diagnostics.
 set -euo pipefail
-mode=${1:-bench}
+mode=${1:-tune}
 case "$mode" in
-    prepare|bench|first|pilot) ;;
-    *) echo 'Usage: bash stage2_speed.sh [prepare|bench|first|pilot]' >&2; exit 2 ;;
+    prepare|bench|first|tune|auto|pilot) ;;
+    *) echo 'Usage: bash stage2_speed.sh [prepare|bench|first|tune|auto|pilot]' >&2; exit 2 ;;
 esac
 export B2R_HOME=${B2R_HOME:-/root/autodl-tmp/b2r4090}
 B2R_HOME=$(cd "$B2R_HOME" && pwd -P)
@@ -52,6 +53,7 @@ train.py 64523ea1bbb44701f2e998eab186708c90a8e9d6 230a783fb2e5b172831e6269c5d2e9
 model.py 107cc2bcbdf0d14f48e5fddfc07bbae30109c5eb c4c2f785929e3874fa7ab35d9142e6391a2c71fada2b8f52bef107b62ee6995b
 packed.py 81bcdf622bb704af6be226f4179ffd1aae245ce1 c29b9fcd87be37459c0b7affce541272291cb241207134cff24cc14665b98ce2
 pilot_bench.py f6680acc747425ddf7eb24b05ee26e9e37d8c7c7 0337d0b4fca65ba212431f4e4847c9d13059a32219dd70fe81015796c9b694fb
+pilot_auto.py 3e13c285d665a4eb36f364b1104e57168f934ebf 68bd82f561f0d440d744ca00e9b69043049a3b8fb4c6887bde62a4082991241b
 FILES
 }
 while read -r file blob sha; do
@@ -71,26 +73,30 @@ done < <(manifest)
 cd "$stage"
 unset STAGE2_TRAIN_PREFIX
 export STAGE2_ENGINE=packed
-export BATCH=${BATCH:-16}
-[[ $BATCH =~ ^[1-9][0-9]*$ ]] || { echo "Bad BATCH=$BATCH" >&2; exit 2; }
-export STAGE2_OUT="$work/results-b$BATCH"
 source docker/b2r-autodl.sh
 line=$B2R_HOME/semgraph-stage1/data/mandohgt-b2r-stage1-line
 contract=$B2R_HOME/semgraph-stage1/data/mandohgt-b2r-stage1-contract-4090
-export STAGE2_WORK_LINE="$line" STAGE2_WORK_CONTRACT="$contract"
 [[ -x $autodl_train/bin/python && -d $line && -d $contract ]] || { echo 'Missing training env or stores.' >&2; exit 1; }
 echo "PACKED_READY mode=$mode"
 case "$mode" in
     prepare) exit 0 ;;
+    auto|pilot|tune)
+        [[ $mode != pilot ]] || mode=auto
+        opts=()
+        if [[ ${RETUNE:-0} == 1 ]]; then opts+=(--retune); fi
+        gpu python -u -m semgraph.stage2.pilot_auto "$mode" --work-line "$line" \
+            --device "${DEVICE:-auto}" --root "$work/auto" "${opts[@]}"
+        if [[ $mode == auto && ${AUTO_OFF:-0} == 1 ]]; then
+            sync
+            /usr/bin/shutdown
+        fi ;;
     bench)
         gpu python -u -m semgraph.stage2.pilot_bench --work-line "$line" --device "${DEVICE:-auto}" \
             --batches 16 64 2>&1 | tee "$work/bench.log" ;;
     first)
+        batch=${BATCH:-0}
+        [[ $batch =~ ^(0|[1-9][0-9]*)$ ]] || { echo "Bad BATCH=$batch" >&2; exit 2; }
         gpu python -u -m semgraph.stage2 train --work-line "$line" --work-contract "$contract" \
-            --out "$STAGE2_OUT/pilot" --device "${DEVICE:-auto}" --batch-files "$BATCH" \
+            --out "$work/results-b$batch/pilot" --device "${DEVICE:-auto}" --batch-files "$batch" \
             --arms P0 --categories denial_of_service --folds 0 --inner-threshold ;;
-    pilot)
-        bash docker/stage2-autodl.sh pilot
-        bash docker/stage2-autodl.sh report pilot
-        echo "PILOT_DONE $STAGE2_OUT/pilot" ;;
 esac
