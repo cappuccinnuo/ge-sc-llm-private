@@ -1,5 +1,17 @@
 # MANDO-LLM reproduction handover
 
+## Stage 2 structure control · 2026-12-18
+
+**Ongoing project practice.** Record every requested change and completed action in both this handover and the [Stage 2 training change record](training_changes_semgraph_stage2.md). Include the reason, affected data or settings, actual verification, outstanding work and the next step. Keep requests distinct from confirmed run status.
+
+- The active experiment branch is `stage2-control`, based on `stage2-followup` at `ff6701f69714e0b8ad90fa20a53a03c14738bd41`. Use the [control runbook](../stage2_control.md) and [updated plan](../semgraph_stage2_plan.md). Earlier sections below describe prior stages.
+- The pilot, joint and follow-up used V2s. Keep the same V2s contract store for the paired experiment, and keep the V2s line store for alignment. Defer V3s, teacher work and the five unseen categories. DoS and arithmetic remain exploratory.
+- The new arm is C-nofile-rewire with the corrected `rewire-v2` transformation. It freezes loops and repeated pairs, checks per-relation degrees, and audits changed edges on the ranking population. Pair both held-out score tables with C-nofile, verify R admission and cross-fit provenance, and reject missing primary data. The report gives separate differences with no causal percentage. The exporter checks run IDs, fingerprints and log matching.
+- The last verified real views are joint `f14b43441340fec3` and follow-up `91c544cd61a12235`. The original C-nofile versus L-full result on D+L within-file node AP was +2.98 points. It motivates testing the graph with equal capacity. C-node is a descriptive local comparator. The earlier fixed-file-decision replay gave 611 versus 545 Top-1 hits among 881 positive records.
+- Local validation covered 142 Stage 2 tests and an isolated CPU fixture with ten folds, resume, report rebuild and a checked dry export including its log. The real ten-fold GPU experiment was requested. At code release, its launch and outcome have yet to be verified on AutoDL. Synthetic metrics must stay out of result tables.
+- Use the disk holding the two previous auto views and `.n2-ready`. The verified launcher runs CPU checks first, resumes completed folds, and writes under `semgraph-stage2-control-v2/auto`. Confirm ten new folds and `CONTROL_DONE` before interpreting the report. Leave existing results intact. Publication of new predictions requires a separate action.
+
+
 > 2026-10-08 Codex update: the current verified state, training changes and labeling_v2 inputs are in section 11 below. Earlier sections are historical and may contain superseded conclusions.
 
 

@@ -1,5 +1,39 @@
 # SemGraph Stage 2 — change record
 
+## 2026-12-18 · Paired V2s control on `stage2-control`
+
+**Standing update rule.** Pair every project change and requested adjustment with a dated [handover](handover.md) entry. Include actual run state and distinguish planned work, fixture tests and real results.
+
+### Reason and scope
+
+The user requested the structure-control fixes, an independent GitHub branch and the next training run. This branch carries the earlier follow-up code plus the reviewed control patch. The [current plan](../semgraph_stage2_plan.md) corrects the C-node capacity interpretation and records the fixed-gate replay. The design holds V2s fixed for comparability. A separate V3s comparison has not been scheduled.
+
+| Item | Decision |
+|---|---|
+| Development categories | denial_of_service and arithmetic |
+| Existing views | Joint `f14b43441340fec3` and follow-up `91c544cd61a12235` on the reference disk |
+| Reuse | C-nofile, L-full, C-node and C, 40 existing folds |
+| New work | C-nofile-rewire only, two categories by five folds, one inner and one outer fit per fold |
+| Inputs | V2s contract store, node type, N1, contextual GraphCodeBERT N2, R, same frozen local procedure |
+| Objective | Original node loss, no joint file gradient, LogAvgExp file readout fitted afterwards |
+| Schedule | Existing random file folds, seed 1, one repeat, 50 epochs, Adam, one-cycle peak 0.005, FP32 |
+| Execution | `joint-packed-v1`, recorded batch 256 and four workers. Halve workers on CUDA OOM, preserve batch |
+| Endpoint | Original minus rewired within-file node AP on rankable DAppSCAN and LLMAV files, paired split-group bootstrap and corrected t-test |
+
+### Changes applied before launch
+
+- `rewire-v2` uses seed 0, groups by file pair, relation and ordered endpoint types, preserves self-loop identities and parallel multiplicities, and tries cyclic moves before bounded swaps. A failed move leaves a valid graph. The CPU preview reports fixed, partial and fallback groups and retention per relation, including the rankable D+L subset. The transformation is label blind.
+- Compare frozen local scores against C-nofile on every saved inner and outer key. Require absolute error at most `1e-5 + 1e-6 * abs(reference)` and identical positive decisions. Verify parameter counts, R fields, local-fit metadata and the category's rewiring on both fits. Store new cross-fit partition and training-score hashes. Historical training scores cannot be reconstructed from the exports alone.
+- Require complete primary data and a finite interval. Zero inside the interval means inconclusive. Avoid assigning a fraction of the gain to the graph. The new report has 440 standard comparisons and 20 within-file comparisons. The original fixed F1 and population-calibrated values remain available.
+- Record actual source views, preview and concurrency in `execution.json`. Verify new output hashes at export, use the full completion path to match the filtered log, and report missing logs. Replace all launcher module pins. Keep results under `semgraph-stage2-control-v2/auto`. The old patch's outputs are never reused as v2.
+
+### Verification and run state
+
+All 142 Stage 2 tests passed on CPU (127 pre-existing and 15 control tests). The synthetic integration passed preflight, ten folds, full report, resume with ten skips, byte-identical report regeneration and local export with the filtered log. The published reference predictions give 878 rankable records across 677 split groups and a +2.9756 point C-nofile versus L-full difference. These results do not estimate the new structure contrast.
+
+The [AutoDL runbook](../stage2_control.md) contains the verified download and launch command. At this revision the actual GPU launch, real-store retention rates and new comparison are pending evidence from the instance. No results were automatically published. Record the actual run state, report ID and any deviation in both records once available.
+
+
 Plan: `docs/semgraph_stage2_plan.md`. Branch: `stage2-4090`, based on `train/b2r-contract-4090` at `5846dbe4`.
 
 ## Commit 1 · Features, student, pilot and evaluation (2026-12-17, Claude)

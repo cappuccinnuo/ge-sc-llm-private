@@ -137,6 +137,80 @@ def per_file(rows):
             "files_without_positive": without}
 
 
+def within_file_ap(rows):
+    """{file: AP of the file's own nodes} for files with positive and negative nodes: how well
+    a model ranks lines inside a file, independent of score offsets between files."""
+    by = defaultdict(lambda: ([], []))
+    for r in rows:
+        y, s = by[r["file"]]
+        y.append(int(r["label"]))
+        s.append(float(r["logit"]))
+    out = {}
+    for f, (y, s) in by.items():
+        y = np.array(y)
+        if 0 < y.sum() < len(y):
+            out[f] = average_precision(y, np.array(s, dtype=np.float64))
+    return out
+
+
+def within_file_compare(out, plus, minus, categories, population="D+L", replicates=5000, seed=0):
+    """plus - minus in within-file AP: per category and fold the mean over shared files, averaged
+    over folds, then categories; the corrected t-test on the five fold means; a ``split_group``
+    bootstrap (one weight per group for every category and fold); and file counts improved,
+    tied and declined. Rows must be identical in both arms (same files, keys and labels)."""
+    cells, records = {}, []
+    for c in categories:
+        a, b = _load(out, plus, c), _load(out, minus, c)
+        if set(a) != set(b) or not a:
+            raise ValueError(f"{plus} and {minus} have different folds in {c}")
+        for k in sorted(a):
+            pick = lambda entry: [r for r in _scored(entry["nodes"])          # noqa: E731
+                                  if in_population(r["source"], population)]
+            ra, rb = pick(a[k]), pick(b[k])
+            if (sorted((r["key"], r["label"]) for r in ra) != sorted((r["key"], r["label"]) for r in rb)):
+                raise ValueError(f"{plus} and {minus} score different nodes: {c} fold {k}")
+            group = {r["file"]: r["split_group"] for r in ra}
+            fa, fb = within_file_ap(ra), within_file_ap(rb)
+            if set(fa) != set(fb):
+                raise ValueError(f"Within-file AP defined on different files: {c} fold {k}")
+            diffs = [(group[f], fa[f] - fb[f]) for f in sorted(fa)]
+            if diffs:
+                cells[c, k] = diffs
+                records.extend((c, k, g, d) for g, d in diffs)
+    per = {c: {k: float(np.mean([d for _, d in v])) for (cc, k), v in cells.items() if cc == c} for c in categories}
+    by_fold = defaultdict(list)
+    for c in per:
+        for k, v in per[c].items():
+            by_fold[k].append(v)
+    category_means = {c: mean(list(v.values())) for c, v in per.items()}
+    groups = sorted({g for _, _, g, _ in records})
+    index = {g: i for i, g in enumerate(groups)}
+    dense = {key: (np.array([index[g] for g, _ in v]), np.array([d for _, d in v])) for key, v in cells.items()}
+    rng = np.random.default_rng(seed)
+    draws = []
+    for _ in range(replicates if groups else 0):
+        w = np.bincount(rng.integers(0, len(groups), len(groups)), minlength=len(groups)).astype(float)
+        per_cat = defaultdict(list)
+        for (c, _k), (gi, d) in dense.items():
+            ws = w[gi]
+            if ws.sum() > 0:
+                per_cat[c].append(float((ws * d).sum() / ws.sum()))
+        if per_cat:
+            draws.append(float(np.mean([np.mean(v) for v in per_cat.values()])))
+    eps = 1e-12
+    return {"terms": [[plus, 1], [minus, -1]], "metric": "within_file_ap", "population": population,
+            "per_category_fold": per, "category_means": category_means,
+            "headline": mean(list(category_means.values())),
+            "improved_categories": sum(1 for v in category_means.values() if v is not None and v > 0),
+            "defined_categories": sum(1 for v in category_means.values() if v is not None),
+            "corrected_t_test": corrected_t_test([float(np.mean(v)) for k, v in sorted(by_fold.items())]),
+            "group_bootstrap": ({"replicates": len(draws), "low": float(np.percentile(draws, 2.5)),
+                                 "high": float(np.percentile(draws, 97.5))} if draws else None),
+            "files": {"records": len(records), "groups": len(groups),
+                      "improved": sum(d > eps for *_, d in records), "tied": sum(abs(d) <= eps for *_, d in records),
+                      "declined": sum(d < -eps for *_, d in records)}}
+
+
 def unique_positions(rows, threshold=0.0):
     groups = {}
     for r in rows:
@@ -585,6 +659,13 @@ CONTRASTS = {
                  _c("L-full - L-N2", "L-full", "L-N2", ("node", "file")),
                  _c("L-N1 - L-type", "L-N1", "L-type", ("node", "file")),
                  _c("L-N2 - L-type", "L-N2", "L-type", ("node", "file"))],
+    # structure control (docs/stage2_control.md): the real edges against a degree-preserving rewiring
+    # of them at equal capacity, the rewired graph against the local score alone, and the nonlinear
+    # local comparator (C-node: a small MLP on the raw inputs, not capacity-matched)
+    "control": [_c("C-nofile - C-nofile-rewire", "C-nofile", "C-nofile-rewire", ("node", "file")),
+                _c("C-nofile-rewire - L-full", "C-nofile-rewire", "L-full", ("node", "file")),
+                _c("C-nofile - L-full", "C-nofile", "L-full", ("node", "file")),
+                _c("C-nofile - C-node", "C-nofile", "C-node", ("node", "file"))],
     "controls": [_c("C - B", "C", "B", ("node", "file")), _c("C - C-node", "C", "C-node", ("node", "file")),
                  _c("B - B-noN1", "B", "B-noN1", ("node", "file")), _c("B - B-Rshuf", "B", "B-Rshuf", ("node", "file")),
                  _c("C - C-isolated", "C", "C-isolated", ("node", "file")),
@@ -644,7 +725,7 @@ def report(out, arms, categories, contrasts=None, bootstrap=1000, workers=1):
                 print(preview, flush=True)
         print(f"REPORT_START {out} workers={workers} bootstrap={bootstrap}", flush=True)
         summaries, states = _pilot_prepare(out, arms, categories, workers)
-    elif (contrasts == "joint" and set(arms) == {"B", "C", "C-node"}) or contrasts == "followup":
+    elif (contrasts == "joint" and set(arms) == {"B", "C", "C-node"}) or contrasts in ("followup", "control"):
         print(f"REPORT_START {out} workers={workers} bootstrap={bootstrap}", flush=True)
         summaries, states = _pilot_prepare(out, arms, categories, workers)
     for arm in arms:

@@ -6,11 +6,27 @@ Stage 2 code and tests are in place. The full experiments are pending. The desig
 seed 1; C2 failed). Code: `semgraph/stage2/`. Launcher: `docker/stage2-autodl.sh`. Change record:
 `docs/history/training_changes_semgraph_stage2.md`.
 
+## Active exploratory comparison · 2026-12-18
+
+The pilot, joint and follow-up reports cover DoS and arithmetic. The next experiment on these same categories
+is the [paired V2s structure control](stage2_control.md). It keeps the original loss policy and compares
+C-nofile with C-nofile-rewire on D+L within-file node AP. The original fixed and calibrated F1 results
+remain available. The original seven-category plan below is historical where it differs from this run.
+
+The previous within-file AP contrast against L-full was +2.98 points. This motivated a test with the
+same active model capacity. C-node uses a nonlinear local correction and joint loss. Holding C's file
+decisions fixed, C-nofile's ranking gave 611 Top-1 hits in 881 D+L positive records, compared with 545
+using C's ranking. This replay and the 878 rankable-file AP comparison have different denominators.
+Neither establishes a causal percentage for topology or a file-loss mechanism.
+
+The five additional categories, teacher experiments and a V3s comparison remain separate decisions.
+Document the endpoints and success margins before running those categories.
+
 ## 1. What Stage 2 tests
 
 Whether a graph student learns what a particular use of a value means, keeps that knowledge after a generative
 teacher is removed, and improves localization (line level: scored graph nodes) and file classification
-(contract level: source files). Topology, graph construction, labels and folds are Stage 1's and unchanged.
+(contract level: source files). The structure control alone changes adjacency. Labels and folds stay fixed.
 
 | Component | Information | Needed for a new file |
 |---|---|---|
@@ -93,7 +109,8 @@ binary cross-entropy over the training files (λ_f = 1). Schedule: Stage 1's lin
 | B | file | type, N1, N2 | yes | – | LogAvgExp | policy | all | joint baseline |
 | C | file | type, N1, N2 | yes | graph | LogAvgExp | policy | all | proposed student without teacher |
 | B-noN1, B-Rshuf | file | | | | | policy | all | N1 and R claims (R shuffled within file and relation; changed share recorded) |
-| C-node | file | | yes | capacity-matched local head | LogAvgExp | policy | all | structure versus capacity |
+| C-node | file | | yes | nonlinear local head | LogAvgExp | policy | all | descriptive comparator |
+| C-nofile-rewire | file | type, N1, N2 | yes | rewired V2s graph | post-hoc LogAvgExp | orig | – | structure at equal capacity |
 | C-isolated | file | N2 isolated | yes | graph | LogAvgExp | policy | all | function context |
 | C-nofile, C-filepos | file | | yes | graph | LogAvgExp, calibration fixed in training (C-filepos); file scores from a readout fitted afterwards on the training files (both) | policy | none / line positives | effect of the file loss (proposal 6.2) |
 | C-mean, C-max | file | | yes | graph | mean / max | policy | all | LogAvgExp against plain pooling on the same nodes, by file size |
@@ -118,7 +135,7 @@ decide whether to continue and disclose that decision when reporting results on 
 | G2 | R variation within relation, one-edge groups, effective shuffle share | report; a shuffle that changes little makes B-Rshuf inconclusive |
 | G3–G7 | teacher reach, quality, leakage, LLM-only value, cost | section 7 |
 
-**Evaluation.** Primary: all-source positive-class node F1 (fold mean per category, then the seven categories
+**Original evaluation plan.** Primary: all-source positive-class node F1 (fold mean per category, then the seven categories
 equally). Required with it: D+L and each source, the flag-all and node-type baselines, AP, per-file Top-1/Top-3
 and IFA, unique-position F1, file F1 with the size/type baseline (also by size tercile), inner-threshold F1 (one
 threshold per task and category chosen on all sources of inner held-out training predictions; thresholds cut

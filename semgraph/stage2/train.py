@@ -36,6 +36,7 @@ from pathlib import Path
 import numpy as np
 
 from semgraph.stage2.metrics import best_threshold  # noqa: F401  (one threshold rule for training and evaluation)
+from semgraph.stage2.rewire import SPEC as REWIRE
 
 EPOCHS, LR, MAX_LR = 50, 2e-4, 5e-3
 HIDDEN, HEADS, LAYERS = 128, 8, 2
@@ -95,9 +96,14 @@ ARMS = {
                  post_readout=True),
     "L-N2": dict(_BASE, store="contract", inputs=("type", "n2"), local=True, graph=False, readout="lae",
                  post_readout=True),
+    # structure control (docs/stage2_control.md): C-nofile on a degree-preserving random rewiring of
+    # its graph within each file and relation (semgraph.stage2.rewire); same model, parameters and
+    # schedule, so C-nofile minus this arm measures the program's real edges at equal capacity
+    "C-nofile-rewire": dict(_BASE, store="contract", inputs=FULL, attr=True, readout="lae", node_loss="policy",
+                            local=True, correction="graph", post_readout=True, rewire=REWIRE),
 }
 # Arms the packed file-store engine accepts: graph arms get its engine tag, no-graph arms run unchanged.
-JOINT_GRAPH_ARMS = ("B", "C", "C-node", "C-nofile", "C-filepos", "C-nofile-avg")
+JOINT_GRAPH_ARMS = ("B", "C", "C-node", "C-nofile", "C-filepos", "C-nofile-avg", "C-nofile-rewire")
 JOINT_LOCAL_ARMS = ("L-full", "L-type", "L-N1", "L-N2")
 # Teacher arms (C plus an auxiliary field loss) are added by ``semgraph.stage2.teacher.arms``.
 
@@ -161,7 +167,11 @@ class Session:
         self.x = np.concatenate([self.inputs[m] for m in spec["inputs"]], 1)
         if not spec["graph"]:
             return
-        self.graph, self.by_type, hetero = M.hetero_graph(data.nodes, data.edges(), device)
+        edges, self.rewire_audit = data.edges(), None
+        if spec.get("rewire"):                          # structure control: same nodes, rewired targets
+            from semgraph.stage2 import rewire
+            edges, self.rewire_audit = rewire.rewire(data, edges, spec["rewire"])
+        self.graph, self.by_type, hetero = M.hetero_graph(data.nodes, edges, device)
         self.ntype_of = [r["type"] for r in data.nodes]
         self.hetero = np.array(hetero)
         for nt, positions in self.by_type.items():
@@ -433,12 +443,23 @@ def fit_and_predict(data, spec, train_files, test_files, seed, batch_files, devi
     from semgraph.stage2 import local
     audit = {}
     session = Session(data, spec, device, seed, train_files=train_files)
+    if spec.get("rewire"):
+        audit["rewire"] = session.rewire_audit
     if spec["shuffle_r"]:
         audit["r_shuffle"] = data.shuffle_stats
     a = None
     if spec["local"]:
         a, audit["local"] = local.cross_fit(data, session.x, train_files, device,
                                             rest_mode=spec.get("local_test", "full"))
+        if spec.get("rewire"):
+            # Historical folds saved held-out values and outer fit counts only.
+            # Fingerprint every training node, including unscored context nodes.
+            idx = np.sort(np.concatenate([np.asarray(data.by_file[f]) for f in train_files]))
+            h = hashlib.sha256(idx.astype("<i8").tobytes())
+            h.update(a[idx].astype("<f4").tobytes())
+            audit["local_train_sha256"] = h.hexdigest()
+            audit["local_partition_sha256"] = digest(sorted(
+                (f, local.inner_fold(data.rows[f]["split_group"])) for f in train_files))
     if not spec["graph"]:                               # the no-graph row: the local score itself
         logits = np.full(len(data.nodes), np.nan, dtype=np.float32)
         idx = np.array([i for f in test_files for i in data.by_file[f]], dtype=np.int64)
@@ -591,6 +612,9 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
             thresholds["file"] = best_threshold(np.array([file_logit[f] for f in files]), data.file_label(files))[0]
             write_csv(folder / "inner_files.csv.gz", FILE_HEADER, file_rows(data, fold, held, file_logit, inner_train))
         result["inner"] = {"held_out_files": len(held), "thresholds": thresholds}
+        if spec.get("rewire"):
+            for field in ("local", "local_train_sha256", "local_partition_sha256", "rewire"):
+                result["inner"][field] = audit[field]
         if "train_seconds" in audit:
             result["inner"]["train_seconds"] = audit["train_seconds"]
         if spec["attr"]:
