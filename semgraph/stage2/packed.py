@@ -1,4 +1,4 @@
-"""Static, per-fit batches for the two ordinary HGT layers of the Stage 2 pilot.
+"""Static, per-fit batches for ordinary HGT layers and the Stage 2 joint correction.
 
 A relation is a canonical (source type, edge name, destination type) triple. Each
 keeps its own weights, softmax and contribution to the cross-relation mean.
@@ -44,6 +44,9 @@ class Plan:
         self.rel, self.dst = ids(rel), ids(dst)
         groups, inverse = np.unique(rel * self.n + dst, return_inverse=True)
         self.group, self.groups = ids(inverse), len(groups)
+        self.group_rel, self.group_dst = ids(groups // self.n), ids(groups % self.n)
+        self.received = torch.zeros(self.n, dtype=torch.bool, device=g.device)
+        self.received.index_fill_(0, self.group_dst, True)
         # A source may have many outgoing edges of one relation. Transform it
         # just once for that relation. Bucket by power of two so the padding
         # stays below one extra row per live row across the batch.
@@ -63,10 +66,8 @@ class Plan:
             offset += table.size
         self.edge_slot = ids(slot[inverse])
 
-    def aggregate(self, layer, h):
+    def _messages(self, layer, h):
         """One type projection per active type, batched relation matrices, grouped edge softmax."""
-        if not self.buckets:
-            return {nt: torch.zeros_like(h[nt]) for nt in self.types}
         heads, dim, d = layer.heads, layer.dim, layer.d_k
         keys, values, queries = [], [], []
         for nt in self.types:
@@ -95,8 +96,58 @@ class Plan:
         exp = (scores - maxima.index_select(0, self.group)).exp()
         sums = scores.new_zeros(self.groups, heads).index_add_(0, self.group, exp)
         att = exp / sums.index_select(0, self.group)
-        message = (att.unsqueeze(-1) * v).reshape(-1, dim)
+        return (att.unsqueeze(-1) * v).reshape(-1, dim)
+
+    def aggregate(self, layer, h):
+        if not self.buckets:
+            return {nt: torch.zeros_like(h[nt]) for nt in self.types}
+        message = self._messages(layer, h)
+        dim = layer.dim
         total = message.new_zeros(self.n, dim).index_add_(0, self.dst, message)
         # Include empty canonical relations in the denominator, exactly as in
         # the reference HGT. No normalization over the union of all relations.
         return dict(zip(self.types, (total / self.den).split(self.sizes)))
+
+    def correction(self, layer, h, x):
+        """Gate one vector per present (canonical relation, destination) pair."""
+        px = torch.cat([layer.project_x(x[nt]) for nt in self.types])
+        if not self.buckets:
+            return ({nt: torch.zeros_like(h[nt]) for nt in self.types},
+                    {nt: h[nt].new_zeros(len(h[nt]), dtype=torch.bool) for nt in self.types})
+        messages = self._messages(layer.messages, h)
+        m = px.new_zeros(self.groups, px.size(1)).index_add_(0, self.group, messages)
+        inputs = torch.cat([px.index_select(0, self.group_dst), m, layer.relation(self.group_rel)], -1)
+        gate = layer.gate(inputs).sigmoid()
+        num = torch.zeros_like(px).index_add_(0, self.group_dst, gate * m)
+        den = px.new_ones(self.n, 1).index_add_(0, self.group_dst, gate)
+        return (dict(zip(self.types, (num / den).split(self.sizes))),
+                dict(zip(self.types, self.received.split(self.sizes))))
+
+
+class FilePlan:
+    """Stable LogAvgExp over scored nodes only, in the caller's file order."""
+
+    def __init__(self, session, files, pos):
+        self.count = len(files)
+        indices = torch.tensor([session.data.file_index[f] for f in files], device=pos.device)
+        remap = pos.new_full((len(session.data.files),), -1)
+        remap[indices] = torch.arange(len(files), device=pos.device)
+        group = remap[session.node_file[pos]]
+        self.keep = torch.where(session.scored[pos] & (group >= 0))[0]
+        self.file = group[self.keep]
+        counts = torch.bincount(self.file, minlength=len(files))
+        if (counts == 0).any():
+            raise ValueError("A file in the batch has no scored nodes")
+        self.log_count = counts.float().log()
+
+    def logits(self, model, scores):
+        if model.readout_kind != "lae":
+            raise ValueError("Packed file pooling requires LogAvgExp")
+        t = model.temperature
+        s = scores.index_select(0, self.keep) / t
+        maxima = s.new_full((self.count,), -torch.inf)
+        maxima.scatter_reduce_(0, self.file, s.detach(), "amax")
+        exps = (s - maxima.index_select(0, self.file)).exp()
+        sums = s.new_zeros(self.count).index_add_(0, self.file, exps)
+        pooled = t * (maxima + sums.log() - self.log_count)
+        return model.file_bias + torch.nn.functional.softplus(model.file_scale) * pooled

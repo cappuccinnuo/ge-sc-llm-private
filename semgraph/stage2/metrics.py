@@ -570,6 +570,8 @@ CONTRASTS = {
               _c("P1 - P1-local", "P1", "P1-local"), _c("P3 - P1-local", "P3", "P1-local")],
     "main": [_c("B - A", "B", "A-node"), _c("C - A", "C", "A-node"), _c("B - A", "B", "A-file", ("file",)),
              _c("C - A", "C", "A-file", ("file",)), _c("C - B", "C", "B", ("node", "file"))],
+    "joint": [_c("C - B", "C", "B", ("node", "file")),
+              _c("C - C-node", "C", "C-node", ("node", "file"))],
     "controls": [_c("C - B", "C", "B", ("node", "file")), _c("C - C-node", "C", "C-node", ("node", "file")),
                  _c("B - B-noN1", "B", "B-noN1", ("node", "file")), _c("B - B-Rshuf", "B", "B-Rshuf", ("node", "file")),
                  _c("C - C-isolated", "C", "C-isolated", ("node", "file")),
@@ -629,6 +631,9 @@ def report(out, arms, categories, contrasts=None, bootstrap=1000, workers=1):
                 print(preview, flush=True)
         print(f"REPORT_START {out} workers={workers} bootstrap={bootstrap}", flush=True)
         summaries, states = _pilot_prepare(out, arms, categories, workers)
+    elif contrasts == "joint" and set(arms) == {"B", "C", "C-node"}:
+        print(f"REPORT_START {out} workers={workers} bootstrap={bootstrap}", flush=True)
+        summaries, states = _pilot_prepare(out, arms, categories, workers)
     for arm in arms:
         doc["arms"][arm] = {c: (summaries[arm, c] if summaries else arm_report(out, arm, c)) for c in categories}
         headline = {}
@@ -652,7 +657,7 @@ def report(out, arms, categories, contrasts=None, bootstrap=1000, workers=1):
                 for metric in (NODE_METRICS if level == "node" else FILE_METRICS):
                     for subset in ("all", "unexposed"):
                         boot = bootstrap if (metric in ("fixed_f1", "inner_f1") and pop in ("ALL", "D+L")) else 0
-                        if states is not None:
+                        if states is not None and level == "node":
                             cmp = _pilot_compare(states, spec["terms"], categories, metric, pop, subset, boot)
                         else:
                             cmp = compare(out, spec["terms"], categories, metric, pop, level, subset, boot)

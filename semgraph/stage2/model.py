@@ -167,6 +167,9 @@ class CorrectionLayer(nn.Module):
 
     def forward(self, g, h, x):
         """{node type: d [n, dim]} and {node type: bool, any message}."""
+        plan = getattr(g, "_stage2_plan", None)
+        if plan is not None:
+            return plan.correction(self, h, x)
         with g.local_scope():
             messages = self.messages.relation_messages(g, h)
         d, received = {}, {}

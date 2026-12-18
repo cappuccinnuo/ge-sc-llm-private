@@ -53,7 +53,7 @@ def predict(model, X, device="cpu"):
         return (((X - model["mean"]) / model["std"]) @ model["w"] + model["b"]).cpu().numpy()
 
 
-def cross_fit(data, X, train_files, device="cpu"):
+def cross_fit(data, X, train_files, device="cpu", *, training_only=False):
     """Local logits for every node of ``data``: out-of-fold for the training files' nodes,
     from the full training fit for every other node. Also returns an audit record."""
     groups = {f: data.rows[f]["split_group"] for f in train_files}
@@ -73,9 +73,12 @@ def cross_fit(data, X, train_files, device="cpu"):
         a[held_idx] = predict(model, X[held_idx], device)
         sizes.append(len(held))
     idx = data.nodes_of(train_files)
+    audit = {"inner_folds": INNER, "held_out_files": sizes, "fit_nodes": int(len(idx)), "l2": L2}
+    if training_only:      # timing needs only the cross-fitted training scores
+        return a, audit
     model = fit(X[idx], data.label[idx], device)
     train_set = set(train_files)
     rest = np.array([i for f in data.files if f not in train_set for i in data.by_file[f]], dtype=np.int64)
     if len(rest):
         a[rest] = predict(model, X[rest], device)
-    return a, {"inner_folds": INNER, "held_out_files": sizes, "fit_nodes": int(len(idx)), "l2": L2}
+    return a, audit

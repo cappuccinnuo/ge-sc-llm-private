@@ -74,14 +74,16 @@ def hardware(dev):
     return dict(key=key, dev=dev, gpu_free=free, ram_free=available)
 
 
-def workload(line, category):
+def workload(line, category, level="node"):
     from mandohgt import b2r_folds
     from semgraph.stage2 import data, features, train
-    store = features.store_dir(line, "V2s", category, "node")
-    doc, _ = data.folds(category, "node")
+    store = features.store_dir(line, "V2s", category, level)
+    doc, _ = data.folds(category, level)
     sources = {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
                for name in ("pilot_auto.py", "packed.py", "train.py", "model.py", "pilot_bench.py",
                             "losses.py", "data.py", "local.py")}
+    if level == "contract":
+        sources["joint_auto.py"] = hashlib.sha256(Path(__file__).with_name("joint_auto.py").read_bytes()).hexdigest()
     return train.digest(dict(code=sources, category=category, split=b2r_folds.digest(doc),
                              store=json.loads((store / "manifest.json").read_text())))
 
@@ -112,7 +114,8 @@ def _init(line, category, hw, count, barrier):
     threads = max(1, min(4, hw["key"]["cores"] // count))
     for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
         os.environ[var] = str(threads)
-    os.environ["STAGE2_ENGINE"] = "packed"
+    joint = hw.get("joint", False)
+    os.environ["STAGE2_ENGINE"] = "joint-packed" if joint else "packed"
     import torch
     from mandohgt import b2r_folds
     from semgraph.stage2 import data, features
@@ -123,13 +126,14 @@ def _init(line, category, hw, count, barrier):
         # Reserve space for non-PyTorch allocations as well as the driver.
         budget = hw["gpu_free"] * .88 / count - .5 * GIB
         torch.cuda.set_per_process_memory_fraction(min(1., max(.01, budget / hw["key"]["vram"])), dev)
-    doc, folds = data.folds(category, "node")
-    store = data.CategoryData(features.store_dir(line, "V2s", category, "node"), category, "node")
+    level = "contract" if joint else "node"
+    doc, folds = data.folds(category, level)
+    store = data.CategoryData(features.store_dir(line, "V2s", category, level), category, level)
     if set(doc["files"]) != set(store.files):
         raise ValueError(f"{category}: store and official fold files differ")
     # Rank by actual node population, not by number of source files.
     order = sorted(range(len(folds)), key=lambda k: -sum(len(store.by_file[f]) for f in folds[k][0]))
-    _W.update(dev=dev, store=store, category=category, folds=folds, split=b2r_folds.digest(doc),
+    _W.update(dev=dev, joint=joint, store=store, category=category, folds=folds, split=b2r_folds.digest(doc),
               order=order, barrier=barrier)
 
 
@@ -158,6 +162,9 @@ def oom(exc):
 def _parity():
     from semgraph.stage2 import pilot_bench, train
     files, _ = train.inner_split(_W["folds"], 0, _W["folds"][0][0])
+    if _W["joint"]:
+        from semgraph.stage2.joint_auto import parity
+        return parity(_W["store"], files, _W["dev"])
     for arm in ("P0", "P1"):
         s = train.Session(_W["store"], train.arm_spec(arm), _W["dev"], train_files=files)
         # This is only a same-input numerical check, not a training batch setting.
@@ -178,10 +185,15 @@ def _probe(slot, batch):
             barrier.wait()
         fold = _W["order"][slot]
         files = _W["folds"][fold][0]
-        spec = train.arm_spec("P1")
+        spec = train.arm_spec("C" if _W["joint"] else "P1")
         if "session" not in _W:
             start = time.monotonic()
             _W["session"] = train.Session(_W["store"], spec, dev, train_files=files)
+            if _W["joint"]:
+                from semgraph.stage2 import local
+                s = _W["session"]
+                a, _ = local.cross_fit(s.data, s.x, files, dev, training_only=True)
+                s.set_local(a)
             _W["setup"] = time.monotonic() - start
             _W["fold"] = fold
         session = _W["session"]
@@ -198,8 +210,8 @@ def _probe(slot, batch):
             clock.append(time.monotonic())
 
         model, audit = train.train_model(session, spec, files, 1, batch, log=tick, probe_epochs=4)
-        if not all(torch.isfinite(p).all().item() for p in (model.out.weight, model.out.bias)):
-            raise RuntimeError("Non-finite pilot head after probe")
+        if not all(torch.isfinite(p).all().item() for p in model.out.parameters()):
+            raise RuntimeError("Non-finite head after probe")
         warm = audit["probe_seconds"][0]
         start, end = clock[0], clock[-1]
         peak = torch.cuda.max_memory_reserved(dev) if dev != "cpu" else 0
@@ -250,15 +262,19 @@ def choices(rows, hw, count):
 
 def tune(line, category, hw, parity=True):
     rows = []
-    for count in CONCURRENCY:
+    for count in ((1, 2, 3, 4, 5) if hw.get("joint") else CONCURRENCY):
         if not capacity(hw, count):
             continue
         batches = list(BATCHES) if count == 1 else choices(rows, hw, count)
+        if hw.get("joint") and count == 1:
+            batches = [0, 256, 128, 64, 32, 16]
         if not batches:
             continue
         group = None
         try:
             for batch in batches:
+                if hw.get("joint") and count == 1 and sum(bool(r["batch"]) for r in rows) >= 2:
+                    break
                 if group is None:
                     group = pool(line, category, hw, count)
                     if count == 1 and parity:
@@ -289,7 +305,7 @@ def tune(line, category, hw, parity=True):
 
 def choose(line, category, hw, root, force=False):
     from semgraph.stage2 import data, train
-    tag = workload(line, category)
+    tag = workload(line, category, "contract") if hw.get("joint") else workload(line, category)
     key = train.digest([hw["key"], tag])
     path = root / "profiles" / (category + "-" + key[:16] + ".json")
     profile = json.loads(path.read_text()) if path.exists() and not force else {}
@@ -299,7 +315,8 @@ def choose(line, category, hw, root, force=False):
     if rows:
         log(f"CACHE_HIT {category} {path}")
     else:
-        log(f"TUNE {category} reference=P1 training_partitions_only")
+        ref = "C" if hw.get("joint") else "P1"
+        log(f"TUNE {category} reference={ref} training_partitions_only")
         rows = tune(line, category, hw)
         profile = dict(key=key, hardware=hw["key"], workload=tag, rows=rows)
         data.write_json(path, profile)
@@ -359,12 +376,12 @@ def fallback(rows, current):
     return dict(current, batch=max(1, b // 2) if b else 64)
 
 
-def run_category(line, category, hw, root, choice):
+def run_category(line, category, hw, root, choice, *, graph=GRAPH, local=LOCAL):
     from semgraph.stage2 import data
     path, profile, plan = choice
     rows = profile["rows"]
     # Output identity includes the exact workload and batch, never the worker count.
-    jobs = [(arm, fold) for arm in GRAPH for fold in range(5)]
+    jobs = [(arm, fold) for arm in graph for fold in range(5)]
     while True:
         b, w = plan["batch"], plan["workers"]
         out = root / "runs" / (category + "-" + profile["workload"][:16]) / ("b-" + name(b))
@@ -383,10 +400,11 @@ def run_category(line, category, hw, root, choice):
         data.write_json(path, profile)
     # The no-graph baseline has its own full-batch LBFGS solver. Give it the
     # device exclusively, without retaining graph workers or their CUDA contexts.
-    with pool(line, category, hw, 1) as group:
-        if not dispatch(group, 1, [(LOCAL, i) for i in range(5)], b, out):
-            raise RuntimeError("P1-local ran out of memory. The graph folds are preserved.")
-    for arm in GRAPH + (LOCAL,):
+    if local:
+        with pool(line, category, hw, 1) as group:
+            if not dispatch(group, 1, [(local, i) for i in range(5)], b, out):
+                raise RuntimeError("P1-local ran out of memory. The graph folds are preserved.")
+    for arm in graph + ((local,) if local else ()):
         for i in range(5):
             folder = out / arm / category / f"fold-{i}"
             for filename in ("result.json", "inner_nodes.csv.gz", "nodes.csv.gz"):
@@ -395,12 +413,12 @@ def run_category(line, category, hw, root, choice):
     return out, plan
 
 
-def report(root, runs):
+def make_view(root, runs, arms):
     from semgraph.stage2 import data, metrics, train
     key = train.digest({category: str(path) for category, (path, _) in runs.items()})
     view = root / "reports" / key[:16]
     # Use one consistent result tree per completed category, even after a retry.
-    for arm in GRAPH + (LOCAL,):
+    for arm in arms:
         (view / arm).mkdir(parents=True, exist_ok=True)
         for category, (out, _) in runs.items():
             target = (out / arm / category).resolve(strict=True)
@@ -411,6 +429,12 @@ def report(root, runs):
                 raise RuntimeError(f"Report input mismatch: {link}")
     data.write_json(view / "execution.json", {c: dict(result=str(o), workers=p["workers"], batch=p["batch"])
                                               for c, (o, p) in runs.items()})
+    return view
+
+
+def report(root, runs):
+    from semgraph.stage2 import data, metrics
+    view = make_view(root, runs, GRAPH + (LOCAL,))
     doc = metrics.report(view, GRAPH + (LOCAL,), list(runs), contrasts="pilot")
     data.write_json(view / "report.json", doc)
     (view / "report.md").write_text(metrics.markdown(doc, list(runs)))

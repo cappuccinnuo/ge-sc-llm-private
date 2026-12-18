@@ -94,8 +94,12 @@ def arm_spec(name, policy="orig"):
     if spec["node_loss"] == "policy":
         spec["node_loss"] = policy
     engine = os.environ.get("STAGE2_ENGINE", "dgl")
-    if engine not in ("dgl", "packed"):
+    if engine not in ("dgl", "packed", "joint-packed"):
         raise ValueError(f"Unknown STAGE2_ENGINE={engine}")
+    if engine == "joint-packed":
+        if name not in ("B", "C", "C-node"):
+            raise ValueError("STAGE2_ENGINE=joint-packed accepts B, C, C-node only")
+        spec["engine"] = "joint-packed-v1"
     if engine == "packed":
         if name not in ("P0", "P1", "P2", "P3", "P1-local"):
             raise ValueError("STAGE2_ENGINE=packed is for the pilot only")
@@ -131,7 +135,8 @@ class Session:
 
         from semgraph.stage2 import model as M
         self.data, self.spec, self.device = data, spec, device
-        self.packed = spec.get("engine") == "packed-v1"
+        self.joint = spec.get("engine") == "joint-packed-v1"
+        self.packed = self.joint or spec.get("engine") == "packed-v1"
         self._batches = {}
         self.inputs = data.inputs(spec["inputs"])
         self.dims = {m: x.shape[1] for m, x in self.inputs.items()}
@@ -189,6 +194,16 @@ class Session:
             sub._stage2_plan = Plan(sub, self.spec["attr"])
             self._batches[key] = sub
         return sub
+
+    def file_logits(self, model, files, pos, s, h):
+        if not self.joint:
+            return model.file_logits(*file_pools(self, files, pos, s, h))
+        from semgraph.stage2.packed import FilePlan
+        # All three joint arms score every file in each fixed subgraph.
+        sub = self.subgraph(files)
+        if not hasattr(sub, "_file_plan"):
+            sub._file_plan = FilePlan(self, files, pos)
+        return sub._file_plan.logits(model, s)
 
     def batch_outputs(self, model, files):
         """(node positions, logits s, representation d or h, last hidden h) for a file batch."""
@@ -286,8 +301,8 @@ def train_model(session, spec, train_files, seed, batch_files, aux=None, log=pri
     times = []
     for epoch in range(steps):
         opt.zero_grad()
-        # The packed pilot trains on node loss alone, so there is no cross-loss audit.
-        sums = {} if epoch in probes and not session.packed else None
+        # Joint runs preserve the gradient audit on both training objectives.
+        sums = {} if epoch in probes and (not session.packed or session.joint) else None
         for batch_id, chunk in enumerate(chunks):
             pos, s, rep, h = session.batch_outputs(model, chunk)
             terms = {}
@@ -311,8 +326,7 @@ def train_model(session, spec, train_files, seed, batch_files, aux=None, log=pri
             if file_targets:
                 files = [f for f in chunk if f in file_targets]
                 if files:
-                    fs, fh = file_pools(session, files, pos, s, h)
-                    logits = model.file_logits(fs, fh)
+                    logits = session.file_logits(model, files, pos, s, h)
                     y = torch.tensor([file_targets[f] for f in files], device=session.device)
                     terms["file"] = LAMBDA_F * F.binary_cross_entropy_with_logits(logits, y, reduction="sum") / n_files
             if aux is not None:
@@ -358,8 +372,8 @@ def predict(session, model, files, batch_files):
             pos, s, _, h = session.batch_outputs(model, chunk)
             logits[pos.cpu().numpy()] = s.cpu().numpy()
             if session.spec["readout"]:
-                fs, fh = file_pools(session, chunk, pos, s, h)
-                for f, v in zip(chunk, model.file_logits(fs, fh).cpu().numpy()):
+                fs = session.file_logits(model, chunk, pos, s, h)
+                for f, v in zip(chunk, fs.cpu().numpy()):
                     file_logit[f] = float(v)
     return logits, file_logit
 
@@ -414,6 +428,8 @@ def fit_and_predict(data, spec, train_files, test_files, seed, batch_files, devi
     if spec["attr"]:
         audit["r_admitted"] = data.admission
     audit["_local"] = a
+    if session.joint:
+        session._batches.clear()  # release training graphs before inference
     logits, file_logit = predict(session, model, test_files, batch_files)
     if spec["post_readout"]:
         train_logits, _ = predict(session, model, train_files, batch_files)
