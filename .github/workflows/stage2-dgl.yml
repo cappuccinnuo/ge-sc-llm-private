@@ -40,52 +40,74 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Inspect the upstream DGL GPU binary
+      - name: Simulate the AutoDL PyTorch image on a clean VM
         run: |
-          pkg=dgl-2.4.0.th24.cu124-py312_0.tar.bz2
-          base=https://conda.anaconda.org/dglteam/label/th24_cu124/linux-64
-          mkdir -p "$RUNNER_TEMP/dgl-core"
-          cd "$RUNNER_TEMP/dgl-core"
-          curl --retry 3 -fsSL "$base/repodata.json" -o repodata.json
-          python -c 'import json; print({k:v.get("sha256") for k,v in json.load(open("repodata.json"))["packages"].items() if ".cu124-py31" in k})'
-          curl --retry 3 -fsSL "$base/$pkg" -o "$pkg"
-          sha256sum "$pkg"
-          python -c 'import json,sys; print(json.load(open("repodata.json"))["packages"][sys.argv[1]]["sha256"], sys.argv[1])' "$pkg" | sha256sum -c -
-          tar -xjf "$pkg" --no-same-owner
-          cat info/index.json
-          find . -name 'libdgl.so' -o -name 'libtensoradapter*' -o -name 'libgraphbolt*'
-          lib=$(find . -name 'libdgl.so' | head -1)
-          readelf -d "$lib" | grep NEEDED
-          python - <<'PY'
-          import hashlib, json, pathlib, urllib.request
-          url = 'https://developer.download.nvidia.com/compute/cuda/redist/'
-          with urllib.request.urlopen(url+'redistrib_12.8.1.json') as r:
-              item = json.load(r)['cuda_cuobjdump']['linux-x86_64']
-          with urllib.request.urlopen(url+item['relative_path']) as r:
-              data = r.read()
-          assert hashlib.sha256(data).hexdigest() == item['sha256']
-          pathlib.Path('cuobjdump.tar.xz').write_bytes(data)
-          PY
-          tar -xf cuobjdump.tar.xz --strip-components=1 --wildcards '*/bin/cuobjdump'
-          for kind in elf ptx; do
-            bin/cuobjdump --list-$kind "$lib" > "$kind.txt" || true
-            head -3 "$kind.txt"
-            grep -oE 'sm_[[:digit:]]+[af]?' "$kind.txt" | sort | uniq -c || true
-          done
-      - name: Exercise only the DGL core used by Stage 2 with the target PyTorch
-        if: always() && !cancelled()
+          echo "B2R_HOME=$RUNNER_TEMP/b2r4090" >> "$GITHUB_ENV"
+          python -m pip install --quiet 'torch==2.8.0' pytest
+      - name: Install into a system-site-packages venv and test without a GPU
+        env:
+          STAGE2_PYPI: https://pypi.org/simple
+          CUDA_VISIBLE_DEVICES: ''
         run: |
-          test -e "$RUNNER_TEMP/dgl-core/lib/python3.12/site-packages/dgl/__init__.py"
-          python -m pip install 'torch==2.8.0' 'numpy<2' 'scipy<1.16' 'scikit-learn<1.7' networkx \
-            psutil 'pydantic>=2' requests tqdm pandas pyyaml packaging pytest 'torch-geometric==2.6.1'
-          # A throwaway runner isolates this compatibility test from normal pip resolution.
-          export PYTHONPATH="$RUNNER_TEMP/dgl-core/lib/python3.12/site-packages"
-          export LD_LIBRARY_PATH="$(python -c 'import site,glob; print(":".join(glob.glob(site.getsitepackages()[0]+"/nvidia/*/lib")))'):${LD_LIBRARY_PATH:-}"
-          python - <<'PY'
+          python -u docker/stage2_dgl.py
+          python -u docker/stage2_dgl.py --verify-only
+          if python -u docker/stage2_dgl.py --verify-only --require-gpu > no-device.log 2>&1; then
+            echo "Unexpected GPU success on a CPU runner"
+            exit 1
+          fi
+          grep 'No CUDA device visible' no-device.log
+          "$B2R_HOME/train/bin/python" - <<'PY'
           import torch, dgl
           from semgraph.stage2.device import _graph_probe
           print("PyTorch", torch.__version__, torch.version.cuda, "DGL", dgl.__version__)
-          assert torch.version.cuda == '12.8'
+          assert torch.__version__ == '2.8.0+cu128'
           _graph_probe(torch, dgl, 'cpu')
           PY
-          python -m pytest -q tests/stage2/test_model.py tests/stage2/test_train.py
+      - name: Exercise Stage 2 model, training, N2 and device tests
+        run: |
+          # These two packages are used only by the comparison against upstream HGT.
+          py="$B2R_HOME/train/bin/python"
+          "$py" -m pip install --quiet 'torch-geometric==2.6.1' 'matplotlib<3.11' 'numpy<2'
+          "$py" -m pytest -q -rs tests/stage2/test_{runtime_dgl,device,model,n2,train}.py
+
+  cuda-binary:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: docker
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check the binary and assemble its embedded PTX for Blackwell
+        run: |
+          mkdir -p "$RUNNER_TEMP/cuda"
+          export PYTHONPATH="$PWD/docker"
+          cd "$RUNNER_TEMP/cuda"
+          python - <<'PY'
+          import hashlib, json, pathlib, urllib.request
+          from stage2_dgl import download, unpack
+          here = pathlib.Path.cwd()
+          unpack(download(here), here)
+          url = 'https://developer.download.nvidia.com/compute/cuda/redist/'
+          with urllib.request.urlopen(url+'redistrib_12.8.1.json') as r:
+              release = json.load(r)
+          for name in ('cuda_cuobjdump', 'cuda_nvcc'):
+              item = release[name]['linux-x86_64']
+              with urllib.request.urlopen(url+item['relative_path']) as r:
+                  data = r.read()
+              assert hashlib.sha256(data).hexdigest() == item['sha256']
+              pathlib.Path(name+'.tar.xz').write_bytes(data)
+          PY
+          tar -xf cuda_cuobjdump.tar.xz --strip-components=1 --wildcards '*/bin/cuobjdump'
+          tar -xf cuda_nvcc.tar.xz --strip-components=1 --wildcards '*/bin/ptxas'
+          bin/cuobjdump --list-elf dgl/libdgl.so > elf.txt
+          grep -oE 'sm_[[:digit:]]+[af]?' elf.txt | sort | uniq -c
+          bin/cuobjdump --extract-ptx all dgl/libdgl.so
+          test "$(grep -c 'sm_80\.' elf.txt)" -eq 42
+          test "$(grep -c 'sm_89\.' elf.txt)" -eq 42
+          test "$(find . -name '*.sm_90.ptx' | wc -l)" -eq 42
+          find . -name '*.sm_90.ptx' -print0 | xargs -0 -n1 -P2 bin/ptxas -arch=sm_120 -O0 -o /dev/null
+          echo 'PTX_OK 42 modules assembled for sm_120, no physical GPU used'
