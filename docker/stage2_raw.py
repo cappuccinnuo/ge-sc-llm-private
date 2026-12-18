@@ -3,6 +3,7 @@
 
 python -u stage2_raw.py             # download only
 python -u stage2_raw.py --extract   # also run CPU extraction with the migrated build prefix
+python -u stage2_raw.py --dgl       # only fetch and run the verified DGL installer
 
 Re-run after an interruption to reuse verified files. The result is a versioned
 source directory for running the experiments. Existing Git worktrees are left
@@ -23,6 +24,11 @@ from urllib.parse import quote
 REPO = "cappuccinnuo/ge-sc-llm-private"
 REV = "bdfc5c8201faa4cb9572005f2ca64e935c5f2f4a"
 LAUNCHER = "docker/stage2-autodl.sh"
+# The training venv is independent of the pinned CPU extraction checkout.
+DGL_REV = "c290e11b1e6bb306c790c7b3a80c040fb2ebfca4"
+DGL_BLOB = "e746ac3334a472506d8a210065d5cacae7bb8c6f"
+DGL_SHA256 = "addf55762571c681c5b68119454b6f7bbb759cd070d02a2c3da051e2bce0a192"
+DGL_PATH = "docker/stage2_dgl.py"
 
 # SHA-256, mode and path of each runtime file at REV. No model or graph payloads.
 FILES = """
@@ -156,22 +162,59 @@ def matches(path, digest):
     return path.is_file() and not path.is_symlink() and sha256(path.read_bytes()).hexdigest() == digest
 
 
-def download(name, path, digest):
-    raw = f"https://raw.githubusercontent.com/{REPO}/{REV}/{quote(name)}"
-    api = f"https://api.github.com/repos/{REPO}/contents/{quote(name)}?ref={REV}"
-    for attempt, url in enumerate((raw, raw, api, raw, raw)):
-        if attempt:
-            time.sleep(min(2 ** (attempt - 1), 4))
-        command = ["curl", "-q", "--proto", "=https", "--http1.1", "-fsSL",
-                   "--connect-timeout", "10", "--max-time", "120", "--output", str(path)]
-        if url == api:
+def download(name, path, digest, *, revision=REV, blob=None):
+    raw = f"https://raw.githubusercontent.com/{REPO}/{revision}/{quote(name)}"
+    api = f"https://api.github.com/repos/{REPO}/contents/{quote(name)}?ref={revision}"
+    # Save the public API quota for failed Raw downloads when preparing many files.
+    # The one-file installer can use the Git blob API immediately, even on a blocked Raw route.
+    if blob:
+        direct = f"https://api.github.com/repos/{REPO}/git/blobs/{blob}"
+        routes = [("blob", direct), ("raw", raw), ("contents", api), ("raw", raw), ("blob", direct)]
+    else:
+        routes = [("raw", raw), ("contents", api), ("raw", raw), ("contents", api), ("raw", raw)]
+    for attempt, (route, url) in enumerate(routes, 1):
+        if attempt > 2:
+            time.sleep(attempt - 2)
+        # Bound stalls while allowing slow but progressing transfers of the large dataset manifests.
+        command = ["curl", "-q", "--proto", "=https", "--proto-redir", "=https", "--http1.1", "-fsSL",
+                   "--connect-timeout", "6", "--speed-limit", "1", "--speed-time", "8",
+                   "--max-time", "15" if blob else "120", "--output", str(path)]
+        if route != "raw":
             command.extend(["-H", "Accept: application/vnd.github.raw+json"])
         proc = subprocess.run(command + [url], stderr=subprocess.PIPE, text=True)
         if proc.returncode == 0 and matches(path, digest):
-            return
+            return route
         reason = proc.stderr.strip()[:240] or "SHA-256 mismatch"
-        print(f"RETRY {name} ({attempt+1}/5) {reason}", flush=True)
+        state = "RETRY" if attempt < len(routes) else "FAILED"
+        print(f"{state} {name} {route} ({attempt}/{len(routes)}) {reason}", flush=True)
     raise RuntimeError(f"Download failed for {name}. Re-run the same command to resume.")
+
+
+def run_dgl(home):
+    """Install from the independently pinned script without waiting on an extraction job."""
+    cache = home / ".stage2-dgl-cache"
+    cache.mkdir(mode=0o700, parents=True, exist_ok=True)
+    target = cache / ("stage2_dgl-" + DGL_REV[:12] + ".py")
+    route = "cache"
+    if not matches(target, DGL_SHA256):
+        with tempfile.NamedTemporaryFile(dir=cache, delete=False) as tmp:
+            path = Path(tmp.name)
+        try:
+            for local in (Path(__file__).resolve().with_name("stage2_dgl.py"),
+                          home.parent / "stage2_dgl.py", Path.cwd() / "stage2_dgl.py"):
+                if matches(local, DGL_SHA256):
+                    path.write_bytes(local.read_bytes())
+                    route = "local"
+                    break
+            else:
+                route = download(DGL_PATH, path, DGL_SHA256, revision=DGL_REV, blob=DGL_BLOB)
+            if not matches(path, DGL_SHA256):
+                raise RuntimeError("Installer digest mismatch")
+            path.replace(target)
+        finally:
+            path.unlink(missing_ok=True)
+    print(f"DGL_INSTALLER verified {target} ({route})", flush=True)
+    return subprocess.call([sys.executable, "-u", str(target)], env=dict(os.environ, B2R_HOME=str(home)))
 
 
 def fetch(home, partial, name, digest, mode):
@@ -190,8 +233,7 @@ def fetch(home, partial, name, digest, mode):
                 origin = "local"
                 break
         else:
-            download(name, path, digest)
-            origin = "downloaded"
+            origin = download(name, path, digest)
         if not matches(path, digest):
             raise RuntimeError(f"File changed while fetching {name}")
         path.chmod(mode)
@@ -234,9 +276,13 @@ def prepare(home):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--extract", action="store_true", help="run CPU extraction after download")
+    actions = ap.add_mutually_exclusive_group()
+    actions.add_argument("--dgl", action="store_true", help="only fetch and run the pinned training installer")
+    actions.add_argument("--extract", action="store_true", help="run CPU extraction after download")
     args = ap.parse_args()
-    home = Path(os.environ.get("B2R_HOME", "/root/autodl-tmp/b2r4090")).resolve(strict=True)
+    home = Path(os.environ.get("B2R_HOME", "/root/autodl-tmp/b2r4090")).resolve(strict=not args.dgl)
+    if args.dgl:
+        return run_dgl(home)
     with (home / ".stage2-raw.lock").open("a") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

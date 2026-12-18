@@ -215,7 +215,11 @@ python -u docker/stage2_dgl.py
 The installer creates `$B2R_HOME/train` with access to the image packages if it is missing.
 It installs into this venv, keeps the image PyTorch and CUDA libraries and leaves `build/`
 and all Stage 1 work folders alone. The same file can run standalone beside the data root
-when the source was fetched with `docker/stage2_raw.py`. Retain the venv at the same path
+when the source was fetched with `docker/stage2_raw.py`. If you have the current standalone
+downloader, use `python -u stage2_raw.py --dgl` to run only the installer. It reuses a matching
+local copy or fetches the pinned file through the GitHub blob, Raw and Contents endpoints,
+checking SHA-256 before execution. It does not fetch the training checkout or start extraction.
+Retain the venv at the same path
 and the same base image to reuse it on another supported GPU. A new instance with a blank
 data disk needs access to these files or a fresh setup.
 
