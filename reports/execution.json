@@ -1,0 +1,404 @@
+{
+ "arm": {
+  "attr": true,
+  "aux": null,
+  "correction": "graph",
+  "engine": "joint-packed-v1",
+  "file_loss": null,
+  "fixed_readout": false,
+  "graph": true,
+  "inputs": [
+   "type",
+   "n1",
+   "n2"
+  ],
+  "local": true,
+  "n2_mode": "context",
+  "name": "C-nofile-rewire",
+  "node_loss": "orig",
+  "post_readout": true,
+  "readout": "lae",
+  "rewire": {
+   "freeze": [
+    "self_loops",
+    "parallel_pairs"
+   ],
+   "moves": [
+    "rotate",
+    "swap"
+   ],
+   "seed": 0,
+   "sweeps": 2,
+   "tries": 16,
+   "version": "rewire-v2",
+   "within": [
+    "file",
+    "relation",
+    "endpoint_types"
+   ]
+  },
+  "shuffle_r": false,
+  "store": "contract"
+ },
+ "followup": "91c544cd61a12235",
+ "joint": "f14b43441340fec3",
+ "local_atol": 1e-05,
+ "local_rtol": 1e-06,
+ "preview": {
+  "arithmetic": {
+   "dst_sha256": "63a1e3febafa23297f6add94e83e2e60ed97672604d962942ab920d5b3f9194a",
+   "duplicate_edges": {
+    "after": 0,
+    "before": 0
+   },
+   "edges": 1201744,
+   "edges_in_fallback_groups": 6268,
+   "edges_in_unchangeable_groups": 37132,
+   "fallback_groups": 885,
+   "full_groups": 49657,
+   "groups": 80481,
+   "partial_groups": 8355,
+   "per_relation": {
+    "call": {
+     "edges": 48671,
+     "retained_pairs": 4527
+    },
+    "cdep": {
+     "edges": 298585,
+     "retained_pairs": 12625
+    },
+    "ddep": {
+     "edges": 117049,
+     "retained_pairs": 9853
+    },
+    "external_call": {
+     "edges": 6910,
+     "retained_pairs": 843
+    },
+    "if_false": {
+     "edges": 19503,
+     "retained_pairs": 955
+    },
+    "if_true": {
+     "edges": 19503,
+     "retained_pairs": 1245
+    },
+    "internal_call": {
+     "edges": 40540,
+     "retained_pairs": 3922
+    },
+    "library_call": {
+     "edges": 12829,
+     "retained_pairs": 5009
+    },
+    "mod_enter": {
+     "edges": 13669,
+     "retained_pairs": 1407
+    },
+    "mod_exit": {
+     "edges": 724,
+     "retained_pairs": 400
+    },
+    "next": {
+     "edges": 279077,
+     "retained_pairs": 5997
+    },
+    "param": {
+     "edges": 128682,
+     "retained_pairs": 23338
+    },
+    "placeholder": {
+     "edges": 13579,
+     "retained_pairs": 1866
+    },
+    "ret": {
+     "edges": 57198,
+     "retained_pairs": 10129
+    },
+    "retval": {
+     "edges": 45692,
+     "retained_pairs": 6356
+    },
+    "sread": {
+     "edges": 57751,
+     "retained_pairs": 3296
+    },
+    "swrite": {
+     "edges": 41782,
+     "retained_pairs": 786
+    }
+   },
+   "rankable_dl": {
+    "edges": 434816,
+    "files": 677,
+    "files_changed": 676,
+    "per_relation": {
+     "call": {
+      "edges": 16888,
+      "retained_pairs": 1781
+     },
+     "cdep": {
+      "edges": 109042,
+      "retained_pairs": 5352
+     },
+     "ddep": {
+      "edges": 37815,
+      "retained_pairs": 4695
+     },
+     "external_call": {
+      "edges": 2602,
+      "retained_pairs": 351
+     },
+     "if_false": {
+      "edges": 7639,
+      "retained_pairs": 457
+     },
+     "if_true": {
+      "edges": 7639,
+      "retained_pairs": 577
+     },
+     "internal_call": {
+      "edges": 14986,
+      "retained_pairs": 1691
+     },
+     "library_call": {
+      "edges": 3438,
+      "retained_pairs": 997
+     },
+     "mod_enter": {
+      "edges": 4606,
+      "retained_pairs": 606
+     },
+     "mod_exit": {
+      "edges": 329,
+      "retained_pairs": 213
+     },
+     "next": {
+      "edges": 105609,
+      "retained_pairs": 2844
+     },
+     "param": {
+      "edges": 43564,
+      "retained_pairs": 7660
+     },
+     "placeholder": {
+      "edges": 4576,
+      "retained_pairs": 767
+     },
+     "ret": {
+      "edges": 20122,
+      "retained_pairs": 4052
+     },
+     "retval": {
+      "edges": 15778,
+      "retained_pairs": 2401
+     },
+     "sread": {
+      "edges": 22920,
+      "retained_pairs": 1453
+     },
+     "swrite": {
+      "edges": 17263,
+      "retained_pairs": 405
+     }
+    },
+    "retained_fraction": 0.08348818810715337,
+    "retained_pairs": 36302
+   },
+   "retained_fraction": 0.07701640282789013,
+   "retained_pairs": 92554,
+   "seed": 0,
+   "self_loops": {
+    "after": 40,
+    "before": 40
+   },
+   "unchangeable_groups": 21584,
+   "version": "rewire-v2"
+  },
+  "denial_of_service": {
+   "dst_sha256": "88f32b7dfe1d73b13943390b90d117e95fdf2c794ad2a2da7307be99ac46fe53",
+   "duplicate_edges": {
+    "after": 0,
+    "before": 0
+   },
+   "edges": 737321,
+   "edges_in_fallback_groups": 2373,
+   "edges_in_unchangeable_groups": 16571,
+   "fallback_groups": 387,
+   "full_groups": 25535,
+   "groups": 39406,
+   "partial_groups": 3989,
+   "per_relation": {
+    "call": {
+     "edges": 35337,
+     "retained_pairs": 2353
+    },
+    "cdep": {
+     "edges": 173894,
+     "retained_pairs": 5730
+    },
+    "ddep": {
+     "edges": 74658,
+     "retained_pairs": 11424
+    },
+    "external_call": {
+     "edges": 4838,
+     "retained_pairs": 552
+    },
+    "if_false": {
+     "edges": 11680,
+     "retained_pairs": 374
+    },
+    "if_true": {
+     "edges": 11680,
+     "retained_pairs": 603
+    },
+    "internal_call": {
+     "edges": 27684,
+     "retained_pairs": 2038
+    },
+    "library_call": {
+     "edges": 9259,
+     "retained_pairs": 2497
+    },
+    "mod_enter": {
+     "edges": 7490,
+     "retained_pairs": 730
+    },
+    "mod_exit": {
+     "edges": 777,
+     "retained_pairs": 225
+    },
+    "next": {
+     "edges": 166233,
+     "retained_pairs": 2471
+    },
+    "param": {
+     "edges": 86592,
+     "retained_pairs": 12755
+    },
+    "placeholder": {
+     "edges": 7353,
+     "retained_pairs": 994
+    },
+    "ret": {
+     "edges": 40181,
+     "retained_pairs": 6120
+    },
+    "retval": {
+     "edges": 31517,
+     "retained_pairs": 3399
+    },
+    "sread": {
+     "edges": 29080,
+     "retained_pairs": 1200
+    },
+    "swrite": {
+     "edges": 19068,
+     "retained_pairs": 213
+    }
+   },
+   "rankable_dl": {
+    "edges": 385991,
+    "files": 201,
+    "files_changed": 200,
+    "per_relation": {
+     "call": {
+      "edges": 18144,
+      "retained_pairs": 920
+     },
+     "cdep": {
+      "edges": 90255,
+      "retained_pairs": 2752
+     },
+     "ddep": {
+      "edges": 44224,
+      "retained_pairs": 8884
+     },
+     "external_call": {
+      "edges": 2633,
+      "retained_pairs": 384
+     },
+     "if_false": {
+      "edges": 6445,
+      "retained_pairs": 164
+     },
+     "if_true": {
+      "edges": 6445,
+      "retained_pairs": 292
+     },
+     "internal_call": {
+      "edges": 14679,
+      "retained_pairs": 885
+     },
+     "library_call": {
+      "edges": 4511,
+      "retained_pairs": 1082
+     },
+     "mod_enter": {
+      "edges": 4273,
+      "retained_pairs": 340
+     },
+     "mod_exit": {
+      "edges": 462,
+      "retained_pairs": 98
+     },
+     "next": {
+      "edges": 82150,
+      "retained_pairs": 1104
+     },
+     "param": {
+      "edges": 45579,
+      "retained_pairs": 6186
+     },
+     "placeholder": {
+      "edges": 4206,
+      "retained_pairs": 479
+     },
+     "ret": {
+      "edges": 20906,
+      "retained_pairs": 2732
+     },
+     "retval": {
+      "edges": 17051,
+      "retained_pairs": 1521
+     },
+     "sread": {
+      "edges": 14796,
+      "retained_pairs": 517
+     },
+     "swrite": {
+      "edges": 9232,
+      "retained_pairs": 73
+     }
+    },
+    "retained_fraction": 0.07361052459772378,
+    "retained_pairs": 28413
+   },
+   "retained_fraction": 0.0728013985767393,
+   "retained_pairs": 53678,
+   "seed": 0,
+   "self_loops": {
+    "after": 7,
+    "before": 7
+   },
+   "unchangeable_groups": 9495,
+   "version": "rewire-v2"
+  }
+ },
+ "seed": 1,
+ "settings": {
+  "arithmetic": {
+   "batch": 256,
+   "final_workers": 4,
+   "requested_workers": 4,
+   "threads_per_worker": 4
+  },
+  "denial_of_service": {
+   "batch": 256,
+   "final_workers": 4,
+   "requested_workers": 4,
+   "threads_per_worker": 4
+  }
+ }
+}

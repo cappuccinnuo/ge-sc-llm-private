@@ -1,0 +1,364 @@
+CONTROL_READY mode=auto code=stage2-control
+G1_REVIEW denial_of_service node statement_coverage=0.9925868123293016 multiple_windows=0.0228
+G1_REVIEW denial_of_service contract statement_coverage=0.993361048322084 multiple_windows=0.0219
+G0_OK denial_of_service shared=251 contract=508 folds=5
+G1_REVIEW arithmetic node statement_coverage=0.9940433960033108 multiple_windows=0.0279
+G1_REVIEW arithmetic contract statement_coverage=0.9944006830107313 multiple_windows=0.0256
+G0_OK arithmetic shared=730 contract=1464 folds=5
+REUSE_OK denial_of_service arms=C-nofile,L-full,C-node,C batch=256 folds=5
+PREDICTIONS_OK denial_of_service reused=20
+REWIRE denial_of_service edges=737321 retained=7.28% unchangeable_groups=9495/39406 (edges 16571) self_loops 7->7 duplicates 0->0 dst_sha256=88f32b7dfe1d73b1
+REWIRE_RELATION denial_of_service call edges=35337 retained=2353
+REWIRE_RELATION denial_of_service cdep edges=173894 retained=5730
+REWIRE_RELATION denial_of_service ddep edges=74658 retained=11424
+REWIRE_RELATION denial_of_service external_call edges=4838 retained=552
+REWIRE_RELATION denial_of_service if_false edges=11680 retained=374
+REWIRE_RELATION denial_of_service if_true edges=11680 retained=603
+REWIRE_RELATION denial_of_service internal_call edges=27684 retained=2038
+REWIRE_RELATION denial_of_service library_call edges=9259 retained=2497
+REWIRE_RELATION denial_of_service mod_enter edges=7490 retained=730
+REWIRE_RELATION denial_of_service mod_exit edges=777 retained=225
+REWIRE_RELATION denial_of_service next edges=166233 retained=2471
+REWIRE_RELATION denial_of_service param edges=86592 retained=12755
+REWIRE_RELATION denial_of_service placeholder edges=7353 retained=994
+REWIRE_RELATION denial_of_service ret edges=40181 retained=6120
+REWIRE_RELATION denial_of_service retval edges=31517 retained=3399
+REWIRE_RELATION denial_of_service sread edges=29080 retained=1200
+REWIRE_RELATION denial_of_service swrite edges=19068 retained=213
+REWIRE_DL denial_of_service files_changed=200/201 retained=28413/385991 fallback_groups=387
+REUSE_OK arithmetic arms=C-nofile,L-full,C-node,C batch=256 folds=5
+PREDICTIONS_OK arithmetic reused=20
+REWIRE arithmetic edges=1201744 retained=7.70% unchangeable_groups=21584/80481 (edges 37132) self_loops 40->40 duplicates 0->0 dst_sha256=63a1e3febafa2329 relations_mostly_retained=mod_exit
+REWIRE_RELATION arithmetic call edges=48671 retained=4527
+REWIRE_RELATION arithmetic cdep edges=298585 retained=12625
+REWIRE_RELATION arithmetic ddep edges=117049 retained=9853
+REWIRE_RELATION arithmetic external_call edges=6910 retained=843
+REWIRE_RELATION arithmetic if_false edges=19503 retained=955
+REWIRE_RELATION arithmetic if_true edges=19503 retained=1245
+REWIRE_RELATION arithmetic internal_call edges=40540 retained=3922
+REWIRE_RELATION arithmetic library_call edges=12829 retained=5009
+REWIRE_RELATION arithmetic mod_enter edges=13669 retained=1407
+REWIRE_RELATION arithmetic mod_exit edges=724 retained=400
+REWIRE_RELATION arithmetic next edges=279077 retained=5997
+REWIRE_RELATION arithmetic param edges=128682 retained=23338
+REWIRE_RELATION arithmetic placeholder edges=13579 retained=1866
+REWIRE_RELATION arithmetic ret edges=57198 retained=10129
+REWIRE_RELATION arithmetic retval edges=45692 retained=6356
+REWIRE_RELATION arithmetic sread edges=57751 retained=3296
+REWIRE_RELATION arithmetic swrite edges=41782 retained=786
+REWIRE_DL arithmetic files_changed=676/677 retained=36302/434816 fallback_groups=885
+Stage 2 device cuda:0 NVIDIA RTX PRO 6000 Blackwell Workstation Edition, sm_120, 94.4/95.0 GiB free (FP32 + DGL)
+CONTROL gpu=NVIDIA RTX PRO 6000 Blackwell Workstation Edition free_GiB=94.3 cpus=16 policy=orig folds=5 seed=1 followup_view=91c544cd61a12235
+RUN denial_of_service arms=C-nofile-rewire batch=256 workers=4 out=$RUN_ROOT/b2r4090/semgraph-stage2-control-v2/auto/runs/denial_of_service/b-256
+[denial_of_service C-nofile-rewire fold=0 pid=20891] C-nofile-rewire denial_of_service fold 0 inner train=319 batch=256
+[denial_of_service C-nofile-rewire fold=1 pid=20890] C-nofile-rewire denial_of_service fold 1 inner train=328 batch=256
+[denial_of_service C-nofile-rewire fold=2 pid=20887] C-nofile-rewire denial_of_service fold 2 inner train=306 batch=256
+[denial_of_service C-nofile-rewire fold=3 pid=20892] C-nofile-rewire denial_of_service fold 3 inner train=285 batch=256
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 1/50 batches=2 elapsed=3.1s seconds/epoch=3.072 remaining_fit=151s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 2/50 batches=2 elapsed=3.3s seconds/epoch=0.218 remaining_fit=10s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 5/50 batches=2 elapsed=4.0s seconds/epoch=0.222 remaining_fit=10s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 10/50 batches=2 elapsed=5.2s seconds/epoch=0.243 remaining_fit=10s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 15/50 batches=2 elapsed=6.6s seconds/epoch=0.277 remaining_fit=10s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 20/50 batches=2 elapsed=7.7s seconds/epoch=0.220 remaining_fit=7s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 1/50 batches=2 elapsed=6.6s seconds/epoch=6.590 remaining_fit=323s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 2/50 batches=2 elapsed=6.9s seconds/epoch=0.318 remaining_fit=15s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 1/50 batches=2 elapsed=7.0s seconds/epoch=6.955 remaining_fit=341s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 1/50 batches=2 elapsed=7.2s seconds/epoch=7.153 remaining_fit=351s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 2/50 batches=2 elapsed=7.4s seconds/epoch=0.448 remaining_fit=22s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 2/50 batches=2 elapsed=7.7s seconds/epoch=0.520 remaining_fit=25s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 25/50 batches=2 elapsed=9.4s seconds/epoch=0.354 remaining_fit=9s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 5/50 batches=2 elapsed=8.4s seconds/epoch=0.503 remaining_fit=23s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 5/50 batches=2 elapsed=8.9s seconds/epoch=0.498 remaining_fit=22s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 5/50 batches=2 elapsed=9.2s seconds/epoch=0.520 remaining_fit=23s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 30/50 batches=2 elapsed=12.4s seconds/epoch=0.592 remaining_fit=12s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 10/50 batches=2 elapsed=11.1s seconds/epoch=0.536 remaining_fit=21s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 10/50 batches=2 elapsed=11.4s seconds/epoch=0.497 remaining_fit=20s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 10/50 batches=2 elapsed=11.8s seconds/epoch=0.522 remaining_fit=21s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 35/50 batches=2 elapsed=15.0s seconds/epoch=0.521 remaining_fit=8s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 15/50 batches=2 elapsed=13.8s seconds/epoch=0.533 remaining_fit=19s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 15/50 batches=2 elapsed=13.9s seconds/epoch=0.494 remaining_fit=17s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 15/50 batches=2 elapsed=14.5s seconds/epoch=0.528 remaining_fit=18s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 40/50 batches=2 elapsed=17.6s seconds/epoch=0.518 remaining_fit=5s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 20/50 batches=2 elapsed=16.3s seconds/epoch=0.493 remaining_fit=15s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 20/50 batches=2 elapsed=16.5s seconds/epoch=0.538 remaining_fit=16s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 20/50 batches=2 elapsed=17.1s seconds/epoch=0.524 remaining_fit=16s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 45/50 batches=2 elapsed=20.2s seconds/epoch=0.522 remaining_fit=3s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 25/50 batches=2 elapsed=18.8s seconds/epoch=0.493 remaining_fit=12s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 25/50 batches=2 elapsed=19.1s seconds/epoch=0.537 remaining_fit=13s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 25/50 batches=2 elapsed=19.7s seconds/epoch=0.525 remaining_fit=13s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 50/50 batches=2 elapsed=23.1s seconds/epoch=0.589 remaining_fit=0s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 30/50 batches=2 elapsed=21.6s seconds/epoch=0.564 remaining_fit=11s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 30/50 batches=2 elapsed=22.1s seconds/epoch=0.588 remaining_fit=12s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 30/50 batches=2 elapsed=22.5s seconds/epoch=0.552 remaining_fit=11s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 35/50 batches=2 elapsed=23.4s seconds/epoch=0.365 remaining_fit=5s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 35/50 batches=2 elapsed=24.1s seconds/epoch=0.410 remaining_fit=6s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 35/50 batches=2 elapsed=24.5s seconds/epoch=0.409 remaining_fit=6s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 40/50 batches=2 elapsed=25.3s seconds/epoch=0.381 remaining_fit=4s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 40/50 batches=2 elapsed=26.0s seconds/epoch=0.379 remaining_fit=4s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 40/50 batches=2 elapsed=26.6s seconds/epoch=0.410 remaining_fit=4s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 45/50 batches=2 elapsed=27.2s seconds/epoch=0.384 remaining_fit=2s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 45/50 batches=2 elapsed=28.1s seconds/epoch=0.406 remaining_fit=2s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 45/50 batches=2 elapsed=28.5s seconds/epoch=0.384 remaining_fit=2s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 50/50 batches=2 elapsed=29.5s seconds/epoch=0.441 remaining_fit=0s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 50/50 batches=2 elapsed=30.2s seconds/epoch=0.422 remaining_fit=0s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 50/50 batches=2 elapsed=30.4s seconds/epoch=0.373 remaining_fit=0s
+[denial_of_service C-nofile-rewire fold=0 pid=20891] C-nofile-rewire denial_of_service fold 0 outer train=403 batch=256
+[denial_of_service C-nofile-rewire fold=1 pid=20890] C-nofile-rewire denial_of_service fold 1 outer train=424 batch=256
+[denial_of_service C-nofile-rewire fold=3 pid=20892] C-nofile-rewire denial_of_service fold 3 outer train=402 batch=256
+[denial_of_service C-nofile-rewire fold=2 pid=20887] C-nofile-rewire denial_of_service fold 2 outer train=412 batch=256
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 1/50 batches=2 elapsed=2.9s seconds/epoch=2.851 remaining_fit=140s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 2/50 batches=2 elapsed=3.1s seconds/epoch=0.244 remaining_fit=12s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 5/50 batches=2 elapsed=3.8s seconds/epoch=0.242 remaining_fit=11s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 10/50 batches=2 elapsed=5.0s seconds/epoch=0.243 remaining_fit=10s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 15/50 batches=2 elapsed=6.4s seconds/epoch=0.266 remaining_fit=9s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 20/50 batches=2 elapsed=7.9s seconds/epoch=0.305 remaining_fit=9s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 25/50 batches=2 elapsed=9.1s seconds/epoch=0.241 remaining_fit=6s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 30/50 batches=2 elapsed=10.5s seconds/epoch=0.280 remaining_fit=6s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 1/50 batches=2 elapsed=9.3s seconds/epoch=9.317 remaining_fit=457s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 2/50 batches=2 elapsed=9.7s seconds/epoch=0.369 remaining_fit=18s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 5/50 batches=2 elapsed=10.8s seconds/epoch=0.367 remaining_fit=17s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 35/50 batches=2 elapsed=12.3s seconds/epoch=0.357 remaining_fit=5s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 1/50 batches=2 elapsed=11.5s seconds/epoch=11.517 remaining_fit=564s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 1/50 batches=2 elapsed=12.0s seconds/epoch=12.019 remaining_fit=589s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 2/50 batches=2 elapsed=12.1s seconds/epoch=0.571 remaining_fit=27s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 2/50 batches=2 elapsed=12.7s seconds/epoch=0.699 remaining_fit=34s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 10/50 batches=2 elapsed=13.5s seconds/epoch=0.549 remaining_fit=22s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 40/50 batches=2 elapsed=15.2s seconds/epoch=0.577 remaining_fit=6s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 5/50 batches=2 elapsed=14.0s seconds/epoch=0.634 remaining_fit=29s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 5/50 batches=2 elapsed=14.8s seconds/epoch=0.696 remaining_fit=31s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 15/50 batches=2 elapsed=17.1s seconds/epoch=0.716 remaining_fit=25s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 10/50 batches=2 elapsed=17.2s seconds/epoch=0.635 remaining_fit=25s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 45/50 batches=2 elapsed=18.6s seconds/epoch=0.691 remaining_fit=3s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 10/50 batches=2 elapsed=18.3s seconds/epoch=0.697 remaining_fit=28s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 15/50 batches=2 elapsed=20.3s seconds/epoch=0.635 remaining_fit=22s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 20/50 batches=2 elapsed=20.7s seconds/epoch=0.713 remaining_fit=21s
+[denial_of_service C-nofile-rewire fold=0 pid=20891]   epoch 50/50 batches=2 elapsed=22.5s seconds/epoch=0.786 remaining_fit=0s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 15/50 batches=2 elapsed=21.6s seconds/epoch=0.663 remaining_fit=23s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 20/50 batches=2 elapsed=22.9s seconds/epoch=0.518 remaining_fit=16s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 25/50 batches=2 elapsed=23.5s seconds/epoch=0.571 remaining_fit=14s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 20/50 batches=2 elapsed=24.2s seconds/epoch=0.527 remaining_fit=16s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 25/50 batches=2 elapsed=25.3s seconds/epoch=0.481 remaining_fit=12s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 30/50 batches=2 elapsed=26.6s seconds/epoch=0.615 remaining_fit=12s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 25/50 batches=2 elapsed=26.9s seconds/epoch=0.527 remaining_fit=13s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 30/50 batches=2 elapsed=28.1s seconds/epoch=0.546 remaining_fit=11s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 35/50 batches=2 elapsed=29.3s seconds/epoch=0.542 remaining_fit=8s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 30/50 batches=2 elapsed=29.9s seconds/epoch=0.599 remaining_fit=12s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 35/50 batches=2 elapsed=30.5s seconds/epoch=0.481 remaining_fit=7s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 40/50 batches=2 elapsed=32.0s seconds/epoch=0.542 remaining_fit=5s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 35/50 batches=2 elapsed=32.5s seconds/epoch=0.527 remaining_fit=8s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 40/50 batches=2 elapsed=32.9s seconds/epoch=0.481 remaining_fit=5s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 45/50 batches=2 elapsed=34.7s seconds/epoch=0.542 remaining_fit=3s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 40/50 batches=2 elapsed=35.1s seconds/epoch=0.527 remaining_fit=5s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 45/50 batches=2 elapsed=35.3s seconds/epoch=0.481 remaining_fit=2s
+[denial_of_service C-nofile-rewire fold=2 pid=20887]   epoch 50/50 batches=2 elapsed=37.8s seconds/epoch=0.616 remaining_fit=0s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 45/50 batches=2 elapsed=37.7s seconds/epoch=0.516 remaining_fit=3s
+[denial_of_service C-nofile-rewire fold=3 pid=20892]   epoch 50/50 batches=2 elapsed=37.9s seconds/epoch=0.520 remaining_fit=0s
+[denial_of_service C-nofile-rewire fold=1 pid=20890]   epoch 50/50 batches=2 elapsed=39.1s seconds/epoch=0.282 remaining_fit=0s
+[denial_of_service C-nofile-rewire fold=0 pid=20891] C-nofile-rewire denial_of_service fold 0: node F1 (all sources, logit > 0) 81.61
+[denial_of_service C-nofile-rewire fold=2 pid=20887] C-nofile-rewire denial_of_service fold 2: node F1 (all sources, logit > 0) 89.73
+[denial_of_service C-nofile-rewire fold=3 pid=20892] C-nofile-rewire denial_of_service fold 3: node F1 (all sources, logit > 0) 83.78
+[denial_of_service C-nofile-rewire fold=1 pid=20890] C-nofile-rewire denial_of_service fold 1: node F1 (all sources, logit > 0) 83.37
+[denial_of_service C-nofile-rewire fold=4 pid=20891] C-nofile-rewire denial_of_service fold 4 inner train=286 batch=256
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 1/50 batches=2 elapsed=1.4s seconds/epoch=1.359 remaining_fit=67s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 2/50 batches=2 elapsed=1.6s seconds/epoch=0.212 remaining_fit=10s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 5/50 batches=2 elapsed=2.2s seconds/epoch=0.212 remaining_fit=10s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 10/50 batches=2 elapsed=3.3s seconds/epoch=0.210 remaining_fit=8s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 15/50 batches=2 elapsed=4.3s seconds/epoch=0.212 remaining_fit=7s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 20/50 batches=2 elapsed=5.4s seconds/epoch=0.212 remaining_fit=6s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 25/50 batches=2 elapsed=6.4s seconds/epoch=0.212 remaining_fit=5s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 30/50 batches=2 elapsed=7.6s seconds/epoch=0.240 remaining_fit=5s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 35/50 batches=2 elapsed=8.7s seconds/epoch=0.212 remaining_fit=3s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 40/50 batches=2 elapsed=9.8s seconds/epoch=0.212 remaining_fit=2s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 45/50 batches=2 elapsed=10.8s seconds/epoch=0.212 remaining_fit=1s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 50/50 batches=2 elapsed=12.0s seconds/epoch=0.238 remaining_fit=0s
+[denial_of_service C-nofile-rewire fold=4 pid=20891] C-nofile-rewire denial_of_service fold 4 outer train=391 batch=256
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 1/50 batches=2 elapsed=1.6s seconds/epoch=1.562 remaining_fit=77s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 2/50 batches=2 elapsed=1.8s seconds/epoch=0.226 remaining_fit=11s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 5/50 batches=2 elapsed=2.5s seconds/epoch=0.227 remaining_fit=10s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 10/50 batches=2 elapsed=3.6s seconds/epoch=0.228 remaining_fit=9s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 15/50 batches=2 elapsed=4.7s seconds/epoch=0.227 remaining_fit=8s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 20/50 batches=2 elapsed=5.9s seconds/epoch=0.228 remaining_fit=7s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 25/50 batches=2 elapsed=7.0s seconds/epoch=0.226 remaining_fit=6s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 30/50 batches=2 elapsed=8.3s seconds/epoch=0.258 remaining_fit=5s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 35/50 batches=2 elapsed=9.4s seconds/epoch=0.228 remaining_fit=3s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 40/50 batches=2 elapsed=10.6s seconds/epoch=0.225 remaining_fit=2s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 45/50 batches=2 elapsed=11.7s seconds/epoch=0.225 remaining_fit=1s
+[denial_of_service C-nofile-rewire fold=4 pid=20891]   epoch 50/50 batches=2 elapsed=13.0s seconds/epoch=0.252 remaining_fit=0s
+[denial_of_service C-nofile-rewire fold=4 pid=20891] C-nofile-rewire denial_of_service fold 4: node F1 (all sources, logit > 0) 87.31
+FOLDS_OK denial_of_service new arms=1 folds=5
+RUN arithmetic arms=C-nofile-rewire batch=256 workers=4 out=$RUN_ROOT/b2r4090/semgraph-stage2-control-v2/auto/runs/arithmetic/b-256
+[arithmetic C-nofile-rewire fold=0 pid=21022] C-nofile-rewire arithmetic fold 0 inner train=877 batch=256
+[arithmetic C-nofile-rewire fold=1 pid=21024] C-nofile-rewire arithmetic fold 1 inner train=869 batch=256
+[arithmetic C-nofile-rewire fold=2 pid=21019] C-nofile-rewire arithmetic fold 2 inner train=890 batch=256
+[arithmetic C-nofile-rewire fold=3 pid=21023] C-nofile-rewire arithmetic fold 3 inner train=879 batch=256
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 1/50 batches=4 elapsed=4.1s seconds/epoch=4.082 remaining_fit=200s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 2/50 batches=4 elapsed=4.5s seconds/epoch=0.410 remaining_fit=20s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 5/50 batches=4 elapsed=5.8s seconds/epoch=0.430 remaining_fit=19s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 10/50 batches=4 elapsed=8.0s seconds/epoch=0.450 remaining_fit=18s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 15/50 batches=4 elapsed=10.1s seconds/epoch=0.423 remaining_fit=15s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 20/50 batches=4 elapsed=12.4s seconds/epoch=0.441 remaining_fit=13s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 25/50 batches=4 elapsed=14.5s seconds/epoch=0.438 remaining_fit=11s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 1/50 batches=4 elapsed=12.1s seconds/epoch=12.077 remaining_fit=592s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 1/50 batches=4 elapsed=11.9s seconds/epoch=11.915 remaining_fit=584s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 2/50 batches=4 elapsed=12.7s seconds/epoch=0.655 remaining_fit=31s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 2/50 batches=4 elapsed=12.6s seconds/epoch=0.664 remaining_fit=32s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 1/50 batches=4 elapsed=13.7s seconds/epoch=13.702 remaining_fit=671s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 30/50 batches=4 elapsed=17.8s seconds/epoch=0.645 remaining_fit=13s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 2/50 batches=4 elapsed=14.6s seconds/epoch=0.866 remaining_fit=42s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 5/50 batches=4 elapsed=14.9s seconds/epoch=0.739 remaining_fit=33s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 5/50 batches=4 elapsed=14.8s seconds/epoch=0.745 remaining_fit=34s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 5/50 batches=4 elapsed=17.2s seconds/epoch=0.861 remaining_fit=39s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 35/50 batches=4 elapsed=22.1s seconds/epoch=0.865 remaining_fit=13s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 10/50 batches=4 elapsed=19.2s seconds/epoch=0.852 remaining_fit=34s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 10/50 batches=4 elapsed=19.1s seconds/epoch=0.854 remaining_fit=34s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 10/50 batches=4 elapsed=21.5s seconds/epoch=0.864 remaining_fit=35s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 40/50 batches=4 elapsed=26.4s seconds/epoch=0.861 remaining_fit=9s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 15/50 batches=4 elapsed=23.5s seconds/epoch=0.856 remaining_fit=30s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 15/50 batches=4 elapsed=23.4s seconds/epoch=0.854 remaining_fit=30s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 15/50 batches=4 elapsed=25.8s seconds/epoch=0.864 remaining_fit=30s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 45/50 batches=4 elapsed=30.7s seconds/epoch=0.858 remaining_fit=4s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 20/50 batches=4 elapsed=27.8s seconds/epoch=0.860 remaining_fit=26s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 20/50 batches=4 elapsed=27.6s seconds/epoch=0.854 remaining_fit=26s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 20/50 batches=4 elapsed=30.0s seconds/epoch=0.845 remaining_fit=25s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 25/50 batches=4 elapsed=31.7s seconds/epoch=0.820 remaining_fit=21s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 25/50 batches=4 elapsed=32.0s seconds/epoch=0.852 remaining_fit=21s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 50/50 batches=4 elapsed=35.5s seconds/epoch=0.971 remaining_fit=0s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 25/50 batches=4 elapsed=33.8s seconds/epoch=0.750 remaining_fit=19s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 30/50 batches=4 elapsed=35.3s seconds/epoch=0.712 remaining_fit=14s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 30/50 batches=4 elapsed=35.8s seconds/epoch=0.742 remaining_fit=15s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 30/50 batches=4 elapsed=37.5s seconds/epoch=0.747 remaining_fit=15s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 35/50 batches=4 elapsed=38.4s seconds/epoch=0.613 remaining_fit=9s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 35/50 batches=4 elapsed=39.0s seconds/epoch=0.656 remaining_fit=10s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 35/50 batches=4 elapsed=40.7s seconds/epoch=0.647 remaining_fit=10s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 40/50 batches=4 elapsed=41.5s seconds/epoch=0.636 remaining_fit=6s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 40/50 batches=4 elapsed=42.3s seconds/epoch=0.648 remaining_fit=6s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 40/50 batches=4 elapsed=43.9s seconds/epoch=0.633 remaining_fit=6s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 45/50 batches=4 elapsed=44.7s seconds/epoch=0.644 remaining_fit=3s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 45/50 batches=4 elapsed=45.5s seconds/epoch=0.642 remaining_fit=3s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 45/50 batches=4 elapsed=47.1s seconds/epoch=0.638 remaining_fit=3s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 50/50 batches=4 elapsed=48.4s seconds/epoch=0.731 remaining_fit=0s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 50/50 batches=4 elapsed=49.0s seconds/epoch=0.705 remaining_fit=0s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 50/50 batches=4 elapsed=50.0s seconds/epoch=0.587 remaining_fit=0s
+[arithmetic C-nofile-rewire fold=0 pid=21022] C-nofile-rewire arithmetic fold 0 outer train=1180 batch=256
+[arithmetic C-nofile-rewire fold=3 pid=21023] C-nofile-rewire arithmetic fold 3 outer train=1182 batch=256
+[arithmetic C-nofile-rewire fold=2 pid=21019] C-nofile-rewire arithmetic fold 2 outer train=1172 batch=256
+[arithmetic C-nofile-rewire fold=1 pid=21024] C-nofile-rewire arithmetic fold 1 outer train=1161 batch=256
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 1/50 batches=5 elapsed=8.2s seconds/epoch=8.233 remaining_fit=403s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 2/50 batches=5 elapsed=8.8s seconds/epoch=0.536 remaining_fit=26s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 5/50 batches=5 elapsed=10.5s seconds/epoch=0.560 remaining_fit=25s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 1/50 batches=5 elapsed=9.9s seconds/epoch=9.886 remaining_fit=484s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 2/50 batches=5 elapsed=10.5s seconds/epoch=0.601 remaining_fit=29s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 1/50 batches=5 elapsed=10.3s seconds/epoch=10.316 remaining_fit=506s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 2/50 batches=5 elapsed=11.2s seconds/epoch=0.858 remaining_fit=41s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 5/50 batches=5 elapsed=12.9s seconds/epoch=0.820 remaining_fit=37s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 10/50 batches=5 elapsed=14.2s seconds/epoch=0.746 remaining_fit=30s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 5/50 batches=5 elapsed=13.7s seconds/epoch=0.852 remaining_fit=38s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 10/50 batches=5 elapsed=17.2s seconds/epoch=0.843 remaining_fit=34s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 15/50 batches=5 elapsed=18.4s seconds/epoch=0.853 remaining_fit=30s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 10/50 batches=5 elapsed=18.0s seconds/epoch=0.854 remaining_fit=34s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 15/50 batches=5 elapsed=21.4s seconds/epoch=0.846 remaining_fit=30s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 20/50 batches=5 elapsed=22.7s seconds/epoch=0.855 remaining_fit=26s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 15/50 batches=5 elapsed=22.3s seconds/epoch=0.857 remaining_fit=30s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 20/50 batches=5 elapsed=25.6s seconds/epoch=0.839 remaining_fit=25s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 25/50 batches=5 elapsed=27.0s seconds/epoch=0.854 remaining_fit=21s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 20/50 batches=5 elapsed=26.5s seconds/epoch=0.848 remaining_fit=25s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 25/50 batches=5 elapsed=29.9s seconds/epoch=0.863 remaining_fit=22s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 30/50 batches=5 elapsed=31.8s seconds/epoch=0.967 remaining_fit=19s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 25/50 batches=5 elapsed=30.9s seconds/epoch=0.879 remaining_fit=22s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 30/50 batches=5 elapsed=34.7s seconds/epoch=0.965 remaining_fit=19s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 35/50 batches=5 elapsed=35.9s seconds/epoch=0.821 remaining_fit=12s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 30/50 batches=5 elapsed=35.8s seconds/epoch=0.984 remaining_fit=20s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 35/50 batches=5 elapsed=39.0s seconds/epoch=0.860 remaining_fit=13s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 40/50 batches=5 elapsed=40.0s seconds/epoch=0.818 remaining_fit=8s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 35/50 batches=5 elapsed=40.2s seconds/epoch=0.874 remaining_fit=13s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 45/50 batches=5 elapsed=44.0s seconds/epoch=0.796 remaining_fit=4s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 40/50 batches=5 elapsed=43.4s seconds/epoch=0.871 remaining_fit=9s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 40/50 batches=5 elapsed=44.6s seconds/epoch=0.880 remaining_fit=9s
+[arithmetic C-nofile-rewire fold=0 pid=21022]   epoch 50/50 batches=5 elapsed=48.5s seconds/epoch=0.901 remaining_fit=0s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 45/50 batches=5 elapsed=47.8s seconds/epoch=0.883 remaining_fit=4s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 45/50 batches=5 elapsed=48.5s seconds/epoch=0.778 remaining_fit=4s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 1/50 batches=5 elapsed=46.8s seconds/epoch=46.781 remaining_fit=2292s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 2/50 batches=5 elapsed=47.7s seconds/epoch=0.878 remaining_fit=42s
+[arithmetic C-nofile-rewire fold=3 pid=21023]   epoch 50/50 batches=5 elapsed=52.3s seconds/epoch=0.904 remaining_fit=0s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 5/50 batches=5 elapsed=50.3s seconds/epoch=0.873 remaining_fit=39s
+[arithmetic C-nofile-rewire fold=2 pid=21019]   epoch 50/50 batches=5 elapsed=52.9s seconds/epoch=0.880 remaining_fit=0s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 10/50 batches=5 elapsed=53.1s seconds/epoch=0.566 remaining_fit=23s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 15/50 batches=5 elapsed=55.8s seconds/epoch=0.536 remaining_fit=19s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 20/50 batches=5 elapsed=58.5s seconds/epoch=0.536 remaining_fit=16s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 25/50 batches=5 elapsed=61.1s seconds/epoch=0.535 remaining_fit=13s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 30/50 batches=5 elapsed=64.2s seconds/epoch=0.615 remaining_fit=12s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 35/50 batches=5 elapsed=66.9s seconds/epoch=0.537 remaining_fit=8s
+[arithmetic C-nofile-rewire fold=0 pid=21022] C-nofile-rewire arithmetic fold 0: node F1 (all sources, logit > 0) 89.11
+[arithmetic C-nofile-rewire fold=3 pid=21023] C-nofile-rewire arithmetic fold 3: node F1 (all sources, logit > 0) 92.10
+[arithmetic C-nofile-rewire fold=4 pid=21022] C-nofile-rewire arithmetic fold 4 inner train=877 batch=256
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 40/50 batches=5 elapsed=69.6s seconds/epoch=0.530 remaining_fit=5s
+[arithmetic C-nofile-rewire fold=2 pid=21019] C-nofile-rewire arithmetic fold 2: node F1 (all sources, logit > 0) 87.88
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 45/50 batches=5 elapsed=72.1s seconds/epoch=0.517 remaining_fit=3s
+[arithmetic C-nofile-rewire fold=1 pid=21024]   epoch 50/50 batches=5 elapsed=75.0s seconds/epoch=0.582 remaining_fit=0s
+[arithmetic C-nofile-rewire fold=1 pid=21024] C-nofile-rewire arithmetic fold 1: node F1 (all sources, logit > 0) 85.75
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 1/50 batches=4 elapsed=2.4s seconds/epoch=2.414 remaining_fit=118s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 2/50 batches=4 elapsed=2.8s seconds/epoch=0.419 remaining_fit=20s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 5/50 batches=4 elapsed=4.0s seconds/epoch=0.398 remaining_fit=18s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 10/50 batches=4 elapsed=6.0s seconds/epoch=0.393 remaining_fit=16s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 15/50 batches=4 elapsed=8.0s seconds/epoch=0.398 remaining_fit=14s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 20/50 batches=4 elapsed=10.0s seconds/epoch=0.399 remaining_fit=12s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 25/50 batches=4 elapsed=12.0s seconds/epoch=0.398 remaining_fit=10s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 30/50 batches=4 elapsed=14.2s seconds/epoch=0.450 remaining_fit=9s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 35/50 batches=4 elapsed=16.2s seconds/epoch=0.401 remaining_fit=6s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 40/50 batches=4 elapsed=18.2s seconds/epoch=0.401 remaining_fit=4s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 45/50 batches=4 elapsed=20.2s seconds/epoch=0.403 remaining_fit=2s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 50/50 batches=4 elapsed=22.5s seconds/epoch=0.455 remaining_fit=0s
+[arithmetic C-nofile-rewire fold=4 pid=21022] C-nofile-rewire arithmetic fold 4 outer train=1161 batch=256
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 1/50 batches=5 elapsed=3.1s seconds/epoch=3.080 remaining_fit=151s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 2/50 batches=5 elapsed=3.6s seconds/epoch=0.501 remaining_fit=24s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 5/50 batches=5 elapsed=5.1s seconds/epoch=0.514 remaining_fit=23s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 10/50 batches=5 elapsed=7.6s seconds/epoch=0.503 remaining_fit=20s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 15/50 batches=5 elapsed=10.2s seconds/epoch=0.505 remaining_fit=18s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 20/50 batches=5 elapsed=12.7s seconds/epoch=0.503 remaining_fit=15s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 25/50 batches=5 elapsed=15.2s seconds/epoch=0.503 remaining_fit=13s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 30/50 batches=5 elapsed=18.1s seconds/epoch=0.577 remaining_fit=12s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 35/50 batches=5 elapsed=20.6s seconds/epoch=0.505 remaining_fit=8s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 40/50 batches=5 elapsed=23.1s seconds/epoch=0.500 remaining_fit=5s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 45/50 batches=5 elapsed=25.7s seconds/epoch=0.509 remaining_fit=3s
+[arithmetic C-nofile-rewire fold=4 pid=21022]   epoch 50/50 batches=5 elapsed=28.5s seconds/epoch=0.569 remaining_fit=0s
+[arithmetic C-nofile-rewire fold=4 pid=21022] C-nofile-rewire arithmetic fold 4: node F1 (all sources, logit > 0) 86.32
+FOLDS_OK arithmetic new arms=1 folds=5
+CONTROL_FOLDS_DONE 10 new folds $RUN_ROOT/b2r4090/semgraph-stage2-control-v2/auto/reports/57a9238e22a552b5
+VERIFY_REPORT checking configurations, labels, score rows, thresholds and the rewiring
+REPORT_START $RUN_ROOT/b2r4090/semgraph-stage2-control-v2/auto/reports/57a9238e22a552b5 workers=4 bootstrap=1000
+REPORT_METRICS 1/10 denial_of_service C-nofile-rewire
+REPORT_METRICS 2/10 denial_of_service C-nofile
+REPORT_METRICS 3/10 arithmetic C-nofile-rewire
+REPORT_METRICS 4/10 arithmetic C-nofile
+REPORT_METRICS 5/10 denial_of_service L-full
+REPORT_METRICS 6/10 arithmetic L-full
+REPORT_METRICS 7/10 denial_of_service C-node
+REPORT_METRICS 8/10 arithmetic C-node
+REPORT_METRICS 9/10 denial_of_service C
+REPORT_METRICS 10/10 arithmetic C
+REPORT_COMPARE C-nofile - C-nofile-rewire
+REPORT_COMPARE C-nofile-rewire - L-full
+REPORT_COMPARE C-nofile - L-full
+REPORT_COMPARE C-nofile - C-node
+REPORT_WITHIN C-nofile - C-nofile-rewire D+L
+REPORT_WITHIN C-nofile - C-nofile-rewire ALL
+REPORT_WITHIN C-nofile - C-nofile-rewire DAppSCAN
+REPORT_WITHIN C-nofile - C-nofile-rewire LLMAV
+REPORT_WITHIN C-nofile - C-nofile-rewire SolidiFI
+REPORT_WITHIN C-nofile-rewire - L-full D+L
+REPORT_WITHIN C-nofile-rewire - L-full ALL
+REPORT_WITHIN C-nofile-rewire - L-full DAppSCAN
+REPORT_WITHIN C-nofile-rewire - L-full LLMAV
+REPORT_WITHIN C-nofile-rewire - L-full SolidiFI
+REPORT_WITHIN C-nofile - L-full D+L
+REPORT_WITHIN C-nofile - L-full ALL
+REPORT_WITHIN C-nofile - L-full DAppSCAN
+REPORT_WITHIN C-nofile - L-full LLMAV
+REPORT_WITHIN C-nofile - L-full SolidiFI
+REPORT_WITHIN C-nofile - C-node D+L
+REPORT_WITHIN C-nofile - C-node ALL
+REPORT_WITHIN C-nofile - C-node DAppSCAN
+REPORT_WITHIN C-nofile - C-node LLMAV
+REPORT_WITHIN C-nofile - C-node SolidiFI
+GATE ORIGINAL_GRAPH_BETTER C-nofile - C-nofile-rewire D+L within-file AP 3.21 bootstrap {'replicates': 5000, 'low': 0.021383364771518934, 'high': 0.0434041598565179}
+CONTROL_DONE $RUN_ROOT/b2r4090/semgraph-stage2-control-v2/auto/reports/57a9238e22a552b5
