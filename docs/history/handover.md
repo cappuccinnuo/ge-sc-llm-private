@@ -1,5 +1,14 @@
 # MANDO-LLM reproduction handover
 
+## Stage 2 Step C on `stage2-file-loss` · 2026-12-19
+
+**Decision.** Retain the two-model system chosen by Step A. Investigate C's file supervision while leaving C-nofile and its ranking fixed. All seven categories have been examined, so the next study is exploratory. [Runbook and verified pull command](../stage2_file.md) · [File protocol](../../semgraph/stage2/protocol_file.json) · [Training changes](training_changes_semgraph_stage2.md).
+
+- Step B completed on view `fa237eb2e50f7439`. H1 gained 2.48 points [0.75, 4.32] with only 3/5 categories positive and failed the prespecified rule. H2 gained 7.23 [5.75, 8.80] with 5/5 positive and remains descriptive. The original DoS replay failure is preserved. The reference comes from the 35 original C folds in the [published validation inventory](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/1d6ecaeed00e6e0804e1aac3becd11b7994233f7/reports/validation.json).
+- Replaying the seven-category D+L archive gave C file AP 76.49% and DAppSCAN file AP 65.12%. A separate ranking analysis obtained within-file node AP 56.21% at full correction, 58.29% at 20% and 59.09% with inner-selected strength. Keep the difference between these endpoints explicit.
+- Run `auto` on the full Step B disk. The first 35 new outer tasks remove direct node BCE. After integrity checks, 70 more isolate the file-source mask and its interaction with node supervision. Skip extra DoS reference fits, localisation retraining, new graph controls, multi-label outputs and teachers. No extra run follows the report.
+- The launcher verifies all 140 results before printing `FILE_DONE`. Optional shutdown requires successful verification and an idle GPU. Keep the input directories and original links for any follow-up. No Step C outcome, GPU run or upload of new results is claimed here.
+
 ## Stage 2 Step B on `stage2-confirm` · 2026-12-19
 
 Step A run `5bdc8163314105ba` selected C as the file gate and C-nofile as the node ranker. Step B tests the frozen choice on five additional categories. The [runbook](../stage2_confirm.md) covers the exact data dependencies, losses, pull command, resume and separate export. See the [training change record](training_changes_semgraph_stage2.md) and [version 2 protocol](../../semgraph/stage2/protocol_stepB.json).

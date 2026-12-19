@@ -1,5 +1,19 @@
 # SemGraph Stage 2 — change record
 
+## 2026-12-19 · File-loss study on `stage2-file-loss`
+
+Based on [Step B code](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/a0a1ceda5b00efc71fce6bdbabccdb0d42f5f5cd). See the [Step C runbook](../stage2_file.md) and [frozen protocol](../../semgraph/stage2/protocol_file.json). Protocol SHA-256 is `9e1e1f72c2a39388f194ae3e10626ffe6951c0e1554d26e30fe025c15524f750`.
+
+| Area | Change and rationale |
+|---|---|
+| Experimental boundary | One retrospective file study with C, C-b0, C-dl and C-b0-dl. The final cell measures interaction only. Keep C-nofile fixed. Defer additional localisation fits and teachers. |
+| Training | Keep the frozen local input, V2s, R, LogAvgExp, the original category splits, seed 1, batch 256, one repeat and 50 epochs. Remove direct node BCE in the two b0 cells. D+L cells include paired negatives and exclude both SolidiFI and Wild from the file term. Divide by the full included partition size. Apply identically to inner and outer fits. |
+| Reuse decision | All 35 archived C configurations and 70 file prediction tables matched the original manifests. Reuse those 35 original file references including DoS. This saves five proposed reference tasks and preserves the replay failure. A sensitivity panel drops DoS. The resulting cost is 105 new outer tasks and 210 graph fits plus local cross-fitting. |
+| Integrity | Check store alignment, graph and dataset identity, dated archive hashes, training populations, held-out local inputs, fingerprints, node and file gradients, both prediction tables and calibration. Audit 29 test and 24 inner exact-content exposures. The two development categories lack historical training fingerprints. Differing available fingerprints require review. |
+| Evaluation | Seven-category D+L file AP leads the report. Use 5,000 paired shared-group draws, actual outer recall and FPR for 10% and 20% inner budgets, source panels and exposure sensitivities. Both single changes must be evaluated independently. Keep prior Step B conclusions unchanged. |
+| Operations | Separate output directory and lock. Check the first 35 tasks before the remaining 70. Back off workers before changing any scientific setting. No automatic promotion or publication. Verify completed reports before optional shutdown. |
+| Validation here | Eight CPU tests passed, including a simulated 140-result report, resume, changed objective, local drift and paired bootstrap cases. The local environment lacked PyTorch for one gradient test. The launcher runs the same synthetic gradient probe before scheduling new fits. Historical C against itself gave zero contrast in all 5,000 draws. Mock launcher tests exercised fallback, locking and shutdown guards. Real GPU integration remains to be checked on the training host. |
+
 ## 2026-12-19 · Step B on `stage2-confirm`
 
 The [Step B study](../stage2_confirm.md) extends `stage2-split-loss` at `9b51e37cd40b06bccc3ec2f46195cc725957a91d`. The [protocol](../../semgraph/stage2/protocol_stepB.json) records the draft digest and the pre-outcome amendment. Version 2 SHA-256 is `e466cd3f70ddea08b3025921270e14725d9ddf94125760c53dd0b36f26613415`.
