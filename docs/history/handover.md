@@ -1,5 +1,14 @@
 # MANDO-LLM reproduction handover
 
+## Stage 2 Step B on `stage2-confirm` · 2026-12-19
+
+Step A run `5bdc8163314105ba` selected C as the file gate and C-nofile as the node ranker. Step B tests the frozen choice on five additional categories. The [runbook](../stage2_confirm.md) covers the exact data dependencies, losses, pull command, resume and separate export. See the [training change record](training_changes_semgraph_stage2.md) and [version 2 protocol](../../semgraph/stage2/protocol_stepB.json).
+
+- **Scope.** Fit 150 confirmatory results, 20 development controls and 20 development replays. Reuse 40 published results. Keep DoS and arithmetic exploratory. Training seed 1, five outer folds, one repeat, original node policy, batch 256 and four graph workers by default. Rewiring seeds 0, 1 and 2 apply only to the edge controls.
+- **Review.** The submitted patch applied to `9b51e37c` and passed its seven tests. Independent fixtures exposed ignored inner replay drift, incomplete or non-finite category-negative node exports, unpaired split and rewiring records, and a missing protocol in the staged export. The corrected runner verifies the protocol, archived inputs, both partitions, all node populations and report integrity. The draft power calculation lacks a reproducible shared-group simulation. Treat it as unverified planning information.
+- **Evidence.** Stage 2 CPU tests and a synthetic seven-category run exercised the 190 new results, 40 reused results, 5,000 draws and a verified export. The real manifest has 660 candidate D+L records before rankability filtering. No Step B benchmark results were generated, no paid instance was started and no results were published in this review.
+- **Next action.** Use the complete data disk from Step A or its clone. Run `auto` once. It checks the seven real stores, the 25 primary cells and rewiring retention before fitting. Wait for `CONFIRM_DONE` and keep `stage2-confirm.log`. Optional shutdown runs only after successful report verification. Publishing is separate.
+
 ## Stage 2 split-loss Step A code · 2026-12-18
 
 Branch `stage2-split-loss` starts from [stage2-control at 5bf7474](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/5bf747423288239472a964f24c7d30f2716d80d3). The [runbook](../stage2_split.md) implements an exploratory choice on DoS and arithmetic. Preserve the V2s graph, semantic inputs, category-specific folds, batch 256 and training seed 1. Compare six configurations over 60 outer folds including their inner fits. The additional C-nofile smoke repeat checks numerical drift. No GPU training or public result upload has been performed for this step.

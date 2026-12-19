@@ -1,5 +1,21 @@
 # SemGraph Stage 2 — change record
 
+## 2026-12-19 · Step B on `stage2-confirm`
+
+The [Step B study](../stage2_confirm.md) extends `stage2-split-loss` at `9b51e37cd40b06bccc3ec2f46195cc725957a91d`. The [protocol](../../semgraph/stage2/protocol_stepB.json) records the draft digest and the pre-outcome amendment. Version 2 SHA-256 is `e466cd3f70ddea08b3025921270e14725d9ddf94125760c53dd0b36f26613415`.
+
+| Area | Changes and verification |
+|---|---|
+| Training | Added two rewired C-nofile controls, seeds 1 and 2. Preserved seed 0, V2s, the original losses, LogAvgExp, 50 epochs, 256 files per batch, training seed 1 and all outer and inner folds. Expanded output adds local partition records and hashes while preserving legacy configuration digests. Q weak zeros enter expanded evaluation only. |
+| Design | Five categories × six arms × five folds give 150 results. Two new rewirings and two paired replays on DoS and arithmetic add 40. The report uses 40 archived folds for existing metrics. H1 precedes H2 on D+L within-file node AP. The shared C gate defines H3. |
+| Reproduced failures | The original replay accepted a 0.5 inner-logit shift. The original checks accepted a removed Q row, a non-finite Q score, a changed split and an inconsistent inner rewiring. The staged export omitted the protocol. Regression cases cover these failures. |
+| Validation | `confirm_checks.py` and `confirm_auto.py` check the published inventories, actual global folds, preflight configuration and row identities, P/Q/U coverage, inner thresholds, paired local and R records, both rewiring audits and both replay partitions. Suppress affected new replay comparisons on drift. |
+| Statistics | `confirm_metrics.py` checks paired groups and exposures, reports invalid draws and zero-weight cells and reuses per-file AP only within a report. The report presents H2 descriptively unless H1 passes, and separates five-category, development and seven-category panels. The supplied power estimates remain unverified. |
+| Operations | `docker/stage2_confirm.sh` verifies 20 files and can reuse checked caches or fall back to filtered Git. Report-only mode revalidates the inputs. Optional shutdown checks 230 input references, 190 expanded exports, report hashes and GPU availability. `docker/stage2_publish_confirm.py` checks the matching log, protocol, frozen preflight, predictions and report record. Publication requires an explicit separate command. |
+| Evidence | CPU tests only. Synthetic runs used three epochs, small batches and toy data. The full-size schedule test used 190 new results and 5,000 draws per primary comparison. It produced 1,150 verified export entries. The real manifest checks reproduced the four candidate cohort sizes of 660, 350, 277 and 514. Real store, GPU and outcome checks remain for AutoDL. |
+
+No Step B benchmark run ID exists at review time. See the [handover](handover.md) for the next action.
+
 ## 2026-12-18 · Split-loss Step A on `stage2-split-loss`
 
 ### Reason and scope

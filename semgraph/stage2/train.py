@@ -134,7 +134,11 @@ ARMS.update({
 SPLIT_ARMS = ("C-split-detach", "C-split-lambda", "C-split-LAE", "C-nofile-cleanneg", "C-split-lambda-cleanneg",
               "A-file-full")
 # Arms the packed file-store engine accepts: graph arms get its engine tag, no-graph arms run unchanged.
-JOINT_GRAPH_ARMS = ("B", "C", "C-node", "C-nofile", "C-filepos", "C-nofile-avg", "C-nofile-rewire")
+# Step B (docs/stage2_confirm.md): two further degree-preserving rewirings, each its own arm with
+# a fresh rewire-v2 specification; seed 0 stays the published C-nofile-rewire.
+ARMS.update({f"C-nofile-rewire-s{s}": dict(ARMS["C-nofile-rewire"], rewire=dict(REWIRE, seed=s)) for s in (1, 2)})
+JOINT_GRAPH_ARMS = ("B", "C", "C-node", "C-nofile", "C-filepos", "C-nofile-avg", "C-nofile-rewire",
+                    "C-nofile-rewire-s1", "C-nofile-rewire-s2")
 JOINT_LOCAL_ARMS = ("L-full", "L-type", "L-N1", "L-N2")
 # Teacher arms (C plus an auxiliary field loss) are added by ``semgraph.stage2.teacher.arms``.
 
@@ -608,7 +612,7 @@ def fit_and_predict(data, spec, train_files, test_files, seed, batch_files, devi
     if spec["local"]:
         a, audit["local"] = local.cross_fit(data, session.x, train_files, device,
                                             rest_mode=spec.get("local_test", "full"))
-        if spec.get("rewire") or spec["name"] in SPLIT_ARMS:
+        if spec.get("rewire") or spec["name"] in SPLIT_ARMS or expanded_export():
             # Historical folds saved held-out values and outer fit counts only.
             # Fingerprint every training node, including unscored context nodes.
             idx = np.sort(np.concatenate([np.asarray(data.by_file[f]) for f in train_files]))
@@ -759,7 +763,7 @@ def file_rows(data, fold, files, file_logit, train_files=()):
 
 
 def prediction_hashes(folder, config):
-    """Only for the new Step A outputs. Missing files must fail on resume."""
+    """Bind all Step A and Step B exports to the fold. Missing files fail on resume."""
     names = ["files"]
     if config["arm"]["node_loss"]:
         names.append("nodes")
@@ -770,11 +774,22 @@ def prediction_hashes(folder, config):
     return {n: hashlib.sha256((folder / (n + ".csv.gz")).read_bytes()).hexdigest() for n in names}
 
 
+def expanded_export():
+    """Step B: every node-scoring arm also writes the expanded all_nodes table (output only;
+    configuration digests unchanged). Set by the Step B runner for its own processes."""
+    return os.environ.get("STAGE2_EXPANDED_EXPORT") == "1"
+
+
 def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1, batch_files=16, device="cpu",
              inner_threshold=False, aux_loader=None, log=print):
     import platform
 
     from semgraph.stage2.data import composition, write_json
+    if expanded_export():
+        from semgraph.stage2 import confirm_auto
+        confirm_auto.protocol()
+        if os.environ.get("STAGE2_PROTOCOL_SHA256") != confirm_auto.PROTOCOL_SHA256:
+            raise ValueError("Missing or mismatching Step B export or protocol hash")
     folder = Path(out) / spec["name"] / category / f"fold-{fold}"
     cfg = config(spec, category, fold, seed, batch_files, data.manifest, split_sha, inner_threshold)
     if aux_loader is not None:
@@ -787,6 +802,11 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
             if spec["name"] in SPLIT_ARMS and (digest(old["config"]) != key or
                     old.get("prediction_sha256") != prediction_hashes(folder, cfg)):
                 raise ValueError(f"Changed Step A fold. Move {folder} aside and resume to refit just that fold.")
+            if expanded_export() and (not old.get("expanded_export") or digest(old["config"]) != key or
+                                      old.get("prediction_sha256") != prediction_hashes(folder, cfg) or
+                                      old.get("protocol_sha256") != os.environ.get("STAGE2_PROTOCOL_SHA256")):
+                raise ValueError(f"Fold without the matching Step B export or protocol. Move {folder} aside and "
+                                 "resume to refit just that fold.")
             log(f"{spec['name']} {category} fold {fold}: present, skipped")
             return old
         raise RuntimeError(f"{result_path} holds another configuration ({old.get('config_sha256', '?')[:12]}); "
@@ -810,9 +830,10 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
             thresholds["file"] = best_threshold(np.array([file_logit[f] for f in files]), data.file_label(files))[0]
             write_csv(folder / "inner_files.csv.gz", FILE_HEADER, file_rows(data, fold, held, file_logit, inner_train))
         result["inner"] = {"held_out_files": len(held), "thresholds": thresholds}
-        if spec.get("rewire"):
+        if spec.get("rewire") or expanded_export():
             for field in ("local", "local_train_sha256", "local_partition_sha256", "rewire"):
-                result["inner"][field] = audit[field]
+                if field in audit:
+                    result["inner"][field] = audit[field]
         if spec["name"] in SPLIT_ARMS:
             for field in ("weights", "populations", "split_gradients", "parameters", "local",
                           "local_train_sha256", "local_partition_sha256", "post_readout"):
@@ -828,7 +849,7 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
     local = audit.pop("_local", None)
     if spec["node_loss"]:
         write_csv(folder / "nodes.csv.gz", NODE_HEADER, node_rows(data, fold, test_files, logits, train_files, local))
-        if spec.get("split") or spec.get("clean_negatives"):
+        if spec.get("split") or spec.get("clean_negatives") or expanded_export():
             write_csv(folder / "all_nodes.csv.gz", ALL_NODE_HEADER,
                       all_node_rows(data, fold, test_files, logits, train_files))
     if file_logit:
@@ -844,8 +865,11 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
                   test_composition=composition(data, idx), finished=time.time(),
                   quick={f"{task}_f1_all_sources": 2 * tp / max(2 * tp + fp + fn, 1), f"test_{task}s": len(y)},
                   stack=_stack(device), python=platform.python_version())
-    if spec["name"] in SPLIT_ARMS:
+    if spec["name"] in SPLIT_ARMS or expanded_export():
         result["prediction_sha256"] = prediction_hashes(folder, cfg)
+    if expanded_export():
+        result["expanded_export"] = True
+        result["protocol_sha256"] = os.environ.get("STAGE2_PROTOCOL_SHA256")
     write_json(result_path, result)
     score = result["quick"][f"{task}_f1_all_sources"]
     log(f"{spec['name']} {category} fold {fold}: {task} F1 (all sources, logit > 0) {100 * score:.2f}")
