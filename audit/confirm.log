@@ -1,0 +1,524 @@
+CONFIRM_READY mode=auto code=stage2-confirm
+G1_REVIEW access_control node statement_coverage=0.9957079021636877 multiple_windows=0.0230
+G1_REVIEW access_control contract statement_coverage=0.9958183762315741 multiple_windows=0.0223
+G0_OK access_control shared=149 contract=304 folds=5
+G1_REVIEW front_running node statement_coverage=0.9918825932695409 multiple_windows=0.0220
+G1_REVIEW front_running contract statement_coverage=0.9925085305260277 multiple_windows=0.0206
+G0_OK front_running shared=120 contract=242 folds=5
+G1_REVIEW reentrancy node statement_coverage=0.9944416204389241 multiple_windows=0.0209
+G1_REVIEW reentrancy contract statement_coverage=0.9943361525293215 multiple_windows=0.0212
+G0_OK reentrancy shared=186 contract=378 folds=5
+G1_REVIEW time_manipulation node statement_coverage=0.9933966483386388 multiple_windows=0.0316
+G1_REVIEW time_manipulation contract statement_coverage=0.9935610012228571 multiple_windows=0.0283
+G0_OK time_manipulation shared=250 contract=504 folds=5
+G1 unchecked_low_level_calls node statement_coverage=0.9974854395858371 multiple_windows=0.0198
+G1_REVIEW unchecked_low_level_calls contract statement_coverage=0.9950195890755417 multiple_windows=0.0210
+G0_OK unchecked_low_level_calls shared=205 contract=418 folds=5
+G1_REVIEW denial_of_service node statement_coverage=0.9925868123293016 multiple_windows=0.0228
+G1_REVIEW denial_of_service contract statement_coverage=0.993361048322084 multiple_windows=0.0219
+G0_OK denial_of_service shared=251 contract=508 folds=5
+G1_REVIEW arithmetic node statement_coverage=0.9940433960033108 multiple_windows=0.0279
+G1_REVIEW arithmetic contract statement_coverage=0.9944006830107313 multiple_windows=0.0256
+G0_OK arithmetic shared=730 contract=1464 folds=5
+PREFLIGHT access_control fold 0 train P=121 Q=124 U=3 P_nodes=6917+/48839- Q_nodes=52037 test rankable_DL=18
+PREFLIGHT access_control fold 1 train P=118 Q=124 U=2 P_nodes=6876+/45431- Q_nodes=52881 test rankable_DL=22
+PREFLIGHT access_control fold 2 train P=126 Q=122 U=3 P_nodes=7418+/46815- Q_nodes=53706 test rankable_DL=20
+PREFLIGHT access_control fold 3 train P=113 Q=120 U=1 P_nodes=5995+/44628- Q_nodes=46389 test rankable_DL=21
+PREFLIGHT access_control fold 4 train P=118 Q=118 U=3 P_nodes=6030+/47159- Q_nodes=51495 test rankable_DL=18
+LABEL_SPANS access_control SolidiFI files=50 positives/file median=151.5 positive_share=0.4831262307326679
+LABEL_SPANS access_control DAppSCAN files=58 positives/file median=7.5 positive_share=0.022178477690288714
+LABEL_SPANS access_control LLMAV files=41 positives/file median=4.0 positive_share=0.029605263157894735
+N2_COVERAGE access_control scored rows with an all-zero N2 vector: 0.32%
+REWIRE access_control C-nofile-rewire seed=0 edges=413855 retained=8.90% DL_files_changed=99/99 dst_sha256=8c5a66a533b7df9b
+REWIRE_RELATION access_control C-nofile-rewire call edges=19212 retained=1461
+REWIRE_RELATION access_control C-nofile-rewire cdep edges=95437 retained=3837
+REWIRE_RELATION access_control C-nofile-rewire ddep edges=52276 retained=11532
+REWIRE_RELATION access_control C-nofile-rewire external_call edges=2813 retained=325
+REWIRE_RELATION access_control C-nofile-rewire if_false edges=6260 retained=221
+REWIRE_RELATION access_control C-nofile-rewire if_true edges=6260 retained=350
+REWIRE_RELATION access_control C-nofile-rewire internal_call edges=14981 retained=1369
+REWIRE_RELATION access_control C-nofile-rewire library_call edges=4741 retained=1161
+REWIRE_RELATION access_control C-nofile-rewire mod_enter edges=4120 retained=473
+REWIRE_RELATION access_control C-nofile-rewire mod_exit edges=266 retained=170
+REWIRE_RELATION access_control C-nofile-rewire next edges=92419 retained=1434
+REWIRE_RELATION access_control C-nofile-rewire param edges=48224 retained=7485
+REWIRE_RELATION access_control C-nofile-rewire placeholder edges=4021 retained=627
+REWIRE_RELATION access_control C-nofile-rewire ret edges=21887 retained=3444
+REWIRE_RELATION access_control C-nofile-rewire retval edges=17331 retained=1973
+REWIRE_RELATION access_control C-nofile-rewire sread edges=14156 retained=829
+REWIRE_RELATION access_control C-nofile-rewire swrite edges=9451 retained=156
+REWIRE access_control C-nofile-rewire-s1 seed=1 edges=413855 retained=8.91% DL_files_changed=99/99 dst_sha256=e509e988382ae266
+REWIRE_RELATION access_control C-nofile-rewire-s1 call edges=19212 retained=1464
+REWIRE_RELATION access_control C-nofile-rewire-s1 cdep edges=95437 retained=3842
+REWIRE_RELATION access_control C-nofile-rewire-s1 ddep edges=52276 retained=11518
+REWIRE_RELATION access_control C-nofile-rewire-s1 external_call edges=2813 retained=325
+REWIRE_RELATION access_control C-nofile-rewire-s1 if_false edges=6260 retained=221
+REWIRE_RELATION access_control C-nofile-rewire-s1 if_true edges=6260 retained=350
+REWIRE_RELATION access_control C-nofile-rewire-s1 internal_call edges=14981 retained=1368
+REWIRE_RELATION access_control C-nofile-rewire-s1 library_call edges=4741 retained=1173
+REWIRE_RELATION access_control C-nofile-rewire-s1 mod_enter edges=4120 retained=472
+REWIRE_RELATION access_control C-nofile-rewire-s1 mod_exit edges=266 retained=170
+REWIRE_RELATION access_control C-nofile-rewire-s1 next edges=92419 retained=1434
+REWIRE_RELATION access_control C-nofile-rewire-s1 param edges=48224 retained=7483
+REWIRE_RELATION access_control C-nofile-rewire-s1 placeholder edges=4021 retained=627
+REWIRE_RELATION access_control C-nofile-rewire-s1 ret edges=21887 retained=3442
+REWIRE_RELATION access_control C-nofile-rewire-s1 retval edges=17331 retained=1983
+REWIRE_RELATION access_control C-nofile-rewire-s1 sread edges=14156 retained=829
+REWIRE_RELATION access_control C-nofile-rewire-s1 swrite edges=9451 retained=156
+REWIRE access_control C-nofile-rewire-s2 seed=2 edges=413855 retained=8.90% DL_files_changed=99/99 dst_sha256=f23035ea5d84e5fd
+REWIRE_RELATION access_control C-nofile-rewire-s2 call edges=19212 retained=1459
+REWIRE_RELATION access_control C-nofile-rewire-s2 cdep edges=95437 retained=3836
+REWIRE_RELATION access_control C-nofile-rewire-s2 ddep edges=52276 retained=11537
+REWIRE_RELATION access_control C-nofile-rewire-s2 external_call edges=2813 retained=320
+REWIRE_RELATION access_control C-nofile-rewire-s2 if_false edges=6260 retained=221
+REWIRE_RELATION access_control C-nofile-rewire-s2 if_true edges=6260 retained=350
+REWIRE_RELATION access_control C-nofile-rewire-s2 internal_call edges=14981 retained=1372
+REWIRE_RELATION access_control C-nofile-rewire-s2 library_call edges=4741 retained=1164
+REWIRE_RELATION access_control C-nofile-rewire-s2 mod_enter edges=4120 retained=472
+REWIRE_RELATION access_control C-nofile-rewire-s2 mod_exit edges=266 retained=170
+REWIRE_RELATION access_control C-nofile-rewire-s2 next edges=92419 retained=1434
+REWIRE_RELATION access_control C-nofile-rewire-s2 param edges=48224 retained=7460
+REWIRE_RELATION access_control C-nofile-rewire-s2 placeholder edges=4021 retained=629
+REWIRE_RELATION access_control C-nofile-rewire-s2 ret edges=21887 retained=3439
+REWIRE_RELATION access_control C-nofile-rewire-s2 retval edges=17331 retained=1975
+REWIRE_RELATION access_control C-nofile-rewire-s2 sread edges=14156 retained=825
+REWIRE_RELATION access_control C-nofile-rewire-s2 swrite edges=9451 retained=156
+PREFLIGHT front_running fold 0 train P=88 Q=99 U=1 P_nodes=15546+/39102- Q_nodes=60396 test rankable_DL=17
+PREFLIGHT front_running fold 1 train P=92 Q=92 U=1 P_nodes=15322+/39131- Q_nodes=62424 test rankable_DL=16
+PREFLIGHT front_running fold 2 train P=101 Q=96 U=1 P_nodes=15940+/44053- Q_nodes=65863 test rankable_DL=8
+PREFLIGHT front_running fold 3 train P=90 Q=97 U=0 P_nodes=17261+/37199- Q_nodes=61710 test rankable_DL=20
+PREFLIGHT front_running fold 4 train P=109 Q=100 U=1 P_nodes=19507+/44051- Q_nodes=69487 test rankable_DL=7
+LABEL_SPANS front_running SolidiFI files=50 positives/file median=419.5 positive_share=0.7175847613444142
+LABEL_SPANS front_running DAppSCAN files=69 positives/file median=9.0 positive_share=0.030868354885057472
+LABEL_SPANS front_running LLMAV files=1 positives/file median=5.0 positive_share=0.125
+N2_COVERAGE front_running scored rows with an all-zero N2 vector: 0.57%
+REWIRE front_running C-nofile-rewire seed=0 edges=444181 retained=6.80% DL_files_changed=67/68 dst_sha256=6f9987ede8e15080
+REWIRE_RELATION front_running C-nofile-rewire call edges=20320 retained=1549
+REWIRE_RELATION front_running C-nofile-rewire cdep edges=105015 retained=2958
+REWIRE_RELATION front_running C-nofile-rewire ddep edges=49153 retained=9285
+REWIRE_RELATION front_running C-nofile-rewire external_call edges=3199 retained=241
+REWIRE_RELATION front_running C-nofile-rewire if_false edges=7455 retained=151
+REWIRE_RELATION front_running C-nofile-rewire if_true edges=7455 retained=262
+REWIRE_RELATION front_running C-nofile-rewire internal_call edges=16120 retained=1357
+REWIRE_RELATION front_running C-nofile-rewire library_call edges=4874 retained=990
+REWIRE_RELATION front_running C-nofile-rewire mod_enter edges=3851 retained=269
+REWIRE_RELATION front_running C-nofile-rewire mod_exit edges=585 retained=170
+REWIRE_RELATION front_running C-nofile-rewire next edges=103471 retained=921
+REWIRE_RELATION front_running C-nofile-rewire param edges=47279 retained=5746
+REWIRE_RELATION front_running C-nofile-rewire placeholder edges=3760 retained=396
+REWIRE_RELATION front_running C-nofile-rewire ret edges=22740 retained=3687
+REWIRE_RELATION front_running C-nofile-rewire retval edges=17511 retained=1661
+REWIRE_RELATION front_running C-nofile-rewire sread edges=19637 retained=484
+REWIRE_RELATION front_running C-nofile-rewire swrite edges=11756 retained=57
+REWIRE front_running C-nofile-rewire-s1 seed=1 edges=444181 retained=6.77% DL_files_changed=67/68 dst_sha256=15139fc94866862c
+REWIRE_RELATION front_running C-nofile-rewire-s1 call edges=20320 retained=1548
+REWIRE_RELATION front_running C-nofile-rewire-s1 cdep edges=105015 retained=2951
+REWIRE_RELATION front_running C-nofile-rewire-s1 ddep edges=49153 retained=9182
+REWIRE_RELATION front_running C-nofile-rewire-s1 external_call edges=3199 retained=240
+REWIRE_RELATION front_running C-nofile-rewire-s1 if_false edges=7455 retained=151
+REWIRE_RELATION front_running C-nofile-rewire-s1 if_true edges=7455 retained=262
+REWIRE_RELATION front_running C-nofile-rewire-s1 internal_call edges=16120 retained=1362
+REWIRE_RELATION front_running C-nofile-rewire-s1 library_call edges=4874 retained=995
+REWIRE_RELATION front_running C-nofile-rewire-s1 mod_enter edges=3851 retained=269
+REWIRE_RELATION front_running C-nofile-rewire-s1 mod_exit edges=585 retained=170
+REWIRE_RELATION front_running C-nofile-rewire-s1 next edges=103471 retained=921
+REWIRE_RELATION front_running C-nofile-rewire-s1 param edges=47279 retained=5755
+REWIRE_RELATION front_running C-nofile-rewire-s1 placeholder edges=3760 retained=396
+REWIRE_RELATION front_running C-nofile-rewire-s1 ret edges=22740 retained=3687
+REWIRE_RELATION front_running C-nofile-rewire-s1 retval edges=17511 retained=1658
+REWIRE_RELATION front_running C-nofile-rewire-s1 sread edges=19637 retained=484
+REWIRE_RELATION front_running C-nofile-rewire-s1 swrite edges=11756 retained=57
+REWIRE front_running C-nofile-rewire-s2 seed=2 edges=444181 retained=6.79% DL_files_changed=67/68 dst_sha256=bdc070f0b876a526
+REWIRE_RELATION front_running C-nofile-rewire-s2 call edges=20320 retained=1549
+REWIRE_RELATION front_running C-nofile-rewire-s2 cdep edges=105015 retained=2942
+REWIRE_RELATION front_running C-nofile-rewire-s2 ddep edges=49153 retained=9263
+REWIRE_RELATION front_running C-nofile-rewire-s2 external_call edges=3199 retained=240
+REWIRE_RELATION front_running C-nofile-rewire-s2 if_false edges=7455 retained=151
+REWIRE_RELATION front_running C-nofile-rewire-s2 if_true edges=7455 retained=262
+REWIRE_RELATION front_running C-nofile-rewire-s2 internal_call edges=16120 retained=1358
+REWIRE_RELATION front_running C-nofile-rewire-s2 library_call edges=4874 retained=999
+REWIRE_RELATION front_running C-nofile-rewire-s2 mod_enter edges=3851 retained=269
+REWIRE_RELATION front_running C-nofile-rewire-s2 mod_exit edges=585 retained=170
+REWIRE_RELATION front_running C-nofile-rewire-s2 next edges=103471 retained=921
+REWIRE_RELATION front_running C-nofile-rewire-s2 param edges=47279 retained=5748
+REWIRE_RELATION front_running C-nofile-rewire-s2 placeholder edges=3760 retained=396
+REWIRE_RELATION front_running C-nofile-rewire-s2 ret edges=22740 retained=3683
+REWIRE_RELATION front_running C-nofile-rewire-s2 retval edges=17511 retained=1655
+REWIRE_RELATION front_running C-nofile-rewire-s2 sread edges=19637 retained=487
+REWIRE_RELATION front_running C-nofile-rewire-s2 swrite edges=11756 retained=57
+PREFLIGHT reentrancy fold 0 train P=148 Q=153 U=3 P_nodes=12809+/79397- Q_nodes=69552 test rankable_DL=29
+PREFLIGHT reentrancy fold 1 train P=155 Q=145 U=3 P_nodes=12756+/85194- Q_nodes=58443 test rankable_DL=25
+PREFLIGHT reentrancy fold 2 train P=145 Q=154 U=2 P_nodes=10612+/86238- Q_nodes=68264 test rankable_DL=26
+PREFLIGHT reentrancy fold 3 train P=141 Q=159 U=1 P_nodes=11934+/73536- Q_nodes=64119 test rankable_DL=33
+PREFLIGHT reentrancy fold 4 train P=155 Q=145 U=3 P_nodes=12913+/83455- Q_nodes=65598 test rankable_DL=23
+LABEL_SPANS reentrancy SolidiFI files=50 positives/file median=288.5 positive_share=0.637689420930122
+LABEL_SPANS reentrancy DAppSCAN files=99 positives/file median=11.0 positive_share=0.01869402454627304
+LABEL_SPANS reentrancy LLMAV files=37 positives/file median=6.0 positive_share=0.021620701395982295
+N2_COVERAGE reentrancy scored rows with an all-zero N2 vector: 0.44%
+REWIRE reentrancy C-nofile-rewire seed=0 edges=605752 retained=8.50% DL_files_changed=135/136 dst_sha256=de9b891ba511b657
+REWIRE_RELATION reentrancy C-nofile-rewire call edges=31125 retained=4120
+REWIRE_RELATION reentrancy C-nofile-rewire cdep edges=140295 retained=4795
+REWIRE_RELATION reentrancy C-nofile-rewire ddep edges=60194 retained=10112
+REWIRE_RELATION reentrancy C-nofile-rewire external_call edges=3895 retained=343
+REWIRE_RELATION reentrancy C-nofile-rewire if_false edges=10028 retained=263
+REWIRE_RELATION reentrancy C-nofile-rewire if_true edges=10028 retained=431
+REWIRE_RELATION reentrancy C-nofile-rewire internal_call edges=24903 retained=3754
+REWIRE_RELATION reentrancy C-nofile-rewire library_call edges=6857 retained=1684
+REWIRE_RELATION reentrancy C-nofile-rewire mod_enter edges=5367 retained=508
+REWIRE_RELATION reentrancy C-nofile-rewire mod_exit edges=559 retained=265
+REWIRE_RELATION reentrancy C-nofile-rewire next edges=137207 retained=1605
+REWIRE_RELATION reentrancy C-nofile-rewire param edges=70500 retained=11552
+REWIRE_RELATION reentrancy C-nofile-rewire placeholder edges=5243 retained=759
+REWIRE_RELATION reentrancy C-nofile-rewire ret edges=35282 retained=7467
+REWIRE_RELATION reentrancy C-nofile-rewire retval edges=25312 retained=2877
+REWIRE_RELATION reentrancy C-nofile-rewire sread edges=23320 retained=830
+REWIRE_RELATION reentrancy C-nofile-rewire swrite edges=15637 retained=110
+REWIRE reentrancy C-nofile-rewire-s1 seed=1 edges=605752 retained=8.51% DL_files_changed=135/136 dst_sha256=7387c5a42be1824a
+REWIRE_RELATION reentrancy C-nofile-rewire-s1 call edges=31125 retained=4127
+REWIRE_RELATION reentrancy C-nofile-rewire-s1 cdep edges=140295 retained=4790
+REWIRE_RELATION reentrancy C-nofile-rewire-s1 ddep edges=60194 retained=10107
+REWIRE_RELATION reentrancy C-nofile-rewire-s1 external_call edges=3895 retained=346
+REWIRE_RELATION reentrancy C-nofile-rewire-s1 if_false edges=10028 retained=263
+REWIRE_RELATION reentrancy C-nofile-rewire-s1 if_true edges=10028 retained=431
+REWIRE_RELATION reentrancy C-nofile-rewire-s1 internal_call edges=24903 retained=3755
+REWIRE_RELATION reentrancy C-nofile-rewire-s1 library_call edges=6857 retained=1706
+REWIRE_RELATION reentrancy C-nofile-rewire-s1 mod_enter edges=5367 retained=508
+REWIRE_RELATION reentrancy C-nofile-rewire-s1 mod_exit edges=559 retained=265
+REWIRE_RELATION reentrancy C-nofile-rewire-s1 next edges=137207 retained=1605
+REWIRE_RELATION reentrancy C-nofile-rewire-s1 param edges=70500 retained=11579
+REWIRE_RELATION reentrancy C-nofile-rewire-s1 placeholder edges=5243 retained=759
+REWIRE_RELATION reentrancy C-nofile-rewire-s1 ret edges=35282 retained=7470
+REWIRE_RELATION reentrancy C-nofile-rewire-s1 retval edges=25312 retained=2876
+REWIRE_RELATION reentrancy C-nofile-rewire-s1 sread edges=23320 retained=825
+REWIRE_RELATION reentrancy C-nofile-rewire-s1 swrite edges=15637 retained=110
+REWIRE reentrancy C-nofile-rewire-s2 seed=2 edges=605752 retained=8.51% DL_files_changed=135/136 dst_sha256=d04ef09e0c10bdef
+REWIRE_RELATION reentrancy C-nofile-rewire-s2 call edges=31125 retained=4127
+REWIRE_RELATION reentrancy C-nofile-rewire-s2 cdep edges=140295 retained=4798
+REWIRE_RELATION reentrancy C-nofile-rewire-s2 ddep edges=60194 retained=10134
+REWIRE_RELATION reentrancy C-nofile-rewire-s2 external_call edges=3895 retained=346
+REWIRE_RELATION reentrancy C-nofile-rewire-s2 if_false edges=10028 retained=263
+REWIRE_RELATION reentrancy C-nofile-rewire-s2 if_true edges=10028 retained=431
+REWIRE_RELATION reentrancy C-nofile-rewire-s2 internal_call edges=24903 retained=3756
+REWIRE_RELATION reentrancy C-nofile-rewire-s2 library_call edges=6857 retained=1698
+REWIRE_RELATION reentrancy C-nofile-rewire-s2 mod_enter edges=5367 retained=508
+REWIRE_RELATION reentrancy C-nofile-rewire-s2 mod_exit edges=559 retained=265
+REWIRE_RELATION reentrancy C-nofile-rewire-s2 next edges=137207 retained=1605
+REWIRE_RELATION reentrancy C-nofile-rewire-s2 param edges=70500 retained=11568
+REWIRE_RELATION reentrancy C-nofile-rewire-s2 placeholder edges=5243 retained=759
+REWIRE_RELATION reentrancy C-nofile-rewire-s2 ret edges=35282 retained=7461
+REWIRE_RELATION reentrancy C-nofile-rewire-s2 retval edges=25312 retained=2879
+REWIRE_RELATION reentrancy C-nofile-rewire-s2 sread edges=23320 retained=832
+REWIRE_RELATION reentrancy C-nofile-rewire-s2 swrite edges=15637 retained=111
+PREFLIGHT time_manipulation fold 0 train P=196 Q=194 U=2 P_nodes=9396+/67293- Q_nodes=62178 test rankable_DL=43
+PREFLIGHT time_manipulation fold 1 train P=208 Q=197 U=1 P_nodes=9837+/70041- Q_nodes=67198 test rankable_DL=34
+PREFLIGHT time_manipulation fold 2 train P=198 Q=207 U=2 P_nodes=9815+/63700- Q_nodes=76008 test rankable_DL=44
+PREFLIGHT time_manipulation fold 3 train P=206 Q=213 U=1 P_nodes=9439+/66741- Q_nodes=71012 test rankable_DL=35
+PREFLIGHT time_manipulation fold 4 train P=192 Q=197 U=2 P_nodes=8285+/64057- Q_nodes=72952 test rankable_DL=44
+LABEL_SPANS time_manipulation SolidiFI files=50 positives/file median=215.0 positive_share=0.563558352402746
+LABEL_SPANS time_manipulation DAppSCAN files=30 positives/file median=7.0 positive_share=0.012874711760184473
+LABEL_SPANS time_manipulation LLMAV files=170 positives/file median=6.0 positive_share=0.02793008606157395
+N2_COVERAGE time_manipulation scored rows with an all-zero N2 vector: 0.51%
+REWIRE time_manipulation C-nofile-rewire seed=0 edges=555663 retained=7.29% DL_files_changed=200/200 dst_sha256=dc06230395015b63
+REWIRE_RELATION time_manipulation C-nofile-rewire call edges=23048 retained=1996
+REWIRE_RELATION time_manipulation C-nofile-rewire cdep edges=138646 retained=5041
+REWIRE_RELATION time_manipulation C-nofile-rewire ddep edges=47028 retained=2624
+REWIRE_RELATION time_manipulation C-nofile-rewire external_call edges=2872 retained=383
+REWIRE_RELATION time_manipulation C-nofile-rewire if_false edges=9347 retained=326
+REWIRE_RELATION time_manipulation C-nofile-rewire if_true edges=9347 retained=412
+REWIRE_RELATION time_manipulation C-nofile-rewire internal_call edges=18992 retained=1686
+REWIRE_RELATION time_manipulation C-nofile-rewire library_call edges=6348 retained=2862
+REWIRE_RELATION time_manipulation C-nofile-rewire mod_enter edges=7153 retained=492
+REWIRE_RELATION time_manipulation C-nofile-rewire mod_exit edges=493 retained=107
+REWIRE_RELATION time_manipulation C-nofile-rewire next edges=125037 retained=2171
+REWIRE_RELATION time_manipulation C-nofile-rewire param edges=63555 retained=11547
+REWIRE_RELATION time_manipulation C-nofile-rewire placeholder edges=7057 retained=709
+REWIRE_RELATION time_manipulation C-nofile-rewire ret edges=26839 retained=5282
+REWIRE_RELATION time_manipulation C-nofile-rewire retval edges=22338 retained=3349
+REWIRE_RELATION time_manipulation C-nofile-rewire sread edges=27377 retained=1320
+REWIRE_RELATION time_manipulation C-nofile-rewire swrite edges=20186 retained=190
+REWIRE time_manipulation C-nofile-rewire-s1 seed=1 edges=555663 retained=7.29% DL_files_changed=200/200 dst_sha256=46a588f7120bf221
+REWIRE_RELATION time_manipulation C-nofile-rewire-s1 call edges=23048 retained=1999
+REWIRE_RELATION time_manipulation C-nofile-rewire-s1 cdep edges=138646 retained=5055
+REWIRE_RELATION time_manipulation C-nofile-rewire-s1 ddep edges=47028 retained=2629
+REWIRE_RELATION time_manipulation C-nofile-rewire-s1 external_call edges=2872 retained=384
+REWIRE_RELATION time_manipulation C-nofile-rewire-s1 if_false edges=9347 retained=326
+REWIRE_RELATION time_manipulation C-nofile-rewire-s1 if_true edges=9347 retained=412
+REWIRE_RELATION time_manipulation C-nofile-rewire-s1 internal_call edges=18992 retained=1682
+REWIRE_RELATION time_manipulation C-nofile-rewire-s1 library_call edges=6348 retained=2861
+REWIRE_RELATION time_manipulation C-nofile-rewire-s1 mod_enter edges=7153 retained=492
+REWIRE_RELATION time_manipulation C-nofile-rewire-s1 mod_exit edges=493 retained=107
+REWIRE_RELATION time_manipulation C-nofile-rewire-s1 next edges=125037 retained=2171
+REWIRE_RELATION time_manipulation C-nofile-rewire-s1 param edges=63555 retained=11522
+REWIRE_RELATION time_manipulation C-nofile-rewire-s1 placeholder edges=7057 retained=711
+REWIRE_RELATION time_manipulation C-nofile-rewire-s1 ret edges=26839 retained=5280
+REWIRE_RELATION time_manipulation C-nofile-rewire-s1 retval edges=22338 retained=3355
+REWIRE_RELATION time_manipulation C-nofile-rewire-s1 sread edges=27377 retained=1338
+REWIRE_RELATION time_manipulation C-nofile-rewire-s1 swrite edges=20186 retained=189
+REWIRE time_manipulation C-nofile-rewire-s2 seed=2 edges=555663 retained=7.29% DL_files_changed=200/200 dst_sha256=bfdfb56f3a9a7708
+REWIRE_RELATION time_manipulation C-nofile-rewire-s2 call edges=23048 retained=2009
+REWIRE_RELATION time_manipulation C-nofile-rewire-s2 cdep edges=138646 retained=5065
+REWIRE_RELATION time_manipulation C-nofile-rewire-s2 ddep edges=47028 retained=2603
+REWIRE_RELATION time_manipulation C-nofile-rewire-s2 external_call edges=2872 retained=381
+REWIRE_RELATION time_manipulation C-nofile-rewire-s2 if_false edges=9347 retained=326
+REWIRE_RELATION time_manipulation C-nofile-rewire-s2 if_true edges=9347 retained=412
+REWIRE_RELATION time_manipulation C-nofile-rewire-s2 internal_call edges=18992 retained=1689
+REWIRE_RELATION time_manipulation C-nofile-rewire-s2 library_call edges=6348 retained=2872
+REWIRE_RELATION time_manipulation C-nofile-rewire-s2 mod_enter edges=7153 retained=493
+REWIRE_RELATION time_manipulation C-nofile-rewire-s2 mod_exit edges=493 retained=107
+REWIRE_RELATION time_manipulation C-nofile-rewire-s2 next edges=125037 retained=2171
+REWIRE_RELATION time_manipulation C-nofile-rewire-s2 param edges=63555 retained=11531
+REWIRE_RELATION time_manipulation C-nofile-rewire-s2 placeholder edges=7057 retained=710
+REWIRE_RELATION time_manipulation C-nofile-rewire-s2 ret edges=26839 retained=5279
+REWIRE_RELATION time_manipulation C-nofile-rewire-s2 retval edges=22338 retained=3356
+REWIRE_RELATION time_manipulation C-nofile-rewire-s2 sread edges=27377 retained=1335
+REWIRE_RELATION time_manipulation C-nofile-rewire-s2 swrite edges=20186 retained=189
+PREFLIGHT unchecked_low_level_calls fold 0 train P=168 Q=173 U=3 P_nodes=5299+/51828- Q_nodes=72220 test rankable_DL=25
+PREFLIGHT unchecked_low_level_calls fold 1 train P=161 Q=159 U=3 P_nodes=5126+/49857- Q_nodes=67297 test rankable_DL=34
+PREFLIGHT unchecked_low_level_calls fold 2 train P=161 Q=165 U=4 P_nodes=5224+/53820- Q_nodes=70070 test rankable_DL=34
+PREFLIGHT unchecked_low_level_calls fold 3 train P=159 Q=166 U=3 P_nodes=5109+/45028- Q_nodes=66418 test rankable_DL=35
+PREFLIGHT unchecked_low_level_calls fold 4 train P=171 Q=173 U=3 P_nodes=5862+/57327- Q_nodes=70035 test rankable_DL=27
+LABEL_SPANS unchecked_low_level_calls SolidiFI files=50 positives/file median=110.0 positive_share=0.413020113618916
+LABEL_SPANS unchecked_low_level_calls DAppSCAN files=67 positives/file median=5.0 positive_share=0.011739447300518032
+LABEL_SPANS unchecked_low_level_calls LLMAV files=88 positives/file median=6.0 positive_share=0.0926962457337884
+N2_COVERAGE unchecked_low_level_calls scored rows with an all-zero N2 vector: 0.38%
+REWIRE unchecked_low_level_calls C-nofile-rewire seed=0 edges=474099 retained=6.68% DL_files_changed=152/155 dst_sha256=1fa6e5ba1eb2041f
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire call edges=23229 retained=1565
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire cdep edges=112364 retained=4080
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire ddep edges=44748 retained=3845
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire external_call edges=3655 retained=218
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire if_false edges=7140 retained=341
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire if_true edges=7140 retained=463
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire internal_call edges=18294 retained=1410
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire library_call edges=6138 retained=1491
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire mod_enter edges=4943 retained=418
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire mod_exit edges=353 retained=147
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire next edges=108703 retained=2070
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire param edges=55197 retained=7611
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire placeholder edges=4828 retained=562
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire ret edges=26367 retained=3965
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire retval edges=20016 retained=1996
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire sread edges=18843 retained=1218
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire swrite edges=12141 retained=251
+REWIRE unchecked_low_level_calls C-nofile-rewire-s1 seed=1 edges=474099 retained=6.68% DL_files_changed=152/155 dst_sha256=946cdd0c7ca88517
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s1 call edges=23229 retained=1567
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s1 cdep edges=112364 retained=4088
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s1 ddep edges=44748 retained=3826
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s1 external_call edges=3655 retained=222
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s1 if_false edges=7140 retained=341
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s1 if_true edges=7140 retained=463
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s1 internal_call edges=18294 retained=1407
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s1 library_call edges=6138 retained=1481
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s1 mod_enter edges=4943 retained=417
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s1 mod_exit edges=353 retained=147
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s1 next edges=108703 retained=2070
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s1 param edges=55197 retained=7595
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s1 placeholder edges=4828 retained=565
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s1 ret edges=26367 retained=3975
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s1 retval edges=20016 retained=2011
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s1 sread edges=18843 retained=1222
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s1 swrite edges=12141 retained=251
+REWIRE unchecked_low_level_calls C-nofile-rewire-s2 seed=2 edges=474099 retained=6.68% DL_files_changed=152/155 dst_sha256=ed9709ce75ff75e5
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s2 call edges=23229 retained=1567
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s2 cdep edges=112364 retained=4094
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s2 ddep edges=44748 retained=3876
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s2 external_call edges=3655 retained=220
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s2 if_false edges=7140 retained=341
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s2 if_true edges=7140 retained=463
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s2 internal_call edges=18294 retained=1404
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s2 library_call edges=6138 retained=1483
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s2 mod_enter edges=4943 retained=418
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s2 mod_exit edges=353 retained=147
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s2 next edges=108703 retained=2070
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s2 param edges=55197 retained=7597
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s2 placeholder edges=4828 retained=568
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s2 ret edges=26367 retained=3970
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s2 retval edges=20016 retained=1989
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s2 sread edges=18843 retained=1221
+REWIRE_RELATION unchecked_low_level_calls C-nofile-rewire-s2 swrite edges=12141 retained=252
+REUSE_OK denial_of_service arms=C-nofile,L-full,C-node,C batch=256 folds=5
+REUSE_OK denial_of_service arms=C-nofile-rewire batch=256 folds=5
+PREDICTIONS_OK denial_of_service reused=20
+PREFLIGHT denial_of_service fold 0 train P=201 Q=200 U=2 P_nodes=9733+/98493- Q_nodes=86138 test rankable_DL=40
+PREFLIGHT denial_of_service fold 1 train P=213 Q=209 U=2 P_nodes=10369+/101030- Q_nodes=84471 test rankable_DL=31
+PREFLIGHT denial_of_service fold 2 train P=201 Q=209 U=2 P_nodes=8573+/104288- Q_nodes=87155 test rankable_DL=37
+PREFLIGHT denial_of_service fold 3 train P=196 Q=203 U=3 P_nodes=9674+/95726- Q_nodes=78567 test rankable_DL=46
+PREFLIGHT denial_of_service fold 4 train P=193 Q=195 U=3 P_nodes=9055+/102015- Q_nodes=86769 test rankable_DL=47
+LABEL_SPANS denial_of_service SolidiFI files=50 positives/file median=184.5 positive_share=0.53562278882518
+LABEL_SPANS denial_of_service DAppSCAN files=93 positives/file median=11.0 positive_share=0.018302303565793626
+LABEL_SPANS denial_of_service LLMAV files=108 positives/file median=10.0 positive_share=0.038923594425756845
+N2_COVERAGE denial_of_service scored rows with an all-zero N2 vector: 0.52%
+REWIRE denial_of_service C-nofile-rewire seed=0 edges=737321 retained=7.28% DL_files_changed=200/201 dst_sha256=88f32b7dfe1d73b1
+REWIRE_RELATION denial_of_service C-nofile-rewire call edges=35337 retained=2353
+REWIRE_RELATION denial_of_service C-nofile-rewire cdep edges=173894 retained=5730
+REWIRE_RELATION denial_of_service C-nofile-rewire ddep edges=74658 retained=11424
+REWIRE_RELATION denial_of_service C-nofile-rewire external_call edges=4838 retained=552
+REWIRE_RELATION denial_of_service C-nofile-rewire if_false edges=11680 retained=374
+REWIRE_RELATION denial_of_service C-nofile-rewire if_true edges=11680 retained=603
+REWIRE_RELATION denial_of_service C-nofile-rewire internal_call edges=27684 retained=2038
+REWIRE_RELATION denial_of_service C-nofile-rewire library_call edges=9259 retained=2497
+REWIRE_RELATION denial_of_service C-nofile-rewire mod_enter edges=7490 retained=730
+REWIRE_RELATION denial_of_service C-nofile-rewire mod_exit edges=777 retained=225
+REWIRE_RELATION denial_of_service C-nofile-rewire next edges=166233 retained=2471
+REWIRE_RELATION denial_of_service C-nofile-rewire param edges=86592 retained=12755
+REWIRE_RELATION denial_of_service C-nofile-rewire placeholder edges=7353 retained=994
+REWIRE_RELATION denial_of_service C-nofile-rewire ret edges=40181 retained=6120
+REWIRE_RELATION denial_of_service C-nofile-rewire retval edges=31517 retained=3399
+REWIRE_RELATION denial_of_service C-nofile-rewire sread edges=29080 retained=1200
+REWIRE_RELATION denial_of_service C-nofile-rewire swrite edges=19068 retained=213
+REWIRE denial_of_service C-nofile-rewire-s1 seed=1 edges=737321 retained=7.28% DL_files_changed=200/201 dst_sha256=13b189c8db161950
+REWIRE_RELATION denial_of_service C-nofile-rewire-s1 call edges=35337 retained=2355
+REWIRE_RELATION denial_of_service C-nofile-rewire-s1 cdep edges=173894 retained=5721
+REWIRE_RELATION denial_of_service C-nofile-rewire-s1 ddep edges=74658 retained=11424
+REWIRE_RELATION denial_of_service C-nofile-rewire-s1 external_call edges=4838 retained=552
+REWIRE_RELATION denial_of_service C-nofile-rewire-s1 if_false edges=11680 retained=374
+REWIRE_RELATION denial_of_service C-nofile-rewire-s1 if_true edges=11680 retained=603
+REWIRE_RELATION denial_of_service C-nofile-rewire-s1 internal_call edges=27684 retained=2041
+REWIRE_RELATION denial_of_service C-nofile-rewire-s1 library_call edges=9259 retained=2490
+REWIRE_RELATION denial_of_service C-nofile-rewire-s1 mod_enter edges=7490 retained=730
+REWIRE_RELATION denial_of_service C-nofile-rewire-s1 mod_exit edges=777 retained=225
+REWIRE_RELATION denial_of_service C-nofile-rewire-s1 next edges=166233 retained=2471
+REWIRE_RELATION denial_of_service C-nofile-rewire-s1 param edges=86592 retained=12749
+REWIRE_RELATION denial_of_service C-nofile-rewire-s1 placeholder edges=7353 retained=990
+REWIRE_RELATION denial_of_service C-nofile-rewire-s1 ret edges=40181 retained=6126
+REWIRE_RELATION denial_of_service C-nofile-rewire-s1 retval edges=31517 retained=3407
+REWIRE_RELATION denial_of_service C-nofile-rewire-s1 sread edges=29080 retained=1209
+REWIRE_RELATION denial_of_service C-nofile-rewire-s1 swrite edges=19068 retained=212
+REWIRE denial_of_service C-nofile-rewire-s2 seed=2 edges=737321 retained=7.28% DL_files_changed=200/201 dst_sha256=2ef92d4211120c75
+REWIRE_RELATION denial_of_service C-nofile-rewire-s2 call edges=35337 retained=2348
+REWIRE_RELATION denial_of_service C-nofile-rewire-s2 cdep edges=173894 retained=5729
+REWIRE_RELATION denial_of_service C-nofile-rewire-s2 ddep edges=74658 retained=11450
+REWIRE_RELATION denial_of_service C-nofile-rewire-s2 external_call edges=4838 retained=548
+REWIRE_RELATION denial_of_service C-nofile-rewire-s2 if_false edges=11680 retained=374
+REWIRE_RELATION denial_of_service C-nofile-rewire-s2 if_true edges=11680 retained=603
+REWIRE_RELATION denial_of_service C-nofile-rewire-s2 internal_call edges=27684 retained=2029
+REWIRE_RELATION denial_of_service C-nofile-rewire-s2 library_call edges=9259 retained=2485
+REWIRE_RELATION denial_of_service C-nofile-rewire-s2 mod_enter edges=7490 retained=730
+REWIRE_RELATION denial_of_service C-nofile-rewire-s2 mod_exit edges=777 retained=225
+REWIRE_RELATION denial_of_service C-nofile-rewire-s2 next edges=166233 retained=2471
+REWIRE_RELATION denial_of_service C-nofile-rewire-s2 param edges=86592 retained=12751
+REWIRE_RELATION denial_of_service C-nofile-rewire-s2 placeholder edges=7353 retained=989
+REWIRE_RELATION denial_of_service C-nofile-rewire-s2 ret edges=40181 retained=6126
+REWIRE_RELATION denial_of_service C-nofile-rewire-s2 retval edges=31517 retained=3395
+REWIRE_RELATION denial_of_service C-nofile-rewire-s2 sread edges=29080 retained=1210
+REWIRE_RELATION denial_of_service C-nofile-rewire-s2 swrite edges=19068 retained=213
+REUSE_OK arithmetic arms=C-nofile,L-full,C-node,C batch=256 folds=5
+REUSE_OK arithmetic arms=C-nofile-rewire batch=256 folds=5
+PREDICTIONS_OK arithmetic reused=20
+PREFLIGHT arithmetic fold 0 train P=585 Q=593 U=2 P_nodes=12238+/122715- Q_nodes=192871 test rankable_DL=133
+PREFLIGHT arithmetic fold 1 train P=575 Q=585 U=1 P_nodes=13036+/123002- Q_nodes=196028 test rankable_DL=147
+PREFLIGHT arithmetic fold 2 train P=587 Q=583 U=2 P_nodes=12653+/125988- Q_nodes=189160 test rankable_DL=137
+PREFLIGHT arithmetic fold 3 train P=584 Q=597 U=1 P_nodes=12004+/132178- Q_nodes=187889 test rankable_DL=131
+PREFLIGHT arithmetic fold 4 train P=589 Q=570 U=2 P_nodes=12721+/129109- Q_nodes=184828 test rankable_DL=129
+LABEL_SPANS arithmetic SolidiFI files=50 positives/file median=216.5 positive_share=0.5691468421348631
+LABEL_SPANS arithmetic DAppSCAN files=122 positives/file median=5.0 positive_share=0.016689642250090342
+LABEL_SPANS arithmetic LLMAV files=558 positives/file median=7.0 positive_share=0.05276798545686807
+N2_COVERAGE arithmetic scored rows with an all-zero N2 vector: 0.44%
+REWIRE arithmetic C-nofile-rewire seed=0 edges=1201744 retained=7.70% DL_files_changed=676/677 dst_sha256=63a1e3febafa2329
+REWIRE_RELATION arithmetic C-nofile-rewire call edges=48671 retained=4527
+REWIRE_RELATION arithmetic C-nofile-rewire cdep edges=298585 retained=12625
+REWIRE_RELATION arithmetic C-nofile-rewire ddep edges=117049 retained=9853
+REWIRE_RELATION arithmetic C-nofile-rewire external_call edges=6910 retained=843
+REWIRE_RELATION arithmetic C-nofile-rewire if_false edges=19503 retained=955
+REWIRE_RELATION arithmetic C-nofile-rewire if_true edges=19503 retained=1245
+REWIRE_RELATION arithmetic C-nofile-rewire internal_call edges=40540 retained=3922
+REWIRE_RELATION arithmetic C-nofile-rewire library_call edges=12829 retained=5009
+REWIRE_RELATION arithmetic C-nofile-rewire mod_enter edges=13669 retained=1407
+REWIRE_RELATION arithmetic C-nofile-rewire mod_exit edges=724 retained=400
+REWIRE_RELATION arithmetic C-nofile-rewire next edges=279077 retained=5997
+REWIRE_RELATION arithmetic C-nofile-rewire param edges=128682 retained=23338
+REWIRE_RELATION arithmetic C-nofile-rewire placeholder edges=13579 retained=1866
+REWIRE_RELATION arithmetic C-nofile-rewire ret edges=57198 retained=10129
+REWIRE_RELATION arithmetic C-nofile-rewire retval edges=45692 retained=6356
+REWIRE_RELATION arithmetic C-nofile-rewire sread edges=57751 retained=3296
+REWIRE_RELATION arithmetic C-nofile-rewire swrite edges=41782 retained=786
+REWIRE arithmetic C-nofile-rewire-s1 seed=1 edges=1201744 retained=7.70% DL_files_changed=676/677 dst_sha256=f6b992137123fd7d
+REWIRE_RELATION arithmetic C-nofile-rewire-s1 call edges=48671 retained=4529
+REWIRE_RELATION arithmetic C-nofile-rewire-s1 cdep edges=298585 retained=12649
+REWIRE_RELATION arithmetic C-nofile-rewire-s1 ddep edges=117049 retained=9854
+REWIRE_RELATION arithmetic C-nofile-rewire-s1 external_call edges=6910 retained=846
+REWIRE_RELATION arithmetic C-nofile-rewire-s1 if_false edges=19503 retained=955
+REWIRE_RELATION arithmetic C-nofile-rewire-s1 if_true edges=19503 retained=1245
+REWIRE_RELATION arithmetic C-nofile-rewire-s1 internal_call edges=40540 retained=3922
+REWIRE_RELATION arithmetic C-nofile-rewire-s1 library_call edges=12829 retained=5023
+REWIRE_RELATION arithmetic C-nofile-rewire-s1 mod_enter edges=13669 retained=1408
+REWIRE_RELATION arithmetic C-nofile-rewire-s1 mod_exit edges=724 retained=400
+REWIRE_RELATION arithmetic C-nofile-rewire-s1 next edges=279077 retained=5997
+REWIRE_RELATION arithmetic C-nofile-rewire-s1 param edges=128682 retained=23314
+REWIRE_RELATION arithmetic C-nofile-rewire-s1 placeholder edges=13579 retained=1859
+REWIRE_RELATION arithmetic C-nofile-rewire-s1 ret edges=57198 retained=10123
+REWIRE_RELATION arithmetic C-nofile-rewire-s1 retval edges=45692 retained=6350
+REWIRE_RELATION arithmetic C-nofile-rewire-s1 sread edges=57751 retained=3290
+REWIRE_RELATION arithmetic C-nofile-rewire-s1 swrite edges=41782 retained=786
+REWIRE arithmetic C-nofile-rewire-s2 seed=2 edges=1201744 retained=7.70% DL_files_changed=676/677 dst_sha256=2762d263eb9c1a99
+REWIRE_RELATION arithmetic C-nofile-rewire-s2 call edges=48671 retained=4542
+REWIRE_RELATION arithmetic C-nofile-rewire-s2 cdep edges=298585 retained=12635
+REWIRE_RELATION arithmetic C-nofile-rewire-s2 ddep edges=117049 retained=9848
+REWIRE_RELATION arithmetic C-nofile-rewire-s2 external_call edges=6910 retained=848
+REWIRE_RELATION arithmetic C-nofile-rewire-s2 if_false edges=19503 retained=955
+REWIRE_RELATION arithmetic C-nofile-rewire-s2 if_true edges=19503 retained=1245
+REWIRE_RELATION arithmetic C-nofile-rewire-s2 internal_call edges=40540 retained=3911
+REWIRE_RELATION arithmetic C-nofile-rewire-s2 library_call edges=12829 retained=5024
+REWIRE_RELATION arithmetic C-nofile-rewire-s2 mod_enter edges=13669 retained=1409
+REWIRE_RELATION arithmetic C-nofile-rewire-s2 mod_exit edges=724 retained=400
+REWIRE_RELATION arithmetic C-nofile-rewire-s2 next edges=279077 retained=5997
+REWIRE_RELATION arithmetic C-nofile-rewire-s2 param edges=128682 retained=23312
+REWIRE_RELATION arithmetic C-nofile-rewire-s2 placeholder edges=13579 retained=1864
+REWIRE_RELATION arithmetic C-nofile-rewire-s2 ret edges=57198 retained=10123
+REWIRE_RELATION arithmetic C-nofile-rewire-s2 retval edges=45692 retained=6374
+REWIRE_RELATION arithmetic C-nofile-rewire-s2 sread edges=57751 retained=3306
+REWIRE_RELATION arithmetic C-nofile-rewire-s2 swrite edges=41782 retained=787
+PREFLIGHT_OK protocol=e466cd3f70ddea08b3025921270e14725d9ddf94125760c53dd0b36f26613415 historical_folds=40
+Stage 2 device cuda:0 NVIDIA RTX PRO 6000 Blackwell Workstation Edition, sm_120, 94.4/95.0 GiB free (FP32 + DGL)
+CONFIRM gpu=NVIDIA RTX PRO 6000 Blackwell Workstation Edition free_GiB=94.3 cpus=16 protocol=e466cd3f70ddea08 batch=256 workers=4
+RUN access_control graph arms=C,C-nofile,C-nofile-rewire,C-nofile-rewire-s1,C-nofile-rewire-s2 batch=256 workers=4 out=$RUN_ROOT/b2r4090/semgraph-stage2-confirm-v1/auto/runs/confirm/access_control/b-256
+RUN access_control local arms=L-full batch=256 workers=1 out=$RUN_ROOT/b2r4090/semgraph-stage2-confirm-v1/auto/runs/confirm/access_control/b-256
+FOLDS_OK access_control arms=6 folds=5
+RUN front_running graph arms=C,C-nofile,C-nofile-rewire,C-nofile-rewire-s1,C-nofile-rewire-s2 batch=256 workers=4 out=$RUN_ROOT/b2r4090/semgraph-stage2-confirm-v1/auto/runs/confirm/front_running/b-256
+RUN front_running local arms=L-full batch=256 workers=1 out=$RUN_ROOT/b2r4090/semgraph-stage2-confirm-v1/auto/runs/confirm/front_running/b-256
+FOLDS_OK front_running arms=6 folds=5
+RUN reentrancy graph arms=C,C-nofile,C-nofile-rewire,C-nofile-rewire-s1,C-nofile-rewire-s2 batch=256 workers=4 out=$RUN_ROOT/b2r4090/semgraph-stage2-confirm-v1/auto/runs/confirm/reentrancy/b-256
+RUN reentrancy local arms=L-full batch=256 workers=1 out=$RUN_ROOT/b2r4090/semgraph-stage2-confirm-v1/auto/runs/confirm/reentrancy/b-256
+FOLDS_OK reentrancy arms=6 folds=5
+RUN time_manipulation graph arms=C,C-nofile,C-nofile-rewire,C-nofile-rewire-s1,C-nofile-rewire-s2 batch=256 workers=4 out=$RUN_ROOT/b2r4090/semgraph-stage2-confirm-v1/auto/runs/confirm/time_manipulation/b-256
+RUN time_manipulation local arms=L-full batch=256 workers=1 out=$RUN_ROOT/b2r4090/semgraph-stage2-confirm-v1/auto/runs/confirm/time_manipulation/b-256
+FOLDS_OK time_manipulation arms=6 folds=5
+RUN unchecked_low_level_calls graph arms=C,C-nofile,C-nofile-rewire,C-nofile-rewire-s1,C-nofile-rewire-s2 batch=256 workers=4 out=$RUN_ROOT/b2r4090/semgraph-stage2-confirm-v1/auto/runs/confirm/unchecked_low_level_calls/b-256
+RUN unchecked_low_level_calls local arms=L-full batch=256 workers=1 out=$RUN_ROOT/b2r4090/semgraph-stage2-confirm-v1/auto/runs/confirm/unchecked_low_level_calls/b-256
+FOLDS_OK unchecked_low_level_calls arms=6 folds=5
+RUN denial_of_service development rewiring arms=C-nofile-rewire-s1,C-nofile-rewire-s2 batch=256 workers=4 out=$RUN_ROOT/b2r4090/semgraph-stage2-confirm-v1/auto/runs/dev/denial_of_service/b-256
+RUN denial_of_service development replay arms=C,C-nofile batch=256 workers=4 out=$RUN_ROOT/b2r4090/semgraph-stage2-confirm-v1/auto/runs/replay/denial_of_service/b-256
+DEV_FOLDS_OK denial_of_service new=2 replay=2 folds=5
+RUN arithmetic development rewiring arms=C-nofile-rewire-s1,C-nofile-rewire-s2 batch=256 workers=4 out=$RUN_ROOT/b2r4090/semgraph-stage2-confirm-v1/auto/runs/dev/arithmetic/b-256
+RUN arithmetic development replay arms=C,C-nofile batch=256 workers=4 out=$RUN_ROOT/b2r4090/semgraph-stage2-confirm-v1/auto/runs/replay/arithmetic/b-256
+DEV_FOLDS_OK arithmetic new=2 replay=2 folds=5
+CONFIRM_FOLDS_DONE 190 new folds $RUN_ROOT/b2r4090/semgraph-stage2-confirm-v1/auto/reports/fa237eb2e50f7439
+VERIFY_REPORT configurations, protocol hashes, exports, paired rows, local scores, rewirings
+REPORT_START workers=4 folds=230
+FOLDS_OK access_control arms=6 folds=5
+FOLDS_OK front_running arms=6 folds=5
+FOLDS_OK time_manipulation arms=6 folds=5
+FOLDS_OK reentrancy arms=6 folds=5
+FOLDS_OK unchecked_low_level_calls arms=6 folds=5
+DEV_FOLDS_OK denial_of_service new=2 replay=2 folds=5
+DEV_FOLDS_OK arithmetic new=2 replay=2 folds=5
+REPORT_PRIMARY 5 categories, 5000 paired group draws
+REPORT_H3 shared C decisions, then secondary metrics
+REPORT_METRICS C gate + C-nofile
+REPORT_METRICS L-full
+REPORT_METRICS C
+REPORT_METRICS C-nofile
+REPORT_METRICS C-nofile-rewire
+REPORT_METRICS C-nofile-rewire-s1
+REPORT_METRICS C-nofile-rewire-s2
+REPORT_DEVELOPMENT historical metrics and paired replays
+REPORT_METRICS C gate + C-nofile
+REPORT_METRICS L-full
+REPORT_METRICS C
+REPORT_METRICS C-nofile
+REPORT_METRICS C-nofile-rewire
+REPORT_METRICS C-nofile-rewire-s1
+REPORT_METRICS C-nofile-rewire-s2
+REPLAY denial_of_service pass=False
+REPLAY arithmetic pass=True
+DECISION H1=FAIL H2=DESCRIPTIVE
+CONFIRM_DONE $RUN_ROOT/b2r4090/semgraph-stage2-confirm-v1/auto/reports/fa237eb2e50f7439

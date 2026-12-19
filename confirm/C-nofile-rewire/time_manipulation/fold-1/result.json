@@ -1,0 +1,421 @@
+{
+ "audit": {
+  "gradients": [],
+  "local": {
+   "fit_nodes": 79878,
+   "held_out_files": [
+    103,
+    102,
+    107,
+    94
+   ],
+   "inner_folds": 4,
+   "l2": 0.01
+  },
+  "local_partition_sha256": "c3e12b8d5df32777d09fce0fc34cf723628f2f7c643bf83f1d207b06f3e3afbf",
+  "local_train_sha256": "83c2a99791868b2784d4e9e59eba04f7b0b1768a023a3ecf8a1c696465d52546",
+  "parameters": {
+   "aux": 0,
+   "correct": 3994845,
+   "layers": 3834172,
+   "out": 128,
+   "proj": 116096,
+   "total": 7945243
+  },
+  "post_readout": {
+   "b0": 1.0778865814208984,
+   "gamma": 0.6242078542709351
+  },
+  "r_admitted": {
+   "call": [
+    "call_kind"
+   ],
+   "ddep": [
+    "carrier",
+    "var_type",
+    "write"
+   ],
+   "external_call": [
+    "callee_body"
+   ],
+   "internal_call": [
+    "callee_body"
+   ],
+   "library_call": [],
+   "param": [
+    "arg_pos",
+    "carrier",
+    "var_type"
+   ],
+   "ret": [
+    "call_kind"
+   ],
+   "retval": [
+    "carrier",
+    "result_use"
+   ],
+   "swrite": [
+    "write"
+   ]
+  },
+  "rewire": {
+   "dst_sha256": "dc06230395015b63b1a27d013fc6ae3628928d5360062770c2be991528b9a741",
+   "duplicate_edges": {
+    "after": 0,
+    "before": 0
+   },
+   "edges": 555663,
+   "edges_in_fallback_groups": 3042,
+   "edges_in_unchangeable_groups": 14707,
+   "fallback_groups": 407,
+   "full_groups": 20576,
+   "groups": 32728,
+   "partial_groups": 3664,
+   "per_relation": {
+    "call": {
+     "edges": 23048,
+     "retained_pairs": 1996
+    },
+    "cdep": {
+     "edges": 138646,
+     "retained_pairs": 5041
+    },
+    "ddep": {
+     "edges": 47028,
+     "retained_pairs": 2624
+    },
+    "external_call": {
+     "edges": 2872,
+     "retained_pairs": 383
+    },
+    "if_false": {
+     "edges": 9347,
+     "retained_pairs": 326
+    },
+    "if_true": {
+     "edges": 9347,
+     "retained_pairs": 412
+    },
+    "internal_call": {
+     "edges": 18992,
+     "retained_pairs": 1686
+    },
+    "library_call": {
+     "edges": 6348,
+     "retained_pairs": 2862
+    },
+    "mod_enter": {
+     "edges": 7153,
+     "retained_pairs": 492
+    },
+    "mod_exit": {
+     "edges": 493,
+     "retained_pairs": 107
+    },
+    "next": {
+     "edges": 125037,
+     "retained_pairs": 2171
+    },
+    "param": {
+     "edges": 63555,
+     "retained_pairs": 11547
+    },
+    "placeholder": {
+     "edges": 7057,
+     "retained_pairs": 709
+    },
+    "ret": {
+     "edges": 26839,
+     "retained_pairs": 5282
+    },
+    "retval": {
+     "edges": 22338,
+     "retained_pairs": 3349
+    },
+    "sread": {
+     "edges": 27377,
+     "retained_pairs": 1320
+    },
+    "swrite": {
+     "edges": 20186,
+     "retained_pairs": 190
+    }
+   },
+   "retained_fraction": 0.07288050491035034,
+   "retained_pairs": 40497,
+   "seed": 0,
+   "self_loops": {
+    "after": 4,
+    "before": 4
+   },
+   "unchangeable_groups": 8081,
+   "version": "rewire-v2"
+  },
+  "train_seconds": 15.219991683959961,
+  "weights": {
+   "alpha": 0.0,
+   "eligible_nodes": 79878,
+   "tau": 5.0
+  }
+ },
+ "config": {
+  "arm": {
+   "attr": true,
+   "aux": null,
+   "correction": "graph",
+   "engine": "joint-packed-v1",
+   "file_loss": null,
+   "fixed_readout": false,
+   "graph": true,
+   "inputs": [
+    "type",
+    "n1",
+    "n2"
+   ],
+   "local": true,
+   "n2_mode": "context",
+   "name": "C-nofile-rewire",
+   "node_loss": "orig",
+   "post_readout": true,
+   "readout": "lae",
+   "rewire": {
+    "freeze": [
+     "self_loops",
+     "parallel_pairs"
+    ],
+    "moves": [
+     "rotate",
+     "swap"
+    ],
+    "seed": 0,
+    "sweeps": 2,
+    "tries": 16,
+    "version": "rewire-v2",
+    "within": [
+     "file",
+     "relation",
+     "endpoint_types"
+    ]
+   },
+   "shuffle_r": false,
+   "store": "contract"
+  },
+  "batch_files": 256,
+  "category": "time_manipulation",
+  "fold": 1,
+  "inner_threshold": true,
+  "n2": {
+   "encoder": {
+    "files": "97f5b47621f81de0",
+    "repo_id": "microsoft/graphcodebert-base",
+    "revision": "2b0488a7bb0eefc7041f1bb2cad1ab26b0da269d"
+   },
+   "mode": "context",
+   "version": "n2-v1"
+  },
+  "protocol": "stage2-fold-local-v1",
+  "schedule": {
+   "alpha": 0.5,
+   "epochs": 50,
+   "heads": 8,
+   "hidden": 128,
+   "lambda_f": 1.0,
+   "layers": 2,
+   "lr": 0.0002,
+   "max_lr": 0.005,
+   "tau": 5.0,
+   "temperature": 1.0
+  },
+  "seed": 1,
+  "split_sha256": "e7992fbb990fd61ba3a7b84746dafd3c8f872f874bef7a78f26d548b860ebd4e",
+  "store": {
+   "edges": "edge-attrs-v2",
+   "graph_sha256": "3d3328d266f7c655f9e340261296b83076462f5c2d2e531f9cce6334740364d1",
+   "level": "contract",
+   "n1": "ir-bits-v1",
+   "normalize": "normalize-v1",
+   "variant": "V2s",
+   "version": "stage2-store-v1"
+  }
+ },
+ "config_sha256": "cd8f59c2400ec0f33dc7bdf94377312c9dd376d15acc27045d3d5a98322c2cd6",
+ "expanded_export": true,
+ "finished": 1797667645.8176858,
+ "inner": {
+  "held_out_files": 97,
+  "local": {
+   "fit_nodes": 58742,
+   "held_out_files": [
+    75,
+    85,
+    81,
+    68
+   ],
+   "inner_folds": 4,
+   "l2": 0.01
+  },
+  "local_partition_sha256": "b5f9840b1217a9d5a53dc5493ff3b9e2d675f235062e9ce0827d28c7e659f949",
+  "local_train_sha256": "ed0769ea5aa96470c635e0f9aa38a003d3633727f86cf86979a6d5126e63ccd0",
+  "r_admitted": {
+   "call": [
+    "call_kind"
+   ],
+   "ddep": [
+    "carrier",
+    "var_type",
+    "write"
+   ],
+   "external_call": [
+    "callee_body"
+   ],
+   "internal_call": [
+    "callee_body"
+   ],
+   "library_call": [],
+   "param": [
+    "arg_pos",
+    "carrier",
+    "var_type"
+   ],
+   "ret": [
+    "call_kind"
+   ],
+   "retval": [
+    "carrier",
+    "result_use"
+   ],
+   "swrite": [
+    "write"
+   ]
+  },
+  "rewire": {
+   "dst_sha256": "dc06230395015b63b1a27d013fc6ae3628928d5360062770c2be991528b9a741",
+   "duplicate_edges": {
+    "after": 0,
+    "before": 0
+   },
+   "edges": 555663,
+   "edges_in_fallback_groups": 3042,
+   "edges_in_unchangeable_groups": 14707,
+   "fallback_groups": 407,
+   "full_groups": 20576,
+   "groups": 32728,
+   "partial_groups": 3664,
+   "per_relation": {
+    "call": {
+     "edges": 23048,
+     "retained_pairs": 1996
+    },
+    "cdep": {
+     "edges": 138646,
+     "retained_pairs": 5041
+    },
+    "ddep": {
+     "edges": 47028,
+     "retained_pairs": 2624
+    },
+    "external_call": {
+     "edges": 2872,
+     "retained_pairs": 383
+    },
+    "if_false": {
+     "edges": 9347,
+     "retained_pairs": 326
+    },
+    "if_true": {
+     "edges": 9347,
+     "retained_pairs": 412
+    },
+    "internal_call": {
+     "edges": 18992,
+     "retained_pairs": 1686
+    },
+    "library_call": {
+     "edges": 6348,
+     "retained_pairs": 2862
+    },
+    "mod_enter": {
+     "edges": 7153,
+     "retained_pairs": 492
+    },
+    "mod_exit": {
+     "edges": 493,
+     "retained_pairs": 107
+    },
+    "next": {
+     "edges": 125037,
+     "retained_pairs": 2171
+    },
+    "param": {
+     "edges": 63555,
+     "retained_pairs": 11547
+    },
+    "placeholder": {
+     "edges": 7057,
+     "retained_pairs": 709
+    },
+    "ret": {
+     "edges": 26839,
+     "retained_pairs": 5282
+    },
+    "retval": {
+     "edges": 22338,
+     "retained_pairs": 3349
+    },
+    "sread": {
+     "edges": 27377,
+     "retained_pairs": 1320
+    },
+    "swrite": {
+     "edges": 20186,
+     "retained_pairs": 190
+    }
+   },
+   "retained_fraction": 0.07288050491035034,
+   "retained_pairs": 40497,
+   "seed": 0,
+   "self_loops": {
+    "after": 4,
+    "before": 4
+   },
+   "unchangeable_groups": 8081,
+   "version": "rewire-v2"
+  },
+  "thresholds": {
+   "file": -1.1080866066213992,
+   "node": 0.05606245994567871
+  },
+  "train_seconds": 14.291061639785767
+ },
+ "prediction_sha256": {
+  "all_nodes": "0fa351c447c243d91600567372007873b45cc103fb6026dbe68037b7fc062e2d",
+  "files": "67aa912ca70be4ea23df95b85b020c7244a9a415f4e60ccc0ee7a8cefcb32cca",
+  "inner_files": "7b728093e9bc0f75925530f9ee4e2a0c124e37c5eb8fa7b43e68774f2f66b061",
+  "inner_nodes": "0e64b6f308eb3402fd601b4fec69c68277920b420621ee2e3bec13084e48a185",
+  "nodes": "55c8f00dd3539f9e1089a2dffb620052cab3a80e82251d6de0dd8cbde00a1062"
+ },
+ "protocol_sha256": "e466cd3f70ddea08b3025921270e14725d9ddf94125760c53dd0b36f26613415",
+ "python": "3.12.3",
+ "quick": {
+  "node_f1_all_sources": 0.9220208676551346,
+  "test_nodes": 14773
+ },
+ "stack": {
+  "device": "cuda:0",
+  "dgl": "2.4.0+cu124",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+  "tf32": false,
+  "torch": "2.8.0+cu128"
+ },
+ "started": 1797667574.3644779,
+ "test_composition": {
+  "DAppSCAN/nodes": 3507,
+  "DAppSCAN/positives": 32,
+  "LLMAV/nodes": 8470,
+  "LLMAV/positives": 241,
+  "SolidiFI/nodes": 2796,
+  "SolidiFI/positives": 1583
+ },
+ "test_files": 98,
+ "train_files": 406
+}
