@@ -140,12 +140,22 @@ ARMS.update({f"C-nofile-rewire-s{s}": dict(ARMS["C-nofile-rewire"], rewire=dict(
 JOINT_GRAPH_ARMS = ("B", "C", "C-node", "C-nofile", "C-filepos", "C-nofile-avg", "C-nofile-rewire",
                     "C-nofile-rewire-s1", "C-nofile-rewire-s2")
 JOINT_LOCAL_ARMS = ("L-full", "L-type", "L-N1", "L-N2")
+# Historical file benchmark only. Leave C and all prior experiment registries intact.
+# No direct node loss still uses C's frozen, cross-fitted local scores. The file
+# gradient flows through LogAvgExp and the graph correction in all three cases.
+FILE_SPECS = {
+    "C-b0": dict(ARMS["C"], node_loss=None),
+    "C-dl": dict(ARMS["C"], file_loss="dl"),
+    "C-b0-dl": dict(ARMS["C"], node_loss=None, file_loss="dl"),
+}
+FILE_ARMS = tuple(FILE_SPECS)
+FILE_PROTOCOL = Path(__file__).with_name("protocol_file.json")
 # Teacher arms (C plus an auxiliary field loss) are added by ``semgraph.stage2.teacher.arms``.
 
 
 def arm_spec(name, policy="orig"):
     from semgraph.stage2.teacher import arms as teacher_arms
-    table = dict(ARMS, **teacher_arms.ARMS)
+    table = dict(ARMS, **teacher_arms.ARMS, **FILE_SPECS)
     if name not in table:
         raise ValueError(f"unknown arm {name!r} (one of {sorted(table)})")
     if name in SPLIT_ARMS and policy != "orig":
@@ -154,10 +164,12 @@ def arm_spec(name, policy="orig"):
     if spec["node_loss"] == "policy":
         spec["node_loss"] = policy
     engine = os.environ.get("STAGE2_ENGINE", "dgl")
+    if name in FILE_ARMS and (engine != "joint-packed" or policy != "orig"):
+        raise ValueError("File-loss study requires joint-packed and the original node policy")
     if engine not in ("dgl", "packed", "joint-packed"):
         raise ValueError(f"Unknown STAGE2_ENGINE={engine}")
     if engine == "joint-packed":
-        accepted = JOINT_GRAPH_ARMS + JOINT_LOCAL_ARMS + SPLIT_ARMS
+        accepted = JOINT_GRAPH_ARMS + JOINT_LOCAL_ARMS + SPLIT_ARMS + FILE_ARMS
         if name not in accepted:
             raise ValueError(f"STAGE2_ENGINE=joint-packed accepts {', '.join(accepted)}")
         if name in SPLIT_ARMS:
@@ -345,9 +357,26 @@ def build_model(session, spec, aux_fields=None):
 def file_loss_files(data, spec, train_files):
     if spec["file_loss"] == "all":
         return list(train_files)
+    if spec["file_loss"] == "dl":
+        # Match both labels by their sampling family, including paired negatives.
+        return [f for f in train_files if data.rows[f]["family"] in ("DAppSCAN", "LLMAV")]
     if spec["file_loss"] == "line_positive":
         return [f for f in train_files if data.rows[f]["line_eligible"] and data.rows[f]["target"]]
     return []
+
+
+def file_objective(data, spec, train_files):
+    """Audit one training partition. Only the file BCE sees the source mask."""
+    included = file_loss_files(data, spec, train_files)
+    if len(set(train_files)) != len(train_files) or {int(data.rows[f]["target"]) for f in included} != {0, 1}:
+        raise ValueError("File-loss study requires unique training files and both included labels")
+
+    def counts(files):
+        return dict(Counter(data.rows[f]["family"] for f in files))
+
+    return {"beta": int(spec["node_loss"] is not None), "families": counts(train_files),
+            "included": counts(included), "n_files": len(included),
+            "included_sha256": digest(sorted(included))}
 
 
 GRADIENT_EPOCHS = ("first", "middle", "last")
@@ -419,6 +448,7 @@ def train_model(session, spec, train_files, seed, batch_files, aux=None, log=pri
                                                      TAU)
                                  if spec["node_loss"] else (np.zeros(len(data.nodes), np.float32), None))
     w = torch.tensor(weights, device=session.device)
+    objective = file_objective(data, spec, train_files) if spec.get("name") in FILE_ARMS else None
     file_targets = {f: float(data.rows[f]["target"]) for f in file_loss_files(data, spec, train_files)}
     model = build_model(session, spec, aux.fields if aux else None)
     if spec["fixed_readout"]:
@@ -506,7 +536,11 @@ def train_model(session, spec, train_files, seed, batch_files, aux=None, log=pri
                     sums[k] = g if k not in sums else sums[k] + g
             if live:
                 sum(live.values()).backward()
-        if sums is not None and len(sums) > 1:
+        if sums is not None and objective is not None:
+            expected = {"file", "node"} if objective["beta"] else {"file"}
+            if set(sums) != expected or not all(torch.isfinite(g).all() for g in sums.values()):
+                raise ValueError("Missing, unexpected or non-finite file-study gradients")
+        if sums is not None and (len(sums) > 1 or objective is not None):
             names = sorted(sums)
             gradients.append({"epoch": probes[epoch], "norm": {k: float(sums[k].norm()) for k in names},
                               "cosine": {f"{a}/{b}": float(F.cosine_similarity(sums[a], sums[b], dim=0))
@@ -535,6 +569,8 @@ def train_model(session, spec, train_files, seed, batch_files, aux=None, log=pri
                 f"seconds/epoch={rate:.3f} remaining_fit={(steps - done) * rate:.0f}s")
             last, last_epoch = now, done
     audit = {"weights": weight_audit, "gradients": gradients}
+    if objective is not None:
+        audit["file_objective"] = objective
     if split:
         audit["split_gradients"] = split_audit
     if probe_epochs is not None:
@@ -612,7 +648,7 @@ def fit_and_predict(data, spec, train_files, test_files, seed, batch_files, devi
     if spec["local"]:
         a, audit["local"] = local.cross_fit(data, session.x, train_files, device,
                                             rest_mode=spec.get("local_test", "full"))
-        if spec.get("rewire") or spec["name"] in SPLIT_ARMS or expanded_export():
+        if spec.get("rewire") or spec["name"] in SPLIT_ARMS + FILE_ARMS or expanded_export():
             # Historical folds saved held-out values and outer fit counts only.
             # Fingerprint every training node, including unscored context nodes.
             idx = np.sort(np.concatenate([np.asarray(data.by_file[f]) for f in train_files]))
@@ -763,13 +799,14 @@ def file_rows(data, fold, files, file_logit, train_files=()):
 
 
 def prediction_hashes(folder, config):
-    """Bind all Step A and Step B exports to the fold. Missing files fail on resume."""
+    """Bind exports to the fold. File-study folds never export node predictions."""
     names = ["files"]
-    if config["arm"]["node_loss"]:
+    nodes = config["arm"]["node_loss"] and config["arm"].get("name") not in FILE_ARMS
+    if nodes:
         names.append("nodes")
     if config["inner_threshold"]:
         names += ["inner_" + name for name in names]
-    if config["arm"]["node_loss"]:
+    if nodes:
         names.append("all_nodes")
     return {n: hashlib.sha256((folder / (n + ".csv.gz")).read_bytes()).hexdigest() for n in names}
 
@@ -785,12 +822,22 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
     import platform
 
     from semgraph.stage2.data import composition, write_json
+    file_study = spec["name"] in FILE_ARMS
+    export_nodes = spec["node_loss"] and not file_study
+    if file_study:
+        if (expanded_export() or spec != arm_spec(spec["name"]) or not inner_threshold or aux_loader is not None
+                or seed != 1 or batch_files != 256 or len(category_folds) != 5 or not 0 <= fold < 5
+                or data.manifest.get("variant") != "V2s" or data.manifest.get("level") != "contract"):
+            raise ValueError("File-loss study requires the pinned C fit and file-only exports")
+        protocol_sha = hashlib.sha256(FILE_PROTOCOL.read_bytes()).hexdigest()
     if expanded_export():
         from semgraph.stage2 import confirm_auto
         confirm_auto.protocol()
         if os.environ.get("STAGE2_PROTOCOL_SHA256") != confirm_auto.PROTOCOL_SHA256:
             raise ValueError("Missing or mismatching Step B export or protocol hash")
     folder = Path(out) / spec["name"] / category / f"fold-{fold}"
+    if file_study and any(folder.glob("*nodes.csv.gz")):
+        raise ValueError(f"Unexpected node exports in {folder}")
     cfg = config(spec, category, fold, seed, batch_files, data.manifest, split_sha, inner_threshold)
     if aux_loader is not None:
         cfg["aux"] = aux_loader.describe()
@@ -799,6 +846,9 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
     if result_path.exists():
         old = json.loads(result_path.read_text())
         if old.get("config_sha256") == key:
+            if file_study and (old.get("protocol_sha256") != protocol_sha or digest(old["config"]) != key
+                               or old.get("prediction_sha256") != prediction_hashes(folder, cfg)):
+                raise ValueError(f"Changed file-study fold or protocol in {folder}")
             if spec["name"] in SPLIT_ARMS and (digest(old["config"]) != key or
                     old.get("prediction_sha256") != prediction_hashes(folder, cfg)):
                 raise ValueError(f"Changed Step A fold. Move {folder} aside and resume to refit just that fold.")
@@ -822,7 +872,7 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
         local = audit.pop("_local", None)
         idx = data.nodes_of(held)
         thresholds = {}
-        if spec["node_loss"]:
+        if export_nodes:
             thresholds["node"] = best_threshold(logits[idx], data.label[idx])[0]
             write_csv(folder / "inner_nodes.csv.gz", NODE_HEADER, node_rows(data, fold, held, logits, inner_train, local))
         if file_logit:
@@ -830,6 +880,13 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
             thresholds["file"] = best_threshold(np.array([file_logit[f] for f in files]), data.file_label(files))[0]
             write_csv(folder / "inner_files.csv.gz", FILE_HEADER, file_rows(data, fold, held, file_logit, inner_train))
         result["inner"] = {"held_out_files": len(held), "thresholds": thresholds}
+        if file_study:
+            if os.environ.get("STAGE2_FILE_REFERENCE"):
+                from semgraph.stage2.file_auto import check_local
+                result["inner"]["local_check"] = check_local(data, category, fold, held, local, True)
+            for field in ("local", "local_train_sha256", "local_partition_sha256", "file_objective",
+                          "parameters", "weights", "gradients"):
+                result["inner"][field] = audit[field]
         if spec.get("rewire") or expanded_export():
             for field in ("local", "local_train_sha256", "local_partition_sha256", "rewire"):
                 if field in audit:
@@ -847,7 +904,10 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
     log(f"{spec['name']} {category} fold {fold} outer train={len(train_files)} batch={batch_files}")
     logits, file_logit, audit = fit_and_predict(data, spec, train_files, test_files, seed, batch_files, device, aux, log)
     local = audit.pop("_local", None)
-    if spec["node_loss"]:
+    if file_study and os.environ.get("STAGE2_FILE_REFERENCE"):
+        from semgraph.stage2.file_auto import check_local
+        audit["local_check"] = check_local(data, category, fold, test_files, local, False)
+    if export_nodes:
         write_csv(folder / "nodes.csv.gz", NODE_HEADER, node_rows(data, fold, test_files, logits, train_files, local))
         if spec.get("split") or spec.get("clean_negatives") or expanded_export():
             write_csv(folder / "all_nodes.csv.gz", ALL_NODE_HEADER,
@@ -855,7 +915,7 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
     if file_logit:
         write_csv(folder / "files.csv.gz", FILE_HEADER, file_rows(data, fold, test_files, file_logit, train_files))
     idx = data.nodes_of(test_files)
-    if spec["node_loss"]:
+    if export_nodes:
         task, y, s = "node", data.label[idx], logits[idx]
     else:
         task, y = "file", data.file_label(test_files)
@@ -865,7 +925,9 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
                   test_composition=composition(data, idx), finished=time.time(),
                   quick={f"{task}_f1_all_sources": 2 * tp / max(2 * tp + fp + fn, 1), f"test_{task}s": len(y)},
                   stack=_stack(device), python=platform.python_version())
-    if spec["name"] in SPLIT_ARMS or expanded_export():
+    if file_study:
+        result["protocol_sha256"] = protocol_sha
+    if spec["name"] in SPLIT_ARMS or expanded_export() or file_study:
         result["prediction_sha256"] = prediction_hashes(folder, cfg)
     if expanded_export():
         result["expanded_export"] = True
