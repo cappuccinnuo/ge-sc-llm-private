@@ -1,5 +1,9 @@
 # MANDO-LLM reproduction handover
 
+## Step C file results · 2026-12-19
+
+Run `cd84443f6fcb5067` reached FILE_DONE with 105 new folds and 140 verified results according to the training log. D+L file AP changes were −0.55 pp for C-b0 and −0.82 pp for C-dl. Both missed the exploratory screen. The interaction was +0.60 pp. Keep the historical reference pending review of the full report. Use the [Step C publisher](../stage2_file.md#publish-and-inspect) on the completed data disk. Verify the remote commit before treating the results as published.
+
 ## Stage 2 Step C on `stage2-file-loss` · 2026-12-19
 
 **Decision.** Retain the two-model system chosen by Step A. Investigate C's file supervision while leaving C-nofile and its ranking fixed. All seven categories have been examined, so the next study is exploratory. [Runbook and verified pull command](../stage2_file.md) · [File protocol](../../semgraph/stage2/protocol_file.json) · [Training changes](training_changes_semgraph_stage2.md).

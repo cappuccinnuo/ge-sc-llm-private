@@ -1,5 +1,9 @@
 # SemGraph Stage 2 — change record
 
+## 2026-12-19 · Step C result export
+
+Added `docker/stage2_publish_file.py` and an offline Git regression test. The exporter checks report and fold hashes, pairing and calibration rotation. It materialises the 35 historical file references and 105 new results, excludes unrelated files and verifies the exact remote commit on a create-only branch. No change to training, protocol or evaluation. The test covers identical retries, conflicting commits and corruption of a linked reference.
+
 ## 2026-12-19 · File-loss study on `stage2-file-loss`
 
 Based on [Step B code](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/a0a1ceda5b00efc71fce6bdbabccdb0d42f5f5cd). See the [Step C runbook](../stage2_file.md) and [frozen protocol](../../semgraph/stage2/protocol_file.json). Protocol SHA-256 is `9e1e1f72c2a39388f194ae3e10626ffe6951c0e1554d26e30fe025c15524f750`.

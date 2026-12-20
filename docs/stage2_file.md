@@ -89,3 +89,16 @@ The last line gives the report path below `/root/autodl-tmp/b2r4090/semgraph-sta
 Keep C unless a result warrants separate validation. If neither factor passes, investigate label quality and negative sampling before paying for further training. A blinded random label review and a score-enriched error review would answer different questions. Keep them separate and preserve old labels. Manually reviewed labels, a clean-only parallel benchmark and independent confirmation remain future work.
 
 The archived ranker already supports a low-cost correction-strength comparison. On the seven-category D+L panel, inner-selected scaling moved within-file node AP from 56.21% to 59.09%. This concerns the ranking of nodes within positive files. It cannot establish better file detection. Do not use this study to justify a learned gate, another seed of the same deterministic local fit, a multi-label model, more graph rewiring or a teacher run.
+
+## Publish and inspect
+
+On the original disk, run the [standalone exporter](../docker/stage2_publish_file.py) from the experiment branch. The default validates a temporary export and prints the D+L table. Add `--push-public` to create a public results branch. No GPU or new fit is required.
+
+```bash
+cd /root/autodl-tmp
+id=cd84443f6fcb5067
+cat "b2r4090/semgraph-stage2-file-v1/auto/reports/$id/report.md"
+python3 -u stage2_publish_file.py "$id" --push-public
+```
+
+The branch is `results/b2r-stage2-file-<id>`. The export contains the six report and audit files, the filtered matching training log when available, 140 result records, 280 file prediction tables, an index and SHA256SUMS. It follows only the expected C reference directories and copies regular files. Earlier node tables stay in their earlier archives. Public upload uses the current GitHub credentials or an existing SSH setup with `--ssh`. Enter credentials only at the local Git prompt. An identical retry verifies the original commit without rewriting the branch. A different branch tip stops the upload. Only `UPLOAD_OK` confirms the remote tip.
