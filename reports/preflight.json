@@ -1,0 +1,5493 @@
+{
+ "alignment": {
+  "access_control": {
+   "coverage": {
+    "contract": {
+     "several_windows": 0.022259249765017516,
+     "statement_coverage": 0.9958183762315741
+    },
+    "node": {
+     "several_windows": 0.02301705580394105,
+     "statement_coverage": 0.9957079021636877
+    }
+   },
+   "differing": [],
+   "differing_files": 0,
+   "exact": 149,
+   "missing": [],
+   "missing_files": 0,
+   "pass": true,
+   "same_folds": true,
+   "shared_files": 149
+  },
+  "arithmetic": {
+   "coverage": {
+    "contract": {
+     "several_windows": 0.02557647193454254,
+     "statement_coverage": 0.9944006830107313
+    },
+    "node": {
+     "several_windows": 0.027918858915483107,
+     "statement_coverage": 0.9940433960033108
+    }
+   },
+   "differing": [],
+   "differing_files": 0,
+   "exact": 730,
+   "missing": [],
+   "missing_files": 0,
+   "pass": true,
+   "same_folds": true,
+   "shared_files": 730
+  },
+  "denial_of_service": {
+   "coverage": {
+    "contract": {
+     "several_windows": 0.02191644797503369,
+     "statement_coverage": 0.993361048322084
+    },
+    "node": {
+     "several_windows": 0.022754338210275605,
+     "statement_coverage": 0.9925868123293016
+    }
+   },
+   "differing": [],
+   "differing_files": 0,
+   "exact": 251,
+   "missing": [],
+   "missing_files": 0,
+   "pass": true,
+   "same_folds": true,
+   "shared_files": 251
+  },
+  "front_running": {
+   "coverage": {
+    "contract": {
+     "several_windows": 0.020589739219362538,
+     "statement_coverage": 0.9925085305260277
+    },
+    "node": {
+     "several_windows": 0.022011105907539973,
+     "statement_coverage": 0.9918825932695409
+    }
+   },
+   "differing": [],
+   "differing_files": 0,
+   "exact": 120,
+   "missing": [],
+   "missing_files": 0,
+   "pass": true,
+   "same_folds": true,
+   "shared_files": 120
+  },
+  "reentrancy": {
+   "coverage": {
+    "contract": {
+     "several_windows": 0.021166671059915123,
+     "statement_coverage": 0.9943361525293215
+    },
+    "node": {
+     "several_windows": 0.020931564799717976,
+     "statement_coverage": 0.9944416204389241
+    }
+   },
+   "differing": [],
+   "differing_files": 0,
+   "exact": 186,
+   "missing": [],
+   "missing_files": 0,
+   "pass": true,
+   "same_folds": true,
+   "shared_files": 186
+  },
+  "time_manipulation": {
+   "coverage": {
+    "contract": {
+     "several_windows": 0.028333846627656298,
+     "statement_coverage": 0.9935610012228571
+    },
+    "node": {
+     "several_windows": 0.03163444639718805,
+     "statement_coverage": 0.9933966483386388
+    }
+   },
+   "differing": [],
+   "differing_files": 0,
+   "exact": 250,
+   "missing": [],
+   "missing_files": 0,
+   "pass": true,
+   "same_folds": true,
+   "shared_files": 250
+  },
+  "unchecked_low_level_calls": {
+   "coverage": {
+    "contract": {
+     "several_windows": 0.02096109205557288,
+     "statement_coverage": 0.9950195890755417
+    },
+    "node": {
+     "several_windows": 0.01978834444766599,
+     "statement_coverage": 0.9974854395858371
+    }
+   },
+   "differing": [],
+   "differing_files": 0,
+   "exact": 205,
+   "missing": [],
+   "missing_files": 0,
+   "pass": true,
+   "same_folds": true,
+   "shared_files": 205
+  }
+ },
+ "archive": {
+  "C/access_control/fold-0": {
+   "files": "8b7402241896e90763c1a1e3f650784432d46fd482d65862b2fe831c69f531c2",
+   "inner_files": "600097533c9da2217081486e5ace5506d9f6b7f16ebc6619768ce97c188ef752",
+   "inner_nodes": "172c2e14247e77f929d7e1132e902555285ebce561cd973bd6545a9716ea0c21",
+   "nodes": "e8587d6ce11195e0943314b398438302b78468d3da600ba243210648736a826d",
+   "result": "9b752e416b158a30094d7ace6f5d9e1315f1e02350c099125fc3370c6296d30e"
+  },
+  "C/access_control/fold-1": {
+   "files": "0ae9af4b51659c309b382d1afc00051a04620642825d2d3b94b5996a81c4aed0",
+   "inner_files": "e30e10aa1c234804574613611f82dadc8282ff5405b3a8dd8b64b09bce0208ea",
+   "inner_nodes": "ed39be6a5c32d88369dd994c4c81f639a5da66f2f2fc51a3ff13b764e43e2c57",
+   "nodes": "6afc37072812511e3b778910ab47f66eba07331da07f4bfbc1bcf3e39dcec360",
+   "result": "b334ea341c1348d67331376391361c6c260a0223fb5774fde8af64927c710a89"
+  },
+  "C/access_control/fold-2": {
+   "files": "c97c12adb4cd315522b2e6fb43126a426d7287ad74f048481bb5d5b562e2d694",
+   "inner_files": "155d9f48069eea353bb42112d26406e6fd9bc0713c0072b4b5a8b2c6364f22c3",
+   "inner_nodes": "a60f7624cf8267ec0749b89b1d5d5e05dbfead769b08a1de3b85e7a24ddbde0d",
+   "nodes": "fd9ac182b421737a2822e771351aa53b121ce2bb31901ae709fe925b82f8919c",
+   "result": "8bbe9288077a6b947aace4fed835dc15acd05fac113c7986307f15cab18ccf4c"
+  },
+  "C/access_control/fold-3": {
+   "files": "3acb0db3aeedbebf8edebe549843189e48c58f35ff799ccbe8ea240942a25500",
+   "inner_files": "a94b44f48b20222c516cbd6e15b5a05c0e8618c8c50556792c50701038305095",
+   "inner_nodes": "48bf0b27e3ee374c4777f24a7c4e4b84418ebe022bd7e9b92e5a2849e6906e23",
+   "nodes": "f0481d5866ea22644c68fa8ee8fb9e78745fa2e1910c57cca41593e329a62ad2",
+   "result": "a2ae5d88ae816c5384230db8a163e8b54aa09831b5a9e55ad851555230e5593b"
+  },
+  "C/access_control/fold-4": {
+   "files": "e335b977fd72292cd8f91730de4f32368fbea19abfc56a5bee203a9e0ea65da6",
+   "inner_files": "74b1ddb8cfd733437e30e8e7d01054d543fec903640aef1afa2408538c77aef1",
+   "inner_nodes": "beb3ce241ea789831cc9ef3d46619f1e94b9b3116dbaf16965daca406db784ac",
+   "nodes": "fb0072a9a7ae978764ba69d6bb5f4d8ea87b2a59ca5befe4e2f6bf1743001753",
+   "result": "7ccde29c9df348e3f1819499a2bbef2ff37db564b88fed69b2472fe6afba7b8d"
+  },
+  "C/arithmetic/fold-0": {
+   "files": "8f90c797ebb8550a18764af000381259171b6dce3e5fb613a3641bae79aa16bb",
+   "inner_files": "066935d9d90979e66ef8b259b892395ef0efd7f8336a7e4baf0035594cb0b833",
+   "inner_nodes": "d07811bed4e7c06c1a8908cd88ae236897f74604e776529fcef52182b1cb17bf",
+   "nodes": "adf15fe9e97e9310f4856e73b60907f038f8f62330c543fb7b887deddb9abed0",
+   "result": "fcc5ef62b31871f37d86a38a15e215a9310cc72f5ade65b2cab7b622fa0addec"
+  },
+  "C/arithmetic/fold-1": {
+   "files": "d7d39b2d424990451529e5b559607256926c1ca4b0c0299786c119c336e105b6",
+   "inner_files": "3f088db18a9e29486145d37a76c3ad157a7a8214e9db70929233ba345a5bf0d4",
+   "inner_nodes": "40921ad40c5719ef8ff3ec63e9d47419ea6dd8e724f4141b7a54d2cc5617fc83",
+   "nodes": "795d4e6d22cd73284fa0a64c8a96c7ae6f296f94f52ed506d526919f33c38a52",
+   "result": "cf921140f61fde86632f5901637b24e48e00e4be9ffb22b0de1d1738c47f1cda"
+  },
+  "C/arithmetic/fold-2": {
+   "files": "62db9cd56b6d76873d71f65d198f783b5d1edef7b67ff1616f003dc88a10062d",
+   "inner_files": "14444d28866977ae30162ec65bf0aa08a7c1233c851805cccfee73f9b005e667",
+   "inner_nodes": "3934086d50b248f3565fcef3b6fbb6dd3d832ff85c1f89f256f2bc09d15843aa",
+   "nodes": "3ede5c5dcb99735f8b7f93fe5d4e78cf2b3a07f3f309f38626e192d4b23ceaf3",
+   "result": "4cfe525b15868ab8390417d4c320d8f0456bc93888415b44883e94c291622512"
+  },
+  "C/arithmetic/fold-3": {
+   "files": "31caa447f6c03058c37e1cc85bf3c13c771994d361d2b29aeb23dd352ffa107c",
+   "inner_files": "63cc3ec36ff3dcfc14e33f11ddee3e00a6c1f67b7f8856069c9490804cd60608",
+   "inner_nodes": "4871526d4e5627a51c361dfd52dadd82e3ebccd4b892ae85b53416240c48a0c0",
+   "nodes": "3d5ba19cdf7b9c6330e5d65ad6d0adef27a0d2ddf07191691bb19bbc0041b012",
+   "result": "76fd8d2fedc78abe5d7a0277eba6424dc6a6873388f621ff26a4303baa7bd1d3"
+  },
+  "C/arithmetic/fold-4": {
+   "files": "6764972ee0dd10517071f2ff513ab213de400708c8fdee1feeec3b6dff5b2ba1",
+   "inner_files": "9836bbceb80e2809a9956422eb31bd59325ac7775cc7e6f5f354c09f502e1a73",
+   "inner_nodes": "a835a9a9817ead029f0c4c4202be2fdfe974423c562e2b29f4e89d46dbd99d12",
+   "nodes": "39c8426f9775620dee8e0a26c702587b0bc2e4363479807e24e45dc42c8e5b2b",
+   "result": "e302b10d8d6d72330ff9b59c05f17c8d8d1e96a356613ac8ed5e6f079eb30a75"
+  },
+  "C/denial_of_service/fold-0": {
+   "files": "b2a10b6403e713db85416102b53d8575d0f7cd4f3d5af397ccc8f2e4f406f024",
+   "inner_files": "7dc12a10af95e00750803c0a02b901981008c422fad104e21aac3ef474c93575",
+   "inner_nodes": "19b1237107a918f3cb2a90fde04104a82f6c38d0be942d8edaec6bc4f1c767c0",
+   "nodes": "3dd267d7836f523982edbf6bd553d001428f2c9b8ff6278cebe5b9aabb72b6f7",
+   "result": "a0aea4cba932bb169b274950b29fb9a4c1403253c5299441a7c718f5764f040e"
+  },
+  "C/denial_of_service/fold-1": {
+   "files": "16a44b7bd067462f75b84d49f1209af643db52723c7083e5354a8891c2a721ee",
+   "inner_files": "90e5ba1359b7439a30f3195488be7fb095aa2720d4beaafb1d29af1597f46c72",
+   "inner_nodes": "b0005a39886f14c3bf21a132750e10240e5d4c8214d5e01324e88039078b8920",
+   "nodes": "b9cab821152dfc52ed83dd765d8d8f38e971dc39f5f159cb60fbdc3991fc80d6",
+   "result": "e923e1ce4e7d47e8ded0a93823ddbd2a6906e09d623f6a81b94801d3673ad408"
+  },
+  "C/denial_of_service/fold-2": {
+   "files": "60b2471d1a41362584dde6169a3afb25e06e4efe33463b8e2fca5bd6d2aff16a",
+   "inner_files": "e9fd44d81826632b90eb64b24f32ac83335a83c0b05c05d34f04da2a9c1df285",
+   "inner_nodes": "ac3887771aa0b8a0f65ce2bbb4760d1c26efcbd60e6d691ab353c8d8947a86e2",
+   "nodes": "628f4288c763cbec90463cb40bb931fbe8d711c4807e329cf4bd64e3254a00ff",
+   "result": "dfeb8a0b606f92687441762fd9ff6e357a49466b0fb83a91448fa398dff3a749"
+  },
+  "C/denial_of_service/fold-3": {
+   "files": "37d795186ea04e3acac2a0165de668c5a1f0ca17c3a1894249658dbee5309ffd",
+   "inner_files": "f476115f14180e521eb105703c9928f371ad81f640eb778c5caa1197b97a35f7",
+   "inner_nodes": "ec3530f26c1ca43f002ec52920e55b04691cf3af23c1a77a55f4f1907e584afa",
+   "nodes": "4dc5ac4e06fd7499b97d01af09787c328a1124b34fc418d0a96ed32dd2df4d33",
+   "result": "55c8da9e81d06555d79863db148a1e820b18c4669c7591caa3c8e26124a942ef"
+  },
+  "C/denial_of_service/fold-4": {
+   "files": "0e60b450ced7b865f45bc7a022508e6c1b505be14aa3f2238adea2dad475dd28",
+   "inner_files": "ceca4465891438405989f35b9d80a750b163e9729ba7baeccdd54eb89f8eece1",
+   "inner_nodes": "424fc8f9a81f1e4a370f8a68ef3f0ca245fb49cf28ef4464a964f72cc0e3f34c",
+   "nodes": "c68bc9be5a0addcd5851e7dd6f526596d1d347d0e7ef092364679defcccb4610",
+   "result": "d39a08befe284d517cc914fb05a9bbad06aac933bd3c34ebe2fcd29b3b0faf41"
+  },
+  "C/front_running/fold-0": {
+   "files": "0de88b4cca15afe92c7fa92fafe9ef040bade4adeec26533fe0ce1733717b7da",
+   "inner_files": "b809e13777c5a30b21446ef0b2f3a27ed7fdc5ea51e5171af9d1fe7923054aa6",
+   "inner_nodes": "1c995ef05486b3498ccd11eb5910a9382adbf4aadb2a9040beaa925b5cc6d0f2",
+   "nodes": "384cf4e2606ceb9d001b52d0ef347910998cd4211cbdfd49396f395f34fef4b2",
+   "result": "8dbf1207f0868b8cc52787f01dc42866f37de11fb8c59a6951631039cbdec3bd"
+  },
+  "C/front_running/fold-1": {
+   "files": "e97cedff1fc5387d2b9f5772af79ffdf42e99c1690c403bb16276d3a4802018a",
+   "inner_files": "7735a61716ce4c690ced7dafdb01351be161414c694dfae0abe0176df75f445b",
+   "inner_nodes": "d123cc49d165c74d83a3c40395a2f8b1df62834cad9f31e2b4762aea8c214236",
+   "nodes": "0db06c174134166c67b1ed17accc3b0f56f7cc69f1b67f3fb620253e5edd1071",
+   "result": "cd9a32300e359416a3ea403adc5cb1b9fc994352d67ae6a3edf925d134ef4825"
+  },
+  "C/front_running/fold-2": {
+   "files": "df125272fde9cd2161e76644e536b6e2c42bb302daaf7c0b8f68decbe911a2a0",
+   "inner_files": "270e5310c03ef1cecf16c745a9222cc45bfe0d8c96e28a35c4ce14101f4ca6b8",
+   "inner_nodes": "cf7abbe9428b58914c0125cf462417daa0d74f4a7fc6a7066696b3de0b9c86b6",
+   "nodes": "b0507725e68624cf1680d93ab709181684ce31697a37ba748de99c4f29660f73",
+   "result": "2ca19aacfaabf65b94681ada8771cb79ae493f91ca68bc0c4304b92189efb9e6"
+  },
+  "C/front_running/fold-3": {
+   "files": "b49653600541b91e357375c446ed2971a81484f9c6f23199e6b76092bb82eb09",
+   "inner_files": "71be1fa1f259a7ae7a3c5e74ff07c69e1e8e697d60c0d945925ff36de8f95daa",
+   "inner_nodes": "c5d44618da0df111f26732f11764af829cfadb33e86ebe86a85972b9b59a729e",
+   "nodes": "e8cb0dbb957bd094a4be5e341fc39f6614caa0c2a75fcea487a308be50de2823",
+   "result": "5ee12e4afa75ede65723242e3b697b45903898655f61e07059d125e62d88aec6"
+  },
+  "C/front_running/fold-4": {
+   "files": "273cc1ebb5052e0c9ab09891f0d58f0b8d6ea78c5ffd29cd4efbcd14158f7f62",
+   "inner_files": "775a5a356889fea0da4064a3c7d76e92a5676948a95704300c203725b6f2ce4a",
+   "inner_nodes": "9cc7acc7a1627dc3fbc151bd1d71b4db7570331a4b7b1b96daeb1a767d9e86a8",
+   "nodes": "526ff51e960908fa9ef0e98fb0d308c06f84400ca1e49eac1c0cb11ff48d0b87",
+   "result": "9ec417857782c9f5e82e4de5e33cca010a4069e265c2bddf2e09b200f4b5de88"
+  },
+  "C/reentrancy/fold-0": {
+   "files": "f4805f0be40ed9f0d2b51e1376e27e80d9327e68c7ac608a365572aea462c961",
+   "inner_files": "3f0ca6aae0313a37b21028482b7c88d4105837b55e675afba247c116dab53435",
+   "inner_nodes": "d6283a1cc7ed8c5291e865ed1bd9ec2cbedd473c4b37834451afaa66b7a04c29",
+   "nodes": "0644fe7e4a1b87193b1756c5e783fdb4723cfbfa391b98a6af423aaaa36847d4",
+   "result": "d46032fd944b200fa59bda7817d2e68d7042039cb5b6d806b1f5f9ddd407084e"
+  },
+  "C/reentrancy/fold-1": {
+   "files": "1b0075eeca4df48f0d034a1f2530674d611b393078b37f6a453bcaa7b2db8e8e",
+   "inner_files": "2e1cac6445aa35496ae1b00d125aafbba247e87e9773cae0c87fa8af01c531cf",
+   "inner_nodes": "514df73f3d5ca0bdb46b1db8455ed9a5de2a3b3c0d7fddc9d47bb2a254190cf4",
+   "nodes": "bb1829b44f271623c2e9a0147953aaf1387d2a1a1ed1f1302a3e427fb35c8d47",
+   "result": "f07ca239141f47575b6f9a5dbec444791ef4779889f67e9a00f32ae94a3a0ff3"
+  },
+  "C/reentrancy/fold-2": {
+   "files": "36d578c4b166ffa901fe6949accb5ed274d1839a8f40e3568bd342722511f1e3",
+   "inner_files": "6b1b6afcebc389dd39b8b800ab9b306dc0fcaa30921f2ac2702402c22d7f29c0",
+   "inner_nodes": "ab4c6c064b19c1c88ba27e76266389a74dd8de3f85ed3a813a89180ea946e363",
+   "nodes": "2fd089d6699eec95a484134df24028f10b3c3505dab8e4fe613e7405efc42db9",
+   "result": "7107d8e3998838364758d32605bf80fab68324d612334cfb2138ba26a0f01d53"
+  },
+  "C/reentrancy/fold-3": {
+   "files": "6f86f541175effc9d2173cbe5f0cf36545a574113f731c585ae9031802406fb1",
+   "inner_files": "85cdf40aa8d0423611ad16784368d7365fd3afd04b630ea1ead5ffa2f8216815",
+   "inner_nodes": "9909c406ad3d6daa138e8e075cd0c8f7019c56f6b9f71918034853df92aba719",
+   "nodes": "71527e8e5629ce0cd4d9ce530129f9a9c2fae34f5b2665631f70ed5bc593f5ec",
+   "result": "67441af016282e17798399002e8e08be7dbf23ae4cfd053aaa45271e1d26e1b3"
+  },
+  "C/reentrancy/fold-4": {
+   "files": "3be35ff111ed6a6bffbfbf9a1f8baf0e84d498bd12a5386d1fba3844cddc856d",
+   "inner_files": "b980354c9bc84d0e3a6c969ed91d25bab8cf32612a6ffb00089e1ba3274cd48c",
+   "inner_nodes": "2d16da1fe158e4d85a4ec289e78076959e2b6278e27ae79ffe0b600976761b7b",
+   "nodes": "3629394f92d8716f362168f3cdcb2287ca35890c8154bc6495bd6562fec4515a",
+   "result": "be6c06ba0eb64a79430a1d5d0250d6b61aabc01b6bb026041f654cf1cf10cdec"
+  },
+  "C/time_manipulation/fold-0": {
+   "files": "b4da2750a604f9342bc9754e8e812f603167f285aaca91c7de03eab3316564ce",
+   "inner_files": "f07899c30c819dec6701cbb5a2d0cf534be44f1b2370a39be7caaa063f948066",
+   "inner_nodes": "570fe4746c540a2d7dd3018666ca9fa695a5b1a027383f26b1e8b3976b072c25",
+   "nodes": "fd103ea48f980c7932e9f75f2acca84f84cbbca55d417eaae0e276d4af22cd8c",
+   "result": "d181cde0af45943e348536233958dcabe2baa3c3920316e3f267b869b92f1a59"
+  },
+  "C/time_manipulation/fold-1": {
+   "files": "13b24e5afa4c1ec9d55c7a225383638e065b8545e3d76c4ccbf9362afc1d8155",
+   "inner_files": "547d30c673cf4fc47a268d7b39ec565de914e4dd618970a90bca187bc65d1a7a",
+   "inner_nodes": "6643d6a2a17ad96378c7e6f02e12394bf1934ff24490310134f2500f0b0b7f43",
+   "nodes": "be3856fcfef9973f97773d956eb074ed121039987b7638f7a002b69b369629e7",
+   "result": "03750ec77aa50540945c21cf75ec94db777c802e4a225dd2b101d0dfbcf3822e"
+  },
+  "C/time_manipulation/fold-2": {
+   "files": "a5117d74e9e9b2167c75375fdb34faee4b16039cfd7e5827acc21b3a601f7860",
+   "inner_files": "8327277ac202b50a9d1433fc4f48d2f90006fb4882b80cbaf2e4ed885e00c1fb",
+   "inner_nodes": "e58c0476e7950b38e3a94cadd4622ce2d354e8510b37cbb62b38a1952f0ba47f",
+   "nodes": "0c326bac7e64f8b999ce3845363688030b4859e385a133a4344afca1662a1643",
+   "result": "d4014861be23912ef9af330edc34815602527e016a982c0017490245d16208a9"
+  },
+  "C/time_manipulation/fold-3": {
+   "files": "34c48d743370bf1d3a0049f90127d897e57ceca6c3034fa7f7c31c915ebdae50",
+   "inner_files": "73b55628039cfa2ee7ec7fe1cb2f2269fe11d6213ca8d48a362125f848bcaeae",
+   "inner_nodes": "24759427c86c7f5a1d3e6492275f0b0638376bbebfb9a7b81a631d49ec75f7dd",
+   "nodes": "5e1a935c77e52869bf438b1184ee43c6477518d626b0f52879da8bd3589a9240",
+   "result": "e6bb359779d1d5c51326be092140deb4f65f7464036cbe1e4cb03653ce9e4fa0"
+  },
+  "C/time_manipulation/fold-4": {
+   "files": "8c45d2617b4b387735d1c02f1d4d1f2f906b7840cb9981c59d903dcb06948928",
+   "inner_files": "279d698fe2d2fe13201d93714da8ab8591ec9e6eeea186e9a315104714f833d7",
+   "inner_nodes": "083e44bd5adc3612c35ec23db996b2b7464e16ef69cdb3b55e919cb6eea17fbf",
+   "nodes": "8445a8ea0895de3ca8f781751a3242a3e167b6df852f48abeb06c714a4353b60",
+   "result": "22a5eec196c36b62836c52e696cceffc947ea231c33183087805d13b6c1b0e57"
+  },
+  "C/unchecked_low_level_calls/fold-0": {
+   "files": "3674f8586defad441fa019df23ee4163452363b9412f2475b0ee62cfd28de482",
+   "inner_files": "b8e8c786900ded727b32d67fa02f72bbade9c433d792a7d0f8e87c09474b9b90",
+   "inner_nodes": "b5405ab28a357c520982486fb09527b69bae2e78c1929ec3f02eb7524fa78992",
+   "nodes": "87cc773ef4f6d47d097a5304b0c8b3325a2ec6347e85e2df12ac92117ecdbcfb",
+   "result": "5d51d11130a453be68c9fb3dad80db3ad1ca719c452c5cc27b38263e624cce50"
+  },
+  "C/unchecked_low_level_calls/fold-1": {
+   "files": "f30a1fa5cdf4809a3717c65a592a0e6eb4e8bbbe69fd34218ed554da23d36522",
+   "inner_files": "b20f674a38589160e5b266614a997e3723697f65f94335dddf54b15183e27ddb",
+   "inner_nodes": "290d3ee7b514cf0d7c2617296389a41d4dd07912ab3b9fa4fa830db986a98349",
+   "nodes": "15c3f27eb6f2380243c1158f12420261480c95c5010985f2b36dbe1f6726eb76",
+   "result": "cb61e4110b8cb9b9f004b38b2d2c38514470fe3b3470f4883ec655e22d92d036"
+  },
+  "C/unchecked_low_level_calls/fold-2": {
+   "files": "84904b965c761259b7544015dd789f2b0dc1a854ec0203123cffdcb56c93dc31",
+   "inner_files": "0c6cba42bdfc13dee8a86fd72e89fd1948910ecef29aa344c3b19e48752ae7f4",
+   "inner_nodes": "b61bc8aa30649d2019136a3ff6253c6cdcb2d01506f54a31f8b9d7c8d43c294f",
+   "nodes": "2c322468057866f8d054fef4ae38030f909e347a57fd6ce0a65259dca4c9412f",
+   "result": "e6ed15d194e108e32450d42b93a98489877c574726348ed12430d93186013d5d"
+  },
+  "C/unchecked_low_level_calls/fold-3": {
+   "files": "b18a39ef2f80d0bc26790ab6e36b44dc3d63e01e63fab4922f0fbf23164d3b3e",
+   "inner_files": "c515e8c179d6edaa7d45c8ccb5b4ade8545cd2823fa471cb5bc2e938b7b34952",
+   "inner_nodes": "8f10048cab6aefd6c4ab9052fb29007204e81b0aa740d3f7f587d606c890ff57",
+   "nodes": "8281f8391faef836424e429415da15bef105cbea4181984e1d449b94f7acffbb",
+   "result": "0119c0f3fc0afa8147428a282ea8ae674b931c140d5057a44429ad8acdaa3dfb"
+  },
+  "C/unchecked_low_level_calls/fold-4": {
+   "files": "6c186443619808544867ba647b79401141740b389aa426168cfbcfeef3c2707a",
+   "inner_files": "5a205a84733c3231955a4d40d666f56cb4626f4d567b4b17758cf8e7b9d13398",
+   "inner_nodes": "ad0672023fed9dbedbf61f0aa770e8fe3a3bd1a95cbc1aa12a2651d85f801a33",
+   "nodes": "b052ad2d53cb69e69e5256a46709d0c79c5285a573d2fcb088c0263c46d3bf6e",
+   "result": "bd016ea62c68e51ba90516a2b373320f05c2d4334f40520387de6d5fce2180cf"
+  }
+ },
+ "exposures": {
+  "inner_exact": 24,
+  "inner_group": 574,
+  "test_exact": 29,
+  "test_group": 708
+ },
+ "folds": {
+  "C/access_control/fold-0": {
+   "audit": {
+    "exact": [
+     "dappscan_bb51999b15_LeadStake.sol"
+    ],
+    "group": 11,
+    "held_nodes": 10771,
+    "local": {
+     "fit_nodes": 55756,
+     "held_out_files": [
+      55,
+      56,
+      61,
+      76
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 101,
+       "LLMAV": 68,
+       "SolidiFI": 79
+      },
+      "included": {
+       "DAppSCAN": 101,
+       "LLMAV": 68,
+       "SolidiFI": 79
+      },
+      "included_sha256": "107227531fe78a50c137bbef99fd9a91e29ec8b564c87cecb5e54728bcb04d2e",
+      "n_files": 248
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 101,
+       "LLMAV": 68,
+       "SolidiFI": 79
+      },
+      "included": {
+       "DAppSCAN": 101,
+       "LLMAV": 68
+      },
+      "included_sha256": "1bdad7b04a626de28eab818a6a2f3f12ae6020079385b96e38ad46efc2900a4f",
+      "n_files": 169
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 101,
+       "LLMAV": 68,
+       "SolidiFI": 79
+      },
+      "included": {
+       "DAppSCAN": 101,
+       "LLMAV": 68
+      },
+      "included_sha256": "1bdad7b04a626de28eab818a6a2f3f12ae6020079385b96e38ad46efc2900a4f",
+      "n_files": 169
+     }
+    },
+    "partition": "7ee2be0f7ed49668b50f5a2ffc9fd5a653e9dd1863525aebd6f5c3f38a7134d4",
+    "size": 56
+   },
+   "inner": {
+    "exact": [
+     "dappscan_bc95411ef2_MonstaPresale.sol"
+    ],
+    "group": 7,
+    "held_nodes": 14220,
+    "local": {
+     "fit_nodes": 41536,
+     "held_out_files": [
+      47,
+      42,
+      41,
+      58
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 73,
+       "LLMAV": 53,
+       "SolidiFI": 62
+      },
+      "included": {
+       "DAppSCAN": 73,
+       "LLMAV": 53,
+       "SolidiFI": 62
+      },
+      "included_sha256": "ee6efad243df40100953969c148aaf50a577540ad4a9973db0c9adeeb4b6ee73",
+      "n_files": 188
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 73,
+       "LLMAV": 53,
+       "SolidiFI": 62
+      },
+      "included": {
+       "DAppSCAN": 73,
+       "LLMAV": 53
+      },
+      "included_sha256": "d8e6c4da56404a577aa6cd690fc6cbf7a379dd800962783a25dd8f95b573dd07",
+      "n_files": 126
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 73,
+       "LLMAV": 53,
+       "SolidiFI": 62
+      },
+      "included": {
+       "DAppSCAN": 73,
+       "LLMAV": 53
+      },
+      "included_sha256": "d8e6c4da56404a577aa6cd690fc6cbf7a379dd800962783a25dd8f95b573dd07",
+      "n_files": 126
+     }
+    },
+    "partition": "da748884eefd31e982c7039e52deb892cc51753dd8b4c3f1a3cd097763203f49",
+    "size": 60
+   },
+   "tables": {
+    "files": "aff8b80fb805f4bc878f6ed1c2f40b85073e7b7ee42e005486a918c9de6a40a4",
+    "inner_files": "6137a8b2a8039628afd4a67bd2474d61de3432ab2d74e104537280971cdd0246"
+   }
+  },
+  "C/access_control/fold-1": {
+   "audit": {
+    "exact": [
+     "dappscan_bc95411ef2_MonstaPresale.sol"
+    ],
+    "group": 9,
+    "held_nodes": 14220,
+    "local": {
+     "fit_nodes": 52307,
+     "held_out_files": [
+      64,
+      52,
+      55,
+      73
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 92,
+       "LLMAV": 69,
+       "SolidiFI": 83
+      },
+      "included": {
+       "DAppSCAN": 92,
+       "LLMAV": 69,
+       "SolidiFI": 83
+      },
+      "included_sha256": "fee56c22ac80db3b0138c86d349e6fcab22773324ffba64a7f16fe15c006f243",
+      "n_files": 244
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 92,
+       "LLMAV": 69,
+       "SolidiFI": 83
+      },
+      "included": {
+       "DAppSCAN": 92,
+       "LLMAV": 69
+      },
+      "included_sha256": "871f6d347d3d7205bf4a0b77546b8f6ac73e0bbf0446c6f6fe096917fd7b9c33",
+      "n_files": 161
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 92,
+       "LLMAV": 69,
+       "SolidiFI": 83
+      },
+      "included": {
+       "DAppSCAN": 92,
+       "LLMAV": 69
+      },
+      "included_sha256": "871f6d347d3d7205bf4a0b77546b8f6ac73e0bbf0446c6f6fe096917fd7b9c33",
+      "n_files": 161
+     }
+    },
+    "partition": "845df52d9da69d40731ba6ae02a33c6aaedb02dc7be65d6e27fb6a8a5c411673",
+    "size": 60
+   },
+   "inner": {
+    "exact": [],
+    "group": 10,
+    "held_nodes": 12294,
+    "local": {
+     "fit_nodes": 40013,
+     "held_out_files": [
+      55,
+      40,
+      40,
+      56
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 68,
+       "LLMAV": 53,
+       "SolidiFI": 70
+      },
+      "included": {
+       "DAppSCAN": 68,
+       "LLMAV": 53,
+       "SolidiFI": 70
+      },
+      "included_sha256": "e81e3ff0a80e6fd75af5db4ccfd43f612b26dfc110ec40b6c1723c4eec07bf59",
+      "n_files": 191
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 68,
+       "LLMAV": 53,
+       "SolidiFI": 70
+      },
+      "included": {
+       "DAppSCAN": 68,
+       "LLMAV": 53
+      },
+      "included_sha256": "7298301661ebabaf89fd8e2f63b0decc455d0a0d8e8e16db231c694502c1260a",
+      "n_files": 121
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 68,
+       "LLMAV": 53,
+       "SolidiFI": 70
+      },
+      "included": {
+       "DAppSCAN": 68,
+       "LLMAV": 53
+      },
+      "included_sha256": "7298301661ebabaf89fd8e2f63b0decc455d0a0d8e8e16db231c694502c1260a",
+      "n_files": 121
+     }
+    },
+    "partition": "5f7b93b95a42112a87edc300c77d6a3b852e450fa8de7fec77ef69315bc52959",
+    "size": 53
+   },
+   "tables": {
+    "files": "34880ac6de5ad34c807608a3449766a56efc2d70385fbf8f48d235e7977b3841",
+    "inner_files": "5dc496425b6d1a652a24897afade74a72eb868fe4e81faccbf01297dab80f19a"
+   }
+  },
+  "C/access_control/fold-2": {
+   "audit": {
+    "exact": [],
+    "group": 11,
+    "held_nodes": 12294,
+    "local": {
+     "fit_nodes": 54233,
+     "held_out_files": [
+      63,
+      54,
+      60,
+      74
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 96,
+       "LLMAV": 68,
+       "SolidiFI": 87
+      },
+      "included": {
+       "DAppSCAN": 96,
+       "LLMAV": 68,
+       "SolidiFI": 87
+      },
+      "included_sha256": "50abdc212d08d0465e0581dc4c254cd414e22f055c21db46c9176c3e40103106",
+      "n_files": 251
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 96,
+       "LLMAV": 68,
+       "SolidiFI": 87
+      },
+      "included": {
+       "DAppSCAN": 96,
+       "LLMAV": 68
+      },
+      "included_sha256": "059b5a237e2179cbb451b9f56a344b11e7e18b37fd83178f962a120979022a6f",
+      "n_files": 164
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 96,
+       "LLMAV": 68,
+       "SolidiFI": 87
+      },
+      "included": {
+       "DAppSCAN": 96,
+       "LLMAV": 68
+      },
+      "included_sha256": "059b5a237e2179cbb451b9f56a344b11e7e18b37fd83178f962a120979022a6f",
+      "n_files": 164
+     }
+    },
+    "partition": "9baa458e3e009442498acfb342cb8f514d04160ee638b4d6410f219729fa0b6a",
+    "size": 53
+   },
+   "inner": {
+    "exact": [
+     "dappscan_de90f3ae21_MonstaPresale.sol"
+    ],
+    "group": 13,
+    "held_nodes": 15904,
+    "local": {
+     "fit_nodes": 38329,
+     "held_out_files": [
+      39,
+      41,
+      48,
+      53
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 69,
+       "LLMAV": 50,
+       "SolidiFI": 62
+      },
+      "included": {
+       "DAppSCAN": 69,
+       "LLMAV": 50,
+       "SolidiFI": 62
+      },
+      "included_sha256": "245a3b5f75a03b27e313f56d6a4874a37e08e6abc4bc68923c8d211de707fba8",
+      "n_files": 181
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 69,
+       "LLMAV": 50,
+       "SolidiFI": 62
+      },
+      "included": {
+       "DAppSCAN": 69,
+       "LLMAV": 50
+      },
+      "included_sha256": "3417719522b7b5365e2d8ce321f80ce2119758ce8147f8c8ecd451fdc30f717b",
+      "n_files": 119
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 69,
+       "LLMAV": 50,
+       "SolidiFI": 62
+      },
+      "included": {
+       "DAppSCAN": 69,
+       "LLMAV": 50
+      },
+      "included_sha256": "3417719522b7b5365e2d8ce321f80ce2119758ce8147f8c8ecd451fdc30f717b",
+      "n_files": 119
+     }
+    },
+    "partition": "d5228d202a0fc0ea5ea72a3507e25f4fe0b32803218d4c84bc222989b3d14aee",
+    "size": 70
+   },
+   "tables": {
+    "files": "2c6862f08cbd3698a3d2c82b6eeb14187baea2ed1696e899f15388824c83cfb7",
+    "inner_files": "d2b7158448ba8faa45aff4ac3041e297e25c2d32c8b29683a8ca18c19c4a3446"
+   }
+  },
+  "C/access_control/fold-3": {
+   "audit": {
+    "exact": [
+     "dappscan_de90f3ae21_MonstaPresale.sol"
+    ],
+    "group": 16,
+    "held_nodes": 15904,
+    "local": {
+     "fit_nodes": 50623,
+     "held_out_files": [
+      48,
+      53,
+      63,
+      70
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 93,
+       "LLMAV": 66,
+       "SolidiFI": 75
+      },
+      "included": {
+       "DAppSCAN": 93,
+       "LLMAV": 66,
+       "SolidiFI": 75
+      },
+      "included_sha256": "e37e819257fb1196e99986de54b8bfcf34e35dfde791ef3bc02bdb11d070512a",
+      "n_files": 234
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 93,
+       "LLMAV": 66,
+       "SolidiFI": 75
+      },
+      "included": {
+       "DAppSCAN": 93,
+       "LLMAV": 66
+      },
+      "included_sha256": "26e3909c56706af2e7f9552b5b8ef3a35460223fb3c41f76fb5bdc4c207c1abf",
+      "n_files": 159
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 93,
+       "LLMAV": 66,
+       "SolidiFI": 75
+      },
+      "included": {
+       "DAppSCAN": 93,
+       "LLMAV": 66
+      },
+      "included_sha256": "26e3909c56706af2e7f9552b5b8ef3a35460223fb3c41f76fb5bdc4c207c1abf",
+      "n_files": 159
+     }
+    },
+    "partition": "89985d0967ddc511c42803d65b564b5e600df205cf01995004d003c103e2afb0",
+    "size": 70
+   },
+   "inner": {
+    "exact": [
+     "dappscan_73ff2cd71d_LeadStake.sol"
+    ],
+    "group": 8,
+    "held_nodes": 13338,
+    "local": {
+     "fit_nodes": 37285,
+     "held_out_files": [
+      34,
+      36,
+      49,
+      50
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 71,
+       "LLMAV": 47,
+       "SolidiFI": 51
+      },
+      "included": {
+       "DAppSCAN": 71,
+       "LLMAV": 47,
+       "SolidiFI": 51
+      },
+      "included_sha256": "7e0532849420224c7935cf11805af08cfd742980aa375f13b26a42fc423c6373",
+      "n_files": 169
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 71,
+       "LLMAV": 47,
+       "SolidiFI": 51
+      },
+      "included": {
+       "DAppSCAN": 71,
+       "LLMAV": 47
+      },
+      "included_sha256": "81f43198d8e6e103ca3151d9e4b6db42ca4abe0a937bd454a396463b6511b8d1",
+      "n_files": 118
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 71,
+       "LLMAV": 47,
+       "SolidiFI": 51
+      },
+      "included": {
+       "DAppSCAN": 71,
+       "LLMAV": 47
+      },
+      "included_sha256": "81f43198d8e6e103ca3151d9e4b6db42ca4abe0a937bd454a396463b6511b8d1",
+      "n_files": 118
+     }
+    },
+    "partition": "65027b1aeb1395e9a25b209bd1edfab4f7d57be0fed9617e17b3a6b6fdba1fde",
+    "size": 65
+   },
+   "tables": {
+    "files": "f4c0ed3a032f433f1070d04e84a55c933d7a57c0c5bf6c4bff8cc37138914fae",
+    "inner_files": "56238c415b5b3cd6c9c25d6be8d3e435aea1630436fb4a16f8cb27d532320100"
+   }
+  },
+  "C/access_control/fold-4": {
+   "audit": {
+    "exact": [
+     "dappscan_73ff2cd71d_LeadStake.sol"
+    ],
+    "group": 12,
+    "held_nodes": 13338,
+    "local": {
+     "fit_nodes": 53189,
+     "held_out_files": [
+      58,
+      49,
+      61,
+      71
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 98,
+       "LLMAV": 65,
+       "SolidiFI": 76
+      },
+      "included": {
+       "DAppSCAN": 98,
+       "LLMAV": 65,
+       "SolidiFI": 76
+      },
+      "included_sha256": "f0bdf1d59e6221b8a770c2ab3e9976cc8e1351cd2cd920bef10b2cdb86b4d858",
+      "n_files": 239
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 98,
+       "LLMAV": 65,
+       "SolidiFI": 76
+      },
+      "included": {
+       "DAppSCAN": 98,
+       "LLMAV": 65
+      },
+      "included_sha256": "77665453ab6fce32330b23e00b6771306e9663fe33ce117b821a222f93c6e315",
+      "n_files": 163
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 98,
+       "LLMAV": 65,
+       "SolidiFI": 76
+      },
+      "included": {
+       "DAppSCAN": 98,
+       "LLMAV": 65
+      },
+      "included_sha256": "77665453ab6fce32330b23e00b6771306e9663fe33ce117b821a222f93c6e315",
+      "n_files": 163
+     }
+    },
+    "partition": "83ff44ff14d94e09ad37fe1daa5b994b0218380a7466b320194efb45044de68f",
+    "size": 65
+   },
+   "inner": {
+    "exact": [],
+    "group": 10,
+    "held_nodes": 10771,
+    "local": {
+     "fit_nodes": 42418,
+     "held_out_files": [
+      41,
+      39,
+      47,
+      56
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 79,
+       "LLMAV": 49,
+       "SolidiFI": 55
+      },
+      "included": {
+       "DAppSCAN": 79,
+       "LLMAV": 49,
+       "SolidiFI": 55
+      },
+      "included_sha256": "8d866e77f57cca6331b4e56735da0969f0ceed8f58c3cba48a53df3e144c9bb3",
+      "n_files": 183
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 79,
+       "LLMAV": 49,
+       "SolidiFI": 55
+      },
+      "included": {
+       "DAppSCAN": 79,
+       "LLMAV": 49
+      },
+      "included_sha256": "a26d66c21856b0ef2afa133c7c4f6d63e07d31055eb3875ce94871cfd4708058",
+      "n_files": 128
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 79,
+       "LLMAV": 49,
+       "SolidiFI": 55
+      },
+      "included": {
+       "DAppSCAN": 79,
+       "LLMAV": 49
+      },
+      "included_sha256": "a26d66c21856b0ef2afa133c7c4f6d63e07d31055eb3875ce94871cfd4708058",
+      "n_files": 128
+     }
+    },
+    "partition": "bfa377a869ccc89e1ac438f6762909437ab5f235eee6112be6ca5a6f8f39ae42",
+    "size": 56
+   },
+   "tables": {
+    "files": "82eeb8702de3c1d5f5c1205f7784a1efec70aec8310dadeb6b1b32c763bd0313",
+    "inner_files": "e3439edbc9dd996fe6bbac8265a7700448bd042342f35d272c78f758056b4602"
+   }
+  },
+  "C/arithmetic/fold-0": {
+   "audit": {
+    "exact": [],
+    "group": 60,
+    "held_nodes": 38958,
+    "local": {
+     "fit_nodes": 134953,
+     "held_out_files": [
+      266,
+      310,
+      302,
+      302
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 187,
+       "LLMAV": 911,
+       "SolidiFI": 82
+      },
+      "included": {
+       "DAppSCAN": 187,
+       "LLMAV": 911,
+       "SolidiFI": 82
+      },
+      "included_sha256": "3b4563d9114a0766860e4311220b477bcefc376ee2db25a0833eb817d1b6f036",
+      "n_files": 1180
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 187,
+       "LLMAV": 911,
+       "SolidiFI": 82
+      },
+      "included": {
+       "DAppSCAN": 187,
+       "LLMAV": 911
+      },
+      "included_sha256": "a8b6fb17372f3d390627c6e94ba63628e7b95d89cb55014ed0d9835009ae1d7a",
+      "n_files": 1098
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 187,
+       "LLMAV": 911,
+       "SolidiFI": 82
+      },
+      "included": {
+       "DAppSCAN": 187,
+       "LLMAV": 911
+      },
+      "included_sha256": "a8b6fb17372f3d390627c6e94ba63628e7b95d89cb55014ed0d9835009ae1d7a",
+      "n_files": 1098
+     }
+    },
+    "partition": "0ec7f492a8109da9437748151b4d58ba1fa7384e79ac449f4fa1c7336b3bf0c0",
+    "size": 284
+   },
+   "inner": {
+    "exact": [
+     "dappscan_615dd7507b_FinToken.sol"
+    ],
+    "group": 61,
+    "held_nodes": 37873,
+    "local": {
+     "fit_nodes": 97080,
+     "held_out_files": [
+      199,
+      230,
+      237,
+      211
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 132,
+       "LLMAV": 678,
+       "SolidiFI": 67
+      },
+      "included": {
+       "DAppSCAN": 132,
+       "LLMAV": 678,
+       "SolidiFI": 67
+      },
+      "included_sha256": "146a44a573a9ee69442063897bfb4776eba7b513a216fb017edffdbf5dd603ae",
+      "n_files": 877
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 132,
+       "LLMAV": 678,
+       "SolidiFI": 67
+      },
+      "included": {
+       "DAppSCAN": 132,
+       "LLMAV": 678
+      },
+      "included_sha256": "659b173a500308b188c31315a756ab7960c786248bd4c0a9dbee586323e14db4",
+      "n_files": 810
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 132,
+       "LLMAV": 678,
+       "SolidiFI": 67
+      },
+      "included": {
+       "DAppSCAN": 132,
+       "LLMAV": 678
+      },
+      "included_sha256": "659b173a500308b188c31315a756ab7960c786248bd4c0a9dbee586323e14db4",
+      "n_files": 810
+     }
+    },
+    "partition": "f4886f2dcfb881f73025850ca75d904a1960b9da82724090fe2ad7565106944a",
+    "size": 303
+   },
+   "tables": {
+    "files": "4bf0030bf7890bf05414376316b9170133b36b3f389484c6aa63f079d08aea3a",
+    "inner_files": "3e0030e50f2995ac584b71014ff29a32c9b675b3b1ab88fa01511e937423dd35"
+   }
+  },
+  "C/arithmetic/fold-1": {
+   "audit": {
+    "exact": [
+     "dappscan_615dd7507b_FinToken.sol"
+    ],
+    "group": 69,
+    "held_nodes": 37873,
+    "local": {
+     "fit_nodes": 136038,
+     "held_out_files": [
+      276,
+      291,
+      314,
+      280
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 189,
+       "LLMAV": 887,
+       "SolidiFI": 85
+      },
+      "included": {
+       "DAppSCAN": 189,
+       "LLMAV": 887,
+       "SolidiFI": 85
+      },
+      "included_sha256": "9abbd227885ab514bb53faa187e5bba5f0043d7b278fa6e8c477e716515b413a",
+      "n_files": 1161
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 189,
+       "LLMAV": 887,
+       "SolidiFI": 85
+      },
+      "included": {
+       "DAppSCAN": 189,
+       "LLMAV": 887
+      },
+      "included_sha256": "fb22d3913cc853dadac27bd628c508f6dbb6141bebc04ed0a14244624ecfc17a",
+      "n_files": 1076
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 189,
+       "LLMAV": 887,
+       "SolidiFI": 85
+      },
+      "included": {
+       "DAppSCAN": 189,
+       "LLMAV": 887
+      },
+      "included_sha256": "fb22d3913cc853dadac27bd628c508f6dbb6141bebc04ed0a14244624ecfc17a",
+      "n_files": 1076
+     }
+    },
+    "partition": "89d1fa1d63ff00a1f0518584c9e9a5c71e364d0f4051c09d37b062d59d9e9f04",
+    "size": 303
+   },
+   "inner": {
+    "exact": [
+     "buggy_36.sol"
+    ],
+    "group": 65,
+    "held_nodes": 35270,
+    "local": {
+     "fit_nodes": 100768,
+     "held_out_files": [
+      217,
+      215,
+      230,
+      207
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 141,
+       "LLMAV": 659,
+       "SolidiFI": 69
+      },
+      "included": {
+       "DAppSCAN": 141,
+       "LLMAV": 659,
+       "SolidiFI": 69
+      },
+      "included_sha256": "8ab300ed69f94e08cc84d6bed985eea23d69e3aba61ab3a7824e0463420b73d5",
+      "n_files": 869
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 141,
+       "LLMAV": 659,
+       "SolidiFI": 69
+      },
+      "included": {
+       "DAppSCAN": 141,
+       "LLMAV": 659
+      },
+      "included_sha256": "ddcb58408d506bb9433f0be2dc2f84d71b4c2709826e23a1f7037a7b5626558e",
+      "n_files": 800
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 141,
+       "LLMAV": 659,
+       "SolidiFI": 69
+      },
+      "included": {
+       "DAppSCAN": 141,
+       "LLMAV": 659
+      },
+      "included_sha256": "ddcb58408d506bb9433f0be2dc2f84d71b4c2709826e23a1f7037a7b5626558e",
+      "n_files": 800
+     }
+    },
+    "partition": "e420bfb1e8ecd8a292f17704cf6eb854749d661ce04b8bf09427cd3070ad6ad6",
+    "size": 292
+   },
+   "tables": {
+    "files": "cb87ee3b20a34acc58b1f90b85a8d318ecb1ca365e4d7c9ea6bad138bc93eaf2",
+    "inner_files": "d80be87ebe94c4f07c390659d75cafbf524ea470cb17affa483c65d1d1130685"
+   }
+  },
+  "C/arithmetic/fold-2": {
+   "audit": {
+    "exact": [
+     "buggy_36.sol"
+    ],
+    "group": 82,
+    "held_nodes": 35270,
+    "local": {
+     "fit_nodes": 138641,
+     "held_out_files": [
+      284,
+      295,
+      295,
+      298
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 196,
+       "LLMAV": 892,
+       "SolidiFI": 84
+      },
+      "included": {
+       "DAppSCAN": 196,
+       "LLMAV": 892,
+       "SolidiFI": 84
+      },
+      "included_sha256": "ff2d1a5589c34d97f5e2ce798c3b1f332699b786b1822d8923860305abcee9d1",
+      "n_files": 1172
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 196,
+       "LLMAV": 892,
+       "SolidiFI": 84
+      },
+      "included": {
+       "DAppSCAN": 196,
+       "LLMAV": 892
+      },
+      "included_sha256": "ba06bbd32dc7e77e630ec1cc3a6b85f1d2172160e108e8c991ff38c5acedfe8c",
+      "n_files": 1088
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 196,
+       "LLMAV": 892,
+       "SolidiFI": 84
+      },
+      "included": {
+       "DAppSCAN": 196,
+       "LLMAV": 892
+      },
+      "included_sha256": "ba06bbd32dc7e77e630ec1cc3a6b85f1d2172160e108e8c991ff38c5acedfe8c",
+      "n_files": 1088
+     }
+    },
+    "partition": "e2e569445e2b9dcf8fa693c7ae1c43b2ef3959c76f8efa26acb1497da0be56fa",
+    "size": 292
+   },
+   "inner": {
+    "exact": [],
+    "group": 55,
+    "held_nodes": 29729,
+    "local": {
+     "fit_nodes": 108912,
+     "held_out_files": [
+      212,
+      223,
+      223,
+      232
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 152,
+       "LLMAV": 680,
+       "SolidiFI": 58
+      },
+      "included": {
+       "DAppSCAN": 152,
+       "LLMAV": 680,
+       "SolidiFI": 58
+      },
+      "included_sha256": "acba76b13310a2650048e7447b64ddfe8248aabb2ea7ed3ba49171e30f88b06f",
+      "n_files": 890
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 152,
+       "LLMAV": 680,
+       "SolidiFI": 58
+      },
+      "included": {
+       "DAppSCAN": 152,
+       "LLMAV": 680
+      },
+      "included_sha256": "119f3ed601277dc7e6f1bea3eb2909b67d029aee19aa5fc54d6aa0b284e06d41",
+      "n_files": 832
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 152,
+       "LLMAV": 680,
+       "SolidiFI": 58
+      },
+      "included": {
+       "DAppSCAN": 152,
+       "LLMAV": 680
+      },
+      "included_sha256": "119f3ed601277dc7e6f1bea3eb2909b67d029aee19aa5fc54d6aa0b284e06d41",
+      "n_files": 832
+     }
+    },
+    "partition": "697d3d8a9b3adc960c22c9a1f6aad02758b21f14b41ce9f40dc398d5fe91c1b6",
+    "size": 282
+   },
+   "tables": {
+    "files": "01514a8bd67a182153cc77821fd5923c91c090e92d405e68756eadf81cbdc1cc",
+    "inner_files": "54cabb679f3926c420c8b0902558a1a75e0d9b1ed54adda032d2a1eeb25aa816"
+   }
+  },
+  "C/arithmetic/fold-3": {
+   "audit": {
+    "exact": [
+     "buggy_22.sol"
+    ],
+    "group": 67,
+    "held_nodes": 29729,
+    "local": {
+     "fit_nodes": 144182,
+     "held_out_files": [
+      271,
+      299,
+      307,
+      305
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 200,
+       "LLMAV": 908,
+       "SolidiFI": 74
+      },
+      "included": {
+       "DAppSCAN": 200,
+       "LLMAV": 908,
+       "SolidiFI": 74
+      },
+      "included_sha256": "ab144e223b9aca7400108942dd92a789081c9b13a695ea459b119b59940cff6e",
+      "n_files": 1182
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 200,
+       "LLMAV": 908,
+       "SolidiFI": 74
+      },
+      "included": {
+       "DAppSCAN": 200,
+       "LLMAV": 908
+      },
+      "included_sha256": "fec568e6e830672611c54537b2f756f84031b301499f3cc8762c3d8af9241d5b",
+      "n_files": 1108
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 200,
+       "LLMAV": 908,
+       "SolidiFI": 74
+      },
+      "included": {
+       "DAppSCAN": 200,
+       "LLMAV": 908
+      },
+      "included_sha256": "fec568e6e830672611c54537b2f756f84031b301499f3cc8762c3d8af9241d5b",
+      "n_files": 1108
+     }
+    },
+    "partition": "4f1171b0f48cd54c261651bfd9aab27cf7bdb7b3343e204e5c4a169a478131dc",
+    "size": 282
+   },
+   "inner": {
+    "exact": [
+     "dappscan_9fc0d5efdf_FinToken.sol"
+    ],
+    "group": 60,
+    "held_nodes": 32081,
+    "local": {
+     "fit_nodes": 112101,
+     "held_out_files": [
+      203,
+      217,
+      226,
+      233
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 160,
+       "LLMAV": 670,
+       "SolidiFI": 49
+      },
+      "included": {
+       "DAppSCAN": 160,
+       "LLMAV": 670,
+       "SolidiFI": 49
+      },
+      "included_sha256": "e00028ef314fd59e888da58df9184d479bdc17fbe4167892b2b8bd88a4190ff6",
+      "n_files": 879
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 160,
+       "LLMAV": 670,
+       "SolidiFI": 49
+      },
+      "included": {
+       "DAppSCAN": 160,
+       "LLMAV": 670
+      },
+      "included_sha256": "f4c664e665b2016d259371839448f18f0e8a114fea50f4a115f845219dcf781e",
+      "n_files": 830
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 160,
+       "LLMAV": 670,
+       "SolidiFI": 49
+      },
+      "included": {
+       "DAppSCAN": 160,
+       "LLMAV": 670
+      },
+      "included_sha256": "f4c664e665b2016d259371839448f18f0e8a114fea50f4a115f845219dcf781e",
+      "n_files": 830
+     }
+    },
+    "partition": "41d7b77e43662cb3754da85873e6359e67598a1bd6efed0c932eb38f2eab38b1",
+    "size": 303
+   },
+   "tables": {
+    "files": "c4b4f11a612e2fdd588e38a342986bd6415f21ec65e911d76024c804e4caad12",
+    "inner_files": "942c580f23fa178470df52ddc0cfa2a980ab5558459271f095ef36fbc2010a4e"
+   }
+  },
+  "C/arithmetic/fold-4": {
+   "audit": {
+    "exact": [
+     "dappscan_9fc0d5efdf_FinToken.sol"
+    ],
+    "group": 70,
+    "held_nodes": 32081,
+    "local": {
+     "fit_nodes": 141830,
+     "held_out_files": [
+      275,
+      289,
+      298,
+      299
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 204,
+       "LLMAV": 882,
+       "SolidiFI": 75
+      },
+      "included": {
+       "DAppSCAN": 204,
+       "LLMAV": 882,
+       "SolidiFI": 75
+      },
+      "included_sha256": "e75fddcb4122499cb7ae065afa6496873290230eefe0ac78dadc0b90b5313071",
+      "n_files": 1161
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 204,
+       "LLMAV": 882,
+       "SolidiFI": 75
+      },
+      "included": {
+       "DAppSCAN": 204,
+       "LLMAV": 882
+      },
+      "included_sha256": "7889d62d284a71d502932e2280fa8ae733c5775e026e115d61e7870cd3aa54a4",
+      "n_files": 1086
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 204,
+       "LLMAV": 882,
+       "SolidiFI": 75
+      },
+      "included": {
+       "DAppSCAN": 204,
+       "LLMAV": 882
+      },
+      "included_sha256": "7889d62d284a71d502932e2280fa8ae733c5775e026e115d61e7870cd3aa54a4",
+      "n_files": 1086
+     }
+    },
+    "partition": "6103ef5bc503128a06d2e48d4b16dd983e8bf7610e4cacfd272fb8c0ccb83501",
+    "size": 303
+   },
+   "inner": {
+    "exact": [],
+    "group": 48,
+    "held_nodes": 38958,
+    "local": {
+     "fit_nodes": 102872,
+     "held_out_files": [
+      198,
+      228,
+      221,
+      230
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 147,
+       "LLMAV": 673,
+       "SolidiFI": 57
+      },
+      "included": {
+       "DAppSCAN": 147,
+       "LLMAV": 673,
+       "SolidiFI": 57
+      },
+      "included_sha256": "3e0a566a934d58e27cb9893b106e8ecb74bef3c82ad2af7b69ba53f0ebd0b0c9",
+      "n_files": 877
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 147,
+       "LLMAV": 673,
+       "SolidiFI": 57
+      },
+      "included": {
+       "DAppSCAN": 147,
+       "LLMAV": 673
+      },
+      "included_sha256": "f164b1ad159dddbfc8d3ac332444c4e9c612df9cc3e34bb31e22a10cf0eff023",
+      "n_files": 820
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 147,
+       "LLMAV": 673,
+       "SolidiFI": 57
+      },
+      "included": {
+       "DAppSCAN": 147,
+       "LLMAV": 673
+      },
+      "included_sha256": "f164b1ad159dddbfc8d3ac332444c4e9c612df9cc3e34bb31e22a10cf0eff023",
+      "n_files": 820
+     }
+    },
+    "partition": "fc4b9e6adfdbe772418746a1173800bd86051d912ae0e44bfb066610eb9742db",
+    "size": 284
+   },
+   "tables": {
+    "files": "eec05757c785eebe68251d7e9bb2a84958f570cae6fe1a32eebb25eff40ee354",
+    "inner_files": "f72ac771ebc54a41d769cbcb52979c69d0fa6d2f8e4d38b3d45b89357a101d79"
+   }
+  },
+  "C/denial_of_service/fold-0": {
+   "audit": {
+    "exact": [
+     "buggy_36.sol",
+     "dappscan_537167fdb6_Vesting.sol",
+     "dappscan_d43bed7a17_YieldFarm.sol",
+     "dappscan_e770f58a9a_YieldFarm.sol"
+    ],
+    "group": 16,
+    "held_nodes": 29013,
+    "local": {
+     "fit_nodes": 108226,
+     "held_out_files": [
+      90,
+      96,
+      121,
+      96
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 146,
+       "LLMAV": 179,
+       "SolidiFI": 78
+      },
+      "included": {
+       "DAppSCAN": 146,
+       "LLMAV": 179,
+       "SolidiFI": 78
+      },
+      "included_sha256": "9eee8640fb604fdcc1a62bdc99d8802d7f60d6838a32692e468c64b5b886cc8f",
+      "n_files": 403
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 146,
+       "LLMAV": 179,
+       "SolidiFI": 78
+      },
+      "included": {
+       "DAppSCAN": 146,
+       "LLMAV": 179
+      },
+      "included_sha256": "c054570ed1add26f367dcff207ef13e5688633f31d799f9d1e0478932b4af6ea",
+      "n_files": 325
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 146,
+       "LLMAV": 179,
+       "SolidiFI": 78
+      },
+      "included": {
+       "DAppSCAN": 146,
+       "LLMAV": 179
+      },
+      "included_sha256": "c054570ed1add26f367dcff207ef13e5688633f31d799f9d1e0478932b4af6ea",
+      "n_files": 325
+     }
+    },
+    "partition": "7350afe9d9c95697c4fc6f7b8d9e415cbcdbf2cf2f9af0544b7989c903c1d52b",
+    "size": 105
+   },
+   "inner": {
+    "exact": [],
+    "group": 9,
+    "held_nodes": 25840,
+    "local": {
+     "fit_nodes": 82386,
+     "held_out_files": [
+      72,
+      77,
+      95,
+      75
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 111,
+       "LLMAV": 145,
+       "SolidiFI": 63
+      },
+      "included": {
+       "DAppSCAN": 111,
+       "LLMAV": 145,
+       "SolidiFI": 63
+      },
+      "included_sha256": "26ccf7a52230347b31a99c31cdb506f3c70b40f5b959b5ea410aa390cbd27248",
+      "n_files": 319
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 111,
+       "LLMAV": 145,
+       "SolidiFI": 63
+      },
+      "included": {
+       "DAppSCAN": 111,
+       "LLMAV": 145
+      },
+      "included_sha256": "c44282069b22012ad937b3f652558f3aec84242bf2467a4d5d48dbf26a576fc7",
+      "n_files": 256
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 111,
+       "LLMAV": 145,
+       "SolidiFI": 63
+      },
+      "included": {
+       "DAppSCAN": 111,
+       "LLMAV": 145
+      },
+      "included_sha256": "c44282069b22012ad937b3f652558f3aec84242bf2467a4d5d48dbf26a576fc7",
+      "n_files": 256
+     }
+    },
+    "partition": "e4bcbb28e705f6d274371b84742eb757ba78b9797f4ba8932035429991c82f11",
+    "size": 84
+   },
+   "tables": {
+    "files": "0ec241433295c1a88ad3f8e60e0ca25b985731c4666a582477a211a567529258",
+    "inner_files": "df10bb5a2beaf3fcd05bd10587f902a94c5c118800e93ca6b15d0404f80387bb"
+   }
+  },
+  "C/denial_of_service/fold-1": {
+   "audit": {
+    "exact": [],
+    "group": 13,
+    "held_nodes": 25840,
+    "local": {
+     "fit_nodes": 111399,
+     "held_out_files": [
+      102,
+      103,
+      119,
+      100
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 155,
+       "LLMAV": 184,
+       "SolidiFI": 85
+      },
+      "included": {
+       "DAppSCAN": 155,
+       "LLMAV": 184,
+       "SolidiFI": 85
+      },
+      "included_sha256": "52324cc4de3d340cd5ddb1f30ac4a9a3a5bdfe2bee127fafb92561446a0acdd3",
+      "n_files": 424
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 155,
+       "LLMAV": 184,
+       "SolidiFI": 85
+      },
+      "included": {
+       "DAppSCAN": 155,
+       "LLMAV": 184
+      },
+      "included_sha256": "7a7d2e0df2125f18685fa5c64ad4e3054667d331a3cf47051e32e3204b17bfdc",
+      "n_files": 339
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 155,
+       "LLMAV": 184,
+       "SolidiFI": 85
+      },
+      "included": {
+       "DAppSCAN": 155,
+       "LLMAV": 184
+      },
+      "included_sha256": "7a7d2e0df2125f18685fa5c64ad4e3054667d331a3cf47051e32e3204b17bfdc",
+      "n_files": 339
+     }
+    },
+    "partition": "021871b86ce8f78cc21815b49850bc4f10369d3f592cb018e1979f423d036fdc",
+    "size": 84
+   },
+   "inner": {
+    "exact": [
+     "buggy_22.sol",
+     "dappscan_d024363b89_HaggleToken.sol"
+    ],
+    "group": 12,
+    "held_nodes": 24378,
+    "local": {
+     "fit_nodes": 87021,
+     "held_out_files": [
+      79,
+      87,
+      86,
+      76
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 126,
+       "LLMAV": 140,
+       "SolidiFI": 62
+      },
+      "included": {
+       "DAppSCAN": 126,
+       "LLMAV": 140,
+       "SolidiFI": 62
+      },
+      "included_sha256": "02740342b162313502a9f7ad29fea1cd2e7b487fcfa0a2e96840f1721ae36e24",
+      "n_files": 328
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 126,
+       "LLMAV": 140,
+       "SolidiFI": 62
+      },
+      "included": {
+       "DAppSCAN": 126,
+       "LLMAV": 140
+      },
+      "included_sha256": "912f4bffdc291897596892df124802639abc884faaac20f17627dda2445a8aa0",
+      "n_files": 266
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 126,
+       "LLMAV": 140,
+       "SolidiFI": 62
+      },
+      "included": {
+       "DAppSCAN": 126,
+       "LLMAV": 140
+      },
+      "included_sha256": "912f4bffdc291897596892df124802639abc884faaac20f17627dda2445a8aa0",
+      "n_files": 266
+     }
+    },
+    "partition": "854cb85434e4743bc6da86aeb46bbb3dc3d71527dad3fd7838d57a8f68383f35",
+    "size": 96
+   },
+   "tables": {
+    "files": "7c58c2c864b42aab09acadcd6736ab249484f74640553ce71226463269006219",
+    "inner_files": "7bb4b9d0f2985ad2ce0c09ce09872d8dc8e3cf37f9f4970e944b61c03fea5b12"
+   }
+  },
+  "C/denial_of_service/fold-2": {
+   "audit": {
+    "exact": [
+     "buggy_22.sol",
+     "dappscan_d024363b89_HaggleToken.sol"
+    ],
+    "group": 15,
+    "held_nodes": 24378,
+    "local": {
+     "fit_nodes": 112861,
+     "held_out_files": [
+      97,
+      106,
+      112,
+      97
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 161,
+       "LLMAV": 174,
+       "SolidiFI": 77
+      },
+      "included": {
+       "DAppSCAN": 161,
+       "LLMAV": 174,
+       "SolidiFI": 77
+      },
+      "included_sha256": "f20f7a32068e2da5311ccc941965b2f44236527ba7e594db784854886bdea94d",
+      "n_files": 412
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 161,
+       "LLMAV": 174,
+       "SolidiFI": 77
+      },
+      "included": {
+       "DAppSCAN": 161,
+       "LLMAV": 174
+      },
+      "included_sha256": "9b68b171cf837ea1e2f882fe72e49662e86319dcf9f52b03c5dad19514b77b6d",
+      "n_files": 335
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 161,
+       "LLMAV": 174,
+       "SolidiFI": 77
+      },
+      "included": {
+       "DAppSCAN": 161,
+       "LLMAV": 174
+      },
+      "included_sha256": "9b68b171cf837ea1e2f882fe72e49662e86319dcf9f52b03c5dad19514b77b6d",
+      "n_files": 335
+     }
+    },
+    "partition": "6d17d9522f25beebc5a0c018b6441a3f5f8ebbbdfcfd7c1516feafd10da70a47",
+    "size": 96
+   },
+   "inner": {
+    "exact": [
+     "dappscan_c6a83b628e_YieldFarm.sol"
+    ],
+    "group": 12,
+    "held_nodes": 31839,
+    "local": {
+     "fit_nodes": 81022,
+     "held_out_files": [
+      71,
+      80,
+      82,
+      73
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 115,
+       "LLMAV": 134,
+       "SolidiFI": 57
+      },
+      "included": {
+       "DAppSCAN": 115,
+       "LLMAV": 134,
+       "SolidiFI": 57
+      },
+      "included_sha256": "226ff3694dae2dbfed31ecbebcab5f6cee467691de6db0186ff26f342b8d0a9e",
+      "n_files": 306
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 115,
+       "LLMAV": 134,
+       "SolidiFI": 57
+      },
+      "included": {
+       "DAppSCAN": 115,
+       "LLMAV": 134
+      },
+      "included_sha256": "8dfd94b5aa4b766b707cd1bcda73dff2f45dba926d617a1fc9c76ee8cd11252d",
+      "n_files": 249
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 115,
+       "LLMAV": 134,
+       "SolidiFI": 57
+      },
+      "included": {
+       "DAppSCAN": 115,
+       "LLMAV": 134
+      },
+      "included_sha256": "8dfd94b5aa4b766b707cd1bcda73dff2f45dba926d617a1fc9c76ee8cd11252d",
+      "n_files": 249
+     }
+    },
+    "partition": "5923b6af17f7ad9ec1e0e606662db082601ee4d5bbc0bef6c8af9512e2b44dff",
+    "size": 106
+   },
+   "tables": {
+    "files": "232e6be7819765c39ba5e70216c1e3082711a37900136656b8e3480831a60ecf",
+    "inner_files": "fefe8cf3007701c17aa7b2de2c6014fadc09d0df16913dea4b33e0871fcca29c"
+   }
+  },
+  "C/denial_of_service/fold-3": {
+   "audit": {
+    "exact": [
+     "dappscan_c6a83b628e_YieldFarm.sol"
+    ],
+    "group": 13,
+    "held_nodes": 31839,
+    "local": {
+     "fit_nodes": 105400,
+     "held_out_files": [
+      94,
+      96,
+      115,
+      97
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 144,
+       "LLMAV": 178,
+       "SolidiFI": 80
+      },
+      "included": {
+       "DAppSCAN": 144,
+       "LLMAV": 178,
+       "SolidiFI": 80
+      },
+      "included_sha256": "0615eef08b9fa64fa5afb6b3b0530e1ba8c31e8af944b36a9d3bec421e2c62e5",
+      "n_files": 402
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 144,
+       "LLMAV": 178,
+       "SolidiFI": 80
+      },
+      "included": {
+       "DAppSCAN": 144,
+       "LLMAV": 178
+      },
+      "included_sha256": "81995efe31bb004e7f05d62a0dfd36137ed02dbd2f4dd367dd7f3f5b1de21e1c",
+      "n_files": 322
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 144,
+       "LLMAV": 178,
+       "SolidiFI": 80
+      },
+      "included": {
+       "DAppSCAN": 144,
+       "LLMAV": 178
+      },
+      "included_sha256": "81995efe31bb004e7f05d62a0dfd36137ed02dbd2f4dd367dd7f3f5b1de21e1c",
+      "n_files": 322
+     }
+    },
+    "partition": "c2aca3b2c600a6848819e7effd5d48d568a26b2bf2ae7019e22ae56ac8e2310c",
+    "size": 106
+   },
+   "inner": {
+    "exact": [
+     "dappscan_41f8d270f3_HaggleToken.sol",
+     "dappscan_5b85c154e7_Vesting.sol"
+    ],
+    "group": 17,
+    "held_nodes": 26169,
+    "local": {
+     "fit_nodes": 79231,
+     "held_out_files": [
+      71,
+      61,
+      83,
+      70
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 108,
+       "LLMAV": 117,
+       "SolidiFI": 60
+      },
+      "included": {
+       "DAppSCAN": 108,
+       "LLMAV": 117,
+       "SolidiFI": 60
+      },
+      "included_sha256": "a41420e17a2e5959745325692fd5a29e2c3484f1739dfc4b592d2734b8ba370e",
+      "n_files": 285
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 108,
+       "LLMAV": 117,
+       "SolidiFI": 60
+      },
+      "included": {
+       "DAppSCAN": 108,
+       "LLMAV": 117
+      },
+      "included_sha256": "9dc283411099efa07608812557d17c834bf34773c5b30f1838a006287cc745da",
+      "n_files": 225
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 108,
+       "LLMAV": 117,
+       "SolidiFI": 60
+      },
+      "included": {
+       "DAppSCAN": 108,
+       "LLMAV": 117
+      },
+      "included_sha256": "9dc283411099efa07608812557d17c834bf34773c5b30f1838a006287cc745da",
+      "n_files": 225
+     }
+    },
+    "partition": "5ad9c5cd602789346dd357f4d023da4f888930351c257b47345e4fc4a7a64818",
+    "size": 117
+   },
+   "tables": {
+    "files": "d6190c751b542ad8d9b8c036622a8abc71a18e915aa6f22bf38e204efc0afd77",
+    "inner_files": "0329323a97b7f2c45ef2b4699846f844cd39679203eda818bd74cafbc9598ea8"
+   }
+  },
+  "C/denial_of_service/fold-4": {
+   "audit": {
+    "exact": [
+     "dappscan_41f8d270f3_HaggleToken.sol",
+     "dappscan_5b85c154e7_Vesting.sol"
+    ],
+    "group": 20,
+    "held_nodes": 26169,
+    "local": {
+     "fit_nodes": 111070,
+     "held_out_files": [
+      97,
+      87,
+      113,
+      94
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 154,
+       "LLMAV": 157,
+       "SolidiFI": 80
+      },
+      "included": {
+       "DAppSCAN": 154,
+       "LLMAV": 157,
+       "SolidiFI": 80
+      },
+      "included_sha256": "090d117ae1fe6326afb9069d32133edfcfddbbaaf707ae2c969c9a15429fe77c",
+      "n_files": 391
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 154,
+       "LLMAV": 157,
+       "SolidiFI": 80
+      },
+      "included": {
+       "DAppSCAN": 154,
+       "LLMAV": 157
+      },
+      "included_sha256": "197d4d77dae2666ab56077db69f27169d270666ca4e7a441a6fd15ff85306a6b",
+      "n_files": 311
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 154,
+       "LLMAV": 157,
+       "SolidiFI": 80
+      },
+      "included": {
+       "DAppSCAN": 154,
+       "LLMAV": 157
+      },
+      "included_sha256": "197d4d77dae2666ab56077db69f27169d270666ca4e7a441a6fd15ff85306a6b",
+      "n_files": 311
+     }
+    },
+    "partition": "809cbd7c56e28d7bd486f9daa79ee607c32f2af10429b3f7ec276cfe225d4312",
+    "size": 117
+   },
+   "inner": {
+    "exact": [
+     "buggy_36.sol",
+     "dappscan_d43bed7a17_YieldFarm.sol",
+     "dappscan_e770f58a9a_YieldFarm.sol"
+    ],
+    "group": 11,
+    "held_nodes": 29013,
+    "local": {
+     "fit_nodes": 82057,
+     "held_out_files": [
+      67,
+      61,
+      89,
+      69
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 110,
+       "LLMAV": 118,
+       "SolidiFI": 58
+      },
+      "included": {
+       "DAppSCAN": 110,
+       "LLMAV": 118,
+       "SolidiFI": 58
+      },
+      "included_sha256": "b243d7f7192df5991675c816f1c6acbd415ffbec69524b76fdf800e1dcb21c33",
+      "n_files": 286
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 110,
+       "LLMAV": 118,
+       "SolidiFI": 58
+      },
+      "included": {
+       "DAppSCAN": 110,
+       "LLMAV": 118
+      },
+      "included_sha256": "fbd76cc021ec5c5f5684aceca5bcb1cfa939e8d3c6ad61d5b7303b874e74117a",
+      "n_files": 228
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 110,
+       "LLMAV": 118,
+       "SolidiFI": 58
+      },
+      "included": {
+       "DAppSCAN": 110,
+       "LLMAV": 118
+      },
+      "included_sha256": "fbd76cc021ec5c5f5684aceca5bcb1cfa939e8d3c6ad61d5b7303b874e74117a",
+      "n_files": 228
+     }
+    },
+    "partition": "f5ac56ec347ae0bcf3e6c75e30796ba548040564a601eadd3bab1a631cc2c239",
+    "size": 105
+   },
+   "tables": {
+    "files": "fde0e51e3abe6fb3a382784d52d4a959af00676a5262c270033ebb53de1135b9",
+    "inner_files": "e6328217e722e435bdd212a17b45d685f90da9197b3ed60ec4a5c8205c04fef6"
+   }
+  },
+  "C/front_running/fold-0": {
+   "audit": {
+    "exact": [
+     "dappscan_5ad71af860_WUSDMaster.sol",
+     "dappscan_ed6f9fed37_MixinSignatureValidator.sol"
+    ],
+    "group": 12,
+    "held_nodes": 17130,
+    "local": {
+     "fit_nodes": 54648,
+     "held_out_files": [
+      44,
+      36,
+      46,
+      62
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 110,
+       "LLMAV": 2,
+       "SolidiFI": 76
+      },
+      "included": {
+       "DAppSCAN": 110,
+       "LLMAV": 2,
+       "SolidiFI": 76
+      },
+      "included_sha256": "94c8d3b155be2084dc45c5d59bf9081d0b2cf1b4f9f375301d87ddb0d608f118",
+      "n_files": 188
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 110,
+       "LLMAV": 2,
+       "SolidiFI": 76
+      },
+      "included": {
+       "DAppSCAN": 110,
+       "LLMAV": 2
+      },
+      "included_sha256": "17b441d6a9f80223b2ad03f3e7e748eb85f2f2ec8d2ffbd70cc04da18f7a0524",
+      "n_files": 112
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 110,
+       "LLMAV": 2,
+       "SolidiFI": 76
+      },
+      "included": {
+       "DAppSCAN": 110,
+       "LLMAV": 2
+      },
+      "included_sha256": "17b441d6a9f80223b2ad03f3e7e748eb85f2f2ec8d2ffbd70cc04da18f7a0524",
+      "n_files": 112
+     }
+    },
+    "partition": "eda198c13aaa29392ecc1c1714087524471402094f0adaffc4ad4b61dc6da886",
+    "size": 54
+   },
+   "inner": {
+    "exact": [
+     "buggy_22.sol"
+    ],
+    "group": 10,
+    "held_nodes": 17325,
+    "local": {
+     "fit_nodes": 37323,
+     "held_out_files": [
+      34,
+      28,
+      25,
+      44
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 75,
+       "LLMAV": 1,
+       "SolidiFI": 55
+      },
+      "included": {
+       "DAppSCAN": 75,
+       "LLMAV": 1,
+       "SolidiFI": 55
+      },
+      "included_sha256": "890cdf2a3304bc3c394888d17c7a8ea0eed5fc46faa9438ed72a96d764c453f3",
+      "n_files": 131
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 75,
+       "LLMAV": 1,
+       "SolidiFI": 55
+      },
+      "included": {
+       "DAppSCAN": 75,
+       "LLMAV": 1
+      },
+      "included_sha256": "fad3ebcdb41b08521cde38252d1ec2d8ad4d8c7bcd158328f83e12ab88cf9fda",
+      "n_files": 76
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 75,
+       "LLMAV": 1,
+       "SolidiFI": 55
+      },
+      "included": {
+       "DAppSCAN": 75,
+       "LLMAV": 1
+      },
+      "included_sha256": "fad3ebcdb41b08521cde38252d1ec2d8ad4d8c7bcd158328f83e12ab88cf9fda",
+      "n_files": 76
+     }
+    },
+    "partition": "d1b79ad26f505c1ec1952fb246b9a351a0a159845855e171353613e8c00c0d76",
+    "size": 57
+   },
+   "tables": {
+    "files": "bba17ea8d344bf27e45db6f45db7dc7432d2b1e063ba13e295454e0bede0c74b",
+    "inner_files": "78ac55771be7b9476a0dfc43539ab976080164f12b000a8c897c01c40ff8621f"
+   }
+  },
+  "C/front_running/fold-1": {
+   "audit": {
+    "exact": [
+     "buggy_22.sol",
+     "dappscan_7ee1da643c_MixinSignatureValidator.sol"
+    ],
+    "group": 19,
+    "held_nodes": 17325,
+    "local": {
+     "fit_nodes": 54453,
+     "held_out_files": [
+      47,
+      42,
+      35,
+      61
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 105,
+       "LLMAV": 1,
+       "SolidiFI": 79
+      },
+      "included": {
+       "DAppSCAN": 105,
+       "LLMAV": 1,
+       "SolidiFI": 79
+      },
+      "included_sha256": "77dcc65c6c34fcc51e8b3df72cbe9117332a66b8a23168e3a1ff9c62e550675e",
+      "n_files": 185
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 105,
+       "LLMAV": 1,
+       "SolidiFI": 79
+      },
+      "included": {
+       "DAppSCAN": 105,
+       "LLMAV": 1
+      },
+      "included_sha256": "46649c867f8787644f7f634daec58bbad8371dd148cc017730f25af4291c4a2e",
+      "n_files": 106
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 105,
+       "LLMAV": 1,
+       "SolidiFI": 79
+      },
+      "included": {
+       "DAppSCAN": 105,
+       "LLMAV": 1
+      },
+      "included_sha256": "46649c867f8787644f7f634daec58bbad8371dd148cc017730f25af4291c4a2e",
+      "n_files": 106
+     }
+    },
+    "partition": "c8311ee0af57a7f5861dc1601c6cd406cca8d10bf60f67a1169a6413de95da33",
+    "size": 57
+   },
+   "inner": {
+    "exact": [],
+    "group": 3,
+    "held_nodes": 11785,
+    "local": {
+     "fit_nodes": 42668,
+     "held_out_files": [
+      36,
+      35,
+      24,
+      46
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 82,
+       "LLMAV": 1,
+       "SolidiFI": 58
+      },
+      "included": {
+       "DAppSCAN": 82,
+       "LLMAV": 1,
+       "SolidiFI": 58
+      },
+      "included_sha256": "84a90d10bc897885614b25f0928831a236a2e3ab420eaea49968f899b27dbf45",
+      "n_files": 141
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 82,
+       "LLMAV": 1,
+       "SolidiFI": 58
+      },
+      "included": {
+       "DAppSCAN": 82,
+       "LLMAV": 1
+      },
+      "included_sha256": "5312b712e79743ae4dc611c6697d1c423ad03d39ddb2deab633ec5fed93786f9",
+      "n_files": 83
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 82,
+       "LLMAV": 1,
+       "SolidiFI": 58
+      },
+      "included": {
+       "DAppSCAN": 82,
+       "LLMAV": 1
+      },
+      "included_sha256": "5312b712e79743ae4dc611c6697d1c423ad03d39ddb2deab633ec5fed93786f9",
+      "n_files": 83
+     }
+    },
+    "partition": "d53451a77e3b122d1b3e90c0614f0b19171654f09b0e628ffee3ee5382ffe595",
+    "size": 44
+   },
+   "tables": {
+    "files": "190c4ecea75064d52143141f44bc0e20c28b21fa9d6f2c1577ef6113bcf58186",
+    "inner_files": "c78bdc70787c48de067879a9c88bef30104754ca24bf2c2ea7b9b5baa4fd8e92"
+   }
+  },
+  "C/front_running/fold-2": {
+   "audit": {
+    "exact": [],
+    "group": 5,
+    "held_nodes": 11785,
+    "local": {
+     "fit_nodes": 59993,
+     "held_out_files": [
+      46,
+      43,
+      45,
+      64
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 117,
+       "LLMAV": 2,
+       "SolidiFI": 79
+      },
+      "included": {
+       "DAppSCAN": 117,
+       "LLMAV": 2,
+       "SolidiFI": 79
+      },
+      "included_sha256": "1df83957fa3b3adaebfe26c692d1b619404360bf426d363d48b3cb6d7f07dce8",
+      "n_files": 198
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 117,
+       "LLMAV": 2,
+       "SolidiFI": 79
+      },
+      "included": {
+       "DAppSCAN": 117,
+       "LLMAV": 2
+      },
+      "included_sha256": "bfb000e6b9f459fd142fb542b9ac7d466370be09b20754ef49fefa75f78c4658",
+      "n_files": 119
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 117,
+       "LLMAV": 2,
+       "SolidiFI": 79
+      },
+      "included": {
+       "DAppSCAN": 117,
+       "LLMAV": 2
+      },
+      "included_sha256": "bfb000e6b9f459fd142fb542b9ac7d466370be09b20754ef49fefa75f78c4658",
+      "n_files": 119
+     }
+    },
+    "partition": "dd4e0b98d41468e4b9042b3447c159e3db4717353ecf1d7e7cb91b0cd39ae6ff",
+    "size": 44
+   },
+   "inner": {
+    "exact": [
+     "buggy_36.sol",
+     "dappscan_42d1ed1cea_WUSDMaster.sol"
+    ],
+    "group": 10,
+    "held_nodes": 17318,
+    "local": {
+     "fit_nodes": 42675,
+     "held_out_files": [
+      28,
+      33,
+      35,
+      47
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 81,
+       "LLMAV": 2,
+       "SolidiFI": 60
+      },
+      "included": {
+       "DAppSCAN": 81,
+       "LLMAV": 2,
+       "SolidiFI": 60
+      },
+      "included_sha256": "a9293406a58d705fe2377cf682ff3d31da7a5f4c8ca28f941b9f5e7d09395f31",
+      "n_files": 143
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 81,
+       "LLMAV": 2,
+       "SolidiFI": 60
+      },
+      "included": {
+       "DAppSCAN": 81,
+       "LLMAV": 2
+      },
+      "included_sha256": "cb97dc713d5a2681b35748e659cd0f148b2d28332be6c2a06506e43d72b08a7e",
+      "n_files": 83
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 81,
+       "LLMAV": 2,
+       "SolidiFI": 60
+      },
+      "included": {
+       "DAppSCAN": 81,
+       "LLMAV": 2
+      },
+      "included_sha256": "cb97dc713d5a2681b35748e659cd0f148b2d28332be6c2a06506e43d72b08a7e",
+      "n_files": 83
+     }
+    },
+    "partition": "c623718cca126a6db63b9df9e04486b58d1bb345337130aa646923cb3959f384",
+    "size": 55
+   },
+   "tables": {
+    "files": "88dbe9fb9c305d57d8608b25e437bfe9171c818dd1b72f6fee3bd29ceae8be5c",
+    "inner_files": "a36d9bf84b5118b56b3dac7ee99f89a71fbf0ec71444e3679cd33845446e5fca"
+   }
+  },
+  "C/front_running/fold-3": {
+   "audit": {
+    "exact": [
+     "buggy_36.sol",
+     "dappscan_42d1ed1cea_WUSDMaster.sol"
+    ],
+    "group": 13,
+    "held_nodes": 17318,
+    "local": {
+     "fit_nodes": 54460,
+     "held_out_files": [
+      39,
+      40,
+      46,
+      62
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 104,
+       "LLMAV": 2,
+       "SolidiFI": 81
+      },
+      "included": {
+       "DAppSCAN": 104,
+       "LLMAV": 2,
+       "SolidiFI": 81
+      },
+      "included_sha256": "9cd0bfa7b8bb623e8eeb4d09462b9e8d4c2228051feb5f27701271f3f5c8c1ca",
+      "n_files": 187
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 104,
+       "LLMAV": 2,
+       "SolidiFI": 81
+      },
+      "included": {
+       "DAppSCAN": 104,
+       "LLMAV": 2
+      },
+      "included_sha256": "7aaad3a76b80f53eb874261be16ab304a8733ae61f01c5183388dfcfcb8772d5",
+      "n_files": 106
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 104,
+       "LLMAV": 2,
+       "SolidiFI": 81
+      },
+      "included": {
+       "DAppSCAN": 104,
+       "LLMAV": 2
+      },
+      "included_sha256": "7aaad3a76b80f53eb874261be16ab304a8733ae61f01c5183388dfcfcb8772d5",
+      "n_files": 106
+     }
+    },
+    "partition": "954459fccdcc4b987c28d75894d49e8cee46bcd342b1da8089f301996a281f49",
+    "size": 55
+   },
+   "inner": {
+    "exact": [],
+    "group": 0,
+    "held_nodes": 8220,
+    "local": {
+     "fit_nodes": 46240,
+     "held_out_files": [
+      34,
+      29,
+      42,
+      50
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 88,
+       "LLMAV": 1,
+       "SolidiFI": 66
+      },
+      "included": {
+       "DAppSCAN": 88,
+       "LLMAV": 1,
+       "SolidiFI": 66
+      },
+      "included_sha256": "a4168e73f88acaf0d52841a799d64e64ee56970b738b4bd3131003a2c137b061",
+      "n_files": 155
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 88,
+       "LLMAV": 1,
+       "SolidiFI": 66
+      },
+      "included": {
+       "DAppSCAN": 88,
+       "LLMAV": 1
+      },
+      "included_sha256": "181816255d76fe1dc01e21c4926aea2993419621f81c1c2d7e49aae76174a5d9",
+      "n_files": 89
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 88,
+       "LLMAV": 1,
+       "SolidiFI": 66
+      },
+      "included": {
+       "DAppSCAN": 88,
+       "LLMAV": 1
+      },
+      "included_sha256": "181816255d76fe1dc01e21c4926aea2993419621f81c1c2d7e49aae76174a5d9",
+      "n_files": 89
+     }
+    },
+    "partition": "1d89f56bdd010ddc263175e85c949cb1ddb7c282d76c3bf9e19e520173124d99",
+    "size": 32
+   },
+   "tables": {
+    "files": "185d5f64c8254f9b53dbf19ff4d4d9d7da853ae0f0564d7f0f8367873989175e",
+    "inner_files": "98a83306b4ef4dd61e5ff31e7388952fdc629ba5e6ce8cd8063c3356c186e542"
+   }
+  },
+  "C/front_running/fold-4": {
+   "audit": {
+    "exact": [],
+    "group": 1,
+    "held_nodes": 8220,
+    "local": {
+     "fit_nodes": 63558,
+     "held_out_files": [
+      52,
+      39,
+      52,
+      67
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 124,
+       "LLMAV": 1,
+       "SolidiFI": 85
+      },
+      "included": {
+       "DAppSCAN": 124,
+       "LLMAV": 1,
+       "SolidiFI": 85
+      },
+      "included_sha256": "e374ec443aa9aa49af02e12de8c46f56ee3024255ba156792c2f62b39f69e857",
+      "n_files": 210
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 124,
+       "LLMAV": 1,
+       "SolidiFI": 85
+      },
+      "included": {
+       "DAppSCAN": 124,
+       "LLMAV": 1
+      },
+      "included_sha256": "763f30c3a72888ee887afe06d5a521e06a1194074d01537ba3a5e2435eca893d",
+      "n_files": 125
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 124,
+       "LLMAV": 1,
+       "SolidiFI": 85
+      },
+      "included": {
+       "DAppSCAN": 124,
+       "LLMAV": 1
+      },
+      "included_sha256": "763f30c3a72888ee887afe06d5a521e06a1194074d01537ba3a5e2435eca893d",
+      "n_files": 125
+     }
+    },
+    "partition": "5717900d796c4ed41a2e45f8d3c5746d5b0e58dca0a1184b996f14fbc99a2f0b",
+    "size": 32
+   },
+   "inner": {
+    "exact": [
+     "dappscan_5ad71af860_WUSDMaster.sol",
+     "dappscan_ed6f9fed37_MixinSignatureValidator.sol"
+    ],
+    "group": 12,
+    "held_nodes": 17130,
+    "local": {
+     "fit_nodes": 46428,
+     "held_out_files": [
+      39,
+      25,
+      42,
+      50
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 94,
+       "LLMAV": 1,
+       "SolidiFI": 61
+      },
+      "included": {
+       "DAppSCAN": 94,
+       "LLMAV": 1,
+       "SolidiFI": 61
+      },
+      "included_sha256": "b45f5411fef05b1e29cf3c097983c37a10630af961f8a7fae76ffd769d175dd8",
+      "n_files": 156
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 94,
+       "LLMAV": 1,
+       "SolidiFI": 61
+      },
+      "included": {
+       "DAppSCAN": 94,
+       "LLMAV": 1
+      },
+      "included_sha256": "7a136fcee9ffc58790f90b5ac4b93967ba35e4934e19cf756eaa9715b336ce4f",
+      "n_files": 95
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 94,
+       "LLMAV": 1,
+       "SolidiFI": 61
+      },
+      "included": {
+       "DAppSCAN": 94,
+       "LLMAV": 1
+      },
+      "included_sha256": "7a136fcee9ffc58790f90b5ac4b93967ba35e4934e19cf756eaa9715b336ce4f",
+      "n_files": 95
+     }
+    },
+    "partition": "9b63cb9d8fb34615556bee28ca5b161c649e49df798528504efb2fb44fd13d97",
+    "size": 54
+   },
+   "tables": {
+    "files": "7e2122fc8bb7292bf45df96f6b828e7794a504b37ea25ae12d6e7e10fdf118db",
+    "inner_files": "f004b72d5e84cb2fe7411c12e3e4aecdcc08bf2d2cb9b1ba96d74cace92e49f2"
+   }
+  },
+  "C/reentrancy/fold-0": {
+   "audit": {
+    "exact": [
+     "buggy_22.sol"
+    ],
+    "group": 15,
+    "held_nodes": 25005,
+    "local": {
+     "fit_nodes": 92206,
+     "held_out_files": [
+      69,
+      73,
+      86,
+      76
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 161,
+       "LLMAV": 63,
+       "SolidiFI": 80
+      },
+      "included": {
+       "DAppSCAN": 161,
+       "LLMAV": 63,
+       "SolidiFI": 80
+      },
+      "included_sha256": "41600a8b4f51fb5a15631dc60d8bfd1713b5eaac240efa811583182a81194b29",
+      "n_files": 304
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 161,
+       "LLMAV": 63,
+       "SolidiFI": 80
+      },
+      "included": {
+       "DAppSCAN": 161,
+       "LLMAV": 63
+      },
+      "included_sha256": "e9f1217a1ffaa6cef3ce086b257755566b4bd8a50732d0163a9c89f67238aa47",
+      "n_files": 224
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 161,
+       "LLMAV": 63,
+       "SolidiFI": 80
+      },
+      "included": {
+       "DAppSCAN": 161,
+       "LLMAV": 63
+      },
+      "included_sha256": "e9f1217a1ffaa6cef3ce086b257755566b4bd8a50732d0163a9c89f67238aa47",
+      "n_files": 224
+     }
+    },
+    "partition": "861f69713eb5c8da4b97fa43c9f096b8d7c56b11e36033022a456b3c4507af58",
+    "size": 74
+   },
+   "inner": {
+    "exact": [],
+    "group": 9,
+    "held_nodes": 19261,
+    "local": {
+     "fit_nodes": 72945,
+     "held_out_files": [
+      59,
+      57,
+      59,
+      54
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 112,
+       "LLMAV": 50,
+       "SolidiFI": 67
+      },
+      "included": {
+       "DAppSCAN": 112,
+       "LLMAV": 50,
+       "SolidiFI": 67
+      },
+      "included_sha256": "f595593dcba91225ed451d456beeafe21881e082dde861c01ef3dc76947e7092",
+      "n_files": 229
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 112,
+       "LLMAV": 50,
+       "SolidiFI": 67
+      },
+      "included": {
+       "DAppSCAN": 112,
+       "LLMAV": 50
+      },
+      "included_sha256": "62cf2f9dbd972872f4a2ab603c92751eaadb4110501cd9d3dcdcff3b22adacfb",
+      "n_files": 162
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 112,
+       "LLMAV": 50,
+       "SolidiFI": 67
+      },
+      "included": {
+       "DAppSCAN": 112,
+       "LLMAV": 50
+      },
+      "included_sha256": "62cf2f9dbd972872f4a2ab603c92751eaadb4110501cd9d3dcdcff3b22adacfb",
+      "n_files": 162
+     }
+    },
+    "partition": "0d925fa8311b40063e4dda86b59c4e853080309be2b3258ca04007e064bc87a8",
+    "size": 75
+   },
+   "tables": {
+    "files": "171439ad77a89d5b84c7d5f227f62c90ecf7a3e648acada5197ef157bffa77f5",
+    "inner_files": "dfc68949a48e255825b2c3f1fc7b8cb04181ac218f095a08a730a5124edc0b41"
+   }
+  },
+  "C/reentrancy/fold-1": {
+   "audit": {
+    "exact": [],
+    "group": 14,
+    "held_nodes": 19261,
+    "local": {
+     "fit_nodes": 97950,
+     "held_out_files": [
+      75,
+      75,
+      76,
+      77
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 153,
+       "LLMAV": 63,
+       "SolidiFI": 87
+      },
+      "included": {
+       "DAppSCAN": 153,
+       "LLMAV": 63,
+       "SolidiFI": 87
+      },
+      "included_sha256": "17d9c23e618b3226876f8a8b295dc8f6b4e5ae243b5bc2c961ebaf9b428ced48",
+      "n_files": 303
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 153,
+       "LLMAV": 63,
+       "SolidiFI": 87
+      },
+      "included": {
+       "DAppSCAN": 153,
+       "LLMAV": 63
+      },
+      "included_sha256": "51433a3457acbd3d9187bee3ba2f1984cd43ae6ceea00262c2459b86993627da",
+      "n_files": 216
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 153,
+       "LLMAV": 63,
+       "SolidiFI": 87
+      },
+      "included": {
+       "DAppSCAN": 153,
+       "LLMAV": 63
+      },
+      "included_sha256": "51433a3457acbd3d9187bee3ba2f1984cd43ae6ceea00262c2459b86993627da",
+      "n_files": 216
+     }
+    },
+    "partition": "1f4d33e25a64944b992a45c1f94414caa8b4c348e43c5dafaf748b81900e4a9b",
+    "size": 75
+   },
+   "inner": {
+    "exact": [
+     "buggy_36.sol"
+    ],
+    "group": 7,
+    "held_nodes": 20361,
+    "local": {
+     "fit_nodes": 77589,
+     "held_out_files": [
+      53,
+      57,
+      57,
+      59
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 120,
+       "LLMAV": 44,
+       "SolidiFI": 62
+      },
+      "included": {
+       "DAppSCAN": 120,
+       "LLMAV": 44,
+       "SolidiFI": 62
+      },
+      "included_sha256": "534727c5d9c318c755a4493d5cdfbe1a8f1ca5b38c3f067cd1489dbfe4f15185",
+      "n_files": 226
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 120,
+       "LLMAV": 44,
+       "SolidiFI": 62
+      },
+      "included": {
+       "DAppSCAN": 120,
+       "LLMAV": 44
+      },
+      "included_sha256": "05ae9d765b702bceb8398b25b1a60f301bd037f8490906cf607ddc11952dbccf",
+      "n_files": 164
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 120,
+       "LLMAV": 44,
+       "SolidiFI": 62
+      },
+      "included": {
+       "DAppSCAN": 120,
+       "LLMAV": 44
+      },
+      "included_sha256": "05ae9d765b702bceb8398b25b1a60f301bd037f8490906cf607ddc11952dbccf",
+      "n_files": 164
+     }
+    },
+    "partition": "0488c4076cdd5da2a7625077f7553213265fdf0219959e48cc9a21ed3347eb99",
+    "size": 77
+   },
+   "tables": {
+    "files": "03fbde57c7531ad366646f4392ae38db9ce80bb3b44624c5f160a5e8e91df925",
+    "inner_files": "c58d285341f7c599c0c7a2dfb0f6ee3247661c3c79e7d03c6e1dd850b02c69b5"
+   }
+  },
+  "C/reentrancy/fold-2": {
+   "audit": {
+    "exact": [
+     "buggy_36.sol"
+    ],
+    "group": 11,
+    "held_nodes": 20361,
+    "local": {
+     "fit_nodes": 96850,
+     "held_out_files": [
+      63,
+      73,
+      84,
+      81
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 169,
+       "LLMAV": 57,
+       "SolidiFI": 75
+      },
+      "included": {
+       "DAppSCAN": 169,
+       "LLMAV": 57,
+       "SolidiFI": 75
+      },
+      "included_sha256": "b03141053f09b491b78cf5740924f789f1d10ae1ed3aeb2ccff7915931cabb71",
+      "n_files": 301
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 169,
+       "LLMAV": 57,
+       "SolidiFI": 75
+      },
+      "included": {
+       "DAppSCAN": 169,
+       "LLMAV": 57
+      },
+      "included_sha256": "9b51cf9b1054cc1628705724ec254d3ff96322b587b2d627110d3dffe7ea1a75",
+      "n_files": 226
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 169,
+       "LLMAV": 57,
+       "SolidiFI": 75
+      },
+      "included": {
+       "DAppSCAN": 169,
+       "LLMAV": 57
+      },
+      "included_sha256": "9b51cf9b1054cc1628705724ec254d3ff96322b587b2d627110d3dffe7ea1a75",
+      "n_files": 226
+     }
+    },
+    "partition": "6675e2d574188731dbd61933d1c1367a8697b45bb5d4a35987ea77afa7c490bf",
+    "size": 77
+   },
+   "inner": {
+    "exact": [
+     "dappscan_e8bfce8f77_MasterChef.sol"
+    ],
+    "group": 9,
+    "held_nodes": 31741,
+    "local": {
+     "fit_nodes": 65109,
+     "held_out_files": [
+      42,
+      57,
+      63,
+      62
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 129,
+       "LLMAV": 37,
+       "SolidiFI": 58
+      },
+      "included": {
+       "DAppSCAN": 129,
+       "LLMAV": 37,
+       "SolidiFI": 58
+      },
+      "included_sha256": "880ce756b6d18bb3b4ba3fa88e6768b84b673cb3cd9cab8c0608b3a173c79d7f",
+      "n_files": 224
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 129,
+       "LLMAV": 37,
+       "SolidiFI": 58
+      },
+      "included": {
+       "DAppSCAN": 129,
+       "LLMAV": 37
+      },
+      "included_sha256": "90697d9a096827d339d1ed31d48aff4fec0f68e6e4b161f60f39f4bdd8d7369d",
+      "n_files": 166
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 129,
+       "LLMAV": 37,
+       "SolidiFI": 58
+      },
+      "included": {
+       "DAppSCAN": 129,
+       "LLMAV": 37
+      },
+      "included_sha256": "90697d9a096827d339d1ed31d48aff4fec0f68e6e4b161f60f39f4bdd8d7369d",
+      "n_files": 166
+     }
+    },
+    "partition": "fd5c951d9fbc1e472bf244cc547c8457a42f53c81780d41a0bf3da89664295b5",
+    "size": 77
+   },
+   "tables": {
+    "files": "417ea51fea7a3ece8770424d7a986c6300be8253bcab574c4d03d05fcd133350",
+    "inner_files": "b7663a2edcadf0918dbbf401da79e6b28663b31618e16ccfc0492821b58c15e7"
+   }
+  },
+  "C/reentrancy/fold-3": {
+   "audit": {
+    "exact": [
+     "dappscan_e8bfce8f77_MasterChef.sol"
+    ],
+    "group": 14,
+    "held_nodes": 31741,
+    "local": {
+     "fit_nodes": 85470,
+     "held_out_files": [
+      64,
+      75,
+      82,
+      80
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 162,
+       "LLMAV": 56,
+       "SolidiFI": 83
+      },
+      "included": {
+       "DAppSCAN": 162,
+       "LLMAV": 56,
+       "SolidiFI": 83
+      },
+      "included_sha256": "5518e17c7a259dd59161144b07e12e461792574939e759e557c5f23e95295903",
+      "n_files": 301
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 162,
+       "LLMAV": 56,
+       "SolidiFI": 83
+      },
+      "included": {
+       "DAppSCAN": 162,
+       "LLMAV": 56
+      },
+      "included_sha256": "3b1105f00d90a232d0fcd5a5a743902e4aca2281311ec805572240ec297b6064",
+      "n_files": 218
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 162,
+       "LLMAV": 56,
+       "SolidiFI": 83
+      },
+      "included": {
+       "DAppSCAN": 162,
+       "LLMAV": 56
+      },
+      "included_sha256": "3b1105f00d90a232d0fcd5a5a743902e4aca2281311ec805572240ec297b6064",
+      "n_files": 218
+     }
+    },
+    "partition": "d9c02fe30b39531a787dac52332f3f549c8ad26153a4a2a34b693174015b61f2",
+    "size": 77
+   },
+   "inner": {
+    "exact": [],
+    "group": 6,
+    "held_nodes": 20843,
+    "local": {
+     "fit_nodes": 64627,
+     "held_out_files": [
+      48,
+      52,
+      63,
+      63
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 123,
+       "LLMAV": 45,
+       "SolidiFI": 58
+      },
+      "included": {
+       "DAppSCAN": 123,
+       "LLMAV": 45,
+       "SolidiFI": 58
+      },
+      "included_sha256": "8b4d2c53bd8258b12dcd74bcffa5fc44a83f2cc6c653603007ac8f0f85bf216d",
+      "n_files": 226
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 123,
+       "LLMAV": 45,
+       "SolidiFI": 58
+      },
+      "included": {
+       "DAppSCAN": 123,
+       "LLMAV": 45
+      },
+      "included_sha256": "5d2b084d8e4f644b827053525f955100772132740886c97542833749b0364352",
+      "n_files": 168
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 123,
+       "LLMAV": 45,
+       "SolidiFI": 58
+      },
+      "included": {
+       "DAppSCAN": 123,
+       "LLMAV": 45
+      },
+      "included_sha256": "5d2b084d8e4f644b827053525f955100772132740886c97542833749b0364352",
+      "n_files": 168
+     }
+    },
+    "partition": "40685f9ac243f5436b5dd11f927c0bc50196538528a16f3c89b6cb3a33af7927",
+    "size": 75
+   },
+   "tables": {
+    "files": "7cb8d598fa8263677c4bbadd365a9bfd17a4be0dccaec4d68e05bd80d9f22cfa",
+    "inner_files": "4190be559afb8b1a3375fb9f4d44e0b60802a28a37cebaa609bcade72ddc4c63"
+   }
+  },
+  "C/reentrancy/fold-4": {
+   "audit": {
+    "exact": [
+     "dappscan_36b78dd876_MasterChef.sol"
+    ],
+    "group": 10,
+    "held_nodes": 20843,
+    "local": {
+     "fit_nodes": 96368,
+     "held_out_files": [
+      69,
+      68,
+      84,
+      82
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 163,
+       "LLMAV": 65,
+       "SolidiFI": 75
+      },
+      "included": {
+       "DAppSCAN": 163,
+       "LLMAV": 65,
+       "SolidiFI": 75
+      },
+      "included_sha256": "913f22ccbc4c8e39c6917009b6a4f7a220b14a5990f9ab61df58553bad50988d",
+      "n_files": 303
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 163,
+       "LLMAV": 65,
+       "SolidiFI": 75
+      },
+      "included": {
+       "DAppSCAN": 163,
+       "LLMAV": 65
+      },
+      "included_sha256": "6a5705b1a9ae3d9b03b6145045194bec474ae68ff0c7acaab2ba2756bb001d37",
+      "n_files": 228
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 163,
+       "LLMAV": 65,
+       "SolidiFI": 75
+      },
+      "included": {
+       "DAppSCAN": 163,
+       "LLMAV": 65
+      },
+      "included_sha256": "6a5705b1a9ae3d9b03b6145045194bec474ae68ff0c7acaab2ba2756bb001d37",
+      "n_files": 228
+     }
+    },
+    "partition": "5f87906e3448e92840caf1b28fce9428f7ac44638f130ed1bd2f2af7cb12971d",
+    "size": 75
+   },
+   "inner": {
+    "exact": [
+     "buggy_22.sol"
+    ],
+    "group": 12,
+    "held_nodes": 25005,
+    "local": {
+     "fit_nodes": 71363,
+     "held_out_files": [
+      53,
+      50,
+      67,
+      59
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 122,
+       "LLMAV": 52,
+       "SolidiFI": 55
+      },
+      "included": {
+       "DAppSCAN": 122,
+       "LLMAV": 52,
+       "SolidiFI": 55
+      },
+      "included_sha256": "b92c9f2aacc79bea078e47ed0be072f22f651e6c990225a62d5abdc7366338b3",
+      "n_files": 229
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 122,
+       "LLMAV": 52,
+       "SolidiFI": 55
+      },
+      "included": {
+       "DAppSCAN": 122,
+       "LLMAV": 52
+      },
+      "included_sha256": "d437aafb15c7d526942e5f5d5a7e584930863f2508eddc0bec24d38243e781f7",
+      "n_files": 174
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 122,
+       "LLMAV": 52,
+       "SolidiFI": 55
+      },
+      "included": {
+       "DAppSCAN": 122,
+       "LLMAV": 52
+      },
+      "included_sha256": "d437aafb15c7d526942e5f5d5a7e584930863f2508eddc0bec24d38243e781f7",
+      "n_files": 174
+     }
+    },
+    "partition": "1cb1c33cedaed9a87a34c14abb37f96700ee068997ac035239c54319c05a60c8",
+    "size": 74
+   },
+   "tables": {
+    "files": "dcdf799bfdb98b9b8df20d5c621f3a7adf7508af1499a06ae8720488ba02f70b",
+    "inner_files": "514efa1b273f1ae8770920cf5b1ffe72fee4b0431340eae6c9195713ef334d71"
+   }
+  },
+  "C/time_manipulation/fold-0": {
+   "audit": {
+    "exact": [
+     "buggy_22.sol"
+    ],
+    "group": 13,
+    "held_nodes": 17962,
+    "local": {
+     "fit_nodes": 76689,
+     "held_out_files": [
+      94,
+      106,
+      99,
+      93
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 42,
+       "LLMAV": 278,
+       "SolidiFI": 72
+      },
+      "included": {
+       "DAppSCAN": 42,
+       "LLMAV": 278,
+       "SolidiFI": 72
+      },
+      "included_sha256": "c241293f45f8a5e600cd0feba742dce456f262a5629830fc408557f0625f3b75",
+      "n_files": 392
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 42,
+       "LLMAV": 278,
+       "SolidiFI": 72
+      },
+      "included": {
+       "DAppSCAN": 42,
+       "LLMAV": 278
+      },
+      "included_sha256": "7d53b932e5e83ed31725684a54981fc0079459fa18a5089a080052ebfcbe943e",
+      "n_files": 320
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 42,
+       "LLMAV": 278,
+       "SolidiFI": 72
+      },
+      "included": {
+       "DAppSCAN": 42,
+       "LLMAV": 278
+      },
+      "included_sha256": "7d53b932e5e83ed31725684a54981fc0079459fa18a5089a080052ebfcbe943e",
+      "n_files": 320
+     }
+    },
+    "partition": "1a356375f4ddb5cc4c49ada39c24b8862c8185d856914055f953139648efc14a",
+    "size": 112
+   },
+   "inner": {
+    "exact": [],
+    "group": 8,
+    "held_nodes": 14773,
+    "local": {
+     "fit_nodes": 61916,
+     "held_out_files": [
+      66,
+      82,
+      76,
+      70
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 29,
+       "LLMAV": 209,
+       "SolidiFI": 56
+      },
+      "included": {
+       "DAppSCAN": 29,
+       "LLMAV": 209,
+       "SolidiFI": 56
+      },
+      "included_sha256": "6d0308cae5a1b2dc1a950634038443177feca97ff96e237ae76a66c6cb63bf5e",
+      "n_files": 294
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 29,
+       "LLMAV": 209,
+       "SolidiFI": 56
+      },
+      "included": {
+       "DAppSCAN": 29,
+       "LLMAV": 209
+      },
+      "included_sha256": "9ebd89e5229bb181f28eed1b890dd5216704592d6f7c5d30e65a145d52765a3e",
+      "n_files": 238
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 29,
+       "LLMAV": 209,
+       "SolidiFI": 56
+      },
+      "included": {
+       "DAppSCAN": 29,
+       "LLMAV": 209
+      },
+      "included_sha256": "9ebd89e5229bb181f28eed1b890dd5216704592d6f7c5d30e65a145d52765a3e",
+      "n_files": 238
+     }
+    },
+    "partition": "f5619f0499244e7002d557e25e89b834d0e67d0c399c77d0fedbd6b4567e7dbc",
+    "size": 98
+   },
+   "tables": {
+    "files": "27ae40d7b62fb02e9a0bc74c53cf0692ef3a4e58f931c1723e057d62cf3614fb",
+    "inner_files": "f9a5b7bca21aebaf48abae8ab4d4c6688f9fb87af153ffc9b6224b79e96142fe"
+   }
+  },
+  "C/time_manipulation/fold-1": {
+   "audit": {
+    "exact": [],
+    "group": 8,
+    "held_nodes": 14773,
+    "local": {
+     "fit_nodes": 79878,
+     "held_out_files": [
+      103,
+      102,
+      107,
+      94
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 47,
+       "LLMAV": 275,
+       "SolidiFI": 84
+      },
+      "included": {
+       "DAppSCAN": 47,
+       "LLMAV": 275,
+       "SolidiFI": 84
+      },
+      "included_sha256": "ce3a24aeaa4893d0fe65db7a54abcf783c0dd45f474d319878450bd8a92f2f00",
+      "n_files": 406
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 47,
+       "LLMAV": 275,
+       "SolidiFI": 84
+      },
+      "included": {
+       "DAppSCAN": 47,
+       "LLMAV": 275
+      },
+      "included_sha256": "d50167128d903551a650a98fff4177dec73d0289639ffd192fe9924a3996f272",
+      "n_files": 322
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 47,
+       "LLMAV": 275,
+       "SolidiFI": 84
+      },
+      "included": {
+       "DAppSCAN": 47,
+       "LLMAV": 275
+      },
+      "included_sha256": "d50167128d903551a650a98fff4177dec73d0289639ffd192fe9924a3996f272",
+      "n_files": 322
+     }
+    },
+    "partition": "c3e12b8d5df32777d09fce0fc34cf723628f2f7c643bf83f1d207b06f3e3afbf",
+    "size": 98
+   },
+   "inner": {
+    "exact": [],
+    "group": 6,
+    "held_nodes": 21136,
+    "local": {
+     "fit_nodes": 58742,
+     "held_out_files": [
+      75,
+      85,
+      81,
+      68
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 38,
+       "LLMAV": 206,
+       "SolidiFI": 65
+      },
+      "included": {
+       "DAppSCAN": 38,
+       "LLMAV": 206,
+       "SolidiFI": 65
+      },
+      "included_sha256": "52a8cceaa95afe49ea1aa5de39e0ebb546ef6c72f6dfab79b51de97e9791dc43",
+      "n_files": 309
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 38,
+       "LLMAV": 206,
+       "SolidiFI": 65
+      },
+      "included": {
+       "DAppSCAN": 38,
+       "LLMAV": 206
+      },
+      "included_sha256": "4eb4e02ebaed3cc2c1558b35d2438bf5b0c632c7bfb9f80b7b5e857785f19083",
+      "n_files": 244
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 38,
+       "LLMAV": 206,
+       "SolidiFI": 65
+      },
+      "included": {
+       "DAppSCAN": 38,
+       "LLMAV": 206
+      },
+      "included_sha256": "4eb4e02ebaed3cc2c1558b35d2438bf5b0c632c7bfb9f80b7b5e857785f19083",
+      "n_files": 244
+     }
+    },
+    "partition": "b5f9840b1217a9d5a53dc5493ff3b9e2d675f235062e9ce0827d28c7e659f949",
+    "size": 97
+   },
+   "tables": {
+    "files": "6a4c5c7f896cb9f219cf9b3d8288bebab6d3bf3a9be2907bbbe83a163b15e547",
+    "inner_files": "89d94ff4d3a23b755f48508849bb5e04a08178ad9d3e10aec3b0b751af112769"
+   }
+  },
+  "C/time_manipulation/fold-2": {
+   "audit": {
+    "exact": [],
+    "group": 7,
+    "held_nodes": 21136,
+    "local": {
+     "fit_nodes": 73515,
+     "held_out_files": [
+      103,
+      109,
+      104,
+      91
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 51,
+       "LLMAV": 275,
+       "SolidiFI": 81
+      },
+      "included": {
+       "DAppSCAN": 51,
+       "LLMAV": 275,
+       "SolidiFI": 81
+      },
+      "included_sha256": "aa5c71597f6c52766dfd3360128e71d15f469964fe6db72db3e3bd019ad217a3",
+      "n_files": 407
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 51,
+       "LLMAV": 275,
+       "SolidiFI": 81
+      },
+      "included": {
+       "DAppSCAN": 51,
+       "LLMAV": 275
+      },
+      "included_sha256": "322baac8d2d0dce3f0356035640c87683747788ec9fc5fc8f61ac9ae75499410",
+      "n_files": 326
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 51,
+       "LLMAV": 275,
+       "SolidiFI": 81
+      },
+      "included": {
+       "DAppSCAN": 51,
+       "LLMAV": 275
+      },
+      "included_sha256": "322baac8d2d0dce3f0356035640c87683747788ec9fc5fc8f61ac9ae75499410",
+      "n_files": 326
+     }
+    },
+    "partition": "3347ddeb4e4ddf573a85d7ad548662ebce3bf5dcd993b4fe44eff7c407beb14f",
+    "size": 97
+   },
+   "inner": {
+    "exact": [
+     "buggy_36.sol"
+    ],
+    "group": 9,
+    "held_nodes": 18471,
+    "local": {
+     "fit_nodes": 55044,
+     "held_out_files": [
+      88,
+      77,
+      84,
+      74
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 38,
+       "LLMAV": 218,
+       "SolidiFI": 67
+      },
+      "included": {
+       "DAppSCAN": 38,
+       "LLMAV": 218,
+       "SolidiFI": 67
+      },
+      "included_sha256": "bee79f16c6e611db1a6ed70e4742b7cde3592abc33c9206d8c70ab7299263736",
+      "n_files": 323
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 38,
+       "LLMAV": 218,
+       "SolidiFI": 67
+      },
+      "included": {
+       "DAppSCAN": 38,
+       "LLMAV": 218
+      },
+      "included_sha256": "42f1bd5d54a9428c8a06fb2e2a05b3bc8787ceaa8ba3816f216e162556db3115",
+      "n_files": 256
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 38,
+       "LLMAV": 218,
+       "SolidiFI": 67
+      },
+      "included": {
+       "DAppSCAN": 38,
+       "LLMAV": 218
+      },
+      "included_sha256": "42f1bd5d54a9428c8a06fb2e2a05b3bc8787ceaa8ba3816f216e162556db3115",
+      "n_files": 256
+     }
+    },
+    "partition": "06fc8b0d573f6ea01fcab45bc8b48ff75e4cd68f2de9c59e80b58e9b442b9728",
+    "size": 84
+   },
+   "tables": {
+    "files": "50377963a600b64c4bbcfee580578c523cef6a6a3716d38970fe70fd31e7b5bf",
+    "inner_files": "525b66fa85881dae069c452a15e6b61e8dccb01e023384febc24d3d45ac7e477"
+   }
+  },
+  "C/time_manipulation/fold-3": {
+   "audit": {
+    "exact": [
+     "buggy_36.sol"
+    ],
+    "group": 9,
+    "held_nodes": 18471,
+    "local": {
+     "fit_nodes": 76180,
+     "held_out_files": [
+      116,
+      94,
+      110,
+      100
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 47,
+       "LLMAV": 287,
+       "SolidiFI": 86
+      },
+      "included": {
+       "DAppSCAN": 47,
+       "LLMAV": 287,
+       "SolidiFI": 86
+      },
+      "included_sha256": "8dd21f94fd77442366aba5cc02443dcff15a1281e30eecb21015e467167b5a9a",
+      "n_files": 420
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 47,
+       "LLMAV": 287,
+       "SolidiFI": 86
+      },
+      "included": {
+       "DAppSCAN": 47,
+       "LLMAV": 287
+      },
+      "included_sha256": "cef8e8c237662eeb6a2b565d9b5b7e9ea23ac34a36be454b86213a42e6e8d11c",
+      "n_files": 334
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 47,
+       "LLMAV": 287,
+       "SolidiFI": 86
+      },
+      "included": {
+       "DAppSCAN": 47,
+       "LLMAV": 287
+      },
+      "included_sha256": "cef8e8c237662eeb6a2b565d9b5b7e9ea23ac34a36be454b86213a42e6e8d11c",
+      "n_files": 334
+     }
+    },
+    "partition": "6d01a5462e798a1ed372c9691f0fbe4369687f40d728bedf9405c29be2a6e5c1",
+    "size": 84
+   },
+   "inner": {
+    "exact": [],
+    "group": 8,
+    "held_nodes": 22309,
+    "local": {
+     "fit_nodes": 53871,
+     "held_out_files": [
+      93,
+      61,
+      80,
+      73
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 40,
+       "LLMAV": 204,
+       "SolidiFI": 63
+      },
+      "included": {
+       "DAppSCAN": 40,
+       "LLMAV": 204,
+       "SolidiFI": 63
+      },
+      "included_sha256": "fd51fbeca05c3319a54a934e251fd61e145e0392fa4c5abcd2fc82a8ef987fa4",
+      "n_files": 307
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 40,
+       "LLMAV": 204,
+       "SolidiFI": 63
+      },
+      "included": {
+       "DAppSCAN": 40,
+       "LLMAV": 204
+      },
+      "included_sha256": "da3e6b3dfa691ca1bc281fb9519f32a75aac0e9399408a8d60c2d65ba1700b3c",
+      "n_files": 244
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 40,
+       "LLMAV": 204,
+       "SolidiFI": 63
+      },
+      "included": {
+       "DAppSCAN": 40,
+       "LLMAV": 204
+      },
+      "included_sha256": "da3e6b3dfa691ca1bc281fb9519f32a75aac0e9399408a8d60c2d65ba1700b3c",
+      "n_files": 244
+     }
+    },
+    "partition": "9ebe7c0cb14a9154ea0d8b58500fc11519a22a1290a04804ac149aaf955f503c",
+    "size": 113
+   },
+   "tables": {
+    "files": "32990ee66cb0aac0cbaf917e4202cbfc1c49b8bc4f1f0b5e8a276789ba4d379b",
+    "inner_files": "0a71e504a1ab80e5ef3b7980b46bbd0d7135f9b30fa212b7ab296a61459e736a"
+   }
+  },
+  "C/time_manipulation/fold-4": {
+   "audit": {
+    "exact": [],
+    "group": 11,
+    "held_nodes": 22309,
+    "local": {
+     "fit_nodes": 72342,
+     "held_out_files": [
+      108,
+      93,
+      100,
+      90
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 53,
+       "LLMAV": 261,
+       "SolidiFI": 77
+      },
+      "included": {
+       "DAppSCAN": 53,
+       "LLMAV": 261,
+       "SolidiFI": 77
+      },
+      "included_sha256": "db15be119c1c7398c8761e0f316b70e7b19e376629f08aedf772ba498199a813",
+      "n_files": 391
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 53,
+       "LLMAV": 261,
+       "SolidiFI": 77
+      },
+      "included": {
+       "DAppSCAN": 53,
+       "LLMAV": 261
+      },
+      "included_sha256": "f5aa3c25e66114317c94c8da502fcfbf113b5f02685a10c7eefb4b36af975ce9",
+      "n_files": 314
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 53,
+       "LLMAV": 261,
+       "SolidiFI": 77
+      },
+      "included": {
+       "DAppSCAN": 53,
+       "LLMAV": 261
+      },
+      "included_sha256": "f5aa3c25e66114317c94c8da502fcfbf113b5f02685a10c7eefb4b36af975ce9",
+      "n_files": 314
+     }
+    },
+    "partition": "bfb8dbf3299a313b52c9b3ed829330b417243b391e49e09ffd2fec97f00aa5a8",
+    "size": 113
+   },
+   "inner": {
+    "exact": [
+     "buggy_22.sol"
+    ],
+    "group": 11,
+    "held_nodes": 17962,
+    "local": {
+     "fit_nodes": 54380,
+     "held_out_files": [
+      71,
+      73,
+      69,
+      66
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 35,
+       "LLMAV": 195,
+       "SolidiFI": 49
+      },
+      "included": {
+       "DAppSCAN": 35,
+       "LLMAV": 195,
+       "SolidiFI": 49
+      },
+      "included_sha256": "b1730b4ba71e3e5dc6cb3b109b3856025e1b55261809885aeb18a55020aad241",
+      "n_files": 279
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 35,
+       "LLMAV": 195,
+       "SolidiFI": 49
+      },
+      "included": {
+       "DAppSCAN": 35,
+       "LLMAV": 195
+      },
+      "included_sha256": "fa51154035d8e6900bb59f7861ac6d5d6e452c1886d729ec429dffa0dcd48b5d",
+      "n_files": 230
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 35,
+       "LLMAV": 195,
+       "SolidiFI": 49
+      },
+      "included": {
+       "DAppSCAN": 35,
+       "LLMAV": 195
+      },
+      "included_sha256": "fa51154035d8e6900bb59f7861ac6d5d6e452c1886d729ec429dffa0dcd48b5d",
+      "n_files": 230
+     }
+    },
+    "partition": "62a8d5b1578b437d9f9e27e21ad32c498eaec2b1aecbe04f4f57ed57b3e48afa",
+    "size": 112
+   },
+   "tables": {
+    "files": "1244d8851b5dae2c5f334d7b9d6108e081cbeca167794e5708196452e90bdd25",
+    "inner_files": "dd4ee2c5eb4b6bd78e7cd065964dae30473d7550c21a6b8710a4ccd8406ede7b"
+   }
+  },
+  "C/unchecked_low_level_calls/fold-0": {
+   "audit": {
+    "exact": [],
+    "group": 12,
+    "held_nodes": 13993,
+    "local": {
+     "fit_nodes": 57127,
+     "held_out_files": [
+      85,
+      78,
+      79,
+      102
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 114,
+       "LLMAV": 155,
+       "SolidiFI": 75
+      },
+      "included": {
+       "DAppSCAN": 114,
+       "LLMAV": 155,
+       "SolidiFI": 75
+      },
+      "included_sha256": "1abb2dff9a3f84f44cec282e4c79d7acf139657b1b2284a02eba19ca588222a6",
+      "n_files": 344
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 114,
+       "LLMAV": 155,
+       "SolidiFI": 75
+      },
+      "included": {
+       "DAppSCAN": 114,
+       "LLMAV": 155
+      },
+      "included_sha256": "f47fe9aa7178002259f104dd1c6827b7f42d02851f3984e7dcd0768310858016",
+      "n_files": 269
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 114,
+       "LLMAV": 155,
+       "SolidiFI": 75
+      },
+      "included": {
+       "DAppSCAN": 114,
+       "LLMAV": 155
+      },
+      "included_sha256": "f47fe9aa7178002259f104dd1c6827b7f42d02851f3984e7dcd0768310858016",
+      "n_files": 269
+     }
+    },
+    "partition": "c8e2c78ef9b6df6696f544d8ff4978813fa145ea71fd471f1eec7a03532d57f9",
+    "size": 74
+   },
+   "inner": {
+    "exact": [],
+    "group": 12,
+    "held_nodes": 16137,
+    "local": {
+     "fit_nodes": 40990,
+     "held_out_files": [
+      60,
+      65,
+      52,
+      72
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 79,
+       "LLMAV": 117,
+       "SolidiFI": 53
+      },
+      "included": {
+       "DAppSCAN": 79,
+       "LLMAV": 117,
+       "SolidiFI": 53
+      },
+      "included_sha256": "4ae41501b0693358dd71a8349b39d02f4b8af25855b88916c17b549d1eab0e00",
+      "n_files": 249
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 79,
+       "LLMAV": 117,
+       "SolidiFI": 53
+      },
+      "included": {
+       "DAppSCAN": 79,
+       "LLMAV": 117
+      },
+      "included_sha256": "19082a2e0b09b0e82dc35eceeea714058736d8d1f3b2219074c1c46aefdfc20f",
+      "n_files": 196
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 79,
+       "LLMAV": 117,
+       "SolidiFI": 53
+      },
+      "included": {
+       "DAppSCAN": 79,
+       "LLMAV": 117
+      },
+      "included_sha256": "19082a2e0b09b0e82dc35eceeea714058736d8d1f3b2219074c1c46aefdfc20f",
+      "n_files": 196
+     }
+    },
+    "partition": "0691436a72871af4f1c3deb6ba2343a8645ca35ba608a7fed8d3c99645dec653",
+    "size": 95
+   },
+   "tables": {
+    "files": "0b824878394fc12f83efd4a3465d06b6229d3d022221df81ee16bfce7093fd4f",
+    "inner_files": "2f23b2764d21017c2ce11af84d0b9b3df752eb59eba3a575cc2d3e149b74036c"
+   }
+  },
+  "C/unchecked_low_level_calls/fold-1": {
+   "audit": {
+    "exact": [],
+    "group": 13,
+    "held_nodes": 16137,
+    "local": {
+     "fit_nodes": 54983,
+     "held_out_files": [
+      84,
+      80,
+      70,
+      89
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 99,
+       "LLMAV": 146,
+       "SolidiFI": 78
+      },
+      "included": {
+       "DAppSCAN": 99,
+       "LLMAV": 146,
+       "SolidiFI": 78
+      },
+      "included_sha256": "19049edd526f3a359f04a08ea47b277e6013a876ebe79c6c0e1625a6d123d8a5",
+      "n_files": 323
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 99,
+       "LLMAV": 146,
+       "SolidiFI": 78
+      },
+      "included": {
+       "DAppSCAN": 99,
+       "LLMAV": 146
+      },
+      "included_sha256": "eb15c1f53de4ecd092e739f757c4000354af9220e2e8e7a1a3361706780972f2",
+      "n_files": 245
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 99,
+       "LLMAV": 146,
+       "SolidiFI": 78
+      },
+      "included": {
+       "DAppSCAN": 99,
+       "LLMAV": 146
+      },
+      "included_sha256": "eb15c1f53de4ecd092e739f757c4000354af9220e2e8e7a1a3361706780972f2",
+      "n_files": 245
+     }
+    },
+    "partition": "2d35f5e166914334bc0a914e84df2bae0f03d422d361405d55095309c2f04185",
+    "size": 95
+   },
+   "inner": {
+    "exact": [],
+    "group": 9,
+    "held_nodes": 12076,
+    "local": {
+     "fit_nodes": 42907,
+     "held_out_files": [
+      65,
+      61,
+      50,
+      59
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 73,
+       "LLMAV": 101,
+       "SolidiFI": 61
+      },
+      "included": {
+       "DAppSCAN": 73,
+       "LLMAV": 101,
+       "SolidiFI": 61
+      },
+      "included_sha256": "caf0792e579ed731cf62ef226f0ac821f052f2e5765e301f41384565cbf10eb8",
+      "n_files": 235
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 73,
+       "LLMAV": 101,
+       "SolidiFI": 61
+      },
+      "included": {
+       "DAppSCAN": 73,
+       "LLMAV": 101
+      },
+      "included_sha256": "620872f6de7fd807ab3cd50bedaccd2a99b87278d8f930aae7907e19e2e5e5fa",
+      "n_files": 174
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 73,
+       "LLMAV": 101,
+       "SolidiFI": 61
+      },
+      "included": {
+       "DAppSCAN": 73,
+       "LLMAV": 101
+      },
+      "included_sha256": "620872f6de7fd807ab3cd50bedaccd2a99b87278d8f930aae7907e19e2e5e5fa",
+      "n_files": 174
+     }
+    },
+    "partition": "a46727a4b952163723e0e00c29cccd85b79cd02b44c3f8fe9926d8ce557c2c2c",
+    "size": 88
+   },
+   "tables": {
+    "files": "6e49d90d401cdea83a09bf571c63b32b8428f8eb31746bf8442d372df72c5bea",
+    "inner_files": "3e4691888f9c21e0be1ce8ab88b652268152e7e1df9564f62de976ea7687f90c"
+   }
+  },
+  "C/unchecked_low_level_calls/fold-2": {
+   "audit": {
+    "exact": [],
+    "group": 11,
+    "held_nodes": 12076,
+    "local": {
+     "fit_nodes": 59044,
+     "held_out_files": [
+      90,
+      74,
+      77,
+      89
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 108,
+       "LLMAV": 139,
+       "SolidiFI": 83
+      },
+      "included": {
+       "DAppSCAN": 108,
+       "LLMAV": 139,
+       "SolidiFI": 83
+      },
+      "included_sha256": "5d69d407ab4c53d4100b68d159d0e511ecbf40b125d163c0861b3a68fcd2f6f9",
+      "n_files": 330
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 108,
+       "LLMAV": 139,
+       "SolidiFI": 83
+      },
+      "included": {
+       "DAppSCAN": 108,
+       "LLMAV": 139
+      },
+      "included_sha256": "5f21562c37ba9c6f0f26a54c9f75d09ea904bf5fd014fecf08f75e39aa0681de",
+      "n_files": 247
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 108,
+       "LLMAV": 139,
+       "SolidiFI": 83
+      },
+      "included": {
+       "DAppSCAN": 108,
+       "LLMAV": 139
+      },
+      "included_sha256": "5f21562c37ba9c6f0f26a54c9f75d09ea904bf5fd014fecf08f75e39aa0681de",
+      "n_files": 247
+     }
+    },
+    "partition": "8b6e73e6a4e2c9253147d00cdfcfb13f81b5b0bdb5ef322e130f418ed08a42a4",
+    "size": 88
+   },
+   "inner": {
+    "exact": [],
+    "group": 17,
+    "held_nodes": 20983,
+    "local": {
+     "fit_nodes": 38061,
+     "held_out_files": [
+      69,
+      51,
+      56,
+      64
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 78,
+       "LLMAV": 101,
+       "SolidiFI": 61
+      },
+      "included": {
+       "DAppSCAN": 78,
+       "LLMAV": 101,
+       "SolidiFI": 61
+      },
+      "included_sha256": "2f42f68c35bd82a9372561674cf4b6d4dffa9ad734af41385455dd0d282f73c6",
+      "n_files": 240
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 78,
+       "LLMAV": 101,
+       "SolidiFI": 61
+      },
+      "included": {
+       "DAppSCAN": 78,
+       "LLMAV": 101
+      },
+      "included_sha256": "df354bcdb92427cce09dda91a547ae2e38b7cddb7a40000f77687f7541d1b4c1",
+      "n_files": 179
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 78,
+       "LLMAV": 101,
+       "SolidiFI": 61
+      },
+      "included": {
+       "DAppSCAN": 78,
+       "LLMAV": 101
+      },
+      "included_sha256": "df354bcdb92427cce09dda91a547ae2e38b7cddb7a40000f77687f7541d1b4c1",
+      "n_files": 179
+     }
+    },
+    "partition": "92e4d25a443b15458324e00591ab50ecff2bac990e59de421ea193dedb530b6a",
+    "size": 90
+   },
+   "tables": {
+    "files": "ebc90d50f8d3852c36d424413e3a8430ec0ea3c545fdd2aa5eaa60dec85586d9",
+    "inner_files": "1978a347ed7f9e8784fccd0606c27b886029e3cd440f24a4b165e6ec977c6459"
+   }
+  },
+  "C/unchecked_low_level_calls/fold-3": {
+   "audit": {
+    "exact": [],
+    "group": 19,
+    "held_nodes": 20983,
+    "local": {
+     "fit_nodes": 50137,
+     "held_out_files": [
+      88,
+      70,
+      76,
+      94
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 104,
+       "LLMAV": 146,
+       "SolidiFI": 78
+      },
+      "included": {
+       "DAppSCAN": 104,
+       "LLMAV": 146,
+       "SolidiFI": 78
+      },
+      "included_sha256": "88d5d8348b874e0c06ba06b46ab46caceabf9e67ba51412dddc91c3eb6838973",
+      "n_files": 328
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 104,
+       "LLMAV": 146,
+       "SolidiFI": 78
+      },
+      "included": {
+       "DAppSCAN": 104,
+       "LLMAV": 146
+      },
+      "included_sha256": "4c839cc9da2ff9ba316a250e24f7c646145c4fae989757d46dc046dd2a8f5607",
+      "n_files": 250
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 104,
+       "LLMAV": 146,
+       "SolidiFI": 78
+      },
+      "included": {
+       "DAppSCAN": 104,
+       "LLMAV": 146
+      },
+      "included_sha256": "4c839cc9da2ff9ba316a250e24f7c646145c4fae989757d46dc046dd2a8f5607",
+      "n_files": 250
+     }
+    },
+    "partition": "414a3e718719537bb12404141dcafbb7a789cb07eb868ded163fa88d2a9c8776",
+    "size": 90
+   },
+   "inner": {
+    "exact": [],
+    "group": 6,
+    "held_nodes": 7931,
+    "local": {
+     "fit_nodes": 42206,
+     "held_out_files": [
+      68,
+      47,
+      65,
+      77
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 81,
+       "LLMAV": 112,
+       "SolidiFI": 64
+      },
+      "included": {
+       "DAppSCAN": 81,
+       "LLMAV": 112,
+       "SolidiFI": 64
+      },
+      "included_sha256": "93b34216f93e25bde09038ee39f306aa2a030293bbd4722f19cf41f01ebabf54",
+      "n_files": 257
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 81,
+       "LLMAV": 112,
+       "SolidiFI": 64
+      },
+      "included": {
+       "DAppSCAN": 81,
+       "LLMAV": 112
+      },
+      "included_sha256": "740bd07115d3946255bf3a95a81ce170db463c4824971da7ce71d187913b9316",
+      "n_files": 193
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 81,
+       "LLMAV": 112,
+       "SolidiFI": 64
+      },
+      "included": {
+       "DAppSCAN": 81,
+       "LLMAV": 112
+      },
+      "included_sha256": "740bd07115d3946255bf3a95a81ce170db463c4824971da7ce71d187913b9316",
+      "n_files": 193
+     }
+    },
+    "partition": "c2a23a69fba5d7f1aadeb487b2e87ac79496ac3ed36df3a8111f26766c587ccb",
+    "size": 71
+   },
+   "tables": {
+    "files": "c038d3fe535aada5dfa9e85139bce8ff4cd086f3f3ec086464788459f44919fc",
+    "inner_files": "c8501bf0cdfdc83d6cd0a4b4381700a4ab26778beab2b72e42875aa3b5dab7e1"
+   }
+  },
+  "C/unchecked_low_level_calls/fold-4": {
+   "audit": {
+    "exact": [],
+    "group": 7,
+    "held_nodes": 7931,
+    "local": {
+     "fit_nodes": 63189,
+     "held_out_files": [
+      89,
+      70,
+      86,
+      102
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 111,
+       "LLMAV": 150,
+       "SolidiFI": 86
+      },
+      "included": {
+       "DAppSCAN": 111,
+       "LLMAV": 150,
+       "SolidiFI": 86
+      },
+      "included_sha256": "a425ff66cd043d3ba38cc85df744606c7a82d97b24a05af7dcfd863951d57557",
+      "n_files": 347
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 111,
+       "LLMAV": 150,
+       "SolidiFI": 86
+      },
+      "included": {
+       "DAppSCAN": 111,
+       "LLMAV": 150
+      },
+      "included_sha256": "4363d619d4865e84ea394553e054b679f9740cf024f0c6aec6f52dc55fbadd00",
+      "n_files": 261
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 111,
+       "LLMAV": 150,
+       "SolidiFI": 86
+      },
+      "included": {
+       "DAppSCAN": 111,
+       "LLMAV": 150
+      },
+      "included_sha256": "4363d619d4865e84ea394553e054b679f9740cf024f0c6aec6f52dc55fbadd00",
+      "n_files": 261
+     }
+    },
+    "partition": "519ae20ec8e3192ad5915b1077d19002768f7cbd14ac0a7c626004796f7f6180",
+    "size": 71
+   },
+   "inner": {
+    "exact": [],
+    "group": 12,
+    "held_nodes": 13993,
+    "local": {
+     "fit_nodes": 49196,
+     "held_out_files": [
+      65,
+      55,
+      68,
+      85
+     ],
+     "inner_folds": 4,
+     "l2": 0.01
+    },
+    "objectives": {
+     "C-b0": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 91,
+       "LLMAV": 121,
+       "SolidiFI": 61
+      },
+      "included": {
+       "DAppSCAN": 91,
+       "LLMAV": 121,
+       "SolidiFI": 61
+      },
+      "included_sha256": "fbd7dca450b5c454bfab8d7630667f920212dfa8600c75a35c2df479271e62fc",
+      "n_files": 273
+     },
+     "C-b0-dl": {
+      "beta": 0,
+      "families": {
+       "DAppSCAN": 91,
+       "LLMAV": 121,
+       "SolidiFI": 61
+      },
+      "included": {
+       "DAppSCAN": 91,
+       "LLMAV": 121
+      },
+      "included_sha256": "c17dee59a590710891659418f651c7f841b3acfb77b31a877c32d5ed2862aa8f",
+      "n_files": 212
+     },
+     "C-dl": {
+      "beta": 1,
+      "families": {
+       "DAppSCAN": 91,
+       "LLMAV": 121,
+       "SolidiFI": 61
+      },
+      "included": {
+       "DAppSCAN": 91,
+       "LLMAV": 121
+      },
+      "included_sha256": "c17dee59a590710891659418f651c7f841b3acfb77b31a877c32d5ed2862aa8f",
+      "n_files": 212
+     }
+    },
+    "partition": "d9cb63b7283f0b63d53fca18fb6b4b5a5992c0ea0c1d8bd468ce14ff92724ebf",
+    "size": 74
+   },
+   "tables": {
+    "files": "bee752a9051b5aa6d58e47b5ddf705201fc9a7b920bb2eb04832412300f4d23d",
+    "inner_files": "66f80418d652cb84c7d83ef5d8a4d10d5fcb7ec85b6b6133619bbfd84096e9c2"
+   }
+  }
+ },
+ "quality": {
+  "access_control": {
+   "DAppSCAN/0": {
+    "edges": 147057,
+    "files": 60,
+    "isolated_scored": 2284,
+    "nodes": 44183,
+    "scored": 42901
+   },
+   "DAppSCAN/1": {
+    "edges": 148059,
+    "files": 60,
+    "isolated_scored": 3020,
+    "nodes": 50743,
+    "scored": 49431
+   },
+   "LLMAV/0": {
+    "edges": 42012,
+    "files": 42,
+    "isolated_scored": 406,
+    "nodes": 13746,
+    "scored": 13151
+   },
+   "LLMAV/1": {
+    "edges": 24233,
+    "files": 42,
+    "isolated_scored": 150,
+    "nodes": 7304,
+    "scored": 6885
+   },
+   "SolidiFI/0": {
+    "edges": 22185,
+    "files": 50,
+    "isolated_scored": 435,
+    "nodes": 8552,
+    "scored": 8075
+   },
+   "SolidiFI/1": {
+    "edges": 30309,
+    "files": 50,
+    "isolated_scored": 366,
+    "nodes": 15250,
+    "scored": 14727
+   }
+  },
+  "arithmetic": {
+   "DAppSCAN/0": {
+    "edges": 284796,
+    "files": 122,
+    "isolated_scored": 6075,
+    "nodes": 93858,
+    "scored": 91228
+   },
+   "DAppSCAN/1": {
+    "edges": 227790,
+    "files": 122,
+    "isolated_scored": 4060,
+    "nodes": 76995,
+    "scored": 74717
+   },
+   "LLMAV/0": {
+    "edges": 409105,
+    "files": 560,
+    "isolated_scored": 6325,
+    "nodes": 141599,
+    "scored": 134721
+   },
+   "LLMAV/1": {
+    "edges": 208119,
+    "files": 560,
+    "isolated_scored": 2739,
+    "nodes": 87884,
+    "scored": 81637
+   },
+   "SolidiFI/0": {
+    "edges": 31585,
+    "files": 50,
+    "isolated_scored": 642,
+    "nodes": 12448,
+    "scored": 11745
+   },
+   "SolidiFI/1": {
+    "edges": 40349,
+    "files": 50,
+    "isolated_scored": 366,
+    "nodes": 19158,
+    "scored": 17781
+   }
+  },
+  "denial_of_service": {
+   "DAppSCAN/0": {
+    "edges": 220260,
+    "files": 95,
+    "isolated_scored": 3971,
+    "nodes": 75692,
+    "scored": 73413
+   },
+   "DAppSCAN/1": {
+    "edges": 260456,
+    "files": 95,
+    "isolated_scored": 4365,
+    "nodes": 82770,
+    "scored": 80536
+   },
+   "LLMAV/0": {
+    "edges": 71574,
+    "files": 109,
+    "isolated_scored": 1334,
+    "nodes": 26314,
+    "scored": 24996
+   },
+   "LLMAV/1": {
+    "edges": 128742,
+    "files": 109,
+    "isolated_scored": 1526,
+    "nodes": 44048,
+    "scored": 41755
+   },
+   "SolidiFI/0": {
+    "edges": 20503,
+    "files": 50,
+    "isolated_scored": 445,
+    "nodes": 7817,
+    "scored": 7366
+   },
+   "SolidiFI/1": {
+    "edges": 35786,
+    "files": 50,
+    "isolated_scored": 366,
+    "nodes": 17849,
+    "scored": 16394
+   }
+  },
+  "front_running": {
+   "DAppSCAN/0": {
+    "edges": 201846,
+    "files": 70,
+    "isolated_scored": 4118,
+    "nodes": 69472,
+    "scored": 67608
+   },
+   "DAppSCAN/1": {
+    "edges": 148021,
+    "files": 70,
+    "isolated_scored": 3393,
+    "nodes": 46663,
+    "scored": 45269
+   },
+   "LLMAV/0": {
+    "edges": 1229,
+    "files": 1,
+    "isolated_scored": 0,
+    "nodes": 485,
+    "scored": 455
+   },
+   "LLMAV/1": {
+    "edges": 76,
+    "files": 1,
+    "isolated_scored": 0,
+    "nodes": 45,
+    "scored": 40
+   },
+   "SolidiFI/0": {
+    "edges": 32774,
+    "files": 50,
+    "isolated_scored": 813,
+    "nodes": 12482,
+    "scored": 11907
+   },
+   "SolidiFI/1": {
+    "edges": 60235,
+    "files": 50,
+    "isolated_scored": 366,
+    "nodes": 31352,
+    "scored": 27194
+   }
+  },
+  "reentrancy": {
+   "DAppSCAN/0": {
+    "edges": 202270,
+    "files": 101,
+    "isolated_scored": 3883,
+    "nodes": 65708,
+    "scored": 63577
+   },
+   "DAppSCAN/1": {
+    "edges": 262333,
+    "files": 101,
+    "isolated_scored": 5300,
+    "nodes": 91517,
+    "scored": 89112
+   },
+   "LLMAV/0": {
+    "edges": 26460,
+    "files": 38,
+    "isolated_scored": 390,
+    "nodes": 8680,
+    "scored": 8291
+   },
+   "LLMAV/1": {
+    "edges": 39865,
+    "files": 38,
+    "isolated_scored": 298,
+    "nodes": 13044,
+    "scored": 12409
+   },
+   "SolidiFI/0": {
+    "edges": 25378,
+    "files": 50,
+    "isolated_scored": 559,
+    "nodes": 10143,
+    "scored": 9626
+   },
+   "SolidiFI/1": {
+    "edges": 49446,
+    "files": 50,
+    "isolated_scored": 366,
+    "nodes": 23752,
+    "scored": 21051
+   }
+  },
+  "time_manipulation": {
+   "DAppSCAN/0": {
+    "edges": 103973,
+    "files": 30,
+    "isolated_scored": 1512,
+    "nodes": 34076,
+    "scored": 32936
+   },
+   "DAppSCAN/1": {
+    "edges": 59560,
+    "files": 30,
+    "isolated_scored": 1061,
+    "nodes": 21531,
+    "scored": 20816
+   },
+   "LLMAV/0": {
+    "edges": 127585,
+    "files": 172,
+    "isolated_scored": 1923,
+    "nodes": 44462,
+    "scored": 42265
+   },
+   "LLMAV/1": {
+    "edges": 190362,
+    "files": 172,
+    "isolated_scored": 1716,
+    "nodes": 60897,
+    "scored": 57228
+   },
+   "SolidiFI/0": {
+    "edges": 34412,
+    "files": 50,
+    "isolated_scored": 717,
+    "nodes": 12936,
+    "scored": 12136
+   },
+   "SolidiFI/1": {
+    "edges": 39771,
+    "files": 50,
+    "isolated_scored": 366,
+    "nodes": 19187,
+    "scored": 17480
+   }
+  },
+  "unchecked_low_level_calls": {
+   "DAppSCAN/0": {
+    "edges": 164716,
+    "files": 67,
+    "isolated_scored": 3661,
+    "nodes": 56443,
+    "scored": 54655
+   },
+   "DAppSCAN/1": {
+    "edges": 154451,
+    "files": 67,
+    "isolated_scored": 3122,
+    "nodes": 52281,
+    "scored": 50769
+   },
+   "LLMAV/0": {
+    "edges": 60402,
+    "files": 92,
+    "isolated_scored": 862,
+    "nodes": 20685,
+    "scored": 19693
+   },
+   "LLMAV/1": {
+    "edges": 32865,
+    "files": 92,
+    "isolated_scored": 248,
+    "nodes": 11725,
+    "scored": 10964
+   },
+   "SolidiFI/0": {
+    "edges": 34470,
+    "files": 50,
+    "isolated_scored": 691,
+    "nodes": 12855,
+    "scored": 12162
+   },
+   "SolidiFI/1": {
+    "edges": 27195,
+    "files": 50,
+    "isolated_scored": 366,
+    "nodes": 13549,
+    "scored": 13026
+   }
+  }
+ },
+ "stores": {
+  "access_control": {
+   "edges.npz": "995ebf00154ff5862fb79bb9657ede0e98b37a8d73d90e7a413aa7a287fa9a98",
+   "n1.npy": "19c89298554ebe5ebd4231d4ac2e4c0c199c978f7a0193f359fc9436bac741f9",
+   "n1_mask.npy": "0f29dd20cfa47abbe82d7d00d28c90df775060a0a201393e23cf3d0887804331",
+   "n2.npy": "a743edc021b9a8613a0f71cd3588469c653eba7a26cc4c1d3e65f0e1d4a969d2",
+   "n2_mask.npy": "9ab6b6c43edb84ca8ac3cbd033080a591ea1d67e59c0d635ae5f1c868fadbdb9",
+   "nodes.json": "0a1e2306db48f3fca907ec6182737607b2677cfaa86340c2ce7d780d32b1b45a"
+  },
+  "arithmetic": {
+   "edges.npz": "8a3db58ee8f276d5c1aa7b905c6ebf7c3676105a60975f38502f5834ccc37114",
+   "n1.npy": "bb5f3dc11749108b1775482708a32f5e356d1c3b4a3f4e6470e9ace0e2b59869",
+   "n1_mask.npy": "846bae63032872150bb833a1b11a594ebae22a42d8cd06af9bd234cf04540792",
+   "n2.npy": "4cf91f8d7d6ea36cb78e109967def2f9db50cc466a85e543605875fe64740f01",
+   "n2_mask.npy": "37977f4686c15d82368ee65e9c8148f36c1f6e20265ea11c4eb7f475eb39ff68",
+   "nodes.json": "b27a0baa870da4eee7930f20211ca60b90b11ae8b4e8a10b692709b3f7c1b7fc"
+  },
+  "denial_of_service": {
+   "edges.npz": "57aaaea8771bf16d7ec96621cd02e7bc8e0a1867cf2890ebe4891abc7db71e3f",
+   "n1.npy": "52b1fe16a445761733148ac52d9ff20d68ce27e3697a8140820462f7ec3dbccd",
+   "n1_mask.npy": "f5cc572b955cd10fcf8760bfa931a0be6fc5529095369792865ee13562dec6cd",
+   "n2.npy": "da01a10e3d6b78a8a9d17f7bf09a269ac122a3a277ebd7f675a357c9062f7cb8",
+   "n2_mask.npy": "ed7de10336c010a651c5548966bf11f26338704201323973dbcb8656b8b8f08c",
+   "nodes.json": "ade74d41a214434455878c9a5236ac75d1d741228f9850abc2ac91eba7b83094"
+  },
+  "front_running": {
+   "edges.npz": "af541d8551df1c1664fc7b5965a361a3fa4aad7f257fdd46dac321f6432744c1",
+   "n1.npy": "63896d347cae53c01093afaa5da6141d3aeadc45f77c9cdfcb4d0c70674d4382",
+   "n1_mask.npy": "a5b55ff22c0bbcf46e305f5c4e72011136dee671d9240b880ca18b5e4ceba32e",
+   "n2.npy": "a32ffc6e30f67a19527f4215100548611900fea084e178e8d50a2dc84a83ac8b",
+   "n2_mask.npy": "22fe04f02f13d141bec22a664ed70cbb45b147f18a6bdaefa55b4970f0ec525f",
+   "nodes.json": "358776e7eb1e174bea17fffb60d94d1c9e7b0780961defd284c20db412c0830e"
+  },
+  "reentrancy": {
+   "edges.npz": "b48b593b0b8518bb1d91d35053c8c3976095b57ce6ee7f0113dd8c98306ee5ca",
+   "n1.npy": "28f6e57fc7b5fb554b8e88a8dbb27b3d437980377247215d1519b91401afd79e",
+   "n1_mask.npy": "084038f36c34a3b4011685656735f38954f4addf0a3293040bfc00a74844278d",
+   "n2.npy": "2c60f0fde5e200e54a8ea13df9e63f17a998f4728ac6eeb643c28bfda8e366e3",
+   "n2_mask.npy": "45458b8734e23a53359f2feedd93b44ec24c4645ad3a7c4a365b151009d09d58",
+   "nodes.json": "b168df7c1fb54ed796b906a113bb0a807eed29fc20017db149eba8cb593fb515"
+  },
+  "time_manipulation": {
+   "edges.npz": "a212aa43e1ddbf1ac1bfcad0e189d47f721d48e75717ed82e25201e248799a2f",
+   "n1.npy": "38d6565d0700a5de3ea5ae1d7c3dd587625e02c207d7aadf0478bb78c120a3d4",
+   "n1_mask.npy": "f36aaea3807f44946fffec92e4e250199f2a709875e7a64bbd600b0926e447e2",
+   "n2.npy": "207b0ac56a154f4ff242e58774bd0ab900ef78a3d77b77e8b77d6898d0d8a676",
+   "n2_mask.npy": "039b019b198e029cd0b9503bece7c525166d3e9949e2dc8f1353bdef9f4f55d7",
+   "nodes.json": "0ab9ca3c93669ca71359e3a2c8854eab2d38e793b2c2d1193d5350afe0d2d2fc"
+  },
+  "unchecked_low_level_calls": {
+   "edges.npz": "cfc5622579a49cbb4c64837670bd4280f846640e6f986367fef8e8242660d2ed",
+   "n1.npy": "9b88a50880213515734a35bf040caa525548712de367a1021bcab3a45845522c",
+   "n1_mask.npy": "487e9f3951e1675a21c9e2b2c7bcefdea1ee426d0763734acd385e892af28627",
+   "n2.npy": "573a8526cbd879b944cf12ad17841626061655a174c48268e93f4b4c2bb303ca",
+   "n2_mask.npy": "d4156fbf4bc3cf2c18ef059abadb0ec7f4a3e024089f8bd02971ff0ae2b76a05",
+   "nodes.json": "d2a35224b9783424c9519b0f0e268103bb42b3d2cab0a093ce560ceeb489f10f"
+  }
+ },
+ "training_code": {
+  "confirm_auto": "cdffcc5faac60b355cc5e9717907acfcc3f978653bf8b93f8f8a5b1b14b746da",
+  "data": "d327f6e88d9fa8406f1ad99246f5a30d6419d54bca259cc3082ac4a983a4a0eb",
+  "device": "31c194d2de3a14ca5fc672623918d464b04c880656cd574452321aa813e8c24b",
+  "edges": "39b0e7b27f88df2d058c7db81e21a263ca88c0ff5fcc8c20b81e0a521fe395cc",
+  "features": "a170572b2f5580014531340a1a394156155113582feaec0e1ea1d0577e48dc66",
+  "local": "69bdf55ff5bc662ea3862317deca05f1af2da765a0fe2d3faa0f4541508d1e56",
+  "losses": "ecfaeb76f6087d256ee9b6b44588ee92f5d6fd5eb05c9fdbf849459ba480874f",
+  "model": "ac4da4cf8bfadd83f00a121924e30d850fd195b64cd0be4baa8e23d90f1817f3",
+  "models": "c9d708d09988ab5220bb21ea2ae52780fabd10eb50401e95962677854e178b62",
+  "packed": "b9add1936b818780c7ce76a4c3b20f3b63a5126c23506b67be679744b904352d",
+  "pilot_auto": "8b9551cb9338c89930f5dbb6c158df68483ae31f36d8679b521082229308ec62",
+  "train": "97dbba83639248234f2da4ca80ad1dfdfc9b9edd1bb24eb724ff8381570227c7"
+ }
+}

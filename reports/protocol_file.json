@@ -1,0 +1,43 @@
+{
+  "version": "b2r-file-loss-v1",
+  "scope": "Exploratory retrospective screen on the seven previously examined B2R categories. No new confirmation.",
+  "parent_code": "a0a1ceda5b00efc71fce6bdbabccdb0d42f5f5cd",
+  "archive": {
+    "commit": "1d6ecaeed00e6e0804e1aac3becd11b7994233f7",
+    "view": "fa237eb2e50f7439",
+    "validation_sha256": "85828af816bfab2a970140a11f1cc5779ef09aeb6a0e4251ac64455d45dd2aba",
+    "use": "Original C entries only, including the published development scores. Exclude replay/ and retain the DoS replay failure. Include a panel without DoS."
+  },
+  "data": {
+    "folds": "file_kfold5",
+    "global_fold_sha256": "a0bd2d31e90d9bcfd7ffce0b81da87d091626363afd8068c32684eb24164d4c6",
+    "split_seed": 42,
+    "inner": "Hold out (k+1) mod 5 inside each training partition. Refit using all four training folds.",
+    "categories": ["access_control", "front_running", "reentrancy", "time_manipulation", "unchecked_low_level_calls", "denial_of_service", "arithmetic"],
+    "exposure_counts": {"test_exact": 29, "inner_exact": 24, "test_group": 708, "inner_group": 574}
+  },
+  "training": {
+    "model": "V2s, type + N1 + contextual N2, fold-admitted R, C graph correction, LogAvgExp, joint-packed-v1",
+    "seed": 1, "repeat": 1, "epochs": 50, "batch_files": 256, "policy": "orig",
+    "loss": "Mean BCE on included training files plus beta times the original mean BCE on eligible task nodes. All arms retain the same node-supervised local fit.",
+    "cells": {
+      "C": [1, "all"],
+      "C-b0": [0, "all"],
+      "C-dl": [1, "dl"],
+      "C-b0-dl": [0, "dl"]
+    },
+    "dl": "DAppSCAN and LLMAV families including paired negatives. Apply in both fits to file BCE only. Evaluate every family.",
+    "waves": [["C-b0"], ["C-dl", "C-b0-dl"]]
+  },
+  "analysis": {
+    "primary": "D+L file AP, non-interpolated with ties, equally weighted folds within category then categories",
+    "single_changes": ["C-b0", "C-dl"],
+    "interaction_only": "(C-b0-dl - C-dl) - (C-b0 - C)",
+    "sensitivity": ["original five", "development two", "without DoS", "D+L excluding exact content overlap", "D+L excluding shared split_group"],
+    "thresholds": "Fixed > 0, inner all-source best F1, and > descending D+L inner negative at index floor(q*n) for q=0.10 and 0.20. Measure recall and actual outer FPR.",
+    "missing": "Reject missing primary cells. Omit source cells missing a class. Report their coverage.",
+    "bootstrap": {"draws": 5000, "seed": 0, "unit": "shared split_group", "interval": "paired percentile 95%, conditional on fitted models"},
+    "screen_pp": {"ap_gain_min": 2, "lower_strictly_above": 0, "positive_categories_min": 5, "each_source_min": -0.5, "recall20_min": -2, "fpr20_max": 3},
+    "action": "Screen single changes separately. Keep C pending independent validation. No automatic promotion, extra arms or deployment."
+  }
+}

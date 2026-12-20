@@ -1,0 +1,541 @@
+{
+ "sessions": [
+  {
+   "hardware": {
+    "cores": 25,
+    "cpu": "Intel(R) Xeon(R) Platinum 8470Q",
+    "cuda": "12.8",
+    "dgl": "2.4.0+cu124",
+    "driver": [
+     "NVRM version: NVIDIA UNIX Open Kernel Module for x86_64  595.58.03  Release Build  (dvs-builder@U22-I3-AM25-28-3)  Tue Mar 17 19:55:10 UTC 2026"
+    ],
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "python": "3.12.3",
+    "ram": 128849018880,
+    "torch": "2.8.0+cu128",
+    "vram": 101975851008
+   },
+   "jobs": [
+    {
+     "category": "access_control",
+     "fits": [
+      [
+       "C-b0",
+       0
+      ],
+      [
+       "C-b0",
+       1
+      ],
+      [
+       "C-b0",
+       2
+      ],
+      [
+       "C-b0",
+       3
+      ],
+      [
+       "C-b0",
+       4
+      ]
+     ],
+     "wave": 1,
+     "workers": 4
+    },
+    {
+     "category": "front_running",
+     "fits": [
+      [
+       "C-b0",
+       0
+      ],
+      [
+       "C-b0",
+       1
+      ],
+      [
+       "C-b0",
+       2
+      ],
+      [
+       "C-b0",
+       3
+      ],
+      [
+       "C-b0",
+       4
+      ]
+     ],
+     "wave": 1,
+     "workers": 4
+    },
+    {
+     "category": "reentrancy",
+     "fits": [
+      [
+       "C-b0",
+       0
+      ],
+      [
+       "C-b0",
+       1
+      ],
+      [
+       "C-b0",
+       2
+      ],
+      [
+       "C-b0",
+       3
+      ],
+      [
+       "C-b0",
+       4
+      ]
+     ],
+     "wave": 1,
+     "workers": 4
+    },
+    {
+     "category": "time_manipulation",
+     "fits": [
+      [
+       "C-b0",
+       0
+      ],
+      [
+       "C-b0",
+       1
+      ],
+      [
+       "C-b0",
+       2
+      ],
+      [
+       "C-b0",
+       3
+      ],
+      [
+       "C-b0",
+       4
+      ]
+     ],
+     "wave": 1,
+     "workers": 4
+    },
+    {
+     "category": "unchecked_low_level_calls",
+     "fits": [
+      [
+       "C-b0",
+       0
+      ],
+      [
+       "C-b0",
+       1
+      ],
+      [
+       "C-b0",
+       2
+      ],
+      [
+       "C-b0",
+       3
+      ],
+      [
+       "C-b0",
+       4
+      ]
+     ],
+     "wave": 1,
+     "workers": 4
+    },
+    {
+     "category": "denial_of_service",
+     "fits": [
+      [
+       "C-b0",
+       0
+      ],
+      [
+       "C-b0",
+       1
+      ],
+      [
+       "C-b0",
+       2
+      ],
+      [
+       "C-b0",
+       3
+      ],
+      [
+       "C-b0",
+       4
+      ]
+     ],
+     "wave": 1,
+     "workers": 4
+    },
+    {
+     "category": "arithmetic",
+     "fits": [
+      [
+       "C-b0",
+       0
+      ],
+      [
+       "C-b0",
+       1
+      ],
+      [
+       "C-b0",
+       2
+      ],
+      [
+       "C-b0",
+       3
+      ],
+      [
+       "C-b0",
+       4
+      ]
+     ],
+     "wave": 1,
+     "workers": 4
+    },
+    {
+     "category": "access_control",
+     "fits": [
+      [
+       "C-dl",
+       0
+      ],
+      [
+       "C-dl",
+       1
+      ],
+      [
+       "C-dl",
+       2
+      ],
+      [
+       "C-dl",
+       3
+      ],
+      [
+       "C-dl",
+       4
+      ],
+      [
+       "C-b0-dl",
+       0
+      ],
+      [
+       "C-b0-dl",
+       1
+      ],
+      [
+       "C-b0-dl",
+       2
+      ],
+      [
+       "C-b0-dl",
+       3
+      ],
+      [
+       "C-b0-dl",
+       4
+      ]
+     ],
+     "wave": 2,
+     "workers": 4
+    },
+    {
+     "category": "front_running",
+     "fits": [
+      [
+       "C-dl",
+       0
+      ],
+      [
+       "C-dl",
+       1
+      ],
+      [
+       "C-dl",
+       2
+      ],
+      [
+       "C-dl",
+       3
+      ],
+      [
+       "C-dl",
+       4
+      ],
+      [
+       "C-b0-dl",
+       0
+      ],
+      [
+       "C-b0-dl",
+       1
+      ],
+      [
+       "C-b0-dl",
+       2
+      ],
+      [
+       "C-b0-dl",
+       3
+      ],
+      [
+       "C-b0-dl",
+       4
+      ]
+     ],
+     "wave": 2,
+     "workers": 4
+    },
+    {
+     "category": "reentrancy",
+     "fits": [
+      [
+       "C-dl",
+       0
+      ],
+      [
+       "C-dl",
+       1
+      ],
+      [
+       "C-dl",
+       2
+      ],
+      [
+       "C-dl",
+       3
+      ],
+      [
+       "C-dl",
+       4
+      ],
+      [
+       "C-b0-dl",
+       0
+      ],
+      [
+       "C-b0-dl",
+       1
+      ],
+      [
+       "C-b0-dl",
+       2
+      ],
+      [
+       "C-b0-dl",
+       3
+      ],
+      [
+       "C-b0-dl",
+       4
+      ]
+     ],
+     "wave": 2,
+     "workers": 4
+    },
+    {
+     "category": "time_manipulation",
+     "fits": [
+      [
+       "C-dl",
+       0
+      ],
+      [
+       "C-dl",
+       1
+      ],
+      [
+       "C-dl",
+       2
+      ],
+      [
+       "C-dl",
+       3
+      ],
+      [
+       "C-dl",
+       4
+      ],
+      [
+       "C-b0-dl",
+       0
+      ],
+      [
+       "C-b0-dl",
+       1
+      ],
+      [
+       "C-b0-dl",
+       2
+      ],
+      [
+       "C-b0-dl",
+       3
+      ],
+      [
+       "C-b0-dl",
+       4
+      ]
+     ],
+     "wave": 2,
+     "workers": 4
+    },
+    {
+     "category": "unchecked_low_level_calls",
+     "fits": [
+      [
+       "C-dl",
+       0
+      ],
+      [
+       "C-dl",
+       1
+      ],
+      [
+       "C-dl",
+       2
+      ],
+      [
+       "C-dl",
+       3
+      ],
+      [
+       "C-dl",
+       4
+      ],
+      [
+       "C-b0-dl",
+       0
+      ],
+      [
+       "C-b0-dl",
+       1
+      ],
+      [
+       "C-b0-dl",
+       2
+      ],
+      [
+       "C-b0-dl",
+       3
+      ],
+      [
+       "C-b0-dl",
+       4
+      ]
+     ],
+     "wave": 2,
+     "workers": 4
+    },
+    {
+     "category": "denial_of_service",
+     "fits": [
+      [
+       "C-dl",
+       0
+      ],
+      [
+       "C-dl",
+       1
+      ],
+      [
+       "C-dl",
+       2
+      ],
+      [
+       "C-dl",
+       3
+      ],
+      [
+       "C-dl",
+       4
+      ],
+      [
+       "C-b0-dl",
+       0
+      ],
+      [
+       "C-b0-dl",
+       1
+      ],
+      [
+       "C-b0-dl",
+       2
+      ],
+      [
+       "C-b0-dl",
+       3
+      ],
+      [
+       "C-b0-dl",
+       4
+      ]
+     ],
+     "wave": 2,
+     "workers": 4
+    },
+    {
+     "category": "arithmetic",
+     "fits": [
+      [
+       "C-dl",
+       0
+      ],
+      [
+       "C-dl",
+       1
+      ],
+      [
+       "C-dl",
+       2
+      ],
+      [
+       "C-dl",
+       3
+      ],
+      [
+       "C-dl",
+       4
+      ],
+      [
+       "C-b0-dl",
+       0
+      ],
+      [
+       "C-b0-dl",
+       1
+      ],
+      [
+       "C-b0-dl",
+       2
+      ],
+      [
+       "C-b0-dl",
+       3
+      ],
+      [
+       "C-b0-dl",
+       4
+      ]
+     ],
+     "wave": 2,
+     "workers": 4
+    }
+   ],
+   "workers": 4
+  }
+ ]
+}
