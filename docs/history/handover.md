@@ -1,5 +1,9 @@
 # MANDO-LLM reproduction handover
 
+## Step C upload recovery · 2026-12-19
+
+The AutoDL Git client timed out after writing its pack for `cd84443f6fcb5067`. Both subsequent remote probes failed before a new upload started. Use the [API recovery instructions](../stage2_file.md#resume-over-the-github-api) with the existing disk. A branch containing an incomplete README is still in progress. Record the final commit from UPLOAD_OK and check the published report before interpreting the full results. No GPU is needed.
+
 ## Step C file results · 2026-12-19
 
 Run `cd84443f6fcb5067` reached FILE_DONE with 105 new folds and 140 verified results according to the training log. D+L file AP changes were −0.55 pp for C-b0 and −0.82 pp for C-dl. Both missed the exploratory screen. The interaction was +0.60 pp. Keep the historical reference pending review of the full report. Use the [Step C publisher](../stage2_file.md#publish-and-inspect) on the completed data disk. Verify the remote commit before treating the results as published.

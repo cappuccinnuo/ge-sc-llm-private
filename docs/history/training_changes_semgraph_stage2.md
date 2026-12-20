@@ -1,5 +1,9 @@
 # SemGraph Stage 2 — change record
 
+## 2026-12-19 · Step C API upload recovery
+
+Added an optional GitHub API transport for the existing verified export after a Git HTTPS timeout. It publishes the summary first, then the remaining reports and binary tables, and writes the final manifest last. A retry accepts an identical completed tree or resumes a matching intermediate tree. The new tests compare with Git write-tree and exercise lost responses, resumption, conflicts, bad acknowledgements, redirects and final verification failures. No model, data split, loss, metric or training command changed.
+
 ## 2026-12-19 · Step C result export
 
 Added `docker/stage2_publish_file.py` and an offline Git regression test. The exporter checks report and fold hashes, pairing and calibration rotation. It materialises the 35 historical file references and 105 new results, excludes unrelated files and verifies the exact remote commit on a create-only branch. No change to training, protocol or evaluation. The test covers identical retries, conflicting commits and corruption of a linked reference.

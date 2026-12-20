@@ -102,3 +102,18 @@ python3 -u stage2_publish_file.py "$id" --push-public
 ```
 
 The branch is `results/b2r-stage2-file-<id>`. The export contains the six report and audit files, the filtered matching training log when available, 140 result records, 280 file prediction tables, an index and SHA256SUMS. It follows only the expected C reference directories and copies regular files. Earlier node tables stay in their earlier archives. Public upload uses the current GitHub credentials or an existing SSH setup with `--ssh`. Enter credentials only at the local Git prompt. An identical retry verifies the original commit without rewriting the branch. A different branch tip stops the upload. Only `UPLOAD_OK` confirms the remote tip.
+
+### Resume over the GitHub API
+
+If Git HTTPS times out, put [stage2_file_api.py](../docker/stage2_file_api.py) beside the original [stage2_publish_file.py](../docker/stage2_publish_file.py) on the AutoDL disk. Use an interactive terminal. The uploader checks the original exporter's SHA256 before running the same local verification. Omit the flag for a local check.
+
+```bash
+cd /root/autodl-tmp
+python3 -u stage2_file_api.py cd84443f6fcb5067 --push-public
+```
+
+Enter a GitHub token with Contents write access for this repository only at the hidden prompt. Keep it out of logs, shell commands and chat. The uploader uses HTTPS to api.github.com and refuses redirects. Publication is public. GitHub attributes the API commits to the authenticated user. No GPU, Git remote or new training run is required.
+
+The uploader accepts a finished original Git export with the same tree. If the branch is missing it creates an independent root with the report and an incomplete README that identifies the export manifest. Subsequent batches require the expected branch tip and a matching tree. Only the final batch installs the complete README and SHA256SUMS. The API sequence produces a different commit ID from a single Git push. It preserves the exported paths and bytes.
+
+After an interruption, rerun the same API command with the same files. The original Git transport cannot append to a partial API upload. If a different tree is found the uploader stops without replacing it. Only UPLOAD_OK after reading back the branch tip and matching its entire Git tree confirms publication. A visible report alone can still be a partial transfer.
