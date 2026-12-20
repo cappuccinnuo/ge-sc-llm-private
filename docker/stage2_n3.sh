@@ -195,20 +195,45 @@ fetch_llama_source() {
         # PyPI release 0.3.19. Check the exact archive before running its build backend.
         local sha=6816e4a0a74ae9a356e7a0546e13147543f01f695c86a28d940e4b86519acf13
         local rel=packages/d7/0f/b26ceec20294f5d592ac137ccc2f10e91fa1f35bb8555906b5718a625ac1
-        local host
+        local host part="$sdist.part" offset rc http
+        local -a limits=(--speed-limit 65536 --speed-time 15 --max-time 960)
         if matches "$sdist" "$sha"; then
             echo "N3_SOURCE_CACHED ${sdist##*/}"
             return 0
         fi
-        for host in https://files.pythonhosted.org https://pypi.tuna.tsinghua.edu.cn https://mirrors.aliyun.com/pypi; do
-            echo "N3_SOURCE_FETCH $host"
-            if curl -q -fsSL --retry 2 --connect-timeout 10 --max-time 240 \
-                    "$host/$rel/${sdist##*/}" -o "$scratch/llama.part" &&
-                    matches "$scratch/llama.part" "$sha"; then
-                mv "$scratch/llama.part" "$sdist"
-                echo "N3_SOURCE_OK ${sdist##*/}"
-                return 0
+        # The stage lock protects the persistent partial. All hosts serve the same
+        # pinned bytes. Only a verified archive can be handed to the build backend.
+        if matches "$part" "$sha"; then
+            mv -f -- "$part" "$sdist"
+            echo "N3_SOURCE_OK ${sdist##*/}"
+            return 0
+        fi
+        for host in https://pypi.tuna.tsinghua.edu.cn https://mirrors.aliyun.com/pypi https://files.pythonhosted.org; do
+            if [[ $host == https://files.pythonhosted.org ]]; then
+                # Last resort when both mirrors fail, allow a slow but live transfer.
+                limits=(--speed-limit 8192 --speed-time 45 --max-time 7200)
             fi
+            while :; do
+                offset=0
+                if [[ -f $part ]]; then offset=$(stat -c %s "$part"); fi
+                echo "N3_SOURCE_FETCH $host offset=$offset"
+                rc=0
+                http=$(curl -q -fsSL --proto '=https' --connect-timeout 8 "${limits[@]}" \
+                    --continue-at - --write-out '%{http_code}' "$host/$rel/${sdist##*/}" -o "$part") || rc=$?
+                if matches "$part" "$sha"; then
+                    mv -f -- "$part" "$sdist"
+                    echo "N3_SOURCE_OK ${sdist##*/}"
+                    return 0
+                fi
+                # A stale prefix, a range refusal or a wrong digest permits one
+                # fresh attempt on this host. Keep partial bytes on a timeout.
+                if [[ $rc == 0 || $rc == 33 || $http == 416 ]]; then
+                    echo "N3_SOURCE_RESET $host curl=$rc http=$http" >&2
+                    rm -f -- "$part" || return 1
+                    if (( offset > 0 )); then continue; fi
+                fi
+                break
+            done
         done
         echo 'Could not download and verify the pinned llama-cpp-python 0.3.19 source.' >&2
         return 1

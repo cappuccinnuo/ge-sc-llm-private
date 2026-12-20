@@ -178,8 +178,13 @@ incomplete data step needs the normal `prepare` command. An existing pilot
 still goes through the original review checks. Run only one launcher at a time.
 
 The CUDA build fetches the [0.3.19 source archive](https://pypi.org/project/llama-cpp-python/0.3.19/#files)
-from the official host with HTTPS mirror fallbacks. It verifies the release
-SHA-256 before compiling and caches only verified source on the data disk.
+over HTTPS from Tsinghua, Aliyun, then the official PyPI file host. A mirror
+below 64 KiB/s for 15 seconds triggers a switch. The final host allows up to
+two hours if data keeps flowing at 8 KiB/s or more. The launcher preserves
+`llama_cpp_python-0.3.19.tar.gz.part` on the data disk across timeouts and
+`resume-prepare` runs. The logged `offset` is the number of bytes already on
+disk. A rejected range or invalid resumed archive triggers a fresh attempt.
+Only the archive matching the pinned release SHA-256 goes to the CUDA build.
 Build dependencies use temporary pip settings with HTTPS fallback on resolution
 errors. The launcher leaves global pip configuration unchanged. A build failure
 stops before teacher generation. Use `train` after completing the blinded review.
