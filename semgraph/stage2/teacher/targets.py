@@ -255,9 +255,11 @@ class Loader:
         if doc["audit"]["store_graph_sha256"] != data.manifest["graph_sha256"]:
             raise ValueError(f"{folder}/targets.json was built for another graph")
         self.spec, self.data, self.lambda_s, self.device = spec, data, lambda_s, device
-        self.set_name = ARM_SETS[spec["name"]]
+        # The arm names its own target set (Step D adds arm names); a bare name keeps the old table.
+        self.set_name = spec.get("aux") or ARM_SETS.get(spec.get("name"))
+        if self.set_name not in set(ARM_SETS.values()):
+            raise ValueError(f"Arm {spec.get('name')!r} names no known teacher target set ({self.set_name!r})")
         self.entries = doc["sets"][self.set_name]
-        self.sets = doc["sets"]
         if self.set_name in SHUFFLED:
             base, prefix = SHUFFLED[self.set_name]
             if base not in doc["sets"]:
@@ -275,6 +277,9 @@ class Loader:
             digest.update(np.ascontiguousarray(vectors))
             self.ctx_raw = {int(n): vectors[k] for k, n in enumerate(index["nodes"])}
             self.entries = [e for e in self.entries if e["node"] in self.ctx_raw]
+            if spec.get("name") == "C-nofile-N3-ctx":
+                # Fit the PCA on the same eligible anchors as the teacher arm.
+                self.ctx_raw = {e["node"]: self.ctx_raw[e["node"]] for e in self.entries}
         self.digest = digest.hexdigest()
 
     def describe(self):

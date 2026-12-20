@@ -78,9 +78,9 @@ def _score(y, s, cuts):
     return out
 
 
-def _paired(view, category, fold):
+def _paired(view, category, fold, arms=ARMS):
     tables, cuts = [], {}
-    for arm in ARMS:
+    for arm in arms:
         folder = view / arm / category / f"fold-{fold}"
         result = json.loads((folder / "result.json").read_text())
         test = _read(folder, "files.csv.gz", fold)
@@ -95,12 +95,12 @@ def _paired(view, category, fold):
     return tables[0], {r["file"] for r in inner_meta}, np.array([[float(r["logit"]) for r in t] for t in tables]), cuts
 
 
-def _cells(view, exact_exposed):
+def _cells(view, exact_exposed, arms=ARMS):
     cells, primary = {}, {}
     for c in CATEGORIES:
         outer_names, inner_names = [], []
         for k in range(5):
-            rows, held, scores, cuts = _paired(view, c, k)
+            rows, held, scores, cuts = _paired(view, c, k, arms)
             files = {r["file"] for r in rows}
             if any(files & other for other in outer_names) or files & held:
                 raise ValueError(f"Overlapping partitions in {c} fold {k}")
@@ -119,9 +119,9 @@ def _cells(view, exact_exposed):
                 masks["D+L no exact exposure"] = dl & np.array([r["file"] not in skip for r in rows])
             entry = {"thresholds": cuts, "populations": {}}
             for name, use in masks.items():
-                values = {a: _score(y[use], s[use], cuts[a]) for a, s in zip(ARMS, scores)}
+                values = {a: _score(y[use], s[use], cuts[a]) for a, s in zip(arms, scores)}
                 entry["populations"][name] = {"n": int(use.sum()), "positive": int(y[use].sum()), "metrics": values}
-            if entry["populations"]["D+L"]["metrics"]["C"] is None:
+            if entry["populations"]["D+L"]["metrics"][arms[0]] is None:
                 raise ValueError(f"Missing one class in primary cell {c} fold {k}")
             cells[f"{c}/{k}"] = entry
             primary[c, k] = (y[dl], scores[:, dl], [r["split_group"] for r, use in zip(rows, dl) if use])
@@ -130,18 +130,18 @@ def _cells(view, exact_exposed):
     return cells, primary
 
 
-def _average(rows):
-    return {a: {m: float(np.mean([r[a][m] for r in rows])) for m in MEASURES} for a in ARMS}
+def _average(rows, arms=ARMS):
+    return {a: {m: float(np.mean([r[a][m] for r in rows])) for m in MEASURES} for a in arms}
 
 
-def _summaries(cells):
+def _summaries(cells, arms=ARMS):
     categories = {}
     for c in CATEGORIES:
         categories[c] = {}
         for pop in cells[f"{c}/0"]["populations"]:
             folds = [cells[f"{c}/{k}"]["populations"][pop]["metrics"] for k in range(5)]
-            defined = [f for f in folds if f["C"] is not None]
-            categories[c][pop] = {"cells": len(defined), "metrics": _average(defined) if defined else None}
+            defined = [f for f in folds if f[arms[0]] is not None]
+            categories[c][pop] = {"cells": len(defined), "metrics": _average(defined, arms) if defined else None}
     panels = {}
     for panel, cats in PANELS.items():
         panels[panel] = {}
@@ -149,7 +149,7 @@ def _summaries(cells):
             data = [categories[c][pop] for c in cats]
             valid = [r["metrics"] for r in data if r["cells"]]
             panels[panel][pop] = {"cells": sum(r["cells"] for r in data), "categories": len(valid),
-                                  "metrics": _average(valid) if valid else None}
+                                  "metrics": _average(valid, arms) if valid else None}
     return categories, panels
 
 
@@ -173,7 +173,7 @@ def _bootstrap(primary, replicates):
         w = np.bincount(sample.ravel(), minlength=b * n).reshape(b, n)
         by_cat = []
         for c in CATEGORIES:
-            scores = np.zeros((b, len(ARMS)))
+            scores = np.zeros((b, len(data[c, 0][1])))
             count = np.zeros((b, 1))
             for k in range(5):
                 y, logits, ids = data[c, k]
@@ -193,10 +193,10 @@ def _bootstrap(primary, replicates):
     return draws, details
 
 
-def _diff(summary, coeff, metric="ap"):
+def _diff(summary, coeff, metric="ap", arms=ARMS):
     if summary["metrics"] is None:
         return None
-    return 100 * sum(w * summary["metrics"][a][metric] for w, a in zip(coeff, ARMS))
+    return 100 * sum(w * summary["metrics"][a][metric] for w, a in zip(coeff, arms))
 
 
 def _screen(d):
@@ -207,26 +207,28 @@ def _screen(d):
     return {"pass": all(checks.values()), "checks": checks}
 
 
-def build_report(view, replicates=5000, *, exact_exposed=None):
-    """Read four paired file tables per fold. All rates are fractions unless marked pp."""
-    cells, primary = _cells(Path(view), exact_exposed)
-    categories, panels = _summaries(cells)
+def build_report(view, replicates=5000, *, exact_exposed=None, arms=ARMS, contrasts=CONTRASTS,
+                 screens=("C-b0", "C-dl")):
+    """Read the paired file tables per fold (Step C: four arms). All rates are fractions unless marked pp.
+    Step D passes its own arms, contrasts and screened contrasts; the defaults are Step C's."""
+    cells, primary = _cells(Path(view), exact_exposed, arms)
+    categories, panels = _summaries(cells, arms)
     draws, bootstrap = _bootstrap(primary, replicates)
-    contrasts = {}
+    result_contrasts = {}
     dl = panels["seven"]["D+L"]
-    for name, coeff in CONTRASTS.items():
+    for name, coeff in contrasts.items():
         samples = sum(weight * draws[:, i] for i, weight in enumerate(coeff))
         lo, hi = np.percentile(samples * 100, [2.5, 97.5])
-        by_cat = {c: _diff(categories[c]["D+L"], coeff) for c in CATEGORIES}
-        contrasts[name] = {
-            "delta_pp": _diff(dl, coeff), "low_pp": float(lo), "high_pp": float(hi),
+        by_cat = {c: _diff(categories[c]["D+L"], coeff, arms=arms) for c in CATEGORIES}
+        result_contrasts[name] = {
+            "delta_pp": _diff(dl, coeff, arms=arms), "low_pp": float(lo), "high_pp": float(hi),
             "positive_categories": sum(v > 0 for v in by_cat.values()), "category_delta_pp": by_cat,
-            "panel_delta_pp": {p: _diff(r["D+L"], coeff) for p, r in panels.items()},
-            "source_delta_pp": {p: _diff(v, coeff) for p, v in panels["seven"].items()},
-            "recall20_delta_pp": _diff(dl, coeff, "recall20"), "fpr20_delta_pp": _diff(dl, coeff, "fpr20")}
-    screen = {a: _screen(contrasts[a]) for a in ("C-b0", "C-dl")}
+            "panel_delta_pp": {p: _diff(r["D+L"], coeff, arms=arms) for p, r in panels.items()},
+            "source_delta_pp": {p: _diff(v, coeff, arms=arms) for p, v in panels["seven"].items()},
+            "recall20_delta_pp": _diff(dl, coeff, "recall20", arms), "fpr20_delta_pp": _diff(dl, coeff, "fpr20", arms)}
+    screen = {a: _screen(result_contrasts[a]) for a in screens}
     return {"cells": cells, "categories": categories, "panels": panels, "bootstrap": bootstrap,
-            "contrasts": contrasts, "screen": screen}
+            "contrasts": result_contrasts, "screen": screen}
 
 
 def markdown(report):

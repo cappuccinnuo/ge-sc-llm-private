@@ -1,0 +1,154 @@
+# Stage 2 Step D · Training-only teacher supervision
+
+Step D evaluates a training-only teacher on seven B2R categories. Separate fits test file
+classification and within-file node ranking. A file can contain several contracts and multiple
+nodes can map to the same line. All seven categories informed earlier decisions. Treat this as an
+exploratory study and reserve independently labelled projects for confirmation. The runner checks
+`semgraph/stage2/protocol_n3.json` against the hashes in `n3_auto.PROTOCOL_SHA256` and the launcher.
+
+## Arms
+
+| Arm | Study | Direct node BCE | Teacher targets | Role |
+|---|---|---:|---|---|
+| C | file | 1 | none | Y10 incumbent (refitted) |
+| C-b0 | file | 0 | none | Y00 (refitted) |
+| C-b0-N3 | file | 0 | LLM | Y01 |
+| C-N3 | file | 1 | LLM | Y11 |
+| C-nofile | locator | 1 | none | reference (refitted) |
+| C-nofile-N3 | locator | 1 | LLM | teacher |
+| C-nofile-N3-shuf | locator | 1 | LLM values permuted within (source, field, anchor type), training files only | assignment control |
+| C-nofile-N3-ctx | locator | 1 | frozen-encoder context states at the same anchors | context control |
+
+C-b0-N3 uses the file loss and teacher loss during graph fitting. The direct node BCE has weight
+zero. The cross-fitted local predictor still uses training-fold node labels in all four file arms.
+The file comparison measures the value of the auxiliary term. Only the locator has shuffle and
+context controls, so a file gain alone cannot establish a semantic mechanism.
+
+Every teacher arm equals its reference plus one auxiliary loss, lambda_s = 0.5, on heads that read the
+graph correction's representation d_i. The heads are built in an isolated random stream and removed for
+every reported score (`deployment_check`). All fits use `joint-packed-v1`, 50 epochs, batch 256, seed 1,
+`POLICY=orig`, FP32 with TF32 off, `file_kfold5` split seed 42, inner fold (k + 1) mod 5.
+
+## Decision rules
+
+The file study uses average precision (AP) on DAppSCAN and LLMAV with their paired negatives
+(D+L). Average the folds within each category, then give each of the seven categories equal
+weight. The Step C screen requires a gain of at least 2 percentage points (pp), a positive lower
+bound and improvement in at least five categories. Each source can lose at most 0.5 pp. At the
+inner 20% false-positive budget, outer recall can drop at most 2 pp and the actual outer
+false-positive rate can rise at most 3 pp.
+
+| Decision | Evidence required |
+|---|---|
+| Teacher contribution without direct node BCE | delta0 = C-b0-N3 minus C-b0 passes the screen |
+| Consider C-b0-N3 for confirmation | P = C-b0-N3 minus C passes, and delta0 is positive |
+| Consider C-N3 for confirmation | delta1 = C-N3 minus C passes |
+| Report as diagnostics | Interaction = delta0 minus delta1, B = C-b0-N3 minus C-N3 |
+
+The locator uses within-file AP on rankable D+L positives whose split group did not appear in
+the outer training set. Choose alpha for `a + alpha * (s - a)` on inner D+L positives per
+category and fold, breaking ties toward smaller alpha. A candidate must gain at least 1.5 pp
+over C-nofile with a positive lower bound, improve at least five categories, beat each control by
+at least 1 pp, lose at most 0.5 pp on each source and lose at most 1 pp in gated Top-1
+under the refitted C gate. The report flags estimates within 1 pp of C-nofile with an interval
+spanning zero, or within 0.5 pp of the shuffled control. Such cases stay on hold. Neither check
+establishes equivalence. Read source counts in `locator.population_counts` alongside source deltas.
+The historical unexposed LLMAV front-running subset has just one rankable file.
+
+## Running on the existing AutoDL data disk
+
+Keep the migrated Stage 1 line and contract stores, the training environment, the Raw N2
+`.n2-ready` marker, and the original GraphCodeBERT snapshot under `B2R_HOME`. The launcher checks
+the six local encoder files used by `docker/stage2_next.sh` and writes the teacher lock under
+`semgraph-stage2-n3-v1`. It leaves the Raw N2 tree and previous reports intact. The new work
+directory and the shared response cache must stay on the data disk between sessions.
+
+From a `stage2-n3` checkout, use the commands below. A standalone copy of the launcher also
+works. It looks for verified local modules before downloading missing ones from GitHub. Set
+`N3_REVISION` to the full checkout commit for a pinned standalone run. Each module has a fixed
+SHA-256 digest. The default model cache uses `$B2R_HOME/huggingface` unless overridden by the
+Hugging Face environment.
+
+```bash
+export B2R_HOME=/root/autodl-tmp/b2r4090
+export WORKERS=1 AUTO_OFF=0
+bash docker/stage2_n3.sh data
+bash docker/stage2_n3.sh llm-install
+bash docker/stage2_n3.sh env
+bash docker/stage2_n3.sh pilot
+```
+
+`data` builds candidate requests and reports the request and unique prompt counts on CPU.
+`llm-install` builds llama-cpp-python 0.3.19 once using nvcc and the visible GPU. The optional
+`CUDA_ARCH` override accepts 80 for A100/A800, 89 for RTX 4090 and 120 for RTX 5080 or RTX PRO
+6000 Blackwell. The installed CUDA toolkit must support that architecture. `env` checks CUDA
+offload, verifies the encoder and downloads the locked Qwen2.5-Coder-7B-Instruct Q4_K_M model.
+Run the pilot with a GPU. Review its cost estimate before scheduling full generation.
+
+### Review the pilot
+
+The pilot samples at most eight requests per source and length stratum from fold 0 inner training
+files. The renaming probe samples up to 40 requests. Each category contributes up to 34 fields.
+Repeated pilot runs preserve completed reviews and full generation outputs.
+
+```bash
+T="$B2R_HOME/semgraph-stage1/data/mandohgt-b2r-stage1-contract-4090/semgraph/stage2/teacher/V2s"
+cat "$T/n3-estimate.json"
+ls "$T"/{arithmetic,denial_of_service,front_running}/audit-sample.csv
+```
+
+Review the cited text, anchor, operand, field and value in each row. Keep `audit-key.json` hidden.
+Use `supported` when the supplied evidence justifies the value, `contradicted` when it conflicts
+with the value, or `indeterminate` when the evidence is insufficient. Complete the `verdict` column
+in all three CSVs, optionally adding a `note`. Preserve UTF-8, item IDs and all other values.
+The review uses original model citations. Target construction can also include the anchor itself.
+
+```bash
+bash docker/stage2_n3.sh gates
+cat "$T/n3-gates.json"
+```
+
+G4 requires at least 100 unique reviewed items and a 95% Wilson lower bound of at least 60%
+supported. Indeterminate items count in the denominator. Multiple items may share a file. This
+field-level check is a quality screen and does not establish file-level reliability. Review G5
+fields with less than 80% renaming agreement or no paired observations. A G4 failure exits with
+a nonzero status. The existing `STAGE2_N3_OVERRIDE` path records the owner's reason for an
+exception in the report. The standard run uses no override.
+
+### Generate, verify and train
+
+```bash
+bash docker/stage2_n3.sh generate &&
+bash docker/stage2_n3.sh check &&
+WORKERS=1 AUTO_OFF=0 bash docker/stage2_n3.sh auto
+```
+
+Generation reuses cached answers, releases the teacher before loading the context encoder, and
+writes `n3-coverage.json` and `n3-generation.json`. A repeated run with identical verified inputs
+reuses the outputs. If the model or requests change, archive the old pilot and its associated
+outputs before starting a new study. Keep the three review sheets unchanged after running gates.
+
+Preflight verifies the pinned B2R folds, matching anchors, nonzero context variation and eligible
+teacher targets on message-receiving nodes in each inner and outer training partition. The
+five teacher arms each cover 70 partitions across seven categories. The other three arms are
+refitted references. Each outer job runs one inner fit and one outer fit, for 280 jobs and 560
+fits at one seed. Training uses 256 files per batch. A single worker limits concurrency and
+cannot guarantee that one batch fits a particular GPU.
+
+The final log should include `N3_VERIFIED 280/280` and `N3_DONE`. Re-run `auto` to resume after
+interruption with the same inputs. Re-run `report` to check completed predictions and regenerate
+the report. The latest verified view is recorded in `$B2R_HOME/semgraph-stage2-n3-v1/auto/latest.json`.
+Use `AUTO_OFF=1` only when an automatic host shutdown after verification is desired.
+
+## Reading the report
+
+Read the contrasts and their paired intervals alongside per-category file AP, the locator's
+selected and full-strength AP, gated Top-1 and Top-3, and selected alpha values. The report
+compares new reference fits with available archived Step C file scores and Step B locator
+scores. It lists missing comparisons. It never substitutes an archive for a new fit.
+The report also includes pilot quality, coverage, attrition and diagnostic probes.
+
+The tests in `tests/stage2/test_n3.py` exercise all eight arms, loss isolation, deployment,
+resume safeguards, model identity, pairing, protocol hashes and the launcher manifest.
+Historical launchers retain their own pinned module versions. Run the Step B source-hash
+test from its frozen `stage2-confirm` checkout.

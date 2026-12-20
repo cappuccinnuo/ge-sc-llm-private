@@ -1,5 +1,25 @@
 # SemGraph Stage 2 — change record
 
+## 2026-12-20 · Step D training-only teacher study
+
+The [N3 design](../stage2_n3.md) on `stage2-n3` crosses the direct node loss and teacher
+loss in four file classifiers. Four separate locator fits include shuffle and context controls.
+The study refits all eight arms on the same five folds with one seed. The earlier DoS replay
+discrepancy remains in the historical record.
+
+Review of the initial patch exposed a C-b0 protocol collision with Step C and a dependency
+on a GraphCodeBERT lock that the Raw N2 workflow never created. The revised runner keeps the
+Step D protocol for all eight arms and verifies the actual local N2 snapshot. It binds reviews
+and targets to the pilot, protects completed sheets on retry, checks shared gradients and
+compares held-out node identities, labels and frozen scores. The launcher detects the CUDA
+architecture and can fetch missing pinned modules. Near-zero locator differences remain
+diagnostic until independent confirmation.
+
+Recomputing the archived 140 Step C folds reproduced the file metrics, contrasts, paired
+intervals and screens. Replaying the archived correction strengths and C gate gave 66.76%
+gated Top-3 across 35 cells. These checks establish historical parity only. N3 still requires
+a real teacher pilot, human review, GPU training and verification.
+
 ## 2026-12-19 · Step C verification and decision
 
 Verified [results commit 8f5f9b1](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/8f5f9b1f12cffac9e8199009314e21fa17772c3b/reports/report.md) after 11 API batches. All 429 manifest entries passed and the 430-file tree matched the AutoDL export. Recalculated outer file metrics from paired predictions. D+L AP changes were −0.55 pp for C-b0 and −0.82 pp for C-dl. The interaction was +0.60 pp. Neither single change passed. [Post-hoc paired F1 estimates](../stage2_file.md#verified-results-and-secondary-analysis) keep the original thresholds. No changes to training, thresholds, results or model selection.

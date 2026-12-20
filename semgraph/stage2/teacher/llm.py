@@ -109,6 +109,11 @@ class LlamaBackend:
                 "seconds": time.monotonic() - start}
 
 
+def shared_cache(category_folder):
+    """The response cache shared by all categories of one variant (keys include model and decoding)."""
+    return Path(category_folder).parent / "llm-cache"
+
+
 def generate(requests, backend, model_sha256, cache_dir, names="normalized", log=print, limit=None):
     """[{"request", "producer", "record", ...}] for every candidate use of ``requests``."""
     cache_dir = Path(cache_dir)
@@ -152,7 +157,7 @@ def parse(request, response, names, stats):
     to_normalized = {u[operand_key]: u["operand"] for u in request["uses"]}
     candidates = {(u["anchor"], u[operand_key]) for u in request["uses"]}
     evidence = {s["id"] for s in request["statements"] + request["related"] + request["declarations"]}
-    found = {}
+    found, cited = {}, {}
     if response.get("finish_reason") == "context_overflow":
         stats["context_overflow"] += 1
     elif response.get("finish_reason") == "length":
@@ -169,13 +174,16 @@ def parse(request, response, names, stats):
         if clean is not None and key not in found:
             clean["operand"] = to_normalized.get(clean["operand"], clean["operand"])
             found[key] = clean
+            # Preserve the model's own citations before validation adds an implicit anchor.
+            cited[key] = {f: list(record["fields"][f]["evidence"]) for f, v in clean["fields"].items()
+                          if v["value"] != schema.UNKNOWN}
         reasons_of.setdefault(key, []).extend(reasons)
     out = []
     for u in request["uses"]:
         key = (u["anchor"], u[operand_key])
         out.append({"request": request["request"], "producer": "llm", "names": names, "record": found.get(key),
                     "abstained": key not in found, "reasons": reasons_of.get(key, []),
-                    "use": [u["anchor"], u["operand"]]})
+                    "use": [u["anchor"], u["operand"]], "cited": cited.get(key, {})})
     return out
 
 

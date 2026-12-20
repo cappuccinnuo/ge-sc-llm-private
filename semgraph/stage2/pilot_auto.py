@@ -134,7 +134,7 @@ def _init(line, category, hw, count, barrier):
     # Rank by actual node population, not by number of source files.
     order = sorted(range(len(folds)), key=lambda k: -sum(len(store.by_file[f]) for f in folds[k][0]))
     _W.update(dev=dev, joint=joint, store=store, category=category, folds=folds, split=b2r_folds.digest(doc),
-              order=order, barrier=barrier)
+              order=order, barrier=barrier, work=str(line), loaders={})
 
 
 def pool(line, category, hw, count):
@@ -330,10 +330,18 @@ def _fit(job, batch, out):
     from semgraph.stage2 import train
     arm, fold = job
     prefix = f"[{_W['category']} {arm} fold={fold} pid={os.getpid()}]"
+    spec = train.arm_spec(arm)
+    loader = None
+    if spec.get("aux"):
+        # Teacher arms need their targets in the worker too; without them run_fold refuses.
+        if arm not in _W["loaders"]:
+            from semgraph.stage2.teacher import targets
+            _W["loaders"][arm] = targets.loader(spec, _W["store"], _W["work"], targets.LAMBDA_S, _W["dev"])
+        loader = _W["loaders"][arm]
     try:
-        train.run_fold(_W["store"], train.arm_spec(arm), _W["category"], fold, _W["folds"],
+        train.run_fold(_W["store"], spec, _W["category"], fold, _W["folds"],
                        _W["split"], out, device=_W["dev"], batch_files=batch, inner_threshold=True,
-                       log=lambda message: log(f"{prefix} {message}"))
+                       aux_loader=loader, log=lambda message: log(f"{prefix} {message}"))
     except Exception as exc:
         if not oom(exc):
             raise

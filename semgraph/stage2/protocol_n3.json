@@ -1,0 +1,58 @@
+{
+ "study": "Step D: N3 training-only teacher supervision on B2R (exploratory)",
+ "document": "docs/stage2_n3.md",
+ "status": "exploratory: all seven categories informed earlier decisions; a passing arm is a candidate for independent confirmation, not a claim",
+ "data": {
+  "benchmark": "B2R",
+  "global_fold_sha256": "a0bd2d31e90d9bcfd7ffce0b81da87d091626363afd8068c32684eb24164d4c6",
+  "categories": ["access_control", "front_running", "reentrancy", "time_manipulation", "unchecked_low_level_calls", "denial_of_service", "arithmetic"],
+  "panels": {"seven": "all", "original_five": ["access_control", "front_running", "reentrancy", "time_manipulation", "unchecked_low_level_calls"], "development": ["denial_of_service", "arithmetic"], "without_dos": "seven minus denial_of_service"},
+  "split": "file_kfold5, split seed 42, inner held-out fold (k + 1) mod 5",
+  "store": "V2s contract-level store, type + N1 + contextual N2, fold-admitted R"
+ },
+ "training": {
+  "engine": "joint-packed-v1",
+  "epochs": 50, "batch_files": 256, "seed": 1, "policy": "orig", "lambda_f": 1,
+  "optimizer": "Adam lr 2e-4, OneCycle max 5e-3, one step per epoch",
+  "precision": "FP32, TF32 off",
+  "lambda_s": 0.5,
+  "teacher_heads": "linear heads on the correction representation d_i, built in an isolated RNG stream, removed for every reported score",
+  "arms": {
+   "C": {"study": "file", "beta": 1, "teacher": null, "role": "Y10 incumbent, refitted"},
+   "C-b0": {"study": "file", "beta": 0, "teacher": null, "role": "Y00, refitted"},
+   "C-b0-N3": {"study": "file", "beta": 0, "teacher": "llm", "role": "Y01"},
+   "C-N3": {"study": "file", "beta": 1, "teacher": "llm", "role": "Y11"},
+   "C-nofile": {"study": "locator", "beta": 1, "teacher": null, "role": "reference, refitted"},
+   "C-nofile-N3": {"study": "locator", "beta": 1, "teacher": "llm", "role": "teacher"},
+   "C-nofile-N3-shuf": {"study": "locator", "beta": 1, "teacher": "llm_shuffled", "role": "assignment control"},
+   "C-nofile-N3-ctx": {"study": "locator", "beta": 1, "teacher": "llm_ctx", "role": "context control"}
+  },
+  "waves": [["C", "C-b0", "C-b0-N3", "C-N3"], ["C-nofile", "C-nofile-N3", "C-nofile-N3-shuf", "C-nofile-N3-ctx"]],
+  "exports": {"file": ["files", "inner_files"], "locator": ["files", "inner_files", "nodes", "inner_nodes"]}
+ },
+ "teacher": {
+  "model": "Qwen2.5-Coder-7B-Instruct Q4_K_M (models.lock.json entry 'teacher'), llama.cpp, greedy, schema-constrained",
+  "schema": "teacher-schema-v1", "candidates": "teacher-candidates-v1 (24 uses, 12 writers, 6000 characters)",
+  "targets": "teacher-targets-v3", "cache": "shared across categories, keyed by prompt, schema, model and decoding",
+  "pilot": {"categories": ["arithmetic", "denial_of_service", "front_running"], "files": "fold-0 inner-training files (outer folds 2-4)", "strata": "source x prompt length (short < 800, medium < 2500, long characters)", "per_stratum": 8, "seed": 0, "renamed_requests": 40},
+  "gates": {"G4": "at least 100 blinded LLM fields from the pilot; indeterminate counts in the denominator; Wilson 95% lower bound of supported >= 0.60; accepted fields carry only supplied evidence IDs", "G5": "renaming agreement per field < 0.80 triggers review", "override": "a written reason, recorded in n3-gates.json and the report"},
+  "coverage": "every training partition (35 outer, 35 inner) of every teacher arm has learnable targets; otherwise the comparison is incomplete"
+ },
+ "analysis": {
+  "bootstrap": {"draws": 5000, "seed": 0, "unit": "D+L split group, one multiplicity across arms, categories and folds"},
+  "file": {
+   "primary": "D+L file AP, folds within category then categories equally, all 35 cells",
+   "contrasts": {"delta0": "C-b0-N3 - C-b0", "delta1": "C-N3 - C", "interaction": "delta0 - delta1", "B": "C-b0-N3 - C-N3", "P": "C-b0-N3 - C"},
+   "screen": {"gain_pp": 2.0, "lower_bound": "> 0", "categories_positive": 5, "source_floor_pp": -0.5, "recall20_floor_pp": -2.0, "fpr20_ceiling_pp": 3.0},
+   "decisions": {"teacher": "delta0 passes the screen", "file_model_C-b0-N3": "P passes and delta0 > 0", "file_model_C-N3": "delta1 passes"}
+  },
+  "locator": {
+   "strength": "alpha in {0, 0.1, ..., 1} for a + alpha (s - a), maximising mean within-file AP on rankable inner D+L positives per category and fold, ties to the smaller alpha; full strength also reported",
+   "primary": "D+L within-file AP on rankable positive files without same-group training exposure, folds within category then categories equally",
+   "advance": {"gain_pp": 1.5, "lower_bound": "> 0", "categories_positive": 5, "over_shuffle_pp": 1.0, "over_context_pp": 1.0, "source_floor_pp": -0.5, "gated_top1_floor_pp": -1.0},
+   "near_null_diagnostic": "within +-1.0 pp of C-nofile with an interval spanning zero, or within 0.5 pp of the shuffled control",
+   "gate": "the refitted C file decisions at their inner F1 thresholds; rejected positives count as Top-k misses"
+  },
+  "parity": "refitted baselines against their archives (Step C C and C-b0, Step B and follow-up C-nofile): largest score difference and AP difference per cell; reported, never substituted"
+ }
+}

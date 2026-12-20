@@ -150,12 +150,36 @@ FILE_SPECS = {
 }
 FILE_ARMS = tuple(FILE_SPECS)
 FILE_PROTOCOL = Path(__file__).with_name("protocol_file.json")
+# Step D (docs/stage2_n3.md): N3, training-only teacher supervision. Each arm is its matched
+# reference plus one auxiliary target set (teacher.targets.ARM_SETS values). The baselines C,
+# C-b0 and C-nofile are refitted in the same study, on the same code, as the teacher arms.
+N3_TEACHER_SPECS = {
+    "C-b0-N3": dict(FILE_SPECS["C-b0"], aux="llm"),
+    "C-N3": dict(ARMS["C"], aux="llm"),
+    "C-nofile-N3": dict(ARMS["C-nofile"], aux="llm"),
+    "C-nofile-N3-shuf": dict(ARMS["C-nofile"], aux="llm_shuffled"),
+    "C-nofile-N3-ctx": dict(ARMS["C-nofile"], aux="llm_ctx"),
+}
+N3_FILE_ARMS = ("C", "C-b0", "C-b0-N3", "C-N3")          # file study: file predictions only
+N3_LOCATOR_ARMS = ("C-nofile", "C-nofile-N3", "C-nofile-N3-shuf", "C-nofile-N3-ctx")
+N3_ARMS = N3_FILE_ARMS + N3_LOCATOR_ARMS
+N3_PROTOCOL = Path(__file__).with_name("protocol_n3.json")
+
+
+def n3_study():
+    """Set by the Step D runner for its own processes (and pool workers)."""
+    return os.environ.get("STAGE2_N3") == "1"
+
+
+# Inner-fit audit fields kept in Step D results (the outer fit keeps its whole audit).
+N3_AUDIT = ("local", "local_train_sha256", "local_partition_sha256", "file_objective", "parameters", "weights",
+            "gradients", "aux", "deployment_check", "post_readout", "train_seconds")
 # Teacher arms (C plus an auxiliary field loss) are added by ``semgraph.stage2.teacher.arms``.
 
 
 def arm_spec(name, policy="orig"):
     from semgraph.stage2.teacher import arms as teacher_arms
-    table = dict(ARMS, **teacher_arms.ARMS, **FILE_SPECS)
+    table = dict(ARMS, **teacher_arms.ARMS, **FILE_SPECS, **N3_TEACHER_SPECS)
     if name not in table:
         raise ValueError(f"unknown arm {name!r} (one of {sorted(table)})")
     if name in SPLIT_ARMS and policy != "orig":
@@ -166,10 +190,12 @@ def arm_spec(name, policy="orig"):
     engine = os.environ.get("STAGE2_ENGINE", "dgl")
     if name in FILE_ARMS and (engine != "joint-packed" or policy != "orig"):
         raise ValueError("File-loss study requires joint-packed and the original node policy")
+    if name in N3_TEACHER_SPECS and (engine != "joint-packed" or policy != "orig"):
+        raise ValueError("Step D teacher arms require joint-packed and the original node policy")
     if engine not in ("dgl", "packed", "joint-packed"):
         raise ValueError(f"Unknown STAGE2_ENGINE={engine}")
     if engine == "joint-packed":
-        accepted = JOINT_GRAPH_ARMS + JOINT_LOCAL_ARMS + SPLIT_ARMS + FILE_ARMS
+        accepted = JOINT_GRAPH_ARMS + JOINT_LOCAL_ARMS + SPLIT_ARMS + FILE_ARMS + tuple(N3_TEACHER_SPECS)
         if name not in accepted:
             raise ValueError(f"STAGE2_ENGINE=joint-packed accepts {', '.join(accepted)}")
         if name in SPLIT_ARMS:
@@ -448,7 +474,8 @@ def train_model(session, spec, train_files, seed, batch_files, aux=None, log=pri
                                                      TAU)
                                  if spec["node_loss"] else (np.zeros(len(data.nodes), np.float32), None))
     w = torch.tensor(weights, device=session.device)
-    objective = file_objective(data, spec, train_files) if spec.get("name") in FILE_ARMS else None
+    objective = (file_objective(data, spec, train_files)
+                 if spec.get("name") in FILE_ARMS or (n3_study() and spec.get("name") in N3_FILE_ARMS) else None)
     file_targets = {f: float(data.rows[f]["target"]) for f in file_loss_files(data, spec, train_files)}
     model = build_model(session, spec, aux.fields if aux else None)
     if spec["fixed_readout"]:
@@ -458,6 +485,10 @@ def train_model(session, spec, train_files, seed, batch_files, aux=None, log=pri
         model.file_bias.requires_grad_(False)
         model.file_scale.requires_grad_(False)
     params = [p for p in model.parameters() if p.requires_grad]
+    # Gradient probes compare terms on the parameters they share: the teacher heads (trained by
+    # the auxiliary term alone) are left out when present. Unchanged for arms without them.
+    probe_params = ([p for n, p in model.named_parameters() if p.requires_grad and not n.startswith("aux.")]
+                    if aux is not None else params)
     opt = torch.optim.Adam(params, lr=LR)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=MAX_LR, total_steps=EPOCHS)
     probes = dict(zip((0, EPOCHS // 2, EPOCHS - 1), GRADIENT_EPOCHS))
@@ -532,14 +563,19 @@ def train_model(session, spec, train_files, seed, batch_files, aux=None, log=pri
                         ssum[key] = g if key not in ssum else ssum[key] + g
             if sums is not None:
                 for k, v in live.items():
-                    g = _flat_grad(v, params)
+                    g = _flat_grad(v, probe_params)
                     sums[k] = g if k not in sums else sums[k] + g
             if live:
                 sum(live.values()).backward()
         if sums is not None and objective is not None:
-            expected = {"file", "node"} if objective["beta"] else {"file"}
+            expected = ({"file", "node"} if objective["beta"] else {"file"}) | ({"aux"} if aux is not None else set())
             if set(sums) != expected or not all(torch.isfinite(g).all() for g in sums.values()):
                 raise ValueError("Missing, unexpected or non-finite file-study gradients")
+        if sums is not None and aux is not None and "aux" not in sums:
+            raise ValueError("The teacher term reached no node of this partition at a probe epoch")
+        if sums is not None and aux is not None and n3_study():
+            if not all(torch.isfinite(g).all() for g in sums.values()):
+                raise ValueError("Non-finite Step D gradients")
         if sums is not None and (len(sums) > 1 or objective is not None):
             names = sorted(sums)
             gradients.append({"epoch": probes[epoch], "norm": {k: float(sums[k].norm()) for k in names},
@@ -648,7 +684,7 @@ def fit_and_predict(data, spec, train_files, test_files, seed, batch_files, devi
     if spec["local"]:
         a, audit["local"] = local.cross_fit(data, session.x, train_files, device,
                                             rest_mode=spec.get("local_test", "full"))
-        if spec.get("rewire") or spec["name"] in SPLIT_ARMS + FILE_ARMS or expanded_export():
+        if spec.get("rewire") or spec["name"] in SPLIT_ARMS + FILE_ARMS or expanded_export() or n3_study():
             # Historical folds saved held-out values and outer fit counts only.
             # Fingerprint every training node, including unscored context nodes.
             idx = np.sort(np.concatenate([np.asarray(data.by_file[f]) for f in train_files]))
@@ -684,15 +720,16 @@ def fit_and_predict(data, spec, train_files, test_files, seed, batch_files, devi
     if session.joint:
         session._batches.clear()  # release training graphs before inference
     logits, file_logit = predict(session, model, test_files, batch_files)
+    if aux is not None:
+        # Compare raw model outputs on both sides, before any post-fit file readout (C-nofile).
+        audit["aux"] = aux.audit
+        audit["deployment_check"] = deployment_check(session, model, test_files, batch_files, logits, file_logit)
     if spec["post_readout"]:
         train_logits, _ = predict(session, model, train_files, batch_files)
         pooled = [lae(train_logits[[i for i in data.by_file[f] if data.scored[i]]]) for f in train_files]
         b0, gamma = fit_readout(pooled, data.file_label(train_files), device)
         file_logit = {f: b0 + gamma * lae(logits[[i for i in data.by_file[f] if data.scored[i]]]) for f in test_files}
         audit["post_readout"] = {"b0": b0, "gamma": gamma}
-    if aux is not None:
-        audit["aux"] = aux.audit
-        audit["deployment_check"] = deployment_check(session, model, test_files, batch_files, logits, file_logit)
     return logits, file_logit, audit
 
 
@@ -801,6 +838,12 @@ def file_rows(data, fold, files, file_logit, train_files=()):
 def prediction_hashes(folder, config):
     """Bind exports to the fold. File-study folds never export node predictions."""
     names = ["files"]
+    if config.get("study") == "n3":
+        # Step D: file arms export file tables only; locator arms add node tables.
+        if config["arm"].get("name") in N3_LOCATOR_ARMS:
+            names.append("nodes")
+        names += ["inner_" + name for name in names]
+        return {n: hashlib.sha256((folder / (n + ".csv.gz")).read_bytes()).hexdigest() for n in names}
     nodes = config["arm"]["node_loss"] and config["arm"].get("name") not in FILE_ARMS
     if nodes:
         names.append("nodes")
@@ -822,8 +865,27 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
     import platform
 
     from semgraph.stage2.data import composition, write_json
-    file_study = spec["name"] in FILE_ARMS
-    export_nodes = spec["node_loss"] and not file_study
+    if spec.get("aux") and aux_loader is None:
+        # A teacher arm without its targets would train as its plain reference (silent bypass).
+        raise ValueError(f"{spec['name']} has teacher targets ({spec['aux']}) but no target loader")
+    if aux_loader is not None and aux_loader.set_name != spec.get("aux"):
+        raise ValueError(f"{spec['name']}: loader set {aux_loader.set_name} differs from the arm's {spec.get('aux')}")
+    n3 = n3_study() and spec["name"] in N3_ARMS
+    if n3_study() and not n3:
+        raise ValueError(f"Step D runs only {', '.join(N3_ARMS)}")
+    file_study = not n3 and spec["name"] in FILE_ARMS  # C-b0 belongs to both protocols
+    export_nodes = spec["node_loss"] and not file_study and not (n3 and spec["name"] in N3_FILE_ARMS)
+    if n3:
+        if (expanded_export() or spec != arm_spec(spec["name"]) or not inner_threshold or seed != 1
+                or batch_files != 256 or len(category_folds) != 5 or not 0 <= fold < 5
+                or data.manifest.get("variant") != "V2s" or data.manifest.get("level") != "contract"
+                or os.environ.get("STAGE2_ENGINE") != "joint-packed"):
+            raise ValueError("Step D requires the pinned joint-packed fit, inner thresholds and batch 256")
+        if aux_loader is not None:
+            from semgraph.stage2.teacher import targets as T
+            if aux_loader.lambda_s != T.LAMBDA_S:
+                raise ValueError(f"Step D fixes lambda_s = {T.LAMBDA_S}")
+        protocol_sha = hashlib.sha256(N3_PROTOCOL.read_bytes()).hexdigest()
     if file_study:
         if (expanded_export() or spec != arm_spec(spec["name"]) or not inner_threshold or aux_loader is not None
                 or seed != 1 or batch_files != 256 or len(category_folds) != 5 or not 0 <= fold < 5
@@ -841,11 +903,16 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
     cfg = config(spec, category, fold, seed, batch_files, data.manifest, split_sha, inner_threshold)
     if aux_loader is not None:
         cfg["aux"] = aux_loader.describe()
+    if n3:
+        cfg["study"] = "n3"
     key = digest(cfg)
     result_path = folder / "result.json"
     if result_path.exists():
         old = json.loads(result_path.read_text())
         if old.get("config_sha256") == key:
+            if n3 and (old.get("protocol_sha256") != protocol_sha or digest(old["config"]) != key
+                       or old.get("prediction_sha256") != prediction_hashes(folder, cfg)):
+                raise ValueError(f"Changed Step D fold or protocol in {folder}. Move it aside and resume.")
             if file_study and (old.get("protocol_sha256") != protocol_sha or digest(old["config"]) != key
                                or old.get("prediction_sha256") != prediction_hashes(folder, cfg)):
                 raise ValueError(f"Changed file-study fold or protocol in {folder}")
@@ -867,6 +934,8 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
     if inner_threshold:
         inner_train, held = inner_split(category_folds, fold, train_files)
         aux = aux_loader.for_files(inner_train) if aux_loader else None
+        if aux is not None and not aux.by_field:
+            raise ValueError(f"{spec['name']} {category} fold {fold}: no learnable teacher target in the inner fit")
         log(f"{spec['name']} {category} fold {fold} inner train={len(inner_train)} batch={batch_files}")
         logits, file_logit, audit = fit_and_predict(data, spec, inner_train, held, seed, batch_files, device, aux, log)
         local = audit.pop("_local", None)
@@ -891,6 +960,10 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
             for field in ("local", "local_train_sha256", "local_partition_sha256", "rewire"):
                 if field in audit:
                     result["inner"][field] = audit[field]
+        if n3:
+            for field in N3_AUDIT:
+                if field in audit:
+                    result["inner"][field] = audit[field]
         if spec["name"] in SPLIT_ARMS:
             for field in ("weights", "populations", "split_gradients", "parameters", "local",
                           "local_train_sha256", "local_partition_sha256", "post_readout"):
@@ -901,6 +974,8 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
         if spec["attr"]:
             result["inner"]["r_admitted"] = audit["r_admitted"]
     aux = aux_loader.for_files(train_files) if aux_loader else None
+    if aux is not None and not aux.by_field:
+        raise ValueError(f"{spec['name']} {category} fold {fold}: no learnable teacher target in the outer fit")
     log(f"{spec['name']} {category} fold {fold} outer train={len(train_files)} batch={batch_files}")
     logits, file_logit, audit = fit_and_predict(data, spec, train_files, test_files, seed, batch_files, device, aux, log)
     local = audit.pop("_local", None)
@@ -925,9 +1000,9 @@ def run_fold(data, spec, category, fold, category_folds, split_sha, out, seed=1,
                   test_composition=composition(data, idx), finished=time.time(),
                   quick={f"{task}_f1_all_sources": 2 * tp / max(2 * tp + fp + fn, 1), f"test_{task}s": len(y)},
                   stack=_stack(device), python=platform.python_version())
-    if file_study:
+    if file_study or n3:
         result["protocol_sha256"] = protocol_sha
-    if spec["name"] in SPLIT_ARMS or expanded_export() or file_study:
+    if spec["name"] in SPLIT_ARMS or expanded_export() or file_study or n3:
         result["prediction_sha256"] = prediction_hashes(folder, cfg)
     if expanded_export():
         result["expanded_export"] = True

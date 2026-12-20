@@ -51,7 +51,8 @@ def run(args):
                 path = models.path("teacher", args.cache)
                 sha = next(iter(models.read_lock()["teacher"]["files"].values()))[1]
                 backend = llm.LlamaBackend(path, device=args.device)
-            out, stats = llm.generate(candidates.read(folder), backend, sha, folder / "cache", args.names,
+            # One cache for all categories: a file in several category stores gives identical prompts.
+            out, stats = llm.generate(candidates.read(folder), backend, sha, llm.shared_cache(folder), args.names,
                                       limit=args.limit)
             suffix = "llm" if args.names == "normalized" else "llm-original"
             targets.write_records(folder, suffix, out)

@@ -40,20 +40,25 @@ def _length(request):
     return "short" if n < 800 else "medium" if n < 2500 else "long"
 
 
-def sample(folder, rows, train_files, n=100, seed=0):
+def sample(folder, rows, train_files, n=100, seed=0, producers=("llm", "rule"), fields_only=False):
+    """Blinded audit sample. Step D audits only the producer it trains on (``producers=("llm",)``)
+    and only answered fields (``fields_only``): every sheet row is then a reviewable field."""
     folder = Path(folder)
     requests = {r["request"]: r for r in C.read(folder)}
     pool = []
-    for producer in ("llm", "rule"):
+    for producer in producers:
         for row in T.read_records(folder, producer):
             req = requests[row["request"]]
             if req["file"] not in train_files:
                 continue
             stratum = (rows[req["file"]]["source"], _length(req))
             if row["record"] is None:
-                pool.append((stratum + ("none",), producer, row, None))
+                if not fields_only:
+                    pool.append((stratum + ("none",), producer, row, None))
                 continue
             for field, f in row["record"]["fields"].items():
+                if fields_only and (f["value"] == schema.UNKNOWN or f["value"] == []):
+                    continue                    # masked in training: nothing to audit
                 pool.append((stratum + (field,), producer, row, field))
     rng = random.Random(seed)
     by = defaultdict(list)
@@ -73,9 +78,13 @@ def sample(folder, rows, train_files, n=100, seed=0):
         texts = {s["id"]: s["text"] for s in req["statements"] + req["related"] + req["declarations"]}
         anchor, operand = row["use"]
         f = row["record"]["fields"][field] if field else None
-        out.append({"item": k, "source": stratum[0], "length": stratum[1], "anchor": texts.get(anchor), "operand": operand,
+        evidence = f["evidence"] if f else []
+        if fields_only:
+            evidence = row.get("cited", {}).get(field, evidence)
+        out.append({"item": k, "source": "" if fields_only else stratum[0], "length": stratum[1],
+                    "anchor": texts.get(anchor), "operand": operand,
                     "field": field or "", "value": json.dumps(f["value"]) if f else "(no answer)",
-                    "evidence": " | ".join(f"{e}: {texts.get(e)}" for e in (f["evidence"] if f else [])),
+                    "evidence": " | ".join(f"{e}: {texts.get(e)}" for e in evidence),
                     "function": req["header"] or "", "verdict": "", "note": ""})
         key[k] = {"producer": producer, "request": row["request"], "use": row["use"], "reasons": row["reasons"]}
     with open(folder / "audit-sample.csv", "w", newline="") as stream:
@@ -91,7 +100,7 @@ def score(folder):
     key = json.loads((folder / "audit-key.json").read_text())
     counts, files = defaultdict(Counter), defaultdict(set)
     requests = {r["request"]: r for r in C.read(folder)}
-    with open(folder / "audit-sample.csv", newline="") as stream:
+    with open(folder / "audit-sample.csv", newline="", encoding="utf-8-sig") as stream:
         for row in csv.DictReader(stream):
             k = key[str(row["item"])]
             verdict = row["verdict"].strip().lower()
@@ -160,6 +169,7 @@ def probes(folder, rows, folds):
                 agree[field] += a[field]["value"] == b[field]["value"]
         result["renaming_agreement"] = {f: agree[f] / total[f] for f in total if total[f]}
         result["renaming_uses"] = compared
+        result["renaming_total_uses"] = len(original)
         result["renaming_fields"] = dict(total)
     stats = folder / "stats-llm.json"
     if stats.exists():

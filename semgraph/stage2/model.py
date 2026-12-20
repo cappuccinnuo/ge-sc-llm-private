@@ -222,7 +222,10 @@ class Student(nn.Module):
             self.file_scale = nn.Parameter(torch.zeros(1))          # gamma = softplus(.) > 0
         elif readout == "hmean":
             self.file_out = nn.Linear(hidden, 1)
-        self.aux = nn.ModuleDict({name: nn.Linear(hidden, size) for name, size in (aux_fields or {}).items()})
+        # Teacher heads draw from an isolated random stream: the shared layers, and every later
+        # draw (dropout masks), match the same arm without teacher targets.
+        with torch.random.fork_rng(devices=[]):
+            self.aux = nn.ModuleDict({name: nn.Linear(hidden, size) for name, size in (aux_fields or {}).items()})
         self.evidence = None
         if split:
             # Split file head (docs/stage2_split.md): u_i = w^T h_i + b on the hidden state before
