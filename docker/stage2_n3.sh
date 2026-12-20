@@ -57,6 +57,7 @@ matches() {
 # A standalone copy can reuse local caches and fetch just the missing modules.
 fetch() {
     local file=$1 sha=$2 dest temp url
+    local -a urls=()
     dest=$work/src-cache/$sha
     if matches "$dest" "$sha"; then return 0; fi
     temp=$scratch/partial
@@ -70,8 +71,13 @@ fetch() {
         install -m 600 "$src/semgraph/stage2/$file" "$temp"
     else
         echo "N3_FETCH $file"
-        for url in "https://raw.githubusercontent.com/$repo/$revision/semgraph/stage2/$file" \
-                   "https://api.github.com/repos/$repo/contents/semgraph/stage2/$file?ref=$revision"; do
+        # AutoDL can have a route to the blob API while raw and contents time out.
+        if [[ $file == models.py ]]; then
+            urls+=("https://api.github.com/repos/$repo/git/blobs/51e355d1bc8ac623ab8d6bf89fb7e36fec61811e")
+        fi
+        urls+=("https://raw.githubusercontent.com/$repo/$revision/semgraph/stage2/$file"
+               "https://api.github.com/repos/$repo/contents/semgraph/stage2/$file?ref=$revision")
+        for url in "${urls[@]}"; do
             if curl -q -fsSL --connect-timeout 8 --max-time 45 --retry 2 \
                     -H 'Accept: application/vnd.github.raw+json' "$url" -o "$temp" &&
                     matches "$temp" "$sha"; then
@@ -105,7 +111,7 @@ local.py 69bdf55ff5bc662ea3862317deca05f1af2da765a0fe2d3faa0f4541508d1e56
 losses.py ecfaeb76f6087d256ee9b6b44588ee92f5d6fd5eb05c9fdbf849459ba480874f
 metrics.py bb91eeec1a9a61d5cff2e724b4a98420a9aa3e5eeb2a1efbe5fae1d42caacb3a
 model.py 1d1b10439763ccff539c2ddc5ecb94c3a030356edb10273af27ccf92487334e3
-models.py c9d708d09988ab5220bb21ea2ae52780fabd10eb50401e95962677854e178b62
+models.py 7d312fb666f881615b69eec6a488c116aefd49296ce551e6d92152d9d7dcc1c3
 n1.py c0b34e66bf8b6c3d33f158150b055835a386d5562d379679cc79df4ab96fdd88
 n2.py 843b5af414a45e63ad076125589e118806ac14e3a6580cad20a26cfae4bbdf2a
 n3_auto.py dc2ac32fffdacbf27e8d00963b5cdf02f8b8fde7fd34b4520fbd0b1e142817b6

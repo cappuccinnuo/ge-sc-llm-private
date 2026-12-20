@@ -189,6 +189,23 @@ Build dependencies use temporary pip settings with HTTPS fallback on resolution
 errors. The launcher leaves global pip configuration unchanged. A build failure
 stops before teacher generation. Use `train` after completing the blinded review.
 
+### Resume after a Hub connection failure
+
+N3 can fetch its public Q4_K_M teacher without calling the Hugging Face revision
+or listing API. A new lock uses [Qwen's published GGUF](https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/blob/13fb94bfda8c8cf22497dc57b78f391a9acb426a/qwen2.5-coder-7b-instruct-q4_k_m.gguf).
+Existing locks are preserved. Other revisions keep their original Hub resolver.
+All copies of this GGUF must match 4,683,073,536 bytes and SHA-256
+`509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c`.
+
+Use `HF_ENDPOINT=https://hf-mirror.com bash docker/stage2_n3.sh resume-prepare`
+to try the mirror first. The launcher tries the configured HTTPS endpoint,
+HF-Mirror, ModelScope and Hugging Face once per distinct URL. It sends no Hub
+token to these downloads. Check `N3_MODEL_FETCH` for the starting offset and
+`N3_MODEL_PROGRESS` for bytes received. If interrupted, repeat the command
+on the same disk to resume the `.n3.part` file in the Hub cache. Allow at least
+5 GB of free space for an uncached teacher. A valid cached model works offline.
+The next stages are teacher tuning and the pilot. Review is still required.
+
 ### Individual stages
 
 From a `stage2-n3` checkout, use the commands below. A standalone copy of the launcher also

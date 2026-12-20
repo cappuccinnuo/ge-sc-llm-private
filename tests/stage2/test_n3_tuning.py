@@ -371,3 +371,80 @@ curl() {
 fetch_llama_source
 """
     subprocess.run(["bash", "-c", case.replace("REFUSAL", refusal)], cwd=tmp_path, check=True, timeout=5)
+
+
+def test_n3_release_pin_and_no_hub_api(tmp_path, monkeypatch):
+    from hcg.sources import models as hub
+    from semgraph.stage2 import models
+    monkeypatch.setattr(models, "LOCK", tmp_path / "lock.json")
+    monkeypatch.setattr(hub, "session", lambda: pytest.fail("N3 must not require Hub metadata"))
+    monkeypatch.setenv("HF_ENDPOINT", "https://hf-mirror.com")
+    monkeypatch.setenv("STAGE2_N3", "1")
+    spec = models.resolve(["teacher"])["teacher"]
+    assert spec["revision"] == "13fb94bfda8c8cf22497dc57b78f391a9acb426a"
+    assert spec["files"] == {"qwen2.5-coder-7b-instruct-q4_k_m.gguf":
+                             [4683073536, "509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c"]}
+    urls = models._teacher_urls(spec)
+    assert len(urls) == 3 and urls[0].startswith("https://hf-mirror.com/")
+    assert all("/api/" not in u and u.startswith("https://") for u in urls)
+    old = dict(spec, revision="earlier")
+    models.LOCK.write_text(json.dumps({"teacher": old, "extra": "kept"}))
+    assert models.resolve(["teacher"]) == {"teacher": old, "extra": "kept"}
+
+
+@pytest.fixture
+def n3_model_cache(tmp_path, monkeypatch):
+    import hashlib
+    from hcg.sources import models as hub
+    from semgraph.stage2 import models
+    monkeypatch.setattr(hub, "PINNED", dict(hub.PINNED))
+    monkeypatch.setattr(hub, "session", lambda: pytest.fail("unexpected Hub session"))
+    monkeypatch.setattr(models, "LOCK", tmp_path / "lock.json")
+    monkeypatch.setenv("STAGE2_N3", "1")
+    monkeypatch.setenv("HF_ENDPOINT", "https://hf-mirror.com")
+    monkeypatch.setattr(models, "N3_TEACHER", dict(models.N3_TEACHER, files={
+        "teacher.gguf": [8, hashlib.sha256(b"verified").hexdigest()]}))
+    models.resolve(["teacher"])
+    return models
+
+
+def test_n3_partial_and_offline_reuse(tmp_path, monkeypatch, n3_model_cache):
+    from hcg.sources import models as hub
+    models = n3_model_cache
+    def disconnect(url, part, size, log):
+        if not part.exists():
+            part.write_bytes(b"ver")
+        return 28, "000"
+    monkeypatch.setattr(models, "_fetch_gguf", disconnect)
+    with pytest.raises(hub.HubError, match="resume-prepare"):
+        models.path("teacher", tmp_path)
+    assert not list(tmp_path.rglob("*.gguf"))
+    def resume(url, part, size, log):
+        assert part.read_bytes() == b"ver"
+        with part.open("ab") as stream:
+            stream.write(b"ified")
+        return 0, "206"
+    monkeypatch.setattr(models, "_fetch_gguf", resume)
+    p = models.path("teacher", tmp_path)
+    assert p.is_symlink() and p.read_bytes() == b"verified"
+    assert not list(tmp_path.rglob("*.part"))
+    monkeypatch.setattr(models, "_fetch_gguf", lambda *a: pytest.fail("cache miss"))
+    assert models.path("teacher", tmp_path) == p
+    p.unlink()
+    assert models.path("teacher", tmp_path).read_bytes() == b"verified"
+
+
+def test_n3_mirror_mismatch_and_failed_transfer(tmp_path, monkeypatch, n3_model_cache):
+    from hcg.sources import models as hub
+    models = n3_model_cache
+    calls = []
+    def bad(url, part, size, log):
+        calls.append(url)
+        assert not part.exists()
+        part.write_bytes(b"bad-data")
+        return 0, "200"
+    monkeypatch.setattr(models, "_fetch_gguf", bad)
+    with pytest.raises(hub.HubError):
+        models.path("teacher", tmp_path)
+    assert calls == models._teacher_urls(models.N3_TEACHER)
+    assert not list(tmp_path.rglob("*.gguf")) and not list(tmp_path.rglob("*.part"))
