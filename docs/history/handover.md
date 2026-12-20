@@ -1,5 +1,20 @@
 # MANDO-LLM reproduction handover
 
+## 2026-12-20 · Paired N2 identifier ablation
+
+[Runbook and output guide](../stage2_n2_original.md). The independent branch
+`stage2-n2-original` keeps C for file classification and C-nofile for line
+localization. It preserves the normalized stores, prepares original-name N2 from
+the same source spans and refits both conditions. All 70 control configurations
+are pinned to the historical fold digests. The schedule is 140 outer jobs,
+including 280 graph fits counting inner calibration. There is no teacher loss.
+
+The CPU tests cover source reconstruction, alignment, cache isolation, pairing,
+metric direction and resume checks. A change in CPU thread count between tasks
+triggered the local-fit fingerprint guard in a synthetic run. Keep the hardware
+and concurrency fixed. No new B2R GPU scores are available. Run the launcher
+in `all` mode on the existing Raw N2 instance, then review the paired report.
+
 ## Step C archive verified · 2026-12-19
 
 Run `cd84443f6fcb5067` is complete. [Published scores and report](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/8f5f9b1f12cffac9e8199009314e21fa17772c3b) match the exported file tree. Both planned screening comparisons failed. Keep C for file classification and keep the separate line ranker unchanged. The [supplementary review](../stage2_file.md#verified-results-and-secondary-analysis) finds that the C-b0 file F1 improvement is concentrated in front running and unchecked low-level calls. Review false positives and missed positives by source before considering further training.

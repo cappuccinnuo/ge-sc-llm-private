@@ -1,5 +1,14 @@
 # SemGraph Stage 2 — change record
 
+## 2026-12-20 · Original versus normalized identifiers
+
+The [identifier ablation](../stage2_n2_original.md) changes only the declaration
+map passed to the N2 lexer. It remaps token boundaries from the source byte offsets,
+preserves all non-text inputs and pins the 35 historical configurations per model.
+Results live under `semgraph-stage2-n2-original-v1`. Both name conditions refit
+C and C-nofile on the seven archived five-fold splits. See the [handover](handover.md)
+for validation state. Real GPU benchmarks remain pending.
+
 ## 2026-12-20 · Step D training-only teacher study
 
 The [N3 design](../stage2_n3.md) on `stage2-n3` crosses the direct node loss and teacher
