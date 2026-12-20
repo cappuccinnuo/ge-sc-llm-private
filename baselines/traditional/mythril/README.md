@@ -1,6 +1,6 @@
 # Mythril
 
-B2R candidate · contract · [Registry](../../registry.csv)
+Additional candidate · contract · [Registry](../../registry.csv)
 
 ## Before reproduction
 

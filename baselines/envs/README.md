@@ -17,7 +17,7 @@ registry entry.
 
 - Use Micromamba to provide isolated Python interpreters and uv to install pinned
   dependencies with hashes. Track native tools and model revisions separately.
-- Identify installations by profile and lock digest under `$B2R_HOME/envs/`.
+- Identify installations by profile and lock digest under `$BASELINES_HOME/envs/`.
   Invoke the selected executable by path. Exchange data across runtimes through
   versioned files. Keep package caches and environments outside Git.
 - Start with the profiles required for the selected method. Split a shared

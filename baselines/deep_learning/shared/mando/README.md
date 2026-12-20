@@ -1,6 +1,6 @@
 # MANDO
 
-B2R candidate · contract, line · [Registry](../../../registry.csv)
+Additional candidate · contract, line · [Registry](../../../registry.csv)
 
 ## Before reproduction
 

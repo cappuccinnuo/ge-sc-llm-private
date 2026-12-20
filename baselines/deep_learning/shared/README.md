@@ -11,4 +11,4 @@
 
 A shared directory avoids maintaining two copies of the same upstream code.
 Verify each task independently. Mark unsupported task/category combinations as
-unavailable with a reason. Candidate entries describe possible B2R adaptations.
+unavailable with a reason. Candidate entries describe possible adaptations to the selected dataset.

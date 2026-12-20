@@ -1,8 +1,8 @@
-# B2R baseline comparisons
+# SemGraph baseline comparisons
 
 This branch organizes the SemGraph comparison by **method family** and **evaluation task**.
-It includes the catalogue, method directories and split checks. All new adapters are at
-the planning stage. The [implementation plan](../docs/baselines_plan.md) describes the next steps.
+Both families use the [shared input interface](common/README.md) for A, B and B2R.
+Method implementations remain at the planning stage. The [implementation plan](../docs/baselines_plan.md) describes the next steps.
 
 ## Find a method
 
@@ -14,13 +14,14 @@ the planning stage. The [implementation plan](../docs/baselines_plan.md) describ
 The [registry](registry.csv) follows [RHDA](https://doi.org/10.1016/j.engappai.2026.116074),
 section 4.2 and Tables 3 and 5. The tables have 8 and 6 comparator rows with 2 methods
 in common, giving 12 distinct comparison methods. The paper's own model and four additional
-B2R candidates have a separate scope. See the [task definitions](evaluation/README.md)
+candidates have a separate scope. See the [task definitions](evaluation/README.md)
 before interpreting a paper's use of the term "line-level".
 
 ## Inspect the catalogue
 
 Run these commands from the repository root with Python 3.8 or later.
-Listing, the structural check and the unit tests use the standard library only.
+Listing and the structural check use the standard library. Integration tests
+run when scikit-learn is installed.
 
 ```bash
 python3 -m baselines list --scope rhda --task contract
@@ -31,15 +32,20 @@ python3 -m baselines check
 python3 -m unittest discover -s baselines/tests -v
 ```
 
-For an input check, use an environment with scikit-learn and the two checked-in B2R manifests.
+Check one dataset or the full grid with scikit-learn. The same commands work
+for both method families without source downloads, CUDA or installed detectors.
 
 ```bash
-python3 -m baselines check --b2r
+python3 -m baselines check --dataset all
+python3 -m baselines check --dataset A
+python3 -m baselines inputs --dataset A --category reentrancy --task contract --fold 0
+python3 -m baselines inputs --dataset B2R --category reentrancy --task line --fold 0
 ```
 
-The check reads the existing [split provider](../mandohgt/b2r_folds.py) and verifies all
-14 category/task documents against the [frozen digests](common/b2r_splits.csv).
-It requires no source downloads, CUDA, Docker or installed detectors.
+The checks cover 14 category/task combinations per dataset. The original
+`check --b2r` remains available. See [shared inputs](common/README.md) for the
+Python interface and [traditional tools](traditional/README.md) for a survey
+of contract and line comparisons in the literature.
 
 ## Register a method
 

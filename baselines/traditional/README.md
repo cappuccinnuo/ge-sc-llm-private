@@ -6,9 +6,39 @@
 | [SmartCheck](smartcheck/README.md) | Contract, Table 3 | Parser coverage |
 | [Mythril](mythril/README.md) | Additional candidate | Timeouts and category coverage |
 
-For a fixed tool and configuration, retain the raw outcome once for each distinct
-analysis input, including compilation context. Join the converted predictions to
-the common test folds for reporting. Keep line locations for audit. A later line
-comparison would need an explicit addition to the [registry](../registry.csv).
-The [evaluation policy](../evaluation/README.md) distinguishes unsupported categories,
-failed runs and successful empty reports.
+The [registry](../registry.csv) records the scope of the main comparison.
+A tool can also enter a separate localization comparison once the mapping,
+source coordinates and coverage have been verified for that dataset and category.
+Keep the RHDA membership unchanged when adding supplementary tables.
+
+## Published comparisons
+
+| Study | Where the conventional tools appear |
+| --- | --- |
+| [RHDA](https://doi.org/10.1016/j.engappai.2026.116074), Tables 3, 5 and 8 | Table 3 reports Slither and SmartCheck at contract level. Table 5 compares learning methods. Table 8 describes the tools' localization capability. |
+| [SmartScope](https://doi.org/10.1016/j.eswa.2025.129857), Table 6 | Contract decisions for reentrancy, timestamp dependence and infinite loops. Unsupported cells are marked with a dash. |
+| [MANDO-HGT](https://hoanghnguyen.com/assets/pdf/nguyen2023msr.pdf), Section V-C and Table III | Six traditional tools including Slither and SmartCheck in the line-level comparison. |
+| [MANDO-LLM](https://daoyuan14.github.io/papers/TOSEM25_MANDO-LLM.pdf), Sections 5.1 and 5.3, Tables 5 and 6 | Traditional tools on buggy contracts from A and B in the line-level tables. The learned localization head classifies graph nodes. |
+| [Salzano et al.](https://doi.org/10.1007/s10664-026-10867-7), Section 5.2.4 | Map reports to categories and check location against the reference when the tool supplies one. |
+| [SmarTrim](https://ku-formal.github.io/assets/pdf/fse26-smartrim.pdf), Table 1 | Slither 0.11.3 has separate function and line results where supported. For reentrancy the table gives function counts and marks the line cells N/A. |
+
+## Proposed reporting policy
+
+For a fixed version and configuration, retain a raw outcome once per distinct
+input with identical bytes, compiler, dependencies and options. Join outcomes
+to the [shared test folds](../common/README.md). Do not fit or tune on test folds.
+
+- **Contract comparison** uses all eligible positive and negative files.
+  A successful run with at least one finding mapped to the target category in
+  the target file predicts positive. Unrelated findings alone give a negative
+  decision for that category. Record exclusions and failures separately.
+- **Supplementary line comparison** uses the same eligible positive files as
+  the learning methods, including misses. For each category, deduplicate verified
+  source-line keys and compare against original annotations. A report that only
+  gives a function span cannot identify a specific line. Never expand it to the
+  entire function. Retain unmapped findings for audit. A tool with no reliable
+  location support for a category gets N/A for that cell.
+- **Reporting** keeps graph-node metrics distinct from source-line metrics.
+  Show per-category precision, recall, positive-class F1 and coverage. Compare
+  averages over the same supported categories, folds and files. Publish the
+  [failure policy](../evaluation/README.md) alongside the results.

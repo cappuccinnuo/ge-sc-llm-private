@@ -6,12 +6,12 @@ The shared scorer is planned. The current scaffold checks the input splits.
 
 | Report | Unit | Required evidence |
 | --- | --- | --- |
-| Contract detection | One B2R file and category, including negatives | File score and any aggregation across definitions |
+| Contract detection | One file and category in the selected dataset, including negatives | File score and any aggregation across definitions |
 | Line localization | One eligible file, category and distinct source-line key in a declared coordinate system | Projection or native line output with a verified source map |
 | Node diagnostic | One eligible scored graph node | Stable node key, label, graph version and scored mask |
 
 The [existing projection](../../benchmark/lines.py) uses endpoints and preprocessed
-lines. Before reusing it for a B2R adapter, check the source map against B2R labels,
+lines. Before reusing it for any adapter, check the source map against that dataset’s labels,
 including multi-line statements and annotated lines absent from the graph. Count an
 unaddressable annotated line as a miss in the full line comparison and report coverage.
 Never relabel node F1 as source-line F1.

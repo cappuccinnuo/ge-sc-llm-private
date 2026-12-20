@@ -1,27 +1,97 @@
-# B2R input identity
+# Shared benchmark inputs
 
-Use `split(category, task)` from [inputs.py](inputs.py) with the canonical
-category name and `contract` or `line`. It returns a private copy of the
-checked [repository split](../../mandohgt/b2r_folds.py).
+Choose a dataset once. Traditional tools and learning methods share one interface.
+Run these commands at the repository root in an environment with scikit-learn.
 
-```python
-from baselines.common.inputs import split
-
-document = split("reentrancy", "line")
-fold_zero = document["repeats"][0]
-train_files, test_files = fold_zero["train"], fold_zero["test"]
+```bash
+python3 -m baselines check --dataset A
+python3 -m baselines check --dataset B
+python3 -m baselines check --dataset B2R
+python3 -m baselines check --dataset all
+python3 -m baselines inputs --dataset A --category reentrancy --task line --fold 0
 ```
 
-The upstream `repeats` array contains the five outer folds. The experiment
-has one training seed by default. The two counts have different meanings.
+The last command prints a JSON document with the held-out file list, source
+identities, optional compiler versions and assignment digest. It never exports
+the test targets. The localization population is conditional on a positive
+contract label. Use the contract population to estimate false alarms on clean files.
 
-[The snapshot](b2r_splits.csv) stores file counts, held-out counts and the
-upstream digest for each category/task document at commit
-`92992daaf2f62cf881a838bd55ae71f5a9fcf0e0`. The digest covers train and test
-membership and the global origin assignment, including composition and compiler
-manifest hashes. Regenerate only during a reviewed dataset or protocol change.
+## Python interface
 
-For localization, `level="node"` selects eligible files in the repository API.
-This does not define the evaluation unit. Verify the source revision, label
-coordinates and projection separately before scoring. Preserve the canonical
-origin when mapping category-local filenames across tasks.
+```python
+from baselines.common.inputs import Benchmark
+
+def prepare(dataset, category, task, fold):
+    bench = Benchmark(dataset)
+    document = bench.split(category, task)
+    train = bench.training_examples(category, task, fold)
+    test = bench.test_inputs(category, task, fold)
+    return document, train, test
+
+document, train, test = prepare("A", "reentrancy", "line", 0)
+```
+
+Use the same calls for any registered dataset. Reuse one `Benchmark` across folds.
+Training examples pair a source with a binary target or a tuple of distinct,
+one-based source lines. Fixed tools only need the input files. The scorer can join
+`bench.data.labels[category, source.name]` after predictions are saved. Keep
+`dataset`, category, task, fold, source identity and split digest with each run.
+Never pass the complete label store to inference. Use names, paths and origins
+for retrieval and joins only. They can reveal dataset provenance or class membership
+and must stay out of the model features.
+
+The compatibility forms `split(category, task)` and `check --b2r` select B2R.
+Use `split(category, task, dataset="A")` or an explicit `Benchmark` for new code.
+The five entries under `repeats` are outer folds. The historical internal level
+`node` selects the localization file set. Report the actual evaluation unit
+separately as described in [evaluation](../evaluation/README.md).
+
+## Populations and paths
+
+Counts are file-category pairs. Localization counts describe eligible positive
+files, independent of the number of annotated lines.
+
+| Dataset | Contract | Positive | Eligible for localization | Excluded before evaluation | Snapshot |
+| --- | ---: | ---: | ---: | ---: | --- |
+| A | 846 | 423 | 423 | 0 | [A](a_splits.csv) |
+| B | 1,760 | 881 | 881 | 134 | [B](b_splits.csv) |
+| B2R | 3,818 | 1,909 | 1,891 | 0 | [B2R](b2r_splits.csv) |
+
+- **A** uses [the registry](../../hcg/datasets/registry.py), the fixed graph
+  labels and original annotations under the verified public reference. Paths
+  are relative to the repository. The provider checks the recorded line ranges
+  for changed copies. The same clean Wild filename must have the same source
+  hash across categories. Category-specific injections keep distinct identities.
+- **B and B2R** use [the compiled view](../../mandohgt/dataset_b.py) and its
+  source hashes, labels and compiler pins. Paths are relative to an assembled
+  view with one directory per category. B excludes the rows rejected by the
+  existing compilation manifest before creating splits. B2R keeps 18 positive
+  contract rows out of localization according to their eligibility flag.
+  Treat tool failures after this point separately from dataset exclusions.
+
+Checks validate repository metadata and splits. They do not assemble corpora
+or read every source file. Verify the actual bytes against `source.sha256`
+when a runner opens them. Keep each dataset's source view and output directory
+separate. An absent compiler pin requires the runner to record its selection.
+
+## Fold policy and extension
+
+Use one shuffled five-fold assignment over sorted unique origin IDs in each dataset,
+seed 42, without stratification, project grouping or content grouping. Project it
+onto each category and task. Each eligible file is held out once. A and B have
+new comparison splits. Rerun any model evaluated under an earlier protocol before
+comparing scores. B2R retains the [original assignment](../../mandohgt/b2r_folds.py)
+and all 14 original digests. The checks compare the complete documents.
+
+`cross_fold_content_groups` counts (category, source SHA-256) pairs present in
+multiple outer test folds. Distinct origins can share content. This diagnostic
+flags potential train/test overlap and never changes membership.
+
+To add another dataset, implement one loader returning a
+[`Dataset`](datasets.py) from (category, Source, Label) records and hashes of the
+input manifests. Supply a stable origin per source and use `lines=None` for
+unavailable localization labels. An entire category can be contract-only.
+Pass the object to `Benchmark` directly or register the loader in `PROVIDERS`
+for the CLI. For a published comparison, freeze category/task counts, fold
+sizes and document digests in a reviewed CSV and register it in `SNAPSHOTS`.
+Keep corpus paths and label parsing out of method code.
