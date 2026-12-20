@@ -415,6 +415,8 @@ def test_n3_pilot_gates_and_generation_are_bound(teacher_work, tmp_path, monkeyp
         d.preflight(args, {})
     d.step_generate(args)
     generation = d.generation_id(tmp_path, gates)
+    # Starting over at the data step must preserve a reviewed pilot.
+    d.step_data(args)
     d.step_pilot(args)
     d.step_generate(args)
     from mandohgt import b2r_folds
@@ -466,3 +468,78 @@ def test_n3_encoder_is_the_raw_n2_snapshot(monkeypatch, tmp_path):
     weights.write_bytes(b"corrupted")
     with pytest.raises(ValueError, match="Changed N2"):
         d.encoder_snapshot()
+
+
+def test_normalized_stores_and_paired_inventory(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from semgraph.stage2 import features, n3_auto as d
+    monkeypatch.setenv("B2R_HOME", str(tmp_path))
+    monkeypatch.setattr(d, "CATS", ("example",))
+    args = SimpleNamespace(work_line=tmp_path / "line", work_contract=tmp_path / "contract")
+    for base, level in ((args.work_line, "node"), (args.work_contract, "contract")):
+        folder = features.store_dir(base, "V2s", "example", level)
+        folder.mkdir(parents=True)
+        ctx = dict(mode="context", encoder=dict(revision=d.N2_REVISION))
+        m = dict(variant="V2s", normalize="normalize-v1", category="example", level=level, n2={"context": ctx})
+        (folder / "manifest.json").write_text(json.dumps(m))
+    d.check_normalized_inputs(args)  # no dependency on the identifier experiment
+    for base, level in ((args.work_line, "node"), (args.work_contract, "contract")):
+        path = features.store_dir(base, "V2s", "example", level) / "manifest.json"
+        ref = path.read_bytes()
+        path.write_text(json.dumps(dict(d.read(path), normalize="original-identifiers-v1")))
+        with pytest.raises(ValueError, match="normalize-v1"):
+            d.check_normalized_inputs(args)
+        path.write_bytes(ref)
+    for name in ("units.jsonl", "nodes.json", "n2.npy", "n2_mask.npy", "n1.npy", "n1_mask.npy", "edges.npz"):
+        (folder / name).write_bytes(b"baseline")
+    hashes = {p.name: d.sha(p) for p in folder.iterdir()}
+    inventory = tmp_path / "semgraph-stage2-n2-original-v1/auto/preflight.json"
+    inventory.parent.mkdir(parents=True)
+    inventory.write_text(json.dumps({"stores": {"example": {"identity": {"inputs": hashes},
+                                                            "outputs": {"n2.npy": "treatment"}}}}))
+    d.check_normalized_inputs(args)
+    (folder / "n2.npy").write_bytes(b"wrong vectors, correct manifest")
+    with pytest.raises(ValueError, match="reference mismatch"):
+        d.check_normalized_inputs(args)
+
+
+def test_step_d_checks_all_arms_and_preserves_node_policy(monkeypatch):
+    from semgraph.stage2 import n3_auto as d
+    monkeypatch.setenv("STAGE2_ENGINE", "joint-packed")
+    monkeypatch.delenv("STAGE2_EXPANDED_EXPORT", raising=False)
+    assert d.protocol()["training"]["policy"] == "orig"
+    monkeypatch.setitem(train.ARMS["C-nofile"], "n2_mode", "isolated")
+    with pytest.raises(ValueError, match="input or loss"):
+        d.protocol()
+
+
+def test_renaming_probe_cannot_supply_training_records(tmp_path, monkeypatch):
+    from semgraph.stage2 import n3_auto as d
+    from tests.stage2.test_teacher import request, FakeBackend, answer
+    r = request()
+    fake = FakeBackend({"records": [answer()]})
+    out, _ = d.normalized_records([r], fake, "fixture", tmp_path)
+    assert [v["abstained"] for v in out] == [False, True]
+    assert "function pay()" not in d.llm.prompt(r)[1]["content"]
+    wrong, _ = d.llm.generate([r], fake, "fixture", tmp_path, "original")
+    for invalid in (wrong, out[::-1], out[:-1]):
+        monkeypatch.setattr(d.llm, "generate", lambda *a, **kw: (invalid, {}))
+        with pytest.raises(ValueError, match="normalized requests"):
+            d.normalized_records([r], fake, "fixture", tmp_path)
+
+
+def test_moved_extraction_index(tmp_path):
+    from semgraph.stage2 import extract
+    cache = extract.cache_dir(tmp_path)
+    cache.mkdir(parents=True)
+    index = cache / "B2R-example-contract.index.json"
+    index.write_text(json.dumps({"f.sol": "/old/mount/stored.json"}))
+    (cache / "stored.json").write_text('{"version": "test"}')
+    assert extract.load_set(tmp_path, "example", "contract") == {"f.sol": {"version": "test"}}
+    assert "/old/mount/" in index.read_text()
+
+
+def test_standard_train_refuses_an_inherited_override():
+    proc = subprocess.run(["bash", str(REPO / "docker/stage2_n3.sh"), "train"],
+                          env=dict(os.environ, STAGE2_N3_OVERRIDE="old exception"), text=True, capture_output=True)
+    assert proc.returncode == 2 and "STAGE2_N3_OVERRIDE" in proc.stderr

@@ -5,17 +5,23 @@
 #   env          check the LLM backend and pin the teacher GGUF (resolves only the teacher)
 #   data         requests, rule records, counts (CPU)          pilot     timed pilot + audit sheets (GPU)
 #   gates        score the filled audit sheets (G4, G5)          generate  all categories + targets (GPU)
-#   check        training preflight                              auto      280 fits + report (GPU)
+#   prepare      data + backend + env + pilot, then stop for the blinded review
+#   train        gates + generate + auto, including the training preflight
+#   check        training preflight                              auto      280 jobs + report (GPU)
 #   report       report on completed fits
 set -euo pipefail
 mode=${1:-check}
 case "$mode" in
-    llm-install|env|data|pilot|gates|generate|check|auto|report) ;;
-    *) echo 'Usage: bash stage2_n3.sh [llm-install|env|data|pilot|gates|generate|check|auto|report]' >&2; exit 2 ;;
+    prepare|train|llm-install|env|data|pilot|gates|generate|check|auto|report) ;;
+    *) echo 'Usage: bash stage2_n3.sh [prepare|train|llm-install|env|data|pilot|gates|generate|check|auto|report]' >&2; exit 2 ;;
 esac
-[[ $# -le 1 && ${POLICY:-orig} == orig && ${AUTO_OFF:-0} =~ ^[01]$ ]] || {
-    echo "Expected one mode, POLICY=orig, AUTO_OFF=0 or 1." >&2; exit 2
+[[ $# -le 1 && ${POLICY:-orig} == orig && ${AUTO_OFF:-0} =~ ^[01]$ && ${WORKERS:-1} =~ ^[1-9][0-9]*$ ]] || {
+    echo "Expected one mode, POLICY=orig, positive WORKERS, AUTO_OFF=0 or 1." >&2; exit 2
 }
+if [[ $mode == train && -n ${STAGE2_N3_OVERRIDE:-} ]]; then
+    echo 'The standard train sequence requires an unmodified G4 decision. Unset STAGE2_N3_OVERRIDE.' >&2
+    exit 2
+fi
 export B2R_HOME=${B2R_HOME:-/root/autodl-tmp/b2r4090}
 B2R_HOME=$(cd "$B2R_HOME" && pwd -P)
 src=$B2R_HOME/semgraph-stage2-raw-bdfc5c8201fa
@@ -52,7 +58,9 @@ fetch() {
     dest=$work/src-cache/$sha
     if matches "$dest" "$sha"; then return 0; fi
     temp=$scratch/partial
-    if matches "$previous/src-cache/$sha" "$sha"; then
+    if matches "$B2R_HOME/semgraph-stage2-n2-original-v1/src-cache/$sha" "$sha"; then
+        install -m 600 "$B2R_HOME/semgraph-stage2-n2-original-v1/src-cache/$sha" "$temp"
+    elif matches "$previous/src-cache/$sha" "$sha"; then
         install -m 600 "$previous/src-cache/$sha" "$temp"
     elif matches "$modules/$file" "$sha"; then
         install -m 600 "$modules/$file" "$temp"
@@ -85,7 +93,7 @@ control_auto.py b4dbab3ced16d8d14ccd2a0317b34a46c7f7659b053f6792eef1d37cc02c5cf3
 data.py d327f6e88d9fa8406f1ad99246f5a30d6419d54bca259cc3082ac4a983a4a0eb
 device.py 31c194d2de3a14ca5fc672623918d464b04c880656cd574452321aa813e8c24b
 edges.py 39b0e7b27f88df2d058c7db81e21a263ca88c0ff5fcc8c20b81e0a521fe395cc
-extract.py 63cda7e85bb52cb47d630603e2e9563f1ee0ba33431fef17436399031122e6e7
+extract.py 1ab06f07a2881686668adeaf0cd90747ba0583203e6c74c5c93c7c9d14add3f7
 features.py a170572b2f5580014531340a1a394156155113582feaec0e1ea1d0577e48dc66
 file_auto.py 0f58241fc63eecb75400f3467a5f9d321735f9df95596861ca7830cdc0504a04
 file_metrics.py 93179c34059ff0f3eb80ed2ce3b57d64354cd8c72255ad70a764aa8c88705f37
@@ -98,7 +106,7 @@ model.py 1d1b10439763ccff539c2ddc5ecb94c3a030356edb10273af27ccf92487334e3
 models.py c9d708d09988ab5220bb21ea2ae52780fabd10eb50401e95962677854e178b62
 n1.py c0b34e66bf8b6c3d33f158150b055835a386d5562d379679cc79df4ab96fdd88
 n2.py 843b5af414a45e63ad076125589e118806ac14e3a6580cad20a26cfae4bbdf2a
-n3_auto.py e96ad637ab12cc03c44cc7b4f600adb29f13242c4be4242b8abf5a37a82ebefb
+n3_auto.py 15139e3600325fefb1ecbf1bc9787e29bcfd8e1e510ac332e40fc51ef6c76ee8
 n3_metrics.py 0dc0130de4f79ac14532888a153f7d0c51e2eac70bf0cdf17a771b1dd664f561
 normalize.py b498bfc6174ace7518434ed8a48797db03fe3af6eefbe18d24bcd653d82d9bab
 packed.py b9add1936b818780c7ce76a4c3b20f3b63a5126c23506b67be679744b904352d
@@ -151,9 +159,16 @@ source docker/b2r-autodl.sh
 line=$B2R_HOME/semgraph-stage1/data/mandohgt-b2r-stage1-line
 contract=$B2R_HOME/semgraph-stage1/data/mandohgt-b2r-stage1-contract-4090
 [[ -x $autodl_train/bin/python && -d $line && -d $contract ]] || { echo 'Missing training env or stores.' >&2; exit 1; }
-echo "N3_READY mode=$mode branch=$branch"
-case "$mode" in
-    llm-install)
+echo "N3_READY mode=$mode revision=$revision identifiers=normalize-v1"
+opts=(--work-line "$line" --work-contract "$contract" --root "$work/auto" --device "${DEVICE:-auto}")
+if [[ -n ${WORKERS:-} ]]; then opts+=(--workers "$WORKERS"); fi
+if [[ -d $reference_file ]]; then opts+=(--reference-file "$reference_file"); fi
+if [[ -d $reference_confirm ]]; then opts+=(--reference-locator "$reference_confirm"); fi
+teacher=$contract/semgraph/stage2/teacher/V2s
+run_n3() {
+    gpu python -u -m semgraph.stage2.n3_auto "$1" "${opts[@]}"
+}
+install_backend() {
         # Use the visible GPU, or supply CUDA_ARCH when building without a GPU.
         arch=${CUDA_ARCH:-}
         if [[ -z $arch ]]; then
@@ -172,8 +187,8 @@ case "$mode" in
             gpu python -m pip install --force-reinstall --no-deps "${wheel[0]}"
         fi
         gpu python -m pip install "${wheel[0]}"
-        exit 0 ;;
-    env)
+}
+teacher_env() {
         gpu python - <<'PY'
 import llama_cpp
 from semgraph.stage2.n3_auto import encoder_snapshot
@@ -190,14 +205,42 @@ PY
         install -m 644 "$lock" "$scratch/verified.lock"
         mv "$scratch/verified.lock" "$work/models.lock.json"
         echo "N3_ENV_OK teacher pinned in $work/models.lock.json"
-        exit 0 ;;
+}
+case "$mode" in
+    llm-install) install_backend ;;
+    env) teacher_env ;;
+    prepare)
+        # Keep one lock across all stages. Each Python process releases its device on exit.
+        if [[ ! -f $teacher/n3-pilot.json ]]; then
+            run_n3 data
+            if ! gpu python -c 'import llama_cpp as lc, sys; sys.exit(lc.__version__ != "0.3.19" or not lc.llama_supports_gpu_offload())' 2>/dev/null; then
+                install_backend
+            fi
+            teacher_env
+        fi
+        run_n3 pilot
+        # Pack copies only. Never include the unblinding keys, prompts or answer cache.
+        gpu python - "$teacher" "$scratch/review.zip" <<'PY'
+import sys
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+from semgraph.stage2.teacher.n3data import PILOT_CATEGORIES
+root = Path(sys.argv[1])
+with ZipFile(sys.argv[2], "w", compression=ZIP_DEFLATED) as archive:
+    archive.write(root / "n3-estimate.json", "n3-estimate.json")
+    for c in PILOT_CATEGORIES:
+        archive.write(root / c / "audit-sample.csv", f"{c}/audit-sample.csv")
+PY
+        mv "$scratch/review.zip" "$work/n3-review.zip"
+        echo "N3_REVIEW_REQUIRED $work/n3-review.zip"
+        echo "Edit the three audit-sample.csv files under $teacher before running train." ;;
+    train)
+        run_n3 gates
+        run_n3 generate
+        run_n3 auto ;;
+    *) run_n3 "$mode" ;;
 esac
-opts=(--work-line "$line" --work-contract "$contract" --root "$work/auto" --device "${DEVICE:-auto}")
-if [[ -n ${WORKERS:-} ]]; then opts+=(--workers "$WORKERS"); fi
-if [[ -d $reference_file ]]; then opts+=(--reference-file "$reference_file"); fi
-if [[ -d $reference_confirm ]]; then opts+=(--reference-locator "$reference_confirm"); fi
-gpu python -u -m semgraph.stage2.n3_auto "$mode" "${opts[@]}"
-if [[ $mode == auto && ${AUTO_OFF:-0} == 1 ]]; then
+if [[ ( $mode == auto || $mode == train ) && ${AUTO_OFF:-0} == 1 ]]; then
     gpu python -u -m semgraph.stage2.n3_auto verify --root "$work/auto"
     if [[ -x /usr/bin/shutdown ]] && processes=$(nvidia-smi --query-compute-apps=pid --format=csv,noheader) && [[ -z $processes ]]; then
         echo "AUTO_OFF after successful report"

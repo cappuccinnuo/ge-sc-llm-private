@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 
 from semgraph.stage2 import confirm_auto as previous
-from semgraph.stage2 import data, file_auto, joint_auto, n3_metrics, pilot_auto as scheduler, train
+from semgraph.stage2 import data, file_auto, joint_auto, n3_metrics, normalize, pilot_auto as scheduler, train
 from semgraph.stage2.confirm_checks import sha
 from semgraph.stage2.teacher import audit, candidates, llm, n3data, rules, targets as T
 
@@ -38,6 +38,7 @@ BASE = {"C-b0-N3": "C-b0", "C-N3": "C", "C-nofile-N3": "C-nofile", "C-nofile-N3-
         "C-nofile-N3-ctx": "C-nofile"}
 OUTPUTS = ("protocol_n3.json", "execution.json", "preflight.json", "report.json", "report.md")
 VARIANT = "V2s"
+IDENTIFIERS = "normalize-v1"
 log = scheduler.log
 
 
@@ -58,6 +59,15 @@ def protocol():
             and [tuple(w) for w in cfg["waves"]] == [train.N3_FILE_ARMS, train.N3_LOCATOR_ARMS]
             and cfg["epochs"] == train.EPOCHS and cfg["batch_files"] == BATCH and train.LAMBDA_F == 1
             and cfg["lambda_s"] == T.LAMBDA_S and not train.expanded_export(), "Step D settings disagree")
+    require(normalize.VERSION == IDENTIFIERS and cfg["seed"] == 1 and cfg["policy"] == "orig",
+            "Changed identifier, training seed or node loss policy")
+    for arm, definition in cfg["arms"].items():
+        spec = train.arm_spec(arm)
+        require(spec["store"] == "contract" and spec["inputs"] == train.FULL and spec["n2_mode"] == "context"
+                and spec["engine"] == cfg["engine"] and spec["aux"] == definition["teacher"]
+                and spec["node_loss"] == ("orig" if definition["beta"] else None)
+                and spec["file_loss"] == ("all" if definition["study"] == "file" else None),
+                f"Step D input or loss changed for {arm}")
     for arm, teacher in TEACHER.items():
         require(train.arm_spec(arm) == dict(train.arm_spec(BASE[arm]), name=arm, aux=teacher)
                 and cfg["arms"][arm]["teacher"] == teacher, f"Changed teacher arm {arm}")
@@ -109,15 +119,51 @@ def encoder_snapshot():
     return folder, dict(repo_id="microsoft/graphcodebert-base", revision=N2_REVISION, files=n2.fingerprint(folder))
 
 
+def check_normalized_inputs(args):
+    """Both tasks train on the same contract store. The node store supplies G0.
+
+    The paired N2 experiment used the same encoder for both naming policies.
+    Check both manifests and, when present, the normalized side of its local
+    inventory. Never load the original-name store or require a prior ablation.
+    """
+    from semgraph.stage2 import features
+    inventory = Path(os.environ["B2R_HOME"]) / "semgraph-stage2-n2-original-v1/auto/preflight.json"
+    paired = read(inventory)["stores"] if inventory.is_file() else None
+    for c in CATS:
+        for base, level in ((args.work_contract, "contract"), (args.work_line, "node")):
+            folder = features.store_dir(base, VARIANT, c, level)
+            doc = read(folder / "manifest.json")
+            require((doc.get("normalize"), doc.get("category"), doc.get("level"), doc.get("variant"))
+                    == (IDENTIFIERS, c, level, VARIANT), f"Expected {IDENTIFIERS} {c}/{level} in {folder}")
+            ctx = doc.get("n2", {}).get("context", {})
+            require(ctx.get("mode") == "context" and ctx.get("encoder", {}).get("revision") == N2_REVISION,
+                    f"Missing or mismatched contextual N2 in {folder}")
+            if level == "contract" and paired is not None:
+                expected = paired[c]["identity"]["inputs"]
+                for name in ("manifest.json", "units.jsonl", "nodes.json", "n2.npy", "n2_mask.npy",
+                             "n1.npy", "n1_mask.npy", "edges.npz"):
+                    with (folder / name).open("rb") as stream:
+                        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                    require(digest == expected[name], f"Normalized N2 reference mismatch in {folder / name}")
+    log(f"N3_INPUTS_OK identifiers={IDENTIFIERS} levels=contract,node categories={len(CATS)} "
+        f"paired_inventory={paired is not None}")
+
+
 def backend_and_sha(args):
     from semgraph.stage2 import models
     path = models.path("teacher", args.cache)
     sha256 = next(iter(models.read_lock()["teacher"]["files"].values()))[1]
+    require(llm.model_sha256(path) == sha256, "Teacher bytes differ from models.lock.json")
     return llm.LlamaBackend(path, device=args.device), sha256
 
 
 def step_data(args):
     from semgraph.stage2 import extract, features
+    root = n3data.root(args.work_contract, VARIANT)
+    if (root / "n3-pilot.json").exists():
+        checked_pilot(args.work_contract)
+        log("N3_DATA_REUSED verified pilot inputs, kept existing requests and reviews")
+        return
     for c in CATS:
         candidates.prepare(args.work_contract, VARIANT, [c], log=log)
         records = extract.load_set(args.work_contract, c, "contract")
@@ -148,6 +194,7 @@ def input_id(work):
         folder = folder_of(work, c)
         store = features.store_dir(work, VARIANT, c, "contract") / "manifest.json"
         manifest = read(store)
+        require(manifest.get("normalize") == IDENTIFIERS, f"Expected {IDENTIFIERS} in {store}")
         require(manifest["n2"]["context"]["encoder"] == encoder, f"Mismatched N2 encoder in {c}")
         require(read(folder / "requests.manifest.json")["store_graph_sha256"] == manifest["graph_sha256"],
                 f"{c} requests belong to a different graph")
@@ -204,6 +251,17 @@ def generation_id(work, gates):
                          {c: [sha(folder_of(work, c) / f) for f in files] for c in CATS}])
 
 
+def normalized_records(requests, backend, model_sha, cache):
+    """Bind every answer or abstention to the ordered normalized candidate uses."""
+    out, stats = llm.generate(requests, backend, model_sha, cache, "normalized", log=log)
+    expected = ((r["request"], [u["anchor"], u["operand"]]) for r in requests for u in r["uses"])
+    require(len(out) == sum(len(r["uses"]) for r in requests)
+            and all(row.get("names") == "normalized" and row["producer"] == "llm"
+                    and (row["request"], row["use"]) == pair for row, pair in zip(out, expected)),
+            "Teacher records differ from normalized requests")
+    return out, stats
+
+
 def step_pilot(args):
     root = n3data.root(args.work_contract, VARIANT)
     require((root / "n3-counts.json").exists(), "Run the data step first")
@@ -225,7 +283,7 @@ def step_pilot(args):
         _, folds = data.folds(c, "contract")
         chosen, plan = n3data.pilot_requests(args.work_contract, VARIANT, c, folds, data.b2r_rows(c), train.inner_split)
         pilot[c], plans[c] = chosen, plan
-        out, stats = llm.generate(chosen, backend, model_sha, cache, "normalized", log=log)
+        out, stats = normalized_records(chosen, backend, model_sha, cache)
         T.write_records(folder_of(args.work_contract, c), "llm", out)
         (folder_of(args.work_contract, c) / "stats-llm-pilot.json").write_text(json.dumps(stats, indent=1))
         log(f"N3_PILOT {c} requests={len(chosen)} {json.dumps(stats)}")
@@ -286,7 +344,7 @@ def step_generate(args):
     backend, model_sha = backend_and_sha(args)
     for c in CATS:
         folder = folder_of(args.work_contract, c)
-        out, stats = llm.generate(candidates.read(folder), backend, model_sha, root / "llm-cache", "normalized", log=log)
+        out, stats = normalized_records(candidates.read(folder), backend, model_sha, root / "llm-cache")
         T.write_records(folder, "llm", out)
         (folder / "stats-llm.json").write_text(json.dumps(stats, indent=1))
         log(f"N3_GENERATE {c} {json.dumps(stats)}")
@@ -370,6 +428,7 @@ def preflight(args, doc):
 
 
 def expected_config(store, c, k, arm, split, describe):
+    require(store.manifest.get("normalize") == IDENTIFIERS, f"Expected {IDENTIFIERS} for {arm}/{c}/{k}")
     cfg = train.config(train.arm_spec(arm), c, k, 1, BATCH, store.manifest, split, True)
     if arm in TEACHER:
         cfg["aux"] = describe
@@ -468,6 +527,8 @@ def report(root, view, pre, args):
         parity["C-nofile"] = n3_metrics.parity_nodes(view, args.reference_locator)
     coverage = read(n3data.root(args.work_contract, VARIANT) / "n3-coverage.json")
     result = {"file": file_rep, "locator": loc_rep, "parity": parity, "gates": pre["gates"],
+              "identifiers": {"file": IDENTIFIERS, "locator": IDENTIFIERS, "teacher": "normalized",
+                              "original_names": "G5 pilot diagnostic only"},
               "coverage": {c: {k: v for k, v in cov.items() if k != "probes"} for c, cov in coverage.items()},
               "probes": {c: cov.get("probes") for c, cov in coverage.items()},
               "analysis_code": {n: sha(Path(__file__).with_name(n)) for n in
@@ -528,8 +589,9 @@ def main():
     if args.mode == "verify":
         verify(args.root.resolve())
         return
-    if args.work_contract is None:
-        p.error("--work-contract is required")
+    if args.work_contract is None or args.work_line is None:
+        p.error("--work-contract and --work-line are required")
+    check_normalized_inputs(args)
     steps = {"data": step_data, "pilot": step_pilot, "gates": step_gates, "generate": step_generate}
     if args.mode in steps:
         steps[args.mode](args)

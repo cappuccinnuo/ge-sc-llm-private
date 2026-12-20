@@ -6,6 +6,27 @@ nodes can map to the same line. All seven categories informed earlier decisions.
 exploratory study and reserve independently labelled projects for confirmation. The runner checks
 `semgraph/stage2/protocol_n3.json` against the hashes in `n3_auto.PROTOCOL_SHA256` and the launcher.
 
+## Identifier policy for this run
+
+Keep `normalize-v1` for **both tasks and all eight arms**. `POLICY=orig` selects the
+historical node loss policy. It has no effect on identifier normalization. Both students
+use the normalized V2s contract store. The node store supplies the G0 alignment check.
+Only the G5 pilot comparison reads original names. Its answers stay separate from the
+normalized teacher targets and context control.
+
+The [paired N2 study](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/1c400b74538864dc35f7e2d036f89713d52fb5df/docs/stage2_n2_original.md#paired-results-and-decision)
+found +0.40 pp [−1.62, +2.51] for D+L file AP and +1.36 pp [+0.04, +2.68]
+for unexposed within-file AP with original names. The latter gain fell to
++0.54 pp when excluding front running. Under the normalized C gate both
+locators hit 1,128 of 1,540 D+L cases at Top-3. Reserve the mixed policy
+for a separate comparison. Step D isolates teacher supervision.
+
+The launcher checks the normalization tags of all 14 stores. If the paired
+N2 inventory is available locally, it also verifies the eight input files
+in each training store against the normalized side. The log will show
+`N3_INPUTS_OK identifiers=normalize-v1`. A mismatch stops the run before
+teacher generation or model fitting. Keep the existing Raw N2 data intact.
+
 ## Arms
 
 | Arm | Study | Direct node BCE | Teacher targets | Role |
@@ -62,6 +83,37 @@ Keep the migrated Stage 1 line and contract stores, the training environment, th
 the six local encoder files used by `docker/stage2_next.sh` and writes the teacher lock under
 `semgraph-stage2-n3-v1`. It leaves the Raw N2 tree and previous reports intact. The new work
 directory and the shared response cache must stay on the data disk between sessions.
+
+### Short commands
+
+From the updated checkout, run the first command on the GPU instance.
+
+```bash
+export B2R_HOME=/root/autodl-tmp/b2r4090 WORKERS=1 AUTO_OFF=0 DEVICE=auto
+bash docker/stage2_n3.sh prepare
+```
+
+`prepare` runs data preparation, builds the pinned CUDA backend if missing,
+checks the model environment and runs the pilot. It stops at `N3_REVIEW_REQUIRED`.
+A completed pilot is verified and reused. The file
+`$B2R_HOME/semgraph-stage2-n3-v1/n3-review.zip` contains the estimate and
+copies of the three blinded review sheets. Follow [Review the pilot](#review-the-pilot)
+and record the verdicts in the original CSVs on disk. The runner reads those
+CSVs directly. If working from the ZIP, return the reviewed copies to the
+matching category directories first. Keep the answer keys on the data disk.
+
+After review, run the following command. It checks the gates, generates
+or reuses verified targets, runs preflight and resumes missing jobs. It
+refuses an inherited G4 override. The original standalone modes remain available.
+
+```bash
+WORKERS=1 AUTO_OFF=0 DEVICE=auto bash docker/stage2_n3.sh train
+```
+
+For a run interrupted after target generation, use `auto` directly. All modes
+use the same work directory. A standalone launcher copy accepts the same commands.
+
+### Individual stages
 
 From a `stage2-n3` checkout, use the commands below. A standalone copy of the launcher also
 works. It looks for verified local modules before downloading missing ones from GitHub. Set

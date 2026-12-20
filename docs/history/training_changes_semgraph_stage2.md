@@ -1,5 +1,22 @@
 # SemGraph Stage 2 — change record
 
+## 2026-12-20 · Resume Step D with normalized identifiers
+
+The [N2 comparison](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/1c400b74538864dc35f7e2d036f89713d52fb5df/docs/stage2_n2_original.md#paired-results-and-decision)
+leaves both tasks on `normalize-v1` for the teacher experiment. All 70 planned
+control configurations match the archived normalized fold configurations after
+excluding the Step D study tag. Across the 280 planned jobs the only intended
+experimental differences are direct node loss and teacher supervision.
+
+The review retained the existing Step D protocol, eight arms, trainer, thresholds
+and decision rules. The runner checks both feature stores against the required
+normalized setting, verifies available N2 input hashes and checks the ordered
+teacher records. A moved extraction cache is resolved locally. The launcher
+adds [two convenience commands](../stage2_n3.md#short-commands) and a blinded
+review archive. Repeating data preparation preserves a verified pilot. CPU checks
+and synthetic fixtures cover the implementation. A real teacher pilot, review
+and GPU results remain outstanding.
+
 ## 2026-12-20 · Step D training-only teacher study
 
 The [N3 design](../stage2_n3.md) on `stage2-n3` crosses the direct node loss and teacher

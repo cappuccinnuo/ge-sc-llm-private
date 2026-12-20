@@ -212,4 +212,10 @@ def load_set(work, category, level, dataset="B2R"):
     index = cache_dir(work) / f"{dataset}-{category}-{level}.index.json"
     if not index.exists():
         raise FileNotFoundError(f"{index}: run `python -m semgraph.stage2 extract` in the build environment first")
-    return {name: load(path) for name, path in json.loads(index.read_text()).items()}
+    # Older indexes store absolute paths. A migrated data disk retains the
+    # content-addressed basenames even when its mount point changes.
+    records = {}
+    for name, path in json.loads(index.read_text()).items():
+        local = index.parent / Path(path).name
+        records[name] = load(local if local.is_file() else path)
+    return records
