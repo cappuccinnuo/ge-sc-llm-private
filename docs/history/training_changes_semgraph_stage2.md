@@ -1,5 +1,9 @@
 # SemGraph Stage 2 — change record
 
+## 2026-12-19 · Step C verification and decision
+
+Verified [results commit 8f5f9b1](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/8f5f9b1f12cffac9e8199009314e21fa17772c3b/reports/report.md) after 11 API batches. All 429 manifest entries passed and the 430-file tree matched the AutoDL export. Recalculated outer file metrics from paired predictions. D+L AP changes were −0.55 pp for C-b0 and −0.82 pp for C-dl. The interaction was +0.60 pp. Neither single change passed. [Post-hoc paired F1 estimates](../stage2_file.md#verified-results-and-secondary-analysis) keep the original thresholds. No changes to training, thresholds, results or model selection.
+
 ## 2026-12-19 · Step C API upload recovery
 
 Added an optional GitHub API transport for the existing verified export after a Git HTTPS timeout. It publishes the summary first, then the remaining reports and binary tables, and writes the final manifest last. A retry accepts an identical completed tree or resumes a matching intermediate tree. The new tests compare with Git write-tree and exercise lost responses, resumption, conflicts, bad acknowledgements, redirects and final verification failures. No model, data split, loss, metric or training command changed.

@@ -1,5 +1,9 @@
 # MANDO-LLM reproduction handover
 
+## Step C archive verified · 2026-12-19
+
+Run `cd84443f6fcb5067` is complete. [Published scores and report](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/8f5f9b1f12cffac9e8199009314e21fa17772c3b) match the exported file tree. Both planned screening comparisons failed. Keep C for file classification and keep the separate line ranker unchanged. The [supplementary review](../stage2_file.md#verified-results-and-secondary-analysis) finds that the C-b0 file F1 improvement is concentrated in front running and unchecked low-level calls. Review false positives and missed positives by source before considering further training.
+
 ## Step C upload recovery · 2026-12-19
 
 The AutoDL Git client timed out after writing its pack for `cd84443f6fcb5067`. Both subsequent remote probes failed before a new upload started. Use the [API recovery instructions](../stage2_file.md#resume-over-the-github-api) with the existing disk. A branch containing an incomplete README is still in progress. Record the final commit from UPLOAD_OK and check the published report before interpreting the full results. No GPU is needed.

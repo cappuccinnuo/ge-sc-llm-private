@@ -117,3 +117,37 @@ Enter a GitHub token with Contents write access for this repository only at the 
 The uploader accepts a finished original Git export with the same tree. If the branch is missing it creates an independent root with the report and an incomplete README that identifies the export manifest. Subsequent batches require the expected branch tip and a matching tree. Only the final batch installs the complete README and SHA256SUMS. The API sequence produces a different commit ID from a single Git push. It preserves the exported paths and bytes.
 
 After an interruption, rerun the same API command with the same files. The original Git transport cannot append to a partial API upload. If a different tree is found the uploader stops without replacing it. Only UPLOAD_OK after reading back the branch tip and matching its entire Git tree confirms publication. A visible report alone can still be a partial transfer.
+
+## Verified results and secondary analysis
+
+[Run cd84443f6fcb5067](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/8f5f9b1f12cffac9e8199009314e21fa17772c3b) has Git tree `f7fc7f6f7c5473675ff6a9b3e2b85bc84d69e281`. The downloaded tree matched the local export, including 140 result files, 280 prediction tables and 10 report, log and index files. All 429 entries in SHA256SUMS matched. Outer AP, fixed and inner-threshold F1, and recall and FPR at both budgets reproduced from the file predictions for the full set, D+L and each evaluable source.
+
+The [protocol](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/8f5f9b1f12cffac9e8199009314e21fa17772c3b/reports/protocol_file.json) screens two changes on DAppSCAN plus LLMAV file AP. Both fell short. Keep C as the file reference. All estimates are exploratory.
+
+| Contrast | AP change in points | Paired 95% interval | Positive categories |
+|---|---:|---:|---:|
+| C-b0 minus C | −0.55 | [−2.55, 1.66] | 2/7 |
+| C-dl minus C | −0.82 | [−2.70, 1.36] | 3/7 |
+| Interaction | +0.60 | [−2.17, 2.98] | 3/7 |
+
+The interaction is the change in the effect of removing direct node BCE when file supervision is restricted to D+L. The combined arm itself scored 75.72% AP against 76.49% for C. Dropping DoS, which had a historical replay failure, left both single-change AP estimates negative.
+
+### Post-hoc F1 check
+
+For C-b0 versus C, fixed-threshold F1 rose 3.39 points (95% interval 0.90 to 6.06). With each fold's inner-selected threshold, F1 rose 2.90 points (0.66 to 5.10). Macro precision moved from 67.24% to 67.53% and recall from 75.73% to 79.05% at the latter threshold. Counting the 3,118 D+L category-file observations directly gives 35 more true positives and 16 more false positives. The pooled counts weight large categories more heavily than the macro estimates.
+
+| Category | Change in inner-threshold F1 in points |
+|---|---:|
+| Access control | +0.73 |
+| Arithmetic | +0.08 |
+| Denial of service | −1.02 |
+| Front running | +15.97 |
+| Reentrancy | −0.75 |
+| Time manipulation | −0.12 |
+| Unchecked low-level calls | +5.39 |
+
+Omitting front running gives +0.72 points (−1.24 to 2.63). Omitting both front running and unchecked low-level calls gives −0.21 points. These omissions describe concentration after inspecting the results. They do not redefine the primary population.
+
+For reproduction, use the stored outer logits and strict greater-than decisions at zero or at the corresponding inner threshold from report.json. Reuse the AP bootstrap's 5,000 draws of the 1,511 sorted D+L split groups with NumPy default_rng(0). Each group receives the same multiplicity across all folds, categories and arms. Calculate 2TP/(2TP+FP+FN) with weighted counts per cell. Skip single-label cells, average folds within category, then average categories equally and take the 2.5th and 97.5th percentiles of paired differences. Use the same draws for the omitted-category calculation. Intervals condition on the fitted models and thresholds and have no multiple-testing adjustment.
+
+At the separate 20% inner FPR budget, C-b0 increased outer D+L recall by 1.56 points and actual FPR by 1.03 points. On DAppSCAN the actual FPR was 34.92% for both C and C-b0. Inspect labels and the composition of false positives by source before another GPU run. The current comparison leaves the line ranker untouched.
