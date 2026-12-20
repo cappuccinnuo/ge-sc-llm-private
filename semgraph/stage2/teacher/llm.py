@@ -97,6 +97,8 @@ class LlamaBackend:
             # The default layer-splitting mode ignores main_gpu and spans other visible cards.
             placement.update(split_mode=llama_cpp.LLAMA_SPLIT_MODE_NONE, main_gpu=int(device.split(":")[1]))
         options = {k: self.parameters[k] for k in ("n_ctx", "n_gpu_layers", "n_batch", "n_threads", "seed")}
+        if "n_threads_batch" in self.parameters:
+            options["n_threads_batch"] = self.parameters["n_threads_batch"]
         self.model = llama_cpp.Llama(model_path=str(path), verbose=False, **options, **placement)
 
     def generate(self, messages, response_schema):
@@ -114,33 +116,62 @@ def shared_cache(category_folder):
     return Path(category_folder).parent / "llm-cache"
 
 
+def query(request, names="normalized"):
+    return prompt(request, names), schema.response_schema(*ids(request, names))
+
+
+def complete(backend, messages, rs):
+    try:
+        return backend.generate(messages, rs)
+    except ValueError as exc:
+        if "exceed context window" not in str(exc):
+            raise
+        return {"content": None, "finish_reason": "context_overflow", "seconds": 0.0}
+
+
+def _responses(requests, backend, model_sha256, cache_dir, names):
+    """Bound work in flight. Only the parent deduplicates and commits, always parse in input order."""
+    parameters = backend.parameters if backend else PARAMETERS
+    reviewed = getattr(backend, "reviewed", {}) if names == "normalized" else {}
+    width = max(1, getattr(backend, "width", 1)) * 8
+    for start in range(0, len(requests), width):
+        ordered, pending, received = [], {}, set()
+        for r in requests[start:start + width]:
+            messages, rs = query(r, names)
+            key = cache_key(messages, model_sha256, parameters, rs)
+            path = reviewed.get(key, cache_dir / f"{key}.json")
+            new = path not in pending and not path.is_file()
+            if new:
+                pending[path] = (messages, rs)
+            ordered.append((r, path, new))
+        if pending:
+            if hasattr(backend, "generate_many"):
+                results = backend.generate_many(pending)
+            else:
+                results = ((p, complete(backend, *args)) for p, args in pending.items())
+            for path, response in results:
+                if path not in pending or path in received:
+                    raise RuntimeError("Unexpected or duplicate teacher response")
+                received.add(path)
+                tmp = path.with_suffix(".tmp")
+                tmp.write_text(json.dumps(response))
+                tmp.replace(path)
+            if received != pending.keys():
+                raise RuntimeError("Incomplete teacher response batch")
+        for r, path, new in ordered:
+            yield r, json.loads(path.read_text()), new
+
+
 def generate(requests, backend, model_sha256, cache_dir, names="normalized", log=print, limit=None):
-    """[{"request", "producer", "record", ...}] for every candidate use of ``requests``."""
+    """[{"request", "producer", "record", ...}] for every candidate use of every request."""
     cache_dir = Path(cache_dir)
     cache_dir.mkdir(parents=True, exist_ok=True)
     out, stats = [], {"requests": 0, "generated": 0, "cached": 0, "seconds": 0.0, "completion_tokens": 0,
                       "prompt_tokens": 0, "unparsable": 0, "truncated": 0, "context_overflow": 0}
-    for n, request in enumerate(requests[:limit] if limit else requests):
-        messages = prompt(request, names)
-        anchors, operands, evidence = ids(request, names)
-        rs = schema.response_schema(anchors, operands, evidence)
-        key = cache_key(messages, model_sha256, backend.parameters if backend else PARAMETERS, rs)
-        path = cache_dir / f"{key}.json"
+    items = requests[:limit] if limit else requests
+    for n, (request, response, new) in enumerate(_responses(items, backend, model_sha256, cache_dir, names)):
         stats["requests"] += 1
-        if path.exists():
-            response = json.loads(path.read_text())
-            stats["cached"] += 1
-        else:
-            try:
-                response = backend.generate(messages, rs)
-            except ValueError as exc:
-                if "exceed context window" not in str(exc):
-                    raise
-                response = {"content": None, "finish_reason": "context_overflow", "seconds": 0.0}
-            tmp = path.with_suffix(".tmp")
-            tmp.write_text(json.dumps(response))
-            tmp.replace(path)
-            stats["generated"] += 1
+        stats["generated" if new else "cached"] += 1
         stats["seconds"] += response.get("seconds") or 0.0
         usage = response.get("usage") or {}
         stats["completion_tokens"] += usage.get("completion_tokens", 0)

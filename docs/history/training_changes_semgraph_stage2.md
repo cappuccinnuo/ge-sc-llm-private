@@ -1,5 +1,23 @@
 # SemGraph Stage 2 — change record
 
+## 2026-12-20 · Time N3 teacher inference and HGT before production
+
+The [training memory](handover.md#training-memory--measure-throughput-on-the-current-host)
+records the default for future runs. The [N3 runbook](../stage2_n3.md#automatic-timing-on-the-current-hardware)
+describes the search, controls and cache. Use the original joint C probe on DoS
+and arithmetic once per hardware and workload combination. Rank worker counts
+by combined throughput, then share one plan across all seven categories.
+Teacher timing uses the existing inner-training pilot, independent workers
+and full-response checks against the original configuration. Preserve the
+reviewed answers, lock and folds on resume. Keep `normalize-v1`, the 256-file
+student batch, 50 epochs, seed 1, one repeat and all eight arms.
+
+Checks include CPU training on synthetic graphs, parallel workers with a stand-in
+teacher, simulated resource budgets and launcher migration, output mismatch
+rejection and the 70 archived normalized controls. The 280 planned configurations
+retain their original settings. Device throughput and actual teacher answers
+require the target host. No benchmark output is reported as a fitted result.
+
 ## 2026-12-20 · Resume Step D with normalized identifiers
 
 The [N2 comparison](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/1c400b74538864dc35f7e2d036f89713d52fb5df/docs/stage2_n2_original.md#paired-results-and-decision)

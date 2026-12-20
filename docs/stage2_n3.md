@@ -84,12 +84,67 @@ the six local encoder files used by `docker/stage2_next.sh` and writes the teach
 `semgraph-stage2-n3-v1`. It leaves the Raw N2 tree and previous reports intact. The new work
 directory and the shared response cache must stay on the data disk between sessions.
 
+### Automatic timing on the current hardware
+
+Use `DEVICE=auto WORKERS=auto` for normal runs. The `4090` directory names are
+historical storage paths. The launcher resolves the visible logical GPU, checks its
+CUDA capability and builds llama.cpp for that device when needed. A change in
+architecture since a build recorded by this launcher triggers a rebuild during
+preparation or before new teacher generation. PyTorch, DGL, the driver and nvcc
+must support the device. Use the same launch procedure for RTX 4090, 5080, 5090,
+RTX 6000 Ada, RTX PRO 6000 Blackwell, A100 and A800. Actual timing determines
+the settings on each host. The supported software stack still needs a local test.
+
+**Teacher.** The first GPU pilot samples up to four distinct normalized prompts
+across length ranges from the original fold-0 inner-training pilot. It favors
+fewer candidate uses in each range to bound cost. A warm-up precedes each timed
+run. The screen compares 64-token prefixes at 4, 8, 12 and 16 CPU threads
+bounded by the container quota, then prompt batches of 256, 512 and 1024,
+then 1, 2 or 4 independent GPU replicas where memory and cores permit.
+Each replica has its own llama.cpp process. The parent deduplicates prompts,
+writes complete cache entries atomically and restores the original request order.
+
+The fastest serial and parallel challengers must match the original teacher's
+complete text and finish reason at the original 3072-token ceiling on the same
+sample. Mismatches disqualify a candidate. The final ranking uses timed complete
+requests per second. The reference remains the fallback. This is a bounded
+search and a sample check. Neither guarantees a global optimum or identical
+answers on every prompt. Prompt processing batch is separate from the 256-file
+training batch. Production decoding, input normalization, the model hash, context
+length, seed, response schema, G4 and G5 retain their original definitions.
+Timing outputs never enter the answer cache, audit sheets or targets.
+
+**HGT.** The original [joint runner](../semgraph/stage2/joint_auto.py) called
+the [pilot scheduler](../semgraph/stage2/pilot_auto.py) for denial of service and
+arithmetic. N3 reuses its pool, four-epoch C probe (one warm-up and three timed
+epochs), memory checks and ranking. It tests feasible counts from one to five
+independent fold workers at exactly 256 files per batch. Only the training
+partitions are used. The trial models are discarded. The combined estimated
+throughput across both development categories determines **one plan for all
+seven categories and both waves**. No test predictions, validation scores or
+per-category model choices enter scheduling. An optional positive `WORKERS`
+value caps the HGT search. It has no effect on teacher concurrency.
+
+Both searches prefer fewer workers within 3% of the best measured rate.
+Free memory can reduce parallelism at launch. On allocation failure retry
+at lower concurrency, keeping the fit batch and decoding limit fixed. When
+one worker cannot fit, free memory before resuming. Hardware, environment,
+code and workload identify the timing profiles under
+`$B2R_HOME/semgraph-stage2-n3-v1/auto/profiles/`. The launcher prints
+`N3_TEACHER_SELECT` and `N3_HGT_SELECT` or the respective `_CACHE` messages.
+The HGT execution file records the actual count for each group of jobs.
+Use `N3_RETUNE=1` to repeat timing for pending work only. A verified pilot or
+generation is preserved. An existing pilot first gets the teacher timing check
+at full generation if needed. Keep the reviewed cache and CSV files together
+when migrating. New pilots bind the cache entries by hash. Reviewed prompts
+reuse their original answers even when the tuned runtime changes.
+
 ### Short commands
 
 From the updated checkout, run the first command on the GPU instance.
 
 ```bash
-export B2R_HOME=/root/autodl-tmp/b2r4090 WORKERS=1 AUTO_OFF=0 DEVICE=auto
+export B2R_HOME=/root/autodl-tmp/b2r4090 WORKERS=auto AUTO_OFF=0 DEVICE=auto
 bash docker/stage2_n3.sh prepare
 ```
 
@@ -107,7 +162,7 @@ or reuses verified targets, runs preflight and resumes missing jobs. It
 refuses an inherited G4 override. The original standalone modes remain available.
 
 ```bash
-WORKERS=1 AUTO_OFF=0 DEVICE=auto bash docker/stage2_n3.sh train
+WORKERS=auto AUTO_OFF=0 DEVICE=auto bash docker/stage2_n3.sh train
 ```
 
 For a run interrupted after target generation, use `auto` directly. All modes
@@ -123,7 +178,7 @@ Hugging Face environment.
 
 ```bash
 export B2R_HOME=/root/autodl-tmp/b2r4090
-export WORKERS=1 AUTO_OFF=0
+export WORKERS=auto AUTO_OFF=0
 bash docker/stage2_n3.sh data
 bash docker/stage2_n3.sh llm-install
 bash docker/stage2_n3.sh env
@@ -172,7 +227,7 @@ exception in the report. The standard run uses no override.
 ```bash
 bash docker/stage2_n3.sh generate &&
 bash docker/stage2_n3.sh check &&
-WORKERS=1 AUTO_OFF=0 bash docker/stage2_n3.sh auto
+WORKERS=auto AUTO_OFF=0 bash docker/stage2_n3.sh auto
 ```
 
 Generation reuses cached answers, releases the teacher before loading the context encoder, and
@@ -184,8 +239,8 @@ Preflight verifies the pinned B2R folds, matching anchors, nonzero context varia
 teacher targets on message-receiving nodes in each inner and outer training partition. The
 five teacher arms each cover 70 partitions across seven categories. The other three arms are
 refitted references. Each outer job runs one inner fit and one outer fit, for 280 jobs and 560
-fits at one seed. Training uses 256 files per batch. A single worker limits concurrency and
-cannot guarantee that one batch fits a particular GPU.
+fits at one seed. Training uses 256 files per batch. Automatic timing changes the number of concurrent fits.
+The student batch and the eight experimental arms remain fixed.
 
 The final log should include `N3_VERIFIED 280/280` and `N3_DONE`. Re-run `auto` to resume after
 interruption with the same inputs. Re-run `report` to check completed predictions and regenerate
@@ -200,7 +255,9 @@ compares new reference fits with available archived Step C file scores and Step 
 scores. It lists missing comparisons. It never substitutes an archive for a new fit.
 The report also includes pilot quality, coverage, attrition and diagnostic probes.
 
-The tests in `tests/stage2/test_n3.py` exercise all eight arms, loss isolation, deployment,
+The tests in `tests/stage2/test_n3_tuning.py` cover shared timing, memory limits, cache
+validation, backoff and spawned replicas with a stand-in teacher. The tests in
+`tests/stage2/test_n3.py` exercise all eight arms, loss isolation, deployment,
 resume safeguards, model identity, pairing, protocol hashes and the launcher manifest.
 Historical launchers retain their own pinned module versions. Run the Step B source-hash
 test from its frozen `stage2-confirm` checkout.

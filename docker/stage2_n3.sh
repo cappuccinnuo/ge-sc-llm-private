@@ -9,14 +9,15 @@
 #   train        gates + generate + auto, including the training preflight
 #   check        training preflight                              auto      280 jobs + report (GPU)
 #   report       report on completed fits
+# WORKERS=auto (default) benchmarks independent folds. A positive number caps the search.
 set -euo pipefail
 mode=${1:-check}
 case "$mode" in
     prepare|train|llm-install|env|data|pilot|gates|generate|check|auto|report) ;;
     *) echo 'Usage: bash stage2_n3.sh [prepare|train|llm-install|env|data|pilot|gates|generate|check|auto|report]' >&2; exit 2 ;;
 esac
-[[ $# -le 1 && ${POLICY:-orig} == orig && ${AUTO_OFF:-0} =~ ^[01]$ && ${WORKERS:-1} =~ ^[1-9][0-9]*$ ]] || {
-    echo "Expected one mode, POLICY=orig, positive WORKERS, AUTO_OFF=0 or 1." >&2; exit 2
+[[ $# -le 1 && ${POLICY:-orig} == orig && ${AUTO_OFF:-0} =~ ^[01]$ && ${WORKERS:-auto} =~ ^(auto|[1-9][0-9]*)$ && ${N3_RETUNE:-0} =~ ^[01]$ ]] || {
+    echo "Expected one mode, POLICY=orig, WORKERS=auto or a positive cap, N3_RETUNE and AUTO_OFF=0 or 1." >&2; exit 2
 }
 if [[ $mode == train && -n ${STAGE2_N3_OVERRIDE:-} ]]; then
     echo 'The standard train sequence requires an unmodified G4 decision. Unset STAGE2_N3_OVERRIDE.' >&2
@@ -106,8 +107,9 @@ model.py 1d1b10439763ccff539c2ddc5ecb94c3a030356edb10273af27ccf92487334e3
 models.py c9d708d09988ab5220bb21ea2ae52780fabd10eb50401e95962677854e178b62
 n1.py c0b34e66bf8b6c3d33f158150b055835a386d5562d379679cc79df4ab96fdd88
 n2.py 843b5af414a45e63ad076125589e118806ac14e3a6580cad20a26cfae4bbdf2a
-n3_auto.py 15139e3600325fefb1ecbf1bc9787e29bcfd8e1e510ac332e40fc51ef6c76ee8
+n3_auto.py dc2ac32fffdacbf27e8d00963b5cdf02f8b8fde7fd34b4520fbd0b1e142817b6
 n3_metrics.py 0dc0130de4f79ac14532888a153f7d0c51e2eac70bf0cdf17a771b1dd664f561
+n3_tuning.py 59396da9bdab1dfec326c2ca2b53e3a874703a2a62045f5a50a408d65ed3b6bb
 normalize.py b498bfc6174ace7518434ed8a48797db03fe3af6eefbe18d24bcd653d82d9bab
 packed.py b9add1936b818780c7ce76a4c3b20f3b63a5126c23506b67be679744b904352d
 pilot_auto.py 734a5adc6f6bf59bbf5eda01bd9c545ce08285e5193c1ddff3a0cb42512a649d
@@ -125,11 +127,12 @@ teacher/audit.py 10878a4a7eaf6e5fb398e9803c43c44c7979d17b221c02a8e23cd17a00301c8
 teacher/candidates.py 89c1d28f120ccb7c5509416aacfceeed3c5498df949c2d707e94aab52848652f
 teacher/cli.py 47d2579d51694f9ff872657e6040828fe1f176c5fe92bbe0e6aab565432b725a
 teacher/ctx.py e18aed2f6572634092f21cd6b727c84bd1923aad1a7bd488e11fbc5d7e528aa5
-teacher/llm.py 1343105d2b501fde8b38d4cf0dde4d02fc3b6924e5c9267052a0ba234f331624
+teacher/llm.py 6018836aab669a64e48e8c37aa6a2306a60c2313553b83cf52cc3b640bf62da8
 teacher/n3data.py b01d2a246ddc3b04feb3a957fe1bf49a62f151926ee16747ab5d05583f8d37e1
 teacher/rules.py 9c7ef4df0bf2faa13268877d163dde92deed047ac9fc143ff794a0ea8c920365
 teacher/schema.py 8f323ce5300129ff2e258e3e8880e608ccbfd96a06e6ac0eb0d2eebfc355b8cc
 teacher/targets.py d0acfdf5e035ccee2e77936acc3885e1dbfb46757386eccb9eb5dfac95264584
+teacher/tuning.py e7a05f25c6ce2ccc96d7d83dcc3cc6ff729e62111700bd0e7333980a44d21422
 train.py 9b4da0904bd28e3379a84ecf419f4486fb121d6ff1a622a9f6171253a9cf41bb
 FILES
 }
@@ -160,19 +163,37 @@ line=$B2R_HOME/semgraph-stage1/data/mandohgt-b2r-stage1-line
 contract=$B2R_HOME/semgraph-stage1/data/mandohgt-b2r-stage1-contract-4090
 [[ -x $autodl_train/bin/python && -d $line && -d $contract ]] || { echo 'Missing training env or stores.' >&2; exit 1; }
 echo "N3_READY mode=$mode revision=$revision identifiers=normalize-v1"
-opts=(--work-line "$line" --work-contract "$contract" --root "$work/auto" --device "${DEVICE:-auto}")
-if [[ -n ${WORKERS:-} ]]; then opts+=(--workers "$WORKERS"); fi
+opts=(--work-line "$line" --work-contract "$contract" --root "$work/auto")
+if [[ ${WORKERS:-auto} != auto ]]; then opts+=(--workers "$WORKERS"); fi
 if [[ -d $reference_file ]]; then opts+=(--reference-file "$reference_file"); fi
 if [[ -d $reference_confirm ]]; then opts+=(--reference-locator "$reference_confirm"); fi
 teacher=$contract/semgraph/stage2/teacher/V2s
+arch=
+teacher_device=
 run_n3() {
-    gpu python -u -m semgraph.stage2.n3_auto "$1" "${opts[@]}"
+    local runtime_device=${DEVICE:-auto}
+    if [[ -n $teacher_device && ( $1 == pilot || $1 == generate ) ]]; then
+        runtime_device=$teacher_device
+    fi
+    gpu python -u -m semgraph.stage2.n3_auto "$1" --device "$runtime_device" "${opts[@]}"
+}
+detect_arch() {
+        # Use the same logical CUDA device as the timing and generation processes.
+        local detected
+        detected=$(gpu python -c 'import sys, torch
+from semgraph.stage2.device import resolve
+device = resolve(sys.argv[1], log=lambda *_: None)
+print(device, "%d%d" % torch.cuda.get_device_capability(device))' "${DEVICE:-auto}")
+        read -r selected_device arch <<< "$detected"
+        [[ $selected_device =~ ^cuda:[0-9]+$ && $arch =~ ^[0-9]{2,3}$ ]] || {
+            echo "Could not determine CUDA capability: $detected" >&2; exit 1; }
+        teacher_device=$selected_device
+        echo "N3_TEACHER_DEVICE $selected_device sm_$arch"
 }
 install_backend() {
         # Use the visible GPU, or supply CUDA_ARCH when building without a GPU.
-        arch=${CUDA_ARCH:-}
-        if [[ -z $arch ]]; then
-            arch=$(gpu python -c 'import sys,torch; d=sys.argv[1]; print("%d%d"%torch.cuda.get_device_capability(d if d.startswith("cuda:") else 0))' "${DEVICE:-auto}")
+        if [[ -z ${arch:-} ]]; then
+            if [[ -n ${CUDA_ARCH:-} ]]; then arch=$CUDA_ARCH; else detect_arch; fi
         fi
         [[ $arch =~ ^[0-9]{2,3}$ ]] || { echo 'Invalid CUDA_ARCH. Use 80, 89 or 120, for example.' >&2; exit 1; }
         command -v nvcc >/dev/null || { echo 'llm-install needs nvcc in PATH.' >&2; exit 1; }
@@ -187,6 +208,15 @@ install_backend() {
             gpu python -m pip install --force-reinstall --no-deps "${wheel[0]}"
         fi
         gpu python -m pip install "${wheel[0]}"
+        printf '%s\n' "$arch" > "$autodl_train/.n3-llama-sm"
+}
+ensure_backend() {
+        detect_arch
+        local stamp="$autodl_train/.n3-llama-sm"
+        if [[ -f $stamp && $(cat "$stamp") != "$arch" ]] ||
+           ! gpu python -c 'import llama_cpp as lc, sys; sys.exit(lc.__version__ != "0.3.19" or not lc.llama_supports_gpu_offload())' 2>/dev/null; then
+            install_backend
+        fi
 }
 teacher_env() {
         gpu python - <<'PY'
@@ -213,9 +243,7 @@ case "$mode" in
         # Keep one lock across all stages. Each Python process releases its device on exit.
         if [[ ! -f $teacher/n3-pilot.json ]]; then
             run_n3 data
-            if ! gpu python -c 'import llama_cpp as lc, sys; sys.exit(lc.__version__ != "0.3.19" or not lc.llama_supports_gpu_offload())' 2>/dev/null; then
-                install_backend
-            fi
+            ensure_backend
             teacher_env
         fi
         run_n3 pilot
@@ -236,6 +264,7 @@ PY
         echo "Edit the three audit-sample.csv files under $teacher before running train." ;;
     train)
         run_n3 gates
+        if [[ ! -f $teacher/n3-generation.json ]]; then ensure_backend; fi
         run_n3 generate
         run_n3 auto ;;
     *) run_n3 "$mode" ;;

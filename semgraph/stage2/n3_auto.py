@@ -25,8 +25,10 @@ from pathlib import Path
 import numpy as np
 
 from semgraph.stage2 import confirm_auto as previous
+from semgraph.stage2 import n3_tuning as tuning
 from semgraph.stage2 import data, file_auto, joint_auto, n3_metrics, normalize, pilot_auto as scheduler, train
 from semgraph.stage2.confirm_checks import sha
+from semgraph.stage2.teacher import tuning as teacher_tuning
 from semgraph.stage2.teacher import audit, candidates, llm, n3data, rules, targets as T
 
 PROTOCOL_SHA256 = "fdf2fb65ec222dd1ff7daeda361f05bfc39b1e1473e601624a5f594561877b31"
@@ -154,7 +156,41 @@ def backend_and_sha(args):
     path = models.path("teacher", args.cache)
     sha256 = next(iter(models.read_lock()["teacher"]["files"].values()))[1]
     require(llm.model_sha256(path) == sha256, "Teacher bytes differ from models.lock.json")
-    return llm.LlamaBackend(path, device=args.device), sha256
+    if args.device == "cpu":
+        return llm.LlamaBackend(path, device=args.device), sha256
+    return teacher_tuning.tuned(path, sha256, args.device, args.root, args.timing_pilot,
+                                args.teacher_inputs), sha256
+
+
+def pilot_sample(work):
+    pilot, plans = {}, {}
+    for c in n3data.PILOT_CATEGORIES:
+        _, folds = data.folds(c, "contract")
+        pilot[c], plans[c] = n3data.pilot_requests(work, VARIANT, c, folds, data.b2r_rows(c), train.inner_split)
+    return pilot, plans
+
+
+def close_teacher(backend):
+    if hasattr(backend, "close"):
+        backend.close()
+    elif hasattr(backend, "model"):
+        backend.model.close()
+
+
+def pilot_cache(pilot, cache, model_sha, parameters, backend=None):
+    """Bind normalized pilot answers even if hardware or the selected runtime changes later."""
+    fingerprints = {}
+    for group in pilot.values():
+        for request in group:
+            messages, rs = llm.query(request)
+            key = llm.cache_key(messages, model_sha, parameters, rs)
+            path = cache / f"{key}.json"
+            require(path.is_file(), f"Restore the reviewed teacher cache entry {path}")
+            fingerprints[key] = sha(path)
+            if backend is not None:
+                new_key = llm.cache_key(messages, model_sha, backend.parameters, rs)
+                backend.reviewed[new_key] = path
+    return train.digest(fingerprints)
 
 
 def step_data(args):
@@ -276,23 +312,31 @@ def step_pilot(args):
                 require(not any(r.get("verdict") or r.get("note") for r in csv.DictReader(stream)),
                         f"Archive existing reviews before restarting the pilot in {path}")
     inputs = input_id(args.work_contract)
+    pilot, plans = pilot_sample(args.work_contract)
+    args.timing_pilot, args.teacher_inputs = pilot, inputs
     backend, model_sha = backend_and_sha(args)
     cache = root / "llm-cache"
-    pilot, plans = {}, {}
-    for c in n3data.PILOT_CATEGORIES:
-        _, folds = data.folds(c, "contract")
-        chosen, plan = n3data.pilot_requests(args.work_contract, VARIANT, c, folds, data.b2r_rows(c), train.inner_split)
-        pilot[c], plans[c] = chosen, plan
-        out, stats = normalized_records(chosen, backend, model_sha, cache)
-        T.write_records(folder_of(args.work_contract, c), "llm", out)
-        (folder_of(args.work_contract, c) / "stats-llm-pilot.json").write_text(json.dumps(stats, indent=1))
-        log(f"N3_PILOT {c} requests={len(chosen)} {json.dumps(stats)}")
-    for c, subset in n3data.rename_subset(pilot).items():
-        out, stats = llm.generate(subset, backend, model_sha, cache, "original", log=log)
-        T.write_records(folder_of(args.work_contract, c), "llm-original", out)
-        log(f"N3_RENAME {c} requests={len(subset)}")
+    try:
+        for c, chosen in pilot.items():
+            out, stats = normalized_records(chosen, backend, model_sha, cache)
+            T.write_records(folder_of(args.work_contract, c), "llm", out)
+            (folder_of(args.work_contract, c) / "stats-llm-pilot.json").write_text(json.dumps(stats, indent=1))
+            log(f"N3_PILOT {c} requests={len(chosen)} {json.dumps(stats)}")
+        wall, busy = getattr(backend, "wall_seconds", 0), getattr(backend, "busy_seconds", 0)
+        for c, subset in n3data.rename_subset(pilot).items():
+            out, stats = llm.generate(subset, backend, model_sha, cache, "original", log=log)
+            T.write_records(folder_of(args.work_contract, c), "llm-original", out)
+            log(f"N3_RENAME {c} requests={len(subset)}")
+    finally:
+        close_teacher(backend)
     est = n3data.estimate(args.work_contract, VARIANT, CATS, pilot, data.b2r_rows, model_sha, cache,
                           backend.parameters)
+    if wall and busy:
+        est["serial_hours"] = est["estimated_hours"]
+        est["measured_concurrency"] = max(1., busy / wall)
+        est["estimated_hours"] /= est["measured_concurrency"]
+        n3data._write(root / "n3-estimate.json", est)
+    cache_sha = pilot_cache(pilot, cache, model_sha, backend.parameters)
     sheets, probes = {}, {}
     per = math.ceil(n3data.AUDIT_FIELDS / len(n3data.PILOT_CATEGORIES))
     for c in n3data.PILOT_CATEGORIES:
@@ -305,6 +349,7 @@ def step_pilot(args):
         log(f"N3_REVIEW {folder / 'audit-sample.csv'}")
         sheets[c] = sheet_id(folder)
     n3data._write(root / "n3-pilot.json", {"plans": plans, "model_sha256": model_sha,
+                                           "parameters": backend.parameters, "cache_sha256": cache_sha,
                                            "input_sha256": inputs, "sheets": sheets, "probes": probes,
                                            "requests": {c: [r["request"] for r in v] for c, v in pilot.items()}})
     log(f"N3_PILOT_DIR {root}")
@@ -341,16 +386,29 @@ def step_generate(args):
             pass  # Rebuild missing outputs from the response cache.
     from semgraph.stage2 import n2
     from semgraph.stage2.teacher import ctx
+    reviewed = read(root / "n3-pilot.json")
+    pilot, _ = pilot_sample(args.work_contract)
+    require({c: [r["request"] for r in group] for c, group in pilot.items()} == reviewed["requests"],
+            "The teacher benchmark must use the original pilot partition")
+    args.timing_pilot, args.teacher_inputs = pilot, reviewed["input_sha256"]
     backend, model_sha = backend_and_sha(args)
-    for c in CATS:
-        folder = folder_of(args.work_contract, c)
-        out, stats = normalized_records(candidates.read(folder), backend, model_sha, root / "llm-cache")
-        T.write_records(folder, "llm", out)
-        (folder / "stats-llm.json").write_text(json.dumps(stats, indent=1))
-        log(f"N3_GENERATE {c} {json.dumps(stats)}")
-    # Release the GGUF and its KV cache before loading the frozen context encoder.
-    if hasattr(backend, "model"):
-        backend.model.close()
+    try:
+        require(model_sha == reviewed["model_sha256"], "Different teacher model after pilot")
+        backend.reviewed = {}
+        cache_sha = pilot_cache(pilot, root / "llm-cache", model_sha, reviewed.get("parameters", llm.PARAMETERS),
+                                backend)
+        require("cache_sha256" not in reviewed or reviewed["cache_sha256"] == cache_sha,
+                "Changed normalized pilot answers. Restore the reviewed response cache.")
+        for c in CATS:
+            folder = folder_of(args.work_contract, c)
+            out, stats = normalized_records(candidates.read(folder), backend, model_sha, root / "llm-cache")
+            T.write_records(folder, "llm", out)
+            (folder / "stats-llm.json").write_text(json.dumps(stats, indent=1))
+            log(f"N3_GENERATE {c} {json.dumps(stats)}")
+    finally:
+        close_teacher(backend)
+    runtime = dict(profile=getattr(backend, "profile", None), workers=getattr(backend, "width", 1),
+                   parameters=backend.parameters)
     del backend
     from semgraph.stage2.device import resolve
     model_dir, encoder_id = encoder_snapshot()
@@ -371,7 +429,7 @@ def step_generate(args):
         del target_doc, entries
         del store
     n3data._write(root / "n3-coverage.json", coverage)
-    n3data._write(root / "n3-generation.json", {"sha256": generation_id(args.work_contract, gates)})
+    n3data._write(root / "n3-generation.json", {"sha256": generation_id(args.work_contract, gates), "runtime": runtime})
     log("N3_GENERATE_DONE " + " ".join(f"{c}={v['all_partitions_learnable']}" for c, v in coverage.items()))
 
 
@@ -477,7 +535,8 @@ def run(args, view, pre, doc):
     start = time.monotonic()
     path = view / "execution.json"
     execution = read(path) if path.exists() else {"sessions": []}
-    hw = limit = None
+    hw = None
+    selected = None
     done = 0
     for i, arms in enumerate(doc["training"]["waves"], 1):
         for c in CATS:
@@ -485,12 +544,23 @@ def run(args, view, pre, doc):
             if todo:
                 if hw is None:
                     hw = dict(scheduler.hardware(device.resolve(args.device, graph=True)), joint=True)
-                    limit = file_auto.workers(hw, args.workers)
-                    log(f"N3_DEVICE {hw['key']['gpu']} cores={hw['key']['cores']} workers={limit} batch={BATCH}")
-                    execution["sessions"].append({"hardware": hw["key"], "workers": limit, "jobs": []})
+                    log(f"N3_DEVICE {hw['key']['gpu']} cores={hw['key']['cores']} "
+                        f"worker_cap={args.workers or 'auto'} batch={BATCH}")
+                    execution["sessions"].append({"hardware": hw["key"], "worker_cap": args.workers, "jobs": []})
+                current = tuning.available(hw)
+                if selected is None:
+                    selected, profile = tuning.graph_plan(args.root, args.work_contract, current, view.name,
+                                                          BATCH, args.workers)
+                    execution["sessions"][-1].update(profile=profile.name, workers=selected["workers"])
+                limit = min(selected["workers"], len(todo))
+                while limit > 1 and not scheduler.capacity(current, limit, selected["peak"], selected["rss"]):
+                    limit -= 1
                 data.write_json(path, execution)
-                actual = previous._pool_run(args.work_contract, c, hw, todo, view, BATCH, limit, "n3")
-                execution["sessions"][-1]["jobs"].append(dict(wave=i, category=c, workers=actual, fits=todo))
+                actual = previous._pool_run(args.work_contract, c, current, todo, view, BATCH, limit, "n3")
+                if actual < limit:
+                    selected = tuning.graph_backoff(profile, actual)
+                execution["sessions"][-1]["jobs"].append(dict(wave=i, category=c, workers=actual,
+                                                              requested=limit, batch=BATCH, fits=todo))
                 data.write_json(path, execution)
             store = store_of(args.work_contract, c)
             for k in range(5):

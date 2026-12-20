@@ -1,5 +1,21 @@
 # MANDO-LLM reproduction handover
 
+## Training memory · Measure throughput on the current host
+
+For SemGraph and B2R, default to hardware-aware timing for teacher inference and
+HGT training on every new hardware and workload combination. Use actual training
+work or training-only prompts, cache verified timing profiles, reserve memory
+and lower concurrency on allocation failures. Record the effective settings.
+Recheck a faster teacher against the original outputs before using it. Keep the
+evaluation protocol, data, batch of training files, seeds, objectives and model
+selection fixed. Prior worker counts describe the machines that ran them.
+GPU names and old directory names do not specify a scheduling policy.
+
+[Step D instructions](../stage2_n3.md#automatic-timing-on-the-current-hardware)
+use `DEVICE=auto WORKERS=auto`. The two development workloads supply one HGT
+plan shared by all seven categories. A numeric worker count caps HGT search.
+See the [training record](training_changes_semgraph_stage2.md) for validation.
+
 ## Step C archive verified · 2026-12-19
 
 Run `cd84443f6fcb5067` is complete. [Published scores and report](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/8f5f9b1f12cffac9e8199009314e21fa17772c3b) match the exported file tree. Both planned screening comparisons failed. Keep C for file classification and keep the separate line ranker unchanged. The [supplementary review](../stage2_file.md#verified-results-and-secondary-analysis) finds that the C-b0 file F1 improvement is concentrated in front running and unchecked low-level calls. Review false positives and missed positives by source before considering further training.
