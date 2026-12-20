@@ -206,6 +206,23 @@ on the same disk to resume the `.n3.part` file in the Hub cache. Allow at least
 5 GB of free space for an uncached teacher. A valid cached model works offline.
 The next stages are teacher tuning and the pilot. Review is still required.
 
+### Resume after a libstdc++ version error
+
+A standalone `import llama_cpp` can succeed while the pilot fails with
+`GLIBCXX_3.4.30` missing. Importing the fold dependencies first can load a
+different copy of `libstdc++.so.6`. Use the updated launcher with
+`resume-prepare` on the same data disk. Keep the installed CUDA wheel,
+teacher snapshot and prepared requests.
+
+The launcher tests the N3 imports in pilot order before timing. With
+`N3_RUNTIME_OK default` it keeps the environment unchanged. On a C++ runtime
+error it tests the library mapped by a successful llama.cpp import, then
+compiler and system candidates in fresh interpreters. `N3_RUNTIME_OK preload=...`
+identifies the working library. The launcher applies that preload only to
+teacher checks, pilot and generation processes and their workers. HGT keeps
+its original environment. The launcher never replaces a Conda or system
+library. If all candidates fail, inspect the import errors in the log.
+
 ### Individual stages
 
 From a `stage2-n3` checkout, use the commands below. A standalone copy of the launcher also

@@ -448,3 +448,119 @@ def test_n3_mirror_mismatch_and_failed_transfer(tmp_path, monkeypatch, n3_model_
         models.path("teacher", tmp_path)
     assert calls == models._teacher_urls(models.N3_TEACHER)
     assert not list(tmp_path.rglob("*.gguf")) and not list(tmp_path.rglob("*.part"))
+
+
+def test_teacher_runtime_import_order_and_replica_scope(tmp_path, monkeypatch):
+    """Native loader regression. Recreate an old SONAME already loaded by a fold dependency."""
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    if not sys.platform.startswith("linux") or shutil.which("gcc") is None:
+        pytest.skip("ELF fixture needs Linux and gcc")
+    for name, version in (("old", "3.4.29"), ("new", "3.4.30")):
+        root = tmp_path / name
+        root.mkdir()
+        (root / "version.map").write_text(f"GLIBCXX_{version} {{ global: n3_fixture; }};")
+        subprocess.run(["gcc", "-shared", "-fPIC", "-Wl,-soname,libstdc++.so.6",
+                        "-Wl,--version-script=version.map", "-o", "libstdc++.so.6", "-x", "c", "-"],
+                       input="int n3_fixture(void) { return 1; }", text=True, check=True, cwd=root)
+    subprocess.run(["gcc", "-shared", "-fPIC", "-o", "teacher.so", "-x", "c", "-", "-x", "none",
+                    "new/libstdc++.so.6", "-Wl,-rpath,$ORIGIN/new"], cwd=tmp_path, check=True, text=True,
+                   input="extern int n3_fixture(void); int probe(void) { return n3_fixture(); }")
+    (tmp_path / "torch.py").touch()
+    (tmp_path / "llama_cpp.py").write_text("""
+import ctypes
+lib = ctypes.CDLL("./teacher.so")
+__version__ = "0.3.19"
+def llama_supports_gpu_offload():
+    return lib.probe() == 1
+""")
+    (tmp_path / "sklearn").mkdir()
+    (tmp_path / "sklearn/model_selection.py").write_text("""
+import ctypes
+KFold = ctypes.CDLL("./old/libstdc++.so.6")
+""")
+    pkg = tmp_path / "semgraph/stage2"
+    pkg.mkdir(parents=True)
+    (pkg / "n3_auto.py").write_text("""
+import multiprocessing as mp
+import os, sys
+def check():
+    from sklearn.model_selection import KFold
+    import llama_cpp
+    assert llama_cpp.llama_supports_gpu_offload()
+if __name__ == "__main__":
+    if sys.argv[1] in ("pilot", "generate"):
+        check()
+        child = mp.get_context("spawn").Process(target=check)
+        child.start()
+        child.join()
+        assert child.exitcode == 0
+    else:
+        assert "LD_PRELOAD" not in os.environ
+    print("ran", sys.argv[1])
+""")
+    launcher = (Path(__file__).resolve().parents[2] / "docker/stage2_n3.sh").read_text()
+    functions = launcher[launcher.index("teacher_cxx="):launcher.index("detect_arch()")]
+    monkeypatch.delenv("LD_PRELOAD", raising=False)
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    monkeypatch.setenv("N3_TEST_PYTHON", sys.executable)
+    setup = r"""
+set -euo pipefail
+scratch=$PWD
+teacher=$PWD
+teacher_device=cuda:0
+opts=()
+gpu() ( shift; exec "$N3_TEST_PYTHON" -S "$@"; )
+"""
+    test = r"""
+gpu python -c 'import llama_cpp'
+if gpu python -c 'from sklearn.model_selection import KFold; import llama_cpp' 2>before.log; then exit 2; fi
+grep -q GLIBCXX_3.4.30 before.log
+run_n3 pilot
+run_n3 generate
+run_n3 auto
+[[ -z ${LD_PRELOAD:-} ]]
+"""
+    result = subprocess.run(["bash", "-c", setup + functions + test], cwd=tmp_path, text=True,
+                            stdout=subprocess.PIPE, check=True, timeout=30)
+    assert result.stdout.count("N3_RUNTIME_OK preload=") == 1
+    assert f"preload={tmp_path}/new/libstdc++.so.6" in result.stdout
+    assert all("ran " + mode in result.stdout for mode in ("pilot", "generate", "auto"))
+
+
+@pytest.mark.parametrize("failure", ["", "unrelated", "GLIBCXX_3.4.30"])
+def test_teacher_runtime_fallback_policy(tmp_path, failure):
+    """Only an ABI mismatch retries. Never rebuild a wheel to fix the runtime search path."""
+    import subprocess
+    from pathlib import Path
+    launcher = (Path(__file__).resolve().parents[2] / "docker/stage2_n3.sh").read_text()
+    functions = (launcher[launcher.index("teacher_cxx="):launcher.index("run_n3()")]
+                 + launcher[launcher.index("ensure_backend()"):launcher.index("teacher_env()")])
+    script = r"""
+set -euo pipefail
+scratch=$PWD
+autodl_train=$PWD
+failure=$1
+detect_arch() { arch=120; }
+install_backend() { touch rebuilt; exit 9; }
+gpu() {
+    if [[ $3 == *"from semgraph.stage2 import n3_auto"* ]]; then
+        if [[ -n $failure ]]; then echo "$failure" >&2; return 1; fi
+    elif [[ $3 == *"/proc/self/maps"* ]]; then
+        touch searched
+    elif [[ $failure == GLIBCXX* ]]; then
+        echo "$failure" >&2
+        return 1
+    fi
+}
+""" + functions + "\nensure_backend\nteacher_runtime\n"
+    r = subprocess.run(["bash", "-c", script, "bash", failure], cwd=tmp_path, capture_output=True,
+                       text=True, timeout=10)
+    assert not (tmp_path / "rebuilt").exists()
+    assert (tmp_path / "searched").exists() == failure.startswith("GLIBCXX")
+    if failure:
+        assert r.returncode != 0 and failure in r.stderr
+    else:
+        assert r.returncode == 0 and "N3_RUNTIME_OK default" in r.stdout

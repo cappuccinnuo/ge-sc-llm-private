@@ -177,12 +177,74 @@ if [[ -d $reference_confirm ]]; then opts+=(--reference-locator "$reference_conf
 teacher=$contract/semgraph/stage2/teacher/V2s
 arch=
 teacher_device=
+teacher_cxx=
+teacher_checked=0
+teacher_gpu() (
+    # Scope the fallback to this interpreter and its spawned teacher replicas.
+    if [[ -n $teacher_cxx ]]; then
+        export LD_PRELOAD="$teacher_cxx${LD_PRELOAD:+:$LD_PRELOAD}"
+    fi
+    gpu "$@"
+)
+teacher_runtime() {
+    if (( teacher_checked )); then return 0; fi
+    # Fold construction can load an older Conda libstdc++ before llama.cpp.
+    # Reproduce that order in a fresh interpreter, before model loading.
+    local probe='from semgraph.stage2 import n3_auto
+from sklearn.model_selection import KFold
+import llama_cpp as lc
+import torch
+if lc.__version__ != "0.3.19" or not lc.llama_supports_gpu_offload():
+    raise SystemExit("N3 requires llama-cpp-python 0.3.19 with GPU offload")'
+    local err="$scratch/teacher-import.log" lib
+    if teacher_gpu python -c "$probe" >"$err" 2>&1; then
+        teacher_checked=1
+        echo "N3_RUNTIME_OK default"
+        return 0
+    fi
+    if ! grep -Eq 'GLIBCXX_|CXXABI_|libstdc\+\+\.so\.6' "$err"; then
+        cat "$err" >&2
+        return 1
+    fi
+    echo "N3_RUNTIME_RETRY checking compatible libstdc++ for the teacher"
+    # Prefer the library actually loaded by a successful llama-first import.
+    while IFS= read -r lib; do
+        [[ $lib == /*/libstdc++.so.6* && -f $lib && $lib != *[[:space:]:]* ]] || continue
+        teacher_cxx=$lib
+        if teacher_gpu python -c "$probe" >"$scratch/teacher-retry.log" 2>&1; then
+            teacher_checked=1
+            echo "N3_RUNTIME_OK preload=$lib"
+            return 0
+        fi
+    done < <(
+        gpu python -c 'import llama_cpp
+from pathlib import Path
+for line in Path("/proc/self/maps").read_text().splitlines():
+    fields = line.split(None, 5)
+    if len(fields) == 6 and Path(fields[-1]).name.startswith("libstdc++.so.6"):
+        print(fields[-1])
+        break' 2>/dev/null || true
+        if command -v g++ >/dev/null; then g++ -print-file-name=libstdc++.so.6 || true; fi
+        printf '%s\n' /usr/lib/*-linux-gnu/libstdc++.so.6 /usr/lib64/libstdc++.so.6 /usr/lib/libstdc++.so.6
+    )
+    teacher_cxx=
+    cat "$err" >&2
+    if [[ -s $scratch/teacher-retry.log ]]; then cat "$scratch/teacher-retry.log" >&2; fi
+    echo "No compatible libstdc++ found for N3. The installed backend was left intact." >&2
+    return 1
+}
 run_n3() {
     local runtime_device=${DEVICE:-auto}
+    local runner=gpu
     if [[ -n $teacher_device && ( $1 == pilot || $1 == generate ) ]]; then
         runtime_device=$teacher_device
     fi
-    gpu python -u -m semgraph.stage2.n3_auto "$1" --device "$runtime_device" "${opts[@]}"
+    if [[ ( $1 == pilot && ! -f $teacher/n3-pilot.json ) ||
+          ( $1 == generate && ! -f $teacher/n3-generation.json ) ]]; then
+        teacher_runtime
+        runner=teacher_gpu
+    fi
+    "$runner" python -u -m semgraph.stage2.n3_auto "$1" --device "$runtime_device" "${opts[@]}"
 }
 detect_arch() {
         # Use the same logical CUDA device as the timing and generation processes.
@@ -278,19 +340,25 @@ install_backend() (
             gpu python -m pip install --no-index --force-reinstall --no-deps "${wheel[0]}"
         fi
         pip_backend install "${wheel[0]}"
-        gpu python -c 'import llama_cpp as lc, sys; sys.exit(lc.__version__ != "0.3.19" or not lc.llama_supports_gpu_offload())'
+        teacher_runtime
         printf '%s\n' "$arch" > "$autodl_train/.n3-llama-sm"
 )
 ensure_backend() {
         detect_arch
         local stamp="$autodl_train/.n3-llama-sm"
-        if [[ -f $stamp && $(cat "$stamp") != "$arch" ]] ||
-           ! gpu python -c 'import llama_cpp as lc, sys; sys.exit(lc.__version__ != "0.3.19" or not lc.llama_supports_gpu_offload())' 2>/dev/null; then
+        if [[ -f $stamp && $(cat "$stamp") != "$arch" ]]; then
             install_backend
+        elif ! gpu python -c 'import llama_cpp as lc, sys; sys.exit(lc.__version__ != "0.3.19" or not lc.llama_supports_gpu_offload())' 2>"$scratch/llama-check.log"; then
+            if grep -Eq 'GLIBCXX_|CXXABI_|libstdc\+\+\.so\.6' "$scratch/llama-check.log"; then
+                teacher_runtime
+            else
+                install_backend
+            fi
         fi
 }
 teacher_env() {
-        gpu python - <<'PY'
+        teacher_runtime
+        teacher_gpu python - <<'PY'
 import llama_cpp
 from semgraph.stage2.n3_auto import encoder_snapshot
 if llama_cpp.__version__ != "0.3.19" or not llama_cpp.llama_supports_gpu_offload():
