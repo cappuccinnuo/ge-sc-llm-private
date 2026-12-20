@@ -168,6 +168,22 @@ WORKERS=auto AUTO_OFF=0 DEVICE=auto bash docker/stage2_n3.sh train
 For a run interrupted after target generation, use `auto` directly. All modes
 use the same work directory. A standalone launcher copy accepts the same commands.
 
+### Resume after a backend download failure
+
+If a run printed `N3_COUNTS` and then stopped at `N3_BUILD`, use
+`bash docker/stage2_n3.sh resume-prepare` on the same data disk. The launcher
+checks all seven request manifests, graph identifiers, request and rule row
+counts, and completion timestamps before reusing the data. A missing or
+incomplete data step needs the normal `prepare` command. An existing pilot
+still goes through the original review checks. Run only one launcher at a time.
+
+The CUDA build fetches the [0.3.19 source archive](https://pypi.org/project/llama-cpp-python/0.3.19/#files)
+from the official host with HTTPS mirror fallbacks. It verifies the release
+SHA-256 before compiling and caches only verified source on the data disk.
+Build dependencies use temporary pip settings with HTTPS fallback on resolution
+errors. The launcher leaves global pip configuration unchanged. A build failure
+stops before teacher generation. Use `train` after completing the blinded review.
+
 ### Individual stages
 
 From a `stage2-n3` checkout, use the commands below. A standalone copy of the launcher also

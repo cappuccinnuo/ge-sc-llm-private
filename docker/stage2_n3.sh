@@ -6,6 +6,7 @@
 #   data         requests, rule records, counts (CPU)          pilot     timed pilot + audit sheets (GPU)
 #   gates        score the filled audit sheets (G4, G5)          generate  all categories + targets (GPU)
 #   prepare      data + backend + env + pilot, then stop for the blinded review
+#   resume-prepare  reuse a finished data step after a backend or model-download failure
 #   train        gates + generate + auto, including the training preflight
 #   check        training preflight                              auto      280 jobs + report (GPU)
 #   report       report on completed fits
@@ -13,8 +14,8 @@
 set -euo pipefail
 mode=${1:-check}
 case "$mode" in
-    prepare|train|llm-install|env|data|pilot|gates|generate|check|auto|report) ;;
-    *) echo 'Usage: bash stage2_n3.sh [prepare|train|llm-install|env|data|pilot|gates|generate|check|auto|report]' >&2; exit 2 ;;
+    prepare|resume-prepare|train|llm-install|env|data|pilot|gates|generate|check|auto|report) ;;
+    *) echo 'Usage: bash stage2_n3.sh [prepare|resume-prepare|train|llm-install|env|data|pilot|gates|generate|check|auto|report]' >&2; exit 2 ;;
 esac
 [[ $# -le 1 && ${POLICY:-orig} == orig && ${AUTO_OFF:-0} =~ ^[01]$ && ${WORKERS:-auto} =~ ^(auto|[1-9][0-9]*)$ && ${N3_RETUNE:-0} =~ ^[01]$ ]] || {
     echo "Expected one mode, POLICY=orig, WORKERS=auto or a positive cap, N3_RETUNE and AUTO_OFF=0 or 1." >&2; exit 2
@@ -190,7 +191,40 @@ print(device, "%d%d" % torch.cuda.get_device_capability(device))' "${DEVICE:-aut
         teacher_device=$selected_device
         echo "N3_TEACHER_DEVICE $selected_device sm_$arch"
 }
-install_backend() {
+fetch_llama_source() {
+        # PyPI release 0.3.19. Check the exact archive before running its build backend.
+        local sha=6816e4a0a74ae9a356e7a0546e13147543f01f695c86a28d940e4b86519acf13
+        local rel=packages/d7/0f/b26ceec20294f5d592ac137ccc2f10e91fa1f35bb8555906b5718a625ac1
+        local host
+        if matches "$sdist" "$sha"; then
+            echo "N3_SOURCE_CACHED ${sdist##*/}"
+            return 0
+        fi
+        for host in https://files.pythonhosted.org https://pypi.tuna.tsinghua.edu.cn https://mirrors.aliyun.com/pypi; do
+            echo "N3_SOURCE_FETCH $host"
+            if curl -q -fsSL --retry 2 --connect-timeout 10 --max-time 240 \
+                    "$host/$rel/${sdist##*/}" -o "$scratch/llama.part" &&
+                    matches "$scratch/llama.part" "$sha"; then
+                mv "$scratch/llama.part" "$sdist"
+                echo "N3_SOURCE_OK ${sdist##*/}"
+                return 0
+            fi
+        done
+        echo 'Could not download and verify the pinned llama-cpp-python 0.3.19 source.' >&2
+        return 1
+}
+pip_backend() {
+        # Keep environment changes local to this installation. Retry dependency resolution
+        # on another HTTPS index, never repeat a compiler failure as a network retry.
+        local index
+        for index in https://pypi.org/simple https://pypi.tuna.tsinghua.edu.cn/simple https://mirrors.aliyun.com/pypi/simple; do
+            export PIP_INDEX_URL="$index"
+            if gpu python -m pip "$@" 2>&1 | tee "$scratch/pip.log"; then return 0; fi
+            grep -Eiq 'no matching distribution|could not find a version|could not fetch URL|connection (error|broken)|timed out|network is unreachable|temporary failure in name resolution' "$scratch/pip.log" || return 1
+        done
+        return 1
+}
+install_backend() (
         # Use the visible GPU, or supply CUDA_ARCH when building without a GPU.
         if [[ -z ${arch:-} ]]; then
             if [[ -n ${CUDA_ARCH:-} ]]; then arch=$CUDA_ARCH; else detect_arch; fi
@@ -200,16 +234,22 @@ install_backend() {
         echo "N3_BUILD llama-cpp-python=0.3.19 sm_$arch"
         export CMAKE_ARGS="-DGGML_CUDA=on -DCMAKE_CUDA_ARCHITECTURES=$arch" FORCE_CMAKE=1
         export CMAKE_BUILD_PARALLEL_LEVEL=${CMAKE_BUILD_PARALLEL_LEVEL:-4}
-        gpu python -m pip wheel --no-deps --no-cache-dir --no-binary=llama-cpp-python \
-            -w "$scratch" "llama-cpp-python==0.3.19"
-        # Replace a same-version CPU wheel without force-reinstalling other packages.
-        wheel=("$scratch"/llama_cpp_python-0.3.19-*.whl)
+        local sdist="$work/llama_cpp_python-0.3.19.tar.gz"
+        fetch_llama_source
+        export PIP_CONFIG_FILE=/dev/null PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_RETRIES=2 PIP_TIMEOUT=30
+        unset PIP_EXTRA_INDEX_URL PIP_NO_INDEX PIP_FIND_LINKS PIP_ONLY_BINARY
+        export TMPDIR="$scratch"
+        pip_backend wheel --no-deps --no-cache-dir -w "$scratch" "$sdist"
+        local wheel=("$scratch"/llama_cpp_python-0.3.19-*.whl)
+        [[ ${#wheel[@]} == 1 && -f ${wheel[0]} ]] || { echo "Expected one compiled teacher wheel." >&2; exit 1; }
+        # Replace a same-version CPU build without reinstalling the training stack.
         if gpu python -m pip show llama-cpp-python >/dev/null 2>&1; then
-            gpu python -m pip install --force-reinstall --no-deps "${wheel[0]}"
+            gpu python -m pip install --no-index --force-reinstall --no-deps "${wheel[0]}"
         fi
-        gpu python -m pip install "${wheel[0]}"
+        pip_backend install "${wheel[0]}"
+        gpu python -c 'import llama_cpp as lc, sys; sys.exit(lc.__version__ != "0.3.19" or not lc.llama_supports_gpu_offload())'
         printf '%s\n' "$arch" > "$autodl_train/.n3-llama-sm"
-}
+)
 ensure_backend() {
         detect_arch
         local stamp="$autodl_train/.n3-llama-sm"
@@ -236,13 +276,44 @@ PY
         mv "$scratch/verified.lock" "$work/models.lock.json"
         echo "N3_ENV_OK teacher pinned in $work/models.lock.json"
 }
+check_prepared_data() {
+        gpu python - "$teacher" "$contract" <<'PY'
+import json
+import sys
+from pathlib import Path
+from semgraph.stage2 import features, n3_auto
+root, contract = map(Path, sys.argv[1:])
+marker = root / "n3-counts.json"
+doc = json.loads(marker.read_text())
+def require(ok, path):
+    if not ok:
+        raise SystemExit(f"Incomplete or changed N3 data in {path}. Run prepare to rebuild.")
+require(set(doc["categories"]) == set(n3_auto.CATS), marker)
+total = 0
+for category, summary in doc["categories"].items():
+    folder = root / category
+    manifest = folder / "requests.manifest.json"
+    meta = json.loads(manifest.read_text())
+    store = features.store_dir(contract, n3_auto.VARIANT, category, "contract") / "manifest.json"
+    require(meta["store_graph_sha256"] == json.loads(store.read_text())["graph_sha256"], store)
+    require(manifest.stat().st_mtime_ns <= marker.stat().st_mtime_ns, manifest)
+    for name, field in (("requests.jsonl", "requests"), ("records-rule.jsonl", "uses")):
+        path = folder / name
+        require(path.stat().st_mtime_ns <= marker.stat().st_mtime_ns, path)
+        with path.open("rb") as stream:
+            require(sum(1 for _ in stream) == meta[field] == summary[field], path)
+    total += meta["requests"]
+require(total == doc["requests_total"] and total > 0, marker)
+print("N3_DATA_REUSED", "requests=" + str(total), "unique_prompts=" + str(doc["unique_prompts"]))
+PY
+}
 case "$mode" in
     llm-install) install_backend ;;
     env) teacher_env ;;
-    prepare)
+    prepare|resume-prepare)
         # Keep one lock across all stages. Each Python process releases its device on exit.
         if [[ ! -f $teacher/n3-pilot.json ]]; then
-            run_n3 data
+            if [[ $mode == resume-prepare ]]; then check_prepared_data; else run_n3 data; fi
             ensure_backend
             teacher_env
         fi

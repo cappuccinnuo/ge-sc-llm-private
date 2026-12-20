@@ -272,3 +272,44 @@ class Llama:
             assert len(results) == 4
             for i, reply in results.items():
                 assert json.loads(reply["content"]) == [queries[i][0][1]["content"], ceiling or 3072]
+
+
+def test_pinned_cuda_source_and_dependency_fallback(tmp_path):
+    """Offline launcher test. Wrong bytes never reach pip. A compiler error is terminal."""
+    import hashlib
+    import subprocess
+    from pathlib import Path
+    launcher = (Path(__file__).resolve().parents[2] / "docker/stage2_n3.sh").read_text()
+    functions = launcher[launcher.index("fetch_llama_source()"):launcher.index("install_backend()")]
+    source_digest = "6816e4a0a74ae9a356e7a0546e13147543f01f695c86a28d940e4b86519acf13"
+    assert source_digest in functions
+    functions = functions.replace(source_digest, hashlib.sha256(b"verified").hexdigest())
+    script = r"""
+set -euo pipefail
+work=$PWD
+scratch=$PWD
+sdist=$PWD/llama_cpp_python-0.3.19.tar.gz
+matches() { [[ -f $1 ]] && echo "$2  $1" | sha256sum --status -c -; }
+curl() {
+    echo fetch >> requests
+    if [[ "$*" == *files.pythonhosted* ]]; then printf corrupt > "${!#}"
+    else printf verified > "${!#}"; fi
+}
+gpu() {
+    echo "$PIP_INDEX_URL" >> attempts
+    if [[ "$*" == *compiler* ]]; then echo 'compilation failed'; return 1; fi
+    if [[ "$PIP_INDEX_URL" == https://pypi.org/simple ]]; then
+        echo 'No matching distribution found'; return 1
+    fi
+}
+""" + functions + r"""
+fetch_llama_source
+fetch_llama_source
+pip_backend wheel
+if pip_backend compiler; then exit 2; fi
+"""
+    subprocess.run(["bash", "-c", script], cwd=tmp_path, check=True)
+    assert len((tmp_path / "requests").read_text().splitlines()) == 2
+    assert (tmp_path / "llama_cpp_python-0.3.19.tar.gz").read_bytes() == b"verified"
+    assert (tmp_path / "attempts").read_text().splitlines() == [
+        "https://pypi.org/simple", "https://pypi.tuna.tsinghua.edu.cn/simple", "https://pypi.org/simple"]
