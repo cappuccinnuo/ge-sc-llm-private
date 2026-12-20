@@ -6,8 +6,10 @@ The [identifier ablation](../stage2_n2_original.md) changes only the declaration
 map passed to the N2 lexer. It remaps token boundaries from the source byte offsets,
 preserves all non-text inputs and pins the 35 historical configurations per model.
 Results live under `semgraph-stage2-n2-original-v1`. Both name conditions refit
-C and C-nofile on the seven archived five-fold splits. See the [handover](handover.md)
-for validation state. Real GPU benchmarks remain pending.
+C and C-nofile on the seven archived five-fold splits. [Run 8ee9eae06444c007](../stage2_n2_original.md#paired-results-and-decision)
+completed 140/140 jobs. Rebuilding the report from the published predictions
+reproduced both primary estimates. The crossed gate and locator analysis is
+exploratory. Preserve `normalize-v1` on both tasks for the Step D teacher study.
 
 ## 2026-12-20 · Step D training-only teacher study
 

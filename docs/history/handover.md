@@ -9,11 +9,15 @@ the same source spans and refits both conditions. All 70 control configurations
 are pinned to the historical fold digests. The schedule is 140 outer jobs,
 including 280 graph fits counting inner calibration. There is no teacher loss.
 
-The CPU tests cover source reconstruction, alignment, cache isolation, pairing,
-metric direction and resume checks. A change in CPU thread count between tasks
-triggered the local-fit fingerprint guard in a synthetic run. Keep the hardware
-and concurrency fixed. No new B2R GPU scores are available. Run the launcher
-in `all` mode on the existing Raw N2 instance, then review the paired report.
+[Verified results and decision](../stage2_n2_original.md#paired-results-and-decision).
+All 140 B2R results and 700 prediction tables passed validation. Retaining names
+changed D+L file AP by +0.40 pp [−1.62, +2.51] and unexposed within-file AP by
++1.36 pp [+0.04, +2.68]. Front running contributes most of the latter difference.
+The crossed locator comparison gave the same number of D+L Top-3 hits under
+the normalized file gate. Keep the mixed policy for independent evaluation.
+Resume [Step D](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/stage2-n3/docs/stage2_n3.md)
+with normalized inputs in both tasks. Keep the worker count and hardware fixed
+across comparisons to avoid changes in frozen local scores.
 
 ## Step C archive verified · 2026-12-19
 
