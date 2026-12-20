@@ -8,6 +8,12 @@ from baselines.common.inputs import check_split, read_snapshot
 
 
 class CatalogueTests(unittest.TestCase):
+    def test_method_handoffs(self):
+        for row in read_registry():
+            with self.subTest(method=row["id"]):
+                handoff = ROOT / directory(row) / "HANDOFF.md"
+                self.assertTrue(handoff.read_text(encoding="utf-8").strip())
+
     def test_paper_membership(self):
         rows = select(read_registry(), scope="rhda")
         contract = {m["id"] for m in select(rows, task="contract")}

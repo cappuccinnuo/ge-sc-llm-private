@@ -1,7 +1,9 @@
 # Slither 0.11.3 on A, B and B2R
 
-This adapter runs the [upstream release](https://pypi.org/project/slither-analyzer/0.11.3/)
-unchanged on the registered benchmark. It uses the shared file folds and scores
+This adapter runs the [checked-in Slither package](upstream/slither/) from
+[the official release](https://github.com/crytic/slither/tree/f571b6b666d22045ae27dd1fc99024e3f951f1ee).
+See the [handoff](HANDOFF.md) for the reproduction history and the
+[source inventory](UPSTREAM.md) for verification. The adapter uses the shared file folds and scores
 the same fixed decisions at two granularities. The [registry](../../registry.csv)
 retains RHDA Table 3 membership. Source-line results are a supplementary comparison.
 The version and mapping below are choices for this experiment. They do not
@@ -9,9 +11,12 @@ establish the settings used in RHDA or MANDO-LLM.
 
 ## Run from the repository root
 
-Activate the [isolated CPU environment](../../envs/tool-slither/README.md) first.
+Run [setup](../../envs/tool-slither/README.md) once per checkout, including when
+migrating from a wheel installation. Activate the environment in each new shell.
 
 ```bash
+bash baselines/envs/tool-slither/setup.sh
+source baselines/.venv-slither/bin/activate
 python -m baselines check --dataset all
 python -m baselines.traditional.slither --dataset A --plan
 python -m baselines.traditional.slither --dataset A --fetch

@@ -6,6 +6,10 @@ Both families use the [shared input interface](common/README.md) for A, B and B2
 supplementary source-line evaluation. See [setup](envs/tool-slither/README.md),
 [local source mirrors](datasets/README.md) and the [implementation plan](../docs/baselines_plan.md).
 
+Each registered method has an English `HANDOFF.md` beside its README. Start
+with the [Slither handoff](traditional/slither/HANDOFF.md) for the first working
+adapter. Its original source and local changes are tracked separately.
+
 ## Find a method
 
 | Method family | Contract detection | Line localization |
@@ -18,6 +22,18 @@ section 4.2 and Tables 3 and 5. The tables have 8 and 6 comparator rows with 2 m
 in common, giving 12 distinct comparison methods. The paper's own model and four additional
 candidates have a separate scope. See the [task definitions](evaluation/README.md)
 before interpreting a paper's use of the term "line-level".
+
+## Reproduction handoffs
+
+Each link opens the method's work log, including existing code, local changes
+and the next checks. A planned entry describes outstanding work.
+
+| Method family | Handoffs |
+| --- | --- |
+| Traditional analysis | [Slither](traditional/slither/HANDOFF.md), [SmartCheck](traditional/smartcheck/HANDOFF.md), [Mythril](traditional/mythril/HANDOFF.md) |
+| Contract classification | [SaferSC](deep_learning/contract/safersc/HANDOFF.md), [ReGVD](deep_learning/contract/regvd/HANDOFF.md), [EA-RGCN](deep_learning/contract/ea_rgcn/HANDOFF.md), [MRN-GCN](deep_learning/contract/mrn_gcn/HANDOFF.md) |
+| Line localization | [GCN](deep_learning/line/gcn/HANDOFF.md), [GAT](deep_learning/line/gat/HANDOFF.md), [GraphSAGE](deep_learning/line/graphsage/HANDOFF.md), [GGNN](deep_learning/line/ggnn/HANDOFF.md) |
+| Both tasks | [MANDO-HGT](deep_learning/shared/mando_hgt/HANDOFF.md), [MVD-HG](deep_learning/shared/mvd_hg/HANDOFF.md), [MANDO](deep_learning/shared/mando/HANDOFF.md), [MANDO-LLM](deep_learning/shared/mando_llm/HANDOFF.md), [GraphCodeBERT](deep_learning/shared/graphcodebert/HANDOFF.md), [RHDA](deep_learning/shared/rhda/HANDOFF.md) |
 
 ## Inspect the catalogue
 
@@ -59,7 +75,10 @@ of contract and line comparisons in the literature.
 3. Add the method README with the upstream reference, scope and adaptation checks.
    Point to [environment profiles](envs/README.md) for preparation and execution as appropriate.
    A blank field leaves that stage unassigned. Profiles are provisional until tested.
-4. Run the checks above. Update `planned` to `in_progress`, `blocked` or `verified`
+4. Create an English `HANDOFF.md` in the method directory. Record completed work,
+   the source revision and license when known, local adaptations, verification
+   evidence and remaining work. Update it with each reproduction change.
+5. Run the checks above. Update `planned` to `in_progress`, `blocked` or `verified`
    as evidence becomes available. Document task-specific coverage even for a verified method.
 
 See [shared inputs](common/README.md) and [evaluation](evaluation/README.md) for the boundary

@@ -1,26 +1,34 @@
 # Slither 0.11.3 environment
 
-Use a dedicated Linux x86-64 environment (including WSL2), Git, and Python 3.12.
-The pinned solc binaries run on CPU. Keep this environment separate from the
-legacy MANDO-HGT graph generator. The adapter uses the current Python interpreter
-and an explicit native compiler path for each unit. It never switches global solc.
-
-From the repository root, run
+Use Linux x86-64 or WSL2, Git and Python 3.12 with venv support. Run from the
+repository root. The setup script creates or updates `baselines/.venv-slither`.
+It checks dependencies, source integrity, the isolated import and the version.
 
 ```bash
-python3.12 -m venv baselines/.venv-slither
+bash baselines/envs/tool-slither/setup.sh
 source baselines/.venv-slither/bin/activate
-python -m pip install -r baselines/envs/tool-slither/requirements.txt
-python -m pip check
-python -m unittest discover -s baselines/tests -v
-SLITHER_SMOKE=1 python -m unittest baselines.tests.test_slither.RunnerTests.test_native_both_tasks_and_replay -v
+python -m baselines.traditional.slither.verify
 ```
 
-The optional smoke test uses two small synthetic sources, five folds and cache replay.
-It fetches a SHA-256-pinned solc 0.4.25 if missing. The [benchmark](../../traditional/slither/README.md)
-selects only the required versions under `$MANDOHGT_WORK/solc` (default
-`data/mandohgt/solc`). Official Solidity binaries and the solc-bin mirror are
-checked against the repository pins before execution. If a local binary fails
-verification, inspect it before moving it out of this directory and retrying.
-The requirements pin the analyzer, compiler frontend and split library. Each
-report captures all installed package versions, the Python version and compiler hashes.
+The [requirements](requirements.txt) install [the checked-in source](../../traditional/slither/upstream/)
+in editable mode. No second Git clone is needed. Rerun setup after moving the
+checkout or upgrading from the original wheel installation. Keep the package
+files unchanged. Python dependencies and build tools may require network access
+at first setup. To select a specific Python 3.12 executable for a new environment,
+set `PYTHON` when running the script.
+
+For a separately managed environment, activate it and run these commands
+from the repository root instead.
+
+```bash
+python -m pip install -r baselines/envs/tool-slither/requirements.txt
+python -m pip check
+python -m baselines.traditional.slither.verify
+```
+
+The CPU benchmark uses explicit paths to native solc binaries under
+`$MANDOHGT_WORK/solc` (default `data/mandohgt/solc`). It never changes the
+global solc selection. Keep this environment separate from legacy MANDO-HGT
+graph preparation. See [the handoff](../../traditional/slither/HANDOFF.md)
+for native tests and [the run guide](../../traditional/slither/README.md)
+for input preparation and report locations.

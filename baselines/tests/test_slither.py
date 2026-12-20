@@ -13,7 +13,7 @@ from unittest.mock import patch
 from baselines.common.datasets import Dataset, Label, Source
 from baselines.common.inputs import Benchmark
 from baselines.common.sources import Material, SourceView
-from baselines.traditional.slither import runner, tool
+from baselines.traditional.slither import runner, tool, verify
 from baselines.traditional.slither.projection import CATEGORY, COARSE, RULES, project
 
 TM = "time_manipulation"
@@ -26,6 +26,19 @@ def element(lines, kind="node", role=None, **details):
 
 def result(rule, *elements):
     return {"detectors": [{"check": rule, "elements": list(elements)}]}
+
+
+class SourceTests(unittest.TestCase):
+    def test_official_snapshot(self):
+        self.assertEqual(verify.verify_snapshot(), 540)
+        with patch.object(verify, "git_blob_id", return_value="0" * 40):
+            with self.assertRaisesRegex(ValueError, "upstream mismatch"):
+                verify.verify_snapshot()
+
+    def test_reject_other_installations(self):
+        with patch.object(subprocess, "check_output", return_value="/other/slither/__init__.py"):
+            with self.assertRaisesRegex(ValueError, "this checkout"):
+                verify.verify_import()
 
 
 class ProjectionTests(unittest.TestCase):
@@ -153,6 +166,9 @@ class RunnerTests(unittest.TestCase):
                 runner.run(bench, ("contract", "line"), args)
                 path = next((args.work / "A" / bench.protocol).glob("*/both.json"))
                 report = json.loads(path.read_bytes())
+                env = report["settings"]["environment"]
+                self.assertEqual(env["slither_commit"], verify.COMMIT)
+                self.assertEqual(env["slither_package_tree"], verify.PACKAGE_TREE)
                 self.assertEqual((report["units"], report["cached"]), (2, k * 2))
                 for task in ("contract", "line"):
                     self.assertEqual(report["tasks"][task][TM]["metrics"]["f1"], 1)

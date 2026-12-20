@@ -12,6 +12,7 @@ from urllib.request import Request, urlopen
 from mandohgt import config, sources
 from baselines.evaluation.scoring import Prediction
 from .projection import CATEGORY, FILENAME, RULES, project
+from .verify import COMMIT, PACKAGE_TREE, verify_import, verify_snapshot
 
 PINS = {"slither-analyzer": "0.11.3", "crytic-compile": "0.3.11"}
 FLAGS = ("--detect", ",".join(CATEGORY), "--disallow-partial", "--disable-color",
@@ -19,10 +20,13 @@ FLAGS = ("--detect", ",".join(CATEGORY), "--disallow-partial", "--disable-color"
 
 
 def environment():
+    verify_snapshot()
+    verify_import()
     for package, expected in PINS.items():
         if metadata.version(package) != expected:
             raise ValueError(f"expected {package}=={expected}, see envs/tool-slither")
     return {"python": sys.version.split()[0],
+            "slither_commit": COMMIT, "slither_package_tree": PACKAGE_TREE,
             "packages": {d.name: d.version for d in metadata.distributions()}}
 
 
@@ -74,7 +78,7 @@ def analyze(material, solc, timeout):
     with TemporaryDirectory() as directory:
         root = Path(directory)
         (root / FILENAME).write_bytes(raw)
-        args = [sys.executable, "-I", "-m", "slither", FILENAME, "--solc", str(solc), *FLAGS]
+        args = [sys.executable, "-I", "-B", "-m", "slither", FILENAME, "--solc", str(solc), *FLAGS]
         try:
             proc = subprocess.run(args, cwd=root, stdout=subprocess.DEVNULL,
                                   stderr=subprocess.PIPE, timeout=timeout)
