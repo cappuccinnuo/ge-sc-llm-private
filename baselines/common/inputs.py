@@ -2,6 +2,8 @@
 import csv
 import hashlib
 import json
+import re
+from collections.abc import Mapping
 from pathlib import Path
 
 from .datasets import load_dataset
@@ -9,6 +11,8 @@ from .datasets import load_dataset
 # "node" is the historical localization file-set identifier in split documents.
 LEVELS = {"contract": "contract", "line": "node"}
 FOLDS, SEED = 5, 42
+DEFAULT_PROTOCOL = "file_kfold5"
+BUILTIN_PROTOCOLS = (DEFAULT_PROTOCOL, "stratified_kfold5", "grouped_kfold5")
 SNAPSHOTS = {key: Path(__file__).with_name(key.lower() + "_splits.csv")
              for key in ("A", "B", "B2R")}
 
@@ -30,7 +34,7 @@ def read_snapshot(dataset="B2R"):
 
 def check_split(document, expected, digest, dataset="B2R"):
     identity = (document["dataset"], document["protocol"], document["category"], document["level"])
-    if identity != (dataset, "file_kfold5", expected["category"], LEVELS[expected["task"]]):
+    if identity != (dataset, DEFAULT_PROTOCOL, expected["category"], LEVELS[expected["task"]]):
         raise ValueError(f"wrong split identity {identity}")
     sizes = [len(fold["test"]) for fold in document["repeats"]]
     if (len(document["files"]) != int(expected["files"])
@@ -39,34 +43,82 @@ def check_split(document, expected, digest, dataset="B2R"):
         raise ValueError(f"{dataset} split mismatch for {identity[2:]}")
 
 
-def _assignment(data):
-    if data.assignment is not None:
-        return data.assignment
-    from sklearn.model_selection import KFold
-    splitter = KFold(n_splits=FOLDS, shuffle=True, random_state=SEED)
-    return {"dataset": data.name, "protocol": "file_kfold5", "unit": "origin", "seed": SEED,
-            "inputs": data.hashes, "folds": [[data.origins[i] for i in test]
-                                             for _, test in splitter.split(data.origins)]}
+def _external_folds(origins, fold_by_origin):
+    if not isinstance(fold_by_origin, Mapping) or set(fold_by_origin) != set(origins):
+        raise ValueError("fold_by_origin must cover exactly the dataset origins")
+    folds = [[] for _ in range(FOLDS)]
+    for origin in origins:
+        k = fold_by_origin[origin]
+        if type(k) is not int or k not in range(FOLDS):
+            raise ValueError(f"invalid fold for {origin}: {k!r}")
+        folds[k].append(origin)
+    return folds
+
+
+def _generated_folds(data, protocol):
+    from sklearn.model_selection import KFold, StratifiedKFold
+    options = dict(n_splits=FOLDS, shuffle=True, random_state=SEED)
+    if protocol == "grouped_kfold5":
+        # Shuffle distinct content hashes, keeping byte-identical sources together.
+        groups = {}
+        for sources in data.sources.values():
+            for source in sources.values():
+                groups.setdefault(source.sha256, set()).add(source.origin)
+        keys = sorted(groups)
+        return [sorted(o for i in test for o in groups[keys[i]])
+                for _, test in KFold(**options).split(keys)]
+    if protocol == "stratified_kfold5":
+        # One global stratum per origin, positive in any category or clean in all.
+        positive = {data.sources[cat][name].origin for (cat, name), label in data.labels.items()
+                    if label.target}
+        labels = [int(o in positive) for o in data.origins]
+        splits = StratifiedKFold(**options).split(data.origins, labels)
+    else:
+        splits = KFold(**options).split(data.origins)
+    return [[data.origins[i] for i in test] for _, test in splits]
+
+
+def _assignment(data, protocol, fold_by_origin):
+    if not isinstance(protocol, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", protocol):
+        raise ValueError(f"invalid split protocol {protocol!r}")
+    if protocol in BUILTIN_PROTOCOLS:
+        if fold_by_origin is not None:
+            raise ValueError("fold_by_origin requires a custom protocol name")
+        if protocol == DEFAULT_PROTOCOL and data.assignment is not None:
+            return data.assignment
+        folds = _generated_folds(data, protocol)
+    else:
+        folds = _external_folds(data.origins, fold_by_origin)
+    return {"dataset": data.name, "protocol": protocol, "unit": "origin",
+            "seed": SEED if fold_by_origin is None else None, "inputs": data.hashes, "folds": folds}
 
 
 class Benchmark:
     """One dataset and assignment. Each call to split returns a fresh document."""
 
-    def __init__(self, dataset):
+    def __init__(self, dataset, *, protocol=DEFAULT_PROTOCOL, fold_by_origin=None):
         self.data = load_dataset(dataset) if isinstance(dataset, str) else dataset
         self.name = self.data.name
-        plan = _assignment(self.data)
-        self._folds = plan["folds"]
+        self.protocol = protocol
+        plan = _assignment(self.data, protocol, fold_by_origin)
+        self._folds = tuple(tuple(fold) for fold in plan["folds"])
+        seed = SEED if fold_by_origin is None else None
         if ((plan["dataset"], plan["protocol"], plan["unit"], plan["seed"], len(self._folds))
-                != (self.name, "file_kfold5", "origin", SEED, FOLDS)
+                != (self.name, protocol, "origin", seed, FOLDS) or not all(self._folds)
                 or sorted(o for fold in self._folds for o in fold) != self.data.origins):
             raise ValueError(f"{self.name}: invalid global assignment")
         self.global_sha256 = digest(plan)
-        self._snapshot = read_snapshot(self.name) if self.name in SNAPSHOTS else None
+        frozen = protocol == DEFAULT_PROTOCOL and self.name in SNAPSHOTS
+        self._snapshot = read_snapshot(self.name) if frozen else None
         self.tasks = [(cat, task) for cat in sorted(self.data.sources) for task in LEVELS
                       if self.data.eligible(cat, task)]
         if self._snapshot is not None and set(self.tasks) != set(self._snapshot):
             raise ValueError(f"{self.name}: frozen category/task grid mismatch")
+
+    @property
+    def fold_by_origin(self):
+        """Return a copy for reuse under a named external protocol."""
+        return {origin: k for k, fold in enumerate(self._folds) for origin in fold}
 
     def split(self, category, task):
         by_origin = self.data.eligible(category, task)
@@ -79,7 +131,7 @@ class Benchmark:
             if not test or test == names:
                 raise ValueError(f"{self.name}/{category}/{task}: empty partition in fold {k}")
             folds.append({"repeat": k, "train": sorted(names - test), "test": sorted(test)})
-        doc = {"version": 1, "dataset": self.name, "protocol": "file_kfold5",
+        doc = {"version": 1, "dataset": self.name, "protocol": self.protocol,
                "level": LEVELS[task], "category": category, "global_sha256": self.global_sha256,
                "files": sorted(names), "repeats": folds}
         if self._snapshot is not None:
@@ -111,7 +163,7 @@ class Benchmark:
         for category, task in self.tasks:
             doc = self.split(category, task)
             totals[task] += len(doc["files"])
-            if self.data.reference_split is not None:
+            if self.protocol == DEFAULT_PROTOCOL and self.data.reference_split is not None:
                 if doc != self.data.reference_split(category, LEVELS[task]):
                     raise ValueError(f"{self.name}/{category}/{task}: upstream split mismatch")
             if task == "contract":
@@ -126,9 +178,9 @@ class Benchmark:
                 f"cross_fold_content_groups={duplicates}")
 
 
-def split(category, task, dataset="B2R"):
+def split(category, task, dataset="B2R", *, protocol=DEFAULT_PROTOCOL, fold_by_origin=None):
     """Compatibility entry point. New callers should always supply dataset."""
-    return Benchmark(dataset).split(category, task)
+    return Benchmark(dataset, protocol=protocol, fold_by_origin=fold_by_origin).split(category, task)
 
 
 def verify_b2r():

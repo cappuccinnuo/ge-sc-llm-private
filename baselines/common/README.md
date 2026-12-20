@@ -76,7 +76,7 @@ separate. An absent compiler pin requires the runner to record its selection.
 
 ## Fold policy and extension
 
-Use one shuffled five-fold assignment over sorted unique origin IDs in each dataset,
+By default, use one shuffled five-fold assignment over sorted unique origin IDs in each dataset,
 seed 42, without stratification, project grouping or content grouping. Project it
 onto each category and task. Each eligible file is held out once. A and B have
 new comparison splits. Rerun any model evaluated under an earlier protocol before
@@ -86,6 +86,35 @@ and all 14 original digests. The checks compare the complete documents.
 `cross_fold_content_groups` counts (category, source SHA-256) pairs present in
 multiple outer test folds. Distinct origins can share content. This diagnostic
 flags potential train/test overlap and never changes membership.
+
+All baseline families can opt into another global assignment. The protocol and
+assignment digest identify a separate comparison. Only the default uses the
+frozen CSVs and the B2R reference implementation.
+
+| Protocol | Allocation |
+| --- | --- |
+| `file_kfold5` | Original random assignment by origin, seed 42 |
+| `stratified_kfold5` | Stratify origins by whether any category has a positive label, seed 42 |
+| `grouped_kfold5` | Shuffle distinct source SHA-256 groups, seed 42. Identical content stays together. |
+| Custom name | Exact JSON mapping from every origin to one integer in 0 through 4 |
+
+Global stratification does not guarantee a fixed positive ratio for each category.
+Content grouping does not infer projects or near-duplicate families. For those
+experiments, supply the independently prepared origin map. Empty category/task
+partitions and missing or duplicate origins are rejected.
+
+```bash
+python -m baselines check --dataset all --protocol grouped_kfold5
+python -m baselines.traditional.slither --dataset A --protocol stratified_kfold5 --plan
+python -m baselines check --dataset A --protocol project_v1 --fold-map projects-a.json
+```
+
+In Python use `Benchmark("A", protocol="grouped_kfold5")`. The property
+`bench.fold_by_origin` returns a copy of the mapping. For a custom protocol,
+pass `Benchmark("A", protocol="project_v1", fold_by_origin=mapping)`.
+The existing `split` function accepts the same keywords.
+
+## Dataset providers
 
 To add another dataset, implement one loader returning a
 [`Dataset`](datasets.py) from (category, Source, Label) records and hashes of the

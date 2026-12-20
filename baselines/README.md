@@ -2,7 +2,9 @@
 
 This branch organizes the SemGraph comparison by **method family** and **evaluation task**.
 Both families use the [shared input interface](common/README.md) for A, B and B2R.
-Method implementations remain at the planning stage. The [implementation plan](../docs/baselines_plan.md) describes the next steps.
+[Slither 0.11.3](traditional/slither/README.md) supports contract detection and a
+supplementary source-line evaluation. See [setup](envs/tool-slither/README.md),
+[local source mirrors](datasets/README.md) and the [implementation plan](../docs/baselines_plan.md).
 
 ## Find a method
 

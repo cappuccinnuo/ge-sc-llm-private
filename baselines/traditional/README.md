@@ -2,7 +2,7 @@
 
 | Method | RHDA comparison | First check |
 | --- | --- | --- |
-| [Slither](slither/README.md) | Contract, Table 3 | Category mapping and compiler coverage |
+| [Slither](slither/README.md) | Contract, Table 3 | [Run both tasks](slither/README.md) with the separate source-line protocol |
 | [SmartCheck](smartcheck/README.md) | Contract, Table 3 | Parser coverage |
 | [Mythril](mythril/README.md) | Additional candidate | Timeouts and category coverage |
 

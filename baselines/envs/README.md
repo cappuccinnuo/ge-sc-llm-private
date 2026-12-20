@@ -9,9 +9,8 @@
 | [tool-mythril](tool-mythril/README.md) | Optional Mythril comparison |
 | [llm](llm/README.md) | Reserved for future inference comparisons |
 
-These directories describe the proposed runtimes. Installation scripts, dependency
-locks and hardware checks are future work. No compatibility claim follows from a
-registry entry.
+The Slither profile has a tested, isolated [installation](tool-slither/README.md).
+Other profiles remain provisional. Check each method's environment before use.
 
 ## Deployment plan
 

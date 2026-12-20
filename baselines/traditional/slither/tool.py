@@ -1,0 +1,92 @@
+"""Isolated, version-checked execution on hash-verified benchmark material."""
+import json
+import os
+import subprocess
+import sys
+from hashlib import sha256
+from importlib import metadata
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.request import Request, urlopen
+
+from mandohgt import config, sources
+from baselines.evaluation.scoring import Prediction
+from .projection import CATEGORY, FILENAME, RULES, project
+
+PINS = {"slither-analyzer": "0.11.3", "crytic-compile": "0.3.11"}
+FLAGS = ("--detect", ",".join(CATEGORY), "--disallow-partial", "--disable-color",
+         "--fail-none", "--json", "result.json")
+
+
+def environment():
+    for package, expected in PINS.items():
+        if metadata.version(package) != expected:
+            raise ValueError(f"expected {package}=={expected}, see envs/tool-slither")
+    return {"python": sys.version.split()[0],
+            "packages": {d.name: d.version for d in metadata.distributions()}}
+
+
+def _download(name):
+    for base in ("https://binaries.soliditylang.org/linux-amd64/", config.SOLC_BIN_URL):
+        request = Request(base + name, headers={"User-Agent": "SemGraph-baselines/1.0"})
+        try:
+            with urlopen(request, timeout=120) as response:
+                return response.read()
+        except OSError as error:
+            if base == config.SOLC_BIN_URL:
+                raise OSError(f"cannot download {name}: {error}") from error
+
+
+def compiler(version, fetch):
+    """Reuse the MANDO-HGT compiler store. Fetch only releases in this view."""
+    name, expected = config.solc_build(version)
+    path = sources.solc_dir().resolve() / f"solc-{version}"
+    if not path.exists():
+        if not fetch:
+            raise FileNotFoundError(f"missing {path}, prepare with --fetch")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        raw = _download(name)
+        if sha256(raw).hexdigest() != expected:
+            raise ValueError(f"solc {version} download hash mismatch")
+        with TemporaryDirectory(dir=path.parent) as staging:
+            temp = Path(staging) / name
+            temp.write_bytes(raw)
+            temp.chmod(0o755)
+            temp.replace(path)
+    if sha256(path.read_bytes()).hexdigest() != expected or not os.access(path, os.X_OK):
+        raise ValueError(f"wrong SHA-256 or missing execute permission on {path}")
+    return path
+
+
+def _failed(status):
+    return {cat: Prediction(status) for cat in RULES}
+
+
+def _error(stderr, message=""):
+    detail = (str(message) + stderr.decode(errors="replace")).lower()
+    if "invalid solc compilation" in detail or "compilation failed" in detail:
+        return _failed("compile_error")
+    return _failed("tool_error")
+
+
+def analyze(material, solc, timeout):
+    raw = material.read()
+    with TemporaryDirectory() as directory:
+        root = Path(directory)
+        (root / FILENAME).write_bytes(raw)
+        args = [sys.executable, "-I", "-m", "slither", FILENAME, "--solc", str(solc), *FLAGS]
+        try:
+            proc = subprocess.run(args, cwd=root, stdout=subprocess.DEVNULL,
+                                  stderr=subprocess.PIPE, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return _failed("timeout")
+        result = root / "result.json"
+        if not result.is_file():
+            return _error(proc.stderr) if proc.returncode else _failed("invalid_output")
+        try:
+            doc = json.loads(result.read_bytes())
+            if doc["success"] is not True or doc["error"] is not None or proc.returncode:
+                return _error(proc.stderr, doc.get("error"))
+            return project(doc["results"], len(raw.splitlines()), material.imports)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return _failed("invalid_output")

@@ -5,7 +5,8 @@ from dataclasses import asdict
 
 from .common.catalog import FAMILIES, SCOPES, TASKS, directory, read_registry, select
 from .common.datasets import PROVIDERS
-from .common.inputs import Benchmark, FOLDS
+from .common.inputs import FOLDS
+from .common.options import add_splits, benchmark
 
 
 def main():
@@ -26,13 +27,16 @@ def main():
     inputs.add_argument("--category", required=True)
     inputs.add_argument("--task", required=True, choices=TASKS)
     inputs.add_argument("--fold", required=True, type=int, choices=range(FOLDS))
+    add_splits(check)
+    add_splits(inputs)
     args = parser.parse_args()
     try:
         if args.command == "inputs":
-            benchmark = Benchmark(args.dataset)
-            sources = benchmark.test_inputs(args.category, args.task, args.fold)
+            bench = benchmark(args)
+            sources = bench.test_inputs(args.category, args.task, args.fold)
             print(json.dumps({"dataset": args.dataset, "category": args.category, "task": args.task,
-                              "fold": args.fold, "global_sha256": benchmark.global_sha256,
+                              "fold": args.fold, "protocol": bench.protocol,
+                              "global_sha256": bench.global_sha256,
                               "files": [asdict(source) for source in sources]}, sort_keys=True))
             return
         rows = read_registry()
@@ -48,7 +52,7 @@ def main():
             print(f"{scope} unique={len(subset)} {counts}")
         if args.dataset:
             for name in PROVIDERS if args.dataset == "ALL" else [args.dataset]:
-                print(Benchmark(name).verify())
+                print(benchmark(args, name).verify())
     except (ImportError, OSError, ValueError, KeyError) as error:
         parser.exit(1, f"Check failed: {error}\n")
 
