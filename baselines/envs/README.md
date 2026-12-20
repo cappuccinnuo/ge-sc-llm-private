@@ -1,0 +1,29 @@
+# Environment profiles
+
+| Profile | Intended use |
+| --- | --- |
+| [build-legacy](build-legacy/README.md) | Existing legacy graph preparation |
+| [train](train/README.md) | Compatible trainable methods |
+| [tool-slither](tool-slither/README.md) | Standalone Slither comparison |
+| [tool-smartcheck](tool-smartcheck/README.md) | SmartCheck runtime |
+| [tool-mythril](tool-mythril/README.md) | Optional Mythril comparison |
+| [llm](llm/README.md) | Reserved for future inference comparisons |
+
+These directories describe the proposed runtimes. Installation scripts, dependency
+locks and hardware checks are future work. No compatibility claim follows from a
+registry entry.
+
+## Deployment plan
+
+- Use Micromamba to provide isolated Python interpreters and uv to install pinned
+  dependencies with hashes. Track native tools and model revisions separately.
+- Identify installations by profile and lock digest under `$B2R_HOME/envs/`.
+  Invoke the selected executable by path. Exchange data across runtimes through
+  versioned files. Keep package caches and environments outside Git.
+- Start with the profiles required for the selected method. Split a shared
+  profile when its dependencies conflict. Use the native path on AutoDL.
+  A local Docker wrapper can use the same locks where Docker is available.
+- Check the actual GPU, driver, framework and operator support on each machine.
+  For training, exercise the required operators in both directions. Record the
+  outcome on the RTX 5080, RTX 4090, A100, A800 or RTX PRO 6000 as available.
+  Machine choice belongs to the run record. Keep the method ID independent of hardware.
