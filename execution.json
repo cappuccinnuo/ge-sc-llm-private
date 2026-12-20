@@ -1,0 +1,681 @@
+{
+ "sessions": [
+  {
+   "hardware": {
+    "cores": 16,
+    "cpu": "INTEL(R) XEON(R) GOLD 6530",
+    "cuda": "12.8",
+    "dgl": "2.4.0+cu124",
+    "driver": [
+     "NVRM version: NVIDIA UNIX Open Kernel Module for x86_64  595.104.02  Release Build  (dvs-builder@U22-I3-H06-02-6)  Thu Sep 17 17:31:15 UTC 2026"
+    ],
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+    "python": "3.12.3",
+    "ram": 124554051584,
+    "torch": "2.8.0+cu128",
+    "vram": 101973491712
+   },
+   "jobs": [
+    {
+     "category": "access_control",
+     "jobs": [
+      [
+       "C",
+       0
+      ],
+      [
+       "C-nofile",
+       0
+      ],
+      [
+       "C",
+       1
+      ],
+      [
+       "C-nofile",
+       1
+      ],
+      [
+       "C",
+       2
+      ],
+      [
+       "C-nofile",
+       2
+      ],
+      [
+       "C",
+       3
+      ],
+      [
+       "C-nofile",
+       3
+      ],
+      [
+       "C",
+       4
+      ],
+      [
+       "C-nofile",
+       4
+      ]
+     ],
+     "policy": "normalized",
+     "workers": 1
+    },
+    {
+     "category": "access_control",
+     "jobs": [
+      [
+       "C",
+       0
+      ],
+      [
+       "C-nofile",
+       0
+      ],
+      [
+       "C",
+       1
+      ],
+      [
+       "C-nofile",
+       1
+      ],
+      [
+       "C",
+       2
+      ],
+      [
+       "C-nofile",
+       2
+      ],
+      [
+       "C",
+       3
+      ],
+      [
+       "C-nofile",
+       3
+      ],
+      [
+       "C",
+       4
+      ],
+      [
+       "C-nofile",
+       4
+      ]
+     ],
+     "policy": "original",
+     "workers": 1
+    },
+    {
+     "category": "front_running",
+     "jobs": [
+      [
+       "C",
+       0
+      ],
+      [
+       "C-nofile",
+       0
+      ],
+      [
+       "C",
+       1
+      ],
+      [
+       "C-nofile",
+       1
+      ],
+      [
+       "C",
+       2
+      ],
+      [
+       "C-nofile",
+       2
+      ],
+      [
+       "C",
+       3
+      ],
+      [
+       "C-nofile",
+       3
+      ],
+      [
+       "C",
+       4
+      ],
+      [
+       "C-nofile",
+       4
+      ]
+     ],
+     "policy": "normalized",
+     "workers": 1
+    },
+    {
+     "category": "front_running",
+     "jobs": [
+      [
+       "C",
+       0
+      ],
+      [
+       "C-nofile",
+       0
+      ],
+      [
+       "C",
+       1
+      ],
+      [
+       "C-nofile",
+       1
+      ],
+      [
+       "C",
+       2
+      ],
+      [
+       "C-nofile",
+       2
+      ],
+      [
+       "C",
+       3
+      ],
+      [
+       "C-nofile",
+       3
+      ],
+      [
+       "C",
+       4
+      ],
+      [
+       "C-nofile",
+       4
+      ]
+     ],
+     "policy": "original",
+     "workers": 1
+    },
+    {
+     "category": "reentrancy",
+     "jobs": [
+      [
+       "C",
+       0
+      ],
+      [
+       "C-nofile",
+       0
+      ],
+      [
+       "C",
+       1
+      ],
+      [
+       "C-nofile",
+       1
+      ],
+      [
+       "C",
+       2
+      ],
+      [
+       "C-nofile",
+       2
+      ],
+      [
+       "C",
+       3
+      ],
+      [
+       "C-nofile",
+       3
+      ],
+      [
+       "C",
+       4
+      ],
+      [
+       "C-nofile",
+       4
+      ]
+     ],
+     "policy": "normalized",
+     "workers": 1
+    },
+    {
+     "category": "reentrancy",
+     "jobs": [
+      [
+       "C",
+       0
+      ],
+      [
+       "C-nofile",
+       0
+      ],
+      [
+       "C",
+       1
+      ],
+      [
+       "C-nofile",
+       1
+      ],
+      [
+       "C",
+       2
+      ],
+      [
+       "C-nofile",
+       2
+      ],
+      [
+       "C",
+       3
+      ],
+      [
+       "C-nofile",
+       3
+      ],
+      [
+       "C",
+       4
+      ],
+      [
+       "C-nofile",
+       4
+      ]
+     ],
+     "policy": "original",
+     "workers": 1
+    },
+    {
+     "category": "time_manipulation",
+     "jobs": [
+      [
+       "C",
+       0
+      ],
+      [
+       "C-nofile",
+       0
+      ],
+      [
+       "C",
+       1
+      ],
+      [
+       "C-nofile",
+       1
+      ],
+      [
+       "C",
+       2
+      ],
+      [
+       "C-nofile",
+       2
+      ],
+      [
+       "C",
+       3
+      ],
+      [
+       "C-nofile",
+       3
+      ],
+      [
+       "C",
+       4
+      ],
+      [
+       "C-nofile",
+       4
+      ]
+     ],
+     "policy": "normalized",
+     "workers": 1
+    },
+    {
+     "category": "time_manipulation",
+     "jobs": [
+      [
+       "C",
+       0
+      ],
+      [
+       "C-nofile",
+       0
+      ],
+      [
+       "C",
+       1
+      ],
+      [
+       "C-nofile",
+       1
+      ],
+      [
+       "C",
+       2
+      ],
+      [
+       "C-nofile",
+       2
+      ],
+      [
+       "C",
+       3
+      ],
+      [
+       "C-nofile",
+       3
+      ],
+      [
+       "C",
+       4
+      ],
+      [
+       "C-nofile",
+       4
+      ]
+     ],
+     "policy": "original",
+     "workers": 1
+    },
+    {
+     "category": "unchecked_low_level_calls",
+     "jobs": [
+      [
+       "C",
+       0
+      ],
+      [
+       "C-nofile",
+       0
+      ],
+      [
+       "C",
+       1
+      ],
+      [
+       "C-nofile",
+       1
+      ],
+      [
+       "C",
+       2
+      ],
+      [
+       "C-nofile",
+       2
+      ],
+      [
+       "C",
+       3
+      ],
+      [
+       "C-nofile",
+       3
+      ],
+      [
+       "C",
+       4
+      ],
+      [
+       "C-nofile",
+       4
+      ]
+     ],
+     "policy": "normalized",
+     "workers": 1
+    },
+    {
+     "category": "unchecked_low_level_calls",
+     "jobs": [
+      [
+       "C",
+       0
+      ],
+      [
+       "C-nofile",
+       0
+      ],
+      [
+       "C",
+       1
+      ],
+      [
+       "C-nofile",
+       1
+      ],
+      [
+       "C",
+       2
+      ],
+      [
+       "C-nofile",
+       2
+      ],
+      [
+       "C",
+       3
+      ],
+      [
+       "C-nofile",
+       3
+      ],
+      [
+       "C",
+       4
+      ],
+      [
+       "C-nofile",
+       4
+      ]
+     ],
+     "policy": "original",
+     "workers": 1
+    },
+    {
+     "category": "denial_of_service",
+     "jobs": [
+      [
+       "C",
+       0
+      ],
+      [
+       "C-nofile",
+       0
+      ],
+      [
+       "C",
+       1
+      ],
+      [
+       "C-nofile",
+       1
+      ],
+      [
+       "C",
+       2
+      ],
+      [
+       "C-nofile",
+       2
+      ],
+      [
+       "C",
+       3
+      ],
+      [
+       "C-nofile",
+       3
+      ],
+      [
+       "C",
+       4
+      ],
+      [
+       "C-nofile",
+       4
+      ]
+     ],
+     "policy": "normalized",
+     "workers": 1
+    },
+    {
+     "category": "denial_of_service",
+     "jobs": [
+      [
+       "C",
+       0
+      ],
+      [
+       "C-nofile",
+       0
+      ],
+      [
+       "C",
+       1
+      ],
+      [
+       "C-nofile",
+       1
+      ],
+      [
+       "C",
+       2
+      ],
+      [
+       "C-nofile",
+       2
+      ],
+      [
+       "C",
+       3
+      ],
+      [
+       "C-nofile",
+       3
+      ],
+      [
+       "C",
+       4
+      ],
+      [
+       "C-nofile",
+       4
+      ]
+     ],
+     "policy": "original",
+     "workers": 1
+    },
+    {
+     "category": "arithmetic",
+     "jobs": [
+      [
+       "C",
+       0
+      ],
+      [
+       "C-nofile",
+       0
+      ],
+      [
+       "C",
+       1
+      ],
+      [
+       "C-nofile",
+       1
+      ],
+      [
+       "C",
+       2
+      ],
+      [
+       "C-nofile",
+       2
+      ],
+      [
+       "C",
+       3
+      ],
+      [
+       "C-nofile",
+       3
+      ],
+      [
+       "C",
+       4
+      ],
+      [
+       "C-nofile",
+       4
+      ]
+     ],
+     "policy": "normalized",
+     "workers": 1
+    },
+    {
+     "category": "arithmetic",
+     "jobs": [
+      [
+       "C",
+       0
+      ],
+      [
+       "C-nofile",
+       0
+      ],
+      [
+       "C",
+       1
+      ],
+      [
+       "C-nofile",
+       1
+      ],
+      [
+       "C",
+       2
+      ],
+      [
+       "C-nofile",
+       2
+      ],
+      [
+       "C",
+       3
+      ],
+      [
+       "C-nofile",
+       3
+      ],
+      [
+       "C",
+       4
+      ],
+      [
+       "C-nofile",
+       4
+      ]
+     ],
+     "policy": "original",
+     "workers": 1
+    }
+   ],
+   "workers": 1
+  }
+ ]
+}
