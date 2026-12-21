@@ -1,0 +1,187 @@
+{
+ "checksum": "387921ab92dde55a942b0d3d7545c3ef57fcd85cf4da36565bb903cb3e7deca4",
+ "digest": "f22e7182c2701108aaf96cd3dab3ff377f66d5409f186a6197efee2dbad62469",
+ "key": {
+  "code": [
+   "59396da9bdab1dfec326c2ca2b53e3a874703a2a62045f5a50a408d65ed3b6bb",
+   "734a5adc6f6bf59bbf5eda01bd9c545ce08285e5193c1ddff3a0cb42512a649d",
+   "6018836aab669a64e48e8c37aa6a2306a60c2313553b83cf52cc3b640bf62da8",
+   "e7a05f25c6ce2ccc96d7d83dcc3cc6ff729e62111700bd0e7333980a44d21422"
+  ],
+  "hardware": {
+   "cores": 16,
+   "cpu": "INTEL(R) XEON(R) GOLD 6530",
+   "cuda": "12.8",
+   "dgl": "2.4.0+cu124",
+   "driver": [
+    "NVRM version: NVIDIA UNIX Open Kernel Module for x86_64  595.104.02  Release Build  (dvs-builder@U22-I3-H06-02-6)  Thu Sep 17 17:31:15 UTC 2026"
+   ],
+   "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+   "host_cpus": 128,
+   "llama_cpp": "0.3.19",
+   "python": "3.12.3",
+   "ram": 124554051584,
+   "torch": "2.8.0+cu128",
+   "vram": 101973491712
+  },
+  "task": "teacher",
+  "workload": {
+   "inputs": "87019cf90ef1f6c5a8ccfdcef4d862c6097d9e98649b5d260c24c52f744e8b0e",
+   "parameters": {
+    "max_tokens": 3072,
+    "n_batch": 512,
+    "n_ctx": 8192,
+    "n_gpu_layers": -1,
+    "n_threads": 8,
+    "repeat_penalty": 1.0,
+    "seed": 0,
+    "temperature": 0.0,
+    "top_k": 1
+   },
+   "sample": "70428c62dac81939e144ba677a9cef3171a9ebe349d8203f0c6be1f35907cfc4",
+   "teacher": "509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c"
+  }
+ },
+ "rejected": [
+  {
+   "batch": 256,
+   "original": false,
+   "reason": "response_mismatch",
+   "threads": 4,
+   "workers": 1
+  },
+  {
+   "batch": 512,
+   "original": true,
+   "rate": 0.33194992532428724,
+   "reason": "host_threads_exceed_quota",
+   "threads": 8,
+   "workers": 1
+  }
+ ],
+ "rows": [
+  {
+   "batch": 512,
+   "original": false,
+   "output": "2af567bb3b7bab608b6056750059776fc11484f46e6b000d0cd01e74f7f0dd21",
+   "peak": 6083117056,
+   "rate": 0.3198298432347582,
+   "rss": 5107892224,
+   "seconds": 12.506650284864008,
+   "threads": 4,
+   "workers": 1
+  },
+  {
+   "batch": 512,
+   "original": false,
+   "output": "2af567bb3b7bab608b6056750059776fc11484f46e6b000d0cd01e74f7f0dd21",
+   "peak": 6064259072,
+   "rate": 0.7419251523933057,
+   "rss": 5107974144,
+   "seconds": 5.391379422973841,
+   "threads": 4,
+   "workers": 4
+  }
+ ],
+ "screens": [
+  {
+   "batch": 512,
+   "original": true,
+   "output": "dbf89d94139c9b5daa0a51c2e93bcd95de15dcabe28f0142c3cd3b77db0a2f92",
+   "peak": 6083117056,
+   "rate": 0.4363936899548951,
+   "rss": 5107773440,
+   "seconds": 9.166035376023501,
+   "threads": 8,
+   "workers": 1
+  },
+  {
+   "batch": 512,
+   "original": false,
+   "output": "dbf89d94139c9b5daa0a51c2e93bcd95de15dcabe28f0142c3cd3b77db0a2f92",
+   "peak": 6083117056,
+   "rate": 0.44436826407298197,
+   "rss": 5107912704,
+   "seconds": 9.001542916987091,
+   "threads": 4,
+   "workers": 1
+  },
+  {
+   "batch": 512,
+   "original": false,
+   "output": "dbf89d94139c9b5daa0a51c2e93bcd95de15dcabe28f0142c3cd3b77db0a2f92",
+   "peak": 6083117056,
+   "rate": 0.43167256376148405,
+   "rss": 5107744768,
+   "seconds": 9.266282677650452,
+   "threads": 8,
+   "workers": 1
+  },
+  {
+   "batch": 512,
+   "original": false,
+   "output": "dbf89d94139c9b5daa0a51c2e93bcd95de15dcabe28f0142c3cd3b77db0a2f92",
+   "peak": 6083117056,
+   "rate": 0.4324153925974773,
+   "rss": 5108174848,
+   "seconds": 9.25036450708285,
+   "threads": 12,
+   "workers": 1
+  },
+  {
+   "batch": 512,
+   "original": false,
+   "output": "dbf89d94139c9b5daa0a51c2e93bcd95de15dcabe28f0142c3cd3b77db0a2f92",
+   "peak": 6083117056,
+   "rate": 0.4233577034517431,
+   "rss": 5107642368,
+   "seconds": 9.448274986818433,
+   "threads": 16,
+   "workers": 1
+  },
+  {
+   "batch": 1024,
+   "original": false,
+   "output": "dbf89d94139c9b5daa0a51c2e93bcd95de15dcabe28f0142c3cd3b77db0a2f92",
+   "peak": 6083182592,
+   "rate": 0.43237294508041413,
+   "rss": 5107986432,
+   "seconds": 9.251272646710277,
+   "threads": 4,
+   "workers": 1
+  },
+  {
+   "batch": 512,
+   "original": false,
+   "output": "dbf89d94139c9b5daa0a51c2e93bcd95de15dcabe28f0142c3cd3b77db0a2f92",
+   "peak": 6073712640,
+   "rate": 0.8356436594740763,
+   "rss": 5108056064,
+   "seconds": 4.786729312967509,
+   "threads": 4,
+   "workers": 2
+  },
+  {
+   "batch": 512,
+   "original": false,
+   "output": "dbf89d94139c9b5daa0a51c2e93bcd95de15dcabe28f0142c3cd3b77db0a2f92",
+   "peak": 6064259072,
+   "rate": 1.385327485631511,
+   "rss": 5108133888,
+   "seconds": 2.8874039109796286,
+   "threads": 4,
+   "workers": 4
+  }
+ ],
+ "selected": {
+  "batch": 512,
+  "original": false,
+  "output": "2af567bb3b7bab608b6056750059776fc11484f46e6b000d0cd01e74f7f0dd21",
+  "peak": 6064259072,
+  "rate": 0.7419251523933057,
+  "rss": 5107974144,
+  "seconds": 5.391379422973841,
+  "threads": 4,
+  "workers": 4
+ }
+}

@@ -1,0 +1,56 @@
+{
+ "estimated_hours": 65.22384505606591,
+ "mean_cold_seconds_by_stratum": {
+  "DAppSCAN-clean/long": 45.78783520770958,
+  "DAppSCAN-clean/medium": 36.602301919832826,
+  "DAppSCAN-clean/short": 8.640817219391465,
+  "DAppSCAN/long": 52.572545705692995,
+  "DAppSCAN/medium": 23.58633206563536,
+  "DAppSCAN/short": 13.905671254886935,
+  "LLMAV-clean/long": 35.40544778457843,
+  "LLMAV-clean/medium": 30.801486485637724,
+  "LLMAV-clean/short": 9.140809833683306,
+  "LLMAV/long": 50.14458142436342,
+  "LLMAV/medium": 30.962648353743134,
+  "LLMAV/short": 10.506084996910596,
+  "SmartBugs-Wild-clean/long": 27.5859719584696,
+  "SmartBugs-Wild-clean/medium": 35.868953314279985,
+  "SmartBugs-Wild-clean/short": 6.911563838036575,
+  "SolidiFI/long": 31.611355463275686,
+  "SolidiFI/medium": 27.634103471937124,
+  "SolidiFI/short": 9.80786940496182
+ },
+ "measured_concurrency": 3.4854331232657363,
+ "pilot_finish_reasons": {
+  "context_overflow": 1,
+  "length": 51,
+  "stop": 306
+ },
+ "pilot_requests": 358,
+ "pilot_tokens": {
+  "completion": 332475,
+  "prompt": 446183
+ },
+ "serial_hours": 227.33334998516426,
+ "strata_without_pilot_timing": {},
+ "uncached_unique_prompts_by_stratum": {
+  "DAppSCAN-clean/long": 123,
+  "DAppSCAN-clean/medium": 1033,
+  "DAppSCAN-clean/short": 12219,
+  "DAppSCAN/long": 196,
+  "DAppSCAN/medium": 1299,
+  "DAppSCAN/short": 15481,
+  "LLMAV-clean/long": 78,
+  "LLMAV-clean/medium": 928,
+  "LLMAV-clean/short": 7718,
+  "LLMAV/long": 162,
+  "LLMAV/medium": 1416,
+  "LLMAV/short": 8896,
+  "SmartBugs-Wild-clean/long": 21,
+  "SmartBugs-Wild-clean/medium": 347,
+  "SmartBugs-Wild-clean/short": 4454,
+  "SolidiFI/long": 74,
+  "SolidiFI/medium": 421,
+  "SolidiFI/short": 11017
+ }
+}
