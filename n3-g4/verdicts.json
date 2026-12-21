@@ -1,0 +1,420 @@
+{
+ "input_sha256": "f8556f1a09c33e4a061a7a8c9228a9e1864c8f8dda3ac550d02841bcad048680",
+ "reviewer_type": "AI-assisted",
+ "verdicts": {
+  "arithmetic": {
+   "1": [
+    "contradicted",
+    "V89 is the address array whose member is compared to V63. No indexed access uses V89 as a key."
+   ],
+   "2": [
+    "indeterminate",
+    "L5 shows only S13. Neither its type nor a Boolean test is present."
+   ],
+   "3": [
+    "supported",
+    "L18 writes the sum of the old S1 entry and V19[V20] back to the same entry."
+   ],
+   "4": [
+    "contradicted",
+    "S11 is the container. V1, V47 and V73 supply its lookup keys."
+   ],
+   "5": [
+    "supported",
+    "The transfer signature and balance comparison identify V3 as the quantity to transfer."
+   ],
+   "6": [
+    "contradicted",
+    "L2 emits OwnershipTransferred. The proposed set also claims a storage change, but the emit only reads S7."
+   ],
+   "7": [
+    "supported",
+    "The compound assignment adds V3 to an existing per-address balance and retains the updated total."
+   ],
+   "8": [
+    "contradicted",
+    "L23 compares a computed supply with S7 in a require guard. It assigns no stored value."
+   ],
+   "9": [
+    "contradicted",
+    "S35 supplies the source collection for the copy. V18 is the key into it."
+   ],
+   "10": [
+    "contradicted",
+    "The expression multiplies by S3 in a scaled calculation. S3 is used as a numeric factor."
+   ],
+   "11": [
+    "indeterminate",
+    "V111 is address-typed but only passed to F163. The call does not identify an actor or recipient."
+   ],
+   "12": [
+    "supported",
+    "L2 reads the _inner member of the storage argument V60 to supply F71. The member retrieval supports lookup."
+   ],
+   "13": [
+    "indeterminate",
+    "The event includes address V7. Its relationship to the operation is unspecified without the event declaration."
+   ],
+   "14": [
+    "supported",
+    "The expression retrieves the V13 property from array V1 before subtracting one."
+   ],
+   "15": [
+    "supported",
+    "L3 retrieves the indexed lockType entry from S5 using V15 and V19."
+   ],
+   "16": [
+    "contradicted",
+    "The signature declares V48 as memory and the function as pure. Updating its temporary pointer is a memory operation."
+   ],
+   "17": [
+    "contradicted",
+    "The allowance getter explicitly uses V13 as the second lookup key. A specific lookup purpose is visible."
+   ],
+   "18": [
+    "indeterminate",
+    "The return forwards bytes V30 to F13. No callee body or data access establishes a lookup."
+   ],
+   "19": [
+    "supported",
+    "The require statement enforces a greater-than condition involving the amount V3."
+   ],
+   "20": [
+    "contradicted",
+    "The assembly expression adds an offset to V41 and binds a local pointer. It performs no lookup through that pointer."
+   ],
+   "21": [
+    "supported",
+    "The send operation on the indexed recipient attempts to transfer S4. Success is not asserted."
+   ],
+   "22": [
+    "indeterminate",
+    "V16 is an unsigned argument in a comparison. Its use as a moved or computed quantity is not established."
+   ],
+   "23": [
+    "supported",
+    "L7 writes the subtraction result into an indexed allowance slot."
+   ],
+   "24": [
+    "supported",
+    "S38 is read at key V18 to supply an argument to E2."
+   ],
+   "25": [
+    "supported",
+    "Adding V5 directly updates the stored S1 entry for msg.sender."
+   ],
+   "26": [
+    "indeterminate",
+    "Transfer has the form of a legacy event invocation. Without a declaration or a transfer operation, movement of funds is unproven."
+   ],
+   "27": [
+    "indeterminate",
+    "The isolated S13 expression shows neither caller identity nor how an authorization decision is made."
+   ],
+   "28": [
+    "supported",
+    "The compound addition increases S15 by the addend V38."
+   ],
+   "29": [
+    "indeterminate",
+    "L14 shows a comparison with S4. Whether its result stops or branches execution is absent from the citation."
+   ],
+   "30": [
+    "contradicted",
+    "The pure function allocates a new memory array using V6. The operation cannot update persistent storage."
+   ],
+   "31": [
+    "indeterminate",
+    "V10 is encoded in an opaque call payload. The empty signature and hidden callee do not establish an amount."
+   ],
+   "32": [
+    "contradicted",
+    "The constant function returns a subtraction result directly without a persistent write."
+   ],
+   "33": [
+    "contradicted",
+    "A pure function returns the cast of V1. The cast and return do not change storage."
+   ],
+   "34": [
+    "indeterminate",
+    "The view function returns an opaque Boolean call. The body of F52 is needed to distinguish another purpose from a specific operation."
+   ]
+  },
+  "denial_of_service": {
+   "1": [
+    "supported",
+    "The safeTransfer call names a receiver and passes a quantity. It expresses a transfer operation without proving its success."
+   ],
+   "2": [
+    "supported",
+    "The return statement directly returns the result of subtracting V7 from V6."
+   ],
+   "3": [
+    "supported",
+    "L17 explicitly emits E3 with V33 as an event argument."
+   ],
+   "4": [
+    "contradicted",
+    "The key is address(0x0). S5 is the indexed collection whose entry is increased."
+   ],
+   "5": [
+    "indeterminate",
+    "L5 contains revert() but supplies no control-flow link from the negated S1 entry to that revert."
+   ],
+   "6": [
+    "indeterminate",
+    "The test compares V166 with the maximum uint256 sentinel. Its underlying meaning as an amount is not shown."
+   ],
+   "7": [
+    "supported",
+    "The modifier requires msg.sender to match one of two stored addresses."
+   ],
+   "8": [
+    "contradicted",
+    "The indexed member is solely the assignment destination. The statement sets names to 1 without reading its prior value."
+   ],
+   "9": [
+    "supported",
+    "The calculation divides a difference by F7 before adding one, so F7 rescales the difference."
+   ],
+   "10": [
+    "supported",
+    "The constructor assigns its address argument V141 to state variable S48."
+   ],
+   "11": [
+    "supported",
+    "The require condition makes V14 the inclusive upper limit for V22."
+   ],
+   "12": [
+    "contradicted",
+    "S10 is the indexed collection being modified. V18 selects the entry."
+   ],
+   "13": [
+    "contradicted",
+    "V23 explicitly selects a nested storage entry in the update to lastInterestIndex. A specific indexed write is shown."
+   ],
+   "14": [
+    "contradicted",
+    "The compound subtraction changes the local parameter V8. S22 supplies a divisor and receives no write."
+   ],
+   "15": [
+    "indeterminate",
+    "The excerpt does not establish the storage location of V48 or a control-flow gate inside F41. Both effects require support."
+   ],
+   "16": [
+    "indeterminate",
+    "V2 is an unsigned argument forwarded to F56. The call does not show a quantity being moved or calculated from it."
+   ],
+   "17": [
+    "supported",
+    "The compound assignment credits the persistent balance of V6 with V3."
+   ],
+   "18": [
+    "indeterminate",
+    "The string argument is forwarded to F2. Its use inside that call is hidden, so the residual purpose cannot be confirmed."
+   ],
+   "19": [
+    "supported",
+    "The right-hand side explicitly retrieves an indexed member from V56.V54 for the method call."
+   ],
+   "20": [
+    "supported",
+    "V6 is the minuend used to compute the returned numeric difference."
+   ],
+   "21": [
+    "indeterminate",
+    "Two comparisons are joined by a logical AND. The missing control context prevents distinguishing a guard from another use."
+   ],
+   "22": [
+    "contradicted",
+    "S5 is indexed by V12 and F6(). Its retrieved value enters subtraction, whereas the keys are supplied separately."
+   ],
+   "23": [
+    "indeterminate",
+    "The comparison only exposes an address argument passed to F38. No action or receipt by V30 is shown."
+   ],
+   "24": [
+    "indeterminate",
+    "The result of F38 is tested against zero. The operation on V8 and the subsequent control context are hidden."
+   ],
+   "25": [
+    "supported",
+    "The code invokes balanceOf on an ERC20 contract at S19, an external read even in a view function."
+   ],
+   "26": [
+    "indeterminate",
+    "This stores the address V125 at construction. Its future role as an actor or recipient is not specified."
+   ],
+   "27": [
+    "supported",
+    "S1 supplies the value assigned to the stored S2 entry for owner."
+   ],
+   "28": [
+    "contradicted",
+    "In the comparison with block.number, S11 acts as a block-height threshold. It is neither moved nor used in an amount calculation."
+   ],
+   "29": [
+    "supported",
+    "The computed numerator is divided by V22, which directly adjusts its scale."
+   ],
+   "30": [
+    "supported",
+    "The balance getter retrieves S1 at the address key V10."
+   ],
+   "31": [
+    "supported",
+    "V23 indexes S11 to retrieve totalLiquidatedCollateral for comparison."
+   ],
+   "32": [
+    "supported",
+    "The constructor copies V124 to S35, a persistent state assignment."
+   ],
+   "33": [
+    "indeterminate",
+    "The allowance is read as a spending limit. No accumulation or update history is cited to establish a running sum."
+   ],
+   "34": [
+    "indeterminate",
+    "F54 receives three arguments with no visible transfer operation, asset interface or callee body."
+   ]
+  },
+  "front_running": {
+   "1": [
+    "indeterminate",
+    "The assertion checks V10 against the remaining bound S1 minus V11. It does not show how V10 itself is moved or computed."
+   ],
+   "2": [
+    "supported",
+    "The function declares V33 as bool and emits its Boolean state as an event argument."
+   ],
+   "3": [
+    "supported",
+    "The emit statement explicitly includes V42 in the recorded E6 event."
+   ],
+   "4": [
+    "supported",
+    "The return tuple reads several fields of the same doubly indexed S4 record."
+   ],
+   "5": [
+    "indeterminate",
+    "V3 is an address used as a key in a Boolean guard. The excerpt does not establish it as an actor or recipient."
+   ],
+   "6": [
+    "indeterminate",
+    "S49 is passed into F63. The excerpt does not identify an external target or the operations inside F63."
+   ],
+   "7": [
+    "contradicted",
+    "The require condition tests a zero amount or a zero allowance for this contract. It never authenticates the caller."
+   ],
+   "8": [
+    "supported",
+    "The transfer adds V14 to the existing S5 entry and stores the result at V13."
+   ],
+   "9": [
+    "supported",
+    "V15 indexes S5 on the right-hand side to obtain the balance used in subtraction before the write."
+   ],
+   "10": [
+    "contradicted",
+    "V1 is compared with the enum member REVIEWER. It does not index stored data here."
+   ],
+   "11": [
+    "supported",
+    "The sole use of V9 is as an event argument. Emission has no separate label in the purpose vocabulary."
+   ],
+   "12": [
+    "indeterminate",
+    "Returning S2 as an address confirms its type but supplies no evidence of it acting or receiving."
+   ],
+   "13": [
+    "indeterminate",
+    "The expression compares S2 with msg.sender. The citation omits any conditional branch, revert or other control dependency."
+   ],
+   "14": [
+    "indeterminate",
+    "An unqualified transfer call is suggestive. Neither its definition nor the recipient and asset types are provided."
+   ],
+   "15": [
+    "contradicted",
+    "The assembly lt operation computes a comparison in a view function. No state write occurs in that expression."
+   ],
+   "16": [
+    "supported",
+    "Both citations show the nonce retrieved using address key V30."
+   ],
+   "17": [
+    "contradicted",
+    "S24 is the collection and the literal zero is the index used to retrieve V62."
+   ],
+   "18": [
+    "supported",
+    "The threshold uses total supply multiplied by S26 and divided by 100, directly applying a proportion."
+   ],
+   "19": [
+    "supported",
+    "The code retrieves the balance indexed by V4 and assigns it to the local V20."
+   ],
+   "20": [
+    "indeterminate",
+    "A nonzero-address check confirms validity of V5 as an address. It gives no specific actor or recipient function."
+   ],
+   "21": [
+    "indeterminate",
+    "The statement shows a transfer call using S46. It does not establish a persistent variable write by the caller or callee."
+   ],
+   "22": [
+    "indeterminate",
+    "The code encodes an approve call and hands it to F23. Execution and a persistent allowance change are not shown."
+   ],
+   "23": [
+    "supported",
+    "Directly returning a scalar fits the residual purpose. Return is an effect label, with no dedicated purpose label here."
+   ],
+   "24": [
+    "supported",
+    "The guard enforces S12 as an inclusive upper bound on V68."
+   ],
+   "25": [
+    "supported",
+    "The pure function returns a sum of two inputs. Plain addition without updating an accumulator fits the residual purpose."
+   ],
+   "26": [
+    "supported",
+    "The subtraction result is written back into the persistent balanceOf entry for V7."
+   ],
+   "27": [
+    "supported",
+    "The assignment updates the stored S6 entry indexed by owner and V17."
+   ],
+   "28": [
+    "supported",
+    "S10 is the divisor that scales msg.value to produce V15."
+   ],
+   "29": [
+    "supported",
+    "The IERC20 safeTransfer explicitly supplies V34 as recipient of the token quantity V94."
+   ],
+   "30": [
+    "supported",
+    "The comparison reads the length property from the supplied array V167."
+   ],
+   "31": [
+    "contradicted",
+    "The expression directly compares V62 and S22 for equality. No indexed or member retrieval is present."
+   ],
+   "32": [
+    "contradicted",
+    "S36 is the data collection. V19 is the key selecting the referenced storage record."
+   ],
+   "33": [
+    "indeterminate",
+    "The uint16 parameter is merely passed through to F39. Nothing in the citation shows a keyed data access using V96."
+   ],
+   "34": [
+    "contradicted",
+    "V112 is a newly declared local integer. Computing its value from V109 and V110 does not write storage."
+   ]
+  }
+ }
+}
