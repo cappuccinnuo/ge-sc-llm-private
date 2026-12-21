@@ -1,0 +1,344 @@
+{
+ "categories": {
+  "arithmetic": {
+   "fields": {
+    "effect": {
+     "agree": 103,
+     "disagree": 48,
+     "llm_only_values": {
+      "calls_external": 1,
+      "changes_stored_value": 28,
+      "changes_stored_value+gates_execution": 1,
+      "gates_execution": 2,
+      "sends_value": 2
+     },
+     "raw_uses": {
+      "agree": 143,
+      "llm_only": 44,
+      "rule_only": 856,
+      "shared": 214
+     },
+     "rule_missing": 34,
+     "rule_only": 466,
+     "visible_uses": {
+      "agree": 143,
+      "llm_only": 44,
+      "rule_only": 856,
+      "shared": 214
+     }
+    },
+    "purpose": {
+     "agree": 172,
+     "disagree": 172,
+     "llm_only_values": {
+      "authorization_check": 7,
+      "comparison_guard": 5,
+      "lookup": 15,
+      "other": 43,
+      "proportional_adjustment": 4,
+      "state_update": 3,
+      "value_transfer": 10
+     },
+     "raw_uses": {
+      "agree": 309,
+      "llm_only": 199,
+      "rule_only": 378,
+      "shared": 737
+     },
+     "rule_missing": 87,
+     "rule_only": 334,
+     "visible_uses": {
+      "agree": 309,
+      "llm_only": 199,
+      "rule_only": 378,
+      "shared": 737
+     }
+    },
+    "role": {
+     "agree": 142,
+     "disagree": 40,
+     "llm_only_values": {
+      "account": 4,
+      "amount": 26,
+      "bound": 6,
+      "identifier": 138,
+      "other": 4,
+      "running_total": 5,
+      "scale_factor": 6
+     },
+     "raw_uses": {
+      "agree": 391,
+      "llm_only": 410,
+      "rule_only": 233,
+      "shared": 526
+     },
+     "rule_conflict": 14,
+     "rule_invisible": 1,
+     "rule_missing": 174,
+     "rule_only": 186,
+     "visible_uses": {
+      "agree": 391,
+      "llm_only": 412,
+      "rule_only": 233,
+      "shared": 524
+     }
+    }
+   },
+   "g4_samples": {
+    "agree": {
+     "indeterminate": 3,
+     "supported": 4
+    },
+    "disagree": {
+     "contradicted": 4,
+     "indeterminate": 1,
+     "supported": 2
+    },
+    "llm_conflict": {
+     "contradicted": 2,
+     "indeterminate": 4,
+     "supported": 6
+    },
+    "rule_missing": {
+     "contradicted": 6,
+     "indeterminate": 2
+    }
+   },
+   "llm_only": 310,
+   "llm_only_files": 69,
+   "llm_only_nodes": 257,
+   "retained_llm": 987,
+   "retained_rule": 1663,
+   "uses": 1389
+  },
+  "denial_of_service": {
+   "fields": {
+    "effect": {
+     "agree": 93,
+     "disagree": 45,
+     "llm_only_values": {
+      "calls_external": 1,
+      "changes_stored_value": 31,
+      "changes_stored_value+gates_execution": 14,
+      "gates_execution": 1,
+      "sends_value": 5
+     },
+     "raw_uses": {
+      "agree": 136,
+      "llm_only": 80,
+      "rule_only": 645,
+      "shared": 212
+     },
+     "rule_missing": 52,
+     "rule_only": 402,
+     "visible_uses": {
+      "agree": 136,
+      "llm_only": 79,
+      "rule_only": 646,
+      "shared": 211
+     }
+    },
+    "purpose": {
+     "agree": 170,
+     "disagree": 160,
+     "llm_only_values": {
+      "authorization_check": 8,
+      "comparison_guard": 4,
+      "lookup": 39,
+      "other": 21,
+      "proportional_adjustment": 15,
+      "state_update": 4,
+      "value_transfer": 20
+     },
+     "raw_uses": {
+      "agree": 279,
+      "llm_only": 201,
+      "rule_only": 270,
+      "shared": 696
+     },
+     "rule_missing": 111,
+     "rule_only": 269,
+     "visible_uses": {
+      "agree": 279,
+      "llm_only": 201,
+      "rule_only": 270,
+      "shared": 696
+     }
+    },
+    "role": {
+     "agree": 136,
+     "disagree": 53,
+     "llm_only_values": {
+      "account": 3,
+      "amount": 29,
+      "bound": 7,
+      "counter": 3,
+      "identifier": 123,
+      "other": 7,
+      "running_total": 6,
+      "scale_factor": 5,
+      "time_point": 1
+     },
+     "raw_uses": {
+      "agree": 397,
+      "llm_only": 375,
+      "rule_only": 168,
+      "shared": 515
+     },
+     "rule_missing": 184,
+     "rule_only": 173,
+     "visible_uses": {
+      "agree": 397,
+      "llm_only": 374,
+      "rule_only": 169,
+      "shared": 514
+     }
+    }
+   },
+   "g4_samples": {
+    "agree": {
+     "indeterminate": 2,
+     "supported": 10
+    },
+    "disagree": {
+     "contradicted": 2,
+     "indeterminate": 2,
+     "supported": 3
+    },
+    "llm_conflict": {
+     "contradicted": 3,
+     "indeterminate": 4,
+     "supported": 1
+    },
+    "rule_missing": {
+     "contradicted": 2,
+     "indeterminate": 3,
+     "supported": 2
+    }
+   },
+   "llm_only": 347,
+   "llm_only_files": 58,
+   "llm_only_nodes": 254,
+   "retained_llm": 1004,
+   "retained_rule": 1501,
+   "uses": 1236
+  },
+  "front_running": {
+   "fields": {
+    "effect": {
+     "agree": 67,
+     "disagree": 28,
+     "llm_only_values": {
+      "calls_external": 5,
+      "changes_stored_value": 22,
+      "changes_stored_value+gates_execution": 1,
+      "gates_execution": 2,
+      "sends_value": 7
+     },
+     "raw_uses": {
+      "agree": 100,
+      "llm_only": 63,
+      "rule_only": 452,
+      "shared": 135
+     },
+     "rule_missing": 37,
+     "rule_only": 258,
+     "visible_uses": {
+      "agree": 100,
+      "llm_only": 63,
+      "rule_only": 452,
+      "shared": 135
+     }
+    },
+    "purpose": {
+     "agree": 88,
+     "disagree": 73,
+     "llm_only_values": {
+      "authorization_check": 9,
+      "comparison_guard": 10,
+      "lookup": 26,
+      "other": 24,
+      "proportional_adjustment": 4,
+      "state_update": 7,
+      "value_transfer": 16
+     },
+     "raw_uses": {
+      "agree": 173,
+      "llm_only": 186,
+      "rule_only": 136,
+      "shared": 402
+     },
+     "rule_missing": 96,
+     "rule_only": 153,
+     "visible_uses": {
+      "agree": 173,
+      "llm_only": 186,
+      "rule_only": 136,
+      "shared": 402
+     }
+    },
+    "role": {
+     "agree": 89,
+     "disagree": 42,
+     "llm_only_values": {
+      "account": 2,
+      "amount": 18,
+      "bound": 3,
+      "flag": 4,
+      "identifier": 56,
+      "running_total": 2,
+      "scale_factor": 3
+     },
+     "raw_uses": {
+      "agree": 260,
+      "llm_only": 232,
+      "rule_only": 128,
+      "shared": 357
+     },
+     "rule_conflict": 2,
+     "rule_missing": 86,
+     "rule_only": 119,
+     "visible_uses": {
+      "agree": 260,
+      "llm_only": 231,
+      "rule_only": 128,
+      "shared": 357
+     }
+    }
+   },
+   "g4_samples": {
+    "agree": {
+     "contradicted": 2,
+     "indeterminate": 3,
+     "supported": 7
+    },
+    "disagree": {
+     "contradicted": 2,
+     "indeterminate": 1,
+     "supported": 2
+    },
+    "llm_conflict": {
+     "contradicted": 1,
+     "indeterminate": 3,
+     "supported": 3
+    },
+    "rule_missing": {
+     "contradicted": 2,
+     "indeterminate": 3,
+     "supported": 5
+    }
+   },
+   "llm_only": 221,
+   "llm_only_files": 46,
+   "llm_only_nodes": 154,
+   "retained_llm": 608,
+   "retained_rule": 917,
+   "uses": 800
+  }
+ },
+ "fits": 0,
+ "format": "n3-phase0a-v1",
+ "generated": 0,
+ "pilot_sha256": "cb272af09bfe7720d4b245caf11f025456574129d621de6b555736b4d885056c",
+ "review": "AI-assisted G4 at 21e7405f"
+}
