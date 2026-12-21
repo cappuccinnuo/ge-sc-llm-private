@@ -7,6 +7,8 @@
 #   gates        score the filled audit sheets (G4, G5)          generate  all categories + targets (GPU)
 #   prepare      data + backend + env + pilot, then stop for the blinded review
 #   resume-prepare  reuse a finished data step after a backend or model-download failure
+#   pilot-check  replay cached pilot only, check split, targets and blind reviews
+#   pilot-train  pilot-check + 12 paired development fits, never launch the teacher
 #   train        gates + generate + auto, including the training preflight
 #   check        training preflight                              auto      280 jobs + report (GPU)
 #   report       report on completed fits
@@ -14,13 +16,13 @@
 set -euo pipefail
 mode=${1:-check}
 case "$mode" in
-    prepare|resume-prepare|train|llm-install|env|data|pilot|gates|generate|check|auto|report) ;;
-    *) echo 'Usage: bash stage2_n3.sh [prepare|resume-prepare|train|llm-install|env|data|pilot|gates|generate|check|auto|report]' >&2; exit 2 ;;
+    prepare|resume-prepare|pilot-check|pilot-train|train|llm-install|env|data|pilot|gates|generate|check|auto|report) ;;
+    *) echo 'Usage: bash stage2_n3.sh [prepare|resume-prepare|pilot-check|pilot-train|train|llm-install|env|data|pilot|gates|generate|check|auto|report]' >&2; exit 2 ;;
 esac
 [[ $# -le 1 && ${POLICY:-orig} == orig && ${AUTO_OFF:-0} =~ ^[01]$ && ${WORKERS:-auto} =~ ^(auto|[1-9][0-9]*)$ && ${N3_RETUNE:-0} =~ ^[01]$ ]] || {
     echo "Expected one mode, POLICY=orig, WORKERS=auto or a positive cap, N3_RETUNE and AUTO_OFF=0 or 1." >&2; exit 2
 }
-if [[ $mode == train && -n ${STAGE2_N3_OVERRIDE:-} ]]; then
+if [[ ( $mode == train || $mode == pilot-check || $mode == pilot-train ) && -n ${STAGE2_N3_OVERRIDE:-} ]]; then
     echo 'The standard train sequence requires an unmodified G4 decision. Unset STAGE2_N3_OVERRIDE.' >&2
     exit 2
 fi
@@ -56,7 +58,7 @@ matches() {
 }
 # A standalone copy can reuse local caches and fetch just the missing modules.
 fetch() {
-    local file=$1 sha=$2 dest temp url
+    local file=$1 sha=$2 dest temp url blob=
     local -a urls=()
     dest=$work/src-cache/$sha
     if matches "$dest" "$sha"; then return 0; fi
@@ -72,9 +74,12 @@ fetch() {
     else
         echo "N3_FETCH $file"
         # AutoDL can have a route to the blob API while raw and contents time out.
-        if [[ $file == models.py ]]; then
-            urls+=("https://api.github.com/repos/$repo/git/blobs/51e355d1bc8ac623ab8d6bf89fb7e36fec61811e")
-        fi
+        case "$file" in
+            models.py) blob=51e355d1bc8ac623ab8d6bf89fb7e36fec61811e ;;
+            n3_pilot_train.py) blob=c0352e07f682cd38e86ca69fa28c3558c3745625 ;;
+            n3_pilot_metrics.py) blob=a51296167340a97e40f2e1a210120260377eed0b ;;
+        esac
+        if [[ -n $blob ]]; then urls+=("https://api.github.com/repos/$repo/git/blobs/$blob"); fi
         urls+=("https://raw.githubusercontent.com/$repo/$revision/semgraph/stage2/$file"
                "https://api.github.com/repos/$repo/contents/semgraph/stage2/$file?ref=$revision")
         for url in "${urls[@]}"; do
@@ -116,6 +121,8 @@ n1.py c0b34e66bf8b6c3d33f158150b055835a386d5562d379679cc79df4ab96fdd88
 n2.py 843b5af414a45e63ad076125589e118806ac14e3a6580cad20a26cfae4bbdf2a
 n3_auto.py dc2ac32fffdacbf27e8d00963b5cdf02f8b8fde7fd34b4520fbd0b1e142817b6
 n3_metrics.py 0dc0130de4f79ac14532888a153f7d0c51e2eac70bf0cdf17a771b1dd664f561
+n3_pilot_train.py ca65a0a0d163b10edc598a5ade87310340f6f66cafa53c0ba157495e291dd19f
+n3_pilot_metrics.py e708fbd0791b9cdea80720a590cdee759e6efa163e36aada0fdbd3112bb8d1b7
 n3_tuning.py 59396da9bdab1dfec326c2ca2b53e3a874703a2a62045f5a50a408d65ed3b6bb
 normalize.py b498bfc6174ace7518434ed8a48797db03fe3af6eefbe18d24bcd653d82d9bab
 packed.py b9add1936b818780c7ce76a4c3b20f3b63a5126c23506b67be679744b904352d
@@ -151,6 +158,7 @@ ln -s "$src/mandohgt" "$stage/mandohgt"
 ln -s "$src/hcg" "$stage/hcg"
 find "$stage/semgraph" -type f -name '*.pyc' -delete
 while read -r file sha; do
+    if [[ $file == n3_pilot_* && $mode != pilot-check && $mode != pilot-train ]]; then continue; fi
     fetch "$file" "$sha"
     mkdir -p "$(dirname "$stage/semgraph/stage2/$file")"
     install -m 644 "$work/src-cache/$sha" "$stage/semgraph/stage2/$file"
@@ -170,8 +178,16 @@ line=$B2R_HOME/semgraph-stage1/data/mandohgt-b2r-stage1-line
 contract=$B2R_HOME/semgraph-stage1/data/mandohgt-b2r-stage1-contract-4090
 [[ -x $autodl_train/bin/python && -d $line && -d $contract ]] || { echo 'Missing training env or stores.' >&2; exit 1; }
 echo "N3_READY mode=$mode revision=$revision identifiers=normalize-v1"
-opts=(--work-line "$line" --work-contract "$contract" --root "$work/auto")
+opts=(--work-line "$line" --work-contract "$contract")
 if [[ ${WORKERS:-auto} != auto ]]; then opts+=(--workers "$WORKERS"); fi
+# Exit before all teacher functions, the full-study CLI and auto-shutdown.
+if [[ $mode == pilot-check || $mode == pilot-train ]]; then
+    export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+    gpu python -u -m semgraph.stage2.n3_pilot_train "$mode" --device "${DEVICE:-auto}" \
+        --root "$work/pilot-train" "${opts[@]}"
+    exit 0
+fi
+opts+=(--root "$work/auto")
 if [[ -d $reference_file ]]; then opts+=(--reference-file "$reference_file"); fi
 if [[ -d $reference_confirm ]]; then opts+=(--reference-locator "$reference_confirm"); fi
 teacher=$contract/semgraph/stage2/teacher/V2s

@@ -6,6 +6,79 @@ nodes can map to the same line. All seven categories informed earlier decisions.
 exploratory study and reserve independently labelled projects for confirmation. The runner checks
 `semgraph/stage2/protocol_n3.json` against the hashes in `n3_auto.PROTOCOL_SHA256` and the launcher.
 
+## Cached three-category development run
+
+Use **pilot-train** on the original pilot data disk for a paired HGT comparison on arithmetic,
+denial of service and front running. The existing **train** command schedules full generation
+across seven categories. Keep it out of a cached run.
+
+```bash
+export B2R_HOME=/root/autodl-tmp/b2r4090
+unset STAGE2_N3_OVERRIDE
+DEVICE=auto WORKERS=auto AUTO_OFF=0 bash docker/stage2_n3.sh pilot-train
+```
+
+For a CPU preflight alone, use `bash docker/stage2_n3.sh pilot-check`. The training command
+includes that preflight. Both modes stop on missing or altered answers. Restore the original
+files if a check fails. The launcher can download pinned Python source files from GitHub.
+Neither mode installs a backend, loads the GGUF, calls a generation API, recomputes embeddings,
+writes to the original teacher directory or requests a host shutdown.
+
+### Inputs and review
+
+Keep the prepared N3 data, normalized V2s stores, frozen B2R splits, local N2 snapshot and
+`semgraph-stage2-n3-v1/models.lock.json`. The original input digest spans the seven prepared
+categories. Only the three sampled categories supply targets and fits. A results export alone
+lacks the complete on-disk inputs.
+
+The runner verifies `n3-pilot.json`, reselects its ordered request IDs and checks the original
+normalized `llm-cache` bytes against the pilot digest. It replays the parser with the recorded
+model and decoding parameters. Existing parse failures remain abstentions. The original-name
+probe contributes to G5 only. Temporary copies of the selected requests, matched rules and
+review sheets supply the original target builder and review code. This preserves the visibility
+and conflicting-value masks. The preflight records target attrition, overlap with rules and
+the number of supervised files, nodes and fields. Each category needs a learnable target.
+
+Follow [Review the pilot](#review-the-pilot) for the original CSVs. An incomplete review prints
+`N3_REVIEW_REQUIRED` with counts after saving the coverage report. Complete the original
+verdicts and rerun the same command. The pilot requires G4 without an override and reports G5
+review flags. It does not create a formal gate decision.
+
+### Comparisons and outputs
+
+All four arms train on folds 2, 3 and 4, with a single development evaluation on fold 1.
+Fold 0 is reserved. Each category uses seed 1, 50 epochs, 256 files per batch, normalized
+identifiers and the existing joint-packed model. The GPU scheduler measures independent
+workers on arithmetic training files only. `WORKERS=1` skips concurrency timing. With
+`WORKERS=auto`, a matching profile is reused unless `N3_RETUNE=1`.
+
+| Task | Baseline | With cached supervision |
+|---|---|---|
+| Contract classification | C | C-N3 |
+| Localization | C-nofile | C-nofile-N3 |
+
+The full training partition retains the original task losses. Only admitted node fields
+contribute to the auxiliary loss at weight 0.5. Checks cover matched local scores, auxiliary
+gradients on shared parameters, output parity after removing the teacher heads and identical
+development populations. No fitted threshold or correction strength uses development labels.
+F1 and the common C gate use logit greater than zero. Correction strength is one.
+
+The report separates within-file node AP from physical-line AP. Each covered source line
+receives the maximum logit over its scored nodes. Labels come from the compiled B2R category
+annotations. AP averages files containing both classes. Line F1 pools mapped lines. Top-1
+and Top-3 count annotated files without a mapped positive as misses. The report includes
+unexposed files, mapped-label counts and D+L file AP with negatives assigned by sampling family.
+The macro comparison requires a defined result for every category. These development scores
+do not establish five-fold performance or isolate the added value of semantic content over
+shuffled or contextual controls.
+
+Results stay in `$B2R_HOME/semgraph-stage2-n3-v1/pilot-train/runs/<id>/`. See
+`preflight.json`, `report.md`, `report.json` and the per-arm development predictions.
+The launcher prints `N3_PILOT_TRAIN_DONE fits=12 generated=0` after verification.
+`pilot-train/latest.json` identifies the completed view and its digests. Rerunning
+`pilot-train` verifies completed fits and resumes missing ones. A changed export fails
+verification. Preserve the original results when investigating mismatches.
+
 ## Identifier policy for this run
 
 Keep `normalize-v1` for **both tasks and all eight arms**. `POLICY=orig` selects the
