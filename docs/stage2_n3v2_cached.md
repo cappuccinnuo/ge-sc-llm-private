@@ -33,15 +33,57 @@ The auxiliary weight is 0.5. The shuffles use seed 1 and preserve label counts w
 
 Front running has no Keep targets. Keep and KeepShuffle there copy B exactly, including both tasks, and are labeled as copies in the report. This yields 26 independent fits and four baseline copies. Every category stays in the macro average. No second round, selector fitting, new LLM inference, GGUF weights or teacher setup is required.
 
+## Seeds
+
+Every arm is trained with each seed in `CACHE1438_SEEDS` (default `1,2,3`) on the same fixed
+targets and shuffles, so differences between seeds measure training noise only. Seed 1 is the
+original run: its fits are imported unchanged from `aa3b0fc`. With all 26 original fits verified, seeds 2 and 3 add 52 fits under
+`runs/<run>/seed-<k>/`, about 30 minutes on the RTX PRO 6000 at the measured one minute per
+fit. Seeds are not part of the run identity, so changing the list later reuses every completed
+fit. The report averages scores and paired differences over seeds, gives the standard
+deviation over seeds per arm, and counts the seeds whose macro difference has the sign of the
+mean. Each bootstrap draw resamples split groups once and averages the paired difference over
+seeds. Draws in which a category is undefined are dropped and counted.
+
+For exploratory screening, compare the absolute macro difference with the sample SD of
+paired differences across seeds. Check whether the interval excludes zero and the seeds agree
+in direction. Three seeds on a single development fold cannot establish generalization.
+The prior audit found DoS node F1 sensitive to repeated positions in one file. Physical-line
+F1 has a different denominator. Shuffling may also change effective class weights, so the
+contrast cannot isolate teacher quality from optimization effects.
+
+## Scoring
+
+The primary scores are unchanged: contract AP and F1 (`n3_pilot_metrics.file_scores`), node AP,
+physical-line AP and F1 and Top-1/Top-3 (`n3_pilot_metrics.locator_scores`). The MANDO/HCG
+benchmark scorers (`benchmark/lines.py`, node-level F1) and the Stage 2 file and node metrics
+are not touched.
+
+The primary physical-line view gives each line the maximum logit of every node covering it and
+breaks Top-k ties by line number. Function, entry and `END_IF` nodes cover many lines: in the
+Cache1438 arithmetic development files, 97.5% of line scores come from multi-line nodes, and
+54.5% of positive nodes are multi-line. `semgraph/stage2/locator_secondary.py` therefore adds
+reference metrics, fixed before looking at any arm difference:
+
+- **Statement-node AP**: within-file node AP without enclosing nodes (a node whose line set
+  strictly contains another node's), the containment rule of the N3 v2 teacher inventory.
+- **Specific-line AP, F1, Top-1, Top-3**: each line takes the logit of its most specific
+  covering node (fewest lines; among equals the maximum), at the same zero-logit cutoff.
+  Top-k is the expected hit rate with tied lines in random order. Files with no covered positive count as Top-k misses.
+  AP and F1 use covered lines only.
+
+The module is outside the pinned code hash of the Teacher2 study, so the replay check still
+holds. Run from this branch's checkout so the launcher stages it.
+
 ## AutoDL
 
-Run from the `stage2-n3v2-cache1438` checkout on the same AutoDL data disk. The launcher can also run from a directory containing only `stage2_n3v2_cached.sh` and `n3v2_cached.py` beside the original Teacher2 checkout. It stages the code in a temporary directory under a separate output root. Existing study directories are read-only. It shares the usual Stage 2 lock.
+Run from the `stage2-n3v2-cache1438` checkout on the same AutoDL data disk. The launcher can also run from a directory containing `stage2_n3v2_cached.sh`, `n3v2_cached.py` and `locator_secondary.py` beside the original Teacher2 checkout. It stages the code in a temporary directory under a separate output root. Existing study directories are read-only. It shares the usual Stage 2 lock.
 
 ```bash
 export B2R_HOME=/root/autodl-tmp/b2r4090
 export DEVICE=auto WORKERS=auto N3_RETUNE=0
 log=/root/autodl-tmp/cache1438.log
-nohup bash docker/stage2_n3v2_cached.sh train >"$log" 2>&1 </dev/null &
+CACHE1438_SEEDS=1,2,3 nohup bash docker/stage2_n3v2_cached.sh train >"$log" 2>&1 </dev/null &
 echo "PID=$!"
 tail -f "$log"
 ```
@@ -52,7 +94,7 @@ The train command includes the CPU checks. There is no separate preparation step
 
 On a GPU the original scheduler times the C model on training folds only. It considers one to six workers subject to CPU, RAM and VRAM limits, and one or up to four threads per worker. It selects by measured throughput adjusted for the remaining number of jobs. When configurations are within 3% of the best estimate it favors fewer workers. It caches profiles by hardware and workload. Allocation failures reduce concurrency while preserving completed jobs. The performance probes never select a model by development labels. Set `N3_RETUNE=1` only to refresh a hardware profile.
 
-## CUDA deployment check and recovery from 277825f
+## CUDA deployment check and recovery from aa3b0fc
 
 The packed graph and file readouts use indexed sums. CUDA can accumulate their FP32 contributions in different orders. Comparing two ordinary forward passes for exact equality can therefore stop an otherwise completed fit. See [PyTorch reproducibility](https://docs.pytorch.org/docs/2.8/notes/randomness.html) and [deterministic algorithms](https://docs.pytorch.org/docs/2.8/generated/torch.use_deterministic_algorithms.html).
 

@@ -6,6 +6,9 @@ mode=${1:-train}
 [[ $# -le 1 && $mode =~ ^(check|train|report)$ ]] || {
     echo 'Usage: bash docker/stage2_n3v2_cached.sh [check|train|report]' >&2; exit 2; }
 export DEVICE=${DEVICE:-auto} WORKERS=${WORKERS:-auto} N3_RETUNE=${N3_RETUNE:-0}
+export CACHE1438_SEEDS=${CACHE1438_SEEDS:-1,2,3}
+[[ $CACHE1438_SEEDS =~ ^1(,[1-9][0-9]*)*$ ]] || {
+    echo 'Use CACHE1438_SEEDS as a comma list that starts with 1, for example 1,2,3.' >&2; exit 2; }
 [[ $WORKERS =~ ^(auto|[1-9][0-9]*)$ && $N3_RETUNE =~ ^[01]$ ]] || {
     echo 'Use WORKERS=auto or a positive cap and N3_RETUNE=0 or 1.' >&2; exit 2; }
 export B2R_HOME=${B2R_HOME:-/root/autodl-tmp/b2r4090}
@@ -24,11 +27,13 @@ input=$(realpath -e "$input")
 [[ ! -L $work && -f $src/.n2-ready && -x $B2R_HOME/train/bin/python && -d $contract ]] || {
     echo 'Check the original normalized stores, .n2-ready, training environment and cache1438 output path.' >&2; exit 1; }
 
-# Use either the branch checkout or just the two downloaded additions beside an existing checkout.
+# A standalone launcher needs both Python modules beside it.
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 driver=$here/../semgraph/stage2/n3v2_cached.py
 if [[ -f $here/n3v2_cached.py ]]; then driver=$here/n3v2_cached.py; fi
 [[ -f $driver ]] || { echo 'Missing n3v2_cached.py beside the launcher or in the branch.' >&2; exit 1; }
+secondary=$(dirname "$driver")/locator_secondary.py
+[[ -f $secondary ]] || { echo 'Missing locator_secondary.py beside n3v2_cached.py.' >&2; exit 1; }
 checkout=
 for candidate in "$here/.." "$parent/n3v2-select25" "$parent/n3v2-teacher2" "$parent/n3v2" "$PWD"; do
     if [[ -f $candidate/docker/stage2_n3.sh && -e $candidate/.git ]] &&
@@ -70,12 +75,12 @@ while read -r file sha; do
         { echo "semgraph/stage2/$file differs from the pinned Step D module." >&2; exit 1; }
 done < <(sed -n '/^manifest() {/,/^FILES/p' "$checkout/docker/stage2_n3.sh" | grep -E '^[A-Za-z_/0-9.]+ [0-9a-f]{64}$')
 cd "$stage"
-install -m 644 "$driver" semgraph/stage2/n3v2_cached.py
+install -m 644 "$driver" "$secondary" semgraph/stage2/
 export PYTHONDONTWRITEBYTECODE=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 unset STAGE2_TRAIN_PREFIX STAGE2_EXPANDED_EXPORT STAGE2_PROTOCOL_SHA256 STAGE2_FILE_REFERENCE
 export STAGE2_ENGINE=joint-packed STAGE2_N3=1
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 source docker/b2r-autodl.sh
-echo "CACHE1438_START mode=$mode device=$DEVICE workers=$WORKERS source=$input work=$work"
+echo "CACHE1438_START mode=$mode device=$DEVICE workers=$WORKERS seeds=$CACHE1438_SEEDS source=$input work=$work"
 gpu python -u -m semgraph.stage2.n3v2_cached "$mode" --work-contract "$contract" --root "$work" \
-    --source "$input" --device "$DEVICE"
+    --source "$input" --device "$DEVICE" --seeds "$CACHE1438_SEEDS"

@@ -381,3 +381,17 @@ of the runbook. The earlier responses remain separate from the new study.
 - Use protocol `n3v2-development-select25-v3` and work directory
   `semgraph-stage2-n3v2-teacher2`. Keep the Select25 budgets and folds unchanged.
   A fresh probe must establish whether the revised teacher can meet the criteria.
+
+## Cache1438 seeds and secondary locator metrics (development)
+
+- Code review of the Cache1438 path: the 3,644 arithmetic targets equal the parsed teacher
+  answers on the same nodes; the shuffles move 35–44% of values within strata; removing the
+  auxiliary heads changes no score; the auxiliary term is active at every gradient probe. No
+  wiring error was found. The source of the observed differences remains unresolved.
+  Repeated positions and effective class weights complicate attribution.
+- Seeds 2 and 3 for every arm (`CACHE1438_SEEDS`), seed 1 imported from `aa3b0fc`; seed-averaged
+  scores and differences, seed standard deviations, same-sign counts, and a bootstrap that
+  averages over seeds within each draw and reports valid draws.
+- `locator_secondary.py`: statement-node AP without enclosing nodes; line scores from the most
+  specific covering node; tie-aware Top-k. Reference only; primary Stage 2 scorers and the
+  MANDO/HCG benchmark scorers are unchanged.
