@@ -9,8 +9,18 @@ retains RHDA Table 3 membership. Source-line results are a supplementary compari
 The version and mapping below are choices for this experiment. They do not
 establish the settings used in RHDA or MANDO-LLM.
 
-For the separate DSAA 2022 comparison, see the [MANDO Table IV replay](mando2022/README.md).
-It uses historical SmartBugs reports and graph nodes. It does not change this adapter.
+## Choose a protocol
+
+| Option | Contract decision per file | Localization unit for `--task line` | Category scope |
+| --- | --- | --- | --- |
+| `--mode strict` (default) | A retained finding matches the target category | Distinct original statement line | AC, DoS, RE, TM, UL. AR and FR stay N/A. |
+| `--mode mando` | Any retained finding in the file | CFG node, including function nodes | All seven subsets share the same predictions. |
+
+MANDO mode measures whether a retained alert occurs in a file or overlaps a node
+that the dataset marks as vulnerable for a category. A score in the AR or FR column
+does **not** establish a native Slither detector for that category. The contract
+decision is our extension. The [DSAA 2022 Table IV replay](mando2022/README.md)
+uses archived reports and graphs and remains a separate historical check.
 
 ## Run from the repository root
 
@@ -21,10 +31,13 @@ migrating from a wheel installation. Activate the environment in each new shell.
 bash baselines/envs/tool-slither/setup.sh
 source baselines/.venv-slither/bin/activate
 python -m baselines check --dataset all
-python -m baselines.traditional.slither --dataset A --plan
-python -m baselines.traditional.slither --dataset A --fetch
-python -m baselines.traditional.slither --dataset B --fetch
-python -m baselines.traditional.slither --dataset B2R --fetch
+python -m baselines.traditional.slither --mode mando --dataset A --plan
+for dataset in A B B2R; do
+    python -m baselines.traditional.slither --mode mando --dataset "$dataset" --task both --fetch
+done
+
+# Original strict comparison, using B2R as an example
+python -m baselines.traditional.slither --mode strict --dataset B2R --task both --fetch
 ```
 
 - Default `--task both` scores contract and line. Select `--task contract` or
@@ -38,10 +51,62 @@ python -m baselines.traditional.slither --dataset B2R --fetch
   [Other protocols](../../common/README.md) are separate experiments.
   Changing folds reuses successful decisions and recomputes both task scores.
 - `--work` defaults to `baselines/.work/slither`. The aggregate report is
-  `<work>/<dataset>/<protocol>/<split digest prefix>/<task>.json`. A repeat
-  updates that report. Use another work directory to retain independent runs.
+  `<work>/<dataset>/<protocol>/<split digest prefix>/<task>.json` in strict mode.
+  MANDO reports use `<work>/mando/<dataset>/<protocol>/<split digest prefix>/<task>.json`.
+  Modes have separate caches. Use another work directory to keep independent reruns.
+
+## MANDO evaluation on Slither 0.11.3
+
+The [isolated worker](mando_worker.py) runs the vendored Python API once per
+verified compilation unit. It receives the source and pinned compiler. It has no
+category, label or fold input. It obtains CFG node spans from the same compilation
+as the reports. No pretrained model, saved graph or legacy environment is required.
+
+1. Use the 16 non-ignored Slither checks from the pinned
+   [SmartBugs mapping](https://github.com/smartbugs/smartbugs-results/blob/f7b1728df62740f7e043f8f86645ad3a60465793/metadata/vulnerabilities_mapping.csv#L67-L96).
+   Keep the `Other` rows. Use `arbitrary-send-eth` for the former `arbitrary-send`.
+   The remaining 15 IDs are unchanged. The allowlist in `mando_worker.CHECKS`
+   excludes unknown and ignored checks. It is recorded in each report.
+2. Following the [archived reader](https://github.com/smartbugs/smartbugs-results/blob/f7b1728df62740f7e043f8f86645ad3a60465793/script/generate_results_curated.py#L197-L204),
+   use the complete range of the **first** element of each retained finding,
+   including a whole function when reported first. Union the locations within
+   each file, regardless of category. Exclude dependencies and imported code.
+3. In the contract extension one target-file finding suffices, even if it has
+   an empty source range. Include eligible positive and negative files. A file
+   that participates in several subsets gets one prediction and separate labels.
+4. For localization, follow the [MANDO node rule](https://github.com/MANDO-Project/ge-sc/blob/671317a97efeff4a7bc44880b84cb3299fc26dd9/process_graphs/control_flow_graph_generator.py#L51-L81).
+   Use eligible positive files only. Keep each CFG node and one full-span node per
+   function or modifier. Count distinct nodes with identical spans separately.
+   A node is positive in the reference if it overlaps a category annotation.
+   Independently, it is predicted positive if it overlaps any retained alert.
+   Two different lines of one function can therefore match on its function node.
+   A node with an empty span intersects neither mask. A file with zero eligible
+   nodes gives a `no_units` failure for localization only. If nodes exist but none
+   overlap a reference annotation, `files_without_positive_nodes` records the file.
+   Do not add synthetic nodes for uncovered annotations.
+
+| Dataset | Contract file/category pairs | Localization file/category pairs |
+| --- | ---: | ---: |
+| A | 846 | 423 |
+| B | 1,760 | 881 |
+| B2R | 3,818 | 1,891 |
+
+These are input counts before execution. The registered B view already excludes
+134 pairs. B2R keeps 18 positive pairs for contract evaluation only.
+
+**Reading the JSON.** For each task and category, `metrics` gives the equally
+weighted five-fold mean. `pooled_metrics` computes scores once from all held-out
+counts, matching the historical replay's aggregation. Use `pooled_metrics.f1`
+(Buggy-F1) and `pooled_metrics.macro_f1` for that comparison. Macro-F1 averages
+positive and negative F1 within a category. Scores are fractions. Use `units`
+inside each category for the number of files or nodes scored. Top-level `units`
+counts distinct compilation units. Check `coverage` and `failures` before reporting.
+Both aggregate metric fields are null on an incomplete cell. `success_only` and
+`pooled_success_only` are diagnostics.
 
 ## Predeclared category mapping
+
+This section and the following projection steps describe **strict mode**.
 
 The official [detectors](https://github.com/crytic/slither/tree/0.11.3/slither/detectors)
 supply the checks. [projection.py](projection.py) defines the experiment's
@@ -66,7 +131,7 @@ tool failures. A file may occur in more than one category.
 | B | 1,191 | 593 |
 | B2R | 2,112 | 1,041 |
 
-## Projection and scoring
+## Strict projection and scoring
 
 1. Use [MANDO-HGT compiler pins](../../../mandohgt/config.py). A follows
    `hcg.compiled.check.compiler_for` with the authors' compiler set and 0.4.25 fallback.
@@ -89,8 +154,10 @@ tool failures. A file may occur in more than one category.
 ## Recovery and provenance
 
 The timeout is 120 seconds per unit by default. Change it with `--timeout`.
-Successful normalized category decisions are cached locally by source, compiler,
-import mask, projection policy, environment and flags. Temporary raw output is
+Successful observations are cached by source, compiler, import mask, projection
+policy, environment and analyzer configuration. MANDO stores the shared retained
+check IDs, alert lines and node spans with a checksum. Its cache key includes the
+worker digest. Temporary raw output is
 discarded. No reference labels or fold IDs enter the cache key. Failures remain
 uncached. Rerun the same command after a timeout or interruption. An incomplete
 run writes its report and exits nonzero. Full input verification is still required

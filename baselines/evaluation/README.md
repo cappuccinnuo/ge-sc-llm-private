@@ -40,7 +40,20 @@ All scores are fractions in [0, 1]. Coverage counts successful files among
 eligible files in that task. Failures suppress headline metrics for the affected
 cell. `success_only` is a diagnostic restricted to successful files, available
 only when every fold has at least one. Unsupported cells have null metrics.
-No AP, ranking score or binary macro-F1 is inferred from these counts.
+These counts alone do not support AP, ranking scores or binary macro-F1.
+
+### Optional explicit populations
+
+For [Slither MANDO mode](../traditional/slither/README.md), the caller passes
+`unit_masks(task, label, prediction)` to `evaluate`. It returns a population size
+and two sets of zero-based indices for one file. The size allows the scorer to
+count true negatives and compute clean F1 and two-class Macro-F1. A zero size
+is recorded as `no_units`. The report names the evaluation units explicitly.
+The MANDO `line` task scores graph nodes. The default source-line path is unchanged.
+
+`metrics` remains the equal-fold mean. `pooled_metrics` uses summed confusion
+counts across all held-out files. Both fields are null for an incomplete cell.
+`pooled_success_only` uses available observations when at least one file succeeded.
 
 ## Protocol for future score-producing adapters
 

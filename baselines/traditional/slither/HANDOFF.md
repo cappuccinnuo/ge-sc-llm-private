@@ -1,6 +1,6 @@
 # Slither reproduction handoff
 
-**In progress** · Contract detection and supplementary line localization on A, B and B2R.
+**Implementation verified, corpus runs pending.** Both modes support A, B and B2R.
 The adapter and local source are ready for benchmark runs. Full-corpus scores and
 failure rates are still unmeasured. The [registry](../../registry.csv) records the
 RHDA Table 3 comparison slot. Slither's line evaluation is an additional experiment.
@@ -12,6 +12,8 @@ RHDA Table 3 comparison slot. Slither's line evaluation is an additional experim
 | [e576848](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/e576848c48d1853bcf5f46e8d103cc2c01f41057) | Adapted Slither 0.11.3 using a PyPI installation. Added the shared source views, five-fold protocols, binary evaluator, cache, tests and category mapping. |
 | [7fdb973](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/7fdb9733092bc0aa34cf67298928da89e2592691) | Imported the original package and build files under [upstream](upstream/) from the pinned release. All 540 Git blob IDs match. |
 | Local source integration | Replaced the PyPI requirement with an editable installation of the vendored checkout. Added source and import checks before preparation, recorded source identities in reports and included them in cache keys. Added the setup script and handoff tests. |
+| [7bca654](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/7bca654df6d946a773e73a1f03f4a796e18b782c) | Added the independent DSAA 2022 historical Table IV replay. |
+| 2026-12-22 | Added `--mode mando` for the seven benchmark subsets and both tasks, with distinct caches and reports. Kept the original strict mode as the default. |
 
 The [source inventory](UPSTREAM.md) pins `crytic/slither` tag `0.11.3` at
 `f571b6b666d22045ae27dd1fc99024e3f951f1ee`. Preserve the [AGPL-3.0 license](upstream/LICENSE)
@@ -25,13 +27,17 @@ The precise analyzer versions and mappings used in RHDA and MANDO-LLM remain unc
 | [verify.py](verify.py) | Compare all source files with the inventory. Check where the isolated Python interpreter resolves Slither. A different checkout or ordinary wheel with the same version fails the check. |
 | [tool.py](tool.py) | Pin the analyzer and compiler frontend, reuse the compiler store, run upstream Slither in an isolated process, and distinguish timeouts, compilation failures, tool errors and invalid output. |
 | [projection.py](projection.py) | Map 13 official checks to AC, DoS, RE, TM and UL. Leave AR and FR unsupported. Keep distinct original statement lines and exclude dependency lines and imported code. |
+| [mando_worker.py](mando_worker.py) | Use the pinned 16-check allowlist and extract the first report elements and CFG node ranges in one isolated Slither invocation. |
+| [mando.py](mando.py) | Validate locations, pool retained findings and project category labels and alert lines independently onto the same ordered nodes. |
+| [scoring.py](../../evaluation/scoring.py) | Optionally accept explicit binary masks, count TN and report pooled and fold-mean positive and macro scores. |
 | [runner.py](runner.py) | Verify all selected sources, reuse successful decisions across equivalent units and folds, and pass predictions to the common evaluator. |
-| [__main__.py](__main__.py) | Expose dataset, task, split, work directory, source mirror, preparation and timeout options. |
+| [__main__.py](__main__.py) | Expose mode, dataset, task, split, work directory, source mirror, preparation and timeout options. |
 
 No upstream detector logic was changed. The [category mapping](README.md#predeclared-category-mapping)
-and evidence policy are local evaluation decisions. Coarse AC reports can make a file
-positive without identifying any line. Never expand function spans. Localization uses
-eligible positive files and their original lines. The file task includes negatives.
+and evidence policy are local evaluation decisions. In strict mode, a coarse AC report can
+make a file positive without identifying a line. Strict localization never expands
+function spans. Both modes use eligible positives for localization. The file task
+includes negatives.
 Check [coverage and failure handling](../../evaluation/README.md) before comparing F1.
 
 ## Reproduce and verify
@@ -44,7 +50,11 @@ bash baselines/envs/tool-slither/setup.sh
 source baselines/.venv-slither/bin/activate
 python -m baselines.traditional.slither.verify
 SLITHER_SMOKE=1 python -m unittest discover -s baselines/tests -v
-python -m baselines.traditional.slither --dataset A --plan
+for dataset in A B B2R; do
+    python -m baselines.traditional.slither --mode mando --dataset "$dataset" --plan
+done
+python -m baselines.traditional.slither --mode mando --dataset B2R --task both --fetch
+python -m baselines.traditional.slither --mode strict --dataset B2R --task both --fetch
 ```
 
 The native smoke test uses two synthetic source variants across five folds.
@@ -80,10 +90,57 @@ to zero when matching by category. Keep this diagnostic separate from the live 0
 adapter, its failure handling, caches, file folds and original-line comparison.
 No Slither rule was added or relabelled.
 
+## MANDO mode on Slither 0.11.3
+
+The [run guide](README.md#mando-evaluation-on-slither-0113) describes the
+projection, supported populations and report fields. This is a port of the
+reconstructed historical evaluation to the current binary and registered splits.
+The historical Curated inputs, graph builder version and missing-report convention
+do not carry over. The 0.11.3 node population may differ from a legacy graph.
+Compare methods on matched nodes and masks before attributing an F1 difference
+to the detector.
+
+- Retain the non-ignored SmartBugs IDs, including `Other`, and translate
+  `arbitrary-send` to `arbitrary-send-eth`. Keep the entire first element range.
+  The scope is identical in all seven subsets. AR and FR get no custom rules.
+- For the MANDO line task, the unit is a CFG node. Preserve repeated spans and
+  function nodes. A single overlapping line suffices for each mask. A positive
+  node may match a finding from a different category.
+- The **contract task is a local extension** of the shared alert decision.
+  It predicts positive for a file with any eligible finding. Neither metric
+  establishes that the analyzer identified the target vulnerability type.
+- Keep reports under `baselines/.work/slither/mando/` separate from strict
+  reports under `baselines/.work/slither/<dataset>/`. Use `pooled_metrics` for
+  the historical counting convention and `metrics` for the common five-fold mean.
+  Inspect `files_without_positive_nodes` and `positives_without_lines`. Zero
+  eligible nodes suppress localization scores for that cell. Analyzer failures
+  remain uncached and never count as clean outcomes.
+
+### 2026-12-22 verification
+
+The Python 3.12.16 environment passed dependency and source checks. All 38
+tests passed with native smoke tests enabled, including the new
+[projection and scoring tests](../../tests/test_slither_mando.py) and
+[synthetic integration test](../../tests/test_slither_mando_native.py).
+
+- Both modes ran on synthetic inputs with solc 0.4.25. The MANDO fixture
+  exercised seven categories, two tasks and five folds for each dataset interface.
+  Two unique compilations were reused across category copies and changed folds.
+  Moving the AR label to a different function left the shared file prediction
+  unchanged and removed the AR node hits.
+- Feeding archived masks into the new counter reproduced the reference TP, FP,
+  FN and TN for every category and all 14 archived F1 values. This is a scoring
+  regression test. The live worker did not generate those archived observations.
+- The default strict plans matched their pre-change output byte for byte.
+  Random, stratified and content-grouped metadata checks passed for all three
+  datasets. MANDO plans contained 846/423, 1,760/881 and 3,818/1,891 contract
+  and localization pairs for A, B and B2R respectively. No eligible reference
+  lines intersected imported-line masks. Full benchmark execution is pending.
+
 ## Next verification
 
 1. Prepare each dataset and confirm the local source hashes and chosen compiler versions.
-2. Run both tasks. Audit per-category failure counts, coverage and positive files with
-   no usable line locations. Retain unsupported cells as N/A.
+2. Run both modes and tasks. Audit per-category failure counts, coverage and positive files with
+   no usable line locations. Keep unsupported strict cells as N/A.
 3. Record the tested commit, split digests, environment, durations and aggregate report
    locations here before changing the reproduction status. Do not commit local caches.

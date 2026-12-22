@@ -11,6 +11,7 @@ from urllib.request import Request, urlopen
 
 from mandohgt import config, sources
 from baselines.evaluation.scoring import Prediction
+from . import mando
 from .projection import CATEGORY, FILENAME, RULES, project
 from .verify import COMMIT, PACKAGE_TREE, verify_import, verify_snapshot
 
@@ -62,35 +63,45 @@ def compiler(version, fetch):
     return path
 
 
-def _failed(status):
-    return {cat: Prediction(status) for cat in RULES}
+def _failed(status, mode):
+    keys = (mando.SHARED,) if mode == "mando" else RULES
+    return {cat: Prediction(status) for cat in keys}
 
 
-def _error(stderr, message=""):
+def _error(stderr, mode, message=""):
     detail = (str(message) + stderr.decode(errors="replace")).lower()
-    if "invalid solc compilation" in detail or "compilation failed" in detail:
-        return _failed("compile_error")
-    return _failed("tool_error")
+    if any(s in detail for s in ("invalid solc compilation", "compilation failed", "invalid compilation")):
+        return _failed("compile_error", mode)
+    return _failed("tool_error", mode)
 
 
-def analyze(material, solc, timeout):
+def analyze(material, solc, timeout, mode="strict"):
+    if mode not in ("strict", "mando"):
+        raise ValueError("invalid Slither mode")
     raw = material.read()
     with TemporaryDirectory() as directory:
         root = Path(directory)
         (root / FILENAME).write_bytes(raw)
-        args = [sys.executable, "-I", "-B", "-m", "slither", FILENAME, "--solc", str(solc), *FLAGS]
+        args = [sys.executable, "-I", "-B"]
+        if mode == "mando":
+            args.extend([str(mando.WORKER.resolve()), FILENAME, str(solc)])
+        else:
+            args.extend(["-m", "slither", FILENAME, "--solc", str(solc), *FLAGS])
         try:
             proc = subprocess.run(args, cwd=root, stdout=subprocess.DEVNULL,
                                   stderr=subprocess.PIPE, timeout=timeout)
         except subprocess.TimeoutExpired:
-            return _failed("timeout")
+            return _failed("timeout", mode)
         result = root / "result.json"
         if not result.is_file():
-            return _error(proc.stderr) if proc.returncode else _failed("invalid_output")
+            return _error(proc.stderr, mode) if proc.returncode else _failed("invalid_output", mode)
         try:
             doc = json.loads(result.read_bytes())
             if doc["success"] is not True or doc["error"] is not None or proc.returncode:
-                return _error(proc.stderr, doc.get("error"))
+                return _error(proc.stderr, mode, doc.get("error"))
+            if mode == "mando":
+                row = mando.project(doc["results"], len(raw.splitlines()), material.imports)
+                return {mando.SHARED: row}
             return project(doc["results"], len(raw.splitlines()), material.imports)
         except (ValueError, KeyError, TypeError, AttributeError):
-            return _failed("invalid_output")
+            return _failed("invalid_output", mode)

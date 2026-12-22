@@ -2,7 +2,7 @@
 
 | Method | RHDA comparison | First check |
 | --- | --- | --- |
-| [Slither](slither/README.md) | Contract, Table 3 | [Run both tasks](slither/README.md) with the separate source-line protocol |
+| [Slither](slither/README.md) | Contract, Table 3 | [Run both tasks](slither/README.md) in strict or MANDO mode |
 | [SmartCheck](smartcheck/README.md) | Contract, Table 3 | Parser coverage |
 | [Mythril](mythril/README.md) | Additional candidate | Timeouts and category coverage |
 
@@ -21,6 +21,13 @@ Keep the RHDA membership unchanged when adding supplementary tables.
 | [MANDO-LLM](https://daoyuan14.github.io/papers/TOSEM25_MANDO-LLM.pdf), Sections 5.1 and 5.3, Tables 5 and 6 | Traditional tools on buggy contracts from A and B in the line-level tables. The learned localization head classifies graph nodes. |
 | [Salzano et al.](https://doi.org/10.1007/s10664-026-10867-7), Section 5.2.4 | Map reports to categories and check location against the reference when the tool supplies one. |
 | [SmarTrim](https://ku-formal.github.io/assets/pdf/fse26-smartrim.pdf), Table 1 | Slither 0.11.3 has separate function and line results where supported. For reentrancy the table gives function counts and marks the line cells N/A. |
+
+## MANDO comparison
+
+[Slither MANDO mode](slither/README.md#choose-a-protocol) shares one alert set
+across seven category subsets. It scores nodes in the localization task and adds
+a file-level comparison. Label both outputs as category-agnostic. The strict
+policy below continues to apply to the original contract and source-line tables.
 
 ## Proposed reporting policy
 

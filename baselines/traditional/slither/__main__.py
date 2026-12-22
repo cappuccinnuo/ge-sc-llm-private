@@ -13,6 +13,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", required=True, type=str.upper, choices=PROVIDERS)
     parser.add_argument("--task", default="both", choices=("both", "contract", "line"))
+    parser.add_argument("--mode", default="strict", choices=("strict", "mando"),
+                        help="strict category/line matching (default) or MANDO shared alerts and CFG nodes")
     add_splits(parser)
     parser.add_argument("--data-root", type=Path, help="parent of A/, B/ and B2R/ source trees")
     parser.add_argument("--work", type=Path, default=ROOT / "baselines/.work/slither")
@@ -29,8 +31,12 @@ def main():
         bench = benchmark(args)
         print(bench.verify(), flush=True)
         if args.plan:
-            print(json.dumps({"protocol": bench.protocol, "global_sha256": bench.global_sha256,
-                              "eligible": plan(bench, tasks)}, indent=2))
+            info = {"protocol": bench.protocol, "global_sha256": bench.global_sha256,
+                    "eligible": plan(bench, tasks, args.mode)}
+            if args.mode == "mando":
+                info.update(mode="mando", category_matching=False,
+                            evaluation_units={"contract": "file", "line": "cfg_node"})
+            print(json.dumps(info, indent=2))
         else:
             run(bench, tasks, args)
     except (ImportError, KeyError, OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as err:
