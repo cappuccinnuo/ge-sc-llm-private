@@ -112,7 +112,7 @@ def sheet(answers_by_cat, requests_by_cat, folder, seed=0):
     for n, (c, rid, a) in enumerate(picked, 1):
         req = requests_by_cat[c][rid]
         q = next(q for q in req["questions"] if q["q"] == a["q"])
-        code = teacher.prompt(req)[1]["content"].split("\nQuestions:")[0]
+        code = teacher.code_block(req)
         rows.append({"item": n, "code": code, "question": q["text"], "teacher_answer": "yes" if a["value"] else "no",
                      "teacher_cites": " ".join(a["ids"]), "verdict": "", "note": ""})
         key.append({"item": n, "category": c, "request": rid, "q": a["q"], "prop": a["prop"]})

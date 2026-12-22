@@ -10,7 +10,8 @@ from semgraph.stage2.n3v2 import teacher, teacher_tune as tune
 
 def request(i):
     return dict(request=str(i), file="x", category="test", chars=100,
-                statements=[dict(id="L1", text=f"line {i}")], related=[], declarations=[],
+                source=f"/*L1*/ line {i}", statements=[dict(id="L1", text=f"line {i}")],
+                related=[], declarations=[],
                 questions=[dict(q="Q1", prop="test", kind="stmt", node=1, text="?", oid="X")])
 
 

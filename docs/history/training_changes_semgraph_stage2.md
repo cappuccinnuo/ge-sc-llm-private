@@ -356,3 +356,28 @@ and 15% per arm for the comparison. Use the four-hour teacher clock only to
 reduce costs. Select training requests before consulting the previous response
 cache. Preserve the previous pilot and regenerate the review sheet. See
 `docs/stage2_n3v2.md` for the separate work directory and runbook.
+
+## N3 v2 teacher interface after Select25 round 1 (development)
+
+The first Select25 run stopped before selection. Of 5,483 property questions, the
+teacher returned 4,131 unknowns. Of 128 negatives, 124 concerned one property that
+the original run discarded for redundancy. See the linked archive in section 1.1
+of the runbook. The earlier responses remain separate from the new study.
+
+- Show the normalized signature, marked statements, other writers with signatures
+  and declarations. Bound the whole displayed code view. Skip writer questions
+  without X evidence and count omitted questions and oversized views.
+- Check citation IDs, answer order, format and question-specific evidence. Allow
+  local inline checks and direct parameter or value sources where relevant.
+  Exclude container statements from controls and require a cited control anchor.
+- Compare `binary`, `reason` and `abstain` on the same training-fold requests.
+  A closed negative applies only to the shown code. No prior unknown becomes a
+  training negative. The independent G4′ review and redundancy checks still apply.
+- Keep the probe cache, ledger, timings and profiles separate. Automatic replica
+  tuning runs once per model on the first requested format. The probe requires
+  both control classes and at least one property with both answers in each category.
+- Check code, input identity, format and model against the decision before the
+  study benchmark. Record the report hash to protect resumed runs.
+- Use protocol `n3v2-development-select25-v3` and work directory
+  `semgraph-stage2-n3v2-teacher2`. Keep the Select25 budgets and folds unchanged.
+  A fresh probe must establish whether the revised teacher can meet the criteria.

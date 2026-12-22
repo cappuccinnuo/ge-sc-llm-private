@@ -1,6 +1,7 @@
 """N3 v2 development study (docs/stage2_n3v2.md).
 
     check      CPU preflight: protocol, stores, records, partitions
+    probe      teacher diagnostic on a training-fold sample, before any study step (teacher)
     inventory  objects, static answers and requests for the three categories (CPU)
     bench      time 30 requests cold, fit the cost model, set budgets (teacher)
     round1     stratified random round 1, gates, canaries, the G4' sheet (teacher)
@@ -28,11 +29,11 @@ import numpy as np
 
 from semgraph.stage2 import data, train
 from semgraph.stage2.n3v2 import fit_tune, teacher_tune
-from semgraph.stage2.n3v2 import ehlr, gate, inventory, properties as P, report, select, targets as T, teacher
+from semgraph.stage2.n3v2 import ehlr, gate, inventory, probe, properties as P, report, select, targets as T, teacher
 
 PROTOCOL = Path(__file__).resolve().parent.parent / "protocol_n3v2.json"
-PROTOCOL_SHA256 = "3ebadefd5b2d8d571fe6d055a9b1cc87a55ba1254cdb7d171b55acfadc52fb88"
-PREVIOUS_PROTOCOL_SHA256 = "fe97bc7c7cb75dc0cf8696a006b63dc26aba347b9c9c783c5acf2c685ae57c88"
+PROTOCOL_SHA256 = "ee10e2fc30eb1b7b9a1e7c56ed47927058023f0a79de23712e03a0dc18cc3198"
+PREVIOUS_PROTOCOL_SHA256 = "3ebadefd5b2d8d571fe6d055a9b1cc87a55ba1254cdb7d171b55acfadc52fb88"
 CATS = P.CATEGORIES
 BATCH = 256
 VARIANT = "V2s"
@@ -75,7 +76,11 @@ def protocol():
             and g["redundant_auc"] == gate.REDUNDANT_AUC and g["min_class"] == gate.MIN_CLASS
             and g["min_known_rate"] == gate.MIN_KNOWN and g["g4p_fields"] == gate.G4P_FIELDS
             and g["g4p_wilson_lower"] == gate.G4P_LOWER and t["lambda_static"] == T.LAMBDA_STATIC
-            and t["lambda_llm"] == T.LAMBDA_LLM and doc["inventory"]["max_questions"] == inventory.MAX_Q,
+            and t["lambda_llm"] == T.LAMBDA_LLM and doc["inventory"]["max_questions"] == inventory.MAX_Q
+            and doc["inventory"]["max_chars"] == inventory.MAX_CHARS
+            and doc["inventory"]["max_writers"] == inventory.MAX_WRITERS
+            and tuple(doc["teacher"]["formats"]) == teacher.FORMATS
+            and doc["teacher"]["format"] in teacher.FORMATS,
             "protocol_n3v2.json disagrees with the code")
     return doc
 
@@ -242,6 +247,9 @@ def check_plan(args):
     plan = read(root / "plan.json")
     require(plan["protocol"] == PROTOCOL_SHA256 and plan["code"] == code() and plan["inputs"] == inputs(args),
             "Study code, protocol or inputs changed. Use a fresh N3V2_WORK directory.")
+    require(plan.get("teacher_format") == teacher.FORMAT,
+            f"The plan uses TEACHER_FORMAT={plan.get('teacher_format')}, not {teacher.FORMAT}. "
+            "Set the planned format or use a fresh N3V2_WORK directory.")
     for c in CATS:
         for name, sha in plan["inventory"][c]["files"].items():
             require(sha_file(inv_dir(args, c) / name) == sha, f"{c}: changed inventory {name}")
@@ -311,26 +319,54 @@ def reuse_selected(args, cache, requests):
     return copied
 
 
-def step_inventory(args):
+def probe_identity(identity):
+    return digest([PROTOCOL_SHA256, code(), identity])
+
+
+def verified_probe(args, identity):
+    """Check the decision and teacher before loading the study backend."""
+    path = root_of(args) / "probe" / "report.json"
+    require(path.is_file(), "N3V2_STOP run probe before prepare or bench")
+    doc = read(path)
+    require(doc.get("identity") == probe_identity(identity), "N3V2_STOP probe inputs or code changed. Rerun probe.")
+    variants = doc["variants"]
+    rec = doc.get("recommendation")
+    require(rec and rec in variants, "N3V2_STOP no eligible teacher. Inspect probe/report.md before round 1.")
+    require(all(v["eligible"] == probe.eligible(v)[0] for v in variants.values()) and rec == probe.recommend(variants),
+            "N3V2_STOP inconsistent probe decision. Rerun probe.")
+    require(rec.split("/")[1] == teacher.FORMAT, f"N3V2_STOP probe recommends {rec}. Set TEACHER_FORMAT accordingly.")
+    _, sha = teacher_model(args)
+    require(sha in doc["models"] and rec == f"{sha[:16]}/{teacher.FORMAT}",
+            f"N3V2_STOP probe recommends {rec}. Check TEACHER_GGUF and TEACHER_SHA256.")
+    return sha_file(path)
+
+
+def step_inventory(args, *, preparing=False):
     from semgraph.stage2 import extract, features
     if (root_of(args) / "plan.json").exists():
         check_plan(args)
         log("N3V2_INVENTORY_REUSED")
         return
     identity = inputs(args)
+    if preparing:
+        # Leave the format unpinned when a preflight fails on a fresh directory.
+        verified_probe(args, identity)
     reuse = previous_study(args, identity)
     out = {}
     for c in CATS:
         records = extract.load_set(args.work_contract, c, "contract")
         reqs, static, counts = inventory.build(features.store_dir(args.work_contract, VARIANT, c, "contract"),
                                                records, c)
+        require(reqs, f"{c}: no eligible requests. Check the store's normalized statement spans and coverage.")
         out[c] = inventory.write(inv_dir(args, c), reqs, static, counts)
         out[c]["files"] = {n: sha_file(inv_dir(args, c) / n)
                            for n in ("inventory.json", "static.json", "requests.jsonl")}
         log(f"N3V2_INVENTORY {c} requests={counts['requests']} questions={counts['questions']} "
-            f"static={len(static)} objects={counts['objects']}")
+            f"static={len(static)} objects={counts['objects']} missing_X={counts['missing_writer_questions']} "
+            f"oversize={counts['oversize_functions']} non_function={counts['non_function_headers']}")
     write(root_of(args) / "plan.json", {"protocol": PROTOCOL_SHA256, "code": code(), "inventory": out, "inputs": identity,
-                                        "reuse": reuse, "revision": os.environ.get("N3V2_REVISION")})
+                                        "reuse": reuse, "revision": os.environ.get("N3V2_REVISION"),
+                                        "teacher_format": teacher.FORMAT})
 
 
 def requests_in(args, c, files):
@@ -353,6 +389,9 @@ def selection_bench(args):
     info = read(root_of(args) / "bench.json")
     require(info.get("protocol") == PROTOCOL_SHA256 and info.get("full_coverage") == dict.fromkeys(CATS, False),
             "Select25 refuses a legacy or full-coverage benchmark. Use a separate study directory.")
+    decision = root_of(args) / "probe" / "report.json"
+    require(decision.is_file() and info.get("probe_sha256") == sha_file(decision),
+            "N3V2_STOP probe report changed after benchmark. Restore the original report.")
     totals, actual = info["inventory_seconds"], info["budget_seconds"]
     expected, scale = select.budgets(totals, info["concurrency"], info["remaining_seconds"],
                                      protocol()["selection"]["budget_fraction"])
@@ -364,6 +403,9 @@ def selection_bench(args):
 def step_bench(args):
     doc = protocol()
     require((root_of(args) / "plan.json").exists(), "Run inventory first")
+    plan = read(root_of(args) / "plan.json")
+    require(plan["teacher_format"] == teacher.FORMAT, "TEACHER_FORMAT differs from the plan")
+    probe_sha = verified_probe(args, plan["inputs"])
     if (root_of(args) / "bench.json").exists():
         saved = selection_bench(args)
         if args.teacher_gguf:
@@ -410,7 +452,8 @@ def step_bench(args):
     totals = {c: math.fsum(max(1e-3, float(np.dot(coef, features_of(r)))) for r in pools[c]) for c in CATS}
     budgets, scale = select.budgets(totals, concurrency, cap, doc["selection"]["budget_fraction"])
     full = dict.fromkeys(CATS, False)
-    write(root_of(args) / "bench.json", {"protocol": PROTOCOL_SHA256, "model_sha256": sha,
+    write(root_of(args) / "bench.json", {"protocol": PROTOCOL_SHA256, "probe_sha256": probe_sha,
+                                         "model_sha256": sha,
                                          "parameters": params, "coef": coef.tolist(), "remaining_seconds": cap,
                                          "requests": len(picked), "wall": wall, "busy": busy,
                                          "concurrency": concurrency, "width": width, "measured": len(measured),
@@ -863,7 +906,56 @@ def step_report(args, view=None, letters=None):
     log(f"N3V2_DONE {view / 'report.md'}")
 
 
-STEPS = {"check": step_check, "inventory": step_inventory, "bench": step_bench, "round1": step_round1,
+def step_probe(args):
+    """Teacher diagnostic (probe.py). Reads the stores, writes only under <root>/probe."""
+    from semgraph.stage2 import device, extract, features
+    from semgraph.stage2.teacher import llm
+    require(not (root_of(args) / "bench.json").exists(),
+            "This study already has a benchmark. Use a fresh N3V2_WORK for another probe.")
+    identity = probe_identity(inputs(args))
+    folder = root_of(args) / "probe"
+    pools = {}
+    for c in CATS:
+        fit, *_ = partition(c)
+        records = extract.load_set(args.work_contract, c, "contract")
+        reqs, _, _ = inventory.build(features.store_dir(args.work_contract, VARIANT, c, "contract"), records, c)
+        allowed = set(fit)
+        pools[c] = ([r for r in reqs if r["file"] in allowed], data.b2r_rows(c))
+        del records
+    # The probe's verification markers, timing profiles and answers must stay isolated.
+    probe_args = argparse.Namespace(**{**vars(args), "root": folder})
+    models = [teacher_model(probe_args)]
+    if args.probe_gguf:
+        require(args.probe_sha256, "PROBE_GGUF needs PROBE_SHA256")
+        extra = argparse.Namespace(**{**vars(probe_args), "teacher_gguf": args.probe_gguf,
+                                      "teacher_sha256": args.probe_sha256})
+        models.append(teacher_model(extra))
+    formats = [f.strip() for f in args.probe_formats.split(",") if f.strip()]
+    require(formats and all(f in teacher.FORMATS for f in formats), f"PROBE_FORMATS must be among {teacher.FORMATS}")
+    dev = device.resolve(args.device)
+
+    @contextmanager
+    def opener(path, sha, picked):
+        # Measure once per model on the first requested format. The same replica
+        # settings apply to every format. Each job supplies its own token limit.
+        with teacher.using(formats[0]):
+            params, width = teacher_tune.plan(path, sha, dev, folder, args.teacher_width, picked)
+        if dev == "cpu":
+            backend = llm.LlamaBackend(path, params, device=dev)
+            try:
+                yield backend, 1, backend.parameters
+            finally:
+                backend.model.close()
+        else:
+            with teacher_tune.Replicas(path, dev, params, width) as group:
+                yield group, group.width, params
+
+    start = time.monotonic()
+    probe.run(folder, pools, models, formats, opener, log, per_category=args.probe_per_category, identity=identity)
+    log(f"N3V2_PROBE_WALL s={time.monotonic() - start:.0f} (outside the study's teacher clock)")
+
+
+STEPS = {"check": step_check, "probe": step_probe, "inventory": step_inventory, "bench": step_bench, "round1": step_round1,
          "review": step_review, "select": step_select, "round2": step_round2, "targets": step_targets,
          "fits": step_fits, "report": step_report}
 
@@ -879,14 +971,22 @@ def main(argv=None):
     parser.add_argument("--teacher-sha256", default=os.environ.get("TEACHER_SHA256") or None)
     parser.add_argument("--model-cache", default=None)
     parser.add_argument("--reuse-from", type=Path, default=os.environ.get("N3V2_REUSE_FROM") or None)
+    parser.add_argument("--teacher-format", default=os.environ.get("TEACHER_FORMAT") or None)
+    parser.add_argument("--probe-formats", default=os.environ.get("PROBE_FORMATS") or ",".join(teacher.FORMATS))
+    parser.add_argument("--probe-gguf", default=os.environ.get("PROBE_GGUF") or None)
+    parser.add_argument("--probe-sha256", default=os.environ.get("PROBE_SHA256") or None)
+    parser.add_argument("--probe-per-category", type=int,
+                        default=int(os.environ.get("PROBE_PER_CATEGORY") or probe.PER_CATEGORY))
     args = parser.parse_args(argv)
     os.environ.update(STAGE2_ENGINE="joint-packed", STAGE2_N3="1")
     args.root.mkdir(parents=True, exist_ok=True)
-    if args.step not in ("check", "inventory", "prepare"):
+    teacher.configure(args.teacher_format or protocol()["teacher"]["format"])
+    if args.step not in ("check", "inventory", "prepare", "probe"):
         check_plan(args)
     if args.step == "prepare":
-        for name in ("inventory", "bench", "round1"):
-            STEPS[name](args)
+        step_inventory(args, preparing=True)
+        step_bench(args)
+        step_round1(args)
         return
     if args.step == "train":
         for name in ("select", "round2", "targets", "fits"):

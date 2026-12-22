@@ -1,5 +1,5 @@
 {
- "study": "n3v2-development-select25-v2",
+ "study": "n3v2-development-select25-v3",
  "document": "docs/stage2_n3v2.md",
  "data": {"categories": ["arithmetic", "denial_of_service", "front_running"], "variant": "V2s",
           "identifiers": "normalize-v1", "fit_folds": [2, 3, 4], "development_fold": 1, "sealed_fold": 0},
@@ -12,6 +12,6 @@
  "gates": {"redundant_auc": 0.9, "min_class": 20, "min_known_rate": 0.3, "g4p_fields": 102,
            "g4p_wilson_lower": 0.6},
  "teacher": {"default": "Qwen/Qwen2.5-Coder-7B-Instruct-GGUF q4_k_m (models.lock.json)", "answer_tokens": 24,
-             "bench_requests": 30},
+             "bench_requests": 30, "format": "binary", "formats": ["binary", "reason", "abstain"]},
  "report": {"bootstrap_draws": 2000, "screen_min_positive_categories": 2, "screen_worst_pp": -1.0}
 }

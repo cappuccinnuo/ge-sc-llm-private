@@ -9,7 +9,7 @@ never enter a loss.
 """
 from dataclasses import dataclass
 
-VERSION = "n3v2-properties-v1"
+VERSION = "n3v2-properties-v2"
 CATEGORIES = ("arithmetic", "denial_of_service", "front_running")
 
 ARITH = ("arith_add", "arith_sub", "arith_mul", "arith_pow")
@@ -27,40 +27,47 @@ class Prop:
     kind: str                  # "stmt" or "func"
     source: str                # "llm" or "static"
     question: str = ""         # LLM template; {L} is the object's statement ID
-    evidence: str = ""         # LLM rule for a yes: "other" (a statement other than the object),
-    #                            "writer" (an X statement), "any" (at least one statement)
+    evidence: str = ""         # check, source, writer, or any marked statement
 
 
+# Questions are closed: "yes" means the code shown establishes the property, "no" means it does not
+# (docs/stage2_n3v2.md 2.1). Each names where its evidence lives: H (the signature: parameters,
+# visibility, modifiers), L (this function), X (writes in other functions) or D (declarations).
 PROPS = (
     Prop("ar_guard", "arithmetic", "stmt", "llm",
-         "Is the arithmetic operation in {L} protected against overflow or underflow by a check on its operands "
-         "or result, a safe-math style call, or compiler-checked arithmetic, as far as the code shown tells? "
-         "If yes, cite the protecting statement.", "other"),
+         "Is the arithmetic in {L} checked by an explicit condition in the code shown, such as a require, an "
+         "assert, or an if that reverts or returns, that tests its operands or its result before or right after "
+         "it? Do not count compiler checks. Cite the check, including {L} itself if it contains the "
+         "require or assert.", "check"),
     Prop("ar_caller", "arithmetic", "stmt", "llm",
-         "Can an arbitrary external caller set or influence an operand of the arithmetic in {L}, through a function "
-         "argument, msg.value, or a stored value that any caller can change? If yes, cite where the value comes "
-         "from.", "other"),
+         "Can whoever calls this function choose or change a value used in the arithmetic in {L}, through a "
+         "parameter (H), msg.value, or a state variable that another public or external function lets any caller "
+         "set (X)? Cite H, the source statement or the X writer. Cite {L} alone only for a direct "
+         "msg.value use.", "source"),
     Prop("ar_value", "arithmetic", "func", "llm",
-         "Does this function change a stored balance, supply or allowance-like amount, or send value, using the "
-         "result of an arithmetic operation? If yes, cite the statements.", "any"),
+         "Does this function store, or send as Ether or tokens, an amount that it computes with arithmetic? "
+         "If yes, cite the statement that stores or sends it.", "any"),
     Prop("ar_wrap", "arithmetic", "stmt", "static"),
     Prop("ds_growth", "denial_of_service", "stmt", "llm",
-         "Can the number of iterations of the loop at {L} grow without an upper bound through a function that any "
-         "caller can invoke? If yes, cite the statement that makes it grow.", "writer"),
+         "Does the number of iterations of the loop at {L} depend on stored data, such as an array length, that a "
+         "public or external function shown as X lets any caller increase? If yes, cite that X statement.",
+         "writer"),
     Prop("ds_revert", "denial_of_service", "stmt", "llm",
-         "If the external call in {L} fails, does the whole function revert? If yes, cite the statement that "
-         "causes the revert.", "any"),
+         "If the external call or Ether transfer in {L} fails, does the whole function revert? (transfer reverts "
+         "on failure; send and call return false unless the result is checked.) If yes, cite the statement that "
+         "makes it revert.", "any"),
     Prop("ds_block", "denial_of_service", "func", "llm",
-         "Could a failure or running out of gas in this function stop other users from completing their own "
-         "operations, such as withdrawals, refunds or bids? If yes, cite the statements.", "any"),
+         "Can one failing call or one very long loop in this function stop it from completing for every caller, "
+         "for example because it pays several addresses or loops over all users in one transaction? If yes, cite "
+         "the statements.", "any"),
     Prop("ds_failexplicit", "denial_of_service", "stmt", "static"),
     Prop("fr_order", "front_running", "stmt", "llm",
-         "Can another user change, in a transaction ordered earlier, a stored value that decides the amount, price "
-         "or recipient at {L}? If yes, cite where that value is changed.", "other"),
+         "Is an amount, price or recipient used at {L} read from a state variable that another public or external "
+         "function shown as X can change? If yes, cite that X statement.", "writer"),
     Prop("fr_protect", "front_running", "func", "llm",
-         "Does this function protect its outcome against transactions ordered just before it, for example with "
-         "commit-reveal, a minimum or maximum expected value, or a check of the expected state? If yes, cite the "
-         "statements.", "any"),
+         "Before acting, does this function compare a value supplied by the caller with the current state, such as "
+         "a minimum amount, a maximum price, an expected value or a deadline, or use a commit-reveal step? If yes, "
+         "cite the check.", "any"),
     Prop("fr_timeread", "front_running", "stmt", "static"),
 )
 BY_ID = {p.id: p for p in PROPS}
@@ -94,20 +101,28 @@ class Bits:
         return any(self.n1[i, self.index[b]] for b in names if b in self.index)
 
 
-def statement_objects(category, nodes, bits, statements):
-    """[(property id, node)] of the LLM and static statement properties of one function."""
+def statement_objects(category, nodes, bits, statements, containers=frozenset()):
+    """[(property id, node)] of the LLM and static statement properties of one function.
+
+    ``containers`` are statements whose source span encloses another statement (blocks, whole if
+    or loop statements). Their N1 bits summarise nested code, so they are not objects, except a
+    loop node, which is the only place a loop property can sit.
+    """
     out = []
     has_value = any(bits.any(i, VALUE) for i in statements)
     for i in statements:
         t = nodes[i]["type"]
-        if category == "arithmetic" and bits.any(i, ARITH):
+        enclosing = i in containers
+        if enclosing and t not in LOOP_TYPES:
+            continue
+        if category == "arithmetic" and not enclosing and bits.any(i, ARITH):
             out += [("ar_guard", i), ("ar_caller", i), ("ar_wrap", i)]
         elif category == "denial_of_service":
             if t in LOOP_TYPES:
                 out.append(("ds_growth", i))
-            if bits.any(i, CALLS):
+            if not enclosing and bits.any(i, CALLS):
                 out += [("ds_revert", i), ("ds_failexplicit", i)]
-        elif category == "front_running" and has_value:
+        elif category == "front_running" and has_value and not enclosing:
             if bits.any(i, VALUE) or (bits.any(i, COMPARE) and bits.any(i, ("reads_state",))):
                 out.append(("fr_order", i))
             out.append(("fr_timeread", i))

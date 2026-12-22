@@ -12,12 +12,6 @@ def _reader(store, records):
 
 def test_writer_names_do_not_reenter_normalized_prompts(tmp_path):
     records = make_store(tmp_path, ["toy.sol"], {"toy.sol": {"target": 0}}, seed=1)
-    # The fixture uses source [start, length] spans. Stores use normalized [start, end].
-    path = tmp_path / "nodes.json"
-    nodes = json.loads(path.read_text())
-    for node in nodes:
-        node["span"][1] += node["span"][0]
-    path.write_text(json.dumps(nodes))
     writer = records["toy.sol"]["facts"]["functions"][1]
     writer["full_name"] = "PrivateWriterName()"
     writer["swrites"]["2"] = [["K.bal", True]]
@@ -25,7 +19,7 @@ def test_writer_names_do_not_reenter_normalized_prompts(tmp_path):
     assert len(first["related"]) == 2
     assert all(x["text"].strip() for x in first["related"])
     assert first["related"][0]["function"] == first["related"][1]["function"]
-    assert "PrivateWriterName" not in teacher.prompt(first)[1]["content"]
+    assert "PrivateWriterName" not in teacher.prompt(first)[-1]["content"]
     writer["full_name"] = "RenamedWriter()"
     second = _reader(tmp_path, records)
     assert teacher.prompt(first) == teacher.prompt(second)

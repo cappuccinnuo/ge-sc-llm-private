@@ -27,7 +27,7 @@ def test_study_guard(tmp_path, monkeypatch):
 
 
 def test_budget_and_cold_benchmark(tmp_path, monkeypatch):
-    run, args = world(tmp_path, monkeypatch)
+    run, args = world(tmp_path, monkeypatch, approved=True)
     run.step_inventory(args)
     (args.root / "ledger.jsonl").write_text('{"policy": "bench", "seconds": 1e20}\n')
     run.step_bench(args)
@@ -44,7 +44,7 @@ def test_budget_and_cold_benchmark(tmp_path, monkeypatch):
 
 
 def test_review_resume_and_changed_verdict(tmp_path, monkeypatch):
-    run, args = world(tmp_path, monkeypatch, pairs=30)
+    run, args = world(tmp_path, monkeypatch, pairs=30, approved=True)
     run.step_inventory(args)
     run.step_bench(args)
     run.step_round1(args)
@@ -69,7 +69,7 @@ def test_review_resume_and_changed_verdict(tmp_path, monkeypatch):
 
 def test_selective_and_partial_static(tmp_path, monkeypatch):
     pytest.importorskip("dgl")
-    run, args = world(tmp_path, monkeypatch, pairs=30)
+    run, args = world(tmp_path, monkeypatch, pairs=30, approved=True)
     run.step_inventory(args)
     run.step_bench(args)
     assert not any(run.read(args.root / "bench.json")["full_coverage"].values())
@@ -118,7 +118,7 @@ def test_all_category_orders_and_wall_cap():
 
 
 def test_reject_legacy_bench_before_acquisition(tmp_path, monkeypatch):
-    run, args = world(tmp_path, monkeypatch)
+    run, args = world(tmp_path, monkeypatch, approved=True)
     run.step_inventory(args)
     run.step_bench(args)
     bench = run.read(args.root / "bench.json")
@@ -136,7 +136,7 @@ def test_reject_legacy_bench_before_acquisition(tmp_path, monkeypatch):
 
 
 def test_predecessor_is_read_only_and_cannot_change_sampling(tmp_path, monkeypatch):
-    run, args = world(tmp_path, monkeypatch, pairs=30)
+    run, args = world(tmp_path, monkeypatch, pairs=30, approved=True)
     args.reuse_from = old = tmp_path / "old"
     run.write(old / "plan.json", {"protocol": run.PREVIOUS_PROTOCOL_SHA256, "inputs": run.inputs(args)})
     run.write(old / "teacher_time.json", {"seconds": 375.25})
@@ -179,7 +179,7 @@ def test_predecessor_is_read_only_and_cannot_change_sampling(tmp_path, monkeypat
 
 
 def test_refuse_stale_or_over_budget_round2(tmp_path, monkeypatch):
-    run, args = world(tmp_path, monkeypatch, pairs=30)
+    run, args = world(tmp_path, monkeypatch, pairs=30, approved=True)
     run.step_inventory(args)
     run.step_bench(args)
     run.step_round1(args)

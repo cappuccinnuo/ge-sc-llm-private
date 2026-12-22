@@ -1,30 +1,34 @@
 #!/usr/bin/env bash
 # N3 v2 development study (docs/stage2_n3v2.md). Keeps every earlier study read-only.
-#   check     CPU preflight                       prepare   inventory + bench + round 1 + G4' sheet (teacher)
+#   check     CPU preflight                       probe     teacher diagnostic before any study step (teacher)
+#   prepare   inventory + bench + round 1 + G4' sheet (teacher)
 #   review    score the filled G4' sheet          train     select + round 2 + targets + 30 fits + report
 #   report    rebuild the report                  inventory|bench|round1|select|round2|targets|fits  single steps
-# DEVICE=auto, TEACHER_WIDTH=auto, WORKERS=auto, N3_RETUNE=0, optional TEACHER_GGUF + TEACHER_SHA256.
+# DEVICE=auto, TEACHER_WIDTH=auto, WORKERS=auto, N3_RETUNE=0, optional TEACHER_GGUF + TEACHER_SHA256,
+# TEACHER_FORMAT=binary|reason|abstain (default: protocol). probe: PROBE_FORMATS, PROBE_PER_CATEGORY,
+# optional PROBE_GGUF + PROBE_SHA256 (a second teacher to compare).
 set -euo pipefail
 mode=${1:-check}
 case "$mode" in
-    check|prepare|review|train|report|inventory|bench|round1|select|round2|targets|fits) ;;
-    *) echo 'Usage: bash stage2_n3v2.sh [check|prepare|review|train|report|inventory|bench|round1|select|round2|targets|fits]' >&2; exit 2 ;;
+    check|probe|prepare|review|train|report|inventory|bench|round1|select|round2|targets|fits) ;;
+    *) echo 'Usage: bash stage2_n3v2.sh [check|probe|prepare|review|train|report|inventory|bench|round1|select|round2|targets|fits]' >&2; exit 2 ;;
 esac
 [[ $# -le 1 && ${TEACHER_WIDTH:-auto} =~ ^(auto|[1-9][0-9]*)$ ]] || { echo 'Expected one mode and TEACHER_WIDTH=auto or a positive integer.' >&2; exit 2; }
 export B2R_HOME=${B2R_HOME:-/root/autodl-tmp/b2r4090}
 B2R_HOME=$(cd "$B2R_HOME" && pwd -P)
 src=$B2R_HOME/semgraph-stage2-raw-bdfc5c8201fa
 v1=$B2R_HOME/semgraph-stage2-n3-v1
-previous=$B2R_HOME/semgraph-stage2-n3v2
-work=${N3V2_WORK:-$B2R_HOME/semgraph-stage2-n3v2-select25}
-if [[ $(realpath -m "$work") == "$(realpath -m "$previous")" ]]; then
-    echo 'Select25 requires its own output directory. The previous study is read-only.' >&2
-    exit 2
-fi
-# Only seed a fresh plan. An explicit empty value opts out of reuse.
-if [[ ! -v N3V2_REUSE_FROM && -f "$previous/plan.json" && -f "$previous/bench.json" ]]; then
-    export N3V2_REUSE_FROM=$previous
-fi
+work=${N3V2_WORK:-$B2R_HOME/semgraph-stage2-n3v2-teacher2}
+# Earlier studies stay read-only. Their teacher answers use the old prompt and cannot be reused.
+target=$(realpath -m "$work")
+for previous in "$v1" "$B2R_HOME/semgraph-stage2-n3v2" "$B2R_HOME/semgraph-stage2-n3v2-select25"; do
+    previous=$(realpath -m "$previous")
+    if [[ $target == "$previous" || $target == "$previous/"* ]]; then
+        echo "This study needs its own output directory. $previous is read-only." >&2
+        exit 2
+    fi
+done
+[[ ${TEACHER_FORMAT:-binary} =~ ^(binary|reason|abstain)$ ]] || { echo 'TEACHER_FORMAT must be binary, reason or abstain.' >&2; exit 2; }
 [[ $work == /* ]] || { echo "Use an absolute path for N3V2_WORK." >&2; exit 2; }
 checkout=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 [[ -f $src/.n2-ready ]] || { echo "Missing Raw N2 ready marker under $src" >&2; exit 1; }
@@ -118,7 +122,7 @@ run() {
 }
 echo "N3V2_READY mode=$mode revision=$N3V2_REVISION work=$work"
 case "$mode" in
-    prepare|bench|round1|round2|train) teacher_runtime ;;
+    probe|prepare|bench|round1|round2|train) teacher_runtime ;;
 esac
 case "$mode" in
     prepare|bench)

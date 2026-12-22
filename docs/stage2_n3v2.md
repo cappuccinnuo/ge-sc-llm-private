@@ -20,34 +20,119 @@ These are measured on archived data at `stage2-n3@943aba6`, not assumed.
 | Highly weighted nodes in those false positives sit on real bugs of other categories | 54% vs 27% for random nodes in the same files | The file-level selection signal is meaningful |
 | Single-statement static facts duplicate N1 | e.g. `fail_checked_arith` + arithmetic bits ≈ "can wrap" | A redundancy gate decides which targets survive |
 
-## 2. Knowledge: category properties
+### 1.1 Select25 round 1 with the first interface
 
-A property is a yes/no question about one **object**: a statement node, or a whole function.
-Pair objects from the earlier sketch are folded into statement objects whose answer must cite
-the other statement. Teacher-provided negatives for pairs do not exist, and statement objects
-reuse the existing node heads. Questions never name a vulnerability or a category.
+The [archived sample](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/3b6dbfff7d85003187c03de997b540c339a52604)
+contains 1,500 requests and 5,483 property questions. A replay of the original parser gave
+788 yes, 128 no, 4,131 unknown, 387 evidence rejections and 49 missing fields across seven
+overflows. The counts include repeated requests. There were 1,477 distinct generation keys.
+
+| Observation | Implication for the next probe |
+|---|---|
+| 124 of 128 negatives were for `ar_value`. The other four came from one request showing a contract header and constant declarations. | Check for both classes within each category and exclude contract or library headers from function questions. |
+| The old prompt requested evidence for either answer. The parser accepted all 128 negatives without citations. | Define the scope of a negative explicitly. Audit unsupported negatives in G4′. |
+| All 387 rejected positives cited only the anchor. These included 344 `ar_caller` responses. | Make a parameter source citable. Allow inline checks and direct `msg.value` use as potential local evidence. |
+| 52 `ds_growth` and 6 `fr_order` questions showed no X statement. | Omit writer-dependent questions when the required evidence is absent. |
+| 1,469 requests repeated a nested statement inside the first block. | Mark statements in place and measure the displayed code view. |
+| The teacher answered 303 of 1,500 controls. Only 156 of those answers matched N1. A displayed block could contain multiple statements despite a single node reference. | Use individual statements with available N1 bits and report both class counts. |
+
+Only `ar_value` passed the original coverage and class checks. The original run reported
+a redundancy AUC of 0.9951 for it. No category retained a teacher attribute. The snapshot
+lacks the feature matrices needed to refit that probe. Selection and distillation were never
+reached. The archived responses cannot measure the new prompts.
+
+## 2. Category properties
+
+A question concerns one statement node or a whole function. Statement objects use the
+existing node heads. The prompts omit category names, file names and labels. The table
+lists the structural checks on affirmative answers. Human review checks whether the cited
+text supports the answer.
 
 | ID | Object | Question (abbreviated) | Answered by | Evidence rule |
 |---|---|---|---|---|
-| `ar_guard` | arithmetic statement | Is this operation protected against wrap-around by a check, a safe-math call or compiler checks? | LLM | yes requires evidence beyond the anchor |
-| `ar_caller` | arithmetic statement | Can an arbitrary caller set an operand (argument, `msg.value`, state any caller can write)? | LLM | cite the source statement |
-| `ar_value` | function | Does the function change a stored balance-, supply- or allowance-like amount, or send value, using an arithmetic result? | LLM | yes cites ≥ 1 statement |
+| `ar_guard` | arithmetic statement | Is it checked by an explicit condition (require, assert, if that reverts or returns) on its operands or result? Compiler checks excluded | LLM | yes cites another L or the target with an inline require or assert |
+| `ar_caller` | arithmetic statement | Can whoever calls the function choose a value used here (parameter `H`, `msg.value`, state another public function lets any caller set `X`)? | LLM | yes cites H, an X, another L or the target with direct msg.value |
+| `ar_value` | function | Does the function store, or send, an amount it computes with arithmetic? | LLM | yes cites an L statement |
 | `ar_wrap` | arithmetic statement | Absence of the checked-arithmetic failure bit on an arithmetic statement | static | — |
-| `ds_growth` | loop statement | Can the iteration count grow without bound through a function any caller can invoke? | LLM | yes cites the growing writer (an `X` statement) |
-| `ds_revert` | external-call statement | If the call fails, does the whole function revert? | LLM | yes cites the reverting statement |
-| `ds_block` | function | Could a failure or out-of-gas here stop other users' operations (withdraw, refund, bid)? | LLM | yes cites ≥ 1 statement |
+| `ds_growth` | loop statement | Does the iteration count depend on stored data that a public function shown as `X` lets any caller increase? | LLM | yes cites the growing writer (an `X` statement) |
+| `ds_revert` | external-call statement | If the call or transfer fails, does the whole function revert? (Solidity semantics of transfer, send and call stated in the question) | LLM | yes cites the reverting statement |
+| `ds_block` | function | Can one failing call or one very long loop stop the function for every caller (several payees, a loop over all users)? | LLM | yes cites an L statement |
 | `ds_failexplicit` | external-call statement | The failure reverts explicitly (`fail_external` / `fail_transfer`) | static | — |
-| `fr_order` | value-transfer or state-comparison statement | Can another user change, in an earlier transaction, a stored value that decides the amount, price or recipient here? | LLM | yes cites the writer |
-| `fr_protect` | function with value transfer | Is the outcome protected against transactions ordered just before it (commit–reveal, expected-value bound, state check)? | LLM | yes cites ≥ 1 statement |
+| `fr_order` | value-transfer or state-comparison statement | Is an amount, price or recipient used here read from state that another public function shown as `X` can change? | LLM | yes cites an X statement |
+| `fr_protect` | function with value transfer | Before acting, does it compare a caller-supplied value with current state (minimum, maximum, expected value, deadline) or use commit–reveal? | LLM | yes cites an L statement |
 | `fr_timeread` | statement | Reads block time or number | static | — |
 
-When available, the pack includes one **canary** with a known answer (external call,
-storage write, block-time read). Canaries are a diagnostic. They never enter a loss.
+Each request contains up to seven property questions about one function. Additional
+questions reuse the same view in another request. When N1 supplies a reference, one
+diagnostic question checks an external call, a storage write or a time or block-number read.
+An affirmative control must cite its target. Controls never enter the student loss. The
+sampler chooses a positive about half the time when both classes are available for that
+function. The resulting pool can still be imbalanced.
 
-**Triggers, all label-free:** a function is eligible for category c if it holds at least one
-object of c's properties. Each request covers one function and at most
-seven property questions, plus one canary. Longer functions are split into several requests
-over the same pack.
+### 2.1 Answer semantics
+
+An affirmative answer claims that the displayed code establishes a property. It requires
+one to three valid citations. In the two closed formats, a negative means the displayed
+view did not establish the property. A negative takes an empty citation list. This target
+cannot establish the absence of the property in a complete program. In the abstention
+format, the teacher may answer `unknown` when necessary code is missing. Unknowns, missing
+answers and rejected evidence never become negatives. No archived answer is relabeled.
+
+Missing context can bias the closed formats. In particular, review negative answers about
+unseen callees, modifiers and access conditions. Mark an undecidable question indeterminate
+during G4′. Control accuracy and the fraction of accepted outputs cannot establish the
+semantic quality or training value of the labels.
+
+### 2.2 Teacher interface v2
+
+- Show the normalized signature as `/*H*/` and mark statements with `/*Lk*/`. Exclude
+  enclosing statements from controls and targets except for a loop target. Omit synthetic
+  contract, library and interface initializers from function questions.
+- Show up to 12 other writes under their normalized writer signatures (`X`) and state
+  declarations (`D`). The displayed code, including markers, signatures and headings,
+  is limited to 6,000 characters. Skip oversized local views intact. Omit optional context
+  that does not fit. Omit `ds_growth` and `fr_order` questions with no displayed writer.
+  Count these omissions in the inventory. The system prompt, demonstration and questions
+  add tokens beyond this character budget. Record any model context overflow as a failure.
+- Give one invented demonstration with four questions, two positive answers and two
+  negative answers. A parameter example cites `H`.
+- Compare `binary` (the protocol default), `reason` (a short reason before each binary
+  answer) and `abstain` (allows unknown). Each format has a separate cache key.
+  The output ceilings are 240, 560 and 240 tokens respectively.
+- Reject responses with duplicate, missing or reordered question IDs. Validate evidence,
+  format and citation IDs before accepting each answer. A structurally valid citation
+  still needs a semantic check.
+
+### 2.3 Teacher probe before the study
+
+Run the probe on folds 2–4 only. The default sample is up to 40 requests per category.
+The sampler first seeks eight requests per property when available and space permits,
+then fills the remainder by family and length stratum. One model sees up to 120 requests
+in each of three formats, or 360 logical requests before deduplication, cache hits and
+timing trials. An optional second model uses the identical sample. Automatic tuning uses
+the first requested format once per model. It checks timing outputs against a serial
+reference and reuses the selected replica settings across formats.
+
+The probe writes its own requests, model verification markers, profiles, raw answers,
+ledger, reports and examples under `<work>/probe/`. Its runtime is separate from the
+four-hour study limit. Monitor both costs. The diagnostic also compares agreement on
+jointly answered objects with Cohen's kappa.
+
+### 2.4 Decision rule
+
+- Require positive and negative controls. Strict balanced accuracy is the mean of the
+  two class recalls, with missing, rejected and unknown answers counted as wrong.
+  Require at least 0.85 and at most 2% failed requests.
+- Among properties with at least ten questions, at least 75% must have an accepted
+  answer rate of at least 0.80 and a yes share in [0.05, 0.95]. At least one property
+  must have ten questions. Each category also needs at least one property with
+  both affirmative and negative answers.
+- Choose the fastest eligible format and model within 0.02 of the best eligible
+  control score, using mean seconds per request. These are pilot screening rules.
+- If no candidate qualifies, stop. The launcher checks that the recommended model
+  and format match the current inputs, protocol and code before benchmarking. The
+  benchmark records the report hash. A changed report blocks the next acquisition.
+  G4′ and the original redundancy and class checks still apply.
 
 ## 3. Redundancy and quality gates
 
@@ -220,7 +305,7 @@ Macro deltas get a paired bootstrap over split groups (2,000 draws).
 The default teacher is the pinned Qwen2.5-Coder-7B-Instruct Q4_K_M. The benchmark
 samples 30 training requests by length across categories. It times cold cache misses in
 an isolated cache. Nonnegative least squares estimates request seconds from an intercept,
-serialized length in thousands of characters and question count including the canary.
+length of the final user message in thousands of characters and question count including the canary.
 Duplicate prompts count once in the timing sample. The ledger also records actual token usage.
 
 Each category initially receives 25% of the estimated cost of its training pool per arm.
@@ -236,49 +321,67 @@ the elapsed time recorded in its timer.
 
 ## 8. Runbook (RTX PRO 6000)
 
-Use the existing v1 training environment, CUDA llama.cpp build, GGUF cache, normalized V2s
-contract stores and extraction records. The launcher checks the raw tree and pinned v1
-modules, then works in its own directory. The private clone needs GitHub read access.
+Keep the existing teacher environment, CUDA llama.cpp build, GGUF cache, normalized V2s
+contract stores and extraction records. The launcher checks the frozen raw tree and shared
+modules. Its new work directory is `$B2R_HOME/semgraph-stage2-n3v2-teacher2`. It rejects the
+old default study directories and their children. Do not copy a prior plan, benchmark or
+review. Leave `N3V2_REUSE_FROM` unset for a fresh clock. An explicit compatible predecessor
+can contribute recorded time and matching timing profiles. Its old prompts have different
+generation keys.
 
-### Switching from the previous pilot
+### Update the checkout
 
-If the previous `prepare` is running, interrupt only its Python coordinator. Exiting
-`tail -f` leaves background jobs running. Check that the old launcher has released the
-Stage 2 lock. Leave its work directory intact. The following example targets the
-default AutoDL directory and signals exactly one matching coordinator.
+Run these commands from a terminal where the existing study is idle. A fresh checkout
+uses a sparse clone. An existing checkout must already be on the Select25 branch.
 
 ```bash
-p=$(pgrep -f '[s]emgraph[.]stage2[.]n3v2[.]run prepare .*--root /root/autodl-tmp/b2r4090/semgraph-stage2-n3v2( |$)' || true)
-if [[ $p =~ ^[0-9]+$ ]]; then
-  ps -p "$p" -o pid,etime,args
-  kill -INT "$p"
-fi
+(
+  set -euo pipefail
+  cd /root/autodl-tmp
+  branch=stage2-n3v2-select25
+  if [[ -d n3v2-select25/.git ]]; then
+    cd n3v2-select25
+    [[ $(git branch --show-current) == "$branch" ]]
+    git -c http.version=HTTP/1.1 pull --ff-only origin "$branch"
+  else
+    git -c http.version=HTTP/1.1 clone --depth 1 --filter=blob:none --sparse --single-branch \
+      -b "$branch" https://github.com/cappuccinnuo/ge-sc-llm-private.git n3v2-select25
+    cd n3v2-select25
+    git sparse-checkout set docker semgraph/stage2 docs
+  fi
+  git rev-parse HEAD
+)
 ```
 
-A new plan checks the input fingerprints of the default predecessor directory
-`$B2R_HOME/semgraph-stage2-n3v2`. It carries forward recorded teacher time and allows
-the existing tuning profile to pass its normal compatibility checks. The benchmark
-still times 30 fresh requests. The new draw precedes cache lookup. An old response
-can be reused only when its prompt, response schema, model hash and generation
-parameters give the same key. The source stays read-only. Previous budgets, manifests,
-gates, review verdicts and results do not enter this study.
-
-The plan records the predecessor path. Set `N3V2_REUSE_FROM` to a different absolute
-predecessor path before the initial inventory if needed. An explicit empty string
-starts an independent study without a predecessor. Never copy over a previous
-`bench.json`, `plan.json` or `review/` directory.
-
-### Starting the new run
+### Probe and inspect the decision
 
 ```bash
-cd /root/autodl-tmp
-git clone --depth 1 --filter=blob:none --sparse --single-branch -b stage2-n3v2-select25 \
-  https://github.com/cappuccinnuo/ge-sc-llm-private.git n3v2-select25
-cd n3v2-select25
-git sparse-checkout set docker semgraph/stage2 docs
+cd /root/autodl-tmp/n3v2-select25
 export B2R_HOME=/root/autodl-tmp/b2r4090
 export DEVICE=auto WORKERS=auto TEACHER_WIDTH=auto N3_RETUNE=0
-bash docker/stage2_n3v2.sh check
+export N3V2_WORK="$B2R_HOME/semgraph-stage2-n3v2-teacher2"
+(
+  set -euo pipefail
+  bash docker/stage2_n3v2.sh check
+  bash docker/stage2_n3v2.sh probe 2>&1 | tee "$N3V2_WORK/probe.log"
+  cat "$N3V2_WORK/probe/report.md"
+)
+```
+
+To compare a second model on the same sample, set `PROBE_GGUF` to its local file path
+and `PROBE_SHA256` to its verified SHA-256 before running the probe. The default
+`PROBE_FORMATS=binary,reason,abstain` compares all three formats. Subsequent probes can
+reuse exact cached responses until the study benchmark fixes the decision.
+
+Read `probe/report.md` and `probe/examples.md` before continuing. **Stop if no variant
+qualifies.** If the recommended format differs from the default, export `TEACHER_FORMAT`
+with that value for every remaining command. For a recommended second model, export
+`TEACHER_GGUF="$PROBE_GGUF"` and `TEACHER_SHA256="$PROBE_SHA256"`. Keep the same work
+directory, code and inputs. The first inventory fixes the answer format.
+
+### Start the study only after an eligible recommendation
+
+```bash
 bash docker/stage2_n3v2.sh prepare
 ```
 
@@ -288,7 +391,7 @@ The three `full` flags must all be false. Each `N3V2_PLAN1` line shows the selec
 and eligible request counts, predicted cost fraction, imported exact-key responses
 and requests still missing. The first round ends at `N3V2_REVIEW_REQUIRED`.
 The new review sheet is at
-`$B2R_HOME/semgraph-stage2-n3v2-select25/review/g4p-sheet.csv`. Preserve the key and every row.
+`$B2R_HOME/semgraph-stage2-n3v2-teacher2/review/g4p-sheet.csv`. Preserve the key and every row.
 A repeat of `prepare` preserves the existing sheet. Use a fresh absolute `N3V2_WORK`
 directory for a different study or teacher (`TEACHER_GGUF` plus `TEACHER_SHA256`).
 
@@ -332,7 +435,8 @@ verified fits. Rebuild a completed report with `bash docker/stage2_n3v2.sh repor
 
 | File | Contents |
 |---|---|
-| `plan.json` | git revision, module hashes, protocol hash, inputs |
+| `probe/` | independent diagnostic, report, examples and cache |
+| `plan.json` | git revision, module hashes, protocol hash, inputs and answer format |
 | `inventory/<c>/` | requests, objects, static answers, counts |
 | `cache/<model>/` | raw responses by generation key |
 | `ledger.jsonl` | one row per logical purchase: policy, round, key, hit/miss, seconds, tokens, status |

@@ -45,6 +45,7 @@ def test_delta_ap_matches_recomputed_swaps_for_every_pair():
 
 def make_request(questions, related=True):
     return {"request": "r1", "category": "arithmetic", "file": "a.sol", "header": "function f()", "chars": 100,
+            "source": "{\n    /*L1*/ x = y + z;\n    /*L2*/ require(x>y);\n}",
             "statements": [{"id": "L1", "node": 1, "text": "x = y + z"}, {"id": "L2", "node": 2, "text": "require(x>y)"}],
             "related": [{"id": "X1", "node": 9, "text": "y = 1", "function": "g", "variable": "K.y"}] if related else [],
             "declarations": [], "questions": questions,
@@ -64,7 +65,7 @@ def test_parse_enforces_evidence_rules_and_canary():
                            {"q": "Q2", "a": "yes", "ids": ["L2"]},          # no writer: rejected
                            {"q": "Q3", "a": "yes", "ids": []},              # no citation: rejected
                            {"q": "Q4", "a": "no", "ids": []},
-                           {"q": "Q5", "a": "yes", "ids": ["L1", "Z9"]}]}   # unknown id dropped
+                           {"q": "Q5", "a": "yes", "ids": ["L1"]}]}         # canary anchor
     stats = {}
     out = teacher.parse(r, {"content": json.dumps(content), "finish_reason": "stop"}, stats)
     assert [a["value"] for a in out["answers"]] == [None, None, None, 0]
@@ -87,7 +88,8 @@ def test_prompt_is_blind_and_schema_closed():
     s = teacher.schema(r)
     items = s["properties"]["answers"]
     assert items["minItems"] == items["maxItems"] == 2
-    assert items["items"]["properties"]["ids"]["items"]["enum"] == ["L1", "L2", "X1"]
+    assert items["items"]["properties"]["ids"]["items"]["enum"] == ["H", "L1", "L2", "X1"]
+    assert items["items"]["properties"]["a"]["enum"] == ["yes", "no"]
     params = {"max_tokens": 1}
     assert teacher.cache_key(r, "m", params) == teacher.cache_key(json.loads(json.dumps(r)), "m", params)
     assert teacher.cache_key(r, "m", params) != teacher.cache_key(r, "n", params)
@@ -157,7 +159,7 @@ def make_store(folder, files, rows, seed):
         for fi in range(2):
             name = ("f", "g")[fi]
             start = len(nodes)
-            span = [len(text), len(f"function {name}()")]
+            span = [len(text), len(text) + len(f"function {name}()")]
             text += f"function {name}()\n"
             nodes.append({"id": start, "file": f, "type": "CONTRACT_FUNCTION", "kind": "function", "label": 0,
                           "scored": 1, "lines": [10 * fi + 1], "unit": unit, "span": span, "ref": ["fn", fi],
@@ -166,7 +168,7 @@ def make_store(folder, files, rows, seed):
             n1m.append(np.ones(len(N1.GROUPS), np.uint8))
             for pos, (t, bits) in enumerate(zip(STMT, BITS)):
                 s = f"  s{fi}_{pos} = {pos};"
-                sp = [len(text), len(s)]
+                sp = [len(text), len(text) + len(s)]
                 text += s + "\n"
                 label = int(positive and pos in (0, 2) and rng.random() < 0.7)
                 nodes.append({"id": len(nodes), "file": f, "type": t, "kind": "statement", "label": label,
@@ -189,7 +191,7 @@ def make_store(folder, files, rows, seed):
                           "sreads": {"0": ["K.bal"], "3": ["K.bal"]}, "swrites": {"0": [["K.bal", True]]}})
         state = len(nodes)
         decl = "uint bal;"
-        sp = [len(text), len(decl)]
+        sp = [len(text), len(text) + len(decl)]
         text += decl + "\n"
         nodes.append({"id": state, "file": f, "type": "STATE_VAR", "kind": "state", "label": 0, "scored": 0,
                       "lines": [], "unit": unit, "span": sp, "ref": ["state", "K", "K.bal"], "n1_source": "extract",
@@ -233,19 +235,22 @@ class FakeLLM:
         items = schema["properties"]["answers"]
         qs = items["items"]["properties"]["q"]["enum"]
         ids = items["items"]["properties"]["ids"]["items"]["enum"]
-        text = messages[1]["content"]
+        text = messages[-1]["content"]
         answers = []
         for k, name in enumerate(qs):
             h = int(hashlib.sha256((text + name).encode()).hexdigest()[:8], 16)
             yes = h % 3 != 0
             cite = [i for i in ids if i.startswith("X")][:1] + [i for i in ids if i.startswith("L")][1:3]
-            answers.append({"q": name, "a": "yes" if yes else "no", "ids": cite[:3]})
+            item = {"q": name, "a": "yes" if yes else "no", "ids": cite[:3] if yes else []}
+            if "why" in items["items"]["properties"]:
+                item["why"] = "Synthetic response."
+            answers.append(item)
         return {"content": json.dumps({"answers": answers}), "finish_reason": "stop",
                 "usage": {"prompt_tokens": len(text) // 4, "completion_tokens": 24 * len(qs)},
                 "seconds": 0.5 + 0.001 * len(text)}
 
 
-def world(tmp_path, monkeypatch, pairs=15):
+def world(tmp_path, monkeypatch, pairs=15, *, approved=False):
     from mandohgt import b2r_folds
     from semgraph.stage2 import extract, train
     from semgraph.stage2.n3v2 import run
@@ -294,6 +299,18 @@ def world(tmp_path, monkeypatch, pairs=15):
     args = SimpleNamespace(work_contract=work, root=tmp_path / "n3v2", device="cpu", teacher_width=1,
                            teacher_gguf=None, teacher_sha256=None, model_cache=None)
     args.root.mkdir()
+    # An approved synthetic diagnostic for tests that start at the study stage.
+    monkeypatch.setattr(run, "teacher_model", lambda a: ("synthetic.gguf", "f" * 64))
+    if not approved:
+        return run, args
+    name = "f" * 16 + "/binary"
+    variant = {"requests": 120, "failures": 0, "seconds_per_request": 1.0,
+               "canary": {"positive": 48, "negative": 72, "balanced_accuracy": 0.9},
+               "properties": {p.id: {"asked": 20, "yes": 10, "no": 10, "usable_rate": 1.0, "yes_share": 0.5}
+                              for p in P.PROPS if p.source == "llm"}, "eligible": True}
+    run.write(args.root / "probe" / "report.json",
+              {"identity": run.probe_identity(run.inputs(args)), "models": ["f" * 64],
+               "variants": {name: variant}, "recommendation": name})
     return run, args
 
 
@@ -331,7 +348,7 @@ def test_inventory_objects_are_label_free(tmp_path, monkeypatch):
 def test_end_to_end_synthetic(tmp_path, monkeypatch):
     pytest.importorskip("torch")
     pytest.importorskip("dgl")
-    run, args = world(tmp_path, monkeypatch, pairs=50)
+    run, args = world(tmp_path, monkeypatch, pairs=50, approved=True)
     run.step_check(args)
     run.step_inventory(args)
     run.step_bench(args)
