@@ -343,3 +343,27 @@ verified fits. Rebuild a completed report with `bash docker/stage2_n3v2.sh repor
 | `select/<c>/` | mean EHLR scores by task, rotation diagnostics, manifests for L and G |
 | `targets/<c>/` | static, G, S and L target sets with hashes |
 | `runs/<id>/` | predictions, `result.json` per fit, `report.json`, `report.md` |
+
+## 10. Proposed comparison with one-shot HGT selection
+
+**Status.** H is a proposed experiment. The current runner implements G and L. Both share the first sample, so L versus G tests how the second batch is chosen. H would test whether teacher feedback is worth the extra fitting and scheduling work.
+
+| Arm | Initial selection | Selection after teacher feedback | Maximum predicted cost per category |
+|---|---|---|---|
+| G | Stratified random, 10% | Independent stratified random, 15% | 25% |
+| H (proposed) | Freeze the entire HGT selection, 25% | None | 25% |
+| L | Same sample as G, 10% | EHLR with random fill, 15% | 25% |
+
+Percentages refer to predicted serial teacher time over eligible training requests. Use the same cost model and the same downward budget adjustment for every arm. The three arms together could cost up to 65% before deduplication. Recheck the wall-time limit before running this comparison.
+
+### How H would select requests
+
+1. Restrict selection to folds 2–4. Score each fold using models fitted on the other two. Reuse saved predictions only after verifying their training files, features and splits. Keep fold 1 for development scoring and fold 0 sealed.
+2. For contract classification, prioritize confident errors and measure how replacing a node score with its local score changes the pooled prediction. For localization, prioritize annotated positives outranked by negatives and the negatives that displace them. Retain missed positives even when their HGT scores are low.
+3. Record disagreement between HGT and the local N1 + N2 model. Treat it as a candidate signal. A large difference alone cannot establish a semantic gap or predict the benefit of distillation.
+4. Aggregate candidates into the existing function requests. Limit repeated contexts, retain coverage across properties and rank requests by estimated value per second. Specify the scoring rule, diversity constraints and tie handling before looking at development results.
+5. Freeze the H manifest before reading any teacher answers, including cached answers. Apply the same quality and redundancy criteria to H using its own selected responses. Keep G and L feedback out of H. Charge each arm for its selected requests even when an exact cache match saves computation.
+
+### Decision
+
+Keep the current three-category pilot and compare H with both G and L under identical student training and evaluation settings. Report paired changes in D+L file AP and unexposed within-file node AP, uncertainty by split group, supported answer rates, teacher time and HGT fitting time. Set a practical equivalence margin before evaluation. Prefer H if both endpoints meet that criterion and total cost falls. Keep the comparison open if uncertainty is too large.
