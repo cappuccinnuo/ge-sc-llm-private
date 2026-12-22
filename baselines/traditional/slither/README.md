@@ -9,6 +9,9 @@ retains RHDA Table 3 membership. Source-line results are a supplementary compari
 The version and mapping below are choices for this experiment. They do not
 establish the settings used in RHDA or MANDO-LLM.
 
+For the separate DSAA 2022 comparison, see the [MANDO Table IV replay](mando2022/README.md).
+It uses historical SmartBugs reports and graph nodes. It does not change this adapter.
+
 ## Run from the repository root
 
 Run [setup](../../envs/tool-slither/README.md) once per checkout, including when

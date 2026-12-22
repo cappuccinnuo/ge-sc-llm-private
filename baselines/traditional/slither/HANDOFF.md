@@ -71,6 +71,15 @@ crytic-compile 0.3.11, scikit-learn 1.8.0 and solc 0.4.25 for the synthetic fixt
 - The default plans for A, B and B2R matched the previous plans byte for byte.
   These checks establish metadata and fixture behavior only.
 
+## MANDO 2022 historical comparison
+
+Added a separate [Table IV replay](mando2022/README.md) with pinned public inputs,
+file-local node masks, an offline scorer and an independent archive verifier. The
+reconstruction matches 14 displayed values. The FR positive F1 falls from 25.806%
+to zero when matching by category. Keep this diagnostic separate from the live 0.11.3
+adapter, its failure handling, caches, file folds and original-line comparison.
+No Slither rule was added or relabelled.
+
 ## Next verification
 
 1. Prepare each dataset and confirm the local source hashes and chosen compiler versions.
