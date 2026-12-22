@@ -314,3 +314,35 @@ viewing outer scores. The launcher requires a policy for the main arms. Nested s
   their index in the resume digest. Rebuild old targets with `teacher-targets-v3`.
 - Add CPU tests in `tests/stage2/test_evaluation_integrity.py`. GPU training and an independent reload
   check of the deployed student remain to be validated.
+
+## N3 v2: category-aware property distillation with EHLR selection (development)
+
+Design and runbook: `docs/stage2_n3v2.md`. New package `semgraph/stage2/n3v2/`, launcher
+`docker/stage2_n3v2.sh`, protocol `semgraph/stage2/protocol_n3v2.json`, tests `tests/stage2/test_n3v2.py`.
+No Step D module changed: the launcher checks every shared module against the pinned Step D manifest.
+
+| Change from v1 | Reason (measured at `stage2-n3@943aba6`) |
+|---|---|
+| Category properties and guards replace role / purpose / effect | G4 45/102; 85–100% anchor-only citations; DAppSCAN negatives are other categories' positives |
+| Statement and function objects, no operand objects | 1,236 / 2,415 role records collide on multi-operand anchors |
+| Closed yes/no/unknown answers with evidence rules, about 24 tokens each | v1 decoded 929 tokens per request |
+| Redundancy gate (probe AUC from N1 + N2 ≥ 0.90 drops a property) | static statement facts duplicate N1 bits |
+| G4′ on round-1 answers before round 2 is bought | stop before spending on an unsupported teacher |
+| EHLR-Select: expected held-out loss reduction, two knapsack phases, stratified random comparator | spend the teacher budget where the main tasks gain, and test that claim against random |
+| Arms B, R, G, S, L only; context control, second random draw and cross-category heads dropped | keep only comparisons that decide something |
+
+Not changed: the scorers, populations, thresholds and gate of `pilot-train`; the frozen local scores;
+`train.py`, `model.py` and the Step D teacher modules.
+
+### N3 v2 execution and audit
+
+- Benchmark CUDA teacher replicas and verify sample output parity before using a faster
+  configuration. Time only unique cold misses for the acquisition cost model. Track the
+  teacher budget across stages. Use opaque cross-function writer identifiers.
+- Schedule HGT rotations and independent development fits using per-category timing results.
+  Keep the 256-file protocol batch, learning schedule, splits and endpoints fixed.
+- Match AP ties to the evaluator, separate file and locator counts and verify arm pairing.
+  Reuse B when a category has no static control. Mark full-coverage selection unavailable.
+- Protect reviewed sheets, validate normalized contextual N2 inputs, reject changed targets
+  and rebuild reports from the matching run. Run `python -m pytest tests/stage2/test_n3v2*.py`
+  with a compatible PyTorch and DGL stack. GPU throughput is measured on the training host.
