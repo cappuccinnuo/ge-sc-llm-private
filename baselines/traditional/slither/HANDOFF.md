@@ -137,6 +137,27 @@ tests passed with native smoke tests enabled, including the new
   and localization pairs for A, B and B2R respectively. No eligible reference
   lines intersected imported-line masks. Full benchmark execution is pending.
 
+### 2026-12-22 shared Dataset A repair
+
+The legacy experiment tree at `9c700a1` contains 22 translated source paths
+whose bytes differ from the reference, including `access_control/buggy_3.sol`.
+The [shared snapshot](../../datasets/README.md) reuses the seven original Git
+trees from `6381161` and the 21 verified metadata blobs from `9c700a1`.
+The provider preserves the original metadata IDs in the split digest.
+Slither, its detector settings, labels, evaluation and upstream files are unchanged.
+
+- Verified all 846 source paths against their individual SHA-256 values.
+  The 750 origins and 423 localization pairs retain the global assignment
+  `ca1a38d47efc1451978a10b9dd0b59086d2ae3097687d543749e94780428e8f2`.
+  Substituting the translated example reproduced the original error. Removing
+  the file also stopped verification.
+- A local partial-clone fixture with a substitute parent ID passed the
+  [CPU upgrade](pull_cpu.sh), repeat execution, local mirror backup, eight
+  launcher checks and plans for both modes without the legacy A paths.
+  All 20 Slither and replay tests passed with the B and B2R metadata present.
+  The two cross-dataset plan checks require those optional inputs.
+  These checks produced no full-corpus scores.
+
 ## Next verification
 
 1. Prepare each dataset and confirm the local source hashes and chosen compiler versions.

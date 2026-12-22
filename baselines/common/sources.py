@@ -54,7 +54,7 @@ class SourceView:
     def resolve(self, category, source):
         path = self.local / category / source.name
         if self.dataset == "A":
-            return Material(path if self.use_local else ROOT / source.path, source.sha256)
+            return Material(path, source.sha256)
 
         entry = self.entries[source.origin]
         if (entry["sha256"], entry["compiler"]) != (source.sha256, source.compiler):

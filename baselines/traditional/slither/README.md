@@ -22,6 +22,31 @@ does **not** establish a native Slither detector for that category. The contract
 decision is our extension. The [DSAA 2022 Table IV replay](mando2022/README.md)
 uses archived reports and graphs and remains a separate historical check.
 
+## Existing CPU checkout at 9c700a1
+
+The [shared Dataset A snapshot](../../datasets/README.md) contains the exact
+source bytes and metadata used by both modes. For the detached WSL installation
+at `~/slither-cpu-40b8ffb/repo`, use [pull_cpu.sh](pull_cpu.sh) from the
+Dataset A migration commit **before checkout**. This preserves a pre-existing
+local A mirror. Set `rev` to the full ID of that commit, whose parent is
+`9c700a1`, and run the following in Bash.
+
+```bash
+(
+    set -eo pipefail
+    cd ~/slither-cpu-40b8ffb/repo
+    git -c http.version=HTTP/1.1 fetch --no-tags --depth=2 --filter=blob:none origin "$rev"
+    git -c http.version=HTTP/1.1 show "$rev:baselines/traditional/slither/pull_cpu.sh" | bash -s -- "$rev"
+)
+```
+
+The helper checks the existing environment, replaces legacy A sparse paths,
+verifies the 540 upstream files and all 846 A source paths, then prints
+`SLITHER_A_OK`. It leaves other datasets unselected unless already present.
+It backs up and repins the original `~/slither_update.sh` when its SHA-256
+matches the distributed version. Custom launchers stay untouched. A verified
+upgrade keeps `bash ~/slither_update.sh A mando` available for a separate run.
+
 ## Run from the repository root
 
 Run [setup](../../envs/tool-slither/README.md) once per checkout, including when

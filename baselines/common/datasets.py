@@ -26,22 +26,27 @@ class Label:
     lines: Optional[Tuple[int, ...]]
 
 
-def _read(path, hashes):
+def _read(path, hashes, *, identity=None):
     raw = (ROOT / path).read_bytes()
-    hashes[Path(path).as_posix()] = hashlib.sha256(raw).hexdigest()
+    # The original metadata IDs participate in the published fold digests.
+    hashes[Path(identity or path).as_posix()] = hashlib.sha256(raw).hexdigest()
     return json.loads(raw)
 
 
 def _dataset_a():
     from hcg.datasets.registry import DATASET_A
 
+    base = Path("baselines/datasets/A")
     hashes, rows = {}, []
     for category in DATASET_A.categories:
         cat = category.name
-        folder = Path("tests/hcg/reference/public_endpoints_verified_v1") / cat
-        labels = _read(DATASET_A.reference_labels.format(category=cat), hashes)
-        annotations = _read(folder / "annotations_original.json", hashes)
-        audit = _read(folder / "manifest.json", hashes)
+        folder = base / "metadata" / cat
+        reference = Path("tests/hcg/reference/public_endpoints_verified_v1") / cat
+        labels = _read(folder / "graph_labels.json", hashes,
+                       identity=DATASET_A.reference_labels.format(category=cat))
+        annotations = _read(folder / "annotations_original.json", hashes,
+                            identity=reference / "annotations_original.json")
+        audit = _read(folder / "manifest.json", hashes, identity=reference / "manifest.json")
         checks = audit["source_checks"]
         names = {r["contract_name"] for r in labels}
         expected = DATASET_A.expected[cat]
@@ -64,7 +69,7 @@ def _dataset_a():
             # SolidiFI reuses filenames for different injections. The same clean
             # Wild file can occur in several categories and must keep one fold.
             origin = f"{cat}/{name}" if target else f"wild/{name}"
-            path = DATASET_A.corpus_dir.format(category=cat) + "/" + name
+            path = (base / cat / name).as_posix()
             source = Source(name, origin, path, check["local_sha256"])
             rows.append((cat, source, Label(target, tuple(sorted(lines)) or None)))
     return Dataset("A", rows, hashes)
