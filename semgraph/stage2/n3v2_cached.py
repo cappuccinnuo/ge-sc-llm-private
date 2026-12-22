@@ -5,12 +5,14 @@ review, and its work directory are independent of this development comparison.
 """
 import argparse
 from collections import Counter
+from contextlib import contextmanager
 import gzip
 import hashlib
 import io
 import json
 import os
 from pathlib import Path
+import shutil
 import time
 from zipfile import ZipFile
 
@@ -20,6 +22,7 @@ from semgraph.stage2.n3v2.run import digest, log, read, require, sha_file, write
 
 MANIFEST_SHA = "f07b00bb1f42e09874b5464a220792c444d4607ed289fb6ad5fca676bf392ae0"
 REPLAY_SHA = "ac110dea089b7d76365c11c8882fabb475f6cf5d66b8e08735129e9acdc94f2a"
+PREVIOUS_DRIVER = "7cbf413a4136b63be0a94dad0b3a39639ca3cce8e99c331eac54d548a5afcbbe"
 COUNTS = {"arithmetic": (907, 3644, 1516), "denial_of_service": (392, 882, 843),
           "front_running": (139, 393, 0)}
 ARMS = ("B", "All", "AllShuffle", "Keep", "KeepShuffle")
@@ -187,29 +190,122 @@ def _register_arms():
     report.SUFFIX.update({a: "-Cache1438-" + a for a in ARMS if a != "B"})
 
 
+@contextmanager
+def _paired_check():
+    """Only this worker's deployment audit needs deterministic reductions.
+
+    Keep the ordinary predictions used for scoring in every arm. Recompute
+    the attached reference and run the original exact removal test in the
+    same deterministic mode. Never compare two different reduction modes
+    to decide whether an auxiliary head affected inference.
+    """
+    import numpy as np
+    import torch
+
+    original = train.deployment_check
+
+    def check(session, model, files, batch_files, logits, file_logit):
+        state = torch.get_deterministic_debug_mode()
+        try:
+            torch.use_deterministic_algorithms(True)
+            ref, by_file = train.predict(session, model, files, batch_files)
+            wanted = np.zeros(len(session.data.nodes), dtype=bool)
+            for f in files:
+                wanted[session.data.by_file[f]] = True
+            for scores, pooled in ((logits, file_logit), (ref, by_file)):
+                require(scores.shape == wanted.shape and np.isfinite(scores[wanted]).all()
+                        and np.isnan(scores[~wanted]).all() and pooled.keys() == set(files)
+                        and np.isfinite(list(pooled.values())).all(),
+                        "Invalid development prediction coverage or non-finite scores")
+            audit = original(session, model, files, batch_files, ref, by_file)
+            audit.update(comparison="deterministic_pair", scoring="original",
+                         scoring_vs_reference_node_max=float(np.abs(logits[wanted] - ref[wanted]).max()),
+                         scoring_vs_reference_file_max=max(abs(file_logit[f] - by_file[f]) for f in files))
+            return audit
+        finally:
+            torch.set_deterministic_debug_mode(state)
+
+    # Each pool process runs one job at a time. Preserve the pinned shared
+    # trainer on disk and restore its callable even if verification fails.
+    train.deployment_check = check
+    try:
+        yield
+    finally:
+        train.deployment_check = original
+
+
 def _fit(*job):
     _register_arms()
-    run._fit_job(*job)
+    with _paired_check():
+        run._fit_job(*job)
 
 
 def _check_result(doc, c, task, arm, metadata, baseline):
     require(doc and (doc["category"], doc["task"], doc["letter"], doc["arm"]) ==
             (c, task, arm, report.arm(task, arm)), f"Missing or mismatched fit {c} {task} {arm}")
+    _check_targets(doc, c, task, arm, metadata)
+    if doc.get("identical_to"):
+        require(doc["outputs"] == baseline["outputs"], f"{c} {task} {arm}: invalid baseline copy")
+    require(doc["config"]["split_sha256"] == baseline["config"]["split_sha256"]
+            and doc["audit"]["local_train_sha256"] == baseline["audit"]["local_train_sha256"]
+            and doc["local_dev_sha256"] == baseline["local_dev_sha256"],
+            f"{c} {task} {arm}: unpaired split or frozen local scores")
+
+
+def _check_targets(doc, c, task, arm, metadata):
     aux = doc["audit"].get("aux")
     expected = metadata.get(arm)
     if expected and expected["entries"]:
         require("identical_to" not in doc and aux and aux["entries"] == expected["entries"]
                 and aux["llm_sha256"] == expected["sha256"] and aux["static_sha256"] is None,
                 f"{c} {task} {arm}: wrong auxiliary labels")
+        check = doc["audit"]["deployment_check"]
+        require(check["node_max_abs_change"] == check["file_max_abs_change"] == 0
+                and check["heads_removed"] == sorted(expected["properties"]),
+                f"{c} {task} {arm}: unverified head removal")
     else:
         require(not aux and ((arm == "B" and "identical_to" not in doc) or
-                             (arm != "B" and doc.get("identical_to") == "B"
-                              and doc["outputs"] == baseline["outputs"])),
+                             (arm != "B" and doc.get("identical_to") == "B")),
                 f"{c} {task} {arm}: invalid baseline or alias")
-    require(doc["config"]["split_sha256"] == baseline["config"]["split_sha256"]
-            and doc["audit"]["local_train_sha256"] == baseline["audit"]["local_train_sha256"]
-            and doc["local_dev_sha256"] == baseline["local_dev_sha256"],
-            f"{c} {task} {arm}: unpaired split or frozen local scores")
+
+
+def _import_previous(args, identity, view):
+    """Copy only complete matching fits from 277825f. Leave the old run intact."""
+    old = dict(identity, driver=PREVIOUS_DRIVER)
+    source = view.parent / digest(old)[:16]
+    if source == view or not (source / "identity.json").is_file():
+        return
+    require(read(source / "identity.json") == old, "Changed previous run identity")
+    count = 0
+    for c, meta in identity["targets"].items():
+        fit, held, *_ = run.partition(c)
+        store = read(features.store_dir(args.work_contract, run.VARIANT, c, "contract") / "manifest.json")
+        for task in report.TASKS:
+            for arm in ARMS:
+                name = report.arm(task, arm)
+                src, dst = source / c / name, view / c / name
+                if (dst / "result.json").exists() or not (src / "result.json").is_file():
+                    continue
+                if arm != "B" and not meta["arms"][arm]["entries"]:
+                    continue  # Recreate baseline copies from the verified B.
+                try:
+                    doc = run.verified(source, c, task, arm)
+                    cfg = train.config(run.spec_of(task, arm), c, 0, 1, run.BATCH, store,
+                                       digest([fit, held]), False)
+                    require((doc["category"], doc["task"], doc["letter"], doc["arm"]) == (c, task, arm, name)
+                            and digest(doc["config"]) == digest(cfg), "Changed fit configuration")
+                    _check_targets(doc, c, task, arm, meta["arms"])
+                except (KeyError, OSError, TypeError, ValueError) as exc:
+                    log(f"CACHE1438_REFIT {c} {name} reason={exc}")
+                    continue
+                dst.mkdir(parents=True, exist_ok=True)
+                for filename in doc["outputs"]:
+                    shutil.copyfile(src / filename, dst / filename)
+                doc["imported_from"] = source.name
+                write(dst / "result.json", dict(doc, checksum=digest(doc)))
+                run.verified(view, c, task, arm)
+                count += 1
+    log(f"CACHE1438_IMPORTED fits={count} source={source.name}")
 
 
 def fits(args, meta, view):
@@ -368,6 +464,10 @@ def execute(args):
     log(f"CACHE1438_READY run={view} generated=0")
     if args.mode == "check":
         return
+    if args.mode == "train":
+        _register_arms()
+        _import_previous(args, identity, view)
+        log("CACHE1438_AUDIT deterministic_pair exact=1")
     fits(args, meta, view)
     log("CACHE1438_SCORING paired development metrics")
     doc = summary(args, view, meta)
@@ -383,6 +483,9 @@ def execute(args):
 
 
 def main():
+    # Set before CUDA initialization in the parent or any spawned worker.
+    if os.environ.get("CUBLAS_WORKSPACE_CONFIG") not in (":4096:8", ":16:8"):
+        os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("mode", choices=("train", "check", "report"))
     p.add_argument("--source", required=True, type=Path)

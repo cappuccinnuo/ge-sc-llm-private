@@ -3,6 +3,7 @@ from copy import deepcopy
 import json
 import os
 from pathlib import Path
+from types import SimpleNamespace
 from zipfile import ZipFile
 
 import pytest
@@ -86,6 +87,47 @@ def test_alignment_checks_function_file_fold_and_request():
         cached.align(c, [d], nodes, ["a", "b"])
 
 
+def test_deployment_pair_preserves_strict_check_and_restores_state(monkeypatch):
+    import numpy as np
+    torch = pytest.importorskip("torch")
+    session = SimpleNamespace(data=SimpleNamespace(nodes=[{}, {}], by_file={"dev": [0]}))
+    model = torch.nn.Module()
+    model.aux = torch.nn.ModuleDict({"a": torch.nn.Linear(1, 1)})
+    heads = model.aux
+    original = cached.train.deployment_check
+    mode = torch.get_deterministic_debug_mode()
+    gap = 1.9073486328125e-06
+    fast = np.array([gap, np.nan], dtype=np.float32)
+    args = (session, model, ["dev"], 256, fast, {"dev": 1.6316771507263184e-06})
+    calls = []
+    change = 0.0
+
+    def predict(session, model, files, batch):
+        calls.append((torch.get_deterministic_debug_mode(), bool(model.aux)))
+        score = 0.0 if model.aux else change
+        return np.array([score, np.nan], dtype=np.float32), {"dev": 0.0}
+
+    monkeypatch.setattr(cached.train, "predict", predict)
+    with pytest.raises(RuntimeError, match="changed scores"):
+        original(*args)
+    calls.clear()
+    with cached._paired_check():
+        doc = cached.train.deployment_check(*args)
+        assert calls == [(2, True), (2, False)]
+        assert doc["scoring_vs_reference_node_max"] == gap
+        assert doc["node_max_abs_change"] == doc["file_max_abs_change"] == 0
+        assert fast[0] == gap and model.aux is heads
+        assert torch.get_deterministic_debug_mode() == mode
+        change = gap
+        with pytest.raises(RuntimeError, match="changed scores"):
+            cached.train.deployment_check(*args)
+        fast[0] = np.nan
+        with pytest.raises(ValueError, match="non-finite"):
+            cached.train.deployment_check(*args)
+    assert torch.get_deterministic_debug_mode() == mode
+    assert model.aux is heads and cached.train.deployment_check is original
+
+
 def test_paired_training_and_resume(tmp_path, monkeypatch):
     torch = pytest.importorskip("torch")
     pytest.importorskip("dgl")
@@ -121,6 +163,30 @@ def test_paired_training_and_resume(tmp_path, monkeypatch):
     for row in doc["comparisons"]:
         if row["arm"] == "Keep":
             assert row["delta_pp"]["front_running"] == 0
+    # Simulate resuming an interrupted 277825f run with one bad prediction
+    # and one missing result. All other fits must survive the driver change.
+    identity = run.read(view / "identity.json")
+    old = dict(identity, driver=cached.PREVIOUS_DRIVER)
+    old_view = view.parent / run.digest(old)[:16]
+    view.rename(old_view)
+    run.write(old_view / "identity.json", old)
+    bad = old_view / "arithmetic" / report.arm("file", "All") / "files.csv.gz"
+    bad.write_bytes(b"corrupt")
+    (old_view / "arithmetic" / report.arm("line", "Keep") / "result.json").unlink()
+    called = []
+    fit = cached._fit
+
+    def record(*job):
+        called.append(job[1:4])
+        return fit(*job)
+
+    monkeypatch.setattr(cached, "_fit", record)
+    cached.execute(args)
+    assert called == [("arithmetic", "file", "All"), ("arithmetic", "line", "Keep")]
+    assert bad.read_bytes() == b"corrupt"
+    assert sum("imported_from" in run.read(p) for p in view.glob("*/*/result.json")
+               if "identical_to" not in run.read(p)) == 24
+    assert run.read(args.root / "summary.json") == doc
     monkeypatch.setattr(cached, "_fit", blocked)
     cached.execute(args)
     args.mode = "report"

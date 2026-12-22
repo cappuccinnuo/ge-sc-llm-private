@@ -29,7 +29,7 @@ Use the normalized contextual V2s contract store shared by the two original N3 v
 | Keep | Only the properties retained by the original automatic screen. |
 | KeepShuffle | A matched permutation of Keep. |
 
-The auxiliary weight is 0.5. The shuffles use seed 1 and preserve label counts within strata, target positions, masks and head shapes. A constant stratum cannot change under permutation. The report includes the fraction of fields whose values changed. The auxiliary heads are removed before use, with a numerical check on the predictions. Neither task receives a new static target. The original automatic filter retained none.
+The auxiliary weight is 0.5. The shuffles use seed 1 and preserve label counts within strata, target positions, masks and head shapes. A constant stratum cannot change under permutation. The report includes the fraction of fields whose values changed. The deployment check temporarily removes the auxiliary heads and verifies the predictions. Neither task receives a new static target. The original automatic filter retained none.
 
 Front running has no Keep targets. Keep and KeepShuffle there copy B exactly, including both tasks, and are labeled as copies in the report. This yields 26 independent fits and four baseline copies. Every category stays in the macro average. No second round, selector fitting, new LLM inference, GGUF weights or teacher setup is required.
 
@@ -51,6 +51,14 @@ The launcher looks for `/root/autodl-tmp/teacher2-round1-f07b00bb1f42e098.zip` f
 The train command includes the CPU checks. There is no separate preparation step. Optional modes are `check` for alignment and target construction and `report` to rebuild metrics from complete, verified predictions. Repeating `train` with the same settings resumes missing fits. Check the last log lines for `CACHE1438_VERIFIED`, `CACHE1438_PAIRED` and `CACHE1438_DONE generated=0`.
 
 On a GPU the original scheduler times the C model on training folds only. It considers one to six workers subject to CPU, RAM and VRAM limits, and one or up to four threads per worker. It selects by measured throughput adjusted for the remaining number of jobs. When configurations are within 3% of the best estimate it favors fewer workers. It caches profiles by hardware and workload. Allocation failures reduce concurrency while preserving completed jobs. The performance probes never select a model by development labels. Set `N3_RETUNE=1` only to refresh a hardware profile.
+
+## CUDA deployment check and recovery from 277825f
+
+The packed graph and file readouts use indexed sums. CUDA can accumulate their FP32 contributions in different orders. Comparing two ordinary forward passes for exact equality can therefore stop an otherwise completed fit. See [PyTorch reproducibility](https://docs.pytorch.org/docs/2.8/notes/randomness.html) and [deterministic algorithms](https://docs.pytorch.org/docs/2.8/generated/torch.use_deterministic_algorithms.html).
+
+Every arm keeps its original scoring pass. For each newly trained auxiliary arm, the worker makes one additional HGT forward pass with the heads attached in deterministic mode. It then invokes the original exact removal check in that same mode. Both node and file differences must equal zero. The worker restores the previous PyTorch mode on success or failure. The driver sets a supported cuBLAS workspace configuration before CUDA initialization. Training and scoring retain the usual parallel schedule. The result records the separate differences between the ordinary scores and the deterministic reference. These diagnostics do not select a threshold or change the reported scores.
+
+Run the updated driver with the same command and data disk. The new run looks up the exact previous driver hash and matches the data, target, code and fit configuration. It copies complete fits after checking result and prediction checksums, target identities and prior head-removal records. Original files stay intact. Each copied result records its source run. Baseline aliases are rebuilt. A missing or invalid fit restarts at epoch one because the original launcher wrote predictions only after a successful check. Inspect `CACHE1438_IMPORTED` and `CACHE1438_JOBS` for actual counts.
 
 ## Reading the outputs
 
