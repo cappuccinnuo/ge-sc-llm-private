@@ -1,6 +1,6 @@
 """Publish an auditable Select25 round-1 snapshot. Run from the Select25 checkout.
 
-Only --publish writes to GitHub. The training tree and study are read-only.
+Only --publish and --publish-api write to GitHub. The training tree and study are read-only.
 The public snapshot includes normalized source snippets and raw model responses.
 """
 import argparse
@@ -206,9 +206,132 @@ def publish(out, tmp, digest):
     print("https://github.com/" + REPO + "/tree/" + commit)
 
 
+def backup(out, directory, digest):
+    """A portable copy of just the verified files, before any network request."""
+    import zipfile
+    directory = Path(directory).resolve(strict=True)
+    name = directory / ("select25-round1-" + digest[:16] + ".zip")
+    files = {p.name: p.read_bytes() for p in out.iterdir()}
+    def verify(path):
+        with zipfile.ZipFile(path) as z:
+            check(sorted(z.namelist()) == sorted(files) and all(
+                z.read(k) == data for k, data in files.items()), "Backup mismatch " + str(path))
+    if not name.exists():
+        with tempfile.NamedTemporaryFile(dir=directory, suffix=".zip") as f:
+            with zipfile.ZipFile(f, "w", compression=zipfile.ZIP_STORED) as z:
+                for k, data in files.items():
+                    z.writestr(k, data)
+            f.flush()
+            os.fsync(f.fileno())
+            verify(f.name)
+            os.link(f.name, name)
+    verify(name)
+    print("LOCAL_BACKUP_VERIFIED", name, "sha256=" + sha(name.read_bytes()), flush=True)
+
+
+def github_client():
+    import getpass
+    import http.client
+    import time
+    import urllib.error
+    import urllib.request
+
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args, **kwargs):
+            return None
+
+    check(sys.stdin.isatty(), "Use an interactive terminal for --publish-api")
+    token = getpass.getpass("GitHub token (hidden, Contents write, leave empty for backup only): ").strip()
+    if not token:
+        raise SystemExit("No upload requested.")
+    opener = urllib.request.build_opener(NoRedirect())
+    base = "https://api.github.com/repos/" + REPO
+    headers = {"User-Agent": "semgraph-select25-audit", "Accept": "application/vnd.github+json",
+               "Authorization": "Bearer " + token, "Content-Type": "application/json",
+               "Cache-Control": "no-cache"}
+
+    def request(path, body=None, allowed=()):
+        check(path == "" or path.startswith("/git/"), "Unexpected API route")
+        raw = None if body is None else json.dumps(body).encode()
+        for attempt in range(4):
+            req = urllib.request.Request(base + path, data=raw, headers=headers)
+            try:
+                with opener.open(req, timeout=22) as res:
+                    return json.loads(res.read())
+            except urllib.error.HTTPError as exc:
+                if exc.code in allowed:
+                    return None
+                if exc.code not in (408, 429, 500, 502, 503, 504):
+                    raise SystemExit(f"UPLOAD_NOT_VERIFIED HTTP {exc.code} on {path or '/repo'}. Check repository access and Contents write.") from None
+                reason = "HTTP " + str(exc.code)
+            except (OSError, http.client.HTTPException, ValueError) as exc:
+                reason = type(exc).__name__
+            if attempt < 3:
+                print("API_RETRY", attempt + 1, path or "/repo", reason, flush=True)
+                time.sleep(2 ** attempt)
+        raise SystemExit("UPLOAD_NOT_VERIFIED " + reason + " on " + (path or "/repo") + ". Rerun to verify.")
+    return request
+
+
+def publish_api(out, digest):
+    """Create a separate public root commit via Git Data. Never update or delete a ref."""
+    import base64
+    branch = "audit/n3v2-select25-round1-" + digest[:16]
+    ref = "refs/heads/" + branch
+    print("PUBLIC_DESTINATION", REPO, branch, flush=True)
+    call = github_client()
+    meta = call("")
+    check(str(meta["id"]) == "1415002082" and meta["full_name"] == REPO
+          and meta["visibility"] == "public", "Unexpected GitHub repository")
+    files = {p.name: p.read_bytes() for p in sorted(out.iterdir())}
+
+    def tip():
+        result = call("/git/ref/heads/" + branch, allowed=(404,))
+        if result is None:
+            return None
+        check(result["ref"] == ref and result["object"]["type"] == "commit", "Wrong remote branch")
+        return result["object"]["sha"]
+
+    commit = tip()
+    if not commit:
+        entries = []
+        for i, (name, data) in enumerate(files.items(), 1):
+            obj = call("/git/blobs", {"encoding": "base64", "content": base64.b64encode(data).decode("ascii")})
+            entries.append({"path": name, "type": "blob", "mode": "100644", "sha": obj["sha"]})
+            print(f"API_UPLOAD {i}/{len(files)}", name, flush=True)
+        tree = call("/git/trees", {"tree": entries})
+        author = {"name": "SemGraph audit export", "email": "audit@localhost.invalid"}
+        obj = call("/git/commits", {"message": "Archive Select25 first-round requests and teacher responses",
+                                    "tree": tree["sha"], "parents": [], "author": author, "committer": author})
+        # A lost response to creation may lead to a duplicate-ref error on retry.
+        # Read back the exact branch regardless, and never force-update it.
+        call("/git/refs", {"ref": ref, "sha": obj["sha"]}, allowed=(409, 422))
+        commit = tip()
+    check(commit, "No remote branch confirmed. Retry the same upload.")
+    obj = call("/git/commits/" + commit)
+    check(obj["sha"] == commit and not obj["parents"], "Unexpected commit ancestry")
+    tree = call("/git/trees/" + obj["tree"]["sha"])
+    entries = tree["tree"]
+    check(not tree["truncated"] and sorted(v["path"] for v in entries) == sorted(files),
+          "Remote file list differs. Nothing overwritten.")
+    for i, v in enumerate(entries, 1):
+        check(v["type"] == "blob" and v["mode"] == "100644", "Unexpected remote entry")
+        blob = call("/git/blobs/" + v["sha"])
+        check(blob["encoding"] == "base64" and base64.b64decode(blob["content"]) == files[v["path"]],
+              "Remote content differs " + v["path"])
+        print(f"API_VERIFY {i}/{len(files)}", v["path"], flush=True)
+    check(tip() == commit, "Remote branch changed during verification")
+    print("AUDIT_UPLOAD_VERIFIED requests=" + str(sum(COUNTS.values())) + " branch=" + branch)
+    print("COMMIT=" + commit + " MANIFEST_SHA256=" + digest)
+    print("https://github.com/" + REPO + "/tree/" + commit)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--publish", action="store_true", help="Upload to the PUBLIC audit branch and fetch back for verification")
+    methods = parser.add_mutually_exclusive_group()
+    methods.add_argument("--publish-api", action="store_true", help="Publish to the PUBLIC repository via the GitHub REST API and verify all bytes")
+    parser.add_argument("--backup-dir", type=Path, help="Write and verify a local audit ZIP before publication")
+    methods.add_argument("--publish", action="store_true", help="Upload to the PUBLIC audit branch and fetch back for verification")
     parser.add_argument("--work", type=Path, default=Path("/root/autodl-tmp/b2r4090/semgraph-stage2-n3v2-select25"))
     args = parser.parse_args()
     root = args.work.resolve(strict=True)
@@ -218,7 +341,11 @@ def main():
         out = base / "snapshot"
         out.mkdir()
         digest = export(root, base, out)
-        if args.publish:
+        if args.backup_dir:
+            backup(out, args.backup_dir, digest)
+        if args.publish_api:
+            publish_api(out, digest)
+        elif args.publish:
             publish(out, base, digest)
         else:
             print("DRY_RUN_ONLY. No upload. Use --publish for the public repository.")
