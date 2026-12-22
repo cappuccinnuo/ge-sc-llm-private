@@ -1,0 +1,396 @@
+"""Exploratory, paired replay of the frozen Teacher2 first round on B2R.
+
+This entry point reads existing responses only. The confirmatory pipeline, its
+review, and its work directory are independent of this development comparison.
+"""
+import argparse
+from collections import Counter
+import gzip
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import time
+from zipfile import ZipFile
+
+from semgraph.stage2 import data, features, metrics, n3_pilot_metrics as pilot, train
+from semgraph.stage2.n3v2 import fit_tune, inventory, report, run, targets, teacher
+from semgraph.stage2.n3v2.run import digest, log, read, require, sha_file, write
+
+MANIFEST_SHA = "f07b00bb1f42e09874b5464a220792c444d4607ed289fb6ad5fca676bf392ae0"
+REPLAY_SHA = "ac110dea089b7d76365c11c8882fabb475f6cf5d66b8e08735129e9acdc94f2a"
+COUNTS = {"arithmetic": (907, 3644, 1516), "denial_of_service": (392, 882, 843),
+          "front_running": (139, 393, 0)}
+ARMS = ("B", "All", "AllShuffle", "Keep", "KeepShuffle")
+PAIRS = (("All", "B"), ("All", "AllShuffle"), ("AllShuffle", "B"),
+         ("Keep", "B"), ("Keep", "KeepShuffle"), ("KeepShuffle", "B"), ("All", "Keep"))
+
+
+def _archive(source):
+    """Read the export ZIP or an unpacked audit snapshot. Never extract any path."""
+    if source.is_dir():
+        return _snapshot(lambda name: (source / name).read_bytes())
+    with ZipFile(source) as z:
+        names = [n for n in z.namelist() if Path(n).name == "manifest.json"]
+        require(len(names) == 1, "Expected a single Teacher2 archive manifest")
+        prefix = names[0][:-len("manifest.json")]
+        return _snapshot(lambda name: z.read(prefix + name))
+
+
+def _snapshot(load):
+    raw = load("manifest.json")
+    require(hashlib.sha256(raw).hexdigest() == MANIFEST_SHA, "Wrong Teacher2 snapshot")
+    m = json.loads(raw)
+
+    def part(p):
+        buf = load(p["path"])
+        require(hashlib.sha256(buf).hexdigest() == p["sha256"], "Changed " + p["path"])
+        return buf
+
+    with ZipFile(io.BytesIO(b"".join(part(p) for p in m["reports_parts"]))) as meta:
+        plan = json.loads(meta.read("plan.json"))
+        gate = json.loads(meta.read("gate.json"))
+        ids = {c: json.loads(meta.read(f"round1/{c}/manifest.json"))["requests"] for c in COUNTS}
+    records = {c: [] for c in COUNTS}
+    for p in m["parts"]:
+        if p["path"].startswith(("bench-", "probe-")):
+            continue
+        for line in gzip.decompress(part(p)).splitlines():
+            x = json.loads(line)
+            require((x["policy"], x["format"]) == ("shared", "binary"), "Unexpected cache namespace")
+            r = x["request"]
+            records[r["category"]].append((r, x["response"], x["key"]))
+    for c, rows in records.items():
+        require([r["request"] for r, _, _ in rows] == ids[c], f"{c}: round 1 order changed")
+    return plan, gate, m, records
+
+
+def _study(source):
+    """Original local study. Open files directly so a cache miss can only fail."""
+    plan, gate, bench = (read(source / n) for n in ("plan.json", "gate.json", "bench.json"))
+    model = bench["model_sha256"]
+    require(len(model) == 64 and all(x in "0123456789abcdef" for x in model), "Invalid model ID")
+    records = {}
+    for c in COUNTS:
+        ids = read(source / "round1" / c / "manifest.json")["requests"]
+        wanted, found = set(ids), {}
+        path = source / "inventory" / c / "requests.jsonl"
+        require(sha_file(path) == plan["inventory"][c]["files"][path.name], f"{c}: changed inventory")
+        with path.open() as stream:
+            for line in stream:
+                r = json.loads(line)
+                if r["request"] in wanted:
+                    found[r["request"]] = r
+        require(found.keys() == wanted, f"{c}: missing first-round requests")
+        records[c] = []
+        for rid in ids:
+            r = found[rid]
+            key = teacher.cache_key(r, model, bench["parameters"])
+            response = read(source / "cache" / model[:16] / (key + ".json"))
+            records[c].append((r, response, key))
+    return plan, gate, bench, records
+
+
+def _replay(plan, gate, info, records):
+    """The same commitment for private filenames and the public anonymized copy."""
+    require(plan["protocol"] == run.PROTOCOL_SHA256 and plan["teacher_format"] == "binary"
+            and plan["code"] == run.code(), "Study code, protocol or teacher format changed")
+    seen, keys, signature = set(), set(), []
+    parsed = {}
+    for c, (expected, n_all, n_keep) in COUNTS.items():
+        docs = parsed[c] = []
+        counts = Counter()
+        for r, response, key in records[c]:
+            rid = r["request"]
+            require(r["category"] == c and r["version"] == inventory.VERSION and rid not in seen,
+                    f"{c}: duplicate or mismatched request {rid}")
+            seen.add(rid)
+            require(key == teacher.cache_key(r, info["model_sha256"], info["parameters"]),
+                    f"{c}: cache key mismatch {rid}")
+            keys.add(key)
+            d = teacher.parse(r, response)
+            d.update(fi=r["fi"], chunk=r["chunk"])
+            docs.append(d)
+            # Bind every property to its original statement or set of function nodes.
+            # Neither the public aliases nor the private filenames enter the digest.
+            positions = [(a["q"], a["prop"], a["kind"], a.get("node"), a.get("nodes"), a["value"])
+                         for a in d["answers"]]
+            signature.append([c, rid, d["fi"], d["chunk"], positions, key, digest(response)])
+            counts.update(a["prop"] for a in d["answers"] if a["value"] is not None)
+        keep = gate[c]["keep"]
+        require((len(docs), sum(counts.values()), sum(counts[p] for p in keep)) ==
+                (expected, n_all, n_keep), f"{c}: unexpected first-round coverage")
+    fields = sum(len(row[4]) for row in signature)
+    require((len(seen), len(keys), fields) == (1438, 1396, 5140), "Wrong request, key or field count")
+    stamp = digest([plan["inputs"], plan["revision"], plan["code"], plan["protocol"], gate, signature])
+    require(stamp == REPLAY_SHA, "Teacher2 cache or study differs from the archived first round")
+    log(f"CACHE1438_VERIFIED requests={len(seen)} keys={len(keys)} fields={fields} usable=4919 "
+        "kept=2359 generated=0")
+    return plan["inputs"], {c: gate[c]["keep"] for c in COUNTS}, parsed
+
+
+def replay(source):
+    source = Path(source).resolve(strict=True)
+    with teacher.using("binary"):
+        reader = _study if (source / "plan.json").is_file() else _archive
+        return _replay(*reader(source))
+
+
+def align(c, docs, nodes, fit):
+    """Recover each file from pinned node positions and verify its original request ID."""
+    fit = set(fit)
+    for d in docs:
+        indices = [i for a in d["answers"] for i in ([a["node"]] if a["kind"] == "stmt" else a["nodes"])]
+        require(indices and all(0 <= i < len(nodes) for i in indices), f"{c}: invalid node index")
+        f, fi = nodes[indices[0]]["file"], d["fi"]
+        require(f in fit and all(nodes[i]["file"] == f and nodes[i]["ref"][:2] == ["stmt", fi]
+                                 for i in indices), f"{c}: request crosses files, functions or folds")
+        rid = inventory._sha([inventory.VERSION, c, f, fi, d["chunk"]])[:16]
+        require(rid == d["request"], f"{c}: request does not match the original feature store")
+        d["file"] = f
+        for a in d["answers"]:
+            if a["kind"] == "func":
+                a["oid"] = f"{a['prop']}@{f}#{fi}"
+
+
+def make_targets(args, parsed, keep):
+    meta = {}
+    for c, docs in parsed.items():
+        folder = features.store_dir(args.work_contract, run.VARIANT, c, "contract")
+        align(c, docs, read(folder / "nodes.json"), run.partition(c)[0])
+        props = {a["prop"] for d in docs for a in d["answers"]}
+        rows = data.b2r_rows(c)
+        meta[c] = {"requests": len(docs), "keep": keep[c], "arms": {}, "moved": {}}
+        for name, allowed in (("All", props), ("Keep", set(keep[c]))):
+            original = run.llm_entries(docs, allowed)
+            shuffled, moved = targets.shuffle(original, rows, seed=1)
+            meta[c]["moved"][name] = moved
+            for arm, entries in ((name, original), (name + "Shuffle", shuffled)):
+                if entries:
+                    path = args.root / "targets" / c / (arm + ".json")
+                    if path.exists():
+                        require(read(path) == entries, f"Changed targets in {path}")
+                    else:
+                        write(path, entries)
+                meta[c]["arms"][arm] = dict(entries=len(entries), sha256=targets.fingerprint(entries),
+                                            files=len({e["file"] for e in entries}),
+                                            properties=dict(Counter(e["prop"] for e in entries)))
+        a = meta[c]["arms"]
+        log(f"CACHE1438_TARGETS {c} requests={len(docs)} all={a['All']['entries']} "
+            f"keep={a['Keep']['entries']} shuffled_changes={meta[c]['moved']}")
+    return meta
+
+
+def _register_arms():
+    # The parent and each spawned pool worker import their own report module.
+    report.SUFFIX.update({a: "-Cache1438-" + a for a in ARMS if a != "B"})
+
+
+def _fit(*job):
+    _register_arms()
+    run._fit_job(*job)
+
+
+def _check_result(doc, c, task, arm, metadata, baseline):
+    require(doc and (doc["category"], doc["task"], doc["letter"], doc["arm"]) ==
+            (c, task, arm, report.arm(task, arm)), f"Missing or mismatched fit {c} {task} {arm}")
+    aux = doc["audit"].get("aux")
+    expected = metadata.get(arm)
+    if expected and expected["entries"]:
+        require("identical_to" not in doc and aux and aux["entries"] == expected["entries"]
+                and aux["llm_sha256"] == expected["sha256"] and aux["static_sha256"] is None,
+                f"{c} {task} {arm}: wrong auxiliary labels")
+    else:
+        require(not aux and ((arm == "B" and "identical_to" not in doc) or
+                             (arm != "B" and doc.get("identical_to") == "B"
+                              and doc["outputs"] == baseline["outputs"])),
+                f"{c} {task} {arm}: invalid baseline or alias")
+    require(doc["config"]["split_sha256"] == baseline["config"]["split_sha256"]
+            and doc["audit"]["local_train_sha256"] == baseline["audit"]["local_train_sha256"]
+            and doc["local_dev_sha256"] == baseline["local_dev_sha256"],
+            f"{c} {task} {arm}: unpaired split or frozen local scores")
+
+
+def fits(args, meta, view):
+    from semgraph.stage2 import device
+    _register_arms()
+    dev = None
+    for c in COUNTS:
+        started = time.monotonic()
+        arms = meta[c]["arms"]
+        aliases = {arm for arm in arms if not arms[arm]["entries"]}
+        jobs = [(task, arm) for task in report.TASKS for arm in ARMS
+                if arm not in aliases and not run.verified(view, c, task, arm)]
+        total = len(report.TASKS) * (len(ARMS) - len(aliases))
+        log(f"CACHE1438_JOBS {c} pending={len(jobs)} reused={total-len(jobs)} aliases={2*len(aliases)}")
+        if jobs:
+            require(args.mode == "train", f"Missing {c} fits. Use train to resume.")
+            if dev is None:
+                dev = device.resolve(args.device, graph=True)
+            fit_tune.parallel_map(args, dev, c, _fit,
+                                  [(args, c, task, a, view, dev) for task, a in jobs])
+        for task in report.TASKS:
+            baseline = run.verified(view, c, task, "B")
+            for a in ARMS:
+                doc = run.verified(view, c, task, a)
+                if a in aliases and not doc and args.mode == "train":
+                    run._reuse(view, c, task, a, "B")
+                    doc = run.verified(view, c, task, a)
+                _check_result(doc, c, task, a, arms, baseline)
+        log(f"CACHE1438_PAIRED {c} fits={total} elapsed_s={time.monotonic()-started:.1f}")
+
+
+def _line_frame(frame, nodes, positions, labels):
+    """Use the existing paired split-group resampler on physical-line APs too."""
+    by_group = {g: [] for g in frame["groups"]}
+    scores = {a: {} for a in ARMS}
+    for g, indices in frame["file_idx"].items():
+        for i in indices:
+            row = frame["files"]["B"][i]
+            f = row["file"]
+            if row["exposed"] != "0" or f not in nodes["B"]:
+                continue
+            for arm in ARMS:
+                _, _, logits, keys, *_ = nodes[arm][f]
+                y, z, _ = pilot.line_scores(keys, logits, positions[f], labels[f])
+                if 0 < y.sum() < len(y):
+                    scores[arm][f] = metrics.average_precision(y, z)
+            if f in scores["B"]:
+                by_group[g].append(f)
+    return dict(groups=frame["groups"], node_files=by_group, node_ap=scores)
+
+
+def summary(args, view, meta):
+    from mandohgt import b2r_folds
+    compiled = read(b2r_folds.DATA / "dataset_b2r_compiled.json")["files"]
+    scores, frames, lines = {}, {}, {}
+    for c in COUNTS:
+        store = run.store_of(args.work_contract, c)
+        held = run.partition(c)[1]
+        tables = report.category_tables(view, c, store, held, compiled, ARMS)
+        scores[c] = report.panels(*tables)
+        files, nodes, _, positions, labels = tables
+        frames[c] = report.resampling_frame(store, files, nodes, ARMS)
+        lines[c] = _line_frame(frames[c], nodes, positions, labels)
+        del store
+    comparisons = []
+    for task, metric, panel, source in (("file", "ap", "dl", frames),
+                                        ("line", "node_ap", "dl_unexposed", frames),
+                                        ("line", "line_ap", "dl_unexposed", lines)):
+        for arm, control in PAIRS:
+            delta = {}
+            for c in COUNTS:
+                values = scores[c][panel]
+                a, b = values[arm][metric], values[control][metric]
+                delta[c] = None if a is None or b is None else 100 * (a - b)
+            complete = None not in delta.values()
+            macro = sum(delta.values()) / len(delta) if complete else None
+            ci = report.bootstrap(source, control, arm, task) if complete else None
+            comparisons.append(dict(metric=metric, panel=panel, arm=arm, control=control, delta_pp=delta,
+                                    macro_pp=macro, ci95_pp=None if ci is None else [100 * x for x in ci]))
+    return dict(study="exploratory-cache1438", generated=0, replay_sha256=REPLAY_SHA, targets=meta,
+                categories=scores, comparisons=comparisons, bootstrap_draws=report.DRAWS,
+                baseline_aliases={c: [a for a, r in d["arms"].items() if not r["entries"]]
+                                  for c, d in meta.items()})
+
+
+def markdown(doc):
+    def fmt(x):
+        return "NA" if x is None else f"{x:.2f}"
+
+    rows = ["# Teacher2 cached development comparison", "",
+            "Exploratory only. No review verdict or confirmatory decision is implied.",
+            "Folds 2–4 train the models. Fold 1 supplies the metrics. Fold 0 stays sealed.",
+            "The 1,438 first-round requests yielded 4,919 usable fields. New teacher calls = 0.",
+            "All uses every parsed field. Keep uses the 2,359 fields retained by automatic screening.",
+            "Shuffle permutes values within property and dataset family at the same positions.",
+            "Rows marked B copy reuse the baseline because no property survived in that category.", "",
+            "## Cached supervision", "",
+            "| Category | Requests | All fields | Keep fields | Changed by AllShuffle | Changed by KeepShuffle |",
+            "|---|---:|---:|---:|---:|---:|"]
+    for c, item in doc["targets"].items():
+        a, moved = item["arms"], item["moved"]
+        frac = f"{moved['Keep']:.1%}" if a["Keep"]["entries"] else "NA"
+        rows.append(f"| {c} | {item['requests']} | {a['All']['entries']} | {a['Keep']['entries']} | "
+                    f"{moved['All']:.1%} | {frac} |")
+    rows += ["",
+            "## Development scores (%)", "",
+            "Contract metrics use D+L. Locator metrics use unexposed D+L files.",
+            "Node AP and physical-line AP average within-file rankings over rankable files.", "",
+            "| Category | Arm | Contract AP | Contract F1 | Node AP | Line AP | Line F1 | Top 1 | Top 3 |",
+            "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
+    for c, panels in doc["categories"].items():
+        for arm in ARMS:
+            tag = " (B copy)" if arm in doc["baseline_aliases"][c] else ""
+            f, loc = panels["dl"][arm], panels["dl_unexposed"][arm]
+            nums = [f["ap"], f["f1"]] + [loc[k] for k in ("node_ap", "line_ap", "line_f1",
+                                                           "line_top1", "line_top3")]
+            rows.append(f"| {c} | {arm}{tag} | " + " | ".join(fmt(x * 100 if x is not None else x)
+                                                             for x in nums) + " |")
+    rows += ["", "## Paired differences in percentage points", "",
+             f"Equal category weights with {doc['bootstrap_draws']} paired split-group bootstrap draws.",
+             "Each difference subtracts the control from the first arm. Intervals are descriptive.", "",
+             "| AP | Difference | Arithmetic | DoS | Front running | Macro | 95% interval |",
+             "|---|---|---:|---:|---:|---:|---:|"]
+    names = {"ap": "Contract", "node_ap": "Node", "line_ap": "Physical line"}
+    for d in doc["comparisons"]:
+        interval = d["ci95_pp"]
+        ci = "NA" if interval is None else " to ".join(map(fmt, interval))
+        values = [d["delta_pp"][c] for c in COUNTS] + [d["macro_pp"]]
+        rows.append(f"| {names[d['metric']]} | {d['arm']} − {d['control']} | "
+                    + " | ".join(map(fmt, values)) + f" | {ci} |")
+    return "\n".join(rows) + "\n"
+
+
+def execute(args):
+    start = time.monotonic()
+    root = args.root.resolve()
+    source = args.source.resolve(strict=True)
+    require(not root.is_relative_to(source) and not source.is_relative_to(root),
+            "Use a separate cache1438 output directory")
+    require(root.name == "semgraph-stage2-n3v2-cache1438", "Unexpected cache1438 output directory")
+    require(os.getenv("STAGE2_ENGINE") == "joint-packed" and train.n3_study(), "Use the cached launcher")
+    expected, keep, parsed = replay(source)
+    log("CACHE1438_INPUTS verifying frozen stores and splits on CPU")
+    # The extraction index was used to generate prompts only. Replay consumes the frozen stores.
+    actual = run.inputs(args)
+    for c in COUNTS:
+        changed = [name for name, ref in expected[c]["sha256"].items() if actual[c]["sha256"].get(name) != ref]
+        require(not changed, f"{c}: changed V2s store files {changed}")
+        require(actual[c]["split"] == expected[c]["split"], f"{c}: data partitions differ from archived study")
+    meta = make_targets(args, parsed, keep)
+    identity = dict(replay=REPLAY_SHA, code=run.code(), driver=sha_file(__file__), targets=meta,
+                    engine="joint-packed", seed=1, batch=run.BATCH, epochs=train.EPOCHS, device=args.device,
+                    train_folds=[2, 3, 4], development_fold=1, sealed_fold=0)
+    view = root / "runs" / digest(identity)[:16]
+    write(view / "identity.json", identity)
+    log(f"CACHE1438_READY run={view} generated=0")
+    if args.mode == "check":
+        return
+    fits(args, meta, view)
+    log("CACHE1438_SCORING paired development metrics")
+    doc = summary(args, view, meta)
+    write(view / "summary.json", doc)
+    body = markdown(doc)
+    (view / "report.md").write_text(body)
+    write(root / "summary.json", dict(doc, run=view.name))
+    tmp = root / "report.md.tmp"
+    tmp.write_text(body)
+    tmp.replace(root / "report.md")
+    print(body, flush=True)
+    log(f"CACHE1438_DONE generated=0 elapsed_s={time.monotonic()-start:.1f} report={root / 'report.md'}")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("mode", choices=("train", "check", "report"))
+    p.add_argument("--source", required=True, type=Path)
+    p.add_argument("--work-contract", required=True, type=Path)
+    p.add_argument("--root", required=True, type=Path)
+    p.add_argument("--device", default="auto")
+    execute(p.parse_args())
+
+
+if __name__ == "__main__":
+    main()

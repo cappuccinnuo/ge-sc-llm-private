@@ -1,0 +1,62 @@
+# Teacher2 first-round distillation comparison
+
+This exploratory study measures the effect of adding cached auxiliary supervision to the existing B2R contract and locator models. It makes no change to the original N3 v2 pipeline or the status of its independent G4′ review. The confirmatory fold stays sealed. The first-round sample alone cannot evaluate adaptive acquisition or establish performance across all seven categories.
+
+## Fixed data
+
+The reference is the [public Teacher2 snapshot](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/0c49f8bff1dea7ce19f5962ea8e75bc0a3853b73) produced by revision `7af374c810ee7fa9d8e8912003a193465dfd67af`. Only the first-round shared binary responses enter the comparison. The 30 timing requests and 360 format trials are excluded.
+
+| Category | Requests | Parsed fields | Fields after screening | Retained properties |
+|---|---:|---:|---:|---|
+| Arithmetic | 907 | 3,644 | 1,516 | ar_caller |
+| Denial of service | 392 | 882 | 843 | ds_block, ds_revert |
+| Front running | 139 | 393 | 0 | None |
+| Total | 1,438 | 4,919 | 2,359 | |
+
+There are 1,396 distinct response keys. A cached response can serve several original positions. Preserve each logical request exactly once. Of 5,140 property questions, 221 lacked usable answers under the original parsing and evidence rules. They carry no loss. Controls, unknown answers and rejected answers never become negative examples. A usable answer is a teacher label of unverified accuracy.
+
+The reader checks a fixed digest of the study inputs, source revision, code hashes, protocol, gate decisions and ordered requests. Each record binds the category, request, function and chunk identifiers, question positions, parsed values, prompt key and full response digest. The ZIP reader also checks the pinned manifest and the hashes of all consumed shards. The pinned V2s stores and split digests must match before scheduling any fit. The extraction index used to build prompts is unnecessary. The reader recovers each filename through its stored node positions, checks that every position belongs to the same training file and function, and recomputes the original request ID. A missing response, changed target or mismatched split stops the run. No generation backend is initialized.
+
+## Comparisons
+
+Use the normalized contextual V2s contract store shared by the two original N3 v2 tasks. Each arm uses folds 2, 3 and 4 for fitting, fold 1 for development, seed 1, 50 epochs, a 256-file batch and the original optimizer and learning-rate schedule. The joint packed FP32 engine, frozen local readout, graph model and task losses come from the pinned trainer. Both tasks retain the existing N1 and N2 features.
+
+| Arm | Additional training targets |
+|---|---|
+| B | None. The contract task uses C. The locator uses C-nofile. |
+| All | Every parsed first-round property, including properties flagged as redundant or single-class. |
+| AllShuffle | The All targets with values permuted within each property and sampling family. |
+| Keep | Only the properties retained by the original automatic screen. |
+| KeepShuffle | A matched permutation of Keep. |
+
+The auxiliary weight is 0.5. The shuffles use seed 1 and preserve label counts within strata, target positions, masks and head shapes. A constant stratum cannot change under permutation. The report includes the fraction of fields whose values changed. The auxiliary heads are removed before use, with a numerical check on the predictions. Neither task receives a new static target. The original automatic filter retained none.
+
+Front running has no Keep targets. Keep and KeepShuffle there copy B exactly, including both tasks, and are labeled as copies in the report. This yields 26 independent fits and four baseline copies. Every category stays in the macro average. No second round, selector fitting, new LLM inference, GGUF weights or teacher setup is required.
+
+## AutoDL
+
+Run from the `stage2-n3v2-cache1438` checkout on the same AutoDL data disk. The launcher can also run from a directory containing only `stage2_n3v2_cached.sh` and `n3v2_cached.py` beside the original Teacher2 checkout. It stages the code in a temporary directory under a separate output root. Existing study directories are read-only. It shares the usual Stage 2 lock.
+
+```bash
+export B2R_HOME=/root/autodl-tmp/b2r4090
+export DEVICE=auto WORKERS=auto N3_RETUNE=0
+log=/root/autodl-tmp/cache1438.log
+nohup bash docker/stage2_n3v2_cached.sh train >"$log" 2>&1 </dev/null &
+echo "PID=$!"
+tail -f "$log"
+```
+
+The launcher looks for `/root/autodl-tmp/teacher2-round1-f07b00bb1f42e098.zip` first, then `$B2R_HOME/semgraph-stage2-n3v2-teacher2`. Set `CACHE1438_SOURCE` to select the original study directory, a ZIP of the pinned audit commit, the local export ZIP or the unpacked snapshot. Keep the original feature stores, B2R data and training environment on the same disk. The public snapshot omits the feature tensors. An invalid selected source stops the run.
+
+The train command includes the CPU checks. There is no separate preparation step. Optional modes are `check` for alignment and target construction and `report` to rebuild metrics from complete, verified predictions. Repeating `train` with the same settings resumes missing fits. Check the last log lines for `CACHE1438_VERIFIED`, `CACHE1438_PAIRED` and `CACHE1438_DONE generated=0`.
+
+On a GPU the original scheduler times the C model on training folds only. It considers one to six workers subject to CPU, RAM and VRAM limits, and one or up to four threads per worker. It selects by measured throughput adjusted for the remaining number of jobs. When configurations are within 3% of the best estimate it favors fewer workers. It caches profiles by hardware and workload. Allocation failures reduce concurrency while preserving completed jobs. The performance probes never select a model by development labels. Set `N3_RETUNE=1` only to refresh a hardware profile.
+
+## Reading the outputs
+
+Open `$B2R_HOME/semgraph-stage2-n3v2-cache1438/report.md` or `summary.json` after completion. Individual results, checksums, predictions, target fingerprints and the run identity stay on the local disk. Keep these files private because they can contain local dataset names.
+
+- Compare All with B for net change. Compare All with AllShuffle for evidence that matching answers to the right objects matters. Apply the same two comparisons to Keep.
+- Compare All with Keep to describe the effect of screening. This changes both target coverage and property mix. It cannot isolate a single property.
+- Contract AP and F1 use DAppSCAN and LLMAV. The locator uses the unexposed subset of those families. Within-file node AP follows the existing primary locator analysis. Physical-line AP, F1, Top 1 and Top 3 are reported separately. Line scores use the maximum node logit at each physical line. F1 uses the existing zero-logit cutoff.
+- The report expresses paired AP differences in percentage points. It resamples split groups within each category for 2,000 paired draws, reusing the same groups across arms. Undefined category scores leave the corresponding macro estimate undefined. The intervals describe sampling variability on this development split. They do not measure seed variability. No confirmatory decision follows from this report.
