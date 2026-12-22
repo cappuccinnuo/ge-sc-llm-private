@@ -245,7 +245,7 @@ class FakeLLM:
                 "seconds": 0.5 + 0.001 * len(text)}
 
 
-def world(tmp_path, monkeypatch):
+def world(tmp_path, monkeypatch, pairs=15):
     from mandohgt import b2r_folds
     from semgraph.stage2 import extract, train
     from semgraph.stage2.n3v2 import run
@@ -257,7 +257,7 @@ def world(tmp_path, monkeypatch):
     work = tmp_path / "contracts"
     categories, compiled, records = {}, {}, {}
     for c in P.CATEGORIES:
-        rows = synthetic.rows(15)
+        rows = synthetic.rows(pairs)
         for f, r in rows.items():
             r["origin"] = f
             if r["line_eligible"]:
@@ -331,15 +331,13 @@ def test_inventory_objects_are_label_free(tmp_path, monkeypatch):
 def test_end_to_end_synthetic(tmp_path, monkeypatch):
     pytest.importorskip("torch")
     pytest.importorskip("dgl")
-    run, args = world(tmp_path, monkeypatch)
+    run, args = world(tmp_path, monkeypatch, pairs=50)
     run.step_check(args)
     run.step_inventory(args)
     run.step_bench(args)
     bench = json.loads((args.root / "bench.json").read_text())
-    # Exercise the selection path: half of each inventory, no full coverage.
-    bench["full_coverage"] = {c: False for c in P.CATEGORIES}
-    bench["budget_seconds"] = {c: 0.5 * v for c, v in bench["inventory_seconds"].items()}
-    data.write_json(args.root / "bench.json", bench)
+    assert not any(bench["full_coverage"].values())
+    assert all(bench["budget_seconds"][c] == 0.25 * v for c, v in bench["inventory_seconds"].items())
     run.step_round1(args)
     with pytest.raises(ValueError, match="Run review"):
         run.step_select(args)
@@ -355,6 +353,10 @@ def test_end_to_end_synthetic(tmp_path, monkeypatch):
         chosen = set(m["round1"]) | set(m["L"]) | set(m["G"])
         assert chosen and all(reqs[r]["file"] in set(fit) for r in chosen)
         assert not set(m["round1"]) & (set(m["L"]) | set(m["G"]))
+        first = run.read(args.root / "round1" / c / "manifest.json")
+        assert first["predicted_seconds"] <= 0.10 * bench["inventory_seconds"][c] + 1e-6
+        assert m["budget2"] == pytest.approx(0.15 * bench["inventory_seconds"][c])
+        assert not m["full_coverage"] and m["G"] and m["L"]
         assert m["spent_L"] <= m["budget2"] + 1e-6 and m["spent_G"] <= m["budget2"] + 1e-6
         scores = json.loads((args.root / "select" / c / "scores.json").read_text())
         assert scores["scores"]["file"] and scores["scores"]["line"]
@@ -406,5 +408,5 @@ def test_targets_static_term_identical_across_arms(tmp_path, monkeypatch):
 
 def test_launcher_checks_branch_and_shared_modules():
     text = Path("docker/stage2_n3v2.sh").read_text()
-    assert "stage2-n3v2" in text and "manifest() {" in text and "flock -n 9" in text
+    assert "stage2-n3v2-select25" in text and "manifest() {" in text and "flock -n 9" in text
     assert "semgraph.stage2.n3v2.run" in text

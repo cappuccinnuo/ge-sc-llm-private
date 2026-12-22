@@ -1,11 +1,30 @@
 """EHLR-Select budget allocation and the stratified random comparator (docs/stage2_n3v2.md 4)."""
 import hashlib
+import math
 from collections import defaultdict
 
 import numpy as np
 
 RHO1 = 0.4          # round-1 share of the budget
 KAPPA = 0.3         # minimum round-2 share per task
+
+
+def budgets(inventory_seconds, concurrency, remaining_seconds, fraction):
+    """Independent per-category limits in predicted serial seconds for each arm.
+
+    The arms share round 1 and can request disjoint round-2 sets. Only a tight
+    wall-clock ceiling can change the nominal fraction, and only downwards.
+    """
+    if not (0 < fraction < 1 and math.isfinite(concurrency) and concurrency > 0):
+        raise ValueError("Invalid selection fraction or teacher throughput")
+    if not math.isfinite(remaining_seconds) or remaining_seconds <= 0:
+        raise ValueError("N3V2 teacher time budget exhausted")
+    if not inventory_seconds or any(not math.isfinite(t) or t <= 0 for t in inventory_seconds.values()):
+        raise ValueError("Expected a nonempty positive-cost training inventory for every category")
+    nominal = {c: fraction * t for c, t in inventory_seconds.items()}
+    union_wall = (2 - RHO1) * math.fsum(nominal.values()) / concurrency
+    scale = min(1.0, remaining_seconds / union_wall)
+    return {c: b * scale for c, b in nominal.items()}, scale
 
 
 def strata(requests, rows):

@@ -346,3 +346,13 @@ Not changed: the scorers, populations, thresholds and gate of `pilot-train`; the
 - Protect reviewed sheets, validate normalized contextual N2 inputs, reject changed targets
   and rebuild reports from the matching run. Run `python -m pytest tests/stage2/test_n3v2*.py`
   with a compatible PyTorch and DGL stack. GPU throughput is measured on the training host.
+
+### Select25 development branch
+
+The previous pilot could expand a category to full coverage, and the eligibility
+decision depended on the order of categories. For the EHLR comparison, compute
+both arms' cost limits together. Reserve up to 10% for a shared random round
+and 15% per arm for the comparison. Use the four-hour teacher clock only to
+reduce costs. Select training requests before consulting the previous response
+cache. Preserve the previous pilot and regenerate the review sheet. See
+`docs/stage2_n3v2.md` for the separate work directory and runbook.

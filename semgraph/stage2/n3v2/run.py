@@ -14,9 +14,10 @@
 Each step refuses to start before the record of the step it depends on exists.
 """
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import hashlib
 import json
+import math
 import os
 import shutil
 import time
@@ -30,7 +31,8 @@ from semgraph.stage2.n3v2 import fit_tune, teacher_tune
 from semgraph.stage2.n3v2 import ehlr, gate, inventory, properties as P, report, select, targets as T, teacher
 
 PROTOCOL = Path(__file__).resolve().parent.parent / "protocol_n3v2.json"
-PROTOCOL_SHA256 = "fe97bc7c7cb75dc0cf8696a006b63dc26aba347b9c9c783c5acf2c685ae57c88"
+PROTOCOL_SHA256 = "3ebadefd5b2d8d571fe6d055a9b1cc87a55ba1254cdb7d171b55acfadc52fb88"
+PREVIOUS_PROTOCOL_SHA256 = "fe97bc7c7cb75dc0cf8696a006b63dc26aba347b9c9c783c5acf2c685ae57c88"
 CATS = P.CATEGORIES
 BATCH = 256
 VARIANT = "V2s"
@@ -68,6 +70,7 @@ def protocol():
     doc = read(PROTOCOL)
     s, g, t = doc["selection"], doc["gates"], doc["training"]
     require(tuple(doc["data"]["categories"]) == CATS and t["epochs"] == train.EPOCHS and t["batch_files"] == BATCH
+            and s["coverage_policy"] == "selective" and s["budget_fraction"] == 0.25
             and s["rho1"] == select.RHO1 and s["kappa"] == select.KAPPA and s["eps_rel"] == ehlr.EPS_REL
             and g["redundant_auc"] == gate.REDUNDANT_AUC and g["min_class"] == gate.MIN_CLASS
             and g["min_known_rate"] == gate.MIN_KNOWN and g["g4p_fields"] == gate.G4P_FIELDS
@@ -175,7 +178,10 @@ class Backend:
 
 def elapsed(args):
     path = root_of(args) / "teacher_time.json"
-    return read(path)["seconds"] if path.exists() else 0.0
+    if path.exists():
+        return read(path)["seconds"]
+    plan = root_of(args) / "plan.json"
+    return read(plan).get("reuse", {}).get("teacher_seconds", 0.0) if plan.exists() else 0.0
 
 
 @contextmanager
@@ -256,6 +262,55 @@ def step_check(args):
     log("N3V2_CHECK_OK")
 
 
+def previous_study(args, identity):
+    """Carry forward recorded teacher time and reusable timing profiles only."""
+    source = getattr(args, "reuse_from", None)
+    if not source:
+        return {}
+    source = Path(source).resolve()
+    root = root_of(args).resolve()
+    require(source != root and source not in root.parents and root not in source.parents,
+            "Source and output must be separate study directories")
+    prior = read(source / "plan.json")
+    require(prior["protocol"] == PREVIOUS_PROTOCOL_SHA256 and prior["inputs"] == identity,
+            "Incompatible previous study. Use N3V2_REUSE_FROM='' for a clean run.")
+    old_clock = source / "teacher_time.json"
+    seconds = float(read(old_clock)["seconds"]) if old_clock.exists() else 0.0
+    require(math.isfinite(seconds) and seconds >= 0, "Invalid previous teacher timer")
+    # The tuner checks hardware, prompt and model fingerprints and the profile
+    # checksum on load. Always benchmark cold and derive a new selection budget.
+    for profile in (source / "profiles").glob("teacher-*.json"):
+        target = root / "profiles" / profile.name
+        if profile.is_file() and not profile.is_symlink() and not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(profile, target)
+    log(f"N3V2_REUSE_SOURCE {source} recorded_teacher_s={seconds:.1f}")
+    return {"source": str(source), "revision": prior.get("revision"), "teacher_seconds": seconds}
+
+
+def reuse_selected(args, cache, requests):
+    """Copy only exact-key answers after the new policy has selected each request."""
+    source = read(root_of(args) / "plan.json").get("reuse", {}).get("source")
+    if not source:
+        return 0
+    folder = Path(source) / "cache" / cache.model_sha256[:16]
+    copied = 0
+    for request in requests:
+        dest = cache.path(request)
+        old = folder / dest.name
+        if dest.exists() or old.is_symlink() or not old.is_file():
+            continue
+        try:
+            response = read(old)
+        except (OSError, ValueError):
+            continue
+        if not isinstance(response, dict) or not isinstance(response.get("content"), str):
+            continue
+        write(dest, response)
+        copied += 1
+    return copied
+
+
 def step_inventory(args):
     from semgraph.stage2 import extract, features
     if (root_of(args) / "plan.json").exists():
@@ -263,6 +318,7 @@ def step_inventory(args):
         log("N3V2_INVENTORY_REUSED")
         return
     identity = inputs(args)
+    reuse = previous_study(args, identity)
     out = {}
     for c in CATS:
         records = extract.load_set(args.work_contract, c, "contract")
@@ -274,7 +330,7 @@ def step_inventory(args):
         log(f"N3V2_INVENTORY {c} requests={counts['requests']} questions={counts['questions']} "
             f"static={len(static)} objects={counts['objects']}")
     write(root_of(args) / "plan.json", {"protocol": PROTOCOL_SHA256, "code": code(), "inventory": out, "inputs": identity,
-                                        "revision": os.environ.get("N3V2_REVISION")})
+                                        "reuse": reuse, "revision": os.environ.get("N3V2_REVISION")})
 
 
 def requests_in(args, c, files):
@@ -293,11 +349,23 @@ def features_of(r):
     return [1.0, r["chars"] / 1000.0, len(teacher.questions(r))]
 
 
+def selection_bench(args):
+    info = read(root_of(args) / "bench.json")
+    require(info.get("protocol") == PROTOCOL_SHA256 and info.get("full_coverage") == dict.fromkeys(CATS, False),
+            "Select25 refuses a legacy or full-coverage benchmark. Use a separate study directory.")
+    totals, actual = info["inventory_seconds"], info["budget_seconds"]
+    expected, scale = select.budgets(totals, info["concurrency"], info["remaining_seconds"],
+                                     protocol()["selection"]["budget_fraction"])
+    require(set(totals) == set(CATS) and scale == info["scale"] and expected == actual,
+            "Changed selective budget. Restore the benchmark.")
+    return info
+
+
 def step_bench(args):
     doc = protocol()
     require((root_of(args) / "plan.json").exists(), "Run inventory first")
     if (root_of(args) / "bench.json").exists():
-        saved = read(root_of(args) / "bench.json")
+        saved = selection_bench(args)
         if args.teacher_gguf:
             require(args.teacher_sha256 == saved["model_sha256"],
                     "Teacher differs from the benchmark. Use a fresh N3V2_WORK directory.")
@@ -338,25 +406,16 @@ def step_bench(args):
     coef = nnls(x, y)
     busy = float(y.sum())
     concurrency = min(width, busy / wall) if wall > 0 else 1.0
-    budgets, cap = {}, doc["selection"]["llm_wall_hours"] * 3600 - elapsed(args)
-    cost = {}
-    for c in CATS:
-        cost[c] = {r["request"]: max(1e-3, float(np.dot(coef, features_of(r)))) for r in pools[c]}
-        budgets[c] = doc["selection"]["budget_fraction"] * sum(cost[c].values())
-    # Union wall: round 1 once, round 2 for L and for G (at most twice).
-    union = sum((select.RHO1 + 2 * (1 - select.RHO1)) * b / concurrency for b in budgets.values())
-    require(cap > 0, "N3V2 teacher time budget exhausted during benchmark")
-    scale = max(0.0, min(1.0, cap / union)) if union > 0 else 1.0
-    full = {}
-    for c in CATS:
-        share = cap * (budgets[c] / sum(budgets.values()) if sum(budgets.values()) else 1 / len(CATS))
-        full[c] = sum(cost[c].values()) / concurrency <= share
-        budgets[c] = sum(cost[c].values()) if full[c] else budgets[c] * scale
-    write(root_of(args) / "bench.json", {"model_sha256": sha, "parameters": params, "coef": coef.tolist(),
+    cap = doc["selection"]["llm_wall_hours"] * 3600 - elapsed(args)
+    totals = {c: math.fsum(max(1e-3, float(np.dot(coef, features_of(r)))) for r in pools[c]) for c in CATS}
+    budgets, scale = select.budgets(totals, concurrency, cap, doc["selection"]["budget_fraction"])
+    full = dict.fromkeys(CATS, False)
+    write(root_of(args) / "bench.json", {"protocol": PROTOCOL_SHA256, "model_sha256": sha,
+                                         "parameters": params, "coef": coef.tolist(), "remaining_seconds": cap,
                                          "requests": len(picked), "wall": wall, "busy": busy,
                                          "concurrency": concurrency, "width": width, "measured": len(measured),
                                          "budget_seconds": budgets, "full_coverage": full, "scale": scale,
-                                         "inventory_seconds": {c: sum(v.values()) for c, v in cost.items()}})
+                                         "inventory_seconds": totals})
     log(f"N3V2_BENCH requests={len(picked)} wall={wall:.0f}s concurrency={concurrency:.2f} coef={coef.round(3)} "
         f"budgets={ {c: round(v) for c, v in budgets.items()} } full={full}")
 
@@ -394,30 +453,37 @@ def static_entries(static, keep):
 
 
 def step_round1(args):
-    protocol()
-    bench = read(root_of(args) / "bench.json")
+    bench = selection_bench(args)
+    seed = protocol()["selection"]["random_seed_round1"]
     folder = root_of(args) / "review"
     if (folder / "g4p-sheet.csv").exists():
         require((folder / "g4p-key.json").is_file(), "Incomplete review key, existing sheet preserved")
         log(f"N3V2_REVIEW_REUSED sheet={folder / 'g4p-sheet.csv'}")
         return
-    with teacher_window(args) as b:
-        t = b.teacher(args)
-        for c in CATS:
-            fit, *_ = partition(c)
-            reqs, _ = requests_in(args, c, fit)
-            cost = costs(args, c, reqs)
-            rows = data.b2r_rows(c)
-            if bench["full_coverage"][c]:
-                ids, spent = sorted(cost), sum(cost.values())
-            else:
-                ids, spent = select.stratified_random(reqs, cost, select.RHO1 * bench["budget_seconds"][c], rows,
-                                                      seed=1)
-            by = {r["request"]: r for r in reqs}
-            t.buy([by[i] for i in ids], "shared", 1, log, width=8 * width_of(b), deadline=args.teacher_deadline)
-            write(root_of(args) / "round1" / c / "manifest.json", {"requests": ids, "predicted_seconds": spent,
-                                                                    "full_coverage": bench["full_coverage"][c]})
-            log(f"N3V2_ROUND1 {c} requests={len(ids)} predicted_seconds={spent:.0f}")
+    cache = offline_teacher(args)
+    selected, missing = {}, 0
+    for c in CATS:
+        fit, *_ = partition(c)
+        reqs, _ = requests_in(args, c, fit)
+        cost = costs(args, c, reqs)
+        limit = select.RHO1 * bench["budget_seconds"][c]
+        ids, spent = select.stratified_random(reqs, cost, limit, data.b2r_rows(c), seed=seed)
+        require(0 < len(ids) < len(reqs) and spent <= limit + 1e-6, f"{c}: invalid first-round selection")
+        by_id = {r["request"]: r for r in reqs}
+        batch = [by_id[i] for i in ids]
+        imported = reuse_selected(args, cache, batch)
+        uncached = sum(not cache.cached(r) for r in batch)
+        missing += uncached
+        selected[c] = (batch, {"requests": ids, "predicted_seconds": spent, "budget": limit,
+                               "eligible": len(reqs), "full_coverage": False})
+        log(f"N3V2_PLAN1 {c} selected={len(ids)}/{len(reqs)} predicted_cost={spent/bench['inventory_seconds'][c]:.2%} "
+            f"imported={imported} uncached={uncached}")
+    with (teacher_window(args) if missing else nullcontext()) as b:
+        t = b.teacher(args) if b is not None else cache
+        for c, (batch, manifest) in selected.items():
+            t.buy(batch, "shared", 1, log, width=8 * width_of(b), deadline=getattr(args, "teacher_deadline", None))
+            write(root_of(args) / "round1" / c / "manifest.json", manifest)
+            log(f"N3V2_ROUND1 {c} requests={len(batch)} predicted_seconds={manifest['predicted_seconds']:.0f}")
     gates_and_sheet(args)
 
 
@@ -503,16 +569,35 @@ def _rotation(args, c, k, task, dev, path):
     return ehlr.score(session, model, opt, task, holdout, cand, train_files, _Priors(cand), known, dev)
 
 
+def selection_manifest(args, c):
+    root = root_of(args)
+    manifest = read(root / "select" / c / "manifest.json")
+    first = read(root / "round1" / c / "manifest.json")["requests"]
+    bench = selection_bench(args)
+    limit = (1 - select.RHO1) * bench["budget_seconds"][c]
+    require(manifest.get("full_coverage") is False and manifest["round1"] == first
+            and manifest["budget2"] == limit, f"{c}: incompatible selection manifest")
+    fit, *_ = partition(c)
+    cost = costs(args, c, requests_in(args, c, fit)[0])
+    for arm in ("G", "L"):
+        ids = manifest[arm]
+        require(len(set(ids)) == len(ids) and not set(ids).intersection(first)
+                and set(ids).issubset(cost) and math.fsum(cost[i] for i in ids) <= limit + 1e-6,
+                f"{c}: invalid round-2 selection for {arm}")
+    return manifest
+
+
 def step_select(args):
     from semgraph.stage2 import device as dv
     protocol()
     reviewed(args)
-    bench, gates = read(root_of(args) / "bench.json"), read(root_of(args) / "gate.json")
+    bench, gates = selection_bench(args), read(root_of(args) / "gate.json")
     dev = dv.resolve(args.device, graph=True)
     t = offline_teacher(args)
     for c in CATS:
         out_dir = root_of(args) / "select" / c
         if (out_dir / "manifest.json").exists():
+            selection_manifest(args, c)
             log(f"N3V2_SELECT_REUSED {c}")
             continue
         fit, _, _, folds = partition(c)
@@ -520,14 +605,12 @@ def step_select(args):
         cost = costs(args, c, reqs)
         q1 = read(root_of(args) / "round1" / c / "manifest.json")["requests"]
         spent1 = sum(cost[r] for r in q1)
-        budget2 = max(bench["budget_seconds"][c] - spent1, 0.0)
+        require(spent1 <= select.RHO1 * bench["budget_seconds"][c] + 1e-6, f"{c}: invalid round-1 spend")
+        budget2 = (1 - select.RHO1) * bench["budget_seconds"][c]
         rows = data.b2r_rows(c)
         keep = set(gates[c]["keep"])
         require(keep & {p.id for p in P.of(c, "llm")},
                 f"N3V2_STOP {c}: no teacher property survived the gates; LLM supervision stops here")
-        if bench["full_coverage"][c]:
-            write(out_dir / "manifest.json", {"round1": q1, "L": [], "G": [], "full_coverage": True})
-            continue
         a1 = llm_entries(answers_of(args, c, q1, t), keep)
         st = static_entries(static, keep)
         store = blind(store_of(args.work_contract, c), set(fit))
@@ -568,6 +651,7 @@ def step_select(args):
         for task in sums:
             scores[task] = {oid: float(np.mean(v)) for oid, v in sums[task].items()}
         l2, used, alloc = select.ehlr_round2(reqs, q1, scores, cost, budget2)
+        n_scored = len(l2)
         # Fill unused L budget at random. Indivisible requests can leave different
         # residuals for L and G, so record both spends against the same ceiling.
         fill, used_fill = select.stratified_random(reqs, cost, budget2 - used, rows, seed=3, exclude=set(q1) | set(l2))
@@ -578,7 +662,8 @@ def step_select(args):
         write(out_dir / "manifest.json", {"round1": q1, "L": l2, "G": g2, "budget2": budget2, "spent_L": used,
                                           "spent_G": used_g, "allocation": alloc, "overlap": len(set(l2) & set(g2)),
                                           "full_coverage": False})
-        log(f"N3V2_SELECT {c} L={len(l2)} G={len(g2)} overlap={len(set(l2) & set(g2))} budget2={budget2:.0f}s")
+        log(f"N3V2_SELECT {c} L={len(l2)} ehlr={n_scored} random_fill={len(fill)} G={len(g2)} "
+            f"overlap={len(set(l2) & set(g2))} budget2={budget2:.0f}s")
 
 
 def step_round2(args):
@@ -587,12 +672,14 @@ def step_round2(args):
     cache = offline_teacher(args)
     pending = {}
     for c in CATS:
-        m = read(root_of(args) / "select" / c / "manifest.json")
+        m = selection_manifest(args, c)
         fit, *_ = partition(c)
         reqs = {r["request"]: r for r in requests_in(args, c, fit)[0]}
         todo = sorted(set(m["L"]) | set(m["G"]))
-        pending[c] = [reqs[i] for i in todo if not cache.cached(reqs[i])]
-        log(f"N3V2_ROUND2 {c} requests={len(todo)} uncached={len(pending[c])}")
+        batch = [reqs[i] for i in todo]
+        imported = reuse_selected(args, cache, batch)
+        pending[c] = [r for r in batch if not cache.cached(r)]
+        log(f"N3V2_ROUND2 {c} requests={len(todo)} imported={imported} uncached={len(pending[c])}")
     if any(pending.values()):
         with teacher_window(args) as b:
             t = b.teacher(args)
@@ -608,12 +695,11 @@ def step_targets(args):
     letters = {}
     for c in CATS:
         fit, *_ = partition(c)
-        reqs, static = requests_in(args, c, fit)
+        _, static = requests_in(args, c, fit)
         keep = set(gates[c]["keep"])
-        m = read(root_of(args) / "select" / c / "manifest.json")
-        all_ids = [r["request"] for r in reqs]
-        ids_g = all_ids if m["full_coverage"] else sorted(set(m["round1"]) | set(m["G"]))
-        ids_l = all_ids if m["full_coverage"] else sorted(set(m["round1"]) | set(m["L"]))
+        m = selection_manifest(args, c)
+        ids_g = sorted(set(m["round1"]) | set(m["G"]))
+        ids_l = sorted(set(m["round1"]) | set(m["L"]))
         st = static_entries(static, keep)
         g = llm_entries(answers_of(args, c, ids_g, t), keep)
         lset = llm_entries(answers_of(args, c, ids_l, t), keep)
@@ -699,7 +785,7 @@ def _fit_job(args, c, task, letter, view, dev):
 
 
 def _reuse(view, c, task, letter, source):
-    # R has no targets in this category, or L and G have complete coverage.
+    # R has no targets in this category.
     doc = verified(view, c, task, source)
     folder = view / c / report.arm(task, letter)
     folder.mkdir(parents=True, exist_ok=True)
@@ -733,9 +819,6 @@ def step_fits(args):
         aliases = {}
         if "R" in letters and "R" not in hashes[c]:
             aliases["R"] = "B"
-        if read(root_of(args) / "select" / c / "manifest.json")["full_coverage"]:
-            require(hashes[c]["L"] == hashes[c]["G"], f"{c}: full coverage targets differ")
-            aliases["L"] = "G"
         jobs = [(args, c, task, letter, view, dev) for task in ("file", "line") for letter in letters
                 if letter not in aliases and not verified(view, c, task, letter)]
         fit_tune.parallel_map(args, dev, c, _fit_job, jobs)
@@ -765,9 +848,8 @@ def step_report(args, view=None, letters=None):
             for L in letters:
                 require(verified(view, c, task, L), f"Missing fit {c} {task} {L}")
         stores[c], helds[c] = store_of(args.work_contract, c), dev_files
-    bench = read(root_of(args) / "bench.json")
-    full = [c for c in CATS if bench["full_coverage"][c]]
-    summary = report.build(view, CATS, stores, helds, letters, full_coverage=full)
+    bench = selection_bench(args)
+    summary = report.build(view, CATS, stores, helds, letters)
     meta = {"letters": letters, "categories": list(CATS), "teacher": bench["model_sha256"][:16],
             "selection": {c: read(root_of(args) / "select" / c / "manifest.json") for c in CATS},
             "gate": read(root_of(args) / "gate.json"), "review": read(root_of(args) / "review" / "review.json"),
@@ -796,6 +878,7 @@ def main(argv=None):
     parser.add_argument("--teacher-gguf", default=os.environ.get("TEACHER_GGUF") or None)
     parser.add_argument("--teacher-sha256", default=os.environ.get("TEACHER_SHA256") or None)
     parser.add_argument("--model-cache", default=None)
+    parser.add_argument("--reuse-from", type=Path, default=os.environ.get("N3V2_REUSE_FROM") or None)
     args = parser.parse_args(argv)
     os.environ.update(STAGE2_ENGINE="joint-packed", STAGE2_N3="1")
     args.root.mkdir(parents=True, exist_ok=True)

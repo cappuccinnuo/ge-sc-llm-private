@@ -15,12 +15,21 @@ export B2R_HOME=${B2R_HOME:-/root/autodl-tmp/b2r4090}
 B2R_HOME=$(cd "$B2R_HOME" && pwd -P)
 src=$B2R_HOME/semgraph-stage2-raw-bdfc5c8201fa
 v1=$B2R_HOME/semgraph-stage2-n3-v1
-work=${N3V2_WORK:-$B2R_HOME/semgraph-stage2-n3v2}
+previous=$B2R_HOME/semgraph-stage2-n3v2
+work=${N3V2_WORK:-$B2R_HOME/semgraph-stage2-n3v2-select25}
+if [[ $(realpath -m "$work") == "$(realpath -m "$previous")" ]]; then
+    echo 'Select25 requires its own output directory. The previous study is read-only.' >&2
+    exit 2
+fi
+# Only seed a fresh plan. An explicit empty value opts out of reuse.
+if [[ ! -v N3V2_REUSE_FROM && -f "$previous/plan.json" && -f "$previous/bench.json" ]]; then
+    export N3V2_REUSE_FROM=$previous
+fi
 [[ $work == /* ]] || { echo "Use an absolute path for N3V2_WORK." >&2; exit 2; }
 checkout=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 [[ -f $src/.n2-ready ]] || { echo "Missing Raw N2 ready marker under $src" >&2; exit 1; }
 branch=$(git -C "$checkout" rev-parse --abbrev-ref HEAD)
-[[ $branch == stage2-n3v2 ]] || { echo "Check out branch stage2-n3v2 (found $branch)." >&2; exit 1; }
+[[ $branch == stage2-n3v2-select25 ]] || { echo "Check out branch stage2-n3v2-select25 (found $branch)." >&2; exit 1; }
 if [[ -n $(git -C "$checkout" status --porcelain -- semgraph docker docs) && ${N3V2_ALLOW_DIRTY:-0} != 1 ]]; then
     echo 'The checkout has uncommitted changes. Commit or stash them, or set N3V2_ALLOW_DIRTY=1.' >&2; exit 1
 fi

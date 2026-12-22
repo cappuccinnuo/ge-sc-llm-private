@@ -117,7 +117,7 @@ Each rotation and task uses a reference forward pass and two perturbed forward p
 11             e_{o,r,t} ← EHLR_t(o)
 12 e_{o,t} ← mean over the r with file(o) ∈ A_r       each object is scored by two rotations
 13 V_t(q) ← Σ_{o ∈ q} max(0, e_{o,t})                  only positive expected reductions count
-14 B2 ← B_c − cost(Q1)
+14 B2 ← (1 − ρ₁)·B_c                                  leave unused round-1 credit unspent
 15 for t ∈ {file, line}: S_t ← Knapsack(V_t, ĉ, κ·B2)   κ = 0.3 (reserved budget per task)
 16 S+ ← Knapsack(V_file + V_line, ĉ, B2 − spent)        on what remains
 17 F ← StratifiedRandom(Q \ (Q1 ∪ S), B2 − spent)          random fill, recorded
@@ -146,10 +146,18 @@ because LLM supervision has nothing left to add.
 - EHLR is a first-order, one-step estimate with an O(η²) remainder under smoothness.
 - The development comparison L vs G tests whether this ranking improves AP.
 
-**Full-coverage rule.** If the predicted wall time of c's whole eligible inventory fits in c's
-share of the LLM ceiling, buy everything. Then L = G = all, and selection is not tested for c;
-the report marks this contrast unavailable. A three-category selection decision requires all
-three contrasts.
+**Selective acquisition.** The Select25 development protocol keeps the same selection
+rule on every GPU. Each arm receives up to 25% of the category's predicted teacher cost.
+The shared stratified sample receives up to 10%. The EHLR arm and its random comparator
+each receive up to 15% more. Both arms are evaluated, so the union can cost up to 40%
+before duplicate responses are removed. The percentages refer to predicted serial seconds.
+The number of requests and nodes varies with the cost distribution.
+
+The old benchmark updated the budget dictionary while computing category shares. The
+result depended on the order of categories. This protocol computes a single cap multiplier
+from immutable estimates. A faster GPU cannot raise the nominal fractions or trigger
+a full-coverage shortcut. Use the per-category `ehlr` and `random_fill` counts to check
+how many round-2 requests actually came from positive EHLR scores.
 
 **Fold isolation.**
 - Inventory and integrity checks read the source stores. Only F supplies benchmark prompts,
@@ -191,8 +199,8 @@ three contrasts.
 - The no-LLM cross-category heads: a different question, kept as a follow-up.
 
 The upper bound is 30 development fits and 18 rotation fits. Where only some categories
-retain static targets, R copies B for the other categories. With full coverage L copies G
-and the category skips rotation fits. The result records identify each reused arm.
+retain static targets, R copies B for the other categories. The result records identify
+each reused arm. L and G run independently.
 
 **Endpoints** (the pilot's scorers, unchanged):
 - **Contract:** D+L file AP.
@@ -215,14 +223,16 @@ an isolated cache. Nonnegative least squares estimates request seconds from an i
 serialized length in thousands of characters and question count including the canary.
 Duplicate prompts count once in the timing sample. The ledger also records actual token usage.
 
-Each category initially receives 25% of the estimated cost of its training pool, subject
-to the full-coverage rule. The combined round-1 and round-2 estimate uses measured effective
-concurrency and the remaining teacher budget. The four-hour allowance includes model startup,
+Each category initially receives 25% of the estimated cost of its training pool per arm.
+The total time estimate divides the combined cost of the shared sample and both round-2
+arms by the measured effective concurrency. When necessary the remaining time budget
+reduces all fractions by the same factor. The four-hour allowance includes model startup,
 tuning, benchmark and both acquisition rounds. Human review and HGT work are separate.
 Time is checked before each new trial or generation batch. An in-flight batch can finish
 after the limit. Exhaustion stops additional purchases and can prevent a complete study.
 The timer persists when a teacher stage exits normally or raises an exception. A hard process
-kill may lose the current stage's elapsed time.
+kill may lose the current stage's elapsed time. An interrupted older run contributes only
+the elapsed time recorded in its timer.
 
 ## 8. Runbook (RTX PRO 6000)
 
@@ -230,11 +240,41 @@ Use the existing v1 training environment, CUDA llama.cpp build, GGUF cache, norm
 contract stores and extraction records. The launcher checks the raw tree and pinned v1
 modules, then works in its own directory. The private clone needs GitHub read access.
 
+### Switching from the previous pilot
+
+If the previous `prepare` is running, interrupt only its Python coordinator. Exiting
+`tail -f` leaves background jobs running. Check that the old launcher has released the
+Stage 2 lock. Leave its work directory intact. The following example targets the
+default AutoDL directory and signals exactly one matching coordinator.
+
+```bash
+p=$(pgrep -f '[s]emgraph[.]stage2[.]n3v2[.]run prepare .*--root /root/autodl-tmp/b2r4090/semgraph-stage2-n3v2( |$)' || true)
+if [[ $p =~ ^[0-9]+$ ]]; then
+  ps -p "$p" -o pid,etime,args
+  kill -INT "$p"
+fi
+```
+
+A new plan checks the input fingerprints of the default predecessor directory
+`$B2R_HOME/semgraph-stage2-n3v2`. It carries forward recorded teacher time and allows
+the existing tuning profile to pass its normal compatibility checks. The benchmark
+still times 30 fresh requests. The new draw precedes cache lookup. An old response
+can be reused only when its prompt, response schema, model hash and generation
+parameters give the same key. The source stays read-only. Previous budgets, manifests,
+gates, review verdicts and results do not enter this study.
+
+The plan records the predecessor path. Set `N3V2_REUSE_FROM` to a different absolute
+predecessor path before the initial inventory if needed. An explicit empty string
+starts an independent study without a predecessor. Never copy over a previous
+`bench.json`, `plan.json` or `review/` directory.
+
+### Starting the new run
+
 ```bash
 cd /root/autodl-tmp
-git clone --depth 1 --filter=blob:none --sparse --single-branch -b stage2-n3v2 \
-  https://github.com/cappuccinnuo/ge-sc-llm-private.git n3v2
-cd n3v2
+git clone --depth 1 --filter=blob:none --sparse --single-branch -b stage2-n3v2-select25 \
+  https://github.com/cappuccinnuo/ge-sc-llm-private.git n3v2-select25
+cd n3v2-select25
 git sparse-checkout set docker semgraph/stage2 docs
 export B2R_HOME=/root/autodl-tmp/b2r4090
 export DEVICE=auto WORKERS=auto TEACHER_WIDTH=auto N3_RETUNE=0
@@ -243,9 +283,12 @@ bash docker/stage2_n3v2.sh prepare
 ```
 
 For a long run, use a persistent terminal or redirect each step with `nohup`.
-The first stage checks the GPU stack, builds the inventory, times the teacher, runs
-round 1 and prints `N3V2_REVIEW_REQUIRED`. The sheet is at
-`$B2R_HOME/semgraph-stage2-n3v2/review/g4p-sheet.csv`. Preserve the key and every row.
+The first stage checks the GPU stack, builds the inventory and times the teacher.
+The three `full` flags must all be false. Each `N3V2_PLAN1` line shows the selected
+and eligible request counts, predicted cost fraction, imported exact-key responses
+and requests still missing. The first round ends at `N3V2_REVIEW_REQUIRED`.
+The new review sheet is at
+`$B2R_HOME/semgraph-stage2-n3v2-select25/review/g4p-sheet.csv`. Preserve the key and every row.
 A repeat of `prepare` preserves the existing sheet. Use a fresh absolute `N3V2_WORK`
 directory for a different study or teacher (`TEACHER_GGUF` plus `TEACHER_SHA256`).
 
@@ -255,7 +298,7 @@ Fill `verdict` with `supported` when the displayed evidence justifies the answer
 Do not use file labels or other sources. Changes to the reviewed CSV require a new review score.
 
 ```bash
-cd /root/autodl-tmp/n3v2
+cd /root/autodl-tmp/n3v2-select25
 export B2R_HOME=/root/autodl-tmp/b2r4090
 export DEVICE=auto WORKERS=auto TEACHER_WIDTH=auto N3_RETUNE=0
 bash docker/stage2_n3v2.sh review && bash docker/stage2_n3v2.sh train
