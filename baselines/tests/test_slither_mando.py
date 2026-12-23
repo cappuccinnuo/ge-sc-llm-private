@@ -29,6 +29,54 @@ def finding(*locations, check="arbitrary-send-eth"):
 
 
 class MandoProjectionTests(unittest.TestCase):
+    def test_typed_mapping_and_control(self):
+        expected = {
+            "access_control": {"arbitrary-send-eth", "controlled-delegatecall", "suicidal", "tx-origin"},
+            "denial_of_service": {"calls-loop"},
+            "reentrancy": {"reentrancy-eth", "reentrancy-no-eth", "reentrancy-benign"},
+            "time_manipulation": {"timestamp"},
+            "unchecked_low_level_calls": {"low-level-calls", "unused-return"},
+        }
+        other = {"incorrect-equality", "locked-ether", "uninitialized-local",
+                 "uninitialized-state", "uninitialized-storage"}
+        self.assertEqual(set(mando.TYPED_RULES), set(expected))
+        self.assertEqual(set(mando.OTHER), other)
+        self.assertEqual(set(mando.CHECKS), other.union(*expected.values()))
+        for check in mando.CHECKS:
+            raw = dict(nodes=[location([2])], detectors=[finding(location([2]), check=check)])
+            data = mando.evidence(raw, 2)
+            self.assertEqual(data.select(), mando.project(raw, 2))
+            self.assertTrue(data.select().positive)
+            for cat, checks in expected.items():
+                typed = data.select(cat)
+                self.assertEqual(typed.positive, check in checks)
+                self.assertEqual(typed.lines, (2,) if check in checks else ())
+            for cat in (AR, FR):
+                with self.assertRaises(KeyError):
+                    data.select(cat)
+
+    def test_typed_filters_before_pooling_and_preserves_nodes(self):
+        raw = dict(nodes=[location([2]), location([3]), location([3]), location([1, 2, 3, 4])],
+                   detectors=[finding(location([1, 2]), location([3]), check="tx-origin"),
+                              finding(location([3]), check="timestamp"),
+                              finding(location([4]), check="locked-ether"),
+                              finding(location([2], is_dependency=True), check="timestamp"),
+                              finding(location([1]), check="unused-return"),
+                              finding(location([]), check="calls-loop")])
+        data = mando.evidence(raw, 4, (1,))
+        control = data.select()
+        self.assertEqual(control.lines, (2, 3, 4))
+        self.assertEqual(data.select("access_control").lines, (2,))
+        self.assertFalse(data.select("unchecked_low_level_calls").positive)
+        self.assertEqual(data.select("denial_of_service").lines, ())
+        self.assertTrue(data.select("denial_of_service").positive)
+        label = Label(1, (3,))
+        for cat, predicted in (("time_manipulation", {1, 2, 3}), ("access_control", {0, 3}),
+                               ("reentrancy", set()), ("denial_of_service", set())):
+            typed = data.select(cat)
+            self.assertEqual(typed.spans, control.spans)
+            self.assertEqual(mando.unit_masks("line", label, typed), (4, {1, 2, 3}, predicted))
+
     def test_first_range_and_independent_masks(self):
         # Two different nodes share a line. The function node intersects both
         # the truth and the report even when their individual lines differ.
@@ -80,6 +128,7 @@ class MandoProjectionTests(unittest.TestCase):
 class MandoRunnerTests(unittest.TestCase):
     @unittest.skipUnless(find_spec("sklearn"), "requires scikit-learn")
     def test_three_registered_plans(self):
+        typed_totals = {"A": (638, 319), "B": (1191, 593), "B2R": (2112, 1041)}
         for ds, totals in (("A", (846, 423)), ("B", (1760, 881)), ("B2R", (3818, 1891))):
             bench, view = Benchmark(ds), SourceView(ds)
             plan = runner.plan(bench, ("contract", "line"), "mando")
@@ -87,6 +136,12 @@ class MandoRunnerTests(unittest.TestCase):
             for row in plan.values():
                 self.assertEqual(len(row), 7)
                 self.assertTrue(row[AR] and row[FR])
+            typed = runner.plan(bench, ("contract", "line"), "mando_typed")
+            self.assertEqual(tuple(sum(v or 0 for v in row.values()) for row in typed.values()),
+                             typed_totals[ds])
+            for task in typed:
+                self.assertEqual(typed[task], {cat: None if cat in (AR, FR) else count
+                                               for cat, count in plan[task].items()})
             for (cat, name), label in bench.data.labels.items():
                 src = bench.data.sources[cat][name]
                 material = view.resolve(cat, src)
@@ -151,3 +206,81 @@ class MandoRunnerTests(unittest.TestCase):
             cache.write_text(json.dumps(data))
             with self.assertRaisesRegex(ValueError, "corrupt"):
                 runner.predict(*args, mode="mando")
+
+    def test_typed_cache_fanout_and_failure(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "test.sol"
+            path.write_bytes(b"one\ntwo\n")
+            material = Material(path, sha256(path.read_bytes()).hexdigest())
+            ac, tm = ("access_control", "x"), ("time_manipulation", "y")
+            units = {(material.sha256, "0.4.25", ()): (material, [ac, tm])}
+            args = units, {"0.4.25": path}, Path(tmp), "v1", 1
+            control = {}
+            with patch.object(subprocess, "run", side_effect=subprocess.TimeoutExpired("test", 1)):
+                rows, _ = runner.predict(*args, mode="mando_typed", control=control)
+            self.assertEqual(control, rows)
+            self.assertEqual((rows[ac].status, rows[tm].status), ("timeout", "timeout"))
+            self.assertFalse(list(Path(tmp).glob("*.json")))
+
+            raw = dict(nodes=[location([1]), location([2])],
+                       detectors=[finding(location([1]), check="timestamp"),
+                                  finding(location([2]), check="suicidal")])
+            result = {"by_check": mando.evidence(raw, 2)}
+            with patch.object(runner.tool, "analyze", return_value=result) as analyze:
+                for cached in (0, 1):
+                    rows, reused = runner.predict(*args, mode="mando_typed", control=control)
+                    self.assertEqual(reused, cached)
+                    self.assertEqual((rows[ac].lines, rows[tm].lines), ((2,), (1,)))
+                    self.assertEqual(control[ac], control[tm])
+                    self.assertEqual(control[ac].lines, (1, 2))
+                analyze.assert_called_once()
+            for mode in ("mando", "strict"):
+                with self.assertRaisesRegex(ValueError, "invalid cache"):
+                    runner.predict(*args, mode=mode)
+            cache, = Path(tmp).glob("*.json")
+            data = json.loads(cache.read_bytes())
+            data["predictions"]["by_check"]["findings"][0][1] = [2]
+            cache.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, "corrupt"):
+                runner.predict(*args, mode="mando_typed")
+
+    def test_typed_incomplete_pair_has_no_headline_scores(self):
+        cat = "time_manipulation"
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rows, folds = [], {}
+            for i in range(10):
+                name = f"{i}.sol"
+                raw = b"missing" if i == 0 else b"available"
+                path = root / "A" / cat / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(raw)
+                source = Source(name, name, name, sha256(raw).hexdigest(), "0.4.25")
+                rows.append((cat, source, Label(1, (1,))))
+                folds[name] = i // 2
+            bench = Benchmark(Dataset("A", rows, {}), protocol="test", fold_by_origin=folds)
+            args = SimpleNamespace(mode="mando_typed", task="both", data_root=root,
+                                   work=root / "out", fetch=False, timeout=1, prepare_only=False)
+            evidence = mando.evidence(dict(nodes=[location([1])],
+                                           detectors=[finding(location([1]))]), 1)
+
+            def analyze(material, *args):
+                return {"by_check": Prediction("tool_error") if material.read() == b"missing" else evidence}
+
+            with patch.object(runner.tool, "environment", return_value={}), \
+                    patch.object(runner.tool, "compiler", return_value=path), \
+                    patch.object(runner.tool, "analyze", side_effect=analyze):
+                with self.assertRaisesRegex(SystemExit, "Incomplete"):
+                    runner.run(bench, ("contract", "line"), args)
+            report, = (args.work / "mando_typed").glob("A/test/*/both.json")
+            doc = json.loads(report.read_text())
+            for task in ("contract", "line"):
+                typed = doc["tasks"][task][cat]
+                control = doc["untyped_control"]["tasks"][task][cat]
+                for case in (typed, control):
+                    self.assertEqual(case["failures"], {"tool_error": 1})
+                    self.assertEqual(case["analyzed"], 9)
+                    self.assertIsNone(case["metrics"])
+                    self.assertIsNone(case["pooled_metrics"])
+                self.assertEqual(typed["success_only"]["f1"], 0)
+                self.assertEqual(control["success_only"]["f1"], 1)

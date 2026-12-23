@@ -6,6 +6,7 @@ from pathlib import Path
 
 from baselines.common.datasets import ROOT, PROVIDERS
 from baselines.common.options import add_splits, benchmark
+from . import mando
 from .runner import plan, run
 
 
@@ -13,8 +14,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", required=True, type=str.upper, choices=PROVIDERS)
     parser.add_argument("--task", default="both", choices=("both", "contract", "line"))
-    parser.add_argument("--mode", default="strict", choices=("strict", "mando"),
-                        help="strict category/line matching (default) or MANDO shared alerts and CFG nodes")
+    parser.add_argument("--mode", default="strict", choices=("strict", *mando.CACHE_KEYS),
+                        help="strict matches statement lines (default), mando shares alerts across "
+                             "categories, mando_typed matches categories on the same CFG nodes")
     add_splits(parser)
     parser.add_argument("--data-root", type=Path, help="parent of A/, B/ and B2R/ source trees")
     parser.add_argument("--work", type=Path, default=ROOT / "baselines/.work/slither")
@@ -33,9 +35,12 @@ def main():
         if args.plan:
             info = {"protocol": bench.protocol, "global_sha256": bench.global_sha256,
                     "eligible": plan(bench, tasks, args.mode)}
-            if args.mode == "mando":
-                info.update(mode="mando", category_matching=False,
+            if args.mode in mando.CACHE_KEYS:
+                info.update(mode=args.mode, category_matching=args.mode == mando.TYPED,
                             evaluation_units={"contract": "file", "line": "cfg_node"})
+                if args.mode == mando.TYPED:
+                    info.update(category_rules=mando.TYPED_RULES, other_checks=mando.OTHER,
+                                mapping_blob=mando.MAPPING_BLOB, untyped_control=True)
             print(json.dumps(info, indent=2))
         else:
             run(bench, tasks, args)

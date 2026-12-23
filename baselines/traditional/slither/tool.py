@@ -64,7 +64,7 @@ def compiler(version, fetch):
 
 
 def _failed(status, mode):
-    keys = (mando.SHARED,) if mode == "mando" else RULES
+    keys = (mando.CACHE_KEYS[mode],) if mode in mando.CACHE_KEYS else RULES
     return {cat: Prediction(status) for cat in keys}
 
 
@@ -76,14 +76,14 @@ def _error(stderr, mode, message=""):
 
 
 def analyze(material, solc, timeout, mode="strict"):
-    if mode not in ("strict", "mando"):
+    if mode != "strict" and mode not in mando.CACHE_KEYS:
         raise ValueError("invalid Slither mode")
     raw = material.read()
     with TemporaryDirectory() as directory:
         root = Path(directory)
         (root / FILENAME).write_bytes(raw)
         args = [sys.executable, "-I", "-B"]
-        if mode == "mando":
+        if mode in mando.CACHE_KEYS:
             args.extend([str(mando.WORKER.resolve()), FILENAME, str(solc)])
         else:
             args.extend(["-m", "slither", FILENAME, "--solc", str(solc), *FLAGS])
@@ -99,9 +99,10 @@ def analyze(material, solc, timeout, mode="strict"):
             doc = json.loads(result.read_bytes())
             if doc["success"] is not True or doc["error"] is not None or proc.returncode:
                 return _error(proc.stderr, mode, doc.get("error"))
-            if mode == "mando":
-                row = mando.project(doc["results"], len(raw.splitlines()), material.imports)
-                return {mando.SHARED: row}
+            if mode in mando.CACHE_KEYS:
+                parse = mando.evidence if mode == mando.TYPED else mando.project
+                row = parse(doc["results"], len(raw.splitlines()), material.imports)
+                return {mando.CACHE_KEYS[mode]: row}
             return project(doc["results"], len(raw.splitlines()), material.imports)
         except (ValueError, KeyError, TypeError, AttributeError):
             return _failed("invalid_output", mode)

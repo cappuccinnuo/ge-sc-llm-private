@@ -15,6 +15,7 @@ establish the settings used in RHDA or MANDO-LLM.
 | --- | --- | --- | --- |
 | `--mode strict` (default) | A retained finding matches the target category | Distinct original statement line | AC, DoS, RE, TM, UL. AR and FR stay N/A. |
 | `--mode mando` | Any retained finding in the file | CFG node, including function nodes | All seven subsets share the same predictions. |
+| `--mode mando_typed` | A retained MANDO finding matches the target category | Same CFG nodes as MANDO | Five mapped subsets and a paired unrestricted control. AR and FR stay N/A. |
 
 MANDO mode measures whether a retained alert occurs in a file or overlaps a node
 that the dataset marks as vulnerable for a category. A score in the AR or FR column
@@ -22,19 +23,62 @@ does **not** establish a native Slither detector for that category. The contract
 decision is our extension. The [DSAA 2022 Table IV replay](mando2022/README.md)
 uses archived reports and graphs and remains a separate historical check.
 
-## Existing CPU checkout at 9c700a1
+Use [the paired comparison](#paired-category-comparison) to measure the effect
+of requiring a matching type. The standalone strict mode also changes the set
+of checks, evidence selection and localization unit.
 
-The [shared Dataset A snapshot](../../datasets/README.md) contains the exact
-source bytes and metadata used by both modes. For the detached WSL installation
-at `~/slither-cpu-40b8ffb/repo`, use [pull_cpu.sh](pull_cpu.sh) from the
-Dataset A migration commit **before checkout**. This preserves a pre-existing
-local A mirror. Set `rev` to the full ID of that commit, whose parent is
-`9c700a1`, and run the following in Bash.
+## Existing CPU checkout at 282401f
+
+The WSL checkout uses a detached revision and an external launcher. From the
+shared-A commit `282401f`, fetch the full ID of the commit that **introduced**
+[upgrade_typed.sh](upgrade_typed.sh). The helper checks the parent, leaves the
+sparse selection in place, verifies the upstream import and plans A. It backs up
+and updates only the recognized original `~/slither_update.sh`. Set `rev` to the
+40-character commit ID before running these commands.
 
 ```bash
 (
     set -eo pipefail
     cd ~/slither-cpu-40b8ffb/repo
+    git -c http.version=HTTP/1.1 fetch --no-tags --depth=2 --filter=blob:none origin "$rev"
+    git -c http.version=HTTP/1.1 show "$rev:baselines/traditional/slither/upgrade_typed.sh" | bash -s -- "$rev"
+)
+```
+
+After `SLITHER_TYPED_OK`, run `bash ~/slither_update.sh A mando_typed` for both
+tasks. `plan-A` in place of `A` prints the plan. The WSL launcher defaults to
+`mando` when the mode is omitted. It still accepts `strict` and `mando`.
+If the helper reports a custom or missing launcher, use the existing environment
+and compiler cache directly after the upgrade.
+
+```bash
+(
+    set -e
+    base="$HOME/slither-cpu-40b8ffb"
+    cd "$base/repo"
+    export MANDOHGT_WORK="$base/tools" MANDO_DATA_DIR="$base/inputs"
+    baselines/.venv-slither/bin/python -B -u -m baselines.traditional.slither \
+        --dataset A --task both --mode mando_typed --protocol file_kfold5 --work "$base/results"
+)
+```
+
+The direct command runs offline. Add `--fetch` only if a pinned compiler is
+missing. The first typed run needs fresh observations. It leaves prior MANDO
+and strict caches and reports intact.
+
+## Existing CPU checkout at 9c700a1
+
+The [shared Dataset A snapshot](../../datasets/README.md) contains the exact
+source bytes and metadata used by all modes. For the detached WSL installation
+at `~/slither-cpu-40b8ffb/repo`, use [pull_cpu.sh](pull_cpu.sh) from the
+Dataset A migration commit **before checkout**. This preserves a pre-existing
+local A mirror. First run the migration below, then the typed upgrade above.
+
+```bash
+(
+    set -eo pipefail
+    cd ~/slither-cpu-40b8ffb/repo
+    rev=282401f49c37d75837f9ea85afbbb77f55cfad05
     git -c http.version=HTTP/1.1 fetch --no-tags --depth=2 --filter=blob:none origin "$rev"
     git -c http.version=HTTP/1.1 show "$rev:baselines/traditional/slither/pull_cpu.sh" | bash -s -- "$rev"
 )
@@ -57,6 +101,7 @@ bash baselines/envs/tool-slither/setup.sh
 source baselines/.venv-slither/bin/activate
 python -m baselines check --dataset all
 python -m baselines.traditional.slither --mode mando --dataset A --plan
+python -m baselines.traditional.slither --mode mando_typed --dataset A --task both --fetch
 for dataset in A B B2R; do
     python -m baselines.traditional.slither --mode mando --dataset "$dataset" --task both --fetch
 done
@@ -77,7 +122,7 @@ python -m baselines.traditional.slither --mode strict --dataset B2R --task both 
   Changing folds reuses successful decisions and recomputes both task scores.
 - `--work` defaults to `baselines/.work/slither`. The aggregate report is
   `<work>/<dataset>/<protocol>/<split digest prefix>/<task>.json` in strict mode.
-  MANDO reports use `<work>/mando/<dataset>/<protocol>/<split digest prefix>/<task>.json`.
+  The two CFG modes insert `mando/` or `mando_typed/` after `<work>/`.
   Modes have separate caches. Use another work directory to keep independent reruns.
 
 ## MANDO evaluation on Slither 0.11.3
@@ -110,14 +155,16 @@ as the reports. No pretrained model, saved graph or legacy environment is requir
    overlap a reference annotation, `files_without_positive_nodes` records the file.
    Do not add synthetic nodes for uncovered annotations.
 
-| Dataset | Contract file/category pairs | Localization file/category pairs |
-| --- | ---: | ---: |
-| A | 846 | 423 |
-| B | 1,760 | 881 |
-| B2R | 3,818 | 1,891 |
+| Dataset | mando contract | mando line | mando_typed contract | mando_typed line |
+| --- | ---: | ---: | ---: | ---: |
+| A | 846 | 423 | 638 | 319 |
+| B | 1,760 | 881 | 1,191 | 593 |
+| B2R | 3,818 | 1,891 | 2,112 | 1,041 |
 
-These are input counts before execution. The registered B view already excludes
-134 pairs. B2R keeps 18 positive pairs for contract evaluation only.
+These are file/category pairs before execution. The `A_OK`, `B_OK` and `B2R_OK`
+inventory lines describe all seven subsets. Read `eligible` in the plan for
+mode-specific counts. The registered B view already excludes 134 pairs.
+B2R keeps 18 positive pairs for contract evaluation only.
 
 **Reading the JSON.** For each task and category, `metrics` gives the equally
 weighted five-fold mean. `pooled_metrics` computes scores once from all held-out
@@ -128,6 +175,42 @@ inside each category for the number of files or nodes scored. Top-level `units`
 counts distinct compilation units. Check `coverage` and `failures` before reporting.
 Both aggregate metric fields are null on an incomplete cell. `success_only` and
 `pooled_success_only` are diagnostics.
+
+## Paired category comparison
+
+`mando_typed` runs the same 16 checks and worker as `mando` on inputs from
+the five supported subsets. The two decisions share each compilation, retained
+first-element range, node order, reference mask, file split and failure.
+The filter is applied to each finding **before** pooling locations. A file
+present in two subsets can therefore receive different predictions.
+
+| Target | Slither 0.11.3 checks retained for that target |
+| --- | --- |
+| AC | `arbitrary-send-eth`, `controlled-delegatecall`, `suicidal`, `tx-origin` |
+| DoS | `calls-loop` |
+| RE | `reentrancy-benign`, `reentrancy-eth`, `reentrancy-no-eth` |
+| TM | `timestamp` |
+| UL | `low-level-calls`, `unused-return` |
+| Other, control only | `incorrect-equality`, `locked-ether`, `uninitialized-local`, `uninitialized-state`, `uninitialized-storage` |
+| AR and FR | No mapped check. Both arms show `unsupported` and N/A. |
+
+The table follows the [SmartBugs CSV](https://github.com/smartbugs/smartbugs-results/blob/f7b1728df62740f7e043f8f86645ad3a60465793/metadata/vulnerabilities_mapping.csv#L67-L96)
+with the same ID translation as `mando`. The historical DoS and UL column
+names map to `denial_of_service` and `unchecked_low_level_calls`. A file
+with only a timestamp warning is negative for RE in the typed arm and
+positive in its control. A retained matching check with an empty range can
+flag a file but contributes no predicted nodes. Broad function nodes can
+still overlap two different lines. The metric remains node-level F1.
+
+Read `tasks[task][category]` for typed scores and
+`untyped_control.tasks[task][category]` for the same-run unrestricted
+comparison. Both arms have per-fold counts. The console shows typed `F1`,
+unrestricted `control-F1` and `delta-pp` (100 times typed minus unrestricted
+five-fold mean Buggy-F1). For pooled comparisons use `pooled_metrics` in
+**both** arms. Requiring a matching check can remove both true and false
+positives. A higher F1 is possible even with fewer true positives.
+Use the standalone seven-subset `mando` run for the unrestricted AR and FR
+diagnostics. Never mix these two cells into a five-category comparison.
 
 ## Predeclared category mapping
 
@@ -181,9 +264,11 @@ tool failures. A file may occur in more than one category.
 The timeout is 120 seconds per unit by default. Change it with `--timeout`.
 Successful observations are cached by source, compiler, import mask, projection
 policy, environment and analyzer configuration. MANDO stores the shared retained
-check IDs, alert lines and node spans with a checksum. Its cache key includes the
-worker digest. Temporary raw output is
-discarded. No reference labels or fold IDs enter the cache key. Failures remain
+check IDs, union of alert lines and node spans with a checksum. Its cache key
+includes the worker digest. The old union loses the association between a check
+and its lines. The separate typed cache retains each check with its own lines
+and records the mapping and projection version in the settings used for the key.
+Temporary raw output is discarded. No reference labels or fold IDs enter the cache key. Failures remain
 uncached. Rerun the same command after a timeout or interruption. An incomplete
 run writes its report and exits nonzero. Full input verification is still required
 on replay. Do not commit local caches or source copies.

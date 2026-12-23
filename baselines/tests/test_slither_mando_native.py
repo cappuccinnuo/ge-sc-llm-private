@@ -77,3 +77,38 @@ class MandoNativeTests(unittest.TestCase):
                             self.assertEqual(tuple(row[k] for k in ("tp", "fp", "fn", "tn")), expected)
                             for metric in ("f1", "macro_f1"):
                                 self.assertEqual(row["pooled_metrics"][metric], 0 if miss else 1)
+
+                # The same two sources appear in all seven subsets. The positive
+                # source emits timestamp, so only TM should keep those predictions.
+                with patch.object(dataset_b, "overlay", return_value=overlay), \
+                        patch.object(args, "mode", "mando_typed"):
+                    runner.run(bench, ("contract", "line"), args)
+                typed_folder = args.work / "mando_typed" / bench.name / bench.protocol
+                typed_path, = typed_folder.glob("*/both.json")
+                typed = json.loads(typed_path.read_bytes())
+                self.assertEqual(json.loads(path.read_bytes()), report)
+                self.assertEqual(typed["mode"], "mando_typed")
+                self.assertTrue(typed["category_matching"])
+                self.assertFalse(typed["untyped_control"]["category_matching"])
+                self.assertEqual(typed["evaluation_units"], report["evaluation_units"])
+                self.assertEqual(typed["settings"]["rules"], report["settings"]["rules"])
+                self.assertEqual(typed["settings"]["worker_sha256"], report["settings"]["worker_sha256"])
+                self.assertEqual((typed["units"], typed["cached"]), (2, 2 if shift else 0))
+                for task, cases in typed["tasks"].items():
+                    self.assertEqual(set(cases), set(CATEGORIES))
+                    for cat, row in cases.items():
+                        control = typed["untyped_control"]["tasks"][task][cat]
+                        if cat in ("arithmetic", "front_running"):
+                            self.assertEqual(row["status"], "unsupported")
+                            self.assertIsNone(row["metrics"])
+                            self.assertEqual(control, row)
+                            continue
+                        self.assertEqual(control, report["tasks"][task][cat])
+                        for field in ("units", "files", "coverage", "split_sha256", "failures"):
+                            self.assertEqual(row[field], control[field])
+                        if cat == "time_manipulation":
+                            self.assertEqual(row, control)
+                        else:
+                            self.assertEqual(row["tp"] + row["fp"], 0)
+                            self.assertEqual(row["fn"], control["tp"])
+                            self.assertEqual(row["metrics"]["f1"], 0)
