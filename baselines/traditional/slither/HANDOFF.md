@@ -12,7 +12,9 @@ records the RHDA Table 3 comparison slot. Slither localization is supplementary.
 | `mando` | 16 | Any retained check | Any retained range overlapping a CFG node | Seven subsets |
 | `mando_typed` | Same 16 | Match the target category | Only matching ranges on the same CFG nodes | Five categories and a paired unrestricted control |
 
-The Python CLI defaults to `strict`. The WSL launcher defaults to `mando`.
+On another computer, follow [the fresh CPU guide](FRESH_CPU.md) from the
+private Git fetch through the offline run. Its example explicitly selects
+`mando`. The Python CLI defaults to `strict`. The original WSL launcher defaults to `mando`.
 Use [the CPU upgrade](README.md#existing-cpu-checkout-at-282401f) for the
 detached shared-A checkout, then `bash ~/slither_update.sh A mando_typed`.
 For the older `9c700a1` checkout, first complete the
@@ -28,7 +30,7 @@ For the older `9c700a1` checkout, first complete the
 | [7bca654](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/7bca654df6d946a773e73a1f03f4a796e18b782c) | Added the independent DSAA 2022 historical Table IV replay. |
 | [9c700a1](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/9c700a110f6f18c30aad8483a7e9d8156a8265b2) | Added `--mode mando` for the seven benchmark subsets and both tasks, with distinct caches and reports. Kept the original strict mode as the default. |
 | [282401f](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/282401f49c37d75837f9ea85afbbb77f55cfad05) | Restored the original A bytes under `baselines/datasets/A`, preserved the split digest and migrated the sparse CPU checkout. |
-| 2026-12-23 | Added `mando_typed`, its independent cache, paired scores, regression tests and a scoped CPU launcher upgrade. |
+| [3bd77cf](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/3bd77cff9d26678c08ff5802e85c983d7bd6a7c5) | Added `mando_typed`, its independent cache, paired scores, regression tests and a scoped CPU launcher upgrade. |
 
 The [source inventory](UPSTREAM.md) pins `crytic/slither` tag `0.11.3` at
 `f571b6b666d22045ae27dd1fc99024e3f951f1ee`. Preserve the [AGPL-3.0 license](upstream/LICENSE)
@@ -58,6 +60,14 @@ Check [coverage and failure handling](../../evaluation/README.md) before compari
 
 ## Reproduce and verify
 
+For a new machine, [the sparse instructions](FRESH_CPU.md) select only the
+requested data. B2R preparation requires both `hcg/datasets/dataset_b_compiled/`
+and `hcg/datasets/dataset_b2r_compiled/`. The B2R manifest refers to 504
+distinct files in the first directory and 189 in the second. A plan checks
+the split without opening these files. See the [older launcher workaround](README.md#b2r-on-the-older-sparse-wsl-checkout)
+when switching directly from A to B2R.
+
+The commands below assume a full checkout.
 Use the repository root in Linux or WSL2 with Python 3.12. One clone contains
 the adapter and the full Slither package. Keep the legacy graph environment separate.
 
@@ -351,6 +361,18 @@ projector. All shared results and all 2,500 category-filtered projections agreed
 An isolated sparse checkout with substitute commit IDs exercised launcher
 backup, repeat upgrades, rejection of tracked changes and all three A plans.
 These checks supply no new corpus scores.
+
+### New computer guide verification
+
+The [fresh CPU guide](FRESH_CPU.md) targets the executable revision `3bd77cf`.
+A local Git fixture used the verified adapter and manifests with a substitute
+commit ID. A fresh Python 3.12.16 environment passed the 540-file check and
+ten tests with a cached native solc 0.4.25. The documented launcher passed all
+nine dataset and mode plans. Git's sparse selection was checked against the
+repository paths, including both B2R source directories when starting without B.
+This covers the Linux setup and selection logic. Windows installation, private
+GitHub sign-in, the optional Python download and full corpus runs were outside
+that test.
 
 ## Next verification
 

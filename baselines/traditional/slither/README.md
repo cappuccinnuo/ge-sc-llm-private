@@ -1,5 +1,13 @@
 # Slither 0.11.3 on A, B and B2R
 
+**New computer? Start with [the CPU setup and reproduction guide](FRESH_CPU.md).**
+It covers Ubuntu and WSL2, a Slither-only checkout, Python 3.12, a smoke test
+and the commands to plan, prepare and run both tasks. After setup, use
+`bash ~/slither-cpu/run.sh A mando plan` to check the original A experiment.
+Choose `mando_typed` for the paired comparison. The new checkout runs directly
+from the repository.
+The upgrade helpers below apply only to the earlier WSL installation.
+
 This adapter runs the [checked-in Slither package](upstream/slither/) from
 [the official release](https://github.com/crytic/slither/tree/f571b6b666d22045ae27dd1fc99024e3f951f1ee).
 See the [handoff](HANDOFF.md) for the reproduction history and the
@@ -33,13 +41,13 @@ The WSL checkout uses a detached revision and an external launcher. From the
 shared-A commit `282401f`, fetch the full ID of the commit that **introduced**
 [upgrade_typed.sh](upgrade_typed.sh). The helper checks the parent, leaves the
 sparse selection in place, verifies the upstream import and plans A. It backs up
-and updates only the recognized original `~/slither_update.sh`. Set `rev` to the
-40-character commit ID before running these commands.
+and updates only the recognized original `~/slither_update.sh`.
 
 ```bash
 (
     set -eo pipefail
     cd ~/slither-cpu-40b8ffb/repo
+    rev=3bd77cff9d26678c08ff5802e85c983d7bd6a7c5
     git -c http.version=HTTP/1.1 fetch --no-tags --depth=2 --filter=blob:none origin "$rev"
     git -c http.version=HTTP/1.1 show "$rev:baselines/traditional/slither/upgrade_typed.sh" | bash -s -- "$rev"
 )
@@ -65,6 +73,21 @@ and compiler cache directly after the upgrade.
 The direct command runs offline. Add `--fetch` only if a pinned compiler is
 missing. The first typed run needs fresh observations. It leaves prior MANDO
 and strict caches and reports intact.
+
+### B2R on the older sparse WSL checkout
+
+Before the first B2R run with the old launcher, include the 504 shared B
+files. The launcher selects the B2R directory alone when starting from A.
+`plan-B` only loads metadata. The following command adds the missing source
+directory without running B or removing earlier selections.
+
+```bash
+printf '%s\n' /hcg/datasets/dataset_b_compiled/ |
+    git -C "$HOME/slither-cpu-40b8ffb/repo" -c http.version=HTTP/1.1 sparse-checkout add --stdin
+```
+
+Then use `bash ~/slither_update.sh B2R mando_typed` on the upgraded installation.
+The [new computer guide](FRESH_CPU.md) already selects both source directories.
 
 ## Existing CPU checkout at 9c700a1
 
@@ -93,6 +116,8 @@ upgrade keeps `bash ~/slither_update.sh A mando` available for a separate run.
 
 ## Run from the repository root
 
+These examples assume a full checkout. For a sparse checkout, use
+[the per-dataset commands](FRESH_CPU.md#4-select-a-dataset-and-reproduce-both-tasks).
 Run [setup](../../envs/tool-slither/README.md) once per checkout, including when
 migrating from a wheel installation. Activate the environment in each new shell.
 
