@@ -10,7 +10,9 @@
 | [llm](llm/README.md) | Reserved for future inference comparisons |
 
 The Slither profile has a tested, isolated [installation](tool-slither/README.md).
-Other profiles remain provisional. Check each method's environment before use.
+The [SmartCheck setup](tool-smartcheck/README.md) builds the pinned Java
+release in a separate directory. Check its native probes before using it.
+Other profiles remain provisional.
 
 ## Deployment plan
 

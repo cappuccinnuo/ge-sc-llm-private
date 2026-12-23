@@ -4,7 +4,10 @@ This branch organizes the SemGraph comparison by **method family** and **evaluat
 Both families use the [shared input interface](common/README.md) for A, B and B2R.
 [Slither 0.11.3](traditional/slither/README.md) supports contract detection and a
 supplementary source-line evaluation in strict mode. Its optional MANDO mode
-uses shared alerts for seven file subsets and graph-node localization. See [setup](envs/tool-slither/README.md),
+uses shared alerts for seven file subsets and graph-node localization.
+[SmartCheck v2.0](traditional/smartcheck/README.md) provides strict, shared
+and type-matched modes with a separate [historical replay](traditional/smartcheck/REPLAY.md).
+See [Slither setup](envs/tool-slither/README.md), [SmartCheck setup](envs/tool-smartcheck/README.md),
 [local source mirrors](datasets/README.md) and the [implementation plan](../docs/baselines_plan.md).
 
 Each registered method has an English `HANDOFF.md` beside its README. Start

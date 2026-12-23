@@ -3,7 +3,7 @@
 | Method | RHDA comparison | First check |
 | --- | --- | --- |
 | [Slither](slither/README.md) | Contract, Table 3 | [Run both tasks](slither/README.md) in strict or MANDO mode |
-| [SmartCheck](smartcheck/README.md) | Contract, Table 3 | Parser coverage |
+| [SmartCheck](smartcheck/README.md) | Contract, Table 3 | [Build and check](../envs/tool-smartcheck/README.md) or [replay Table IV](smartcheck/REPLAY.md) |
 | [Mythril](mythril/README.md) | Additional candidate | Timeouts and category coverage |
 
 The [registry](../registry.csv) records the scope of the main comparison.
@@ -24,9 +24,11 @@ Keep the RHDA membership unchanged when adding supplementary tables.
 
 ## MANDO comparison
 
-[Slither MANDO mode](slither/README.md#choose-a-protocol) shares one alert set
-across seven category subsets. It scores nodes in the localization task and adds
-a file-level comparison. Label both outputs as category-agnostic. The strict
+[Slither](slither/README.md#choose-a-protocol) and [SmartCheck](smartcheck/README.md#choose-a-comparison)
+each share one tool-specific alert set in MANDO mode
+across seven category subsets. Both score CFG nodes for localization and files
+for detection. Label both outputs as category-agnostic. The paired typed mode
+requires a matching category and reports a shared control on the same files. The strict
 policy below continues to apply to the original contract and source-line tables.
 
 ## Proposed reporting policy
