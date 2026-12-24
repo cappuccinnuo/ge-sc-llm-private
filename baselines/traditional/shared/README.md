@@ -10,17 +10,21 @@ No GPU, model weights, external WSL launcher or previous benchmark is required.
 
 Install the base packages once. SmartCheck also requires Maven 3 and a complete
 JDK 8 with `javac`. See its [Java setup](../../envs/tool-smartcheck/README.md)
-for a non-default JDK. The other two tools do not use Java.
+for a non-default JDK. For [Securify 1.0](../../envs/tool-securify/README.md),
+use OpenJDK 17 or 21 and the native dependencies below. The base
+`build-essential` package provides `g++`.
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y git ca-certificates build-essential python3 python3-venv util-linux
 # Only for SmartCheck
 sudo apt-get install -y openjdk-8-jdk-headless maven
+# Only for Securify 1.0
+sudo apt-get install -y openjdk-17-jre-headless dpkg libsqlite3-0 zlib1g libgomp1
 ```
 
-Set `tool` to `slither`, `smartcheck` or `mythril`. Set `DATASET` to `A`, `B` or
-`B2R`. The first block stops on error and leaves any existing checkout intact.
+Set `tool` to `slither`, `smartcheck`, `mythril` or `securify`. Set `DATASET` to
+`A`, `B` or `B2R`. The first block stops on error and leaves any existing checkout intact.
 The second block starts the long run only after the preparation checks pass.
 
 ```bash
@@ -49,8 +53,25 @@ The directory suffix `-a` is a local convention. The exported `DATASET` chooses
 the data. Keep that setting in each shell. The launcher defaults to A and
 runs both tasks in all three modes. To request a single mode use `run strict`,
 `run mando` or `run mando_typed`. The Python CLIs still default to `strict`.
-Slither runs serially. SmartCheck and Mythril accept `WORKERS=2`, default 1.
+Slither runs serially. SmartCheck, Mythril and Securify accept `WORKERS=2`, default 1.
 Each concurrent worker consumes additional RAM.
+
+### Replay the historical Securify row
+
+Start with a [replay-only checkout](../securify/mando2022/README.md#run-offline)
+or use the Securify checkout above. From the repository root, use the command
+below in place of `prepare`, `plan` and `run`. It reads stored predictions and
+graph labels for 128 file/category entries with system Python 3.10 or newer.
+No JRE, compiler or virtual environment is required.
+
+```bash
+bash baselines/traditional/securify/run.sh replay
+```
+
+The default replay runs offline. Append `--verify` to rebuild from pinned
+upstream files over the network or `--mirror DIRECTORY` to rebuild from local
+copies. See [historical coverage and scoring](../securify/mando2022/README.md)
+before comparing this output with a new detector run.
 
 ## What is shared
 
@@ -72,7 +93,7 @@ An unavailable mapping remains `unsupported`. A failed observation remains
 
 ## Select data and reuse verified artifacts
 
-The three `A.paths` files are complete, tool-specific A selections. Git adds
+The four `A.paths` files are complete, tool-specific A selections. Git adds
 missing paths without replacing existing selections. A includes 846 source
 copies. B and B2R use [compiled.paths](compiled.paths) plus [B.paths](B.paths)
 or [B2R.paths](B2R.paths). B2R references both overlay directories. It can
@@ -90,8 +111,8 @@ bash "baselines/traditional/$tool/run.sh" run
 ```
 
 For a new sparse checkout only the selected corpus is materialized. On an
-existing checkout previous selections are preserved. The scripts confine
-network access to preparation. Planning verifies populations. Execution
+existing checkout previous selections are preserved. For new detector runs, only
+preparation uses the network. Planning verifies populations. Execution
 reuses valid observations and retries failures. Full-clone users can call
 the same scripts directly. If a partial clone uses cone mode and lacks the
 necessary files, use the non-cone instructions above in a separate directory.
@@ -126,7 +147,7 @@ is unnecessary. A failed Git transfer may be retried from the step that
 failed. A failed initial clone may leave no directory. Keep TLS verification
 enabled. Recreate environments on a different computer.
 
-Each launch records the revision in `baselines/.work/<tool>-<lowercase-dataset>/logs/`.
+Each `prepare`, `plan` or `run` records the revision in `baselines/.work/<tool>-<lowercase-dataset>/logs/`.
 The adjacent `results/` contains tool-private caches and JSON reports.
 Record the mode, dataset, protocol, work path, tool version, compiler identities,
 coverage and failures alongside the results. The Python CLI uses its own

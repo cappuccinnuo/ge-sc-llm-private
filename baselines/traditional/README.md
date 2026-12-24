@@ -1,6 +1,6 @@
 # Traditional detection
 
-[Start with one tool on a clean computer](shared/README.md). The three adapters
+[Start with one tool on a clean computer](shared/README.md). The four adapters
 have separate environments, upstream verification, decisions, caches and reports.
 Only the data API, verified compiler acquisition, [parser source](../envs/tool-cfg/README.md),
 node coordinates and evaluation conventions are shared.
@@ -10,6 +10,7 @@ node coordinates and evaluation conventions are shared.
 | [Slither](slither/README.md) | Contract, Table 3 | [Run both tasks](slither/README.md) in strict or MANDO mode |
 | [SmartCheck](smartcheck/README.md) | Contract, Table 3 | [Build and check](../envs/tool-smartcheck/README.md) or [replay Table IV](smartcheck/REPLAY.md) |
 | [Mythril](mythril/README.md) | Additional candidate, both tasks | [Verify the two environments](../envs/tool-mythril/README.md) and check native coverage |
+| [Securify 1.0](securify/README.md) | Additional candidate, both tasks | [Prepare the runtime](../envs/tool-securify/README.md) or [replay MANDO Table IV](securify/mando2022/README.md) |
 
 The [registry](../registry.csv) records the scope of the main comparison.
 A tool can also enter a separate localization comparison once the mapping,
@@ -29,12 +30,19 @@ Keep the RHDA membership unchanged when adding supplementary tables.
 
 ## MANDO comparison
 
-[Slither](slither/README.md#choose-a-protocol), [SmartCheck](smartcheck/README.md#choose-a-comparison)
-and [Mythril](mythril/README.md) each share one tool-specific alert set in MANDO mode
-across seven category subsets. All three score CFG nodes for localization and files
+[Slither](slither/README.md#choose-a-protocol), [SmartCheck](smartcheck/README.md#choose-a-comparison),
+[Mythril](mythril/README.md) and [Securify](securify/README.md) each share one tool-specific
+alert set in MANDO mode across seven category subsets. All four score CFG nodes for localization and files
 for detection. Label both outputs as category-agnostic. The paired typed mode
 requires a matching category and reports a shared control on the same files. The strict
 policy below continues to apply to the original contract and source-line tables.
+
+Securify maps violations to access control, front running, reentrancy and
+unchecked low-level calls in `strict` and `mando_typed`. The other three categories
+remain unsupported in those modes. The separate [MANDO 2022 replay](securify/mando2022/README.md)
+scores 128 historical file/category entries using archived Securify results.
+Keep those scores separate from fresh runs on A, B and B2R. For example, A
+has 423 eligible localization entries across all seven categories.
 
 ## Proposed reporting policy
 

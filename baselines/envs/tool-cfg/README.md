@@ -3,8 +3,8 @@
 The [540-file release](UPSTREAM.md) holds the original Slither 0.11.3 package
 and build files. Its Git tree is `a16757d751324941316d673ba6322f11ce0c0ef8`.
 The source moved intact from the former Slither adapter directory. Slither
-uses its detector API. SmartCheck and Mythril use its parser exclusively
-in the [coordinate worker](../../traditional/shared/cfg_worker.py).
+uses its detector API. SmartCheck, Mythril and Securify use its parser
+exclusively in the [coordinate worker](../../traditional/shared/cfg_worker.py).
 The parser enumerates nodes. It never consumes a prior analysis or runs a
 detector. The native Mythril worker has a separate Python 3.10 environment.
 

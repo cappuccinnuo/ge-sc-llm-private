@@ -1,4 +1,4 @@
-"""Full-checkout guards for the three one-tool releases and their frozen protocols."""
+"""Full-checkout guards for the one-tool releases and their frozen protocols."""
 import ast
 import json
 import subprocess
@@ -7,17 +7,21 @@ import unittest
 from hashlib import sha256
 from importlib.util import find_spec
 from pathlib import Path
+from shutil import copy2, copytree
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from baselines.common.inputs import Benchmark
+from baselines.common.inputs import Benchmark, read_snapshot
 from baselines.traditional.mythril import runner as mythril, snapshot
-from baselines.traditional.shared import cfg, mando2022, solc_batch
+from baselines.traditional.securify import runner as securify
+from baselines.traditional.shared import cfg, compilers, mando2022, solc_batch
 from baselines.traditional.slither import runner as slither
 from baselines.traditional.slither.mando2022 import replay
 from baselines.traditional.smartcheck import runner as smartcheck
 
 ROOT = Path(__file__).resolve().parents[2]
-TOOLS = {"slither": slither, "smartcheck": smartcheck, "mythril": mythril}
+FROZEN_TOOLS = {"slither": slither, "smartcheck": smartcheck, "mythril": mythril}
+TOOLS = {**FROZEN_TOOLS, "securify": securify}
 TRAD = ROOT / "baselines/traditional"
 # Captured at 50914dc, before the package changes. Includes null unsupported slots.
 PLANS = {
@@ -84,15 +88,58 @@ class PortabilityTests(unittest.TestCase):
             bench = Benchmark(ds)
             bench.verify()
             plan = {"folds": bench.global_sha256}
-            for name, runner in TOOLS.items():
+            for name, runner in FROZEN_TOOLS.items():
                 plan[name] = {mode: runner.plan(bench, ("contract", "line"), mode)
                               for mode in ("strict", "mando", "mando_typed")}
             self.assertEqual(sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest(), expected)
             versions.update(solc_batch.versions_for(ds))
         self.assertEqual(versions, set(solc_batch.BLOBS))
 
+    @unittest.skipUnless(find_spec("sklearn"), "requires the scoring environment")
+    def test_securify_plans(self):
+        supported = {"access_control", "front_running", "reentrancy", "unchecked_low_level_calls"}
+        for ds in PLANS:
+            bench = Benchmark(ds)
+            rows = read_snapshot(ds)
+            for mode in ("strict", "mando", "mando_typed"):
+                expected = {"contract": {}, "line": {}}
+                for (cat, task), row in rows.items():
+                    eligible = mode == "mando" or cat in supported
+                    expected[task][cat] = int(row["files"]) if eligible else None
+                with self.subTest(dataset=ds, mode=mode):
+                    self.assertEqual(securify.plan(bench, ("contract", "line"), mode), expected)
+
+    def test_securify_replay_without_preparation(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp) / "baselines" / "traditional"
+            adapter = root / "securify"
+            adapter.mkdir(parents=True)
+            for name in ("run.sh", "__init__.py"):
+                copy2(TRAD / "securify" / name, adapter)
+            copytree(TRAD / "securify" / "mando2022", adapter / "mando2022")
+            (root / "shared").mkdir()
+            for name in ("mando2022.py", "mando2022.json"):
+                copy2(TRAD / "shared" / name, root / "shared")
+            result = subprocess.run(["bash", str(adapter / "run.sh"), "replay"], cwd=tmp,
+                                    text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("128 file/category entries", result.stdout)
+            self.assertFalse((root.parent / ".work").exists())
+
+    def test_compiler_fetch_and_reuse(self):
+        raw = b"mock release"
+        build = ("release", sha256(raw).hexdigest())
+        with TemporaryDirectory() as tmp, \
+                patch.object(compilers.sources, "solc_dir", return_value=Path(tmp)), \
+                patch.object(compilers.config, "solc_build", return_value=build), \
+                patch.object(compilers, "_download", return_value=raw) as download:
+            installed = compilers.compiler("0.4.25", fetch=True)
+            self.assertEqual(installed.read_bytes(), raw)
+            self.assertEqual(compilers.compiler("0.4.25", fetch=False), installed)
+            download.assert_called_once_with("release")
+
     def test_isolated_imports_with_only_one_adapter(self):
-        # Forbid the two private adapters even if a full checkout is available.
+        # Forbid other private adapters even if a full checkout is available.
         for owner in TOOLS:
             program = f"""
 import importlib, sys
@@ -100,7 +147,7 @@ for other in {sorted(TOOLS.keys() - {owner})!r}:
     sys.modules['baselines.traditional.' + other] = None
 for module in ('__main__', 'runner', 'projection', 'tool', 'verify'):
     importlib.import_module('baselines.traditional.{owner}.' + module)
-if '{owner}' == 'smartcheck':
-    importlib.import_module('baselines.traditional.smartcheck.mando2022')
+if '{owner}' in ('smartcheck', 'securify'):
+    importlib.import_module('baselines.traditional.{owner}.mando2022')
 """
             subprocess.run([sys.executable, "-B", "-c", program], cwd=ROOT, check=True)

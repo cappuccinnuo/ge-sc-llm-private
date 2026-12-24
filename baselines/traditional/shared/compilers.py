@@ -1,6 +1,7 @@
 """Resolve only registered, SHA-256 verified Linux solc releases."""
 import os
 from hashlib import sha256
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.request import Request, urlopen
 

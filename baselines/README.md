@@ -1,8 +1,8 @@
 # SemGraph baseline comparisons
 
 **One-tool CPU checkouts.** Follow the [portable Linux and WSL2 guide](traditional/shared/README.md)
-to pull, install and run Slither, SmartCheck or Mythril independently.
-All three launchers support A, B and B2R with both evaluation tasks.
+to pull, install and run Slither, SmartCheck, Mythril or Securify independently.
+All four launchers support A, B and B2R with both evaluation tasks.
 
 This branch organizes the SemGraph comparison by **method family** and **evaluation task**.
 Both families use the [shared input interface](common/README.md) for A, B and B2R.
@@ -15,6 +15,9 @@ and type-matched modes with a separate [historical replay](traditional/smartchec
 as a separate candidate. Its [CPU setup](envs/tool-mythril/README.md) isolates the
 native release from the scoring and CFG environment. The [Dataset A Git launcher](traditional/mythril/README.md#dataset-a-from-git)
 supports a narrow checkout and a combined three-mode run on Linux or WSL2.
+[Securify 1.0](traditional/securify/README.md) has a [separate runtime](envs/tool-securify/README.md).
+Use its three modes for new measurements. The [128-entry replay](traditional/securify/mando2022/README.md)
+recomputes historical MANDO metrics from archived observations without running the detector.
 See [Slither setup](envs/tool-slither/README.md), [SmartCheck setup](envs/tool-smartcheck/README.md),
 [local source mirrors](datasets/README.md) and the [implementation plan](../docs/baselines_plan.md).
 
@@ -31,7 +34,7 @@ adapter. Its original source and local changes are tracked separately.
 
 The [registry](registry.csv) follows [RHDA](https://doi.org/10.1016/j.engappai.2026.116074),
 section 4.2 and Tables 3 and 5. The tables have 8 and 6 comparator rows with 2 methods
-in common, giving 12 distinct comparison methods. The paper's own model and four additional
+in common, giving 12 distinct comparison methods. The paper's own model and five additional
 candidates have a separate scope. See the [task definitions](evaluation/README.md)
 before interpreting a paper's use of the term "line-level".
 
@@ -42,7 +45,7 @@ and the next checks. A planned entry describes outstanding work.
 
 | Method family | Handoffs |
 | --- | --- |
-| Traditional analysis | [Slither](traditional/slither/HANDOFF.md), [SmartCheck](traditional/smartcheck/HANDOFF.md), [Mythril](traditional/mythril/HANDOFF.md) |
+| Traditional analysis | [Slither](traditional/slither/HANDOFF.md), [SmartCheck](traditional/smartcheck/HANDOFF.md), [Mythril](traditional/mythril/HANDOFF.md), [Securify](traditional/securify/HANDOFF.md) |
 | Contract classification | [SaferSC](deep_learning/contract/safersc/HANDOFF.md), [ReGVD](deep_learning/contract/regvd/HANDOFF.md), [EA-RGCN](deep_learning/contract/ea_rgcn/HANDOFF.md), [MRN-GCN](deep_learning/contract/mrn_gcn/HANDOFF.md) |
 | Line localization | [GCN](deep_learning/line/gcn/HANDOFF.md), [GAT](deep_learning/line/gat/HANDOFF.md), [GraphSAGE](deep_learning/line/graphsage/HANDOFF.md), [GGNN](deep_learning/line/ggnn/HANDOFF.md) |
 | Both tasks | [MANDO-HGT](deep_learning/shared/mando_hgt/HANDOFF.md), [MVD-HG](deep_learning/shared/mvd_hg/HANDOFF.md), [MANDO](deep_learning/shared/mando/HANDOFF.md), [MANDO-LLM](deep_learning/shared/mando_llm/HANDOFF.md), [GraphCodeBERT](deep_learning/shared/graphcodebert/HANDOFF.md), [RHDA](deep_learning/shared/rhda/HANDOFF.md) |

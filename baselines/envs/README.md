@@ -8,6 +8,7 @@
 | [tool-slither](tool-slither/README.md) | Standalone Slither comparison |
 | [tool-smartcheck](tool-smartcheck/README.md) | SmartCheck runtime |
 | [tool-mythril](tool-mythril/README.md) | Mythril 0.24.8 native worker and separate scoring environment |
+| [tool-securify](tool-securify/README.md) | Securify 1.0 runtime and isolated scoring environment |
 | [llm](llm/README.md) | Reserved for future inference comparisons |
 
 The Slither profile has a tested, isolated [installation](tool-slither/README.md).
@@ -15,6 +16,9 @@ The [SmartCheck setup](tool-smartcheck/README.md) builds the pinned Java
 release in a separate directory. Check its native probes before using it.
 The [Mythril setup](tool-mythril/README.md) checks the release, verifies Slither
 for node coordinates and runs two fixed synthetic probes.
+See the [Securify setup](tool-securify/README.md) for Java and native build
+requirements. Its [historical replay](../traditional/securify/mando2022/README.md)
+uses only the Python standard library.
 Other profiles remain provisional.
 
 ## Deployment plan

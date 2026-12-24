@@ -5,7 +5,7 @@ umask 077
 fail() { printf 'ERROR %s\n' "$*" >&2; exit 1; }
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
 tool=${1:-}
-case "$tool" in slither|smartcheck|mythril) shift ;; *) fail 'Choose slither, smartcheck or mythril.' ;; esac
+case "$tool" in slither|smartcheck|mythril|securify) shift ;; *) fail 'Choose slither, smartcheck, mythril or securify.' ;; esac
 action=${1:-prepare}
 mode=${2:-all}
 ds=${DATASET:-A}
@@ -16,6 +16,9 @@ case "$action" in
         echo "DATASET=A bash $adapter/run.sh prepare"
         echo "DATASET=A bash $adapter/run.sh {plan|run} [all|strict|mando|mando_typed]"
         echo "Datasets: A (default), B, B2R. Both tasks, file_kfold5."
+        if [[ $tool == securify ]]; then
+            echo "bash $adapter/run.sh replay [--verify | --mirror DIRECTORY]"
+        fi
         exit 0 ;;
     prepare|plan|run) ;;
     *) fail "See bash $adapter/run.sh --help" ;;
