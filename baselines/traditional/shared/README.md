@@ -108,6 +108,18 @@ git pull --ff-only origin baselines &&
 bash "baselines/traditional/$tool/run.sh" prepare
 ```
 
+Older sparse checkouts may still list files selected by an earlier launcher.
+The old `slither_analyzer.egg-info` directory contains local build metadata.
+Git ignores it and no launcher uses it. An upgrade can keep those selections.
+To narrow a dedicated, clean A checkout to one tool, first inspect `git status`
+and save any work. The optional command below replaces the sparse selection
+and removes other clean tracked files from the working directory. Skip it
+if you want to keep additional files or datasets checked out.
+
+```bash
+git sparse-checkout set --no-cone --stdin < "baselines/traditional/$tool/A.paths"
+```
+
 For a detached historical checkout or a standalone download, retain the
 existing directory and use the clean procedure. A reset or cache deletion
 is unnecessary. A failed Git transfer may be retried from the step that

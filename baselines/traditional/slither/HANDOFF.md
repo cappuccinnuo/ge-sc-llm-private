@@ -68,6 +68,7 @@ the paired population. Unsupported and incomplete cells retain their status.
 | Linux x86-64 check | Result |
 | --- | --- |
 | Dedicated sparse checkout | Preparation and all three plans passed for A, B and B2R with the other two adapters absent. B2R was prepared before B. The checks used the registered B and B2R source caches. |
+| GitHub checkout at [613123d](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/613123dde0dd816f030b990f7dfb5a3f73bff521) | A fresh partial clone with a verified compiler cache passed A preparation and all three plans. The installation verified the 540-file source and reported 0.11.3. All three historical replay tests passed. Neither the Mythril nor the SmartCheck adapter or environment was present. |
 | Selected population | The seven-subset preflight prepared 743, 1,115 and 2,545 units using 20, 53 and 56 compiler versions for A, B and B2R respectively. Strict and typed coverage can be smaller. |
 | Compiler recovery | A separate empty store fetched all 57 distinct releases in one Git pack. SHA-256 checks passed. The repeat fetched zero objects. |
 | Original versus current | Native synthetic fixtures for all three tools and all 27 dataset, tool and mode plans gave identical serialized task records and paired controls. The comparison excluded timing, absolute paths and environment identities. |
