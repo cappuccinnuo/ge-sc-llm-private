@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from baselines.common.datasets import ROOT
-from baselines.traditional.slither import tool as slither
+from baselines.traditional.shared.compilers import compiler
 from . import projection, worker
 
 NATIVE = Path(os.environ.get("MYTHRIL_NATIVE_PYTHON") or ROOT / "baselines/.venv-mythril-native/bin/python")
@@ -74,7 +74,7 @@ def observe(python, index, version, solc, timeout, raw):
 def smoke(python, fetch=False, nodes=False):
     """Exercise a known timestamp line, two definitions and the 0.8 integer gate."""
     for version, raw in worker.PROBES.items():
-        solc = slither.compiler(version, fetch)
+        solc = compiler(version, fetch)
         status, data = observe(python, "probe", version, solc, 90, raw)
         expected = ({"contracts": 2, "integer": True, "findings": [["116", 5]], "excluded": 0}
                     if version == "0.4.25" else

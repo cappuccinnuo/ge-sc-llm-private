@@ -28,14 +28,14 @@ in place. The new checkout is a Git working tree that tracks `baselines`.
         --filter=blob:none --no-checkout \
         https://github.com/cappuccinnuo/ge-sc-llm-private.git mythril-a
     cd mythril-a
-    git sparse-checkout set --no-cone '/baselines/traditional/mythril/'
+    git sparse-checkout set --no-cone '/baselines/traditional/mythril/' '/baselines/traditional/shared/'
     git checkout baselines
     bash baselines/traditional/mythril/run.sh prepare
 )
 ```
 
 This uses Git partial clone and non-cone sparse checkout. Start with the
-adapter directory. [The launcher](../../traditional/mythril/run.sh) adds
+adapter and shared directories. [The launcher](../../traditional/mythril/run.sh) adds
 the paths in [A.paths](../../traditional/mythril/A.paths) together, keeping
 existing selections. It reads Dataset A and the frozen folds from this
 checkout. It includes the shared scoring code, the pinned Slither source for
@@ -105,13 +105,13 @@ WORKERS=2 bash baselines/traditional/mythril/run.sh run
 
 | Component | Behavior |
 | --- | --- |
-| Native Python 3.10 | A checkout-local `baselines/.venv-mythril-native` takes priority over automatic reuse. When absent, the launcher can read the verified `~/mythril-only-0.24.8/.venv`. Otherwise it creates a local environment from the [native requirements](requirements.txt). |
-| Host Python 3.12 | Each checkout gets its own `baselines/.venv-mythril`. The [host constraints](host-constraints.lock) fix the package versions. The editable Slither 0.11.3 installation must resolve to this checkout. Its only role here is CFG geometry. |
+| Native Python 3.10 | A checkout-local `baselines/.venv-mythril-native` takes priority over automatic reuse. When absent, the launcher can read the verified `~/mythril-only-0.24.8/.venv`. Otherwise it creates a local environment from the [verified official source](../../traditional/mythril/upstream/) and [dependency pins](requirements.txt). |
+| Host Python 3.12 | Each checkout gets its own `baselines/.venv-mythril`. The [host constraints](../tool-cfg/host-constraints.lock) fix the package versions. The editable Slither 0.11.3 installation must resolve to this checkout. Its only role here is CFG geometry. |
 | Python bootstrap | [setup.sh](setup.sh) uses an available uv installation. If needed, it installs uv 0.14.0 inside a checkout-local bootstrap venv. uv can obtain the requested Python versions. |
 | Linux compilers | [compilers_a.py](../../traditional/mythril/compilers_a.py) checks cached files by SHA-256, reuses valid copies and requests missing Git blobs in one pack from ethereum/solc-bin. It needs 20 A compilers and solc 0.8.9 for the second synthetic probe. The first probe uses A's 0.4.25. |
 
 Set `SOLC_DIR` to a local directory of `solc-<version>` binaries if needed.
-The launcher also looks in the earlier WSL Mythril and Slither caches. It
+The launcher can use the earlier WSL Mythril compiler cache. It
 writes verified copies into its own `tools/solc/` under the work root.
 Existing external caches and environments stay unchanged. An invalid file
 in the destination stops preparation.
@@ -124,16 +124,9 @@ recreate the environments from Git. Virtual environments embed local paths.
 
 ## Other registered datasets
 
-The A launcher intentionally uses only A. For an existing complete benchmark
-checkout with B and B2R inputs, use the general [CLI](../../traditional/mythril/README.md#run-from-the-repository-root).
-On that checkout, the following setup handles the same release and both probes.
-
-```bash
-bash baselines/envs/tool-mythril/setup.sh
-p=baselines/.venv-mythril/bin/python
-"$p" -m baselines.traditional.mythril.verify
-"$p" -m baselines check --dataset all
-```
+Follow the [common Git instructions](../../traditional/shared/README.md) with
+`DATASET=B` or `DATASET=B2R`. The same launcher selects the corresponding
+inputs, compiler set and work directory. Use `export DATASET=A` to return to A.
 
 For the general CLI, `MANDO_DATA_DIR` selects the B and B2R input cache.
 `MANDOHGT_WORK` selects the parent of the compiler store. Keep these paths

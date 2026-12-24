@@ -12,8 +12,83 @@ The [registry](../../registry.csv) now assigns Mythril both tasks as an
 additional candidate. The 12 RHDA comparison methods and their paper-specific
 task counts remain unchanged. The Git launcher keeps the original data, labels, compiler versions,
 split definitions and scoring rules. Shared CFG and evaluation code now
-lives under `baselines/traditional/shared/`. The previous SmartCheck imports
-remain available for compatibility.
+lives under `baselines/traditional/shared/`. Compatibility entry points for the former SmartCheck wrappers live only in its own directory.
+
+## Independent reproduction on 2026-12-24
+
+Start from the [fresh-machine instructions](../../envs/tool-mythril/README.md).
+The [launcher](run.sh) is tracked on `baselines`. It accepts `prepare`, `plan`,
+`run` and a single-mode selection after `plan` or `run`. Use one checkout per
+tool. Set `DATASET` once per shell to A, B or B2R. A is the default. A new
+machine needs no previous tool directory, exported detector results, generated
+graphs or model weights. A source checkout requires read access to this repository.
+
+```bash
+cd "$HOME/mythril-a"
+export DATASET=A
+bash baselines/traditional/mythril/run.sh prepare &&
+bash baselines/traditional/mythril/run.sh plan &&
+bash baselines/traditional/mythril/run.sh run
+```
+
+The A selection is [A.paths](A.paths). An existing checkout retains prior
+user selections. A new one includes only this private adapter, its environment
+and the shared inputs and utilities. See the [common guide](../shared/README.md)
+for B, B2R, exact placement of caches and failure recovery. Keep the same
+`DATASET` for a resumed run. The shell entry point stores A logs and results in
+`baselines/.work/mythril-a/`. The Python CLI retains its earlier defaults.
+
+### Release, isolation and upgrades
+
+The earlier deployment retrieved the 0.24.8 PyPI archive by SHA-256.
+This revision carries the [official runtime package](upstream/mythril/),
+[MIT license](upstream/LICENSE), README, manifest and build files from tag
+`v0.24.8` at `9e9ee39a5cbabc028b7aa3f9ada005e3a5e0bbaa`. The package subtree
+`e4e06546b6d7ff0040c8e5c2990603838b09b571` includes the original signature
+database and the Git-only configuration file. [Snapshot verification](snapshot.py)
+checks [172 entries](UPSTREAM.tsv) before the build. The disposable copy keeps
+build metadata outside the vendored sources. The installed package has the
+same 166 shipped files and digest as the reference. Preserve the 17-module
+registry, CPU limits, offline option and compiler gates.
+
+The Python 3.10 native worker produces the SWCs. The isolated 3.12 host
+installs [the shared parser](../../envs/tool-cfg/README.md) and scoring packages.
+The node worker records only coordinates. It never reads a Slither or SmartCheck
+report. The batch setup adds the 0.4.25 and 0.8.9 probe compilers if absent.
+`MYTHRIL_REUSE_NATIVE=0` forces a checkout-local installation on a computer
+with an earlier standalone environment. A verified external native interpreter
+is read-only. Set `MYTHRIL_NATIVE_PYTHON` consistently if using a custom path.
+
+For an existing tracking checkout at 50914dc, wait for active work to exit,
+run `git pull --ff-only origin baselines` and repeat `prepare`. The launcher
+retains the earlier A results directory. Compatible native observations can
+be reused. The new coordinate code has a different digest, so geometry can
+be recomputed. A joint run writes three JSON reports and a 42-row CSV.
+Strict and typed have mappings for all seven subsets. An integer-module
+abstention or time limit can still prevent a numerical score.
+
+### Verification of the migration
+
+The reference was [50914dc](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/50914dcba5cffe6fd7f8f8f38ba6266da19153e4).
+The common input API, split tables, evaluator and category selections are
+unchanged. The default remains one shuffled five-fold assignment by file,
+seed 42. The headline is the equal-weight fold mean. MANDO reports also keep
+pooled counts. The typed comparison still includes the untyped decision on
+the paired population. Unsupported and incomplete cells retain their status.
+
+| Linux x86-64 check | Result |
+| --- | --- |
+| Dedicated sparse checkout | Preparation and all three plans passed for A, B and B2R with the other two adapters absent. B2R was prepared before B. The checks used the registered B and B2R source caches. |
+| Selected population | The seven-subset preflight prepared 743, 1,115 and 2,545 units using 20, 53 and 56 compiler versions for A, B and B2R respectively. Strict and typed coverage can be smaller. |
+| Compiler recovery | A separate empty store fetched all 57 distinct releases in one Git pack. SHA-256 checks passed. The repeat fetched zero objects. |
+| Original versus current | Native synthetic fixtures for all three tools and all 27 dataset, tool and mode plans gave identical serialized task records and paired controls. The comparison excluded timing, absolute paths and environment identities. |
+| Dataset A report replay | Injected synthetic observations exercised the launcher, both tasks, all three modes, the real split and cache reuse. The second pass required no fresh observations. |
+| Full checkout | 79 tests passed with the three native checks and the Mythril grid check enabled. [Portability tests](../../tests/test_portability.py) freeze plan digests, import boundaries, neutral historical labels and snapshot integrity. |
+
+These are installation, fixture and scoring checks. A full native measurement
+on the current three corpora remains separate. Preserve the revision, versions,
+coverage, failed inputs and individual reports before comparing scores.
+Windows and a physical WSL2 machine were outside the Linux test environment.
 
 ## What is verified
 
@@ -28,7 +103,7 @@ remain available for compatibility.
 | Dataset scoring | All 126 dataset, mode, task and category combinations matched the frozen populations. Nine JSON reports were exercised with synthetic observations on the actual file inventories. |
 | Clean Dataset A setup | In a fresh Linux home, uv 0.14.0 bootstrapped the isolated environments and a single Git pack supplied all 21 compiler objects. The A preflight verified 743 units and 20 A compilers. The additional compiler is used only by a synthetic probe. |
 | Existing CPU setup | With a prior 0.24.8 Python environment and cached compilers, all 21 compiler checks passed locally. Both native examples and the A preflight passed. |
-| Regression suite | 74 tests discovered, 73 passed. Only the separate SmartCheck JAR integration test was skipped. All Mythril tests, including the opt-in native and data checks, ran. |
+| Regression suite | The original run passed 73 of 74 checks and skipped the SmartCheck Java test. The migration run above included the native Java test. |
 
 No full-corpus Mythril scores, wall times or empirical timeout rates are
 claimed here. The preflight compiles synthetic inputs. The scoring tests use
@@ -160,10 +235,9 @@ the number of globally unique executions.
 ### Release behavior and local integration
 
 The [package audit](UPSTREAM.md) identifies the exact source distribution.
-The environment installs the archive by SHA-256 and checks an installed
-digest over sorted relative paths and file SHA-256 values. This avoids a
-second copy of the bundled signature database. There are no source changes
-inside the distribution or new vulnerability detectors.
+The environment builds the checked-in snapshot and checks an installed
+digest over sorted relative paths and file SHA-256 values. The original
+signature database is included. All upstream bytes are unchanged.
 
 - **Offline startup.** During installation testing, the compiler release
   endpoint returned HTTP 503 during import. The worker supplies an empty
@@ -209,8 +283,8 @@ selection. An out-of-range line or unexpected ID invalidates the observation.
 For `strict`, a file gets one binary decision per category. Localization uses
 sets of one-based original source lines. In the two MANDO modes,
 [detector-free CFG extraction](../shared/cfg.py) obtains the same
-[Slither node population](../slither/mando_worker.py) used by the other
-traditional adapters. The [overlap function](../slither/mando.py) handles
+[node population](../shared/coordinates.py) used by the other
+traditional adapters. The [overlap function](../shared/coordinates.py) handles
 duplicate spans, unlocated nodes and extra function nodes. It projects truth
 and predictions separately. A zero-node file produces `no_units`.
 CFG-only failures leave all file decisions and strict line results intact,
@@ -248,7 +322,7 @@ as a complete-population score.
 
 ## Recovery, audit and remaining measurements
 
-The default work root is `baselines/.work/mythril`. Native cache keys
+The direct CLI default work root is `baselines/.work/mythril`. Native cache keys
 include source SHA-256, compiler version and SHA-256, runtime metadata,
 adapter and worker digests, and the wall limit. CFG keys additionally depend
 on the import-line tuple and node extraction environment. Only completed
@@ -279,7 +353,7 @@ Use a separate work root for independent timing measurements.
 ### Repeat the validation
 
 For the full multi-dataset suite, use a complete checkout and the [general setup](../../envs/tool-mythril/README.md#other-registered-datasets).
-Use the same source and compiler stores. The grid test reads all source
+Use a complete checkout and the same source and compiler stores. The grid test reads all source
 copies and injects synthetic alerts and spans. It writes only temporary
 reports. The opt-in native test uses the two fixed probes.
 

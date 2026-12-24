@@ -4,6 +4,7 @@
 | --- | --- |
 | [build-legacy](build-legacy/README.md) | Existing legacy graph preparation |
 | [train](train/README.md) | Compatible trainable methods |
+| [tool-cfg](tool-cfg/README.md) | Checked-in parser and host constraints, installed separately per tool |
 | [tool-slither](tool-slither/README.md) | Standalone Slither comparison |
 | [tool-smartcheck](tool-smartcheck/README.md) | SmartCheck runtime |
 | [tool-mythril](tool-mythril/README.md) | Mythril 0.24.8 native worker and separate scoring environment |

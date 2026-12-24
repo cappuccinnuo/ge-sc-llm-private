@@ -12,14 +12,15 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from baselines.common.inputs import Benchmark
-from baselines.traditional.mythril import compilers_a, projection, runner, tool, worker
+from baselines.traditional.mythril import projection, runner, tool, worker
+from baselines.traditional.shared import solc_batch as compilers_a
 from mandohgt import config
 
 
 class CompilerTests(unittest.TestCase):
     def test_only_required_versions(self):
         self.assertEqual(len(config.compilers("A")), 20)
-        self.assertEqual(set(compilers_a.BLOBS), set(config.compilers("A")) | set(worker.PROBES))
+        self.assertEqual(set(compilers_a.versions_for("A", worker.PROBES)), set(config.compilers("A")) | set(worker.PROBES))
 
     def test_batch_only_missing_and_verify_cache(self):
         with TemporaryDirectory() as tmp:

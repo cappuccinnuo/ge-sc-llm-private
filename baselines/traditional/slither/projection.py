@@ -3,6 +3,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from baselines.evaluation.scoring import Prediction
+from baselines.traditional.shared.coordinates import FILENAME
 
 RULES = {
     "access_control": ("tx-origin", "arbitrary-send-eth", "controlled-delegatecall",
@@ -15,7 +16,6 @@ RULES = {
 CATEGORY = {rule: cat for cat, rules in RULES.items() for rule in rules}
 COARSE = {"suicidal": "function", "unprotected-upgrade": "contract"}
 ROLES = ("external_calls", "external_calls_sending_eth", "variables_written")
-FILENAME = "sample.sol"
 
 
 def project(results, nlines, imports=()):

@@ -1,5 +1,8 @@
 # Slither 0.11.3 environment
 
+For a clean computer, follow [the independent Git instructions](../../traditional/slither/FRESH_CPU.md).
+The following lower-level commands assume a complete existing checkout.
+
 Use Linux x86-64 or WSL2, Git and Python 3.12 with venv support. Run from the
 repository root. The setup script creates or updates `baselines/.venv-slither`.
 It checks dependencies, source integrity, the isolated import and the version.
@@ -10,7 +13,7 @@ source baselines/.venv-slither/bin/activate
 python -m baselines.traditional.slither.verify
 ```
 
-The [requirements](requirements.txt) install [the checked-in source](../../traditional/slither/upstream/)
+The [requirements](requirements.txt) install [the checked-in source](../tool-cfg/upstream/)
 in editable mode. No second Git clone is needed. Rerun setup after moving the
 checkout or upgrading from the original wheel installation. Keep the package
 files unchanged. Python dependencies and build tools may require network access

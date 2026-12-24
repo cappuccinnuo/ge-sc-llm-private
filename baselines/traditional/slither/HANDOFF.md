@@ -1,6 +1,6 @@
 # Slither reproduction handoff
 
-**Status on 2026-12-23.** Three modes support A, B and B2R. The existing
+**Status on 2026-12-24.** Three modes support A, B and B2R. The existing
 [A run](#dataset-a-run-and-diagnostics) in `mando` has four failed file/category
 pairs. The paired `mando_typed` comparison has passed synthetic and metadata
 checks. Corpus scores for that mode are pending. The [registry](../../registry.csv)
@@ -12,20 +12,79 @@ records the RHDA Table 3 comparison slot. Slither localization is supplementary.
 | `mando` | 16 | Any retained check | Any retained range overlapping a CFG node | Seven subsets |
 | `mando_typed` | Same 16 | Match the target category | Only matching ranges on the same CFG nodes | Five categories and a paired unrestricted control |
 
-On another computer, follow [the fresh CPU guide](FRESH_CPU.md) from the
-private Git fetch through the offline run. Its example explicitly selects
-`mando`. The Python CLI defaults to `strict`. The original WSL launcher defaults to `mando`.
-Use [the CPU upgrade](README.md#existing-cpu-checkout-at-282401f) for the
-detached shared-A checkout, then `bash ~/slither_update.sh A mando_typed`.
-For the older `9c700a1` checkout, first complete the
-[shared-A migration](README.md#existing-cpu-checkout-at-9c700a1).
+## Independent reproduction on 2026-12-24
+
+Start from the [fresh-machine instructions](../../envs/tool-slither/README.md).
+The [launcher](run.sh) is tracked on `baselines`. It accepts `prepare`, `plan`,
+`run` and a single-mode selection after `plan` or `run`. Use one checkout per
+tool. Set `DATASET` once per shell to A, B or B2R. A is the default. A new
+machine needs no previous tool directory, exported detector results, generated
+graphs or model weights. A source checkout requires read access to this repository.
+
+```bash
+cd "$HOME/slither-a"
+export DATASET=A
+bash baselines/traditional/slither/run.sh prepare &&
+bash baselines/traditional/slither/run.sh plan &&
+bash baselines/traditional/slither/run.sh run
+```
+
+The A selection is [A.paths](A.paths). An existing checkout retains prior
+user selections. A new one includes only this private adapter, its environment
+and the shared inputs and utilities. See the [common guide](../shared/README.md)
+for B, B2R, exact placement of caches and failure recovery. Keep the same
+`DATASET` for a resumed run. The shell entry point stores A logs and results in
+`baselines/.work/slither-a/`. The Python CLI retains its earlier defaults.
+
+### Release layout and compatibility
+
+The [540-file official release](../../envs/tool-cfg/UPSTREAM.md) moved from
+`traditional/slither/upstream` to [the shared source directory](../../envs/tool-cfg/upstream/).
+The Git tree ID remained `a16757d751324941316d673ba6322f11ce0c0ef8`.
+Slither checks the isolated import, the version and all file identities in
+its own `.venv-slither`. The new setup requires no Java or Mythril installation.
+Only this adapter invokes the Slither detector APIs. The [shared code](../shared/coordinates.py)
+owns node enumeration, span validation and mask construction. The strict
+projection continues to use its 13 checks. MANDO retains 16 checks, the first
+element policy and the original typed mapping. AR and FR remain unsupported
+in strict and typed. The seven untyped columns retain their original meaning.
+
+The launcher runs the modes serially, preserving separate caches for strict,
+MANDO and typed. A changed node implementation invalidates the corresponding
+node cache. Check all three `both.json` files even if a previous mode failed.
+The historical `~/slither_update.sh` and old detached revision helpers describe
+earlier installations. For the current tracking branch use the
+[fresh CPU guide](FRESH_CPU.md) and the tracked `run.sh`. Keep old runs separate.
+
+### Verification of the migration
+
+The reference was [50914dc](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/50914dcba5cffe6fd7f8f8f38ba6266da19153e4).
+The common input API, split tables, evaluator and category selections are
+unchanged. The default remains one shuffled five-fold assignment by file,
+seed 42. The headline is the equal-weight fold mean. MANDO reports also keep
+pooled counts. The typed comparison still includes the untyped decision on
+the paired population. Unsupported and incomplete cells retain their status.
+
+| Linux x86-64 check | Result |
+| --- | --- |
+| Dedicated sparse checkout | Preparation and all three plans passed for A, B and B2R with the other two adapters absent. B2R was prepared before B. The checks used the registered B and B2R source caches. |
+| Selected population | The seven-subset preflight prepared 743, 1,115 and 2,545 units using 20, 53 and 56 compiler versions for A, B and B2R respectively. Strict and typed coverage can be smaller. |
+| Compiler recovery | A separate empty store fetched all 57 distinct releases in one Git pack. SHA-256 checks passed. The repeat fetched zero objects. |
+| Original versus current | Native synthetic fixtures for all three tools and all 27 dataset, tool and mode plans gave identical serialized task records and paired controls. The comparison excluded timing, absolute paths and environment identities. |
+| Dataset A report replay | Injected synthetic observations exercised the launcher, both tasks, all three modes, the real split and cache reuse. The second pass required no fresh observations. |
+| Full checkout | 79 tests passed with the three native checks and the Mythril grid check enabled. [Portability tests](../../tests/test_portability.py) freeze plan digests, import boundaries, neutral historical labels and snapshot integrity. |
+
+These are installation, fixture and scoring checks. A full native measurement
+on the current three corpora remains separate. Preserve the revision, versions,
+coverage, failed inputs and individual reports before comparing scores.
+Windows and a physical WSL2 machine were outside the Linux test environment.
 
 ## Work recorded
 
 | Revision | What changed |
 | --- | --- |
 | [e576848](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/e576848c48d1853bcf5f46e8d103cc2c01f41057) | Adapted Slither 0.11.3 using a PyPI installation. Added the shared source views, five-fold protocols, binary evaluator, cache, tests and category mapping. |
-| [7fdb973](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/7fdb9733092bc0aa34cf67298928da89e2592691) | Imported the original package and build files under [upstream](upstream/) from the pinned release. All 540 Git blob IDs match. |
+| [7fdb973](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/7fdb9733092bc0aa34cf67298928da89e2592691) | Imported the original package and build files under [upstream](../../envs/tool-cfg/upstream/) from the pinned release. All 540 Git blob IDs match. |
 | [40b8ffb](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/40b8ffb675e45e39f94084db62951ebd35428402) | Replaced the PyPI requirement with an editable installation of the vendored checkout. Added source and import checks before preparation, recorded source identities in reports and included them in cache keys. Added the setup script and handoff tests. |
 | [7bca654](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/7bca654df6d946a773e73a1f03f4a796e18b782c) | Added the independent DSAA 2022 historical Table IV replay. |
 | [9c700a1](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/9c700a110f6f18c30aad8483a7e9d8156a8265b2) | Added `--mode mando` for the seven benchmark subsets and both tasks, with distinct caches and reports. Kept the original strict mode as the default. |
@@ -33,7 +92,7 @@ For the older `9c700a1` checkout, first complete the
 | [3bd77cf](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/3bd77cff9d26678c08ff5802e85c983d7bd6a7c5) | Added `mando_typed`, its independent cache, paired scores, regression tests and a scoped CPU launcher upgrade. |
 
 The [source inventory](UPSTREAM.md) pins `crytic/slither` tag `0.11.3` at
-`f571b6b666d22045ae27dd1fc99024e3f951f1ee`. Preserve the [AGPL-3.0 license](upstream/LICENSE)
+`f571b6b666d22045ae27dd1fc99024e3f951f1ee`. Preserve the [AGPL-3.0 license](../../envs/tool-cfg/upstream/LICENSE)
 and keep upstream files unchanged. Slither 0.11.3 was selected for this comparison.
 The precise analyzer versions and mappings used in RHDA and MANDO-LLM remain unconfirmed.
 
@@ -67,7 +126,7 @@ distinct files in the first directory and 189 in the second. A plan checks
 the split without opening these files. See the [older launcher workaround](README.md#b2r-on-the-older-sparse-wsl-checkout)
 when switching directly from A to B2R.
 
-The commands below assume a full checkout.
+The lower-level commands below assume a full checkout with the compiler and input stores selected for the Python CLI.
 Use the repository root in Linux or WSL2 with Python 3.12. One clone contains
 the adapter and the full Slither package. Keep the legacy graph environment separate.
 
@@ -102,7 +161,7 @@ crytic-compile 0.3.11, scikit-learn 1.8.0 and solc 0.4.25 for the synthetic fixt
 
 - A clean setup and an upgrade from the 0.11.3 wheel both resolved the package
   inside this checkout. The old wheel alone failed the import check as intended.
-- All 540 files matched the pinned blob IDs. The Git tree for `upstream/slither/`
+- All 540 files matched the pinned blob IDs. The Git tree for `tool-cfg/upstream/slither/`
   matched the official package, including executable bits.
 - All 28 baseline tests passed with the native smoke test enabled. The second
   assignment reused both cached outcomes.
@@ -364,7 +423,7 @@ These checks supply no new corpus scores.
 
 ### New computer guide verification
 
-The [fresh CPU guide](FRESH_CPU.md) targets the executable revision `3bd77cf`.
+The earlier CPU guide targeted the executable revision `3bd77cf`.
 A local Git fixture used the verified adapter and manifests with a substitute
 commit ID. A fresh Python 3.12.16 environment passed the 540-file check and
 ten tests with a cached native solc 0.4.25. The documented launcher passed all

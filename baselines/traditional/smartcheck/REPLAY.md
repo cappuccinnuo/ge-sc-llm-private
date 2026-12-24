@@ -23,14 +23,14 @@ at `archive/metadata/vulnerabilities_mapping.csv` and the six required
 [graph files](https://github.com/MANDO-Project/ge-sc/tree/388df2634a8d8a274ed0112da4bc84a368428e56/experiments/ge-sc-data/source_code)
 at `graphs/<category>/buggy_curated/cfg_cg_compressed_graphs.gpickle`.
 Preserve the original bytes. The verifier checks every Git blob ID and reads
-graph primitives with the [shared restricted reader](../slither/mando2022/verify.py).
+graph primitives with the [shared restricted reader](../shared/mando2022.py).
 
 ## Evidence and assumptions
 
 - [mando2022.json](mando2022.json) lists each stem's log and JSON blob IDs in that
   order. Each nonempty prediction stores two lists of zero-based node positions
   within the file, first unrestricted and then type-matched. The replay takes
-  population sizes and reference labels from the [shared Curated reconstruction](../slither/mando2022/README.md).
+  population sizes and reference labels from the [shared Curated reconstruction](../shared/mando2022.json).
   It replaces every prediction, including empty ones.
 - The local rebuild matched all 690 ordered findings in 69 log and JSON pairs on
   rule, pattern, severity, start line and column. Numeric pattern IDs become strings.

@@ -1,66 +1,18 @@
 """Isolated, version-checked execution on hash-verified benchmark material."""
 import json
-import os
 import subprocess
 import sys
-from hashlib import sha256
-from importlib import metadata
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.request import Request, urlopen
 
-from mandohgt import config, sources
 from baselines.evaluation.scoring import Prediction
+from baselines.traditional.shared.cfg_release import environment
+from baselines.traditional.shared.compilers import compiler
 from . import mando
 from .projection import CATEGORY, FILENAME, RULES, project
-from .verify import COMMIT, PACKAGE_TREE, verify_import, verify_snapshot
 
-PINS = {"slither-analyzer": "0.11.3", "crytic-compile": "0.3.11"}
 FLAGS = ("--detect", ",".join(CATEGORY), "--disallow-partial", "--disable-color",
          "--fail-none", "--json", "result.json")
-
-
-def environment():
-    verify_snapshot()
-    verify_import()
-    for package, expected in PINS.items():
-        if metadata.version(package) != expected:
-            raise ValueError(f"expected {package}=={expected}, see envs/tool-slither")
-    return {"python": sys.version.split()[0],
-            "slither_commit": COMMIT, "slither_package_tree": PACKAGE_TREE,
-            "packages": {d.name: d.version for d in metadata.distributions()}}
-
-
-def _download(name):
-    for base in ("https://binaries.soliditylang.org/linux-amd64/", config.SOLC_BIN_URL):
-        request = Request(base + name, headers={"User-Agent": "SemGraph-baselines/1.0"})
-        try:
-            with urlopen(request, timeout=120) as response:
-                return response.read()
-        except OSError as error:
-            if base == config.SOLC_BIN_URL:
-                raise OSError(f"cannot download {name}: {error}") from error
-
-
-def compiler(version, fetch):
-    """Reuse the MANDO-HGT compiler store. Fetch only releases in this view."""
-    name, expected = config.solc_build(version)
-    path = sources.solc_dir().resolve() / f"solc-{version}"
-    if not path.exists():
-        if not fetch:
-            raise FileNotFoundError(f"missing {path}, prepare with --fetch")
-        path.parent.mkdir(parents=True, exist_ok=True)
-        raw = _download(name)
-        if sha256(raw).hexdigest() != expected:
-            raise ValueError(f"solc {version} download hash mismatch")
-        with TemporaryDirectory(dir=path.parent) as staging:
-            temp = Path(staging) / name
-            temp.write_bytes(raw)
-            temp.chmod(0o755)
-            temp.replace(path)
-    if sha256(path.read_bytes()).hexdigest() != expected or not os.access(path, os.X_OK):
-        raise ValueError(f"wrong SHA-256 or missing execute permission on {path}")
-    return path
 
 
 def _failed(status, mode):

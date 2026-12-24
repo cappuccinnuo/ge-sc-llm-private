@@ -5,6 +5,25 @@ Run the [original Java analyzer](upstream/) on CPU using the shared benchmark.
 checkout. The [handoff](HANDOFF.md) records the release choice, changes, tests
 and open checks. The [historical replay](REPLAY.md) runs offline without Java.
 
+## Independent Git launcher
+
+Use the [one-tool installation](../../envs/tool-smartcheck/README.md) for a new
+computer. At the root of a prepared checkout, use the same launcher for
+updates, plans and runs.
+
+```bash
+bash baselines/traditional/smartcheck/run.sh prepare &&
+bash baselines/traditional/smartcheck/run.sh plan &&
+bash baselines/traditional/smartcheck/run.sh run
+```
+
+The launcher defaults to A, both tasks and all three modes. Append `strict`,
+`mando` or `mando_typed` to `run` to select one. Set `DATASET=B` or `DATASET=B2R`
+before preparation and retain it for the run. The [shared guide](../shared/README.md)
+describes inputs, updates and failure recovery. Find the A logs and reports
+under `baselines/.work/smartcheck-a/`. The direct Python CLI has its own work path
+and defaults to `strict`.
+
 ## Choose a comparison
 
 | Mode | File decision | Localization unit | Supported subsets |
@@ -24,9 +43,9 @@ The [RHDA registry](../../registry.csv) keeps SmartCheck in Table 3 for contract
 detection. Localization is a supplementary experiment. The file-level
 extension and current folds are project choices.
 
-## Run from the repository root
+## Python CLI in a complete checkout
 
-After [installation](../../envs/tool-smartcheck/README.md), activate the dedicated
+For a complete checkout with the selected source and compiler stores, activate the dedicated
 environment in each shell. These commands start with Dataset A, which is already
 in this checkout.
 

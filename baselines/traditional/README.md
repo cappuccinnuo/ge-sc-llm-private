@@ -1,5 +1,10 @@
 # Traditional detection
 
+[Start with one tool on a clean computer](shared/README.md). The three adapters
+have separate environments, upstream verification, decisions, caches and reports.
+Only the data API, verified compiler acquisition, [parser source](../envs/tool-cfg/README.md),
+node coordinates and evaluation conventions are shared.
+
 | Method | RHDA comparison | First check |
 | --- | --- | --- |
 | [Slither](slither/README.md) | Contract, Table 3 | [Run both tasks](slither/README.md) in strict or MANDO mode |

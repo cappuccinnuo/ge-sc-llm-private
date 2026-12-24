@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import quote
 
-from baselines.traditional.slither.mando2022 import replay, verify
+from baselines.traditional.shared import mando2022 as history
 from . import projection, tool
 
 ARCHIVE = Path(__file__).with_suffix(".json")
@@ -36,8 +36,8 @@ def paired(name, log, result):
 
 
 def masks(record):
-    """Reuse the node populations and labels only. Replace all Slither predictions."""
-    rows = replay.read_masks()
+    """Load neutral node populations and labels, then apply the archived SmartCheck alerts."""
+    rows = history.read_masks()
     if record["alerts"].keys() != rows.keys() or len(record["reports"]) != 69:
         raise ValueError("Incomplete SmartCheck archive")
     for cat, files in rows.items():
@@ -52,20 +52,20 @@ def masks(record):
 
 
 def rebuild(pins, mirror=None):
-    ref = json.loads((verify.HERE / "manifest.json").read_bytes())
-    base = f"{verify.ORIGIN}/smartbugs/smartbugs-results/{ref['archive']}"
-    graphs = f"{verify.ORIGIN}/MANDO-Project/ge-sc/{ref['mando']}/experiments/ge-sc-data/source_code"
+    ref = json.loads(history.ARCHIVE.read_bytes())
+    base = f"{history.ORIGIN}/smartbugs/smartbugs-results/{ref['archive']}"
+    graphs = f"{history.ORIGIN}/MANDO-Project/ge-sc/{ref['mando']}/experiments/ge-sc-data/source_code"
 
     def read(relative, url, digest):
         if mirror is not None:
             url = (mirror / relative).resolve(strict=True).as_uri()
-        return verify.read_blob(url, digest, None)
+        return history.read_blob(url, digest, None)
 
     csv = read("archive/metadata/vulnerabilities_mapping.csv",
                f"{base}/metadata/vulnerabilities_mapping.csv", ref["mapsha"])
-    mapping = {k: v for k, v in verify.categories(csv).items()
+    mapping = {k: v for k, v in history.categories(csv).items()
                if k.startswith("SOLIDITY_") and v != "Ignore"}
-    expected = {rule: verify.ALIASES.get(cat, cat)
+    expected = {rule: history.ALIASES.get(cat, cat)
                 for cat, rules in projection.TYPED_RULES.items() for rule in rules}
     expected.update(dict.fromkeys(projection.OTHER, "Other"))
     if mapping != expected or ref["mapsha"] != projection.MAPPING_BLOB:
@@ -81,7 +81,7 @@ def rebuild(pins, mirror=None):
     with ThreadPoolExecutor(max_workers=4) as pool:
         records = dict(pool.map(report, pins.items()))
     print(f"Checked {len(records)} pairs and {sum(map(len, records.values()))} findings.")
-    result = replay.read_masks()
+    result = history.read_masks()
     for cat, files in result.items():
         # The shared projector accepts a list of source lines per check.
         reports = {name: {"analysis": [
@@ -96,7 +96,7 @@ def rebuild(pins, mirror=None):
             continue
         path = f"{cat}/buggy_curated/cfg_cg_compressed_graphs.gpickle"
         raw = read(f"graphs/{path}", f"{graphs}/{path}", ref["cats"][cat]["graph"])
-        result[cat], _ = verify.project(verify.graph_nodes(raw), reports, mapping, cat)
+        result[cat], _ = history.project(history.graph_nodes(raw), reports, mapping, cat)
     return result
 
 
@@ -106,7 +106,7 @@ def display(rows, pins):
     for cat, reference in PAPER.items():
         files = rows[cat]
         count = sum(Path(name).stem in pins for name in files)
-        tp, fp, fn, tn, buggy, macro = replay.score(files)
+        tp, fp, fn, tn, buggy, macro = history.score(files)
         print(f"{cat:25} {count:2}/{len(files):<2} {tp:4} {fp:4} {fn:4} {tn:4} "
               f"{buggy:10.5f} {macro:9.5f}  {reference[0]:4.1f}/{reference[1]:4.1f}")
         for key, actual, target in zip(("Buggy-F1", "Macro-F1"),

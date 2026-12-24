@@ -13,28 +13,12 @@ CHECKS = (
 )
 
 
-def node_locations(contracts):
-    """The fused graph keeps CFG nodes, with one extra function node per definition."""
-    def location(item):
-        source = item.source_mapping
-        return source.to_json() if source is not None else {"lines": [], "filename_relative": ""}
-
-    for contract in contracts:
-        for function in contract.functions + contract.modifiers:
-            # MultiDiGraph keys are local to a function. Distinct nodes may share a span.
-            nodes = {node.node_id: node for node in function.nodes}
-            for node in function.nodes:
-                for child in node.sons:
-                    if child is not None:
-                        nodes.setdefault(child.node_id, child)
-            for node in nodes.values():
-                yield location(node)
-            yield location(function)
-
-
 def main():
     from slither.detectors import all_detectors
     from slither.slither import Slither
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+    from baselines.traditional.shared.coordinates import node_locations
 
     sample, solc = sys.argv[1:]
     analyzer = Slither(sample, solc=solc, disallow_partial=True)

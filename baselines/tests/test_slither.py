@@ -13,7 +13,9 @@ from unittest.mock import patch
 from baselines.common.datasets import Dataset, Label, Source
 from baselines.common.inputs import Benchmark
 from baselines.common.sources import Material, SourceView
-from baselines.traditional.slither import runner, tool, verify
+from mandohgt import config
+from baselines.traditional.shared import cfg_release as verify
+from baselines.traditional.slither import runner, tool
 from baselines.traditional.slither.projection import CATEGORY, COARSE, RULES, project
 
 TM = "time_manipulation"
@@ -84,7 +86,7 @@ class RunnerTests(unittest.TestCase):
                 for src in bench.data.sources[cat].values():
                     self.assertEqual(view.resolve(cat, src).sha256, src.sha256)
                     if src.compiler:
-                        self.assertEqual(len(tool.config.solc_build(src.compiler)[1]), 64)
+                        self.assertEqual(len(config.solc_build(src.compiler)[1]), 64)
 
     def test_compiled_and_normalized_inputs(self):
         from mandohgt import dataset_b

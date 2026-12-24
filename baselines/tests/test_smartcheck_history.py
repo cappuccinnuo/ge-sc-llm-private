@@ -6,7 +6,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from baselines.traditional.slither.mando2022.replay import score
+from baselines.traditional.shared.mando2022 import score
 from baselines.traditional.smartcheck import mando2022 as history
 
 

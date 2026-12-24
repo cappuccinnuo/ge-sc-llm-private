@@ -1,14 +1,28 @@
 # Slither 0.11.3 on A, B and B2R
 
-**New computer? Start with [the CPU setup and reproduction guide](FRESH_CPU.md).**
-It covers Ubuntu and WSL2, a Slither-only checkout, Python 3.12, a smoke test
-and the commands to plan, prepare and run both tasks. After setup, use
-`bash ~/slither-cpu/run.sh A mando plan` to check the original A experiment.
-Choose `mando_typed` for the paired comparison. The new checkout runs directly
-from the repository.
-The upgrade helpers below apply only to the earlier WSL installation.
+## Independent Git launcher
 
-This adapter runs the [checked-in Slither package](upstream/slither/) from
+Use the [one-tool installation](../../envs/tool-slither/README.md) for a new
+computer. At the root of a prepared checkout, use the same launcher for
+updates, plans and runs.
+
+```bash
+bash baselines/traditional/slither/run.sh prepare &&
+bash baselines/traditional/slither/run.sh plan &&
+bash baselines/traditional/slither/run.sh run
+```
+
+The launcher defaults to A, both tasks and all three modes. Append `strict`,
+`mando` or `mando_typed` to `run` to select one. Set `DATASET=B` or `DATASET=B2R`
+before preparation and retain it for the run. The [shared guide](../shared/README.md)
+describes inputs, updates and failure recovery. Find the A logs and reports
+under `baselines/.work/slither-a/`. The direct Python CLI has its own work path
+and defaults to `strict`.
+
+The detached WSL upgrade helpers below are historical. They do not apply
+to a new tracking checkout.
+
+This adapter runs the [checked-in Slither package](../../envs/tool-cfg/upstream/slither/) from
 [the official release](https://github.com/crytic/slither/tree/f571b6b666d22045ae27dd1fc99024e3f951f1ee).
 See the [handoff](HANDOFF.md) for the reproduction history and the
 [source inventory](UPSTREAM.md) for verification. The adapter uses the shared file folds and scores
@@ -117,7 +131,7 @@ upgrade keeps `bash ~/slither_update.sh A mando` available for a separate run.
 ## Run from the repository root
 
 These examples assume a full checkout. For a sparse checkout, use
-[the per-dataset commands](FRESH_CPU.md#4-select-a-dataset-and-reproduce-both-tasks).
+[the per-dataset commands](FRESH_CPU.md).
 Run [setup](../../envs/tool-slither/README.md) once per checkout, including when
 migrating from a wheel installation. Activate the environment in each new shell.
 

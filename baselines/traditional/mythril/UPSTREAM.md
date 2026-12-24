@@ -30,6 +30,24 @@ include `py-evm==0.7.0a1`, `py-solc-x<2.0.0` and
 `z3-solver>=4.8.8.0,<=4.12.5.0`. These constraints allow multiple environments.
 Record the resolved versions when comparing runs.
 
+## Local build and verification
+
+[upstream/](upstream/) contains the official Git package, `LICENSE`,
+`README.md`, `setup.py`, `requirements.txt` and `MANIFEST.in`.
+All 172 Git blob IDs and modes are listed in [UPSTREAM.tsv](UPSTREAM.tsv).
+The package tree matches the tag, including the original executable bit and
+the binary signature database. The combined selected tree has Git ID
+`ac27f8f8efd83537bb827dc4dd2fe714ac968764`. This snapshot excludes upstream
+CI, tests and unrelated project files. Preserve the [MIT license](upstream/LICENSE).
+
+[snapshot.py](snapshot.py) validates the inventory digest, exact file set
+and blob identities before setup builds a temporary copy. The serialized
+installed package digest remains
+`0c4496d65698525d490f78440867e0ff7876ce747d9ed423c1fea9638bf1ec4e`.
+The original PyPI artifact remains an independent reference. Setup needs no
+remote Mythril source archive. Other Python dependencies come from the
+[version pins](../../envs/tool-mythril/requirements.txt).
+
 ## What the modules actually report
 
 The [module loader](https://github.com/ConsenSysDiligence/mythril/blob/9e9ee39a5cbabc028b7aa3f9ada005e3a5e0bbaa/mythril/analysis/module/loader.py#L75-L116)

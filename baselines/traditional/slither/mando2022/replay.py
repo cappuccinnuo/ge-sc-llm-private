@@ -1,6 +1,12 @@
 """Recalculate the Slither row of MANDO (DSAA 2022), Table IV, from archived node masks."""
 import json
+import sys
 from pathlib import Path
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+
+from baselines.traditional.shared.mando2022 import score
 
 HERE = Path(__file__).resolve().parent
 
@@ -14,24 +20,6 @@ PAPER = {
     "time_manipulation": (44, 57.3),
     "unchecked_low_level_calls": (10, 53.3),
 }
-
-
-def score(files, field="alert"):
-    """Local ordinals are valid within one file only. Pool counts before computing F1."""
-    tp = fp = fn = tn = 0
-    for row in files.values():
-        n = row["nodes"]
-        gold, alert, typed = (set(row[k]) for k in ("gold", "alert", "typed"))
-        if n <= 0 or not typed <= alert or not (gold | alert) <= set(range(n)):
-            raise ValueError("Inconsistent archived node masks")
-        predicted = {"alert": alert, "typed": typed}[field]
-        tp += len(gold & predicted)
-        fp += len(predicted - gold)
-        fn += len(gold - predicted)
-        tn += n - len(gold | predicted)
-    buggy = 2 * tp / (2 * tp + fp + fn)
-    clean = 2 * tn / (2 * tn + fp + fn)
-    return tp, fp, fn, tn, 100 * buggy, 50 * (buggy + clean)
 
 
 def read_masks():

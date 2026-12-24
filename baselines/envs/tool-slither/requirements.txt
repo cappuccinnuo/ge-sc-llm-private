@@ -1,4 +1,2 @@
-# Install from the repository root. The editable package points to the pinned sources.
--e ./baselines/traditional/slither/upstream
-crytic-compile==0.3.11
-scikit-learn==1.8.0
+-r ../tool-cfg/requirements.txt
+-c ../tool-cfg/host-constraints.lock

@@ -3,7 +3,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from baselines.evaluation.scoring import Prediction, evaluate
-from baselines.traditional.slither.mando import unit_masks
+from .coordinates import unit_masks
 from . import cfg
 
 

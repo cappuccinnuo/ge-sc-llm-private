@@ -25,19 +25,11 @@ export PATH="$JAVA_HOME/bin:$PATH"
 command -v mvn >/dev/null || { echo "Install Maven 3.x first." >&2; exit 1; }
 mvn -version
 
-venv=baselines/.venv-smartcheck
-if [[ ! -x "$venv/bin/python" ]]; then
-    "${PYTHON:-python3.12}" -m venv "$venv"
-fi
-python="$venv/bin/python"
+source baselines/envs/tool-cfg/host.sh
+ensure_uv smartcheck
+install_host smartcheck "$cfg"
+python=baselines/.venv-smartcheck/bin/python
 "$python" -B -m baselines.traditional.smartcheck.verify
-if ((cfg)); then
-    "$python" -m pip install -r baselines/envs/tool-slither/requirements.txt
-    "$python" -B -m baselines.traditional.slither.verify
-else
-    "$python" -m pip install -r baselines/envs/tool-smartcheck/requirements.txt
-fi
-"$python" -m pip check
 
 runtime="$PWD/baselines/.work/smartcheck/runtime"
 mkdir -p "$runtime"

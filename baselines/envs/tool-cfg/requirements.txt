@@ -1,0 +1,4 @@
+# From the checkout root. Each consumer has its own Python 3.12 environment.
+-e ./baselines/envs/tool-cfg/upstream
+crytic-compile==0.3.11
+scikit-learn==1.8.0

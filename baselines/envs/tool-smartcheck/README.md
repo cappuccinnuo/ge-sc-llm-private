@@ -7,57 +7,63 @@ SmartCheck clone is needed.
 
 ## 1. Get a checkout
 
-Install the [JDK 8](https://packages.ubuntu.com/noble/openjdk-8-jdk-headless)
-and [Maven 3](https://packages.ubuntu.com/noble/maven) packages from Ubuntu
-Universe. The setup script uses a JDK with `javac`. A machine with only a
-recent JRE cannot build this release.
+Install the base tools, JDK 8 and Maven 3 on Ubuntu with Universe enabled.
+A recent JRE alone cannot build this release. Select another JDK 8 by setting
+`SMARTCHECK_JAVA_HOME` to its absolute installation directory. Authenticate
+Git for the private repository in WSL before cloning.
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y git ca-certificates python3.12 python3.12-venv openjdk-8-jdk-headless maven
+sudo apt-get install -y git ca-certificates build-essential util-linux python3 python3-venv openjdk-8-jdk-headless maven
 ```
-
-For an existing full checkout already on the local `baselines` branch, run
-`git pull --ff-only origin baselines` from its root and go to step 2. For a
-detached or sparse Slither installation, keep that installation intact and
-use a separate directory. The following checkout includes the benchmark
-code, dataset A, the B and B2R overlays and the compiler metadata.
 
 ```bash
-git clone --branch baselines --single-branch --depth 1 --filter=blob:none --sparse \
-    https://github.com/cappuccinnuo/ge-sc-llm-private.git "$HOME/smartcheck-cpu"
-cd "$HOME/smartcheck-cpu"
-git sparse-checkout set baselines hcg mandohgt
-git rev-parse HEAD
+(
+    set -euo pipefail
+    cd "$HOME"
+    git clone -c http.version=HTTP/1.1 -c core.autocrlf=false \
+        --branch baselines --single-branch --no-tags --depth 1 \
+        --filter=blob:none --no-checkout \
+        https://github.com/cappuccinnuo/ge-sc-llm-private.git smartcheck-a
+    cd smartcheck-a
+    git sparse-checkout set --no-cone '/baselines/traditional/smartcheck/' '/baselines/traditional/shared/'
+    git checkout baselines
+    bash baselines/traditional/smartcheck/run.sh prepare
+    bash baselines/traditional/smartcheck/run.sh plan
+)
 ```
 
-Use an account that can read the private repository. Keep the checkout in
-the Linux filesystem. For later updates run `git pull --ff-only origin baselines`
-from this checkout. Record the revision for the experiment.
+After successful preparation, run both tasks and all three modes.
+
+```bash
+cd "$HOME/smartcheck-a" && bash baselines/traditional/smartcheck/run.sh run
+```
+
+Expect `SMARTCHECK_SMOKE_OK`, `SMARTCHECK_READY` and `SMARTCHECK_A_READY`.
+The [portable guide](../../traditional/shared/README.md) covers B and B2R,
+a new checkout and later updates. Repeat `run` to resume. Preserve an existing
+JAR and its cache by avoiding unnecessary rebuilds. Maven may change the
+archive digest when rebuilding the same source.
 
 ## 2. Build and check
 
-Run all subsequent commands from the repository root. Setup uses Python 3.12
-by default. Set `PYTHON` to another Python 3.12 executable if necessary.
-The JDK search checks `SMARTCHECK_JAVA_HOME`, the Ubuntu AMD64 JDK 8 path,
-`JAVA_HOME` and then the JDK on PATH. Use an absolute installation path.
-The script sets the Java environment only for its own process and children.
+The Git launcher calls this setup automatically. Use the commands below
+for a full checkout or for a deliberate environment rebuild at its root.
+The JDK selection order is `SMARTCHECK_JAVA_HOME`, Ubuntu's JDK 8 path,
+`JAVA_HOME` and then the JDK on PATH. By default uv selects Python 3.12.
+The [shared parser profile](../tool-cfg/README.md) is installed into
+`.venv-smartcheck`. There is no dependency on a separate Slither checkout.
 
 ```bash
 bash baselines/envs/tool-smartcheck/setup.sh
 source baselines/.venv-smartcheck/bin/activate
-python -m baselines check --dataset all
-python -m baselines.datasets.verify_a
-python -m unittest discover -s baselines/tests -p 'test_smartcheck*.py' -v
 python -m baselines.traditional.smartcheck.mando2022
 ```
 
-The default setup installs the [pinned Slither requirements](../tool-slither/requirements.txt)
-inside `baselines/.venv-smartcheck`. It leaves `baselines/.venv-slither`
-untouched. For strict mode and file-only runs in all modes, the lighter
-alternative is `bash baselines/envs/tool-smartcheck/setup.sh --standalone`.
-It installs only [scikit-learn](requirements.txt) and dependencies in Python.
-Rerun the default setup to enable MANDO node localization.
+For strict mode and contract-only tasks, `bash baselines/envs/tool-smartcheck/setup.sh --standalone`
+omits the parser installation. Use the direct CLI for this workflow.
+The full launcher prepares both localization modes and installs the parser.
+Standalone setup still uses the common Python setup and constraints.
 
 The first build requires access to Python packages and Maven Central. Setup
 checks the source inventory, builds a temporary copy of the original POM and
@@ -76,7 +82,7 @@ only for a trusted assembly from this exact snapshot.
 
 ## 3. Verify the optional CFG path and prepare inputs
 
-The native test uses two synthetic inputs, all three modes and one pinned
+The following test commands assume a full checkout. The native test uses two synthetic inputs, all three modes and one pinned
 solc release. It can fetch solc 0.4.25. Skip it for a standalone installation.
 The ordinary offline test suite skips this test by default.
 

@@ -4,6 +4,7 @@ import os
 from collections import Counter
 from dataclasses import asdict
 from hashlib import sha256
+from pathlib import Path
 from time import monotonic
 
 from hcg.compiled.check import compiler_for
@@ -11,6 +12,7 @@ from mandohgt import config
 from baselines.common.inputs import digest
 from baselines.common.sources import SourceView
 from baselines.evaluation.scoring import Prediction, evaluate
+from baselines.traditional.shared import coordinates
 from . import mando, tool
 from .projection import RULES
 
@@ -132,6 +134,7 @@ def run(bench, tasks, args):
     if node_mode:
         settings = {"environment": environment, "rules": mando.CHECKS,
                     "worker_sha256": sha256(mando.WORKER.read_bytes()).hexdigest(),
+                    "coordinates_sha256": sha256(Path(coordinates.__file__).read_bytes()).hexdigest(),
                     "projection": "mando-first-element-cfg-v1"}
         if typed:
             settings.update(projection="mando-typed-first-element-cfg-v1",

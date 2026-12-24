@@ -1,13 +1,82 @@
 # SmartCheck reproduction handoff
 
-**Status as of 2026-12-23** · In progress · [Registry](../../registry.csv) ·
+**Status as of 2026-12-24** · In progress · [Registry](../../registry.csv) ·
 [Setup](../../envs/tool-smartcheck/README.md) · [Run guide](README.md) ·
 [Historical replay](REPLAY.md)
 
 The benchmark adapter, isolated build script, offline checks and MANDO 2022
-reconstruction are implemented. The Java build, the synthetic native test and
-full A, B and B2R detector runs remain unverified. The registry keeps the RHDA
+reconstruction are implemented. The Java build and the synthetic native test passed. Full A, B and B2R measurements remain pending. The registry keeps the RHDA
 Table 3 contract comparison. The two localization protocols are supplementary.
+
+## Independent reproduction on 2026-12-24
+
+Start from the [fresh-machine instructions](../../envs/tool-smartcheck/README.md).
+The [launcher](run.sh) is tracked on `baselines`. It accepts `prepare`, `plan`,
+`run` and a single-mode selection after `plan` or `run`. Use one checkout per
+tool. Set `DATASET` once per shell to A, B or B2R. A is the default. A new
+machine needs no previous tool directory, exported detector results, generated
+graphs or model weights. A source checkout requires read access to this repository.
+
+```bash
+cd "$HOME/smartcheck-a"
+export DATASET=A
+bash baselines/traditional/smartcheck/run.sh prepare &&
+bash baselines/traditional/smartcheck/run.sh plan &&
+bash baselines/traditional/smartcheck/run.sh run
+```
+
+The A selection is [A.paths](A.paths). An existing checkout retains prior
+user selections. A new one includes only this private adapter, its environment
+and the shared inputs and utilities. See the [common guide](../shared/README.md)
+for B, B2R, exact placement of caches and failure recovery. Keep the same
+`DATASET` for a resumed run. The shell entry point stores A logs and results in
+`baselines/.work/smartcheck-a/`. The Python CLI retains its earlier defaults.
+
+### Private Java runtime and optional geometry
+
+Preparation builds the unmodified [v2.0 source](upstream/) in a temporary
+directory. This migration used Amazon Corretto 8u514, Maven 3.9.9 and the
+pinned Python 3.12 host. Both the complete and standalone builds passed the
+warning, empty result and malformed syntax probes. The native two-source
+test exercised both tasks in all three modes. A separate standalone run with
+no Slither Python package, parser source or Mythril installation produced strict
+file and line decisions and file-only decisions in both MANDO modes.
+
+A fresh full launcher installs the [parser profile](../../envs/tool-cfg/README.md)
+inside `.venv-smartcheck`. The JVM alone supplies the alert records. The Java
+link and JAR live in `baselines/.work/smartcheck/runtime/`. Rebuilding can
+change the JAR digest, invalidating old Java observations. Use `run` without
+rebuilding to resume an unchanged setup. Reports remain separated by mode
+and split. Strict covers five categories, MANDO covers seven subsets and
+typed covers six. A missing FR mapping remains unsupported in typed mode.
+
+The separate [historical replay](REPLAY.md) starts with
+[neutral node counts and gold masks](../shared/mando2022.json). It no longer
+opens any Slither prediction file. The regression retained the TM Macro-F1
+rounding discrepancy of 64.3 versus 64.2 in the paper.
+
+### Verification of the migration
+
+The reference was [50914dc](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/50914dcba5cffe6fd7f8f8f38ba6266da19153e4).
+The common input API, split tables, evaluator and category selections are
+unchanged. The default remains one shuffled five-fold assignment by file,
+seed 42. The headline is the equal-weight fold mean. MANDO reports also keep
+pooled counts. The typed comparison still includes the untyped decision on
+the paired population. Unsupported and incomplete cells retain their status.
+
+| Linux x86-64 check | Result |
+| --- | --- |
+| Dedicated sparse checkout | Preparation and all three plans passed for A, B and B2R with the other two adapters absent. B2R was prepared before B. The checks used the registered B and B2R source caches. |
+| Selected population | The seven-subset preflight prepared 743, 1,115 and 2,545 units using 20, 53 and 56 compiler versions for A, B and B2R respectively. Strict and typed coverage can be smaller. |
+| Compiler recovery | A separate empty store fetched all 57 distinct releases in one Git pack. SHA-256 checks passed. The repeat fetched zero objects. |
+| Original versus current | Native synthetic fixtures for all three tools and all 27 dataset, tool and mode plans gave identical serialized task records and paired controls. The comparison excluded timing, absolute paths and environment identities. |
+| Dataset A report replay | Injected synthetic observations exercised the launcher, both tasks, all three modes, the real split and cache reuse. The second pass required no fresh observations. |
+| Full checkout | 79 tests passed with the three native checks and the Mythril grid check enabled. [Portability tests](../../tests/test_portability.py) freeze plan digests, import boundaries, neutral historical labels and snapshot integrity. |
+
+These are installation, fixture and scoring checks. A full native measurement
+on the current three corpora remains separate. Preserve the revision, versions,
+coverage, failed inputs and individual reports before comparing scores.
+Windows and a physical WSL2 machine were outside the Linux test environment.
 
 ## 1. Starting point and source choice
 
@@ -23,7 +92,7 @@ MANDO reconstruction. Those dependencies remain unchanged.
 | Source scope | Entire `src/main` tree, POM, license and upstream README. See [all 46 Git blob IDs](UPSTREAM.md). |
 | Solidity rules | [XML](upstream/src/main/resources/solidity-rules.xml), SHA-256 `f45f0da9cdc1b270a462ec1a76a7efeaec761f71ee166da81df34d5538d7f6a9` |
 | Historical mapping | [SmartBugs CSV](https://github.com/smartbugs/smartbugs-results/blob/f7b1728df62740f7e043f8f86645ad3a60465793/metadata/vulnerabilities_mapping.csv#L97-L133), blob `a54d13b23e494e2f474552849740921928d3b543` |
-| Evaluation | [Shared binary scorer](../../evaluation/scoring.py), [file assignments](../../common/inputs.py), [Slither MANDO overlap](../slither/mando.py) |
+| Evaluation | [Shared binary scorer](../../evaluation/scoring.py), [file assignments](../../common/inputs.py), [Shared MANDO overlap](../shared/coordinates.py) |
 
 The [original paper](https://orbilu.uni.lu/bitstream/10993/35862/1/smartcheck-paper.pdf)
 describes pattern matching over an XML representation of Solidity. The selected
@@ -47,14 +116,13 @@ also explains the legacy runtime requirement.
 | [verify.py](verify.py) | Verify imported files, read active XML patterns, check the JAR's rules and required classes, record the actual JAR digest. |
 | [tool.py](tool.py) | Isolate one source as `sample.sol`, invoke Java, check status and parse the original CLI records. |
 | [projection.py](projection.py) | Define three fixed selections and remove imported lines before scoring. |
-| [cfg_worker.py](../shared/cfg_worker.py) and [cfg.py](../shared/cfg.py) | Obtain node coordinates from the existing Slither installation without registering or running a Slither detector. |
+| [cfg_worker.py](../shared/cfg_worker.py) and [cfg.py](../shared/cfg.py) | Obtain node coordinates from the pinned parser in this checkout without registering or running a Slither detector. |
 | [runner.py](runner.py) | Verify source copies, group observations, reuse successful results, score held-out folds and save reports atomically. |
 | [__main__.py](__main__.py) | Expose the same dataset, task and split options as the other adapters. |
 | [mando2022.py](mando2022.py) and [mando2022.json](mando2022.json) | Recompute the historical table and optionally verify the masks from original logs, reports and graphs. |
 | [Adapter tests](../../tests/test_smartcheck.py) and [archive tests](../../tests/test_smartcheck_history.py) | Exercise release, parser, projections, retry, paired scoring and archive invariants. |
 
-The only changes outside the adapter, its tests and its environment are the
-catalogue status and documentation links. The Java, grammar and XML files are
+The Java, grammar and XML files are
 unmodified upstream bytes. The source distribution excludes the upstream
 test suite, unused examples and descriptions. Maven skips style, duplication
 and test checks during packaging. The original POM selects ANTLR 4.7,
@@ -104,7 +172,7 @@ the localization unit and selection, so it cannot isolate type matching.
 
 **Units.** Strict mode compares start lines with the original annotation set
 inside each file. Missing annotated lines are false negatives. MANDO localization
-uses [the same node enumeration as Slither](../slither/mando_worker.py), including
+uses [the shared node enumeration](../shared/coordinates.py), including
 function and modifier nodes. A node is positive in each mask independently
 when its span intersects a reference line or a retained alert line respectively.
 Identical spans preserve node multiplicity. Empty spans intersect neither mask.
@@ -213,9 +281,9 @@ and six Macro-F1 values match Table IV. TM rounds to 64.3% versus 64.2%
 in the paper. Preserve that difference. No scores from this reconstruction
 belong in the current A, B or B2R tables.
 
-The implementation host had Java 21 runtime only, with no JDK 8 or Maven.
-Setup rejected that host at its prerequisite check. No native build,
-full-corpus analyzer coverage or current benchmark F1 is claimed.
+The initial Java 21-only environment failed the JDK 8 prerequisite check.
+The migration run above supplied JDK 8 and Maven 3 and verified the assembled
+JAR. Remaining work concerns empirical corpus coverage and performance.
 
 1. On the target Linux or WSL2 host, complete [installation](../../envs/tool-smartcheck/README.md).
    Record the JDK, Maven version and assembled JAR digest. Run the opt-in

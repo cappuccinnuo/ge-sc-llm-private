@@ -8,8 +8,8 @@ from tempfile import TemporaryDirectory
 
 from hcg.compiled.check import compiler_for
 from mandohgt import config
-from baselines.traditional.slither import mando, tool as slither
-from baselines.traditional.slither.projection import FILENAME
+from . import cfg_release, coordinates
+from .compilers import compiler
 
 WORKER = Path(__file__).with_name("cfg_worker.py").resolve()
 
@@ -23,21 +23,20 @@ def version_for(dataset, source, raw):
 
 
 def prepare(versions, fetch):
-    settings = {"environment": slither.environment(),
+    settings = {"environment": cfg_release.environment(),
                 "wrapper_sha256": sha256(Path(__file__).read_bytes()).hexdigest(),
                 "worker_sha256": sha256(WORKER.read_bytes()).hexdigest(),
-                "nodes_sha256": sha256(mando.WORKER.read_bytes()).hexdigest(),
-                "projection_sha256": sha256(Path(mando.__file__).read_bytes()).hexdigest(),
+                "projection_sha256": sha256(Path(coordinates.__file__).read_bytes()).hexdigest(),
                 "solc": {v: config.solc_build(v)[1] for v in sorted(versions)}}
-    return settings, {v: slither.compiler(v, fetch) for v in sorted(versions)}
+    return settings, {v: compiler(v, fetch) for v in sorted(versions)}
 
 
 def extract(raw, imports, solc, timeout):
     with TemporaryDirectory() as directory:
         root = Path(directory)
-        (root / FILENAME).write_bytes(raw)
+        (root / coordinates.FILENAME).write_bytes(raw)
         try:
-            proc = subprocess.run([sys.executable, "-I", "-B", str(WORKER), FILENAME, str(solc)],
+            proc = subprocess.run([sys.executable, "-I", "-B", str(WORKER), coordinates.FILENAME, str(solc)],
                                   cwd=root, capture_output=True, timeout=timeout)
         except subprocess.TimeoutExpired:
             return "cfg_timeout", ()
@@ -46,8 +45,7 @@ def extract(raw, imports, solc, timeout):
             return "cfg_error", ()
         try:
             nodes = json.loads(path.read_bytes())
-            evidence = mando.evidence({"nodes": nodes, "detectors": []}, len(raw.splitlines()), imports)
-            return "ok", evidence.spans
+            return "ok", coordinates.node_spans(nodes, len(raw.splitlines()), imports)
         except (ValueError, TypeError, KeyError, AttributeError):
             return "invalid_cfg", ()
 

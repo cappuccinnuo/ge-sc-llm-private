@@ -8,17 +8,9 @@ case "${1:-}" in
     --local-compilers) verify_flags=() ;;
     *) echo 'Usage: setup.sh [--local-compilers]' >&2; exit 2 ;;
 esac
-export PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 PIP_DISABLE_PIP_VERSION_CHECK=1
-unset PYTHONPATH PYTHONHOME VIRTUAL_ENV
-if ! command -v uv >/dev/null; then
-    bootstrap=baselines/.venv-mythril-bootstrap
-    if [[ ! -x "$bootstrap/bin/uv" ]]; then
-        python3 -m venv "$bootstrap"
-        "$bootstrap/bin/python" -m pip install uv==0.14.0
-    fi
-    export PATH="$PWD/$bootstrap/bin:$PATH"
-fi
-uv --version
+source baselines/envs/tool-cfg/host.sh
+ensure_uv mythril
+python3 -B -m baselines.traditional.mythril.snapshot
 profile=baselines/envs/tool-mythril
 native=baselines/.venv-mythril-native
 host=baselines/.venv-mythril
@@ -33,7 +25,7 @@ from pathlib import Path
 if sys.version_info[:2] != (3, 10):
     raise SystemExit("Expected Python 3.10 in the existing native environment")
 for line in Path(sys.argv[1]).read_text().splitlines():
-    # The archive and installed package digest are checked by the native worker.
+    # The worker also checks the exact installed Mythril package digest.
     if "==" in line:
         name, pin = line.split("==")
         if version(name) != pin:
@@ -43,13 +35,12 @@ PY
 else
     if [[ ! -x "$native/bin/python" ]]; then uv venv --python 3.10 "$native"; fi
     "$native/bin/python" -c 'import sys; sys.exit(sys.version_info[:2] != (3, 10))'
-    uv pip install --compile-bytecode --python "$native/bin/python" -r "$profile/requirements.txt"
+    # Build a disposable copy. Upstream setup.py writes packaging metadata.
+    stage=$(mktemp -d)
+    trap 'rm -rf -- "$stage"' EXIT
+    cp -R baselines/traditional/mythril/upstream "$stage/mythril"
+    uv pip install --compile-bytecode --python "$native/bin/python" -r "$profile/requirements.txt" "$stage/mythril"
     uv pip check --python "$native/bin/python"
 fi
-if [[ ! -x "$host/bin/python" ]]; then uv venv --python 3.12 "$host"; fi
-"$host/bin/python" -c 'import sys; sys.exit(sys.version_info[:2] != (3, 12))'
-uv pip install --python "$host/bin/python" -r baselines/envs/tool-slither/requirements.txt \
-    -c "$profile/host-constraints.lock"
-uv pip check --python "$host/bin/python"
-"$host/bin/python" -B -m baselines.traditional.slither.verify
+install_host mythril 1
 "$host/bin/python" -B -m baselines.traditional.mythril.verify "${verify_flags[@]}"

@@ -28,6 +28,12 @@ writes three detailed reports plus a 42-row CSV in
 `baselines/.work/mythril-a/results/`. The launcher leaves the frozen
 `file_kfold5` protocol and 300-second process budgets unchanged.
 
+The same commands support `export DATASET=B` or `export DATASET=B2R`.
+Keep the selection across preparation, planning and execution.
+The [portable setup guide](../shared/README.md) documents cache locations and updates.
+This checkout contains the [tagged Mythril package](upstream/mythril/) and
+[build inputs](UPSTREAM.tsv). New native installations build from these bytes.
+
 ## Choose a comparison
 
 | Mode | Positive file | Unit scored by `--task line` |

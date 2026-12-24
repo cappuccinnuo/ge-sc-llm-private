@@ -1,5 +1,9 @@
 # SemGraph baseline comparisons
 
+**One-tool CPU checkouts.** Follow the [portable Linux and WSL2 guide](traditional/shared/README.md)
+to pull, install and run Slither, SmartCheck or Mythril independently.
+All three launchers support A, B and B2R with both evaluation tasks.
+
 This branch organizes the SemGraph comparison by **method family** and **evaluation task**.
 Both families use the [shared input interface](common/README.md) for A, B and B2R.
 [Slither 0.11.3](traditional/slither/README.md) supports contract detection and a

@@ -11,7 +11,7 @@ from time import monotonic
 from baselines.common.inputs import digest
 from baselines.common.sources import SourceView
 from baselines.evaluation.scoring import Prediction
-from baselines.traditional.slither import tool as slither
+from baselines.traditional.shared.compilers import compiler
 from baselines.traditional.shared import cfg, scoring as traditional
 from mandohgt import config
 from . import projection, tool, worker
@@ -193,7 +193,7 @@ def run(bench, tasks, modes, args):
     if "line" in tasks and any(mode != "strict" for mode in modes):
         settings["cfg"], compilers = cfg.prepare(versions, args.fetch)
     else:
-        compilers = {v: slither.compiler(v, args.fetch) for v in versions}
+        compilers = {v: compiler(v, args.fetch) for v in versions}
     settings["runtime"] = tool.environment(tool.NATIVE, compilers if args.prepare_only else None)
     settings["expected_integer_disabled"] = arithmetic_scope(bench, units)
     if args.prepare_only:
