@@ -1,7 +1,5 @@
 """Select SmartCheck findings before pooling their one-based start lines."""
-from dataclasses import dataclass
-
-from baselines.evaluation.scoring import Prediction
+from baselines.traditional.shared.scoring import Located
 
 MODES = ("strict", "mando", "mando_typed")
 # Restrict arithmetic to the concrete narrow-counter overflow pattern.
@@ -25,11 +23,6 @@ TYPED_RULES = {
 OTHER = ("SOLIDITY_BALANCE_EQUALITY", "SOLIDITY_FUNCTIONS_RETURNS_TYPE_AND_NO_RETURN",
          "SOLIDITY_INCORRECT_BLOCKHASH", "SOLIDITY_LOCKED_MONEY")
 CHECKS = tuple(sorted(rule for rules in TYPED_RULES.values() for rule in rules)) + OTHER
-
-
-@dataclass(frozen=True)
-class Located(Prediction):
-    spans: tuple = ()
 
 
 def supported(bench, mode):

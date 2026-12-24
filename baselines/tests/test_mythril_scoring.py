@@ -15,7 +15,7 @@ from baselines.common.inputs import Benchmark, read_snapshot
 from baselines.evaluation.scoring import Prediction
 from baselines.traditional.mythril import projection, runner, tool, worker
 from baselines.traditional.mythril.runner import plan, score
-from baselines.traditional.smartcheck.projection import Located
+from baselines.traditional.shared.scoring import Located
 
 BOTH = ("contract", "line")
 # Two distinct nodes share one line. An unlocated node still counts as a negative.

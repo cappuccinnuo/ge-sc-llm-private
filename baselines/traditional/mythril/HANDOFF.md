@@ -10,8 +10,10 @@ The implementation starts from [baselines at c63373d](https://github.com/cappucc
 At that revision the method directory and CPU profile were placeholders.
 The [registry](../../registry.csv) now assigns Mythril both tasks as an
 additional candidate. The 12 RHDA comparison methods and their paper-specific
-task counts remain unchanged. The existing adapters, data, labels, compilers,
-split definitions and evaluator are unchanged.
+task counts remain unchanged. The Git launcher keeps the original data, labels, compiler versions,
+split definitions and scoring rules. Shared CFG and evaluation code now
+lives under `baselines/traditional/shared/`. The previous SmartCheck imports
+remain available for compatibility.
 
 ## What is verified
 
@@ -24,7 +26,9 @@ split definitions and evaluator are unchanged.
 | Native retry and scoring | Two synthetic observations, two CFG results, then two cache hits of each kind. Replay succeeded with both execution functions blocked. |
 | Corpus preflight | Every registered source copy passed SHA-256 verification. All 57 distinct compiler builds across the three corpora compiled and loaded a fixed, benign sample. |
 | Dataset scoring | All 126 dataset, mode, task and category combinations matched the frozen populations. Nine JSON reports were exercised with synthetic observations on the actual file inventories. |
-| Regression suite | 70 tests discovered, 69 passed. Only the separate SmartCheck JAR integration test was skipped. All Mythril tests, including the opt-in native and data checks, ran. |
+| Clean Dataset A setup | In a fresh Linux home, uv 0.14.0 bootstrapped the isolated environments and a single Git pack supplied all 21 compiler objects. The A preflight verified 743 units and 20 A compilers. The additional compiler is used only by a synthetic probe. |
+| Existing CPU setup | With a prior 0.24.8 Python environment and cached compilers, all 21 compiler checks passed locally. Both native examples and the A preflight passed. |
+| Regression suite | 74 tests discovered, 73 passed. Only the separate SmartCheck JAR integration test was skipped. All Mythril tests, including the opt-in native and data checks, ran. |
 
 No full-corpus Mythril scores, wall times or empirical timeout rates are
 claimed here. The preflight compiles synthetic inputs. The scoring tests use
@@ -85,11 +89,37 @@ These decisions were made from release and dataset taxonomies before measuring
 performance. A change to the mapping is a new comparison. Preserve the earlier
 policy and report identity. Never adjust a mapping against held-out F1.
 
+## Portable Dataset A checkout
+
+Follow the [fresh-machine guide](../../envs/tool-mythril/README.md) on each
+machine. The Git branch carries the setup, sparse path list, launcher,
+environment pins and tests. A previously downloaded WSL script or a second
+baseline checkout is unnecessary. The launcher uses the same public source
+view, category folds and scorer as the general CLI. Its work directory is
+`baselines/.work/mythril-a/`. The direct CLI uses a different default work
+directory.
+
+The [shared traditional helpers](../shared/scoring.py) group verified inputs
+and score the selected tasks. Both SmartCheck and Mythril use those functions
+and the same CFG worker. The A checkout needs no SmartCheck files. Only
+Mythril supplies the findings in the Mythril reports.
+
+The [A-only regression](../../tests/test_mythril_a.py) exercises cache selection,
+rejects incorrect compiler bytes and checks all 42 cells using synthetic
+observations on the frozen A data. It tests incomplete output, retries and
+the paired control. Run it from the prepared sparse checkout.
+
+```bash
+baselines/.venv-mythril/bin/python -B -m unittest -v baselines.tests.test_mythril_a
+```
+
 ## Implementation map
 
 | File | Responsibility |
 | --- | --- |
-| [Environment setup](../../envs/tool-mythril/setup.sh) and [native pins](../../envs/tool-mythril/requirements.txt) | Build two dedicated interpreters. Verify upstream identity and the release's behavior. |
+| [A launcher](run.sh) and [sparse paths](A.paths) | Prepare a narrow Git checkout, verify the A view and run all three modes together. |
+| [A compiler setup](compilers_a.py) | Reuse local compiler bytes or request the missing pinned objects in one Git pack. |
+| [Environment setup](../../envs/tool-mythril/setup.sh) and [native pins](../../envs/tool-mythril/requirements.txt) | Isolate the native worker from the scoring interpreter. Verify upstream identity and the release's behavior. |
 | [CLI](__main__.py) | Reuse split arguments, choose task and protocol, support one mode or one coordinated pass. |
 | [Runner](runner.py) | Join verified inputs, group identical analysis units, cache completed outputs, project and score, save all reports before reporting an incomplete run. |
 | [Worker](worker.py) | Enforce frozen input membership, import the unmodified release offline, bind the compiler, monitor completion and return compact observations. |
@@ -108,7 +138,7 @@ occurs. Cross-fold identical-content groups in the frozen plans are 7 for A,
 15 for B and 14 for B2R. The default preserves these assignments.
 
 The [source view](../../common/sources.py) and the existing
-[preparation helper](../smartcheck/runner.py) verify every category copy
+[preparation helper](../shared/scoring.py) verify every category copy
 before grouping. The A compiler comes from the same pragma and fallback
 logic used by Slither. B and B2R use the compiled overlay's version. The
 worker checks the source hash and version against an index of registered pairs.
@@ -178,7 +208,7 @@ selection. An out-of-range line or unexpected ID invalidates the observation.
 
 For `strict`, a file gets one binary decision per category. Localization uses
 sets of one-based original source lines. In the two MANDO modes,
-[detector-free CFG extraction](../smartcheck/cfg.py) obtains the same
+[detector-free CFG extraction](../shared/cfg.py) obtains the same
 [Slither node population](../slither/mando_worker.py) used by the other
 traditional adapters. The [overlap function](../slither/mando.py) handles
 duplicate spans, unlocated nodes and extra function nodes. It projects truth
@@ -248,7 +278,7 @@ Use a separate work root for independent timing measurements.
 
 ### Repeat the validation
 
-Run the [setup and preflight](../../envs/tool-mythril/README.md) first.
+For the full multi-dataset suite, use a complete checkout and the [general setup](../../envs/tool-mythril/README.md#other-registered-datasets).
 Use the same source and compiler stores. The grid test reads all source
 copies and injects synthetic alerts and spans. It writes only temporary
 reports. The opt-in native test uses the two fixed probes.

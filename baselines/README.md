@@ -9,7 +9,8 @@ uses shared alerts for seven file subsets and graph-node localization.
 and type-matched modes with a separate [historical replay](traditional/smartcheck/REPLAY.md).
 [Mythril 0.24.8](traditional/mythril/README.md) adds both tasks for all seven categories
 as a separate candidate. Its [CPU setup](envs/tool-mythril/README.md) isolates the
-native release from the scoring and CFG environment.
+native release from the scoring and CFG environment. The [Dataset A Git launcher](traditional/mythril/README.md#dataset-a-from-git)
+supports a narrow checkout and a combined three-mode run on Linux or WSL2.
 See [Slither setup](envs/tool-slither/README.md), [SmartCheck setup](envs/tool-smartcheck/README.md),
 [local source mirrors](datasets/README.md) and the [implementation plan](../docs/baselines_plan.md).
 

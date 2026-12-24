@@ -1,4 +1,5 @@
 """Observe each frozen source/compiler pair once and reuse it across all modes."""
+import csv
 import json
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -11,7 +12,7 @@ from baselines.common.inputs import digest
 from baselines.common.sources import SourceView
 from baselines.evaluation.scoring import Prediction
 from baselines.traditional.slither import tool as slither
-from baselines.traditional.smartcheck import cfg, runner as traditional
+from baselines.traditional.shared import cfg, scoring as traditional
 from mandohgt import config
 from . import projection, tool, worker
 
@@ -24,7 +25,7 @@ def plan(bench, tasks, mode):
 
 
 def score(bench, tasks, mode, decisions, cfg_failures):
-    # Exactly the same file/line units and fold aggregation used by SmartCheck.
+    # A CFG failure never invalidates a source-line or contract decision.
     return traditional.score(bench, tasks, set(projection.policy(mode)), mode, decisions,
                              {} if mode == "strict" else cfg_failures)
 
@@ -153,6 +154,34 @@ def project(bench, tasks, mode, records, failures):
     return report
 
 
+def summary_rows(report, target):
+    """Read headline metrics directly from this run, preserving incomplete cells."""
+    for task, table in report["tasks"].items():
+        for category, cell in table.items():
+            scores = cell["metrics"] or {}
+            paired = None
+            if "untyped_control" in report:
+                control = report["untyped_control"]["tasks"][task][category]
+                paired = (control["metrics"] or {}).get("f1")
+            yield dict(dataset=report["dataset"], mode=report["mode"], task=task,
+                       unit=report["evaluation_units"][task], category=category,
+                       status=cell["status"], analyzed=cell["analyzed"], files=cell["files"],
+                       coverage=cell["coverage"], precision=scores.get("precision"),
+                       recall=scores.get("recall"), f1=scores.get("f1"), paired_untyped_f1=paired,
+                       failures=json.dumps(cell["failures"], sort_keys=True), report=str(target))
+
+
+def write_summary(path, rows):
+    path.parent.mkdir(exist_ok=True, parents=True)
+    with NamedTemporaryFile(mode="w", encoding="utf-8", newline="", dir=path.parent, delete=False) as out:
+        writer = csv.DictWriter(out, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    Path(out.name).replace(path)
+    failed = sum(row["status"] != "ok" for row in rows)
+    print(f"SUMMARY cells={len(rows)} incomplete={failed} {path}")
+
+
 def run(bench, tasks, modes, args):
     start = monotonic()
     units = prepare(bench, SourceView(bench.name, args.data_root, args.fetch))
@@ -179,6 +208,8 @@ def run(bench, tasks, modes, args):
         index.write_text(json.dumps(sorted(units)), encoding="utf-8")
         records, failures, stats = observe(units, settings, compilers, args, index)
 
+    summary = getattr(args, "summary", None)
+    rows = []
     incomplete = False
     for mode in modes:
         report = project(bench, tasks, mode, records, failures)
@@ -190,6 +221,8 @@ def run(bench, tasks, modes, args):
         run_id = digest([settings, args.timeout, args.workers, report["rules"]])[:16]
         target = folder / run_id / f"{args.task}.json"
         save(target, report)
+        if summary:
+            rows.extend(summary_rows(report, target))
         for task, categories in report["tasks"].items():
             for cat, row in categories.items():
                 metrics = row["metrics"]
@@ -202,5 +235,7 @@ def run(bench, tasks, modes, args):
                       f"files={row['analyzed']}/{row['files']}")
                 incomplete |= row["status"] == "incomplete"
         print(f"REPORT {target}")
+    if summary:
+        write_summary(summary, rows)
     if incomplete:
         raise SystemExit("Incomplete coverage. Inspect failures before using the scores.")

@@ -19,6 +19,7 @@ def main():
     add_splits(parser)
     parser.add_argument("--data-root", type=Path, help="parent of verified A/, B/ and B2R/ mirrors")
     parser.add_argument("--work", type=Path, default=ROOT / "baselines/.work/mythril")
+    parser.add_argument("--summary", type=Path, help="write a CSV for this evaluation")
     parser.add_argument("--workers", type=int, default=1, help="parallel CPU workers")
     parser.add_argument("--timeout", type=int, default=300, help="wall seconds per worker invocation")
     parser.add_argument("--fetch", action="store_true", help="fetch missing pinned inputs and solc")
@@ -26,6 +27,8 @@ def main():
     action.add_argument("--plan", action="store_true", help="verify metadata and show eligible pairs")
     action.add_argument("--prepare-only", action="store_true", help="also verify sources and runtimes")
     args = parser.parse_args()
+    if args.summary and (args.plan or args.prepare_only or args.summary.suffix.lower() != ".csv"):
+        parser.error("--summary requires an evaluation and a .csv path")
     if args.workers < 1 or args.timeout < 1:
         parser.error("workers and timeout must be positive")
     modes = projection.MODES if args.all_modes else (args.mode,)

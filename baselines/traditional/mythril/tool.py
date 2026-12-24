@@ -11,7 +11,7 @@ from baselines.common.datasets import ROOT
 from baselines.traditional.slither import tool as slither
 from . import projection, worker
 
-NATIVE = ROOT / "baselines/.venv-mythril-native/bin/python"
+NATIVE = Path(os.environ.get("MYTHRIL_NATIVE_PYTHON") or ROOT / "baselines/.venv-mythril-native/bin/python")
 WORKER = Path(worker.__file__).resolve()
 FAILURES = frozenset({"compile_error", "no_contract", "analysis_error"} |
                      {status for _, status in worker.Completion.EVENTS})
@@ -82,7 +82,7 @@ def smoke(python, fetch=False, nodes=False):
         if status != "ok" or data != expected:
             raise RuntimeError(f"Mythril {version} probe failed: {status} {data}")
         if nodes:
-            from baselines.traditional.smartcheck import cfg
+            from baselines.traditional.shared import cfg
             status, spans = cfg.extract(raw, (), solc, 90)
             if (status != "ok" or not spans or
                     (version == "0.4.25" and not any(s and s[0] <= 5 <= s[1] for s in spans))):

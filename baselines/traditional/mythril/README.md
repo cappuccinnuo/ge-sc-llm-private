@@ -10,6 +10,24 @@ for release provenance and the limitations of each alert.
 The full benchmark metrics remain unmeasured. Native arithmetic coverage is
 conditional. Read [coverage](#coverage-and-results) before interpreting a missing F1.
 
+## Dataset A from Git
+
+Use the [Linux and WSL2 setup](../../envs/tool-mythril/README.md#dataset-a-from-a-clean-machine)
+for the initial narrow clone. The same tracked launcher supports a clean
+machine and an existing Mythril 0.24.8 WSL environment. After cloning, run
+the following commands at the repository root.
+
+```bash
+bash baselines/traditional/mythril/run.sh prepare &&
+WORKERS=2 bash baselines/traditional/mythril/run.sh run
+```
+
+Run again to resume. Use `run strict`, `run mando` or `run mando_typed`
+to request one mode. The default joint run shares native observations and
+writes three detailed reports plus a 42-row CSV in
+`baselines/.work/mythril-a/results/`. The launcher leaves the frozen
+`file_kfold5` protocol and 300-second process budgets unchanged.
+
 ## Choose a comparison
 
 | Mode | Positive file | Unit scored by `--task line` |
@@ -49,7 +67,10 @@ explains the differences from SmartBugs.
 
 ## Run from the repository root
 
-Complete the [installation](../../envs/tool-mythril/README.md) first. For a
+The following commands target the general CLI in a complete checkout.
+For a sparse Dataset A clone use [the launcher](#dataset-a-from-git) to
+select its compiler store and native interpreter automatically.
+Complete the [installation](../../envs/tool-mythril/README.md#other-registered-datasets) first. For a
 single pass with consistent observations across modes, use the following for A.
 Set `ds=B` or `ds=B2R` to select another registered corpus.
 
@@ -86,6 +107,8 @@ To select one mode, use one of these commands after preparation.
 - The shared default is `--protocol file_kfold5`, with five shuffled origin
   folds and seed 42. [Other shared options](../../common/README.md) work with the
   same observations. There is no fitting, resampling or threshold search.
+- Use `--summary output.csv` to save a row per mode, task and category using the
+  same headline metrics as the JSON. Failed cells keep empty metrics.
 - Use `--work` for a separate cache and report root. Successful observations
   can be reused after interruption. Failed analyses are retried on the next
   invocation. Leave out `--fetch` to use local artifacts only.

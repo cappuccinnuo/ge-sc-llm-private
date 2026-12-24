@@ -1,6 +1,6 @@
 """Apply the category policy before pooling Mythril's one-based start lines."""
 from baselines.evaluation.scoring import Prediction
-from baselines.traditional.smartcheck.projection import Located
+from baselines.traditional.shared.scoring import Located
 
 MODES = ("strict", "mando", "mando_typed")
 # Intersection of the B and B2R category tables with the registered 0.24.8 SWCs.

@@ -47,7 +47,7 @@ also explains the legacy runtime requirement.
 | [verify.py](verify.py) | Verify imported files, read active XML patterns, check the JAR's rules and required classes, record the actual JAR digest. |
 | [tool.py](tool.py) | Isolate one source as `sample.sol`, invoke Java, check status and parse the original CLI records. |
 | [projection.py](projection.py) | Define three fixed selections and remove imported lines before scoring. |
-| [cfg_worker.py](cfg_worker.py) and [cfg.py](cfg.py) | Obtain node coordinates from the existing Slither installation without registering or running a Slither detector. |
+| [cfg_worker.py](../shared/cfg_worker.py) and [cfg.py](../shared/cfg.py) | Obtain node coordinates from the existing Slither installation without registering or running a Slither detector. |
 | [runner.py](runner.py) | Verify source copies, group observations, reuse successful results, score held-out folds and save reports atomically. |
 | [__main__.py](__main__.py) | Expose the same dataset, task and split options as the other adapters. |
 | [mando2022.py](mando2022.py) and [mando2022.json](mando2022.json) | Recompute the historical table and optionally verify the masks from original logs, reports and graphs. |

@@ -9,8 +9,8 @@ from time import monotonic
 
 from baselines.common.inputs import digest
 from baselines.common.sources import SourceView
-from baselines.evaluation.scoring import Prediction, evaluate
-from baselines.traditional.slither.mando import unit_masks
+from baselines.evaluation.scoring import Prediction
+from baselines.traditional.shared.scoring import prepare, score
 from . import cfg, projection, tool
 
 
@@ -18,19 +18,6 @@ def plan(bench, tasks, mode):
     supported = projection.supported(bench, mode)
     return {task: {cat: len(bench.data.eligible(cat, task)) if cat in supported else None
                    for cat, level in bench.tasks if level == task} for task in tasks}
-
-
-def prepare(bench, view, supported):
-    """Verify every selected copy before sharing the Java process result by source hash."""
-    units = {}
-    for cat in sorted(supported):
-        for name, source in bench.data.sources[cat].items():
-            material = view.resolve(cat, source)
-            raw = material.read()
-            version = cfg.version_for(bench.name, source, raw)
-            _, groups = units.setdefault(source.sha256, (material, defaultdict(list)))
-            groups[version, material.imports].append((cat, name))
-    return units
 
 
 def _save(path, doc):
@@ -114,23 +101,6 @@ def predict(units, args, settings, compilers):
     stats = {"units": len(units), **counts, "raw_rule_counts": dict(checks),
              "analysis_by_compiler": dict(by_version), "failed_inputs": failed}
     return decisions, control, cfg_failures, stats
-
-
-def score(bench, tasks, supported, mode, decisions, cfg_failures):
-    # A CFG failure affects localization only. The contract decision uses SmartCheck alone.
-    masks = None if mode == "strict" else unit_masks
-    result = {"dataset": bench.name, "global_sha256": bench.global_sha256, "tasks": {},
-              "mode": mode, "category_matching": mode != "mando",
-              "contract_policy": "any_retained_finding" if mode == "mando" else "any_matching_finding",
-              "evaluation_units": {"contract": "file", "line": "cfg_node" if masks else "source_line"}}
-    result["aggregation"] = {"metrics": "equal_fold_mean"}
-    if masks:
-        result["aggregation"]["pooled_metrics"] = "pooled_counts"
-    for task in tasks:
-        rows = decisions if task == "contract" else {**decisions, **cfg_failures}
-        scored = evaluate(bench, rows, supported, (task,), unit_masks=masks)
-        result["tasks"][task] = scored["tasks"][task]
-    return result
 
 
 def run(bench, tasks, args):
