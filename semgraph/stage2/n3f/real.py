@@ -6,8 +6,8 @@ imported code last in every arm. ``llm-question`` must beat ``words`` and ``gcb`
 a 95% interval above zero and at least five categories up.
 
 Secondary: F1 when every arm flags as many real nodes per fold as the archived model does, which
-removes the threshold; and file AP and AUC of the contract task over real files and their clean
-counterparts. Intervals resample split groups within each category.
+removes the threshold; and file AP, AUC and Buggy-F1 of the contract task over real files and their
+clean counterparts, with paired AUC differences. Intervals resample split groups within each category.
 """
 import json
 
@@ -18,7 +18,11 @@ from semgraph.stage2.n3f import scoring as S
 
 FAMILIES = ("DAppSCAN", "LLMAV")
 CONTROLS = ("words", "gcb")
-VERSION = "n3f-real-v1"
+VERSION = "n3f-real-v2"
+MIN_CLASS = 10                 # contracts of each class a category needs to enter a source average
+CONTRACT_PAIRS = tuple(("llm-question-max", b) for b in
+                       ("archived", "llm-question", "words-max", "gcb-max", "llm-shuffled-max")) + (
+    ("words-max", "words"), ("gcb-max", "gcb"), ("words-max", "archived"))
 
 
 def family(source):
@@ -77,7 +81,7 @@ def contracts(folds):
     for rows, raw in folds:
         for i, r in enumerate(rows):
             if family(r["source"]):
-                out.append({"family": family(r["source"]), "y": int(r["target"]),
+                out.append({"family": family(r["source"]), "y": int(r["target"]), "group": r["split_group"],
                             "z": {a: float(z[i]) for a, z in raw.items()}})
     return out
 
@@ -94,6 +98,38 @@ def compare(part, a, b, draws=4000):
         each[c] = 100 * float(d.mean())
     return {"mean": float(np.mean(list(each.values()))), "low": 100 * float(np.percentile(total, 2.5)),
             "high": 100 * float(np.percentile(total, 97.5)), "up": sum(x > 0 for x in each.values()),
+            "categories": len(each), "by_category": each}
+
+
+def f1(y, z):
+    y, hit = np.asarray(y), np.asarray(z) > 0
+    return float(2 * (y * hit).sum() / (y.sum() + hit.sum()))
+
+
+def compare_auc(part, a, b, draws=2000):
+    """Paired macro AUC difference in points. ``part``: {category: (groups, labels, {arm: scores})}.
+
+    A draw resamples split groups in each category. Weighted AUC is the weighted share of
+    vulnerable and clean pairs in the right order, ties counting one half.
+    """
+    rng, total, used, each = np.random.default_rng(0), np.zeros(draws), np.zeros(draws), {}
+    for c, (groups, y, v) in part.items():
+        def order(z):
+            d = z[y == 1][:, None] - z[y == 0][None]
+            return (d > 0) + .5 * (d == 0)
+        k = order(v[a]) - order(v[b])
+        _, inv = np.unique(groups, return_inverse=True)
+        n = inv.max() + 1
+        w = rng.multinomial(n, np.full(n, 1 / n), size=draws)[:, inv].astype(float)
+        p, q = w[:, y == 1], w[:, y == 0]
+        size = p.sum(1) * q.sum(1)
+        ok = size > 0                               # a draw can miss one class in a small category
+        total[ok] += ((p @ k) * q).sum(1)[ok] / size[ok]
+        used += ok
+        each[c] = 100 * float(k.mean())
+    values = 100 * total[used > 0] / used[used > 0]
+    return {"mean": float(np.mean(list(each.values()))), "low": float(np.percentile(values, 2.5)),
+            "high": float(np.percentile(values, 97.5)), "up": sum(x > 0 for x in each.values()),
             "categories": len(each), "by_category": each}
 
 
@@ -130,17 +166,23 @@ def report(cells):
     doc["matched_f1"] = {a: 100 * float(np.mean([2 * cells[c]["line"]["budget"][a][0]
                                                / sum(cells[c]["line"]["budget"][a][1:]) for c in I.CATEGORIES]))
                          for a in arms}
-    names = list(cells[I.CATEGORIES[0]]["contract"][0]["z"])
+    names = next((list(r["z"]) for c in I.CATEGORIES for r in cells[c]["contract"]), [])
+    doc["contract_categories"] = {}
+    doc["contract_flag_all_f1"], doc["contract_pairs"] = {}, {}
     for f in FAMILIES:
-        scores = {a: [] for a in names}
+        part = {}
         for c in I.CATEGORIES:
             rows = [r for r in cells[c]["contract"] if r["family"] == f]
             y = np.array([r["y"] for r in rows])
-            if 0 < y.sum() < len(y):
-                for a in names:
-                    z = np.array([r["z"][a] for r in rows])
-                    scores[a].append((ap(y, z), auc(y, z)))
-        doc["contract"][f] = {a: [100 * float(x) for x in np.mean(v, 0)] for a, v in scores.items() if v}
+            if min(y.sum(), len(y) - y.sum()) >= MIN_CLASS:
+                part[c] = [r["group"] for r in rows], y, {a: np.array([r["z"][a] for r in rows]) for a in names}
+        if part:
+            doc["contract_categories"][f] = list(part)
+            doc["contract"][f] = {a: [100 * float(np.mean([m(y, v[a]) for _, y, v in part.values()]))
+                                      for m in (ap, auc, f1)] for a in names}
+            doc["contract_flag_all_f1"][f] = 100 * float(np.mean([f1(y, np.ones(len(y))) for _, y, _ in part.values()]))
+            doc["contract_pairs"][f] = [dict(compare_auc(part, a, b), arm=a, control=b)
+                                        for a, b in CONTRACT_PAIRS if a in names and b in names]
     doc["decision"] = decide(doc["line"]["Real"]["pairs"])
     return doc
 
@@ -159,11 +201,24 @@ def markdown(doc):
                 "| Arm | Difference (pp) | 95% interval | Categories up |", "|---|---:|---:|---:|"]
         out += [f"| {b} | {v['mean']:+.2f} | {v['low']:+.2f} to {v['high']:+.2f} | {v['up']}/{v['categories']} |"
                 for b, v in panels[name]["pairs"].items()]
+    if not doc["contract"]:                         # no source has enough contracts of both classes
+        return "\n".join(out) + "\n"
     out += ["", "## Contract task, real files and their clean counterparts", "",
-            "| Arm | " + " | ".join(f"{f} AP | {f} AUC" for f in doc["contract"]) + " |",
-            "|---|" + "---:|" * (2 * len(doc["contract"]))]
+            "For the `-max` arms, the calibration model combines the highest function score with the archived "
+            "graph score. Buggy-F1 cuts at zero. Flagging every contract gives "
+            + ", ".join(f"{v:.2f} on {f}" for f, v in doc["contract_flag_all_f1"].items())
+            + f", so read F1 beside AUC. Only these source panels require {MIN_CLASS} contracts of each class.", "",
+            *[f"- {f} includes {len(cats)} categories ({', '.join(cats)})." for f, cats in doc["contract_categories"].items()],
+            "",
+            "| Arm | " + " | ".join(f"{f} AP | {f} AUC | {f} Buggy-F1" for f in doc["contract"]) + " |",
+            "|---|" + "---:|" * (3 * len(doc["contract"]))]
     for a in next(iter(doc["contract"].values())):
-        out.append(f"| {a} | " + " | ".join(f"{v[a][0]:.2f} | {v[a][1]:.2f}" for v in doc["contract"].values()) + " |")
+        out.append(f"| {a} | " + " | ".join(f"{x:.2f}" for v in doc["contract"].values() for x in v[a]) + " |")
+    if any(doc["contract_pairs"].values()):
+        out += ["", "## Contract AUC differences", "",
+                "| Source | Arm | Control | Difference (pp) | 95% interval | Categories up |", "|---|---|---|---:|---:|---:|"]
+        out += [f"| {f} | {d['arm']} | {d['control']} | {d['mean']:+.2f} | {d['low']:+.2f} to {d['high']:+.2f} | "
+                f"{d['up']}/{d['categories']} |" for f, pairs in doc["contract_pairs"].items() for d in pairs]
     return "\n".join(out) + "\n"
 
 

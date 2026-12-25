@@ -448,6 +448,13 @@ def test_cache_only_requires_complete_matching_local_vectors(tmp_path, monkeypat
         run.vectors(args, names)
 
 
+def test_worst_pooling_keeps_negative_scores_and_empty_files():
+    src = V.Source.__new__(V.Source)
+    src.rows = {"contract": [{}, {}, {}]}
+    src.members = {0: [1, 3], 2: [0, 2]}
+    assert src.worst(np.array([7., -4., -1., -2.])).tolist() == [-2., 0., 7.]
+
+
 def test_vector_study_both_tasks_all_folds(setup, monkeypatch, tmp_path):
     from types import SimpleNamespace
 
@@ -468,6 +475,8 @@ def test_vector_study_both_tasks_all_folds(setup, monkeypatch, tmp_path):
                               logit=rng.normal(), inner=rng.normal()))
     src = V.Source.__new__(V.Source)
     src.init(CATEGORY, setup["nodes"], features.read_units(setup["folder"]), files, lines)
+    v = rng.normal(size=len(src.keys))
+    assert src.worst(v).tolist() == [max(v[src.at == i], default=0.) for i in range(len(files))]
     result, kept = V.evaluate(src, setup["caches"]["llm"], setup["caches"]["gcb"], 8, "cpu", "question@0.75",
                               lambda _: None)
     for task, n in (("line", len(lines)), ("contract", len(files))):
@@ -475,6 +484,8 @@ def test_vector_study_both_tasks_all_folds(setup, monkeypatch, tmp_path):
         for cell in result[task]:
             assert {"llm-question", "llm-question-cv", "gcb-cv", "words", "gcb", "summation", "llm-shuffled"} <= set(cell["arms"])
             assert ("llm+lines" in cell["arms"]) == (task == "line")
+            worst = {a + "-max" for a in V.WORST} | {"llm+words-max"}
+            assert worst <= set(cell["arms"]) if task == "contract" else not worst & set(cell["arms"])
             for score in cell["arms"].values():
                 assert sum(score["confusion"]) == cell["n"]
     args = SimpleNamespace(root=tmp_path, base="original", model="7b", names="aliased", device="cpu", dim=8,
@@ -483,12 +494,12 @@ def test_vector_study_both_tasks_all_folds(setup, monkeypatch, tmp_path):
     monkeypatch.setattr(run, "source", lambda args, c: src)
     monkeypatch.setattr(V, "evaluate", lambda *a: (result, kept))
     out = run.test_out(args)
-    out.mkdir(parents=True)
-    (out / "report.json").write_text('{"pass": false}')
-    (out / "report.md").write_text("Previous report")
+    assert out.name.endswith("-max")
+    old = out.with_name(out.name[:-4])
+    old.mkdir(parents=True)
+    (old / "report.md").write_text("Previous report")
     run.vector_study(args)
-    backup = out.with_name(out.name + "-before-real")
-    assert (backup / "report.md").read_text() == "Previous report"
+    assert (old / "report.md").read_text() == "Previous report"
     report = run.test_out(args) / "report.json"
     doc = json.loads(report.read_text())
     assert len(doc["coverage"]) == 7 and not doc["pass"]

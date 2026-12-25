@@ -8,7 +8,7 @@ mode=${1:-check}
 base=${BASE:-original}
 [[ $base =~ ^(original|normalized)$ ]] || { echo 'BASE must be original or normalized.' >&2; exit 2; }
 test_flags=()
-if [[ $mode == test && ${CACHE_ONLY:-0} == 1 ]]; then
+if [[ ( $mode == test || $mode == train ) && ${CACHE_ONLY:-0} == 1 ]]; then
     test_flags+=(--cache-only)
 fi
 export B2R_HOME=${B2R_HOME:-/root/autodl-tmp/b2r4090}
@@ -86,7 +86,14 @@ export PYTORCH_CUDA_ALLOC_CONF=${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:Tr
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=2 OMP_NUM_THREADS=2 NUMEXPR_NUM_THREADS=1
 unset STAGE2_N3 STAGE2_TRAIN_PREFIX STAGE2_EXPANDED_EXPORT STAGE2_PROTOCOL_SHA256 STAGE2_FILE_REFERENCE
 export STAGE2_ENGINE=joint-packed
-echo "N3F_START mode=$mode code=$(git rev-parse --short HEAD) base=$base work=$work"
+if [[ -f .n3f-source ]]; then
+    code=$(<.n3f-source)
+    [[ $code =~ ^[a-f0-9]{40}$ ]] || { echo 'Invalid .n3f-source' >&2; exit 1; }
+    code=api-${code:0:7}
+else
+    code=$(git rev-parse --short HEAD)
+fi
+echo "N3F_START mode=$mode code=$code base=$base work=$work"
 gpu python -u -m semgraph.stage2.n3f.run "$mode" --normalized "$normalized" --original "$original" \
     --predictions "$predictions" --root "$work" --base "$base" --model "${MODEL:-7b}" --names "${NAMES:-aliased}" \
     --feature "${FEATURE:-question@0.75}" --dim "${DIM:-512}" --tasks "${TASKS:-line,contract}" \

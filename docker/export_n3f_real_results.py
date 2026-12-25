@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate and export the complete N3F real-contract retest from AutoDL.
+"""Validate and export the complete N3F worst-function retest from AutoDL.
 
 Run with the existing training Python and NumPy. The default is a local check.
 --publish-api publishes all 18 original test outputs, including contract names,
@@ -20,17 +20,22 @@ import sys
 import zipfile
 
 REPO = "cappuccinnuo/ge-sc-llm-private"
-BRANCH = "results/b2r-stage2-n3f-real-7b-dea9f9e"
-SOURCE = "dea9f9e8bda377f36739b4cbe458068d54ca6632"
-PREVIOUS = "0517427d742527270d4ca9f34169838a2b3084cc"
+SOURCE = "2cafb28c4bb721fad6e6adca1cda90c1d0af4d63"
+BRANCH = "results/b2r-stage2-n3f-max-7b-" + SOURCE[:7]
+PREVIOUS = "717d30648337bde1e0a7233b14fae4ccd2499ea0"
 BLOCK = 512 * 1024
-N_ROWS = 1365
+N_ROWS = 1575
 COUNTS = [(66527, 304), (173911, 1464), (137239, 508), (71778, 242), (117211, 378), (94651, 504), (71120, 418)]
-RUN = "7b-aliased-original-question@0.75-d512"
+RUN = "7b-aliased-original-question@0.75-d512-max"
 CATS = "access_control arithmetic denial_of_service front_running reentrancy time_manipulation unchecked_low_level_calls".split()
 TASKS = ("line", "contract")
 COMMON = set("archived words gcb gcb-cv llm-question-cv llm-answer llm-shuffled llm+words summation".split())
 COMMON.update("llm-" + k + suffix for k in ("question", "plain", "end") for suffix in ("", "@0.5", "@1.0"))
+MAX_ARMS = set("words-max gcb-max llm-answer-max llm-question-max llm-shuffled-max llm+words-max".split())
+CONTRACT_PAIRS = {("llm-question-max", b) for b in
+                  ("archived", "llm-question", "words-max", "gcb-max", "llm-shuffled-max")} | {
+                      ("words-max", "words"), ("gcb-max", "gcb"), ("words-max", "archived")}
+SOURCES = {"DAppSCAN": CATS, "LLMAV": [c for c in CATS if c != "front_running"]}
 HEX = re.compile(r"[a-f0-9]{64}")
 SENSITIVE = re.compile(rb"(?i)github_pat_|gh[pousr]_[a-z0-9]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY|bearer\s+\S+|(?:password|api_key|access_token|authorization|secret|hf_token)[\"']?\s*[:=]|https?://[^\s/]+@|hf_[a-z0-9]{20,}")
 
@@ -66,7 +71,7 @@ def checksums(files):
 
 
 def arms(task):
-    return COMMON | ({"position", "llm+lines"} if task == "line" else {"calibrated"})
+    return COMMON | ({"position", "llm+lines"} if task == "line" else {"calibrated"} | MAX_ARMS)
 
 
 def check_npz(data, part, cat):
@@ -108,16 +113,57 @@ def check_npz(data, part, cat):
                 # Same identity as inputs.sha(sorted(...)) in the pinned evaluation.
                 check(sha(json.dumps((rows,), sort_keys=True).encode()) == cell["identity"],
                       f"Wrong row identity in {cat}/{task}/{k}")
+            if task == "contract":
+                expected = part["real"]["contract"]
+                seen = 0
+                for i, source in enumerate(arrays["source"]):
+                    family = next((f for f in SOURCES if source.startswith(f)), None)
+                    if family:
+                        check(seen < len(expected) and expected[seen] == {
+                            "family": family, "group": arrays["split_group"][i], "y": int(y[i]),
+                            "z": dict(zip(controls, score[i].tolist()))}, f"Contract score mismatch in {cat}/{i}")
+                        seen += 1
+                check(seen == len(expected), "Extra real contract records in " + cat)
             del arrays, score
 
 
+def contract_tables(real):
+    """The source-specific minimum support rule applies only to the secondary tables."""
+    check(real["version"] == "n3f-real-v2" and real.get("contract_categories") == SOURCES,
+          "Wrong real-contract version or source coverage")
+    check(all(set(real[k]) == set(SOURCES) for k in ("contract", "contract_pairs", "contract_flag_all_f1")),
+          "Incomplete contract source panels")
+    metrics = [["source", "categories", "arm", "ap_pct", "auc_pct", "buggy_f1_pct", "flag_all_buggy_f1_pct"]]
+    delta = [["source", "arm", "control", "auc_difference_pp", "ci_low", "ci_high", "up", "categories", *CATS]]
+    for family, cats in SOURCES.items():
+        rows = real["contract"][family]
+        check(set(rows) == arms("contract"), "Missing contract AP/AUC controls")
+        flag = real["contract_flag_all_f1"][family]
+        check(0 <= flag <= 100, "Invalid all-positive F1")
+        for a, scores in rows.items():
+            check(len(scores) == 3 and all(0 <= x <= 100 for x in scores), "Invalid contract AP/AUC/F1")
+            metrics.append([family, len(cats), a, *scores, flag])
+        pairs = real["contract_pairs"][family]
+        check(len(pairs) == len(CONTRACT_PAIRS) and {(p["arm"], p["control"]) for p in pairs} == CONTRACT_PAIRS,
+              "Missing or repeated max-pooling contrast")
+        for pair in pairs:
+            a, b, v = pair["arm"], pair["control"], pair["by_category"]
+            check(set(v) == set(cats) and pair["categories"] == len(cats)
+                  and all(-100 <= d <= 100 for d in v.values()) and pair["up"] == sum(x > 0 for x in v.values())
+                  and -100 <= pair["low"] <= pair["high"] <= 100
+                  and math.isclose(pair["mean"], math.fsum(v.values()) / len(cats), abs_tol=1e-9)
+                  and math.isclose(pair["mean"], rows[a][1] - rows[b][1], abs_tol=1e-9),
+                  f"Inconsistent AUC contrast in {family}/{a}/{b}")
+            delta.append([family, a, b, pair["mean"], pair["low"], pair["high"], pair["up"], len(cats),
+                          *(v.get(c, "") for c in CATS)])
+    return {"contract_sources.csv": csv_bytes(metrics), "contract_auc_pairs.csv": csv_bytes(delta)}
+
+
 def check_real(real, cells):
-    check(real["version"] == "n3f-real-v1" and set(real["arms"]) == arms("line"), "Wrong AP protocol or controls")
+    check(set(real["arms"]) == arms("line"), "Wrong AP protocol or controls")
     check(set(real["line"]) == {"Real", "DAppSCAN", "LLMAV", "Real, imports not moved"}
           and set(real["matched_f1"]) == arms("line") and set(real["contract"]) == {"DAppSCAN", "LLMAV"},
           "Incomplete real-contract panels")
-    for family in real["contract"].values():
-        check(set(family) == arms("contract"), "Missing contract AP/AUC controls")
     panel = real["line"]["Real"]
     check(set(panel["files"]) == set(CATS) and set(panel["ap"]) == arms("line")
           and set(panel["pairs"]) == arms("line") - {"llm-question"}, "Missing real comparisons")
@@ -146,7 +192,7 @@ def check_real(real, cells):
 def collect(root):
     d = root / "test" / RUN
     check((d / "real.json").is_file() and (d / "real.md").is_file(),
-          "No completed real-contract report. Check n3f-real-test.log for N3F_TEST_DONE and real_lines_pass.")
+          "No completed real-contract report. Check n3f-max-test.log for N3F_TEST_DONE and real_lines_pass.")
     files = {n: read(d / n) for n in ("report.json", "report.md", "real.json", "real.md")}
     r = json.loads(files["report.json"])
     check(r.get("real") == json.loads(files["real.json"]), "Mismatch between main and real reports")
@@ -208,6 +254,7 @@ def collect(root):
         cells[c] = p["real"]
         print(f"N3F_SCORES_OK {i + 1}/7 {c} rows={COUNTS[i]} bytes={len(files[npz])}", flush=True)
     check(len(folds) - 1 == N_ROWS, "Incomplete fold table")
+    files.update(contract_tables(r["real"]))
     files["real_by_category.csv"] = check_real(r["real"], cells)
     files["all_folds.csv"] = csv_bytes(folds)
     files["summary.csv"] = csv_bytes(summary)
@@ -224,7 +271,7 @@ def timing(base, report):
         r"|TEST_DONE pass=(?:True|False) real_lines_pass=(?:True|False) minutes=[\d.]+)"
     )
     tag = f"N3F_TEST_DONE pass={report['pass']} real_lines_pass={report['real']['decision']['pass']} "
-    for name in ("n3f-real-test.log", "n3f-test.log"):
+    for name in ("n3f-max-test.log", "n3f-test.log"):
         path = base / name
         if not path.is_file() or path.is_symlink():
             continue
@@ -233,7 +280,7 @@ def timing(base, report):
             for raw in stream:
                 row = raw.strip().split(" report=", 1)[0]
                 if row.startswith("N3F_START "):
-                    active = bool(re.match(r"N3F_START mode=test code=(?:api-)?dea9f9e[0-9a-f]* base=original ", row))
+                    active = bool(re.match(rf"N3F_START mode=test code=(?:api-)?{SOURCE[:7]}[0-9a-f]* base=original ", row))
                     lines = []
                 if active and pattern.fullmatch(row):
                     lines.append(row)
@@ -259,7 +306,8 @@ def package(root, base):
     raw = stream.getvalue()
     chunks = {f"results.zip.{i // BLOCK + 1:03d}": raw[i:i + BLOCK] for i in range(0, len(raw), BLOCK)}
     published = {n: files[n] for n in ("report.md", "real.md", "real.json", "summary.csv", "all_folds.csv",
-                                      "real_by_category.csv", "SHA256SUMS")}
+                                      "real_by_category.csv", "contract_sources.csv",
+                                      "contract_auc_pairs.csv", "SHA256SUMS")}
     if events:
         published["timing.txt"] = events
     published.update(chunks)
@@ -270,6 +318,8 @@ def package(root, base):
         "fingerprint": report["fingerprint"], "pass": report["pass"],
         "real_lines_pass": report["real"]["decision"]["pass"],
         "categories": CATS, "tasks": TASKS, "folds": 5, "arm_fold_rows": N_ROWS,
+        "arms_per_task": {t: len(arms(t)) for t in TASKS}, "real_protocol": "n3f-real-v2",
+        "supplementary_contract_categories": SOURCES,
         "nodes": 732437, "contracts": 3818, "raw_score_files": 7, "original_files": 18,
         "files": {n: sha(b) for n, b in files.items()},
         "zip_sha256": sha(raw), "zip_bytes": len(raw),
@@ -277,13 +327,16 @@ def package(root, base):
         "restore": restore,
     }
     published["README.md"] = (
-        "# B2R Stage 2 N3F real-contract retest\n\n"
+        "# B2R Stage 2 N3F worst-function retest\n\n"
         f"[Experiment code](https://github.com/{REPO}/commit/{SOURCE}) · "
         f"[Previous export](https://github.com/{REPO}/tree/{PREVIOUS})\n\n"
         f"* [MANDO-HGT report](report.md) · Both screens passed = {report['pass']}\n"
         f"* [Real contracts](real.md) · Real line screen passed = {manifest['real_lines_pass']}\n"
-        "* [All folds](all_folds.csv) · 1,365 combinations of task, category, fold and arm\n"
-        "* [F1 summary](summary.csv) · [Real results by category](real_by_category.csv)\n\n"
+        "* [All folds](all_folds.csv) · 1,575 combinations of task, category, fold and arm\n"
+        "* [F1 summary](summary.csv) · [Real line results by category](real_by_category.csv)\n"
+        "* [Contract source panels](contract_sources.csv) · [Paired AUC differences](contract_auc_pairs.csv)\n\n"
+        "The MANDO-HGT tables use seven categories for both tasks. The extra contract panels cover seven "
+        "on DAppSCAN and six on LLMAV. Front running has one positive and one negative on LLMAV.\n\n"
         "The archive contains the two reports in Markdown and JSON, all seven category JSON files "
         "and the seven original NPZ files including file names, identifiers, positions and scores. "
         "The archive also contains the derived tables and checksums. This is the vector test. "
@@ -299,7 +352,7 @@ def package(root, base):
     return published
 
 
-def github_client():
+def github_client(token_stdin=False):
     import getpass
     import http.client
     import time
@@ -311,10 +364,14 @@ def github_client():
         def redirect_request(self, *args, **kwargs):
             return None
 
-    check(sys.stdin.isatty(), "Use an interactive terminal for --publish-api")
-    with warnings.catch_warnings():
-        warnings.simplefilter("error", getpass.GetPassWarning)
-        token = getpass.getpass("GitHub token (hidden, Contents write, empty cancels): ").strip()
+    if token_stdin:
+        check(not sys.stdin.isatty(), "Use a private pipe with --token-stdin")
+        token = sys.stdin.readline().strip()
+    else:
+        check(sys.stdin.isatty(), "Use an interactive terminal for --publish-api")
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", getpass.GetPassWarning)
+            token = getpass.getpass("GitHub token (hidden, Contents write, empty cancels): ").strip()
     if not token:
         raise SystemExit("No upload requested.")
     opener = urllib.request.build_opener(NoRedirect())
@@ -424,7 +481,7 @@ def publish_api(files, folder, call=None):
         tree = call("/git/trees", {"tree": entries})
         check_tree(tree["sha"])
         author = {"name": "SemGraph audit export", "email": "audit@localhost.invalid"}
-        obj = call("/git/commits", {"message": "Publish complete N3F real-contract retest and held-out scores",
+        obj = call("/git/commits", {"message": "Publish complete N3F worst-function retest and held-out scores",
                                     "tree": tree["sha"], "parents": [PREVIOUS], "author": author, "committer": author})
         # A create-only ref operation cannot replace another run. Handle a lost response by checking the ref.
         call("/git/refs", {"ref": ref, "sha": obj["sha"]}, allowed=(409, 422))
@@ -455,7 +512,10 @@ def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--publish-api", action="store_true", help="Publish the original results to the public repository")
+    parser.add_argument("--token-stdin", action="store_true", help="Read a token from a private pipe for a background upload")
     args = parser.parse_args()
+    if args.token_stdin and not args.publish_api:
+        parser.error("--token-stdin requires --publish-api")
     base = Path(os.environ.get("AUTODL_TMP", "/root/autodl-tmp"))
     home = Path(os.environ.get("B2R_HOME", str(base / "b2r4090")))
     root = Path(os.environ.get("N3F_WORK", str(home / "semgraph-stage2-n3f")))
@@ -467,7 +527,7 @@ def main():
             raise SystemExit("N3F is still running. Wait for N3F_TEST_DONE before exporting.") from None
         files = package(root, base)
     if args.publish_api:
-        publish_api(files, root / "exports" / "real-dea9f9e")
+        publish_api(files, root / "exports" / ("max-" + SOURCE[:7]), call=github_client(args.token_stdin))
     else:
         print("CHECK_ONLY. No files uploaded.")
 
