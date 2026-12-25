@@ -1,8 +1,0 @@
-digraph  {
-13 [label="2_ mapping(uint256 => uint256) map;\n13-new_variable-3-3", method="", type_label=new_variable];
-19 [label="3_ function init(uint256 k, uint256 v) public {\n        map[k] -= v;\n    }\n19-function_definition-4-6", method="init(uint256 k,uint256 v)", type_label=function_definition];
-31 [label="4_ map[k] -= v;\n31-expression_statement-5-5", method="init(uint256 k,uint256 v)", type_label=expression_statement];
-1 [label="0_ start_node", method="", type_label=start];
-2 [label="0_ exit_node", method="", type_label=exit];
-19 -> 31  [color=red, controlflow_type=next_line, edge_type=CFG_edge, key=0, label=next_line];
-}

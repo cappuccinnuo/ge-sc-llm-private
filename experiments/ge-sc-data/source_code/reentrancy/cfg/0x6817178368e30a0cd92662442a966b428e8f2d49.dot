@@ -1,8 +1,0 @@
-digraph  {
-13 [label="2_ function enter(bytes32 _passcode, bytes8 _gateKey) public {}\n13-function_definition-3-3", method="enter(bytes32 _passcode,bytes8 _gateKey)", type_label=function_definition];
-28 [label="5_ function enter(bytes32 _passcode, bytes8 _gateKey) public {\n        theCyberGatekeeper(0x44919b8026f38D70437A8eB3BE47B06aB1c3E4Bf).enter.gas(81910)(_passcode, _gateKey);\n    }\n28-function_definition-6-8", method="enter(bytes32 _passcode,bytes8 _gateKey)", type_label=function_definition];
-40 [label="6_ theCyberGatekeeper(0x44919b8026f38D70437A8eB3BE47B06aB1c3E4Bf).enter.gas(81910)(_passcode, _gateKey);\n40-expression_statement-7-7", method="enter(bytes32 _passcode,bytes8 _gateKey)", type_label=expression_statement];
-1 [label="0_ start_node", method="", type_label=start];
-2 [label="0_ exit_node", method="", type_label=exit];
-28 -> 40  [color=red, controlflow_type=next_line, edge_type=CFG_edge, key=0, label=next_line];
-}

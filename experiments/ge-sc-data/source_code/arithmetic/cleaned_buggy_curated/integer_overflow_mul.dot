@@ -1,8 +1,0 @@
-digraph  {
-13 [label="2_ uint public count = 2;\n13-new_variable-3-3", method="", type_label=new_variable];
-19 [label="3_ function run(uint256 input) public {\n        count *= input;\n    }\n19-function_definition-4-6", method="run(uint256 input)", type_label=function_definition];
-27 [label="4_ count *= input;\n27-expression_statement-5-5", method="run(uint256 input)", type_label=expression_statement];
-1 [label="0_ start_node", method="", type_label=start];
-2 [label="0_ exit_node", method="", type_label=exit];
-19 -> 27  [color=red, controlflow_type=next_line, edge_type=CFG_edge, key=0, label=next_line];
-}
