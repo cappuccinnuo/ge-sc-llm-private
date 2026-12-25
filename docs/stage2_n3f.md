@@ -89,7 +89,7 @@ tail -f "$B2R_HOME/n3f-test.log"
 The `test` command reads the full fixed benchmark, including the SolidiFI pairs.
 It performs new forward passes on a cold cache. Previous teacher-answer JSON files
 cannot supply these hidden states. It never calls `train`. The default report is
-`$B2R_HOME/semgraph-stage2-n3f/test/7b-aliased-original-question@0.75-d512/report.md`.
+`$B2R_HOME/semgraph-stage2-n3f/test/7b-aliased-original-question@0.75-d512-max/report.md`.
 The final marker `N3F_TEST_DONE` means the measurement finished. The `pass` field
 records a separate research decision. Inspect both task sections even when one fails.
 
@@ -129,7 +129,7 @@ C or C-nofile output on k was fitted on the usual four folds.
 
 Function targets use observed scored labels, weak zeros for negative files and
 no targets for unannotated positives. For contracts, function evidence is pooled
-with LogAvgExp. Missing evidence has a neutral standardized value. The line
+with LogAvgExp in the primary comparison. Missing evidence has a neutral standardized value. The line
 regression also receives node type and score relative to the best node of the
 same function. The fixed ridge penalty is 0.01. The 50%, 75% and final layer
 controls are reported separately. Do not select the best layer on the test report.
@@ -156,7 +156,27 @@ Average over files in each category, then give all seven categories equal weight
 above zero and a positive mean in at least five categories. The 4,000 bootstrap draws resample
 split groups within each category. The other panels show the two sources separately, AP without
 moving imports, F1 at the archived number of flagged real nodes per fold and category, and contract
-AP and AUC on each source and its clean counterparts. Only the combined line AP governs this rule.
+AP, AUC and Buggy-F1 on each source and its clean counterparts. Only the combined line AP governs this rule.
+
+### Contract score from its worst function
+
+The [earlier run](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/717d30648337bde1e0a7233b14fae4ccd2499ea0)
+used LogAvgExp. A high score from one function can have less influence as the number of
+functions grows. Six extra contract arms take the maximum function score within each file.
+These are `words-max`, `gcb-max`, `llm-answer-max`, `llm-question-max`, `llm-shuffled-max`
+and `llm+words-max`. The last takes each reader's maximum separately. All six combine that
+evidence with the archived graph score through the same held-out calibration as their
+counterparts. Files without eligible functions retain a zero evidence feature. This test
+changes no graph architecture. The two existing training rules still use `llm-question`.
+
+The MANDO-HGT table covers all seven categories, both tasks and all five folds. The 20 line
+arms and 25 contract arms give 1,575 arm/fold rows. Only the supplementary contract analysis
+in `real.md` requires at least ten positive and ten negative contracts per category and
+source. All seven qualify on DAppSCAN. On LLMAV, front running has one positive and one
+negative, so that panel covers six. It also reports the F1 of flagging every contract.
+Compare `llm-question-max` against `archived`, `words-max` and `llm-question` on DAppSCAN.
+The paired AUC intervals use 2,000 split-group bootstrap draws. They do not change F1,
+select an arm or start contract training.
 
 Two secondary arms, `llm-question-cv` and `gcb-cv`, choose the ridge penalty by log loss on
 three inner splits of the probe groups. Each inner training partition supplies its own scaling
@@ -171,26 +191,31 @@ CACHE_ONLY=1 bash docker/stage2_n3f.sh test
 ```
 
 The launcher requires local predictions, the text stores and both complete vector caches in
-this mode. It never downloads weights or fills shards. The first rerun copies the old report
-and category parts to a sibling directory ending in `-before-real`. The new code recomputes
-the probes and regressions. A restart reuses finished categories after checking score hashes.
+this mode. It never downloads weights or fills shards. The new output name ends in `-max`.
+The previous reports, scores and vectors remain in their original directories. The new code
+recomputes the probes and regressions. A restart reuses finished categories after checking
+score hashes. The `N3F_TRAIN_STORES` message lists missing graph stores for the later line
+run. Training checks the store identity and graph hashes before fitting.
 The final line logs `pass` for the two main screens together and `real_lines_pass` for the
 separate line screen. A completed `test` always exits before graph training.
 
 Each `scores/<category>.npz` contains one matrix per task, with rows aligned to file, fold,
 source, split group and label fields. The columns follow `line_arms` or `contract_arms`.
 Use `numpy.load(path, allow_pickle=False)` and `semgraph.stage2.n3f.real.line_groups(scores)`
-to decode the variable-length UTF-8 group field. Keep row-level exports local.
+to decode the variable-length UTF-8 group field. The optional API exporter on
+`tools/n3f-real-export` includes names, identifiers and positions in its public archive.
+Only publish a reviewed export with the data owner's authorization. It excludes model weights
+and cached hidden states.
 
 When `real_lines_pass=True`, the following optional command admits only the line task.
 It requires the original-name V2s graph stores for `BASE=original`. The archived
 predictions alone are sufficient for the baseline scores in the vector test.
 
 ```bash
-GATE=real TASKS=line RUN=real-line bash docker/stage2_n3f.sh train
+CACHE_ONLY=1 GATE=real TASKS=line RUN=real-line-max bash docker/stage2_n3f.sh train
 ```
 
-Use the same settings for `report`. This run has 525 fits at the default settings.
+Omit `CACHE_ONLY` for `report` and keep the other settings. This run has 525 fits at the default settings.
 Its overall decision uses the line graph comparison alone. The real-file AP rule controls
 admission only. The graph comparison still uses MANDO-HGT Buggy-F1.
 

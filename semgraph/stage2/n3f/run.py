@@ -14,7 +14,6 @@ import json
 import multiprocessing as mp
 import os
 import shutil
-import tempfile
 import time
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from pathlib import Path
@@ -26,6 +25,8 @@ from semgraph.stage2.n3f import report as P
 from semgraph.stage2.n3f import scoring as S
 
 VARIANT = "V2s"
+TEXT_FILES = ("nodes.json", "units.jsonl", "manifest.json")
+GRAPH_FILES = TEXT_FILES + ("edges.npz", "n1.npy", "n1_mask.npy", "n2.npy", "n2_mask.npy")
 
 
 def log(s):
@@ -86,9 +87,7 @@ def check(args):
     counts = []
     for c in I.CATEGORIES:
         for folder in {text_folder(args, c)} | ({base_folder(args, c)} if args.mode == "train" else set()):
-            need = ["nodes.json", "units.jsonl", "manifest.json"]
-            if args.mode == "train" and folder == base_folder(args, c):
-                need += ["edges.npz", "n1.npy", "n1_mask.npy", "n2.npy", "n2_mask.npy"]
+            need = GRAPH_FILES if args.mode == "train" and folder == base_folder(args, c) else TEXT_FILES
             missing = [name for name in need if not (folder / name).is_file()]
             S.require(not missing, f"{folder} lacks {missing}. Check B2R_HOME, NAMES and the requested store.")
         if args.mode == "train":
@@ -101,6 +100,10 @@ def check(args):
         log(f"N3F_CHECK {c} {src.coverage}")
         counts.append(src.coverage)
         del src
+    if args.mode == "test":
+        missing = [c for c in I.CATEGORIES if any(not (base_folder(args, c) / n).is_file() for n in GRAPH_FILES)]
+        log(f"N3F_TRAIN_STORES base={args.base} missing={','.join(missing) or 'none'} "
+            f"folder={base_folder(args, I.CATEGORIES[0]).parent}")
     if args.mode in ("test", "train", "vectors", "check") and not args.cache_only:
         from semgraph.stage2 import n3_auto
         n3_auto.encoder_snapshot()
@@ -200,7 +203,7 @@ def vectors(args, names, limit=None):
 
 
 def test_out(args):
-    return args.root / "test" / f"{args.model}-{args.names}-{args.base}-{args.feature}-d{args.dim}"
+    return args.root / "test" / f"{args.model}-{args.names}-{args.base}-{args.feature}-d{args.dim}-max"
 
 
 def fingerprint(args):
@@ -214,13 +217,6 @@ def vector_study(args):
     from semgraph.stage2.n3f import vector_test as V
     llm, gcb = [I.Cache(cache_folder(args, name)) for name in (args.model, "graphcodebert")]
     start, out, stamp = time.monotonic(), test_out(args), fingerprint(args)
-    previous = out / "report.json"
-    backup = out.with_name(out.name + "-before-real")
-    if previous.is_file() and not backup.exists() and "real" not in json.loads(previous.read_text()):
-        with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
-            saved = shutil.copytree(out, Path(tmp) / "saved", ignore=shutil.ignore_patterns("scores"))
-            saved.rename(backup)
-        log(f"N3F_PREVIOUS_REPORT {backup}")
     doc = dict(title="N3 frozen vector test", protocol=S.PROTOCOL, split=S.SPLIT, upstream=S.UPSTREAM,
                archive=S.ARCHIVE, fingerprint=stamp, settings=settings_of(args), model=llm.meta["model"],
                coverage={})
@@ -360,7 +356,9 @@ def train(args):
                    + (["lines"] if G.arm(a)["lines"] else [])})
     passed_test(args)
     check(args)
-    # Phase one has already cached the entire benchmark. A graph run must not refresh it.
+    # A graph run must not refresh either reader. Check coverage before starting workers.
+    if args.cache_only:
+        vectors(args, [args.model, "graphcodebert"])
     dev = device.resolve(args.device, graph=True)
     count, out, settings = workers(args, dev), run_out(args), settings_of(args)
     jobs = [(t, a, k, s, c) for s in args.seeds for c in I.CATEGORIES for t in args.tasks for a in args.arms
@@ -456,11 +454,11 @@ def main(argv=None):
     p.add_argument("--run", default="main")
     p.add_argument("--gate", default="upstream", choices=("upstream", "real"),
                    help="which vector-test rule must pass before training")
-    p.add_argument("--cache-only", action="store_true", help="test using complete local vectors only")
+    p.add_argument("--cache-only", action="store_true", help="use complete local vectors only for test or train")
     p.add_argument("--device", default="auto")
     args = p.parse_args(argv)
-    if args.cache_only and args.mode != "test":
-        p.error("--cache-only applies to test")
+    if args.cache_only and args.mode not in ("test", "train"):
+        p.error("--cache-only applies to test or train")
     from semgraph.stage2.n3f import graph as G
     os.environ["STAGE2_ENGINE"] = "joint-packed"
     os.environ.pop("STAGE2_N3", None)

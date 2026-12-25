@@ -20,6 +20,8 @@ from semgraph.stage2.n3f import scoring as S
 RIDGE = .01
 GRID = (.01, .1, 1.0, 10.0, 100.0)          # searched inside the probe folds by the -cv arms only
 WORD = r"[A-Za-z_]\w*"
+# Contract evidence as the worst function (``<arm>-max``), beside the soft average.
+WORST = ("words", "gcb", "llm-answer", "llm-question", "llm-shuffled")
 KEYWORDS = frozenset("""
 contract library interface is using import pragma solidity function returns return if else for while do memory
 storage calldata public private internal external view pure payable constant immutable virtual override uint uint256
@@ -193,6 +195,14 @@ class Source:
             out[i] = np.logaddexp.reduce(value[idx]) - np.log(len(idx))
         return out
 
+    def worst(self, value):
+        """Highest function score by file. One vulnerable function makes a contract vulnerable, and
+        the soft average divides its evidence by the number of functions."""
+        out = np.zeros(len(self.rows["contract"]))
+        for i, idx in self.members.items():
+            out[i] = value[idx].max()
+        return out
+
     def spread(self, value):
         return np.append(value, 0.)[self.fn]
 
@@ -321,6 +331,10 @@ def evaluate(source, llm, gcb, dim, device, feature, log=print):
                 raw["llm+lines"] = mix([q, np.where(have, s, 0.)])
             else:
                 raw["summation"] = (scale(z, held) + .5 * scale(q, held))[test]
+                top = {a: source.worst(scores[a]) for a in WORST}
+                for a, v in top.items():
+                    raw[a + "-max"] = mix([v])
+                raw["llm+words-max"] = mix([top["llm-question"], top["words"]])
             results[task].append(S.cell(rows, task, raw))
             kept[task].append((rows, raw))
     return results, kept

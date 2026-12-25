@@ -35,8 +35,8 @@ def cells(gain=GAIN):
     for j, c in enumerate(I.CATEGORIES):
         folds = [fold([(f"{c}-{k}-{i}", s) for i, s in enumerate(["DAppSCAN", "LLMAV", "SolidiFI"] * 4)], 9 * j + k, gain)
                  for k in range(5)]
-        files = [([dict(source=s, target=t) for s in ("DAppSCAN", "LLMAV-clean", "LLMAV", "DAppSCAN-clean", "SolidiFI")
-                   for t in (0, 1)], {a: np.arange(10.) for a in gain}) for _ in range(5)]
+        files = [([dict(source=s, target=t, split_group=f"{s}{t}{k}") for s in ("DAppSCAN", "LLMAV-clean", "LLMAV", "DAppSCAN-clean", "SolidiFI")
+                   for t in (0, 1)], {a: np.arange(10.) for a in gain}) for k in range(5)]
         out[c] = {"line": Q.lines(folds, I.Own({f"{c}-{k}-{i}": {"imported": [[10, 10]]}
                                                for k in range(5) for i in range(12)})), "contract": Q.contracts(files)}
     return out
@@ -72,3 +72,36 @@ def test_real_gate_needs_both_controls_and_all_categories():
             assert not Q.decide({**pairs, a: {**pairs[a], **change}})["pass"]
         with pytest.raises(ValueError, match="Incomplete real-file"):
             Q.decide({**pairs, a: {**pairs[a], "categories": 6}})
+
+
+def test_contract_auc_differences_and_flag_all_baseline():
+    m = pytest.importorskip("sklearn.metrics")
+    rng, part = np.random.default_rng(3), {}
+    for c in I.CATEGORIES:
+        y = np.r_[1, 0, rng.integers(0, 2, 60)]
+        noise = rng.normal(size=62)
+        part[c] = [f"g{i // 2}" for i in range(62)], y, {"good": noise + 2 * y, "bad": noise, "tied": np.round(noise)}
+        assert Q.f1(y, noise) == pytest.approx(m.f1_score(y, noise > 0))
+    d = Q.compare_auc(part, "good", "tied")
+    expected = [100 * (m.roc_auc_score(y, v["good"]) - m.roc_auc_score(y, v["tied"])) for _, y, v in part.values()]
+    assert list(d["by_category"].values()) == pytest.approx(expected)
+    assert d["low"] > 0 and d["low"] < d["mean"] < d["high"] and d["up"] == 7
+    same = Q.compare_auc(part, "bad", "bad")
+    assert same["mean"] == same["low"] == same["high"] == 0
+    doc = Q.report(cells(dict(GAIN, **{"words-max": 0., "llm-question-max": 0.})))
+    assert doc["contract_flag_all_f1"]["DAppSCAN"] == pytest.approx(200 / 3)
+    text = Q.markdown(doc)
+    assert "| DAppSCAN | llm-question-max | words-max |" in text and "gcb-max" not in text
+
+
+def test_contract_source_cutoff_does_not_remove_line_categories():
+    data = cells()
+    data[I.CATEGORIES[0]]["contract"] = []
+    doc = Q.report(data)
+    assert set(doc["line"]["Real"]["files"]) == set(I.CATEGORIES)
+    assert doc["contract_categories"]["LLMAV"] == list(I.CATEGORIES[1:])
+    for c in I.CATEGORIES:
+        data[c]["contract"] = data[c]["contract"][:1]
+    doc = Q.report(data)
+    assert not doc["contract"] and not doc["contract_pairs"]
+    assert "Contract AUC differences" not in Q.markdown(doc)
