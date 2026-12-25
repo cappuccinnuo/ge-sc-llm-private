@@ -1,0 +1,66 @@
+{
+  "arm_fold_rows": 1225,
+  "categories": [
+    "access_control",
+    "arithmetic",
+    "denial_of_service",
+    "front_running",
+    "reentrancy",
+    "time_manipulation",
+    "unchecked_low_level_calls"
+  ],
+  "console_commit": "5240a336dbc90f3659323b98171f24f01a5c972a",
+  "files": {
+    "SHA256SUMS": "40b4245783482e2fe8af5722198bc35fe08fcc963468de9b6075b66773d0188f",
+    "all_folds.csv": "f455727384e7349ce93366c8173db4e3082fd5470aec33a6c9923e3725c73ce7",
+    "parts/access_control.json": "faf491453096ea3005704a65fd2834268bdd0b1c2d87d6beb5544bd0280c227c",
+    "parts/arithmetic.json": "f3a4a6abd7542cba33a2e6e99daf457bb9c1be1eabbcd31dd7523aec10b5b6c2",
+    "parts/denial_of_service.json": "0202dd99cc9984c748727d8850a106c7e02951d293e444e2ec6d9ff26ba555ad",
+    "parts/front_running.json": "d415dc8cddd77984f3a65209061c2085ed9903abbc4ac7423b759b3cffd64e26",
+    "parts/reentrancy.json": "44a7b23744c0a55c696037de5c948591ad0d428335d477e79de016a9ea5d0725",
+    "parts/time_manipulation.json": "9291c82bd04f51d3381b2382a9c871d5a85209fddc58a18fcb69496af10b12bb",
+    "parts/unchecked_low_level_calls.json": "2e099fb074c832b89297c143d716706ad6e8b81d3a5415c29e285114c6342796",
+    "report.json": "c4445c403d6706706802c8675eb246cfc4b75719f0d6af6d0159323d721e0d05",
+    "report.md": "f7171cca1ab27eaecc3e39841f13e03e244d56a50b6eae7bd7fa8a0c41a71578",
+    "summary.csv": "00a93371cd00a23a88269ea55b62df74348ed2bc2c391a2b8f79b0f973b6a6bc",
+    "timing.txt": "3aef7fbf43e44a9b99e420c8cc138171697a25c99f98d0d540a09f59277fabd3"
+  },
+  "fingerprint": "398b5c7f90088a97ce3c72e1d7f1109847888a040fe38ee27959056dd5a43deb",
+  "folds": 5,
+  "parts": [
+    {
+      "bytes": 266240,
+      "name": "results.zip.001",
+      "sha256": "630c4145ed333d475e01ff69e6477ed1ac3c3963c046200634b9af24082bc1d5"
+    },
+    {
+      "bytes": 266240,
+      "name": "results.zip.002",
+      "sha256": "616f864b1d638b4b7504b405444e773392dd98b3ce37915a7ed06fd06147de97"
+    },
+    {
+      "bytes": 266240,
+      "name": "results.zip.003",
+      "sha256": "ec566905b74156bb863d0e5009369451041f425b4a952b3e3dd899ef56bc790a"
+    },
+    {
+      "bytes": 266240,
+      "name": "results.zip.004",
+      "sha256": "02a3267f5df780bf4e616a058e72b6d948e092c8e2afda98cff88a8cb56672b7"
+    },
+    {
+      "bytes": 16935,
+      "name": "results.zip.005",
+      "sha256": "cba3e3521a28829c20dd2a778ca6a2bae71f73f879672340c1b2e44734c4bc92"
+    }
+  ],
+  "restore": "cat results.zip.[0-9][0-9][0-9] > results.zip && unzip results.zip -d restored && (cd restored && sha256sum -c SHA256SUMS)",
+  "source_commit": "96a7253f7b9cbc1807cc8700fa8640ea839235a0",
+  "study": "7b-aliased-original-question@0.75-d512",
+  "tasks": [
+    "line",
+    "contract"
+  ],
+  "zip_bytes": 1081895,
+  "zip_sha256": "43eb2f4f47e5453bc920ca4ee43e74bcb8a0a5d0792ab7bad06fe3ad9826b386"
+}
