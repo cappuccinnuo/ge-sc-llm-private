@@ -1,0 +1,655 @@
+{
+  "alerts": {
+    "access_control": {
+      "arbitrary_location_write_simple.sol": [
+        [
+          9,
+          11,
+          12
+        ],
+        []
+      ],
+      "parity_wallet_bug_2.sol": [
+        [
+          74,
+          79,
+          80,
+          81,
+          88,
+          247
+        ],
+        []
+      ],
+      "proxy.sol": [
+        [
+          3,
+          4,
+          5
+        ],
+        []
+      ],
+      "rubixi.sol": [
+        [
+          35,
+          39,
+          42,
+          90,
+          93,
+          94,
+          95,
+          96,
+          117
+        ],
+        []
+      ],
+      "wallet_02_refund_nosub.sol": [
+        [
+          3,
+          4,
+          6
+        ],
+        []
+      ],
+      "wallet_03_wrong_constructor.sol": [
+        [
+          3,
+          4,
+          6
+        ],
+        []
+      ],
+      "wallet_04_confused_sign.sol": [
+        [
+          3,
+          4,
+          6,
+          7,
+          10,
+          11
+        ],
+        []
+      ]
+    },
+    "arithmetic": {
+      "BECToken.sol": [
+        [
+          187,
+          201,
+          202,
+          204,
+          229,
+          243,
+          244,
+          309,
+          310,
+          312
+        ],
+        [
+          187,
+          201,
+          202,
+          204,
+          229,
+          243,
+          244,
+          309,
+          310,
+          312
+        ]
+      ],
+      "integer_overflow_1.sol": [
+        [
+          0,
+          1,
+          2,
+          4
+        ],
+        [
+          0,
+          1,
+          2,
+          4
+        ]
+      ],
+      "integer_overflow_add.sol": [
+        [
+          0,
+          1,
+          2,
+          4
+        ],
+        [
+          0,
+          1,
+          2,
+          4
+        ]
+      ],
+      "integer_overflow_benign_1.sol": [
+        [
+          0,
+          1,
+          2,
+          4
+        ],
+        [
+          0,
+          1,
+          2,
+          4
+        ]
+      ],
+      "integer_overflow_mapping_sym_1.sol": [
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          2
+        ]
+      ],
+      "integer_overflow_minimal.sol": [
+        [
+          0,
+          1,
+          2,
+          4
+        ],
+        [
+          0,
+          1,
+          2,
+          4
+        ]
+      ],
+      "integer_overflow_multitx_multifunc_feasible.sol": [
+        [
+          3,
+          7,
+          8,
+          11
+        ],
+        [
+          3,
+          7,
+          8,
+          11
+        ]
+      ],
+      "integer_overflow_multitx_onefunc_feasible.sol": [
+        [
+          0,
+          5,
+          6,
+          9
+        ],
+        [
+          0,
+          5,
+          6,
+          9
+        ]
+      ],
+      "overflow_simple_add.sol": [
+        [
+          0,
+          1,
+          2,
+          4
+        ],
+        [
+          0,
+          1,
+          2,
+          4
+        ]
+      ],
+      "overflow_single_tx.sol": [
+        [
+          0,
+          1,
+          2,
+          15,
+          16,
+          17,
+          19
+        ],
+        [
+          0,
+          1,
+          2,
+          15,
+          16,
+          17,
+          19
+        ]
+      ],
+      "timelock.sol": [
+        [
+          0,
+          2,
+          3,
+          7,
+          9,
+          13
+        ],
+        [
+          0,
+          2,
+          3
+        ]
+      ],
+      "token.sol": [
+        [
+          3,
+          5,
+          6,
+          8
+        ],
+        [
+          3,
+          5,
+          6,
+          8
+        ]
+      ],
+      "tokensalechallenge.sol": [
+        [
+          6,
+          8,
+          9,
+          16
+        ],
+        [
+          6,
+          8,
+          9,
+          16
+        ]
+      ]
+    },
+    "denial_of_service": {
+      "dos_address.sol": [
+        [
+          6,
+          7,
+          8,
+          11,
+          14,
+          22
+        ],
+        []
+      ],
+      "dos_number.sol": [
+        [
+          0,
+          1,
+          2,
+          8,
+          10,
+          27
+        ],
+        []
+      ],
+      "dos_simple.sol": [
+        [
+          0,
+          2,
+          3,
+          6,
+          11
+        ],
+        []
+      ],
+      "list_dos.sol": [
+        [
+          5,
+          7,
+          9,
+          38,
+          73
+        ],
+        [
+          5,
+          9,
+          38,
+          73
+        ]
+      ]
+    },
+    "front_running": {
+      "odds_and_evens.sol": [
+        [
+          13,
+          15,
+          17,
+          19,
+          22
+        ],
+        []
+      ]
+    },
+    "reentrancy": {
+      "etherstore.sol": [
+        [
+          0,
+          1,
+          2,
+          3,
+          6,
+          7,
+          10,
+          12
+        ],
+        [
+          3,
+          7,
+          10,
+          12
+        ]
+      ],
+      "modifier_reentrancy.sol": [
+        [
+          15,
+          16,
+          17,
+          18,
+          24
+        ],
+        []
+      ],
+      "reentrance.sol": [
+        [
+          0,
+          1,
+          2,
+          6,
+          8,
+          10,
+          12,
+          13
+        ],
+        [
+          6,
+          8,
+          10,
+          12,
+          13
+        ]
+      ],
+      "reentrancy_dao.sol": [
+        [
+          0,
+          4,
+          7,
+          8,
+          9,
+          10,
+          12
+        ],
+        [
+          0,
+          4,
+          7,
+          8
+        ]
+      ],
+      "reentrancy_simple.sol": [
+        [
+          3,
+          4,
+          5,
+          6,
+          7,
+          9,
+          11
+        ],
+        [
+          6,
+          7,
+          9,
+          11
+        ]
+      ],
+      "simple_dao.sol": [
+        [
+          0,
+          1,
+          2,
+          3,
+          5,
+          7,
+          8
+        ],
+        [
+          3,
+          5,
+          7,
+          8
+        ]
+      ],
+      "spank_chain_payment.sol": [
+        [
+          29,
+          46,
+          107,
+          110,
+          113,
+          133,
+          136,
+          139,
+          178
+        ],
+        []
+      ]
+    },
+    "time_manipulation": {
+      "ether_lotto.sol": [
+        [
+          3,
+          5,
+          12,
+          15
+        ],
+        []
+      ],
+      "governmental_survey.sol": [
+        [
+          14,
+          15,
+          17,
+          18,
+          19,
+          23,
+          26
+        ],
+        [
+          14,
+          15,
+          17,
+          23,
+          26
+        ]
+      ]
+    },
+    "unchecked_low_level_calls": {
+      "etherpot_lotto.sol": [
+        [
+          67,
+          68,
+          69,
+          73,
+          80,
+          81,
+          91,
+          95
+        ],
+        []
+      ],
+      "king_of_the_ether_throne.sol": [
+        [
+          11,
+          19,
+          21,
+          53,
+          67
+        ],
+        []
+      ],
+      "lotto.sol": [
+        [
+          0,
+          2,
+          4,
+          10
+        ],
+        []
+      ]
+    }
+  },
+  "logs": {
+    "BECToken": "060b5fa1757fdd250608063af320a8448aee1a22",
+    "ERC20": "81d56b51e3d8244a1b820cc874481e51bbdcf787",
+    "FibonacciBalance": "5b8163dbfcc7f330860ed4498f330563a9d30d58",
+    "FindThisHash": "e5e85efa74002fa2f47389d77e3309a91c20b934",
+    "arbitrary_location_write_simple": "03690be5176dc3f6a495fa7d21f1b5ff017b4f11",
+    "auction": "bf273f937e5ce45366419382d3525d4da8bf7ae7",
+    "blackjack": "a7cca1471d73bafdc61793d4dfa866fe82e2c8b1",
+    "crypto_roulette": "a2bbe51361b3badb799ecffff9b943c5f00ce7cf",
+    "dos_address": "a7ee4985ab635b79f286d9d892dfea3cd2d20313",
+    "dos_number": "7297d73471672ef2f59b4b29aff8c06ddb8e4715",
+    "dos_simple": "05c9fc55660c7942480e8b58a2526e82a9be5793",
+    "eth_tx_order_dependence_minimal": "b14126196c307b88a40130f3d2d13770230e627e",
+    "ether_lotto": "13c5ffaa33ce1ada38cc69066ca0967d6ff81e0e",
+    "etheraffle": "7430fa793217b168c208ff9ec4491c117456e69f",
+    "etherpot_lotto": "6767a6eb440f383f5602f1a8383b069e6a5ae560",
+    "etherstore": "3913417dea4884164585400c84fff02478b6b1ce",
+    "governmental_survey": "ab418375ea5f091a7566d60ae48b89d3af8183ab",
+    "guess_the_random_number": "964f6ccfb8c98ebdeb63baa950ae12e9b7096878",
+    "incorrect_constructor_name1": "31ae013c7f7bb553edbfa548faaf9c05d047f435",
+    "incorrect_constructor_name2": "838fdefc21383891b4e0969f930115c846b165c4",
+    "incorrect_constructor_name3": "be82ccee79fa308debf0315520df04a539fb48fe",
+    "integer_overflow_1": "ff6224b810370a562b236893aba03751e8bc0d8d",
+    "integer_overflow_add": "94e38511ca2fa3327f90c28d6ebe185497d189df",
+    "integer_overflow_benign_1": "dbbee18b28cc5d38b4f2cc248aa45208d21e8587",
+    "integer_overflow_mapping_sym_1": "c432e1a02c0e411049dacf9a04987b99e607848f",
+    "integer_overflow_minimal": "5f00ffd1a5f349934795ce195be2fd469cab0255",
+    "integer_overflow_mul": "0beca4aab256ffb6ef7fec9c332616f8f3f891f6",
+    "integer_overflow_multitx_multifunc_feasible": "2c934bb9d69a049c7becc4a98b078e527b7627cb",
+    "integer_overflow_multitx_onefunc_feasible": "729c5d0d92a92111d5eaa5c669d67d8ca64e4ded",
+    "king_of_the_ether_throne": "cc3df8e922dc6b2e1da912bb6aa30d9f98b4fa3c",
+    "list_dos": "3784c4f4805245a69dada1e528a2cc0fbad362dd",
+    "lottery": "06f1d751bac137b17762e9c7a0820a4e22e1ba14",
+    "lotto": "e295a5c882ef14ec9568c82eda801e7c3a7a52ee",
+    "lucky_doubler": "6ec9cfe7f18232d4fa3e7cb0f43a53244de9e7dc",
+    "mapping_write": "951dbbb33ae9bb931e15b2f6f4d50d375de0b384",
+    "modifier_reentrancy": "35d89ed6c8cafd4134b539decfc72a0bdb1484bf",
+    "multiowned_vulnerable": "9ac9351076d50cb4af4ad9ed142b1cc02f706f3a",
+    "mycontract": "731520a83cfdfbbd01364aaa3aabc27e318f1d28",
+    "name_registrar": "4a01eba3721941af14c0299495b3e8ed2ef6e6cb",
+    "odds_and_evens": "9b4bed1a7873dc54f099f644c198947bdeca84a9",
+    "old_blockhash": "e1c8ff13334a1d2c528af9b389464f0e9c90d6b3",
+    "open_address_lottery": "2bf18bfda422abade2813e7c3b9970e05e33c02e",
+    "overflow_simple_add": "12a955262052bd434da132b7d555fb6a5e73d7cd",
+    "overflow_single_tx": "9d2053b9c82c5fd2eea27884ff604f3273a3e219",
+    "parity_wallet_bug_1": "72fa0bc6349c0a1884a949fbacee9ac2589c401a",
+    "parity_wallet_bug_2": "42212bb9c19e66c9a1d87dd798f95b6ea1bee04b",
+    "phishable": "51ce5ef25951d1be9658ec308f3afec6346a97c5",
+    "proxy": "5e30f35d2fe3caf255b30995facf8cf35d35c72b",
+    "random_number_generator": "fabe4a44a472cf8102d0a39fd101e8ac585db91c",
+    "reentrance": "8817fc0956a24c8903745108e32812685f7caee7",
+    "reentrancy_dao": "a1c78dee29b567f344f12707d75af9cdfc25ac6e",
+    "reentrancy_simple": "06e1912e3adb90741f77c189899d6cf4328bf7c1",
+    "roulette": "9a97b2c5e3d2cbd1c5be777787c027a7af78d440",
+    "rubixi": "79e5dc44c856bfdaabfb035623510a5be8e71001",
+    "send_loop": "72fa0bc6349c0a1884a949fbacee9ac2589c401a",
+    "short_address_example": "33f0b9d1b93e4272a3f116a8204103a994b64b00",
+    "simple_dao": "b69ef989151386559bc9a4e2c64fbe8f7f77e89d",
+    "simple_suicide": "5b410ab38b0a7ef481f7c73b0459c0fbfdf3e548",
+    "smart_billions": "94fae6e6334929f2d3fcc6214068da50d005511b",
+    "spank_chain_payment": "73e5c538c5dbc761c1ede26381768be9950430a6",
+    "timed_crowdsale": "740ee5b193dd961935bc0c26b0df6e02391b88c0",
+    "timelock": "43b8d121d4d13801c3552f98b6fe6cb93c22d1ea",
+    "token": "2c084af38653eb82c526694c72cd8f8b7a170e9f",
+    "tokensalechallenge": "2f92e3ab740b07b1725f625b766c7b2f66e70b50",
+    "unchecked_return_value": "6ed6b6b174576f675a74147c13bcadae2d8f7e6c",
+    "unprotected0": "bc5e3f939350ed3b6164e1463dfe95a266c7ddab",
+    "wallet_02_refund_nosub": "491e43ec585564a6e328e42b9e60bf814f61b82f",
+    "wallet_03_wrong_constructor": "fbb6e1a5cf6c16d56f62336120ff3ebcf9586fb7",
+    "wallet_04_confused_sign": "2f3daf58e78928966831038c1ca711d0edaf459b"
+  },
+  "reports": {
+    "BECToken": "3b57627be95c047ec011a23c5960e99f15fce14f",
+    "ERC20": "b82a0a5bd8c40f4f7f8873eed75b05bba0400148",
+    "FibonacciBalance": "d24be91448bb7171982f360d1d44858195ac3d8d",
+    "FindThisHash": "3402562aff5c72f579bbedf364d9a2b586dd6289",
+    "arbitrary_location_write_simple": "91e55756131f133f87d29459b7650826fd82bc14",
+    "auction": "a9a73ada1c7c853457f9179a68f081d672b21e7b",
+    "blackjack": "e828a3d1ef1b9b191072df22298b43c402a316a1",
+    "crypto_roulette": "bdcf6dc5e61293c7f74058afb30e04b70436d906",
+    "dos_address": "56c49d44ed601501115c3cde56cd05a465b0bb0b",
+    "dos_number": "38cf3aa22749f24c644589531eaeaa8f78df842c",
+    "dos_simple": "d202976befacd3d99741d292f8f620a6959b3c99",
+    "eth_tx_order_dependence_minimal": "839e0ca6f42c16799417556c10e1890cdd5cb707",
+    "ether_lotto": "bb7cb474fbd01ace916db8430a53de5aa0651276",
+    "etheraffle": "08bb8050c25524bfa25cf5280ae55f7751964f75",
+    "etherpot_lotto": "bae588ffd4737156fbac30625f61a07a808c16e4",
+    "etherstore": "00e255968b6ec527c384605cf7187f4a4775463b",
+    "governmental_survey": "d5795673aa6240380deb2a239de996298de0f529",
+    "guess_the_random_number": "4572d03304b3a95bdd90502cfe390612253f598d",
+    "incorrect_constructor_name1": "da422649b0b738bb98c18dfa1f2e4d437dfe0382",
+    "incorrect_constructor_name2": "3cbb0959d896dfc2984ddcfafedf78965fa23e69",
+    "incorrect_constructor_name3": "0e7797e95698f047fb6f2b4272743b899e5e7219",
+    "integer_overflow_1": "ac83e7ee406963c53690668ac028a94cfe386855",
+    "integer_overflow_add": "75114bdf3fd47fe94b34cabcb50c1e6103c37d70",
+    "integer_overflow_benign_1": "7e9b567700d9d754bcac8c45c9a30a40a3e34054",
+    "integer_overflow_mapping_sym_1": "0124d70eee5030c474c721fc72e6b8a1c88b10c8",
+    "integer_overflow_minimal": "9bdd469b834e7df1715f452672833e4c59cf0342",
+    "integer_overflow_mul": "d90c1f10562cf9c855c5ef2cc7b8658906902580",
+    "integer_overflow_multitx_multifunc_feasible": "b76426bc6a57bf5cca5b5b07e53fc7a666eaf67d",
+    "integer_overflow_multitx_onefunc_feasible": "de4442ff61cfd66c4a7e4ba8def948287bee1bb5",
+    "king_of_the_ether_throne": "e1d9e4a00721bc8c06b5766318e86ed1b0c61345",
+    "list_dos": "18d9f04318e902462657590a5bf45829c844780b",
+    "lottery": "f199ed705a89c14266c2c2792fc48a2e6c6f302e",
+    "lotto": "b7000796418f27b60783a177848646f55f48587a",
+    "lucky_doubler": "c793a8b3913c06fa89d54bc9ce6006cd0a3bce9e",
+    "mapping_write": "639a1001f6aa4aad593636ec65c4a836bd160ce5",
+    "modifier_reentrancy": "5984a79cfc052748194e7d554743b5c29127f408",
+    "multiowned_vulnerable": "c6b46be5b2ce285a0749b818efa0d232c6544fc2",
+    "mycontract": "b287b9f065a22ce709c79b1c4924923495345963",
+    "name_registrar": "b3b7e5243d35d5ad3182be538705fdc9a9afac1d",
+    "odds_and_evens": "7895a83e55c21034ff8627ac7d9c5548acd7a35c",
+    "old_blockhash": "46023ec9bca56a52aef698bff729ed0491cbfd12",
+    "open_address_lottery": "2f8d78671c1bfb06e92c2aa57182ed31e054a9ee",
+    "overflow_simple_add": "480742e1276ad704980622aadaa350251630a40e",
+    "overflow_single_tx": "e7c3b3ea423eaf432e0ad77ba69de5b06991a3da",
+    "parity_wallet_bug_1": "b01249d1bd962cda48aed892db47a68b843ec300",
+    "parity_wallet_bug_2": "bafa38d6e460b957c18b163dc8a549a71ebf10fd",
+    "phishable": "a38d40c2632bce41645fec1b15bc9eb27ec4db2e",
+    "proxy": "ba1354ac19e4874dfd638749f67971219a047653",
+    "random_number_generator": "a4c4ed074376d941fc84e1555e093f9ab6a513f7",
+    "reentrance": "bbce0ef00bedea975631dbe7e2cf8a89a200027b",
+    "reentrancy_dao": "48c934c7c084e5d2547306aff03ca6cf267d7740",
+    "reentrancy_simple": "61827f273f7e0f8962252a2854c39a62401a26e9",
+    "roulette": "c8c2f14c4313e57f08721cda3770d3ab7330684f",
+    "rubixi": "56b410c229c442db38cc4d2adb1d403bcaa69f3b",
+    "send_loop": "09c38d2c0494282b081c0fb0a45d45f0fef553f8",
+    "short_address_example": "c3c60df641ea2ae98aceee1a1eaf02ddc14023a5",
+    "simple_dao": "4c7901178a5bf3c34451cff488ba1af18ba938ae",
+    "simple_suicide": "70273c1daae7b9e682c63aa9f81b934cfc607963",
+    "smart_billions": "c43e9eb5702771fdd91bc3b870687ce66dbb1338",
+    "spank_chain_payment": "cc071d5f025111a28849a81fe5f1c0411f2a2d01",
+    "timed_crowdsale": "bcbb2c6eb73b0838f042de93ebb94bfedbab48e9",
+    "timelock": "7a32d0fd935b2db063917f7748d8f3aa15dfb21b",
+    "token": "d1d7511b19c4c555159f28ce52166ff609466082",
+    "tokensalechallenge": "19939328923c410d0b57dabf903841e41d05dff2",
+    "unchecked_return_value": "022eddda4988b8d2ffddb1aebc4883fcf5e449c2",
+    "unprotected0": "4843bf849341083e5b7d96dd48549b38a17db2ca",
+    "wallet_02_refund_nosub": "19da7495f8bcd9160feaa966b1f01badd4161659",
+    "wallet_03_wrong_constructor": "2ebd7d2669da06c34ee7c16cae8fbe7760e11433",
+    "wallet_04_confused_sign": "4a41c8395f79016055a3ba9727f274e318c16086"
+  }
+}

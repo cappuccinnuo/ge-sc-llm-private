@@ -1,6 +1,6 @@
 # Traditional detection
 
-[Start with one tool on a clean computer](shared/README.md). The four adapters
+[Start with one tool on a clean computer](shared/README.md). The four native adapters
 have separate environments, upstream verification, decisions, caches and reports.
 Only the data API, verified compiler acquisition, [parser source](../envs/tool-cfg/README.md),
 node coordinates and evaluation conventions are shared.
@@ -11,6 +11,7 @@ node coordinates and evaluation conventions are shared.
 | [SmartCheck](smartcheck/README.md) | Contract, Table 3 | [Build and check](../envs/tool-smartcheck/README.md) or [replay Table IV](smartcheck/REPLAY.md) |
 | [Mythril](mythril/README.md) | Additional candidate, both tasks | [Verify the two environments](../envs/tool-mythril/README.md) and check native coverage |
 | [Securify 1.0](securify/README.md) | Additional candidate, both tasks | [Prepare the runtime](../envs/tool-securify/README.md) or [replay MANDO Table IV](securify/mando2022/README.md) |
+| [Oyente](oyente/README.md) | Additional candidate, archived results for both tasks | [Install independently](../envs/tool-oyente/README.md) or [replay Table IV](oyente/mando2022/README.md) |
 
 The [registry](../registry.csv) records the scope of the main comparison.
 A tool can also enter a separate localization comparison once the mapping,

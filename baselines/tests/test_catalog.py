@@ -34,7 +34,8 @@ class CatalogueTests(unittest.TestCase):
         for task in ("contract", "line"):
             candidates = select(rows, family="traditional", scope="candidate", task=task)
             self.assertEqual({m["id"]: m["run_env"] for m in candidates},
-                             {"mythril": "tool-mythril", "securify": "tool-securify"})
+                             {"mythril": "tool-mythril", "securify": "tool-securify",
+                              "oyente": "tool-oyente"})
         self.assertIn("rhda", {m["id"] for m in select(rows, scope="candidate")})
         self.assertEqual(len(select(rows, family="deep_learning", task="contract", scope="rhda")), 6)
 

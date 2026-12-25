@@ -3,6 +3,9 @@
 **One-tool CPU checkouts.** Follow the [portable Linux and WSL2 guide](traditional/shared/README.md)
 to pull, install and run Slither, SmartCheck, Mythril or Securify independently.
 All four launchers support A, B and B2R with both evaluation tasks.
+The separate [Oyente offline setup](envs/tool-oyente/README.md) reproduces
+[archived scores for A](traditional/oyente/SCORES.md) and [MANDO Table IV](traditional/oyente/mando2022/README.md).
+It accepts existing observations for the registered A, B and B2R splits.
 The [live scoring policy](evaluation/README.md#primary-scores-and-coverage)
 uses empty predictions for failed observations. Every supported result
 includes primary scores, success-only diagnostics and coverage.
@@ -37,7 +40,7 @@ adapter. Its original source and local changes are tracked separately.
 
 The [registry](registry.csv) follows [RHDA](https://doi.org/10.1016/j.engappai.2026.116074),
 section 4.2 and Tables 3 and 5. The tables have 8 and 6 comparator rows with 2 methods
-in common, giving 12 distinct comparison methods. The paper's own model and five additional
+in common, giving 12 distinct comparison methods. The paper's own model and six additional
 candidates have a separate scope. See the [task definitions](evaluation/README.md)
 before interpreting a paper's use of the term "line-level".
 
@@ -48,7 +51,7 @@ and the next checks. A planned entry describes outstanding work.
 
 | Method family | Handoffs |
 | --- | --- |
-| Traditional analysis | [Slither](traditional/slither/HANDOFF.md), [SmartCheck](traditional/smartcheck/HANDOFF.md), [Mythril](traditional/mythril/HANDOFF.md), [Securify](traditional/securify/HANDOFF.md) |
+| Traditional analysis | [Slither](traditional/slither/HANDOFF.md), [SmartCheck](traditional/smartcheck/HANDOFF.md), [Mythril](traditional/mythril/HANDOFF.md), [Securify](traditional/securify/HANDOFF.md), [Oyente](traditional/oyente/HANDOFF.md) |
 | Contract classification | [SaferSC](deep_learning/contract/safersc/HANDOFF.md), [ReGVD](deep_learning/contract/regvd/HANDOFF.md), [EA-RGCN](deep_learning/contract/ea_rgcn/HANDOFF.md), [MRN-GCN](deep_learning/contract/mrn_gcn/HANDOFF.md) |
 | Line localization | [GCN](deep_learning/line/gcn/HANDOFF.md), [GAT](deep_learning/line/gat/HANDOFF.md), [GraphSAGE](deep_learning/line/graphsage/HANDOFF.md), [GGNN](deep_learning/line/ggnn/HANDOFF.md) |
 | Both tasks | [MANDO-HGT](deep_learning/shared/mando_hgt/HANDOFF.md), [MVD-HG](deep_learning/shared/mvd_hg/HANDOFF.md), [MANDO](deep_learning/shared/mando/HANDOFF.md), [MANDO-LLM](deep_learning/shared/mando_llm/HANDOFF.md), [GraphCodeBERT](deep_learning/shared/graphcodebert/HANDOFF.md), [RHDA](deep_learning/shared/rhda/HANDOFF.md) |

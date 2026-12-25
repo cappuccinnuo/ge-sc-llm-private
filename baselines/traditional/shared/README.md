@@ -6,6 +6,10 @@ Run one tool per checkout. The scripts never read another tool's private
 adapter, interpreter, Java archive, alerts, scores or evaluation cache.
 No GPU, model weights, external WSL launcher or previous benchmark is required.
 
+For [Oyente](../oyente/README.md), use its [standalone evaluation environment](../../envs/tool-oyente/README.md).
+That checkout scores saved observations and includes a separate historical replay.
+The installation below applies to the four native adapters.
+
 ## First installation
 
 Install the base packages once. SmartCheck also requires Maven 3 and a complete
