@@ -1,6 +1,6 @@
 # Securify 1.0 reproduction handoff
 
-**2026-12-24 · Additional candidate · Contract detection and localization**
+**2026-12-25 · Additional candidate · Contract detection and localization**
 
 [Installation](../../envs/tool-securify/README.md) · [Usage and rule mapping](README.md)
 · [Source identity](UPSTREAM.md) · [Historical replay](mando2022/README.md)
@@ -13,6 +13,30 @@ input identity, compiler compatibility on a minimal probe, synthetic end-to-end
 scoring and historical replay. Full fresh measurements on A, B and B2R remain
 open. The [registry](../../registry.csv) keeps Securify in the candidate group.
 The RHDA comparison roster and common scoring formulas are unchanged.
+
+## Live scoring on 2026-12-25
+
+Use the [shared scoring policy](../../evaluation/README.md#primary-scores-and-coverage)
+for `strict`, `mando`, `mando_typed` and its paired `untyped_control`.
+Look for `failure_policy=empty_prediction_v1` in each JSON report. A timeout,
+`compile_error`, `no_runtime`, missing report or invalid output produces a
+negative file and no predicted locations. A validated report with no retained
+violations counts as a success. Strict and typed AR, DoS and TM stay unsupported.
+The [128-entry reconstruction](mando2022/README.md) retains its original
+48 returned analyses, eight null entries, 72 missing entries and frozen masks.
+
+Strict localization counts each missed annotation once. For MANDO localization
+the runner requests CFG coordinates even after a failed analysis. Each missed
+positive node contributes one FN. A CFG-only failure leaves the contract
+decision intact. When coordinates are unavailable or there are zero nodes,
+use one miss per distinct annotated line and infer no clean nodes. Disclose
+the per-cell `unit`, `fallback_files` and `fallback_fn` for both typed arms.
+
+The [offline checks](../../evaluation/README.md#verify-the-scoring-policy)
+covered failed observations and CFG recovery. Two passes over A with
+synthetic results produced identical task scores with cache reuse in all
+three modes. The 128-entry replay output was byte-identical to the output
+before this scoring change.
 
 ## Reproduce the checks
 
@@ -140,8 +164,11 @@ settings. The runner validates cached data and retries failures. A different
 split can reuse predictions without sharing labels. The release check reads
 the local build receipt each time.
 
-Before publishing, inspect each category's status and coverage. Report an
-incomplete run with its failure breakdown. A single failed required observation
-withholds that category's headline metrics. Preserve success-only summaries
-as diagnostics. No scores are copied from the historical replay, from a
-different analyzer or from an unsupported category.
+Publish `metrics` over the full eligible population with `coverage`
+(`analyzed` divided by `files`), `failures` and `failed_inputs`. The status
+`incomplete` flags reduced coverage. The run writes numeric primary scores
+and finishes normally. Setup and integrity errors still stop execution.
+`success_counts` and `success_only` describe completed observations. A fold
+without a success makes the five-fold diagnostic null. MANDO modes also
+provide `pooled_metrics` and `pooled_success_only`, the latter when at least
+one observation succeeded. Keep live scores separate from the archive.

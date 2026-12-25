@@ -260,15 +260,37 @@ class RunnerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "corrupt"):
             self.score("strict")
 
+    def test_detector_failure_keeps_reference_geometry_in_both_arms(self):
+        self.java.side_effect = lambda raw, *_: ("timeout", ()) if b"return 1" in raw else ("ok", ())
+        for mode in projection.MODES:
+            report = self.score(mode)
+            arms = [report] + ([report["untyped_control"]] if mode == "mando_typed" else [])
+            for arm in arms:
+                contract = arm["tasks"]["contract"][RE]
+                line = arm["tasks"]["line"][RE]
+                self.assertEqual(arm["failure_policy"], "empty_prediction_v1")
+                self.assertEqual((contract["fn"], contract["tn"], contract["coverage"]), (5, 5, 0.5))
+                self.assertEqual((line["coverage"], line["metrics"]["f1"]), (0, 0))
+                self.assertEqual(line["failures"], {"timeout": 5})
+                self.assertEqual(line["fn"], 5 if mode == "strict" else 10)
+                if mode != "strict":
+                    self.assertEqual((line["tn"], line["fallback_files"]), (10, 0))
+                self.assertIsNone(line["success_only"])
+
     def test_cfg_failure_does_not_change_contract_result(self):
         self.nodes.return_value = ("cfg_timeout", ())
-        with self.assertRaisesRegex(SystemExit, "Incomplete"):
-            self.score("mando_typed")
+        self.score("mando_typed")
         path, = self.args.work.rglob("both.json")
         report = json.loads(path.read_bytes())
         for arm in (report, report["untyped_control"]):
             self.assertEqual(arm["tasks"]["contract"][RE]["metrics"]["f1"], 1)
-            self.assertIsNone(arm["tasks"]["line"][RE]["metrics"])
+            cell = arm["tasks"]["line"][RE]
+            self.assertEqual((cell["coverage"], cell["metrics"]["f1"], cell["fn"]), (0, 0, 5))
+            self.assertEqual((cell["fallback_files"], cell["fallback_fn"]), (5, 5))
+            self.assertEqual(cell["unit"], "cfg_node_with_line_fallback")
+            self.assertEqual(cell["pooled_metrics"]["f1"], 0)
+            self.assertIsNone(cell["success_only"])
+            self.assertIsNone(cell["pooled_success_only"])
             self.assertEqual(arm["tasks"]["line"][RE]["failures"], {"cfg_timeout": 5})
         self.nodes.return_value = ("ok", ((4, 4),))
         recovered = self.score("mando_typed")
@@ -278,15 +300,16 @@ class RunnerTests(unittest.TestCase):
 
     def test_contract_only_and_failure_retry(self):
         self.java.side_effect = lambda raw, *_: ("timeout", ()) if b"return 1" in raw else ("ok", ())
-        with self.assertRaisesRegex(SystemExit, "Incomplete"):
-            self.score("mando", ("contract",))
+        self.score("mando", ("contract",))
         path, = self.args.work.rglob("contract.json")
         report = json.loads(path.read_bytes())
         self.assertEqual(report["analysis_by_compiler"]["0.4.25"], {"ok": 25, "timeout": 25})
         self.assertEqual(report["failed_inputs"][0]["status"], "timeout")
         self.assertEqual(len(report["failed_inputs"][0]["pairs"]), 25)
         self.assertEqual(report["tasks"]["contract"][FR]["coverage"], 0.5)
-        self.assertIsNone(report["tasks"]["contract"][FR]["metrics"])
+        cell = report["tasks"]["contract"][FR]
+        self.assertEqual((cell["metrics"]["f1"], cell["fn"], cell["tn"]), (0, 5, 5))
+        self.assertEqual(cell["success_counts"]["fn"], 0)
         self.java.side_effect = None
         self.java.return_value = ("ok", (DAO,))
         self.assertEqual(self.score("mando", ("contract",))["cached"], 1)

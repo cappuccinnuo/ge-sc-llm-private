@@ -92,7 +92,7 @@ def observe(units, settings, compilers, args, index):
             lambda: tool.observe(tool.NATIVE, index, version, solc, args.timeout, raw),
             lambda doc: projection.validate(doc, nlines))
         nodes = {}
-        if status == "ok" and "cfg" in settings:
+        if "cfg" in settings:
             for imports in locations:
                 nodes[imports] = cached(
                     folder / "nodes", digest([geometry, *identity, imports]),
@@ -139,7 +139,7 @@ def project(bench, tasks, mode, records, failures):
     def decisions(selected, paired=False):
         rows = {}
         for pair, (status, data, imports, spans) in records.items():
-            rows[pair] = (Prediction(status) if status != "ok" else
+            rows[pair] = (traditional.Located(status, spans=spans) if status != "ok" else
                           projection.select(data, imports, selected, pair[0], spans, paired=paired))
         summary = score(bench, tasks, selected, rows, failures)
         summary["integer_disabled_pairs"] = [key for key, row in rows.items()
@@ -159,15 +159,19 @@ def summary_rows(report, target):
     for task, table in report["tasks"].items():
         for category, cell in table.items():
             scores = cell["metrics"] or {}
+            success = cell["success_only"] or {}
             paired = None
             if "untyped_control" in report:
                 control = report["untyped_control"]["tasks"][task][category]
                 paired = (control["metrics"] or {}).get("f1")
             yield dict(dataset=report["dataset"], mode=report["mode"], task=task,
-                       unit=report["evaluation_units"][task], category=category,
+                       unit=cell["unit"], category=category, failure_policy=report["failure_policy"],
                        status=cell["status"], analyzed=cell["analyzed"], files=cell["files"],
                        coverage=cell["coverage"], precision=scores.get("precision"),
                        recall=scores.get("recall"), f1=scores.get("f1"), paired_untyped_f1=paired,
+                       success_only_precision=success.get("precision"), success_only_recall=success.get("recall"),
+                       success_only_f1=success.get("f1"), fallback_files=cell.get("fallback_files", 0),
+                       fallback_fn=cell.get("fallback_fn", 0),
                        failures=json.dumps(cell["failures"], sort_keys=True), report=str(target))
 
 
@@ -210,7 +214,6 @@ def run(bench, tasks, modes, args):
 
     summary = getattr(args, "summary", None)
     rows = []
-    incomplete = False
     for mode in modes:
         report = project(bench, tasks, mode, records, failures)
         report.update(method="mythril", release="0.24.8", settings=settings, protocol=bench.protocol,
@@ -223,19 +226,7 @@ def run(bench, tasks, modes, args):
         save(target, report)
         if summary:
             rows.extend(summary_rows(report, target))
-        for task, categories in report["tasks"].items():
-            for cat, row in categories.items():
-                metrics = row["metrics"]
-                f1 = f"{metrics['f1']:.4f}" if metrics else "N/A"
-                extra = ""
-                if metrics and mode == "mando_typed":
-                    control = report["untyped_control"]["tasks"][task][cat]["metrics"]["f1"]
-                    extra = f" control-F1={control:.4f} delta-pp={100*(metrics['f1']-control):+.2f}"
-                print(f"{mode} {task} {cat} {row['status']} F1={f1}{extra} "
-                      f"files={row['analyzed']}/{row['files']}")
-                incomplete |= row["status"] == "incomplete"
+        traditional.print_scores(report)
         print(f"REPORT {target}")
     if summary:
         write_summary(summary, rows)
-    if incomplete:
-        raise SystemExit("Incomplete coverage. Inspect failures before using the scores.")

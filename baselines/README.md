@@ -3,6 +3,9 @@
 **One-tool CPU checkouts.** Follow the [portable Linux and WSL2 guide](traditional/shared/README.md)
 to pull, install and run Slither, SmartCheck, Mythril or Securify independently.
 All four launchers support A, B and B2R with both evaluation tasks.
+The [live scoring policy](evaluation/README.md#primary-scores-and-coverage)
+uses empty predictions for failed observations. Every supported result
+includes primary scores, success-only diagnostics and coverage.
 
 This branch organizes the SemGraph comparison by **method family** and **evaluation task**.
 Both families use the [shared input interface](common/README.md) for A, B and B2R.

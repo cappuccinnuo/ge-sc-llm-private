@@ -1,6 +1,6 @@
 # Slither reproduction handoff
 
-**Status on 2026-12-24.** Three modes support A, B and B2R. The existing
+**Measurement status on 2026-12-24.** Three modes support A, B and B2R. The existing
 [A run](#dataset-a-run-and-diagnostics) in `mando` has four failed file/category
 pairs. The paired `mando_typed` comparison has passed synthetic and metadata
 checks. Corpus scores for that mode are pending. The [registry](../../registry.csv)
@@ -11,6 +11,34 @@ records the RHDA Table 3 comparison slot. Slither localization is supplementary.
 | `strict` | 13 | Match the local strict rule table | Distinct statement lines | Five categories |
 | `mando` | 16 | Any retained check | Any retained range overlapping a CFG node | Seven subsets |
 | `mando_typed` | Same 16 | Match the target category | Only matching ranges on the same CFG nodes | Five categories and a paired unrestricted control |
+
+## Live scoring update on 2026-12-25
+
+Check for `failure_policy=empty_prediction_v1` in each new report. In `strict`,
+`mando` and `mando_typed`, use `metrics` across all eligible files for the
+primary comparison. A timeout, compilation error, tool error or missing or
+invalid result yields a negative contract decision and no predicted locations.
+A completed analysis with zero retained findings also predicts nothing and
+counts as a success. Report `analyzed`, `files` and `coverage` beside each score.
+The [shared policy](../../evaluation/README.md#primary-scores-and-coverage)
+defines `success_counts`, `success_only` and the pooled MANDO diagnostics.
+
+Strict localization charges one miss per distinct annotated line. When a
+MANDO worker fails, the runner requests coordinates separately for localization
+using the same per-call timeout. This can add one CFG pass per failed unit.
+Both typed arms share those coordinates. Count all positive nodes as misses,
+including duplicate spans. If no graph is available, count one miss per
+distinct annotated line, infer no clean nodes and disclose `fallback_files`
+and `fallback_fn`. AR and FR stay unsupported in strict and typed reports.
+
+The [128-entry replay](mando2022/README.md) still uses its frozen masks and
+pooled counts. Use the policy above for current measurements. The earlier
+observations below document the revisions that produced them.
+
+The [offline checks](../../evaluation/README.md#verify-the-scoring-policy)
+covered duplicate positive nodes on a failed file and both paired arms.
+On A, two passes with synthetic detector outputs gave identical task scores
+after cache reuse. The archival replay output matched its earlier bytes.
 
 ## Independent reproduction on 2026-12-24
 
@@ -59,8 +87,8 @@ earlier installations. For the current tracking branch use the
 ### Verification of the migration
 
 The reference was [50914dc](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/50914dcba5cffe6fd7f8f8f38ba6266da19153e4).
-The common input API, split tables, evaluator and category selections are
-unchanged. The default remains one shuffled five-fold assignment by file,
+That migration preserved the input API, splits, evaluator and category
+selections. The default remains one shuffled five-fold assignment by file,
 seed 42. The headline is the equal-weight fold mean. MANDO reports also keep
 pooled counts. The typed comparison still includes the untyped decision on
 the paired population. Unsupported and incomplete cells retain their status.
@@ -183,8 +211,8 @@ No Slither rule was added or relabelled.
 The [run guide](README.md#mando-evaluation-on-slither-0113) describes the
 projection, supported populations and report fields. This is a port of the
 reconstructed historical evaluation to the current binary and registered splits.
-The historical Curated inputs, graph builder version and missing-report convention
-do not carry over. The 0.11.3 node population may differ from a legacy graph.
+The live run uses the selected dataset and records failures separately from
+successful empty reports. The 0.11.3 node population may differ from a legacy graph.
 Compare methods on matched nodes and masks before attributing an F1 difference
 to the detector.
 
@@ -200,9 +228,9 @@ to the detector.
 - Keep reports under `baselines/.work/slither/mando/` separate from strict
   reports under `baselines/.work/slither/<dataset>/`. Use `pooled_metrics` for
   the historical counting convention and `metrics` for the common five-fold mean.
-  Inspect `files_without_positive_nodes` and `positives_without_lines`. Zero
-  eligible nodes suppress localization scores for that cell. Analyzer failures
-  remain uncached and never count as clean outcomes.
+  Inspect `files_without_positive_nodes` and `positives_without_lines`. Check
+  the per-cell `unit` for `cfg_node_with_line_fallback` when a reference graph
+  is missing or empty. Analyzer failures remain uncached.
 
 ### 2026-12-22 verification
 
@@ -266,9 +294,14 @@ information play different roles.
    72. Together with whole-percent Buggy-F1 and one-decimal Macro-F1 rounding,
    this reproduced all 14 printed values. The authors' exact scorer, number
    of independent tool runs and averaging procedure remain unconfirmed.
-   Never apply that missing-report convention to a live tool failure.
+   The live scorer records its own failure reasons and coverage.
 
 ### WSL evidence at 282401f
+
+This table predates the live scoring update. N/A in the RE and UL rows
+records the old reporting policy. Preserve this report and rerun with
+compatible caches for the new scores. Aggregate coverage alone cannot
+reconstruct the missed node counts.
 
 On 2026-12-22, `bash ~/slither_update.sh A mando` used Slither 0.11.3 on
 the registered five folds. The log suffix was `A-mando-20261222-073348-19092.log`.
@@ -382,10 +415,11 @@ still covers seven subsets. The WSL report for A is
    Within each fold, `macro_f1` averages the buggy and clean F1 values.
    For pooled F1 compare `pooled_metrics` on both sides. Do not substitute a
    seven-category average or mix the 128-entry control with the registered A run.
-3. Inspect `files`, `analyzed`, `failures`, `units` and the five folds. An
-   incomplete cell has null headline scores. Use `success_only` and
-   `pooled_success_only` as diagnostics only. A run with an incomplete cell
-   writes the report and exits nonzero. Repeating the command retries failures.
+3. Inspect `files`, `analyzed`, `failures`, `units` and the five folds.
+   `incomplete` flags partial coverage. Primary scores remain numeric and
+   the command finishes normally. `success_only` is null if a fold has no
+   successes. `pooled_success_only` needs at least one success overall.
+   A rerun retries failures. Invalid inputs and corrupt caches still stop the run.
 
 ### Operations and verification
 

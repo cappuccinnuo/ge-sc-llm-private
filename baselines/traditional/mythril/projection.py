@@ -1,5 +1,4 @@
 """Apply the category policy before pooling Mythril's one-based start lines."""
-from baselines.evaluation.scoring import Prediction
 from baselines.traditional.shared.scoring import Located
 
 MODES = ("strict", "mando", "mando_typed")
@@ -53,6 +52,6 @@ def select(data, imports, mode, category, spans=(), *, paired=False):
     allowed = policy(mode)[category]
     # Match the paired control's population when the native integer module abstains.
     if (mode != "mando" or paired) and category == "arithmetic" and not data["integer"]:
-        return Prediction("integer_disabled")
+        return Located("integer_disabled", spans=spans)
     lines = {line for code, line in data["findings"] if code in allowed and line not in imports}
     return Located("ok", bool(lines), tuple(sorted(lines - {None})), spans)

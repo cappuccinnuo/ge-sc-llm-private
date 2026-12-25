@@ -1,6 +1,6 @@
 # Mythril 0.24.8 reproduction handoff
 
-**2026-12-24 · Implemented and tested on CPU · Corpus measurements pending**
+**2026-12-25 · Implemented and tested on CPU · Corpus measurements pending**
 
 [Run guide](README.md) · [Environment](../../envs/tool-mythril/README.md) ·
 [Release audit](UPSTREAM.md) · [Shared inputs](../../common/README.md) ·
@@ -11,7 +11,8 @@ At that revision the method directory and CPU profile were placeholders.
 The [registry](../../registry.csv) now assigns Mythril both tasks as an
 additional candidate. The 12 RHDA comparison methods and their paper-specific
 task counts remain unchanged. The Git launcher keeps the original data, labels, compiler versions,
-split definitions and scoring rules. Shared CFG and evaluation code now
+and split definitions. See [live scoring](#live-scoring-on-2026-12-25) for
+the current failure policy. Shared CFG and evaluation code now
 lives under `baselines/traditional/shared/`. Compatibility entry points for the former SmartCheck wrappers live only in its own directory.
 
 ## Independent reproduction on 2026-12-24
@@ -70,8 +71,8 @@ abstention or time limit can still prevent a numerical score.
 ### Verification of the migration
 
 The reference was [50914dc](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/50914dcba5cffe6fd7f8f8f38ba6266da19153e4).
-The common input API, split tables, evaluator and category selections are
-unchanged. The default remains one shuffled five-fold assignment by file,
+That migration preserved the input API, splits, evaluator and category
+selections. The default remains one shuffled five-fold assignment by file,
 seed 42. The headline is the equal-weight fold mean. MANDO reports also keep
 pooled counts. The typed comparison still includes the untyped decision on
 the paired population. Unsupported and incomplete cells retain their status.
@@ -197,7 +198,7 @@ baselines/.venv-mythril/bin/python -B -m unittest -v baselines.tests.test_mythri
 | [A compiler setup](compilers_a.py) | Reuse local compiler bytes or request the missing pinned objects in one Git pack. |
 | [Environment setup](../../envs/tool-mythril/setup.sh) and [native pins](../../envs/tool-mythril/requirements.txt) | Isolate the native worker from the scoring interpreter. Verify upstream identity and the release's behavior. |
 | [CLI](__main__.py) | Reuse split arguments, choose task and protocol, support one mode or one coordinated pass. |
-| [Runner](runner.py) | Join verified inputs, group identical analysis units, cache completed outputs, project and score, save all reports before reporting an incomplete run. |
+| [Runner](runner.py) | Join verified inputs, group identical analysis units, cache completed outputs, project and score, and write all requested reports with coverage. |
 | [Worker](worker.py) | Enforce frozen input membership, import the unmodified release offline, bind the compiler, monitor completion and return compact observations. |
 | [Tool adapter](tool.py) | Enforce process limits and validate native version, module inventory, result shape and probe outcomes. |
 | [Projection](projection.py) | Define the three policies, validate IDs and coordinates, retain file evidence without fabricating lines. |
@@ -291,13 +292,36 @@ and predictions separately. A zero-node file produces `no_units`.
 CFG-only failures leave all file decisions and strict line results intact,
 including when all modes run together.
 
-The [shared scorer](../../evaluation/scoring.py) requires complete
-category/file keys even for a line-only run. It restricts the line task to
-eligible positives including misses. Every headline is the arithmetic mean
-of five per-fold metrics. MANDO outputs also include pooled counts and
-two-class Macro-F1. Interpret score differences between `mando_typed`
-and its `untyped_control` on identical support. Comparing strict and MANDO
-line F1 mixes unit and rule changes.
+### Live scoring on 2026-12-25
+
+The [shared scorer](../../evaluation/README.md#primary-scores-and-coverage)
+uses `failure_policy=empty_prediction_v1` for `strict`, `mando`, `mando_typed`
+and the paired `untyped_control`. A timeout, compilation failure, `no_contract`,
+incomplete analysis or missing result gives a negative file decision and
+an empty localization. Successful zero-alert analyses count toward coverage.
+A missing prediction key becomes `missing_result`. Unexpected keys fail validation.
+
+For eligible positive files, strict scoring counts distinct missed annotations.
+The CFG worker can still supply nodes when Mythril fails. Each overlapping
+positive node is a miss. Without a usable graph, the scorer counts one miss
+per distinct annotated line, infers no clean nodes and records `fallback_files`
+and `fallback_fn`. Label those cells using their `unit`. Both typed arms use
+the same population. Comparing strict and MANDO line F1 mixes unit and rule changes.
+
+Read `metrics` as the mean of five fold scores across the full population.
+Keep `coverage` (`analyzed` divided by `files`), `failures` and `success_counts`.
+`success_only` retains the original mean when every fold has a success.
+MANDO reports add two-class Macro-F1, `pooled_metrics` and, if any file
+succeeded, `pooled_success_only`. In the summary CSV, `precision`, `recall`,
+`f1` and `paired_untyped_f1` use the primary policy. The `success_only_`
+columns hold the diagnostic precision, recall and F1. A blank diagnostic
+means its five-fold mean is unavailable.
+
+The [offline checks](../../evaluation/README.md#verify-the-scoring-policy)
+covered independent detector and CFG failures and the integer gate. Two
+passes with synthetic observations on A reproduced the task scores with
+cache reuse. All 42 CSV rows per pass agreed with the associated JSON
+for primary F1, success-only F1, unit and coverage.
 
 ### Arithmetic coverage
 
@@ -314,12 +338,11 @@ substitute rules are applied.
 | B | 337 | 17 | 170 | 8 |
 | B2R | 1,464 | 17 | 730 | 8 |
 
-A disabled module produces `integer_disabled` for typed AR decisions and the
-paired unrestricted control. Standalone `mando` uses the unrestricted pool
-whenever the native file completed. Its AR population can therefore be larger.
-The typed headline for affected cells stays null under the common failure
-policy. Report `success_only` with its denominator as a diagnostic, never
-as a complete-population score.
+A disabled module produces `integer_disabled` for strict AR, typed AR and
+the paired unrestricted control. Keep the affected pairs in primary scoring
+with empty predictions. Exclude them from `success_only`. Standalone `mando`
+uses the unrestricted pool whenever the native file completed. Its AR
+coverage can therefore be higher even with the same eligible denominator.
 
 ## Recovery, audit and remaining measurements
 
@@ -342,8 +365,9 @@ Use a separate work root for independent timing measurements.
   task and category rows are authoritative for metric eligibility.
   `integer_disabled_pairs` lists mode-specific abstentions. Read
   `files_without_positive_nodes` alongside CFG scores where present.
-- On incomplete coverage the command writes every requested report and
-  exits nonzero. A rerun reuses successes and retries failures. Repetition
+- `incomplete` signals reduced coverage. The command writes every requested
+  report with numeric primary scores and finishes normally. A rerun reuses
+  successes and retries failures. Repetition
   cannot resolve a deliberate native gate. A new time budget gives a distinct
   cache key. Preserve the original run for comparison.
 - Before publishing measurements, record the Git SHA, host, budget and

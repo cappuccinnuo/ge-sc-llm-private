@@ -72,7 +72,7 @@ def predict(units, args, settings, compilers):
             lambda: tool.analyze(raw, args.java, args.jar, solc, args.timeout),
             lambda rows: tool.validate(rows, nlines))
         spans = {}
-        if status == "ok" and cfg_settings:
+        if cfg_settings:
             for imports in groups:
                 key = digest([cfg_key, *identity, imports])
                 spans[imports] = _observe(
@@ -102,7 +102,7 @@ def predict(units, args, settings, compilers):
                     if node_status != "ok":
                         cfg_failures[pair] = Prediction(node_status)
                     if status != "ok":
-                        decisions[pair] = Prediction(status)
+                        decisions[pair] = scoring.Located(status, spans=spans)
                         if args.mode == "mando_typed":
                             control[pair] = decisions[pair]
                         continue
@@ -159,20 +159,6 @@ def run(bench, tasks, args):
     folder = args.work / mode / bench.name / bench.protocol / bench.global_sha256[:16]
     target = folder / f"{args.task}.json"
     _save(target, report)
-    incomplete = False
-    for task, categories in report["tasks"].items():
-        for cat, row in categories.items():
-            metrics = row["metrics"]
-            f1 = f"{metrics['f1']:.4f}" if metrics else "N/A"
-            extra = ""
-            if metrics and mode != "strict":
-                extra = f" Macro-F1={metrics['macro_f1']:.4f} pooled-F1={row['pooled_metrics']['f1']:.4f}"
-                if mode == "mando_typed":
-                    paired = report["untyped_control"]["tasks"][task][cat]["metrics"]["f1"]
-                    extra += f" control-F1={paired:.4f} delta-pp={100*(metrics['f1']-paired):+.2f}"
-            print(f"{task:8} {cat:26} {row['status']:11} F1={f1}{extra} files={row['analyzed']}/{row['files']}")
-            incomplete |= row["status"] == "incomplete"
+    scoring.print_scores(report)
     print(f"REPORT {target}")
-    if incomplete:
-        raise SystemExit("Incomplete results. Inspect failures and coverage before using scores.")
     return report

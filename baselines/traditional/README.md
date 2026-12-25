@@ -44,22 +44,26 @@ scores 128 historical file/category entries using archived Securify results.
 Keep those scores separate from fresh runs on A, B and B2R. For example, A
 has 423 eligible localization entries across all seven categories.
 
-## Proposed reporting policy
+## Live reporting policy
+
+Use [the shared scoring policy](../evaluation/README.md#primary-scores-and-coverage)
+for all three modes and both tasks. Include timeouts, compilation failures
+and missing results as empty predictions in `metrics`. Report `success_only`
+and `coverage` beside the primary score. Check the cell's `unit` and
+`fallback_files` when graph extraction fails.
 
 For a fixed version and configuration, retain a raw outcome once per distinct
 input with identical bytes, compiler, dependencies and options. Join outcomes
 to the [shared test folds](../common/README.md). Do not fit or tune on test folds.
 
 - **Contract comparison** uses all eligible positive and negative files.
-  A successful run with at least one finding mapped to the target category in
-  the target file predicts positive. Unrelated findings alone give a negative
-  decision for that category. Record exclusions and failures separately.
-- **Supplementary line comparison** uses the same eligible positive files as
-  the learning methods, including misses. For each category, deduplicate verified
-  source-line keys and compare against original annotations. A report that only
-  gives a function span cannot identify a specific line. Never expand it to the
-  entire function. Retain unmapped findings for audit. A tool with no reliable
-  location support for a category gets N/A for that cell.
+  Strict and typed modes require a retained finding mapped to the target
+  category. Standalone `mando` and the paired unrestricted control accept
+  any retained finding. Record exclusions and failures separately.
+- **Supplementary localization** uses eligible positive files, including
+  misses. Strict mode compares distinct source lines against the original
+  annotations. The two MANDO modes compare masks of overlapping nodes
+  and preserve repeated spans. Report the cell's unit with its score.
 - **Reporting** keeps graph-node metrics distinct from source-line metrics.
   Show per-category precision, recall, positive-class F1 and coverage. Compare
   averages over the same supported categories, folds and files. Publish the

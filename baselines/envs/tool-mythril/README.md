@@ -82,7 +82,9 @@ Git revision. Each joint run writes `results/A-all-<timestamp>-<pid>.csv` with
 42 rows and three `both.json` reports under the mode directories. Each CSV
 row identifies its detailed report. Check `status`, `analyzed` and `files`
 before using F1. The paired control column applies to `mando_typed` only.
-Incomplete results keep blank headline scores and a nonzero process exit.
+Cells with incomplete coverage retain primary scores. The CSV also gives
+`success_only_f1` when all folds have successes. Scored input failures
+allow a normal exit. Review `failures` even on exit zero.
 The launcher reuses successful observations under `results/cache/` and retries
 failures. An identical configuration can replace its previous JSON reports.
 Preserve them separately when comparing repetitions.

@@ -88,8 +88,12 @@ The full preparation installs the parser for node localization. A contract
 decision always comes from the selected detector. Strict localization uses
 source lines. MANDO localization measures node overlap. A failed CFG extraction
 in the separate coordinate worker affects those node scores only.
-An unavailable mapping remains `unsupported`. A failed observation remains
-`incomplete`. Neither case counts as a negative prediction.
+An unavailable mapping remains `unsupported` with null metrics. For
+supported categories, the [shared policy](../../evaluation/README.md#primary-scores-and-coverage)
+counts failed observations as empty predictions in `metrics` and keeps their
+reason codes. Read `success_only`, `coverage` and `failures` alongside F1.
+The paired control uses the same observations. In MANDO modes check the
+cell's `unit` and `fallback_fn` before calling the result a node score.
 
 ## Select data and reuse verified artifacts
 
@@ -151,6 +155,8 @@ Each `prepare`, `plan` or `run` records the revision in `baselines/.work/<tool>-
 The adjacent `results/` contains tool-private caches and JSON reports.
 Record the mode, dataset, protocol, work path, tool version, compiler identities,
 coverage and failures alongside the results. The Python CLI uses its own
-default work path. Stay with the launcher for repeat runs. A nonzero status
-requires inspection even if reports exist. A zero exit from `prepare` only
-confirms the setup and population checks.
+default work path. Stay with the launcher for repeat runs. A scored timeout
+or other per-input failure allows a normal exit with `status=incomplete`.
+Inspect the report even on exit zero. A nonzero exit signals an operational
+or validation error. A zero exit from `prepare` only confirms setup and
+population checks.

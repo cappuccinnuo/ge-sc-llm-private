@@ -80,8 +80,14 @@ class MythrilScoringTests(unittest.TestCase):
             cell = tasks[task][cat]
             self.assertEqual(cell["failures"], {error: 1})
             self.assertEqual(cell["analyzed"], cell["files"] - 1)
-            self.assertIsNone(cell["metrics"])
-            self.assertIsNone(cell["pooled_metrics"])
+            self.assertIsNotNone(cell["metrics"])
+            self.assertIsNotNone(cell["pooled_metrics"])
+            missed = 1
+            if task == "line":
+                name = bench.test_inputs(cat, "line", 0)[0].name
+                missed = len(set(bench.data.labels[cat, name].lines))
+                self.assertEqual((cell["fallback_files"], cell["fallback_fn"]), (1, missed))
+            self.assertEqual(cell["fn"] - cell["success_counts"]["fn"], missed)
             self.assertIsNotNone(cell["success_only"])
 
     @unittest.skipUnless(os.getenv("MYTHRIL_GRID") == "1", "requires all three source mirrors")

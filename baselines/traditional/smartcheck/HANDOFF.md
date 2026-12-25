@@ -1,12 +1,16 @@
 # SmartCheck reproduction handoff
 
-**Status as of 2026-12-24** · In progress · [Registry](../../registry.csv) ·
+**Status as of 2026-12-25** · In progress · [Registry](../../registry.csv) ·
 [Setup](../../envs/tool-smartcheck/README.md) · [Run guide](README.md) ·
 [Historical replay](REPLAY.md)
 
 The benchmark adapter, isolated build script, offline checks and MANDO 2022
 reconstruction are implemented. The Java build and the synthetic native test passed. Full A, B and B2R measurements remain pending. The registry keeps the RHDA
 Table 3 contract comparison. The two localization protocols are supplementary.
+
+See [failure handling](#5-failure-handling-and-recovery) for the 2026-12-25
+scoring update. It applies to both tasks in all three live modes and the
+paired control. The 128-entry archive and its offline scorer remain fixed.
 
 ## Independent reproduction on 2026-12-24
 
@@ -58,8 +62,8 @@ rounding discrepancy of 64.3 versus 64.2 in the paper.
 ### Verification of the migration
 
 The reference was [50914dc](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/50914dcba5cffe6fd7f8f8f38ba6266da19153e4).
-The common input API, split tables, evaluator and category selections are
-unchanged. The default remains one shuffled five-fold assignment by file,
+That migration preserved the input API, splits, evaluator and category
+selections. The default remains one shuffled five-fold assignment by file,
 seed 42. The headline is the equal-weight fold mean. MANDO reports also keep
 pooled counts. The typed comparison still includes the untyped decision on
 the paired population. Unsupported and incomplete cells retain their status.
@@ -179,8 +183,9 @@ uses [the shared node enumeration](../shared/coordinates.py), including
 function and modifier nodes. A node is positive in each mask independently
 when its span intersects a reference line or a retained alert line respectively.
 Identical spans preserve node multiplicity. Empty spans intersect neither mask.
-A broad function node can match different lines. Use the explicit
-`evaluation_units` fields when labeling tables.
+A broad function node can match different lines. Check the per-cell `unit`
+when labeling tables. It identifies any fallback from the requested
+`evaluation_units`.
 
 **Aggregation.** Inside each fold compute positive F1 from TP, FP and FN.
 The headline value is the arithmetic mean of the five fold values. MANDO
@@ -232,12 +237,26 @@ for each mode. The following inventory uses the seven-subset population.
 | `cfg_error`, `cfg_timeout`, `invalid_cfg` | Node extraction failed. Resolve the compiler or worker issue. The file decision remains available. |
 | `no_units` | No nodes survived for an eligible file. The scorer marks that localization cell incomplete. |
 
-A missing dependency, wrong source hash or corrupt cache stops the run. For
-an incomplete evaluation the report is saved before a nonzero exit. Inspect
-`failed_inputs` and per-fold failure counts. A failure has no negative
-prediction. A successful file with no retained alerts is a valid negative.
-Incomplete cells have null headline metrics. The `success_only` and
-`pooled_success_only` fields describe available observations only.
+For `failure_policy=empty_prediction_v1`, read `metrics` on all eligible
+pairs. A Java timeout, parse error, missing report or malformed output
+means a negative file and no predicted locations. A validated report with
+no retained alerts has the same prediction and counts as a success. Keep
+`coverage` (`analyzed` divided by `files`), `failures` and `failed_inputs`
+with the results. `incomplete` indicates reduced coverage. The command
+writes numeric primary scores and finishes normally. A missing dependency,
+wrong source hash or corrupt cache still stops the run.
+
+Strict localization counts each distinct missed annotation. For MANDO
+localization, CFG extraction proceeds even if Java failed. Each positive
+node then contributes one FN. A CFG-only failure leaves the file decision
+intact. Without a usable graph, count one miss per distinct annotated line
+and no inferred TN. Report `fallback_files` and `fallback_fn` on both arms
+when comparing `mando_typed` with `untyped_control`.
+
+The [shared policy](../../evaluation/README.md#primary-scores-and-coverage)
+keeps the successful subset in `success_counts` and `success_only`. The
+five-fold success mean needs a success in every fold. MANDO also reports
+`pooled_metrics` for all inputs and `pooled_success_only` when any succeeded.
 
 The Java cache key includes source SHA-256, JAR digest, Java version, JVM flags,
 rule digest, release commit and parser code digest. Its values contain raw
@@ -254,6 +273,12 @@ task. Repeating the same command updates that report. Use a separate
 the Git commit, setup output and JSON together for publication.
 
 ## 6. Verification log and remaining work
+
+On 2026-12-25 the [offline checks](../../evaluation/README.md#verify-the-scoring-policy)
+covered parse failures with valid node coordinates, CFG-only failures
+and retries. Two passes over A with synthetic reports produced identical
+task scores across all modes. The 128-entry replay output was byte-identical
+to the output before the scoring update.
 
 Run from the repository root. These checks completed in the implementation
 workspace with scikit-learn 1.8.0.
@@ -278,8 +303,8 @@ after failures and independence of file scores from CFG failures.
 The [historical reconstruction](REPLAY.md) also passed a local
 `--mirror` rebuild against 145 pinned Git blobs. All 690 findings in 69 logs
 agreed with their archived JSON records. Of 128 historical file/category
-entries, 56 matched reports. Only this reconstruction assigns an empty
-prediction to absent archival entries. All seven displayed Buggy-F1 values
+entries, 56 matched reports. The reconstruction keeps empty predictions
+for the 72 absent archival entries. All seven displayed Buggy-F1 values
 and six Macro-F1 values match Table IV. TM rounds to 64.3% versus 64.2%
 in the paper. Preserve that difference. No scores from this reconstruction
 belong in the current A, B or B2R tables.

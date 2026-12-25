@@ -212,8 +212,10 @@ counts, matching the historical replay's aggregation. Use `pooled_metrics.f1`
 positive and negative F1 within a category. Scores are fractions. Use `units`
 inside each category for the number of files or nodes scored. Top-level `units`
 counts distinct compilation units. Check `coverage` and `failures` before reporting.
-Both aggregate metric fields are null on an incomplete cell. `success_only` and
-`pooled_success_only` are diagnostics.
+Both primary aggregates include empty predictions for failed observations.
+`success_only` and `pooled_success_only` preserve the successful subset.
+Check the cell's `unit`. A failed reference graph contributes one miss per
+annotated line and is counted in `fallback_files` and `fallback_fn`.
 
 ## Paired category comparison
 
@@ -293,10 +295,10 @@ tool failures. A file may occur in more than one category.
    context. `suicidal` and `unprotected-upgrade` provide coarse evidence. They can
    make a file positive but contribute no lines. A missed annotated line remains
    a false negative. Keep all line-eligible files, including those with no reports.
-4. Apply the [shared scorer](../../evaluation/README.md) on held-out folds. A
-   category with tool failures has coverage and diagnostics only. Unsupported
-   categories remain N/A at both levels. Compare only matching evaluation units
-   and supported category subsets.
+4. Apply the [shared scorer](../../evaluation/README.md#primary-scores-and-coverage)
+   on held-out folds. A timeout, compilation failure or missing result predicts
+   a negative file and no lines. Report `metrics`, `success_only` and `coverage`.
+   Unsupported categories remain N/A at both levels.
 
 ## Recovery and provenance
 
@@ -308,8 +310,8 @@ includes the worker digest. The old union loses the association between a check
 and its lines. The separate typed cache retains each check with its own lines
 and records the mapping and projection version in the settings used for the key.
 Temporary raw output is discarded. No reference labels or fold IDs enter the cache key. Failures remain
-uncached. Rerun the same command after a timeout or interruption. An incomplete
-run writes its report and exits nonzero. Full input verification is still required
+uncached. Rerun the same command after a timeout or interruption. Scored failures
+leave `status=incomplete` and allow a normal exit. Full input verification is required
 on replay. Do not commit local caches or source copies.
 
 The automated native smoke test checks successful positive and negative cases

@@ -118,7 +118,7 @@ else
         echo "${tool^^} $action $selected"
         "${cli[@]}" "${args[@]}" --mode "$selected" || failed+=("$selected")
     done
-    if ((${#failed[@]})); then fail "Inspect $log for incomplete or failed modes: ${failed[*]}"; fi
+    if ((${#failed[@]})); then fail "Inspect $log for failed modes: ${failed[*]}"; fi
 fi
 if [[ $action == prepare ]]; then
     echo "${tool^^}_${ds}_READY modes=3 tasks=2 categories=7 folds=5"

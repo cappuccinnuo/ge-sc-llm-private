@@ -2,9 +2,11 @@
 from collections import Counter
 from dataclasses import dataclass
 from statistics import mean
-from typing import Tuple
+from typing import ClassVar, Tuple
 
 from baselines.common.inputs import digest
+
+FAILURE_POLICY = "empty_prediction_v1"
 
 
 @dataclass(frozen=True)
@@ -14,6 +16,9 @@ class Prediction:
     status: str
     positive: bool = False
     lines: Tuple[int, ...] = ()
+    # A missing result carries no reference geometry. Located observations
+    # override this default. Keep the plain prediction's serialized shape.
+    spans: ClassVar[tuple] = ()
 
     def __post_init__(self):
         if not isinstance(self.status, str) or not self.status.strip():
@@ -38,92 +43,120 @@ def _metrics(tp, fp, fn, tn=None):
 
 def _counts(unit_masks, task):
     counts = dict(tp=0, fp=0, fn=0, positives_without_lines=0)
+    if task == "contract" or unit_masks is not None:
+        counts["tn"] = 0
     if unit_masks is not None:
-        counts.update(tn=0, units=0)
+        counts["units"] = 0
         if task == "line":
-            counts["files_without_positive_nodes"] = 0
+            counts.update(files_without_positive_nodes=0, fallback_files=0, fallback_fn=0)
     return counts
 
 
-def _result(files, failures, counts, scores):
+def _scores(counts):
+    # Keep the original metric set. Only the MANDO modes report clean and macro F1.
+    return _metrics(counts["tp"], counts["fp"], counts["fn"],
+                    counts["tn"] if "units" in counts else None)
+
+
+def _result(files, failures, counts, success_counts, metrics, success_only):
     analyzed = files - sum(failures.values())
     return {"status": "incomplete" if failures else "ok",
             "files": files, "analyzed": analyzed, "coverage": analyzed / files,
-            "failures": dict(failures), **counts, "success_only": scores,
-            "metrics": None if failures else scores}
+            "failures": dict(failures), **counts, "metrics": metrics,
+            "success_counts": success_counts, "success_only": success_only}
+
+
+def _observation(label, pred, task, unit_masks):
+    """Return a failure reason and one file's contribution to the primary counts."""
+    failure = None if pred.status == "ok" else pred.status
+    counts = _counts(unit_masks, task)
+    if unit_masks is not None:
+        size, actual, reported = unit_masks(task, label, pred)
+        if size < 0 or any(i < 0 or i >= size for i in actual | reported):
+            raise ValueError("invalid evaluation mask")
+        if not size:
+            failure = failure or "no_units"
+            if task == "line":
+                # No reference graph. Charge each distinct annotated line as a miss
+                # and expose the change of unit. No clean nodes can be inferred.
+                missed = len(set(label.lines))
+                counts.update(fn=missed, units=missed, fallback_files=1, fallback_fn=missed)
+                return failure, counts
+            size, actual = 1, ({0} if label.target else set())
+        counts["units"] = size
+        if task == "line" and not actual:
+            counts["files_without_positive_nodes"] = 1
+    elif task == "contract":
+        size = 1
+        actual = {0} if label.target else set()
+        reported = {0} if pred.positive else set()
+    else:
+        actual, reported = set(label.lines), set(pred.lines)
+    if failure:
+        reported = set()
+    elif pred.positive and not pred.lines:
+        counts["positives_without_lines"] = 1
+    counts.update(tp=len(actual & reported), fp=len(reported - actual), fn=len(actual - reported))
+    if "tn" in counts:
+        counts["tn"] = size - len(actual | reported)
+    return failure, counts
+
+
+def _add(totals, counts):
+    for key in totals:
+        totals[key] += counts[key]
 
 
 def _fold(labels, predictions, category, task, names, unit_masks):
     failures = Counter()
     counts = _counts(unit_masks, task)
+    successes = counts.copy()
+    missing = Prediction("missing_result")
     for name in names:
         key = category, name
-        pred = predictions[key]
-        if pred.status != "ok":
-            failures[pred.status] += 1
-            continue
-        label = labels[key]
-        if unit_masks is not None:
-            size, actual, reported = unit_masks(task, label, pred)
-            combined = actual | reported
-            if size < 0 or any(i < 0 or i >= size for i in combined):
-                raise ValueError("invalid evaluation mask")
-            if not size:
-                failures["no_units"] += 1
-                continue
-            counts["units"] += size
-            counts["tn"] += size - len(combined)
-            if task == "line" and not actual:
-                counts["files_without_positive_nodes"] += 1
-        elif task == "contract":
-            actual = {0} if label.target else set()
-            reported = {0} if pred.positive else set()
+        pred = predictions.get(key)
+        failure, item = _observation(labels[key], missing if pred is None else pred, task, unit_masks)
+        _add(counts, item)
+        if failure:
+            failures[failure] += 1
         else:
-            # Compare each file separately. Missing locations leave true lines missed.
-            actual, reported = set(label.lines), set(pred.lines)
-        if pred.positive and not pred.lines:
-            counts["positives_without_lines"] += 1
-        counts["tp"] += len(actual & reported)
-        counts["fp"] += len(reported - actual)
-        counts["fn"] += len(actual - reported)
-    scores = None
-    if sum(failures.values()) < len(names):
-        scores = _metrics(counts["tp"], counts["fp"], counts["fn"], counts.get("tn"))
-    return _result(len(names), failures, counts, scores)
+            _add(successes, item)
+    diagnostic = _scores(successes) if sum(failures.values()) < len(names) else None
+    return _result(len(names), failures, counts, successes, _scores(counts), diagnostic)
+
+
+def _mean(folds, field):
+    # A diagnostic with an entirely failed fold has no five-fold mean.
+    if any(row[field] is None for row in folds):
+        return None
+    return {key: mean(row[field][key] for row in folds) for key in folds[0][field]}
 
 
 def _category(bench, predictions, category, task, unit_masks):
     doc = bench.split(category, task)
     folds, failures = [], Counter()
     counts = _counts(unit_masks, task)
+    successes = counts.copy()
     for k, outer in enumerate(doc["repeats"]):
         row = _fold(bench.data.labels, predictions, category, task, outer["test"], unit_masks)
         folds.append({"fold": k, **row})
         failures.update(row["failures"])
-        for key in counts:
-            counts[key] += row[key]
-    # Equal fold weights. Never silently discard an entirely failed fold.
-    scores = None
-    if all(row["analyzed"] for row in folds):
-        scores = {key: mean(row["success_only"][key] for row in folds)
-                  for key in folds[0]["success_only"]}
-    result = _result(len(doc["files"]), failures, counts, scores)
+        _add(counts, row)
+        _add(successes, row["success_counts"])
+    result = _result(len(doc["files"]), failures, counts, successes,
+                     _mean(folds, "metrics"), _mean(folds, "success_only"))
     if unit_masks is not None:
-        pooled = None
-        if result["analyzed"]:
-            pooled = _metrics(counts["tp"], counts["fp"], counts["fn"], counts["tn"])
-        result.update(pooled_success_only=pooled, pooled_metrics=None if failures else pooled)
+        result.update(pooled_metrics=_scores(counts),
+                      pooled_success_only=_scores(successes) if result["analyzed"] else None)
     return {**result, "split_sha256": digest(doc), "folds": folds}
 
 
 def evaluate(bench, predictions, supported, tasks=("contract", "line"), *, unit_masks=None):
-    """Require a record per supported file/category, even when scoring lines only.
+    """Score every eligible input. Missing and failed results predict the empty set.
 
-    Report counts on successful inputs and file coverage on all eligible inputs.
-    A partial result has no headline metrics. Its success-only means are available
-    if every fold has at least one successful input. An optional unit_masks(task,
-    label, prediction) supplies a population size and two sets of zero-based
-    indices per file. This also enables two-class F1 and pooled scores.
+    Coverage and success-only diagnostics use the original observation status.
+    The optional unit_masks callback must expose reference units even on failures
+    where geometry is available. Unsupported categories remain outside scoring.
     """
     tasks, supported = tuple(tasks), set(supported)
     if (not tasks or len(set(tasks)) != len(tasks)
@@ -133,10 +166,10 @@ def evaluate(bench, predictions, supported, tasks=("contract", "line"), *, unit_
         raise ValueError("unknown supported categories")
     expected = {key for key in bench.data.labels if key[0] in supported}
     actual = set(predictions)
-    if expected != actual:
+    if actual - expected:
         raise ValueError(f"prediction keys: {len(expected - actual)} missing, "
                          f"{len(actual - expected)} extra")
-    if any(not isinstance(row, Prediction) for row in predictions.values()):
+    if any(row is not None and not isinstance(row, Prediction) for row in predictions.values()):
         raise ValueError("expected Prediction records")
 
     results = {task: {} for task in tasks}
@@ -148,7 +181,8 @@ def evaluate(bench, predictions, supported, tasks=("contract", "line"), *, unit_
         else:
             row = dict(status="unsupported", files=len(bench.data.eligible(category, task)),
                        analyzed=0, coverage=None, failures={}, positives_without_lines=None,
-                       tp=None, fp=None, fn=None, metrics=None, success_only=None,
+                       tp=None, fp=None, fn=None, metrics=None, success_only=None, success_counts=None,
                        folds=[], split_sha256=None)
         results[task][category] = row
-    return {"dataset": bench.name, "global_sha256": bench.global_sha256, "tasks": results}
+    return {"dataset": bench.name, "global_sha256": bench.global_sha256,
+            "failure_policy": FAILURE_POLICY, "tasks": results}

@@ -8,7 +8,7 @@ for release provenance and the limitations of each alert.
 
 **Current status.** Both native probes and the three dataset preflights passed.
 The full benchmark metrics remain unmeasured. Native arithmetic coverage is
-conditional. Read [coverage](#coverage-and-results) before interpreting a missing F1.
+conditional. Read [coverage](#coverage-and-results) when interpreting AR scores.
 
 ## Dataset A from Git
 
@@ -114,7 +114,8 @@ To select one mode, use one of these commands after preparation.
   folds and seed 42. [Other shared options](../../common/README.md) work with the
   same observations. There is no fitting, resampling or threshold search.
 - Use `--summary output.csv` to save a row per mode, task and category using the
-  same headline metrics as the JSON. Failed cells keep empty metrics.
+  same primary metrics as the JSON. The CSV includes success-only precision,
+  recall and F1, coverage, failure reasons and graph fallback counts.
 - Use `--work` for a separate cache and report root. Successful observations
   can be reused after interruption. Failed analyses are retried on the next
   invocation. Leave out `--fetch` to use local artifacts only.
@@ -133,18 +134,20 @@ any runtime failures. A unit is a unique combination of source bytes and compile
 Mythril can disable the integer module for Solidity 0.8.x sources. For AR,
 `strict`, `mando_typed` and its paired control mark affected records
 `integer_disabled`. Standalone `mando` still measures any retained alert.
-This means the AR headline for the two typed comparisons on B and B2R is
-expected to be unavailable even when compilation and execution succeed.
+The typed AR comparisons retain these files as empty predictions in the
+primary score and omit them from the successful subset. Check the
+[scoring policy](../../evaluation/README.md#primary-scores-and-coverage).
 
-The command writes every requested report before exiting nonzero on incomplete
-coverage. Follow each printed `REPORT` path under
+Per-input failures allow a normal exit with `status=incomplete`. Follow each
+printed `REPORT` path under
 `baselines/.work/mythril/<mode>/<dataset>/<protocol>/<split>/<run>/<task>.json`.
 
 | Field | Reading the report |
 | --- | --- |
-| `tasks[task][category].metrics` | Equal-weight average across the five fold scores, or null for incomplete coverage |
+| `tasks[task][category].metrics` | Equal-weight mean over five folds, including empty predictions for failures |
 | `files`, `analyzed`, `coverage`, `failures` | Task-specific denominators, completed counts and failure reasons |
-| `success_only` | Diagnostic on completed inputs when each fold has at least one |
+| `success_counts`, `success_only` | Counts on completed inputs and the diagnostic mean when every fold has a success |
+| `unit`, `fallback_files`, `fallback_fn` | Actual scoring unit and any use of annotated misses when graphs are unavailable |
 | `folds`, `split_sha256` | Per-fold counts and partition identity |
 | `pooled_metrics` | Additional MANDO metrics from summed confusion counts |
 | `untyped_control` | Paired unrestricted results for `mando_typed` |

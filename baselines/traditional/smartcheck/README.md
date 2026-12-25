@@ -155,8 +155,9 @@ The default work directory is `baselines/.work/smartcheck`.
    same six subsets, files, failures and nodes. The console shows the typed
    minus unrestricted mean F1 in percentage points. Use the separate
    `mando` report for FR.
-4. An incomplete cell has null headline metrics and the command exits
-   nonzero **after saving the report**. Success-only scores are diagnostics.
-   Fix the cause and repeat the command. Successful observations persist
-   across modes and folds. Failures are retried. The [handoff](HANDOFF.md)
+4. The [primary scores](../../evaluation/README.md#primary-scores-and-coverage)
+   include empty predictions for timeouts, parse failures and missing results.
+   An `incomplete` cell retains its score and allows a normal exit. Review
+   `success_only`, `coverage`, the cell's `unit` and any `fallback_files`.
+   Reruns reuse successes and retry failures. The [handoff](HANDOFF.md)
    explains the caches and failure codes.

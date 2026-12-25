@@ -129,6 +129,30 @@ def toy(tmp):
 
 
 class ComparisonTests(unittest.TestCase):
+    def test_failed_worker_retains_node_population_and_paired_scores(self):
+        with TemporaryDirectory() as tmp:
+            bench, units = toy(Path(tmp))
+            records = {}
+            for (_, version), (_, groups) in units.items():
+                for pair in groups[()]:
+                    if version == "0.4.25":
+                        records[pair] = ("execution_timeout", None, (), ((5, 5), (5, 5), ()))
+                    else:
+                        records[pair] = ("ok", observation(), (), ())
+            for mode in projection.MODES:
+                report = runner.project(bench, BOTH, mode, records, {})
+                arms = [report] + ([report["untyped_control"]] if mode == "mando_typed" else [])
+                for arm in arms:
+                    contract = arm["tasks"]["contract"][TM]
+                    line = arm["tasks"]["line"][TM]
+                    self.assertEqual((contract["fn"], contract["tn"], contract["coverage"]), (5, 5, 0.5))
+                    self.assertEqual(line["fn"], 5 if mode == "strict" else 10)
+                    self.assertEqual(line["failures"], {"execution_timeout": 5})
+                    if mode != "strict":
+                        self.assertEqual((line["tn"], line["fallback_files"]), (5, 0))
+                    self.assertEqual(line["metrics"]["f1"], 0)
+                    self.assertIsNone(line["success_only"])
+
     def test_three_modes_share_the_same_observations(self):
         with TemporaryDirectory() as tmp:
             bench, units = toy(Path(tmp))
@@ -150,7 +174,9 @@ class ComparisonTests(unittest.TestCase):
             self.assertEqual(typed["untyped_control"]["tasks"][task][AC]["metrics"]["f1"], 1.)
         for result in (results["strict"], typed, typed["untyped_control"]):
             ar = result["tasks"]["contract"][AR]
-            self.assertIsNone(ar["metrics"])
+            self.assertIsNotNone(ar["metrics"])
+            self.assertEqual(ar["tn"], 5)
+            self.assertEqual(ar["success_counts"]["tn"], 0)
             self.assertEqual(ar["failures"], {"integer_disabled": 5})
             self.assertEqual(ar["coverage"], .5)
         self.assertEqual(results["mando"]["tasks"]["contract"][AR]["coverage"], 1.)

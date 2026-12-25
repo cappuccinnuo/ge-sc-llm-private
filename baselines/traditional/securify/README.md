@@ -76,13 +76,13 @@ report. Save a copy with its log before changing a timeout or environment.
 - `tasks.<task>.<category>.metrics.f1` is the mean positive-class F1 across the
   five held-out folds. JSON scores are fractions. The MANDO modes also report
   two-class `macro_f1` and `pooled_metrics` from pooled counts.
-- `unsupported` has no mapped rule. `incomplete` means at least one required
-  observation failed. Both have null headline metrics. Check `coverage`,
-  `failures`, `failed_inputs` and `analysis_by_compiler`. Treat `success_only`
-  as a diagnostic on successful observations.
-- A failed CFG extraction affects node localization only. The wrapper attempts
-  the remaining modes and exits nonzero for an incomplete run. Rerunning reuses
-  verified successes and retries failed observations.
+- `unsupported` has no mapped rule and keeps a null score. `incomplete` means at
+  least one observation failed. The [primary metrics](../../evaluation/README.md#primary-scores-and-coverage)
+  count each such file as an empty prediction. Check `coverage`, `failures`,
+  `failed_inputs` and `analysis_by_compiler` alongside `success_only`.
+- A failed CFG extraction affects node localization only. Inspect `unit`,
+  `fallback_files` and `fallback_fn`. Scored failures allow a normal exit.
+  Rerunning reuses verified successes and retries failed observations.
 
 ## Historical comparison
 
@@ -92,8 +92,8 @@ bash baselines/traditional/securify/run.sh replay
 
 The [historical reconstruction](mando2022/README.md) uses archived reports and
 8,054 nodes from seven graphs. Of 128 file/category entries, 48 have a non-null
-analysis, eight have null analyses and 72 have no matching report. Only this replay
-assigns empty predictions to null or absent entries. Its displayed Buggy-F1
+analysis, eight have null analyses and 72 have no matching report. The replay
+keeps the existing empty masks for null or absent entries. Its displayed Buggy-F1
 matches all seven Table IV values. Macro-F1 matches five, with differences of
 0.1 percentage point for FR and UL. A new run has different inputs, coverage
 rules and aggregation. Never use replay numbers to fill a fresh report.

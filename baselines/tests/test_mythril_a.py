@@ -78,15 +78,23 @@ class DatasetATests(unittest.TestCase):
             def run():
                 runner.run(bench, ("contract", "line"), projection.MODES, args)
 
-            with self.assertRaisesRegex(SystemExit, "Incomplete"):
-                run()
+            run()
             self.assertEqual(observations, 743)
             with args.summary.open() as stream:
                 rows = list(csv.DictReader(stream))
             self.assertEqual(len(rows), 42)
             failed = [row for row in rows if row["status"] != "ok"]
             self.assertTrue(failed)
-            self.assertTrue(all(not row["f1"] and "timeout" in row["failures"] for row in failed))
+            for row in failed:
+                report = json.loads(Path(row["report"]).read_bytes())
+                cell = report["tasks"][row["task"]][row["category"]]
+                self.assertIn("timeout", row["failures"])
+                self.assertEqual(row["failure_policy"], "empty_prediction_v1")
+                self.assertEqual(float(row["f1"]), cell["metrics"]["f1"])
+                self.assertEqual(float(row["success_only_f1"]), cell["success_only"]["f1"])
+                self.assertAlmostEqual(float(row["coverage"]), cell["coverage"])
+                self.assertEqual(int(row["fallback_files"]), 0)
+            self.assertEqual(cfg.call_count, 743)
             run()
             self.assertEqual(observations, 744)
             self.assertEqual(cfg.call_count, 743)

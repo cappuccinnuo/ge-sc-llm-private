@@ -175,8 +175,9 @@ class MandoRunnerTests(unittest.TestCase):
         for task in ("contract", "line"):
             row = score(task)
             self.assertEqual((row["status"], row["coverage"]), ("incomplete", 0.8))
-            self.assertIsNone(row["metrics"])
-            self.assertIsNone(row["pooled_metrics"])
+            self.assertEqual(row["metrics"]["f1"], 0.8)
+            self.assertAlmostEqual(row["pooled_metrics"]["f1"], 8 / 9)
+            self.assertIsNone(row["success_only"])
             self.assertEqual(row["pooled_success_only"]["f1"], 1)
 
     def test_retry_and_cache_isolation(self):
@@ -244,7 +245,7 @@ class MandoRunnerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "corrupt"):
                 runner.predict(*args, mode="mando_typed")
 
-    def test_typed_incomplete_pair_has_no_headline_scores(self):
+    def test_incomplete_modes_keep_scores_and_success_diagnostics(self):
         cat = "time_manipulation"
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -264,14 +265,30 @@ class MandoRunnerTests(unittest.TestCase):
             evidence = mando.evidence(dict(nodes=[location([1])],
                                            detectors=[finding(location([1]))]), 1)
 
-            def analyze(material, *args):
-                return {"by_check": Prediction("tool_error") if material.read() == b"missing" else evidence}
+            def analyze(material, solc, timeout, mode):
+                if material.read() == b"missing":
+                    return runner.tool._failed("tool_error", mode)
+                if mode == "strict":
+                    return dict.fromkeys(runner.RULES, Prediction("ok", True, (1,)))
+                return {mando.CACHE_KEYS[mode]: evidence if mode == "mando_typed" else evidence.select()}
 
             with patch.object(runner.tool, "environment", return_value={}), \
                     patch.object(runner.tool, "compiler", return_value=path), \
-                    patch.object(runner.tool, "analyze", side_effect=analyze):
-                with self.assertRaisesRegex(SystemExit, "Incomplete"):
-                    runner.run(bench, ("contract", "line"), args)
+                    patch.object(runner.tool, "analyze", side_effect=analyze), \
+                    patch.object(runner.cfg, "extract", return_value=("ok", ((1, 1), (1, 1)))) as recover:
+                for mode in ("strict", "mando", "mando_typed"):
+                    args.mode = mode
+                    recover.reset_mock()
+                    result = runner.run(bench, ("contract", "line"), args)
+                    self.assertEqual(recover.call_count, int(mode != "strict"))
+                    for task, table in result["tasks"].items():
+                        cell = table[cat]
+                        self.assertEqual((cell["failures"], cell["coverage"]), ({"tool_error": 1}, .9))
+                        misses = 2 if task == "line" and mode != "strict" else 1
+                        self.assertEqual(cell["fn"] - cell["success_counts"]["fn"], misses)
+                        if mode != "mando_typed":
+                            self.assertEqual(cell["success_only"]["f1"], 1)
+                            self.assertAlmostEqual(cell["metrics"]["f1"], (4 + 2 / (2 + misses)) / 5)
             report, = (args.work / "mando_typed").glob("A/test/*/both.json")
             doc = json.loads(report.read_text())
             for task in ("contract", "line"):
@@ -280,7 +297,11 @@ class MandoRunnerTests(unittest.TestCase):
                 for case in (typed, control):
                     self.assertEqual(case["failures"], {"tool_error": 1})
                     self.assertEqual(case["analyzed"], 9)
-                    self.assertIsNone(case["metrics"])
-                    self.assertIsNone(case["pooled_metrics"])
+                    self.assertEqual(case["coverage"], .9)
+                    self.assertEqual(case["fn"] - case["success_counts"]["fn"], 1 if task == "contract" else 2)
+                self.assertEqual(typed["metrics"]["f1"], 0)
+                self.assertAlmostEqual(control["metrics"]["f1"], (4 + (2 / 3 if task == "contract" else 0.5)) / 5)
+                self.assertAlmostEqual(control["pooled_metrics"]["f1"], 18 / (19 if task == "contract" else 20))
+                self.assertEqual(control["pooled_success_only"]["f1"], 1)
                 self.assertEqual(typed["success_only"]["f1"], 0)
                 self.assertEqual(control["success_only"]["f1"], 1)

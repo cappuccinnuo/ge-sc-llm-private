@@ -11,8 +11,8 @@ from hcg.compiled.check import compiler_for
 from mandohgt import config
 from baselines.common.inputs import digest
 from baselines.common.sources import SourceView
-from baselines.evaluation.scoring import Prediction, evaluate
-from baselines.traditional.shared import coordinates
+from baselines.evaluation.scoring import Prediction
+from baselines.traditional.shared import cfg, coordinates, scoring
 from . import mando, tool
 from .projection import RULES
 
@@ -81,7 +81,7 @@ def _cached(path, key, mode):
     return rows
 
 
-def predict(units, compilers, cache, settings, timeout, mode="strict", *, control=None):
+def predict(units, compilers, cache, settings, timeout, mode="strict", *, control=None, localize=False):
     """Optionally collect unrestricted decisions on the exact same typed observations."""
     if control is not None and mode != mando.TYPED:
         raise ValueError("paired control requires mando_typed")
@@ -101,6 +101,13 @@ def predict(units, compilers, cache, settings, timeout, mode="strict", *, contro
                 if mode in mando.CACHE_KEYS:
                     data["checksum"] = digest(data["predictions"])
                 _save(path, data)
+        if localize and mode in mando.CACHE_KEYS:
+            # Slither normally emits nodes and findings together. Recover just the
+            # reference geometry on failure, once per unit for both paired arms.
+            field = mando.CACHE_KEYS[mode]
+            if rows[field].status != "ok":
+                _, spans = cfg.extract(material.read(), imports, compilers[version], timeout)
+                rows[field] = scoring.Located(rows[field].status, spans=spans)
         if mode == mando.TYPED:
             evidence = rows[mando.CACHE_KEYS[mode]]
             # One compilation may supply several categories. Never pool or cache
@@ -145,20 +152,11 @@ def run(bench, tasks, args):
                     "projection": "original-node-v1"}
     control = {} if typed else None
     decisions, reused = predict(units, compilers, root / "cache", digest(settings),
-                                args.timeout, mode, control=control)
+                                args.timeout, mode, control=control, localize="line" in tasks)
     supported = _supported(bench, mode)
-    report = evaluate(bench, decisions, supported, tasks,
-                      unit_masks=mando.unit_masks if node_mode else None)
-    report.update(mode=mode, evaluation_units={"contract": "file",
-                                              "line": "cfg_node" if node_mode else "source_line"})
-    if node_mode:
-        report.update(category_matching=typed,
-                      contract_policy="any_matching_finding" if typed else "any_retained_finding",
-                      aggregation={"metrics": "equal_fold_mean", "pooled_metrics": "pooled_counts"})
+    report = scoring.score(bench, tasks, supported, mode, decisions, {})
     if typed:
-        paired = evaluate(bench, control, supported, tasks, unit_masks=mando.unit_masks)
-        paired.update(mode="mando", category_matching=False, contract_policy="any_retained_finding")
-        report["untyped_control"] = paired
+        report["untyped_control"] = scoring.score(bench, tasks, supported, "mando", control, {})
     counts = Counter(k[1] for k in units)
     report.update(method="slither", settings=settings, protocol=bench.protocol,
                   input_hashes=bench.data.hashes, excluded_pairs=bench.data.excluded,
@@ -169,21 +167,6 @@ def run(bench, tasks, args):
     folder = root / bench.name / bench.protocol / bench.global_sha256[:16]
     target = folder / f"{args.task}.json"
     _save(target, report)
-    incomplete = False
-    for task, categories in report["tasks"].items():
-        for cat, row in categories.items():
-            scores = row["metrics"]
-            f1 = f"{scores['f1']:.4f}" if scores else "N/A"
-            extra = ""
-            if node_mode and scores:
-                pooled = row["pooled_metrics"]
-                extra = (f" Macro-F1={scores['macro_f1']:.4f} pooled-F1={pooled['f1']:.4f}"
-                         f" pooled-Macro-F1={pooled['macro_f1']:.4f}")
-                if typed:
-                    untyped = paired["tasks"][task][cat]["metrics"]["f1"]
-                    extra += f" control-F1={untyped:.4f} delta-pp={100*(scores['f1']-untyped):+.2f}"
-            print(f"{task:8} {cat:26} {row['status']:11} F1={f1}{extra} files={row['analyzed']}/{row['files']}")
-            incomplete |= row["status"] == "incomplete"
+    scoring.print_scores(report)
     print(f"REPORT {target}")
-    if incomplete:
-        raise SystemExit("Incomplete results. Review failures in the report and rerun to retry.")
+    return report
