@@ -101,24 +101,56 @@ Line ranking: within-file AP, macro over categories, imported code last unless s
 
 ## Contract task, real files and their clean counterparts
 
-| Arm | DAppSCAN AP | DAppSCAN AUC | LLMAV AP | LLMAV AUC |
-|---|---:|---:|---:|---:|
-| archived | 63.44 | 63.29 | 88.77 | 89.85 |
-| calibrated | 62.98 | 62.44 | 87.57 | 88.79 |
-| words | 64.57 | 63.61 | 87.95 | 89.37 |
-| gcb | 62.51 | 61.94 | 88.10 | 89.36 |
-| gcb-cv | 62.43 | 61.88 | 88.10 | 89.36 |
-| llm-answer | 62.55 | 63.92 | 89.61 | 90.78 |
-| llm-question | 64.41 | 64.82 | 89.79 | 90.87 |
-| llm-question-cv | 64.41 | 64.82 | 89.79 | 90.87 |
-| llm-shuffled | 62.95 | 62.63 | 87.29 | 88.53 |
-| llm-question@0.5 | 63.54 | 63.04 | 88.32 | 89.58 |
-| llm-question@1.0 | 64.12 | 64.79 | 89.32 | 90.60 |
-| llm-plain@0.5 | 63.30 | 62.52 | 87.93 | 89.82 |
-| llm-plain | 63.67 | 62.73 | 88.21 | 89.53 |
-| llm-plain@1.0 | 64.00 | 63.14 | 88.23 | 89.55 |
-| llm-end@0.5 | 63.59 | 62.42 | 87.99 | 89.16 |
-| llm-end | 63.48 | 61.89 | 88.74 | 89.44 |
-| llm-end@1.0 | 63.67 | 62.16 | 88.80 | 89.74 |
-| llm+words | 64.16 | 64.47 | 89.34 | 90.35 |
-| summation | 65.28 | 65.81 | 88.80 | 90.62 |
+For the `-max` arms, the calibration model combines the highest function score with the archived graph score. Buggy-F1 cuts at zero. Flagging every contract gives 66.67 on DAppSCAN, 66.67 on LLMAV, so read F1 beside AUC. Only these source panels require 10 contracts of each class.
+
+- DAppSCAN includes 7 categories (access_control, arithmetic, denial_of_service, front_running, reentrancy, time_manipulation, unchecked_low_level_calls).
+- LLMAV includes 6 categories (access_control, arithmetic, denial_of_service, reentrancy, time_manipulation, unchecked_low_level_calls).
+
+| Arm | DAppSCAN AP | DAppSCAN AUC | DAppSCAN Buggy-F1 | LLMAV AP | LLMAV AUC | LLMAV Buggy-F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| archived | 63.44 | 63.29 | 51.44 | 86.90 | 88.16 | 76.82 |
+| calibrated | 62.98 | 62.44 | 51.53 | 85.50 | 86.92 | 76.38 |
+| words | 64.57 | 63.61 | 53.49 | 85.94 | 87.60 | 74.77 |
+| gcb | 62.51 | 61.94 | 51.80 | 86.11 | 87.59 | 74.64 |
+| gcb-cv | 62.43 | 61.88 | 50.89 | 86.11 | 87.59 | 74.64 |
+| llm-answer | 62.55 | 63.92 | 52.91 | 87.88 | 89.24 | 78.78 |
+| llm-question | 64.41 | 64.82 | 51.69 | 88.09 | 89.35 | 75.81 |
+| llm-question-cv | 64.41 | 64.82 | 51.69 | 88.09 | 89.35 | 75.81 |
+| llm-shuffled | 62.95 | 62.63 | 48.09 | 85.18 | 86.62 | 76.26 |
+| llm-question@0.5 | 63.54 | 63.04 | 53.09 | 86.38 | 87.84 | 74.14 |
+| llm-question@1.0 | 64.12 | 64.79 | 53.37 | 87.54 | 89.03 | 73.55 |
+| llm-plain@0.5 | 63.30 | 62.52 | 52.90 | 85.92 | 88.13 | 74.59 |
+| llm-plain | 63.67 | 62.73 | 52.52 | 86.24 | 87.79 | 74.75 |
+| llm-plain@1.0 | 64.00 | 63.14 | 53.61 | 86.27 | 87.81 | 74.56 |
+| llm-end@0.5 | 63.59 | 62.42 | 52.28 | 85.99 | 87.36 | 75.01 |
+| llm-end | 63.48 | 61.89 | 52.47 | 86.86 | 87.68 | 73.72 |
+| llm-end@1.0 | 63.67 | 62.16 | 51.90 | 86.93 | 88.03 | 74.82 |
+| llm+words | 64.16 | 64.47 | 52.11 | 87.56 | 88.74 | 75.47 |
+| summation | 65.28 | 65.81 | 50.27 | 86.94 | 89.05 | 71.91 |
+| words-max | 63.35 | 62.97 | 52.85 | 89.65 | 91.05 | 80.36 |
+| gcb-max | 63.16 | 63.14 | 50.59 | 87.78 | 89.16 | 78.99 |
+| llm-answer-max | 62.20 | 63.21 | 54.69 | 88.82 | 89.83 | 83.19 |
+| llm-question-max | 63.30 | 63.96 | 52.87 | 90.77 | 92.24 | 84.96 |
+| llm-shuffled-max | 62.31 | 62.29 | 49.51 | 85.72 | 87.06 | 77.31 |
+| llm+words-max | 63.06 | 63.30 | 53.15 | 91.45 | 92.55 | 83.93 |
+
+## Contract AUC differences
+
+| Source | Arm | Control | Difference (pp) | 95% interval | Categories up |
+|---|---|---|---:|---:|---:|
+| DAppSCAN | llm-question-max | archived | +0.67 | -2.15 to +3.55 | 3/7 |
+| DAppSCAN | llm-question-max | llm-question | -0.86 | -3.09 to +1.56 | 3/7 |
+| DAppSCAN | llm-question-max | words-max | +0.99 | -0.96 to +2.78 | 6/7 |
+| DAppSCAN | llm-question-max | gcb-max | +0.82 | -1.30 to +2.89 | 5/7 |
+| DAppSCAN | llm-question-max | llm-shuffled-max | +1.67 | -0.88 to +4.07 | 5/7 |
+| DAppSCAN | words-max | words | -0.65 | -2.84 to +1.68 | 2/7 |
+| DAppSCAN | gcb-max | gcb | +1.20 | -0.89 to +3.57 | 4/7 |
+| DAppSCAN | words-max | archived | -0.33 | -3.00 to +2.51 | 3/7 |
+| LLMAV | llm-question-max | archived | +4.09 | +2.32 to +6.07 | 5/6 |
+| LLMAV | llm-question-max | llm-question | +2.89 | +1.27 to +4.74 | 6/6 |
+| LLMAV | llm-question-max | words-max | +1.20 | -0.46 to +2.90 | 5/6 |
+| LLMAV | llm-question-max | gcb-max | +3.08 | +1.47 to +4.81 | 4/6 |
+| LLMAV | llm-question-max | llm-shuffled-max | +5.19 | +3.23 to +7.30 | 5/6 |
+| LLMAV | words-max | words | +3.45 | +1.87 to +5.19 | 6/6 |
+| LLMAV | gcb-max | gcb | +1.57 | -0.15 to +3.28 | 5/6 |
+| LLMAV | words-max | archived | +2.89 | +0.97 to +5.05 | 6/6 |

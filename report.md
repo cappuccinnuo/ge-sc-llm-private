@@ -219,6 +219,12 @@ Paired Buggy-F1 difference in percentage points for llm-question. Seeds 1.
 | llm-end@1.0 | +0.49 | -0.99 to +1.63 | 4/7 | +0.49 |
 | llm+words | +0.07 | -1.38 to +1.02 | 3/7 | +0.07 |
 | summation | +0.22 | -1.58 to +2.21 | 3/7 | +0.22 |
+| words-max | -0.36 | -2.43 to +1.42 | 2/7 | -0.36 |
+| gcb-max | +0.14 | -1.94 to +1.94 | 4/7 | +0.14 |
+| llm-answer-max | -2.07 | -4.06 to -0.01 | 0/7 | -2.07 |
+| llm-question-max | -2.72 | -4.68 to -0.76 | 2/7 | -2.72 |
+| llm-shuffled-max | -0.05 | -1.82 to +2.05 | 4/7 | -0.05 |
+| llm+words-max | -1.91 | -4.14 to -0.19 | 1/7 | -1.91 |
 
 | Category | Arm | Buggy-F1 top half | Macro-F1 top half | Buggy-F1 all five | Macro-F1 all five |
 |---|---|---:|---:|---:|---:|
@@ -241,6 +247,12 @@ Paired Buggy-F1 difference in percentage points for llm-question. Seeds 1.
 | access_control | llm-end@1.0 | 80.16 | 81.34 | 71.77 | 73.80 |
 | access_control | llm+words | 80.53 | 82.65 | 75.92 | 77.99 |
 | access_control | summation | 75.19 | 77.96 | 68.50 | 72.43 |
+| access_control | words-max | 79.06 | 80.51 | 75.89 | 77.43 |
+| access_control | gcb-max | 76.90 | 78.18 | 72.36 | 74.18 |
+| access_control | llm-answer-max | 78.71 | 78.96 | 70.53 | 72.37 |
+| access_control | llm-question-max | 77.70 | 80.46 | 74.61 | 76.06 |
+| access_control | llm-shuffled-max | 75.75 | 78.78 | 68.29 | 71.08 |
+| access_control | llm+words-max | 80.03 | 82.46 | 77.92 | 78.96 |
 | arithmetic | archived | 84.64 | 84.80 | 81.77 | 82.34 |
 | arithmetic | calibrated | 83.77 | 83.92 | 81.51 | 82.05 |
 | arithmetic | words | 83.24 | 83.60 | 81.21 | 81.49 |
@@ -260,6 +272,12 @@ Paired Buggy-F1 difference in percentage points for llm-question. Seeds 1.
 | arithmetic | llm-end@1.0 | 83.68 | 83.81 | 81.43 | 81.79 |
 | arithmetic | llm+words | 83.30 | 83.55 | 81.20 | 81.50 |
 | arithmetic | summation | 83.70 | 83.74 | 81.74 | 82.16 |
+| arithmetic | words-max | 83.49 | 83.57 | 81.40 | 81.98 |
+| arithmetic | gcb-max | 83.28 | 83.56 | 81.70 | 82.24 |
+| arithmetic | llm-answer-max | 84.15 | 84.47 | 82.17 | 82.39 |
+| arithmetic | llm-question-max | 83.74 | 83.57 | 81.25 | 81.64 |
+| arithmetic | llm-shuffled-max | 83.56 | 83.81 | 81.68 | 82.18 |
+| arithmetic | llm+words-max | 83.79 | 83.57 | 81.55 | 81.91 |
 | denial_of_service | archived | 82.58 | 82.70 | 82.02 | 81.94 |
 | denial_of_service | calibrated | 82.12 | 82.08 | 80.42 | 80.93 |
 | denial_of_service | words | 83.43 | 82.65 | 80.54 | 81.01 |
@@ -279,6 +297,12 @@ Paired Buggy-F1 difference in percentage points for llm-question. Seeds 1.
 | denial_of_service | llm-end@1.0 | 81.72 | 82.05 | 80.16 | 80.71 |
 | denial_of_service | llm+words | 83.26 | 82.65 | 79.99 | 80.50 |
 | denial_of_service | summation | 83.92 | 83.67 | 78.54 | 80.16 |
+| denial_of_service | words-max | 84.51 | 83.51 | 82.54 | 82.57 |
+| denial_of_service | gcb-max | 84.36 | 84.71 | 83.25 | 83.14 |
+| denial_of_service | llm-answer-max | 83.48 | 83.76 | 81.63 | 81.91 |
+| denial_of_service | llm-question-max | 86.52 | 86.69 | 84.23 | 84.22 |
+| denial_of_service | llm-shuffled-max | 82.76 | 83.50 | 80.74 | 81.42 |
+| denial_of_service | llm+words-max | 85.74 | 85.70 | 83.63 | 83.44 |
 | front_running | archived | 75.62 | 77.26 | 70.06 | 74.04 |
 | front_running | calibrated | 72.62 | 74.07 | 67.08 | 70.90 |
 | front_running | words | 72.17 | 74.21 | 66.50 | 70.97 |
@@ -298,6 +322,12 @@ Paired Buggy-F1 difference in percentage points for llm-question. Seeds 1.
 | front_running | llm-end@1.0 | 69.54 | 71.63 | 65.12 | 69.49 |
 | front_running | llm+words | 74.20 | 75.61 | 67.12 | 71.66 |
 | front_running | summation | 73.29 | 76.09 | 67.02 | 72.62 |
+| front_running | words-max | 72.22 | 73.92 | 66.13 | 70.21 |
+| front_running | gcb-max | 73.43 | 74.03 | 65.43 | 68.92 |
+| front_running | llm-answer-max | 72.17 | 74.70 | 66.11 | 69.28 |
+| front_running | llm-question-max | 71.39 | 74.61 | 65.68 | 69.50 |
+| front_running | llm-shuffled-max | 76.07 | 77.77 | 68.72 | 73.05 |
+| front_running | llm+words-max | 72.22 | 74.61 | 66.02 | 69.93 |
 | reentrancy | archived | 75.83 | 71.84 | 65.42 | 67.65 |
 | reentrancy | calibrated | 72.23 | 68.01 | 62.63 | 65.34 |
 | reentrancy | words | 75.96 | 72.89 | 63.31 | 66.02 |
@@ -317,6 +347,12 @@ Paired Buggy-F1 difference in percentage points for llm-question. Seeds 1.
 | reentrancy | llm-end@1.0 | 74.80 | 71.40 | 63.42 | 65.82 |
 | reentrancy | llm+words | 70.64 | 70.51 | 61.98 | 65.38 |
 | reentrancy | summation | 75.48 | 73.75 | 62.21 | 67.32 |
+| reentrancy | words-max | 74.18 | 72.50 | 65.53 | 67.91 |
+| reentrancy | gcb-max | 73.11 | 70.22 | 62.85 | 65.32 |
+| reentrancy | llm-answer-max | 79.79 | 76.01 | 69.32 | 70.16 |
+| reentrancy | llm-question-max | 83.61 | 80.74 | 68.99 | 71.08 |
+| reentrancy | llm-shuffled-max | 71.66 | 67.97 | 62.17 | 64.92 |
+| reentrancy | llm+words-max | 77.88 | 76.07 | 67.05 | 69.24 |
 | time_manipulation | archived | 83.97 | 85.16 | 81.24 | 82.58 |
 | time_manipulation | calibrated | 85.70 | 85.54 | 82.74 | 83.60 |
 | time_manipulation | words | 88.76 | 88.31 | 83.52 | 84.13 |
@@ -336,6 +372,12 @@ Paired Buggy-F1 difference in percentage points for llm-question. Seeds 1.
 | time_manipulation | llm-end@1.0 | 86.64 | 86.20 | 81.48 | 82.43 |
 | time_manipulation | llm+words | 87.58 | 86.77 | 83.19 | 83.69 |
 | time_manipulation | summation | 86.60 | 87.57 | 82.50 | 83.76 |
+| time_manipulation | words-max | 89.95 | 89.73 | 87.99 | 88.01 |
+| time_manipulation | gcb-max | 88.78 | 88.75 | 86.52 | 86.90 |
+| time_manipulation | llm-answer-max | 93.24 | 92.15 | 90.22 | 89.51 |
+| time_manipulation | llm-question-max | 94.25 | 93.37 | 90.38 | 89.86 |
+| time_manipulation | llm-shuffled-max | 89.30 | 89.19 | 85.85 | 86.14 |
+| time_manipulation | llm+words-max | 93.72 | 92.87 | 90.58 | 90.21 |
 | unchecked_low_level_calls | archived | 78.32 | 79.67 | 75.18 | 77.46 |
 | unchecked_low_level_calls | calibrated | 80.74 | 81.44 | 76.77 | 78.41 |
 | unchecked_low_level_calls | words | 79.71 | 80.64 | 76.92 | 78.29 |
@@ -355,6 +397,12 @@ Paired Buggy-F1 difference in percentage points for llm-question. Seeds 1.
 | unchecked_low_level_calls | llm-end@1.0 | 80.28 | 81.26 | 78.86 | 79.89 |
 | unchecked_low_level_calls | llm+words | 80.30 | 81.33 | 78.74 | 79.69 |
 | unchecked_low_level_calls | summation | 80.58 | 82.01 | 77.46 | 79.70 |
+| unchecked_low_level_calls | words-max | 79.38 | 79.87 | 75.91 | 77.04 |
+| unchecked_low_level_calls | gcb-max | 79.41 | 80.59 | 75.39 | 77.14 |
+| unchecked_low_level_calls | llm-answer-max | 83.22 | 83.70 | 78.37 | 78.88 |
+| unchecked_low_level_calls | llm-question-max | 82.09 | 82.10 | 78.39 | 79.07 |
+| unchecked_low_level_calls | llm-shuffled-max | 81.54 | 82.29 | 75.63 | 77.27 |
+| unchecked_low_level_calls | llm+words-max | 80.23 | 81.52 | 77.02 | 77.83 |
 | mean | archived | 79.30 | 79.69 | 75.15 | 76.98 |
 | mean | calibrated | 79.28 | 79.12 | 74.67 | 76.41 |
 | mean | words | 80.77 | 81.05 | 75.49 | 77.17 |
@@ -374,4 +422,10 @@ Paired Buggy-F1 difference in percentage points for llm-question. Seeds 1.
 | mean | llm-end@1.0 | 79.55 | 79.67 | 74.60 | 76.28 |
 | mean | llm+words | 79.97 | 80.44 | 75.45 | 77.20 |
 | mean | summation | 79.82 | 80.68 | 74.00 | 76.88 |
+| mean | words-max | 80.40 | 80.52 | 76.48 | 77.88 |
+| mean | gcb-max | 79.90 | 80.01 | 75.36 | 76.84 |
+| mean | llm-answer-max | 82.11 | 81.96 | 76.91 | 77.78 |
+| mean | llm-question-max | 82.76 | 83.08 | 77.65 | 78.78 |
+| mean | llm-shuffled-max | 80.09 | 80.47 | 74.73 | 76.58 |
+| mean | llm+words-max | 81.94 | 82.40 | 77.68 | 78.79 |
 
