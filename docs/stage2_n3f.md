@@ -19,7 +19,7 @@ experiment places the vector on the function node, adds the `holds` relation and
 its reverse, and tests the existing HGT and correction against controls. The frozen
 local score still uses the old inputs. No existing Stage 2 module is modified.
 
-## Classification and splits
+## Main MANDO-HGT classification report and splits
 
 The scoring source is [MANDO-HGT at f791a855](https://github.com/MANDO-Project/ge-sc-transformer/tree/f791a855cd58b52420c7690200a90a415a449e1c).
 [scoring.py](../semgraph/stage2/n3f/scoring.py) imports the unchanged
@@ -141,6 +141,59 @@ from h. Other controls include a calibrated baseline, word counts, GraphCodeBERT
 function mean and end states, yes/no margin, within-file shuffling, joint word
 features and additional statement evidence on the line task.
 
+## Real contracts
+
+The [first run at 96a7253f](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/0517427d742527270d4ca9f34169838a2b3084cc)
+reported HOLD for both tasks. SolidiFI supplies most positive line rows. Recalibration can change
+the number of flagged nodes even when a model improves the ordering inside a file.
+The main `report.md` retains all sources and the same MANDO-HGT metrics for comparison with
+published baselines. The additional `real.md` and `real.json` answer a separate ranking question.
+
+For DAppSCAN and LLMAV files containing both positive and negative scored nodes, compute average
+precision (AP) within each file. Put imported nodes last in every arm, keeping ties together.
+Average over files in each category, then give all seven categories equal weight. For each of
+`words` and `gcb`, the paired AP difference for `llm-question` must have a 95% lower bound
+above zero and a positive mean in at least five categories. The 4,000 bootstrap draws resample
+split groups within each category. The other panels show the two sources separately, AP without
+moving imports, F1 at the archived number of flagged real nodes per fold and category, and contract
+AP and AUC on each source and its clean counterparts. Only the combined line AP governs this rule.
+
+Two secondary arms, `llm-question-cv` and `gcb-cv`, choose the ridge penalty by log loss on
+three inner splits of the probe groups. Each inner training partition supplies its own scaling
+and PCA. Both primary probes keep the fixed 0.01 penalty. Neither decision uses the CV arms.
+
+### Rerun with existing vectors
+
+```bash
+export B2R_HOME=/root/autodl-tmp/b2r4090
+export MODEL=7b BASE=original NAMES=aliased DEVICE=auto
+CACHE_ONLY=1 bash docker/stage2_n3f.sh test
+```
+
+The launcher requires local predictions, the text stores and both complete vector caches in
+this mode. It never downloads weights or fills shards. The first rerun copies the old report
+and category parts to a sibling directory ending in `-before-real`. The new code recomputes
+the probes and regressions. A restart reuses finished categories after checking score hashes.
+The final line logs `pass` for the two main screens together and `real_lines_pass` for the
+separate line screen. A completed `test` always exits before graph training.
+
+Each `scores/<category>.npz` contains one matrix per task, with rows aligned to file, fold,
+source, split group and label fields. The columns follow `line_arms` or `contract_arms`.
+Use `numpy.load(path, allow_pickle=False)` and `semgraph.stage2.n3f.real.line_groups(scores)`
+to decode the variable-length UTF-8 group field. Keep row-level exports local.
+
+When `real_lines_pass=True`, the following optional command admits only the line task.
+It requires the original-name V2s graph stores for `BASE=original`. The archived
+predictions alone are sufficient for the baseline scores in the vector test.
+
+```bash
+GATE=real TASKS=line RUN=real-line bash docker/stage2_n3f.sh train
+```
+
+Use the same settings for `report`. This run has 525 fits at the default settings.
+Its overall decision uses the line graph comparison alone. The real-file AP rule controls
+admission only. The graph comparison still uses MANDO-HGT Buggy-F1.
+
 ## Decisions and limits
 
 A separate screen for each task requires `llm-question` to beat both `words`
@@ -150,7 +203,7 @@ resamples of B2R split groups with shared weights across arms, folds, categories
 and seeds. The best half is recomputed inside each draw. These are project
 screening rules. They add no changes to the MANDO-HGT scoring function.
 
-Graph training requires both screens to pass and an explicit `train` command.
+By default, `GATE=upstream` requires both screens to pass and an explicit `train` command.
 Defaults cover both tasks, five arms (`base`, `edge`, `llm`, `gcb`, `shuffled`),
 seeds 1, 2 and 3, and 1,050 fits. `plain`, `lines` and `noedge` are optional
 ablations. The graph screen compares `llm` with `edge`, `gcb`, `shuffled` and
@@ -168,7 +221,7 @@ The bootstrap describes sampling variation conditional on the fitted models.
 
 ## Verification
 
-Run `python -m pytest -q tests/stage2/test_n3f.py tests/stage2/test_n3f_scoring.py`
+Run `python -m pytest -q tests/stage2/test_n3f.py tests/stage2/test_n3f_scoring.py tests/stage2/test_n3f_real.py`
 in the training environment. The tests use synthetic tensors and a tiny randomly
 initialized Qwen2. The [archive replay](stage2_n3f_replay.md) records the separate
 seven-category check on the real archived outputs.

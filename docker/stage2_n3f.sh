@@ -7,6 +7,10 @@ mode=${1:-check}
     echo 'Usage: bash docker/stage2_n3f.sh [replay|check|models|bench|vectors|test|train|report]' >&2; exit 2; }
 base=${BASE:-original}
 [[ $base =~ ^(original|normalized)$ ]] || { echo 'BASE must be original or normalized.' >&2; exit 2; }
+test_flags=()
+if [[ $mode == test && ${CACHE_ONLY:-0} == 1 ]]; then
+    test_flags+=(--cache-only)
+fi
 export B2R_HOME=${B2R_HOME:-/root/autodl-tmp/b2r4090}
 B2R_HOME=$(cd "$B2R_HOME" && pwd -P)
 checkout=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
@@ -42,6 +46,10 @@ if [[ $mode != models && $mode != report ]]; then
         cache=$work/archives/$pin-$base
         predictions=$cache/fits/$base
         if ! complete "$predictions"; then
+            if (( ${#test_flags[@]} )); then
+                echo "CACHE_ONLY=1 requires complete local predictions for $base. Check N3F_PREDICTIONS." >&2
+                exit 1
+            fi
             echo "N3F_ARCHIVE_FETCH $pin $base"
             mkdir -p "$work/archives"
             tmp=$(mktemp -d "$work/archives/partial.XXXXXXXX")
@@ -83,4 +91,5 @@ gpu python -u -m semgraph.stage2.n3f.run "$mode" --normalized "$normalized" --or
     --predictions "$predictions" --root "$work" --base "$base" --model "${MODEL:-7b}" --names "${NAMES:-aliased}" \
     --feature "${FEATURE:-question@0.75}" --dim "${DIM:-512}" --tasks "${TASKS:-line,contract}" \
     --arms "${ARMS:-base,edge,llm,gcb,shuffled}" --seeds "${SEEDS:-1,2,3}" --run "${RUN:-main}" \
-    --batch "${BATCH:-256}" --workers "${WORKERS:-auto}" --device "${DEVICE:-auto}"
+    --batch "${BATCH:-256}" --workers "${WORKERS:-auto}" --gate "${GATE:-upstream}" --device "${DEVICE:-auto}" \
+    "${test_flags[@]}"

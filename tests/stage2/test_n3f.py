@@ -403,6 +403,51 @@ def test_newton_matches_scikit_learn():
         assert bias == pytest.approx(ref.intercept_[0], abs=1e-4)
 
 
+def test_cv_preprocessing_uses_only_inner_training_groups(monkeypatch):
+    groups = np.repeat(np.arange(12), 2)
+    X = np.column_stack((groups, np.random.default_rng(1).normal(size=(len(groups), 6))))
+    y, fit = np.arange(len(X)) % 2, groups < 9
+    seen, reduce = [], I.Reduce
+
+    def record(x, *args):
+        seen.append(set(x[:, 0]))
+        return reduce(x, *args)
+    monkeypatch.setattr(I, "Reduce", record)
+    z, penalty = V.probe_cv(X, y, fit, 4, "cpu", groups)
+    assert penalty in V.GRID and np.isfinite(z).all()
+    assert len(seen) == 4 and seen[-1] == set(groups[fit])
+    assert all(len(d) == 6 and d <= seen[-1] for d in seen[:-1])
+    assert all(sum(g in d for d in seen[:-1]) == 2 for g in seen[-1])
+
+
+def test_cache_only_requires_complete_matching_local_vectors(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from semgraph.stage2 import n3_auto
+    from semgraph.stage2.n3f import reader, run
+    args = SimpleNamespace(root=tmp_path, model="7b", names="aliased", cache_only=True)
+    names = [args.model, "graphcodebert"]
+    jobs = {"key": dict(key="key", categories=[CATEGORY], spans=[])}
+    inventory = I.sha([("key", [CATEGORY], [])], I.PROMPT, run.S.SPLIT)
+    monkeypatch.setattr(I, "all_jobs", lambda *a, **kw: jobs)
+    monkeypatch.setattr(run, "readers", lambda *a: pytest.fail("Cache-only run opened a model"))
+    for name in names:
+        model = (dict(repo_id=reader.MODELS[name], revision="pinned") if name == "7b" else
+                 dict(repo_id="microsoft/graphcodebert-base", revision=n3_auto.N2_REVISION))
+        folder = run.cache_folder(args, name)
+        cache = I.Cache(folder, dict(model=model, names=args.names, prompt=I.PROMPT, questions=I.QUESTIONS,
+                                     system=I.SYSTEM, inventory=inventory, layers=[1.0], hidden=1))
+        cache.add([dict(key="key", mean=np.zeros((1, 1)), end=None, question={}, line={}, tokens=1, truncated=False)])
+    run.vectors(args, names)
+    (tmp_path / "models.lock.json").write_text(json.dumps({"7b": {"revision": "changed"}}))
+    with pytest.raises(ValueError, match="does not match"):
+        run.vectors(args, names)
+    (tmp_path / "models.lock.json").unlink()
+    next(folder.glob("shard-*.json")).unlink()
+    with pytest.raises(ValueError, match="graphcodebert lacks 1"):
+        run.vectors(args, names)
+
+
 def test_vector_study_both_tasks_all_folds(setup, monkeypatch, tmp_path):
     from types import SimpleNamespace
 
@@ -414,36 +459,85 @@ def test_vector_study_both_tasks_all_folds(setup, monkeypatch, tmp_path):
     rng = np.random.default_rng(91)
     files, lines = [], []
     for f, info in b2r.items():
-        files.append(dict(file=f, fold=loc[f], split_group=info["split_group"], target=info["target"],
+        files.append(dict(file=f, fold=loc[f], source=info["family"], split_group=info["split_group"], target=info["target"],
                           logit=rng.normal(), inner=rng.normal()))
     for r in setup["nodes"]:
         f = r["file"]
         if b2r[f]["line_eligible"] and r["scored"]:
-            lines.append(dict(r, fold=loc[f], split_group=b2r[f]["split_group"],
+            lines.append(dict(r, fold=loc[f], source=b2r[f]["family"], split_group=b2r[f]["split_group"],
                               logit=rng.normal(), inner=rng.normal()))
     src = V.Source.__new__(V.Source)
     src.init(CATEGORY, setup["nodes"], features.read_units(setup["folder"]), files, lines)
-    result = V.evaluate(src, setup["caches"]["llm"], setup["caches"]["gcb"], 8, "cpu", "question@0.75",
-                        lambda _: None)
+    result, kept = V.evaluate(src, setup["caches"]["llm"], setup["caches"]["gcb"], 8, "cpu", "question@0.75",
+                              lambda _: None)
     for task, n in (("line", len(lines)), ("contract", len(files))):
         assert sum(x["n"] for x in result[task]) == n
         for cell in result[task]:
-            assert {"llm-question", "words", "gcb", "summation", "llm-shuffled"} <= set(cell["arms"])
+            assert {"llm-question", "llm-question-cv", "gcb-cv", "words", "gcb", "summation", "llm-shuffled"} <= set(cell["arms"])
             assert ("llm+lines" in cell["arms"]) == (task == "line")
             for score in cell["arms"].values():
                 assert sum(score["confusion"]) == cell["n"]
     args = SimpleNamespace(root=tmp_path, base="original", model="7b", names="aliased", device="cpu", dim=8,
-                           feature="question@0.75", tasks=list(S.TASKS))
+                           feature="question@0.75", tasks=list(S.TASKS), gate="upstream")
     monkeypatch.setattr(run, "cache_folder", lambda args, name: setup["caches"]["llm" if name == "7b" else "gcb"].folder)
     monkeypatch.setattr(run, "source", lambda args, c: src)
-    monkeypatch.setattr(V, "evaluate", lambda *a: result)
+    monkeypatch.setattr(V, "evaluate", lambda *a: (result, kept))
+    out = run.test_out(args)
+    out.mkdir(parents=True)
+    (out / "report.json").write_text('{"pass": false}')
+    (out / "report.md").write_text("Previous report")
     run.vector_study(args)
+    backup = out.with_name(out.name + "-before-real")
+    assert (backup / "report.md").read_text() == "Previous report"
     report = run.test_out(args) / "report.json"
     doc = json.loads(report.read_text())
     assert len(doc["coverage"]) == 7 and not doc["pass"]
     assert all(len(doc[t]["folds"]) == 7 for t in S.TASKS)
+    bad = out / "scores" / (I.CATEGORIES[0] + ".npz")
+    bad.write_bytes(b"corrupt")
+    rerun = []
+    monkeypatch.setattr(run, "source", lambda args, c: rerun.append(c) or src)
+    run.vector_study(args)
+    assert rerun == [I.CATEGORIES[0]]
     monkeypatch.setattr(run, "source", lambda *a: pytest.fail("Completed category was recomputed"))
     run.vector_study(args)
     assert json.loads(report.read_text()) == doc
     with pytest.raises(ValueError, match="did not pass"):
         run.passed_test(args)
+    # The real-contract rule is separate, covers lines only and is checked again before training.
+    args.gate, args.tasks = "real", ["line"]
+    if doc["real"]["decision"]["pass"]:
+        assert run.passed_test(args) == doc
+    else:
+        with pytest.raises(ValueError, match="Real-contract line test did not pass"):
+            run.passed_test(args)
+    args.tasks = ["line", "contract"]
+    with pytest.raises(ValueError, match="line task only"):
+        run.passed_test(args)
+    assert "Matched F1" in (report.parent / "real.md").read_text()
+    with np.load(report.parent / "scores" / f"{I.CATEGORIES[0]}.npz") as z:
+        assert z["line_scores"].shape == (len(lines), len(z["line_arms"])) and len(z["line_key"]) == len(lines)
+        assert run.Q.line_groups(z) == [r["group"] for rows, _ in kept["line"] for r in rows]
+        for task in S.TASKS:
+            for i, arm in enumerate(z[task + "_arms"]):
+                np.testing.assert_array_equal(z[task + "_scores"][:, i],
+                                              np.concatenate([v[arm] for _, v in kept[task]]))
+
+
+@pytest.mark.parametrize("gate,success,expected", [("real", True, True), ("real", False, False),
+                                                    ("upstream", True, False)])
+def test_line_only_graph_summary(tmp_path, monkeypatch, gate, success, expected):
+    from types import SimpleNamespace
+
+    from semgraph.stage2.n3f import run
+    args = SimpleNamespace(gate=gate, tasks=["line"], root=tmp_path, run="test", seeds=[1, 2, 3], arms=[], batch=64)
+    reference = {"fingerprint": "pinned", "line": {"folds": {}}}
+    monkeypatch.setattr(run, "passed_test", lambda _: reference)
+    monkeypatch.setattr(run, "settings_of", lambda _: {})
+    monkeypatch.setattr(run.P, "complete", lambda *a: args.seeds)
+    monkeypatch.setattr(run.P, "graph_cells", lambda *a: {})
+    monkeypatch.setattr(run.P, "paired", lambda runs, graph: {"decision": {"pass": success}})
+    saved = {}
+    monkeypatch.setattr(run, "save", lambda out, doc: saved.update(doc))
+    run.report(args)
+    assert saved["gate"] == gate and saved["pass"] is expected and "contract" not in saved

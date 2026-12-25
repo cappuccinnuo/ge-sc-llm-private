@@ -18,6 +18,7 @@ from semgraph.stage2.n3f import inputs as I
 from semgraph.stage2.n3f import scoring as S
 
 RIDGE = .01
+GRID = (.01, .1, 1.0, 10.0, 100.0)          # searched inside the probe folds by the -cv arms only
 WORD = r"[A-Za-z_]\w*"
 KEYWORDS = frozenset("""
 contract library interface is using import pragma solidity function returns return if else for while do memory
@@ -216,6 +217,30 @@ def probe(X, labels, fit, dim, device):
     return scale(Z @ w + b, fit)
 
 
+def probe_cv(X, labels, fit, dim, device, groups):
+    """``probe`` with its penalty chosen by log loss across split groups of the probe folds. Word
+    counts use a penalty suited to them; a fixed one can leave 512 vector components overfitted."""
+    idx = np.flatnonzero(fit)
+    u, inv = np.unique(groups[idx], return_inverse=True)
+    part = (np.random.default_rng(0).permutation(len(u)) % 3)[inv]
+    loss = dict.fromkeys(GRID, 0.)
+    for j in range(3):
+        a, b = idx[part != j], idx[part == j]
+        if not len(b) or len(np.unique(labels[a])) < 2:
+            continue
+        # The inner validation groups must not influence scaling or the PCA basis either.
+        train = X[a]
+        reduce = I.Reduce(train, dim, device)
+        train, valid = reduce(train), reduce(X[b])
+        for p, (w, c) in logistic(train, labels[a], GRID, device).items():
+            z = valid @ w + c
+            loss[p] += float((np.logaddexp(0, z) - labels[b] * z).sum())
+    p = min(loss, key=loss.get)
+    Z = I.Reduce(X[fit], dim, device)(X)
+    w, c = logistic(Z[idx], labels[idx], [p], device)[p]
+    return scale(Z @ w + c, fit), p
+
+
 def word_probe(text, labels, fit):
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.linear_model import LogisticRegression
@@ -245,7 +270,9 @@ def variants(primary):
 
 
 def evaluate(source, llm, gcb, dim, device, feature, log=print):
-    """Read one category at a time. Keep scalar probe scores between folds."""
+    """Read one category at a time. Keep scalar probe scores between folds. Returns the MANDO-HGT
+    cells and, per task and fold, the held-out rows with every arm's score."""
+    groups = np.array([r["split_group"] for r in source.rows["contract"]])[source.at]
     c, y = source.category, source.labels
     fits = [partitions(source.fn_fold, k)[0] & (y >= 0) for k in S.KF]
     by_fold = [{"words": word_probe(source.text, y, fit)} for fit in fits]
@@ -257,15 +284,19 @@ def evaluate(source, llm, gcb, dim, device, feature, log=print):
         cache = gcb if arm == "gcb" else llm
         X, have = cache.functions(kind, source.keys, c)
         S.require(have.all() and np.isfinite(X).all(), f"{c}: missing or invalid {kind} vectors")
+        chosen = []
         for fit, scores in zip(fits, by_fold):
             scores[arm] = probe(X, y, fit, dim, device)
+            if arm in ("gcb", "llm-question"):
+                scores[arm + "-cv"], penalty = probe_cv(X, y, fit, dim, device, groups)
+                chosen.append(penalty)
             if arm == "llm-question":
                 scores["llm-shuffled"] = probe(X[order], y, fit, dim, device)
         del X
-        log(f"N3F_PROBE {c} {arm} folds=5")
+        log(f"N3F_PROBE {c} {arm} folds=5" + (f" cv_penalties={chosen}" if chosen else ""))
     lines, have = llm.statements(source.wanted)
     source.coverage["statement_vectors"] = int(have.sum())
-    results = {t: [] for t in S.TASKS}
+    results, kept = {t: [] for t in S.TASKS}, {t: [] for t in S.TASKS}
     for k, scores in enumerate(by_fold):
         for task in S.TASKS:
             fit, held, test = partitions(source.fold[task], k)
@@ -291,4 +322,5 @@ def evaluate(source, llm, gcb, dim, device, feature, log=print):
             else:
                 raw["summation"] = (scale(z, held) + .5 * scale(q, held))[test]
             results[task].append(S.cell(rows, task, raw))
-    return results
+            kept[task].append((rows, raw))
+    return results, kept

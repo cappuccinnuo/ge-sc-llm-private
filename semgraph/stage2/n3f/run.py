@@ -14,12 +14,14 @@ import json
 import multiprocessing as mp
 import os
 import shutil
+import tempfile
 import time
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from pathlib import Path
 
 from semgraph.stage2 import features
 from semgraph.stage2.n3f import inputs as I
+from semgraph.stage2.n3f import real as Q
 from semgraph.stage2.n3f import report as P
 from semgraph.stage2.n3f import scoring as S
 
@@ -99,7 +101,7 @@ def check(args):
         log(f"N3F_CHECK {c} {src.coverage}")
         counts.append(src.coverage)
         del src
-    if args.mode in ("test", "train", "vectors", "check"):
+    if args.mode in ("test", "train", "vectors", "check") and not args.cache_only:
         from semgraph.stage2 import n3_auto
         n3_auto.encoder_snapshot()
     free = shutil.disk_usage(args.root).free / 2**30
@@ -122,6 +124,30 @@ def readers(args, names):
     return out
 
 
+def require_cached(args, names, jobs, inventory):
+    """Check both readers without locating weights, contacting the hub or appending shards."""
+    from semgraph.stage2 import n3_auto
+    from semgraph.stage2.n3f import reader as R
+    path = args.root / "models.lock.json"
+    lock = json.loads(path.read_text()) if path.is_file() else {}
+    for name in names:
+        cache = I.Cache(cache_folder(args, name))
+        meta = cache.meta
+        model = meta["model"]
+        if name == "graphcodebert":
+            valid = (model.get("repo_id") == "microsoft/graphcodebert-base"
+                     and model.get("revision") == n3_auto.N2_REVISION)
+        else:
+            valid = (model.get("repo_id") == R.MODELS[name] and meta.get("prompt") == I.PROMPT
+                     and meta.get("questions") == I.QUESTIONS and meta.get("system") == I.SYSTEM
+                     and ("local_sha256" in model or model == lock.get(name, model)))
+        S.require(valid and meta.get("names") == args.names and meta.get("inventory") == inventory,
+                  f"CACHE_ONLY=1: {name} cache does not match the model, prompt or benchmark")
+        missing = len(jobs.keys() - cache.where.keys())
+        S.require(not missing, f"CACHE_ONLY=1: {name} lacks {missing} functions. No vectors generated.")
+        log(f"N3F_READ {name} complete, {len(jobs)} functions cached (read-only)")
+
+
 def vectors(args, names, limit=None):
     """Read what the scope still lacks."""
     import gc
@@ -131,6 +157,8 @@ def vectors(args, names, limit=None):
     chosen = list(jobs.values())
     inventory = I.sha([(j["key"], j["categories"], j["spans"]) for j in chosen], I.PROMPT, S.SPLIT)
     log(f"N3F_SCOPE all functions={len(chosen)}")
+    if args.cache_only:
+        return require_cached(args, names, jobs, inventory)
     if not limit:
         # fp16 cache upper bound, including all requested layer and statement records.
         required = 0
@@ -186,29 +214,49 @@ def vector_study(args):
     from semgraph.stage2.n3f import vector_test as V
     llm, gcb = [I.Cache(cache_folder(args, name)) for name in (args.model, "graphcodebert")]
     start, out, stamp = time.monotonic(), test_out(args), fingerprint(args)
+    previous = out / "report.json"
+    backup = out.with_name(out.name + "-before-real")
+    if previous.is_file() and not backup.exists() and "real" not in json.loads(previous.read_text()):
+        with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
+            saved = shutil.copytree(out, Path(tmp) / "saved", ignore=shutil.ignore_patterns("scores"))
+            saved.rename(backup)
+        log(f"N3F_PREVIOUS_REPORT {backup}")
     doc = dict(title="N3 frozen vector test", protocol=S.PROTOCOL, split=S.SPLIT, upstream=S.UPSTREAM,
                archive=S.ARCHIVE, fingerprint=stamp, settings=settings_of(args), model=llm.meta["model"],
                coverage={})
     dev = device.resolve(args.device)
-    cells = {t: {} for t in S.TASKS}
+    cells, real = {t: {} for t in S.TASKS}, {}
     for c in I.CATEGORIES:
         path = out / "parts" / (c + ".json")
         part = json.loads(path.read_text()) if path.exists() else {}
-        if part.get("fingerprint") != stamp or part.get("category") != c:
+        scores = out / "scores" / (c + ".npz")
+        if (part.get("fingerprint") != stamp or part.get("category") != c or not scores.is_file()
+                or part.get("scores_sha256") != S.digest_file(scores)):
             src = source(args, c)
-            result = V.evaluate(src, llm, gcb, args.dim, dev, args.feature, log)
-            part = dict(fingerprint=stamp, category=c, coverage=src.coverage, result=result)
+            result, kept = V.evaluate(src, llm, gcb, args.dim, dev, args.feature, log)
+            Q.save_scores(scores, kept)
+            part = dict(fingerprint=stamp, category=c, coverage=src.coverage, result=result,
+                        scores_sha256=S.digest_file(scores),
+                        real={"line": Q.lines(kept["line"], src.own), "contract": Q.contracts(kept["contract"])})
             write(path, json.dumps(part, allow_nan=False))
-            del src
+            del src, kept
         doc["coverage"][c] = part["coverage"]
+        real[c] = part["real"]
         for t in S.TASKS:
             cells[t][c] = part["result"][t]
         log(f"N3F_TEST {c} {doc['coverage'][c]}")
     for t in S.TASKS:
         doc[t] = dict(P.paired({1: cells[t]}), folds=cells[t])
     doc["pass"] = all(doc[t]["decision"]["pass"] for t in S.TASKS)
+    doc["real"] = Q.report(real)
     save(out, doc)
-    log(f"N3F_TEST_DONE pass={doc['pass']} minutes={(time.monotonic() - start) / 60:.1f} "
+    text = Q.markdown(doc["real"])
+    write(out / "real.md", text)
+    write(out / "real.json", Q.dumps(doc["real"]))
+    log(text)
+    log(f"N3F_REAL_REPORT {out / 'real.md'}")
+    log(f"N3F_TEST_DONE pass={doc['pass']} real_lines_pass={doc['real']['decision']['pass']} "
+        f"minutes={(time.monotonic() - start) / 60:.1f} "
         f"report={out / 'report.md'}")
 
 
@@ -217,6 +265,12 @@ def passed_test(args):
     S.require(path.is_file(), "Run test first. No matching vector report.")
     doc = json.loads(path.read_text())
     S.require(doc["fingerprint"] == fingerprint(args), "Changed data, code or reader. Repeat test.")
+    if args.gate == "real":
+        S.require(args.tasks == ["line"], "GATE=real covers the line task only. Set TASKS=line.")
+        decision = Q.decide(doc["real"]["line"]["Real"]["pairs"])
+        S.require(decision["pass"] and decision == doc["real"]["decision"],
+                  f"Real-contract line test did not pass: {decision['reasons']}")
+        return doc
     for t in S.TASKS:
         decision = P.paired({1: doc[t]["folds"]})["decision"]
         S.require(decision["pass"] and decision == doc[t]["decision"], f"{t} vector test did not pass")
@@ -367,7 +421,8 @@ def train(args):
 def report(args, quiet=False):
     out, reference = run_out(args), passed_test(args)
     doc = dict(title="N3 graph comparison", protocol=S.PROTOCOL, split=S.SPLIT, upstream=S.UPSTREAM,
-               test=reference["fingerprint"], settings=settings_of(args), summation_seed=1)
+               test=reference["fingerprint"], settings=settings_of(args), summation_seed=1,
+               gate=args.gate, tasks=args.tasks)
     for task in args.tasks:
         seeds = P.complete(out, task, args.arms, args.seeds)
         S.require(seeds, f"{task}: no seed has all requested arms and folds")
@@ -375,7 +430,8 @@ def report(args, quiet=False):
             S.require(seeds == args.seeds, f"{task}: incomplete requested seeds, no final report")
         runs = P.graph_cells(out, task, args.arms, seeds, reference[task]["folds"], settings_of(args), args.batch)
         doc[task] = dict(P.paired(runs, graph=True), folds=runs)
-    doc["pass"] = all(t in doc and doc[t]["decision"]["pass"] for t in S.TASKS)
+    required = ("line",) if args.gate == "real" else S.TASKS
+    doc["pass"] = all(t in doc and doc[t]["decision"]["pass"] for t in required)
     save(out, doc)
 
 
@@ -398,8 +454,13 @@ def main(argv=None):
     p.add_argument("--batch", type=int, default=256)
     p.add_argument("--workers", default="auto")
     p.add_argument("--run", default="main")
+    p.add_argument("--gate", default="upstream", choices=("upstream", "real"),
+                   help="which vector-test rule must pass before training")
+    p.add_argument("--cache-only", action="store_true", help="test using complete local vectors only")
     p.add_argument("--device", default="auto")
     args = p.parse_args(argv)
+    if args.cache_only and args.mode != "test":
+        p.error("--cache-only applies to test")
     from semgraph.stage2.n3f import graph as G
     os.environ["STAGE2_ENGINE"] = "joint-packed"
     os.environ.pop("STAGE2_N3", None)
