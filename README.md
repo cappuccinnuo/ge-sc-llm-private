@@ -1,23 +1,19 @@
-# B2R Stage 2 N3F · Phase 1
+# B2R Stage 2 N3F real-contract retest
 
-The frozen vector test completed on an NVIDIA RTX PRO 6000 Blackwell. Both tasks returned `pass=False`. These results cover the vector test only.
+[Experiment code](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/dea9f9e8bda377f36739b4cbe458068d54ca6632) · [Previous export](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/0517427d742527270d4ca9f34169838a2b3084cc)
 
-- Experiment commit [96a7253](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/96a7253f7b9cbc1807cc8700fa8640ea839235a0)
-- Run `7b-aliased-original-question@0.75-d512`
-- Primary arm `llm-question` with Qwen2.5-Coder-7B-Instruct
-- Seven categories, five folds per category
+* [MANDO-HGT report](report.md) · Both screens passed = False
+* [Real contracts](real.md) · Real line screen passed = True
+* [All folds](all_folds.csv) · 1,365 combinations of task, category, fold and arm
+* [F1 summary](summary.csv) · [Real results by category](real_by_category.csv)
 
-## Primary results
+The archive contains the two reports in Markdown and JSON, all seven category JSON files and the seven original NPZ files including file names, identifiers, positions and scores. The archive also contains the derived tables and checksums. This is the vector test. Model weights and hidden-state caches remain on the experiment host.
 
-Percentages are means across the seven categories. MANDO-HGT selects the two highest folds separately for each F1 measure within each category. The all-five columns give equal weight to every fold.
+## Restore in a clean directory
 
-| Task | Buggy-F1 top two | Buggy-F1 all five | Macro-F1 top two | Macro-F1 all five | Decision |
-| --- | ---: | ---: | ---: | ---: | --- |
-| Line | 94.6357 | 91.6497 | 96.9100 | 95.3321 | HOLD |
-| Contract | 80.0386 | 75.2149 | 80.0543 | 76.9735 | HOLD |
+Download all numbered parts alongside the manifest. Check the ZIP digest against [manifest.json](manifest.json) and verify the extracted files.
 
-[Console excerpt](n3f-result.txt) preserves both original result lines and the reasons for each decision. The table uses these console values, rounded to four decimals.
-
-## Archive status
-
-The initial snapshot contains the console summary. The complete export adds `manifest.json`, `report.md`, `summary.csv`, `all_folds.csv` and the numbered ZIP parts. The manifest lists the checksums and the contents of the archive.
+~~~bash
+cat results.zip.[0-9][0-9][0-9] > results.zip
+echo 'e4c9a6b9b3e47c77e8e9c057c03b4e47e79798185d46d9a51d272eb58ac5b6a0  results.zip' | sha256sum -c - && unzip results.zip -d restored && (cd restored && sha256sum -c SHA256SUMS)
+~~~
