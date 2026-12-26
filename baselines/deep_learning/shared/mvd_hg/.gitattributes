@@ -1,0 +1,4 @@
+# Preserve Git blob bytes in the upstream inventory on every checkout.
+upstream/** -text
+upstream.sha256 text eol=lf
+*.sh text eol=lf

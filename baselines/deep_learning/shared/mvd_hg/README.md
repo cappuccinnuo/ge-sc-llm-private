@@ -9,6 +9,10 @@ models for AC, AR, DoS, FR, RE, TM and UL. The primary localization score is
 localization results use source rows. The results from this adapter belong
 to the common five-fold benchmark.
 
+The [eight MVD-HG source files](upstream/) come with this branch.
+See the [source inventory](UPSTREAM.md) for attribution and version checks.
+A single checkout supplies the benchmark adapter and all required MVD-HG code.
+
 ## Independent checkout
 
 Use a fresh Linux x86-64 directory, including WSL2. Install Git, curl, a C
@@ -32,6 +36,7 @@ git rev-parse HEAD
 
 export MVD_WORK="$PWD/runs/mvd_hg"
 export DEVICE=auto WORKERS=auto
+bash "$method/run.sh" verify
 bash "$method/run.sh" setup
 bash "$method/run.sh" plan A
 bash "$method/run.sh" plan B2R
@@ -39,10 +44,32 @@ bash "$method/run.sh" test
 ```
 
 The first test run can skip integration tests until both datasets are
-prepared. The launcher installs a Python 3.12 training environment. It
-retrieves eight pinned upstream Python files over HTTPS and verifies every
-digest. A separate Python 3.8 environment runs the legacy reference parser.
-The second environment is installed on the first reference build.
+prepared. The optional `verify` command checks all eight local SHA-256
+digests without Python or network access. The `setup` command repeats this
+check, copies missing files to `$MVD_WORK/upstream` and installs the Python
+3.12 training environment. The first reference build creates a separate
+Python 3.8 environment for the legacy parser. Neither step fetches code
+from the MVD-HG author's repository.
+
+First-time setup still needs package repositories for uncached Python
+versions and wheels. Preparation may download pinned Solidity compilers
+and B2R sources. Keep curl available for those inputs.
+
+### Updating an earlier checkout
+
+For a clean checkout already on `baselines` with both path lists applied,
+keep the original `MVD_WORK` location and run the following from the root.
+
+```bash
+git pull --ff-only origin baselines
+method=baselines/deep_learning/shared/mvd_hg
+bash "$method/run.sh" setup
+```
+
+Both path lists remain unchanged. Matching cached files are reused. If a
+local edit conflicts with the snapshot, setup stops and preserves it.
+Inspect the path reported by the launcher before choosing a new work
+directory or moving the edited copy aside.
 
 ## Prepare and verify
 

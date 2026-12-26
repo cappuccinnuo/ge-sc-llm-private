@@ -29,6 +29,8 @@ See [Slither setup](envs/tool-slither/README.md), [SmartCheck setup](envs/tool-s
 
 [MVD-HG](deep_learning/shared/mvd_hg/README.md) uses frozen A and B2R folds
 for seven category-specific file classifiers and seven localization classifiers.
+The [original MVD-HG files](deep_learning/shared/mvd_hg/UPSTREAM.md) ship
+with the adapter and are verified locally during setup.
 Its [handoff](deep_learning/shared/mvd_hg/HANDOFF.md) distinguishes source-row
 prediction from MANDO-HGT reference-node evaluation.
 

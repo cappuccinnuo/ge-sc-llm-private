@@ -2,6 +2,21 @@
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$here/../../../.."
+
+verify_checkout() (
+    cd "$here/upstream" || {
+        echo "Missing MVD-HG sources. Check the baselines sparse paths." >&2
+        exit 1
+    }
+    sha256sum --strict -c "$here/upstream.sha256"
+)
+
+# Check the Git snapshot even if a previous installation populated the cache.
+if [[ "${1:-}" == verify || "${1:-}" == setup ]]; then
+    verify_checkout
+    if [[ "$1" == verify ]]; then exit 0; fi
+fi
+
 export MVD_WORK="${MVD_WORK:-$PWD/runs/mvd_hg}"
 mkdir -p "$MVD_WORK"
 MVD_WORK="$(cd "$MVD_WORK" && pwd)"
@@ -30,34 +45,33 @@ install_training() {
     "$python" -c 'import torch, torch_geometric, gensim, sklearn; print("Training environment", torch.__version__, torch_geometric.__version__, gensim.__version__, sklearn.__version__)'
 }
 
-fetch_upstream() {
-    local pin root expected name tmp
-    pin="$("$python" -c "from $module.upstream import REVISION; print(REVISION)")"
-    root="$MVD_WORK/upstream"
+stage_upstream() {
+    local root="$MVD_WORK/upstream" expected name tmp
     while read -r expected name; do
-        if [[ -f "$root/$name" ]]; then
-            echo "$expected  $root/$name" | sha256sum -c - >/dev/null || {
-                echo "Unexpected upstream file $root/$name. Left unchanged." >&2
+        if [[ -e "$root/$name" || -L "$root/$name" ]]; then
+            if ! (cd "$root" && printf '%s  %s\n' "$expected" "$name" | sha256sum --quiet -c -); then
+                echo "Unexpected upstream file $root/$name. Left unchanged. Check the work directory." >&2
                 exit 1
-            }
+            fi
             continue
         fi
         mkdir -p "$root/$(dirname "$name")"
         tmp="$(mktemp "$root/$name.XXXXXX")"
-        curl -fsSL --proto '=https' --retry 3 --max-time 120 \
-            "https://raw.githubusercontent.com/Astronaut-diode/MVD-HG/$pin/$name" -o "$tmp"
-        echo "$expected  $tmp" | sha256sum -c - >/dev/null
-        mv "$tmp" "$root/$name"
+        if ! cp "$here/upstream/$name" "$tmp" || ! mv -T "$tmp" "$root/$name"; then
+            rm -f "$tmp"
+            exit 1
+        fi
     done < "$here/upstream.sha256"
-    (cd "$root"; sha256sum -c "$here/upstream.sha256")
+    (cd "$root" && sha256sum --strict --quiet -c "$here/upstream.sha256")
+    echo "MVD-HG sources verified from the local checkout."
 }
 
 action="${1:-help}"
 shift || true
 case "$action" in
     setup)
+        stage_upstream
         install_training
-        fetch_upstream
         ;;
     prepare)
         [[ "$#" == 1 && ( "$1" == A || "$1" == B2R ) ]] || { echo 'prepare requires A or B2R' >&2; exit 2; }
@@ -68,5 +82,5 @@ case "$action" in
     reference) exec bash "$here/build_reference.sh" "$@" ;;
     test) exec "$python" -m unittest discover -s "$here" -p 'test_*.py' -v ;;
     plan|graphs|check|run|smoke) exec "$python" -m "$module" "$action" "$@" ;;
-    *) echo "Usage: bash $here/run.sh setup|test|plan|prepare|graphs|reference|check|smoke|run [A|B2R] [options]" >&2; exit 2 ;;
+    *) echo "Usage: bash $here/run.sh verify|setup|test|plan|prepare|graphs|reference|check|smoke|run [A|B2R] [options]" >&2; exit 2 ;;
 esac

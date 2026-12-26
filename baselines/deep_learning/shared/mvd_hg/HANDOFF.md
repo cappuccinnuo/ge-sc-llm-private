@@ -16,8 +16,12 @@ the original paper.
 The source pin is [Astronaut-diode/MVD-HG at 262149f](https://github.com/Astronaut-diode/MVD-HG/tree/262149f5e1ada1694338424fcd3a2242388efb38).
 The [file digests](upstream.sha256) cover the upstream node class, graph
 passes, tokenization helpers, AST reader and both model definitions.
-`setup` downloads those files into the local work directory. No upstream
-source tree, checkpoints or dataset copies are bundled in this adapter.
+All eight [original files](upstream/) are present in this branch. See
+[UPSTREAM.md](UPSTREAM.md) for file identities and attribution. The launcher
+checks the local sources before installing dependencies. It stages verified
+copies in `$MVD_WORK/upstream` for compatibility with existing runs. There
+is no HTTP fallback. Keep the adapter outside the snapshot. The benchmark
+uses its own A and B2R inputs and excludes upstream datasets and checkpoints.
 The [loader](upstream.py) isolates the upstream modules from their global
 command-line configuration. The legacy `torch_sparse.SparseTensor`
 annotation occurs only on unused message-passing stubs. The active layers
@@ -144,8 +148,22 @@ live end-to-end clone from that host. The actual branch and file contents
 are managed through GitHub.
 
 Run `MVD_REFERENCE_AUDIT=1 bash "$method/run.sh" test` after preparation.
-All 21 method tests passed with both sets of reference nodes available.
-The shared catalogue, scoring and input suites passed 20 tests.
+The original suite included 21 method tests with both sets of reference
+nodes available. The shared catalogue, scoring and input suites passed
+20 tests. Three additional setup tests cover local staging and reuse,
+missing or damaged source files and preservation of user edits. All 24
+tests passed with both datasets available and no skips.
+
+For the source packaging change, a fresh CPU environment was created with
+`UV_OFFLINE=1` and a populated dependency cache. A fresh local sparse
+clone included the eight original Git blobs. Verification, setup, both
+dataset plans, both graph checks and the complete test suite succeeded
+with curl, wget and git blocked after checkout. These checks reused
+verified dataset inputs, compiler binaries, model graphs and V0 reference
+nodes. They do not establish that first-time provisioning of an empty
+machine works without network access. A separate fast-forward test reused
+the previous staged sources without changing their modification times.
+A checkout with `core.autocrlf=true` also passed the eight source checks.
 
 - All successfully cached model graphs were checked for the source
   digest, compiler choice, node counts, row ranges, owner groups and
@@ -190,6 +208,15 @@ was used to revise it. The remaining 135 full fits and GPU execution
 have not been verified.
 
 ## Troubleshooting
+
+Run `bash "$method/run.sh" verify` to distinguish a checkout problem from
+a dependency failure. This check reads only the tracked sources and their
+SHA-256 manifest. An incomplete checkout needs the whole method directory
+from the same commit as the launcher. A failed work-copy check reports
+the conflicting path and leaves the file in place. Preserve any edits
+before moving a conflicting copy aside and running setup again. No original
+MVD-HG source download is required. Python packages, compiler binaries
+and the first B2R data checkout may still need network access.
 
 Run `plan` first if a dataset or split check fails. A missing metadata file
 usually means the checkout lacks one of the two sparse path lists. If
