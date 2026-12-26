@@ -27,6 +27,11 @@ recomputes historical MANDO metrics from archived observations without running t
 See [Slither setup](envs/tool-slither/README.md), [SmartCheck setup](envs/tool-smartcheck/README.md),
 [local source mirrors](datasets/README.md) and the [implementation plan](../docs/baselines_plan.md).
 
+[MVD-HG](deep_learning/shared/mvd_hg/README.md) uses frozen A and B2R folds
+for seven category-specific file classifiers and seven localization classifiers.
+Its [handoff](deep_learning/shared/mvd_hg/HANDOFF.md) distinguishes source-row
+prediction from MANDO-HGT reference-node evaluation.
+
 Each registered method has an English `HANDOFF.md` beside its README. Start
 with the [Slither handoff](traditional/slither/HANDOFF.md) for the first working
 adapter. Its original source and local changes are tracked separately.

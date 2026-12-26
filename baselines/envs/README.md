@@ -4,6 +4,7 @@
 | --- | --- |
 | [build-legacy](build-legacy/README.md) | Existing legacy graph preparation |
 | [train](train/README.md) | Compatible trainable methods |
+| [mvd-hg](mvd-hg/README.md) | MVD-HG training and independent V0 geometry |
 | [tool-cfg](tool-cfg/README.md) | Checked-in parser and host constraints, installed separately per tool |
 | [tool-slither](tool-slither/README.md) | Standalone Slither comparison |
 | [tool-smartcheck](tool-smartcheck/README.md) | SmartCheck runtime |
