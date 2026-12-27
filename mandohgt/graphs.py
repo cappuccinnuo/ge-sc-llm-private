@@ -204,7 +204,7 @@ def _manifest(category, level, labels, out, contracts, nx, dataset=config.DEFAUL
 def contract_labels(category, root, dataset=config.DEFAULT_DATASET):
     """Contract-level targets: 1 for the category's buggy_curated contracts, else 0."""
     root = Path(root) / SOURCE_CODE / category
-    if dataset in ("B2", "B2R"):
+    if dataset in ("B2", "B2R", "B2W"):
         from mandohgt import dataset_b
         buggy = {r["name"] for r in dataset_b.rows(category, dataset=dataset)[0] if r["target"]}
     else:

@@ -1,0 +1,74 @@
+{
+ "access_control": {
+  "b2r_size_auc": 0.354,
+  "b2r_token_auc": 0.715,
+  "b2w_size_auc": 0.692,
+  "b2w_token_auc": 0.986,
+  "called_vulnerable": 0.982,
+  "negatives_with_transferFrom": 0.578,
+  "positives_with_transferFrom": 0.172
+ },
+ "arithmetic": {
+  "b2r_size_auc": 0.568,
+  "b2r_token_auc": 0.686,
+  "b2w_size_auc": 0.666,
+  "b2w_token_auc": 0.971,
+  "called_vulnerable": 0.96,
+  "negatives_with_transferFrom": 0.618,
+  "positives_with_transferFrom": 0.13
+ },
+ "denial_of_service": {
+  "b2r_size_auc": 0.509,
+  "b2r_token_auc": 0.676,
+  "b2w_size_auc": 0.736,
+  "b2w_token_auc": 0.995,
+  "called_vulnerable": 0.954,
+  "negatives_with_transferFrom": 0.625,
+  "positives_with_transferFrom": 0.135
+ },
+ "front_running": {
+  "b2r_size_auc": 0.588,
+  "b2r_token_auc": 0.606,
+  "b2w_size_auc": 0.793,
+  "b2w_token_auc": 0.941,
+  "called_vulnerable": 0.934,
+  "negatives_with_transferFrom": 0.247,
+  "positives_with_transferFrom": 0.178
+ },
+ "mean": {
+  "b2r_size_auc": 0.528,
+  "b2r_token_auc": 0.638,
+  "b2w_size_auc": 0.713,
+  "b2w_token_auc": 0.974,
+  "called_vulnerable": 0.956,
+  "negatives_with_transferFrom": 0.588,
+  "positives_with_transferFrom": 0.156
+ },
+ "reentrancy": {
+  "b2r_size_auc": 0.59,
+  "b2r_token_auc": 0.586,
+  "b2w_size_auc": 0.758,
+  "b2w_token_auc": 0.989,
+  "called_vulnerable": 0.934,
+  "negatives_with_transferFrom": 0.712,
+  "positives_with_transferFrom": 0.192
+ },
+ "time_manipulation": {
+  "b2r_size_auc": 0.581,
+  "b2r_token_auc": 0.58,
+  "b2w_size_auc": 0.695,
+  "b2w_token_auc": 0.971,
+  "called_vulnerable": 0.967,
+  "negatives_with_transferFrom": 0.71,
+  "positives_with_transferFrom": 0.194
+ },
+ "unchecked_low_level_calls": {
+  "b2r_size_auc": 0.508,
+  "b2r_token_auc": 0.62,
+  "b2w_size_auc": 0.653,
+  "b2w_token_auc": 0.967,
+  "called_vulnerable": 0.96,
+  "negatives_with_transferFrom": 0.627,
+  "positives_with_transferFrom": 0.09
+ }
+}

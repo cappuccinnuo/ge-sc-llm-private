@@ -31,6 +31,9 @@ COMPILED = ("as-is", "pragma", "imports", "pragma-outside", "imports-relaxed")
 
 
 def document(dataset="B"):
+    if dataset == "B2W":
+        from hcg.datasets import dataset_b2w
+        return dataset_b2w.document()
     path = compiled.REPO / DATASET_B.composition
     if dataset in ("B2", "B2R"):
         path = path.with_name("dataset_" + dataset.lower() + ".json")
@@ -40,12 +43,17 @@ def document(dataset="B"):
 
 
 def overlay(dataset="B"):
+    if dataset == "B2W":
+        from hcg.datasets import dataset_b2w
+        return dataset_b2w.overlay()
     if dataset in ("B2", "B2R"):
         return compiled.load(compiled.DOCUMENT.with_name("dataset_" + dataset.lower() + "_compiled.json"))
     return compiled.load()
 
 
 def files_dir(dataset="B"):
+    if dataset == "B2W":          # B2W's texts are addressed relative to B2R's directory
+        dataset = "B2R"
     return compiled.FILES.with_name("dataset_" + dataset.lower() + "_compiled") if dataset in ("B2", "B2R") else compiled.FILES
 
 
@@ -64,7 +72,7 @@ def clean_count(category, dataset="B"):
 
 def fetch(label_root=LABEL_ROOT, dataset="B"):
     """The pinned sources the compiled view is assembled from."""
-    return repos.ensure(label_root, REPOSITORIES + (("LLMAV",) if dataset in ("B2", "B2R") else ()))
+    return repos.ensure(label_root, REPOSITORIES + (("LLMAV",) if dataset in ("B2", "B2R", "B2W") else ()))
 
 
 def write_sources(category, src_root, node_set, contract_set, label_root=LABEL_ROOT, dataset="B"):

@@ -1,0 +1,80 @@
+{
+ "balance": {
+  "negatives_median_cfg": 276,
+  "negatives_token_share": 0.59,
+  "positives_median_cfg": 534,
+  "positives_token_share": 0.152,
+  "token_weight": 1.0
+ },
+ "eligible_after_all_rules": {
+  "access_control": 972,
+  "arithmetic": 727,
+  "denial_of_service": 1026,
+  "front_running": 354,
+  "reentrancy": 924,
+  "time_manipulation": 757,
+  "unchecked_low_level_calls": 925
+ },
+ "gate": {
+  "passed": 1044,
+  "tested": 1288
+ },
+ "outcomes": {
+  "address already used": 659,
+  "eligible": 1288,
+  "exact duplicate": 45,
+  "flagged by ScrawlD tools": 34,
+  "near duplicate": 716
+ },
+ "pool": 2742,
+ "rejected_by_category_rule": {
+  "access_control": {
+   "delegatecall used": 10,
+   "misspelled constructor": 13,
+   "same function is labelled vulnerable in B2R/B2W": 1,
+   "signature check (replay and malleability not assessed)": 22,
+   "tx.origin used": 9,
+   "unguarded public function sets state from its arguments": 29,
+   "unguarded selfdestruct": 15,
+   "unguarded withdrawal of the balance": 4
+  },
+  "arithmetic": {
+   "compound arithmetic outside a checked library": 198,
+   "same function is labelled vulnerable in B2R/B2W": 2,
+   "unchecked arithmetic outside a checked library": 219
+  },
+  "denial_of_service": {
+   "external call inside a loop": 1,
+   "loop bounded by a growing length or counter": 51
+  },
+  "front_running": {
+   "approve overwrites a non-zero allowance": 685,
+   "exchange trade (price limit not assessed)": 4,
+   "manual exclusion": 1,
+   "same function is labelled vulnerable in B2R/B2W": 136
+  },
+  "reentrancy": {
+   "callback into a caller-chosen contract": 117,
+   "low-level call that forwards value and gas": 6,
+   "same function is labelled vulnerable in B2R/B2W": 2,
+   "state written after a transfer or call": 55
+  },
+  "time_manipulation": {
+   "block time used": 350
+  },
+  "unchecked_low_level_calls": {
+   "result of a low-level call or send dropped": 8,
+   "result of a token transfer dropped": 160
+  }
+ },
+ "selected": {
+  "access_control": 64,
+  "arithmetic": 123,
+  "denial_of_service": 96,
+  "front_running": 73,
+  "reentrancy": 104,
+  "time_manipulation": 31,
+  "unchecked_low_level_calls": 67
+ },
+ "selected_total": 558
+}

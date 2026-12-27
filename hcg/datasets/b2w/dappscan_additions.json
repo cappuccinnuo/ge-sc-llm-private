@@ -1,0 +1,1840 @@
+{
+ "description": "DAppSCAN files accepted into B2W after the audit in audit_dappscan_26.csv. Paths are relative to the repository.",
+ "files": [
+  {
+   "name": "dappscan_1f1c014355_CToken.sol",
+   "origin": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/Chainsecurity-Compound  cToken unredacted/compound-protocol-4a54ec5c55b66ea67d44b76f3056f0ed7229db8c/contracts/cleaned_CToken.sol",
+   "origin_sha256": "68de38914f715a02f3cf216fd8dca0a46f1ee28e7156b92c42f72d9773632175",
+   "sha256": "68de38914f715a02f3cf216fd8dca0a46f1ee28e7156b92c42f72d9773632175",
+   "project": "Chainsecurity-Compound  cToken unredacted",
+   "split_group": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/Chainsecurity-Compound  cToken unredacted/compound-protocol-4a54ec5c55b66ea67d44b76f3056f0ed7229db8c/contracts/cleaned_CToken.sol",
+   "labels": {
+    "reentrancy": [
+     373,
+     374,
+     375,
+     376,
+     377,
+     378,
+     379,
+     380,
+     381,
+     382
+    ]
+   },
+   "swc": {
+    "reentrancy": [
+     "SWC-107"
+    ]
+   },
+   "line_eligible": {
+    "reentrancy": false
+   },
+   "statement_missing": {
+    "reentrancy": [
+     373,
+     376,
+     382
+    ]
+   },
+   "step": "imports",
+   "compiler": "0.8.6",
+   "compiled_sha256": "3aa518d3783092c3e5435f7c410f7ceb04391108d2561ea1aa1c2cf4b60b82a9",
+   "path": "dataset_candidates/dappscan_repaired_26/dataset_b_repaired/3aa518d37830_dappscan_1f1c014355_CToken.sol",
+   "graph_nodes": {
+    "cfg": 797,
+    "cg": 159
+   },
+   "edits": [
+    {
+     "line": 2,
+     "kind": "imports",
+     "before": "import \"./ComptrollerInterface.sol\";",
+     "after_chars": 14953
+    },
+    {
+     "line": 3,
+     "kind": "imports",
+     "before": "import \"./CTokenInterfaces.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 4,
+     "kind": "imports",
+     "before": "import \"./ErrorReporter.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 5,
+     "kind": "imports",
+     "before": "import \"./EIP20Interface.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 6,
+     "kind": "imports",
+     "before": "import \"./InterestRateModel.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 7,
+     "kind": "imports",
+     "before": "import \"./ExponentialNoError.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 33,
+     "kind": "code",
+     "before": "            revert TransferComptrollerRejection(allowed);",
+     "after_chars": 51
+    },
+    {
+     "line": 36,
+     "kind": "code",
+     "before": "            revert TransferNotAllowed();",
+     "after_chars": 41
+    },
+    {
+     "line": 162,
+     "kind": "code",
+     "before": "            revert MintAccrueInterestFailed(error);",
+     "after_chars": 47
+    },
+    {
+     "line": 169,
+     "kind": "code",
+     "before": "            revert MintComptrollerRejection(allowed);",
+     "after_chars": 47
+    },
+    {
+     "line": 172,
+     "kind": "code",
+     "before": "            revert MintFreshnessCheck();",
+     "after_chars": 41
+    },
+    {
+     "line": 185,
+     "kind": "code",
+     "before": "            revert RedeemAccrueInterestFailed(error);",
+     "after_chars": 49
+    },
+    {
+     "line": 192,
+     "kind": "code",
+     "before": "            revert RedeemAccrueInterestFailed(error);",
+     "after_chars": 49
+    },
+    {
+     "line": 210,
+     "kind": "code",
+     "before": "            revert RedeemComptrollerRejection(allowed);",
+     "after_chars": 49
+    },
+    {
+     "line": 213,
+     "kind": "code",
+     "before": "            revert RedeemFreshnessCheck();",
+     "after_chars": 43
+    },
+    {
+     "line": 216,
+     "kind": "code",
+     "before": "            revert RedeemTransferOutNotPossible();",
+     "after_chars": 51
+    },
+    {
+     "line": 228,
+     "kind": "code",
+     "before": "            revert BorrowAccrueInterestFailed(error);",
+     "after_chars": 49
+    },
+    {
+     "line": 235,
+     "kind": "code",
+     "before": "            revert BorrowComptrollerRejection(allowed);",
+     "after_chars": 49
+    },
+    {
+     "line": 238,
+     "kind": "code",
+     "before": "            revert BorrowFreshnessCheck();",
+     "after_chars": 43
+    },
+    {
+     "line": 241,
+     "kind": "code",
+     "before": "            revert BorrowCashNotAvailable();",
+     "after_chars": 45
+    },
+    {
+     "line": 255,
+     "kind": "code",
+     "before": "            revert RepayBorrowAccrueInterestFailed(error);",
+     "after_chars": 54
+    },
+    {
+     "line": 262,
+     "kind": "code",
+     "before": "            revert RepayBehalfAccrueInterestFailed(error);",
+     "after_chars": 54
+    },
+    {
+     "line": 269,
+     "kind": "code",
+     "before": "            revert RepayBorrowComptrollerRejection(allowed);",
+     "after_chars": 54
+    },
+    {
+     "line": 272,
+     "kind": "code",
+     "before": "            revert RepayBorrowFreshnessCheck();",
+     "after_chars": 48
+    },
+    {
+     "line": 288,
+     "kind": "code",
+     "before": "            revert LiquidateAccrueBorrowInterestFailed(error);",
+     "after_chars": 58
+    },
+    {
+     "line": 292,
+     "kind": "code",
+     "before": "            revert LiquidateAccrueCollateralInterestFailed(error);",
+     "after_chars": 62
+    },
+    {
+     "line": 299,
+     "kind": "code",
+     "before": "            revert LiquidateComptrollerRejection(allowed);",
+     "after_chars": 52
+    },
+    {
+     "line": 302,
+     "kind": "code",
+     "before": "            revert LiquidateFreshnessCheck();",
+     "after_chars": 46
+    },
+    {
+     "line": 305,
+     "kind": "code",
+     "before": "            revert LiquidateCollateralFreshnessCheck();",
+     "after_chars": 56
+    },
+    {
+     "line": 308,
+     "kind": "code",
+     "before": "            revert LiquidateLiquidatorIsBorrower();",
+     "after_chars": 52
+    },
+    {
+     "line": 311,
+     "kind": "code",
+     "before": "            revert LiquidateCloseAmountIsZero();",
+     "after_chars": 49
+    },
+    {
+     "line": 314,
+     "kind": "code",
+     "before": "            revert LiquidateCloseAmountIsUintMax();",
+     "after_chars": 52
+    },
+    {
+     "line": 334,
+     "kind": "code",
+     "before": "            revert LiquidateSeizeComptrollerRejection(allowed);",
+     "after_chars": 57
+    },
+    {
+     "line": 337,
+     "kind": "code",
+     "before": "            revert LiquidateSeizeLiquidatorIsBorrower();",
+     "after_chars": 57
+    },
+    {
+     "line": 354,
+     "kind": "code",
+     "before": "            revert SetPendingAdminOwnerCheck();",
+     "after_chars": 48
+    },
+    {
+     "line": 363,
+     "kind": "code",
+     "before": "            revert AcceptAdminPendingAdminCheck();",
+     "after_chars": 51
+    },
+    {
+     "line": 375,
+     "kind": "code",
+     "before": "            revert SetComptrollerOwnerCheck();",
+     "after_chars": 47
+    },
+    {
+     "line": 386,
+     "kind": "code",
+     "before": "            revert SetReserveFactorAccrueInterestFailed(error);",
+     "after_chars": 59
+    },
+    {
+     "line": 392,
+     "kind": "code",
+     "before": "            revert SetReserveFactorAdminCheck();",
+     "after_chars": 49
+    },
+    {
+     "line": 395,
+     "kind": "code",
+     "before": "            revert SetReserveFactorFreshCheck();",
+     "after_chars": 49
+    },
+    {
+     "line": 398,
+     "kind": "code",
+     "before": "            revert SetReserveFactorBoundsCheck();",
+     "after_chars": 50
+    },
+    {
+     "line": 408,
+     "kind": "code",
+     "before": "            revert AddReservesAccrueInterestFailed(error);",
+     "after_chars": 54
+    },
+    {
+     "line": 417,
+     "kind": "code",
+     "before": "            revert AddReservesFactorFreshCheck(actualAddAmount);",
+     "after_chars": 50
+    },
+    {
+     "line": 428,
+     "kind": "code",
+     "before": "            revert ReduceReservesAccrueInterestFailed(error);",
+     "after_chars": 57
+    },
+    {
+     "line": 435,
+     "kind": "code",
+     "before": "            revert ReduceReservesAdminCheck();",
+     "after_chars": 47
+    },
+    {
+     "line": 438,
+     "kind": "code",
+     "before": "            revert ReduceReservesFreshCheck();",
+     "after_chars": 47
+    },
+    {
+     "line": 441,
+     "kind": "code",
+     "before": "            revert ReduceReservesCashNotAvailable();",
+     "after_chars": 53
+    },
+    {
+     "line": 444,
+     "kind": "code",
+     "before": "            revert ReduceReservesCashValidation();",
+     "after_chars": 51
+    },
+    {
+     "line": 455,
+     "kind": "code",
+     "before": "            revert SetInterestRateModelAccrueInterestFailed(error);",
+     "after_chars": 63
+    },
+    {
+     "line": 462,
+     "kind": "code",
+     "before": "            revert SetInterestRateModelOwnerCheck();",
+     "after_chars": 53
+    },
+    {
+     "line": 465,
+     "kind": "code",
+     "before": "            revert SetInterestRateModelFreshCheck();",
+     "after_chars": 53
+    }
+   ]
+  },
+  {
+   "name": "dappscan_bd4f073ff4_BondService.sol",
+   "origin": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/Coinfabrik-Timvi Smart Contract Audit/Timvi-9324706d1160996f7847e1989c8567168261382e/contracts/services/bond/cleaned_BondService.sol",
+   "origin_sha256": "80071f5f1e9fb034a3e33e6c78736f3496a73d49ec53a32576a41258822dd191",
+   "sha256": "80071f5f1e9fb034a3e33e6c78736f3496a73d49ec53a32576a41258822dd191",
+   "project": "Coinfabrik-Timvi Smart Contract Audit",
+   "split_group": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/Coinfabrik-Timvi Smart Contract Audit/Timvi-9324706d1160996f7847e1989c8567168261382e/contracts/services/bond/cleaned_BondService.sol",
+   "labels": {
+    "access_control": [
+     79,
+     85
+    ]
+   },
+   "swc": {
+    "access_control": [
+     "SWC-115"
+    ]
+   },
+   "line_eligible": {
+    "access_control": true
+   },
+   "statement_missing": {
+    "access_control": []
+   },
+   "step": "imports",
+   "compiler": "0.5.11",
+   "compiled_sha256": "fc202dafeabd3831824b6babbee32aa9d81b6d954ecf1f5f79953fdfabec684e",
+   "path": "dataset_candidates/dappscan_repaired_26/dataset_b_repaired/fc202dafeabd_dappscan_bd4f073ff4_BondService.sol",
+   "graph_nodes": {
+    "cfg": 304,
+    "cg": 69
+   },
+   "edits": [
+    {
+     "line": 2,
+     "kind": "imports",
+     "before": "import \"../../helpers/SafeMath.sol\";",
+     "after_chars": 2751
+    },
+    {
+     "line": 3,
+     "kind": "imports",
+     "before": "import \"../../helpers/IToken.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 4,
+     "kind": "imports",
+     "before": "import \"../../helpers/ISettings.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 5,
+     "kind": "imports",
+     "before": "import \"../../helpers/ILogic.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 6,
+     "kind": "imports",
+     "before": "import \"../../helpers/IOracle.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 109,
+     "kind": "code",
+     "before": "        uint256 _id = bonds.push(_bond).sub(1);",
+     "after_chars": 57
+    }
+   ]
+  },
+  {
+   "name": "dappscan_3c6f0fa7a9_ExchangeService.sol",
+   "origin": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/Coinfabrik-Timvi Smart Contract Audit/Timvi-9324706d1160996f7847e1989c8567168261382e/contracts/services/leverage-exchange/cleaned_ExchangeService.sol",
+   "origin_sha256": "6a818746ded44a28bd5810cdbc269efd263fa4aa94d43e9eec49114cf6e3c113",
+   "sha256": "6a818746ded44a28bd5810cdbc269efd263fa4aa94d43e9eec49114cf6e3c113",
+   "project": "Coinfabrik-Timvi Smart Contract Audit",
+   "split_group": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/Coinfabrik-Timvi Smart Contract Audit/Timvi-9324706d1160996f7847e1989c8567168261382e/contracts/services/bond/cleaned_BondService.sol",
+   "labels": {
+    "access_control": [
+     74
+    ]
+   },
+   "swc": {
+    "access_control": [
+     "SWC-115"
+    ]
+   },
+   "line_eligible": {
+    "access_control": true
+   },
+   "statement_missing": {
+    "access_control": []
+   },
+   "step": "imports",
+   "compiler": "0.5.11",
+   "compiled_sha256": "b367384c8cda14646af8d8a2e3b658f212ac0ad28bac1a71df065e6dedd24157",
+   "path": "dataset_candidates/dappscan_repaired_26/dataset_b_repaired/b367384c8cda_dappscan_3c6f0fa7a9_ExchangeService.sol",
+   "graph_nodes": {
+    "cfg": 143,
+    "cg": 49
+   },
+   "edits": [
+    {
+     "line": 2,
+     "kind": "imports",
+     "before": "import \"../../helpers/SafeMath.sol\";",
+     "after_chars": 2674
+    },
+    {
+     "line": 3,
+     "kind": "imports",
+     "before": "import \"../../helpers/ISettings.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 4,
+     "kind": "imports",
+     "before": "import \"../../helpers/ILogic.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 5,
+     "kind": "imports",
+     "before": "import \"../../helpers/IToken.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 77,
+     "kind": "code",
+     "before": "        uint256 _id = asks.push(_ask).sub(1);",
+     "after_chars": 55
+    }
+   ]
+  },
+  {
+   "name": "dappscan_d34a497b69_LeverageService.sol",
+   "origin": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/Coinfabrik-Timvi Smart Contract Audit/Timvi-9324706d1160996f7847e1989c8567168261382e/contracts/services/leverage-exchange/cleaned_LeverageService.sol",
+   "origin_sha256": "e2a23a7e7020fccc5ae35365b4272aa676678e46eaa97db70091f409b563ce39",
+   "sha256": "e2a23a7e7020fccc5ae35365b4272aa676678e46eaa97db70091f409b563ce39",
+   "project": "Coinfabrik-Timvi Smart Contract Audit",
+   "split_group": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/Coinfabrik-Timvi Smart Contract Audit/Timvi-9324706d1160996f7847e1989c8567168261382e/contracts/services/bond/cleaned_BondService.sol",
+   "labels": {
+    "access_control": [
+     76
+    ]
+   },
+   "swc": {
+    "access_control": [
+     "SWC-115"
+    ]
+   },
+   "line_eligible": {
+    "access_control": true
+   },
+   "statement_missing": {
+    "access_control": []
+   },
+   "step": "imports",
+   "compiler": "0.5.11",
+   "compiled_sha256": "2f5dba82ee72a9c21d21042f0aa87c21540fa524ff9cc523143ce94bf0333bb9",
+   "path": "dataset_candidates/dappscan_repaired_26/dataset_b_repaired/2f5dba82ee72_dappscan_d34a497b69_LeverageService.sol",
+   "graph_nodes": {
+    "cfg": 144,
+    "cg": 49
+   },
+   "edits": [
+    {
+     "line": 2,
+     "kind": "imports",
+     "before": "import \"../../helpers/SafeMath.sol\";",
+     "after_chars": 2674
+    },
+    {
+     "line": 3,
+     "kind": "imports",
+     "before": "import \"../../helpers/ISettings.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 4,
+     "kind": "imports",
+     "before": "import \"../../helpers/IToken.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 5,
+     "kind": "imports",
+     "before": "import \"../../helpers/ILogic.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 80,
+     "kind": "code",
+     "before": "        uint256 _id = bids.push(_bid).sub(1);",
+     "after_chars": 55
+    }
+   ]
+  },
+  {
+   "name": "dappscan_fab7eeb3d8_StrategyCommonChefLP.sol",
+   "origin": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/Inspex-AutoCompoundVault/mondayclub-9ec29e0bb41a6bbef5484976502c924f4557ca02/cleaned_StrategyCommonChefLP.sol",
+   "origin_sha256": "97d572aaf48498eb343e0a7c69c44370dd0eb4effa0c6f35d576191b17514386",
+   "sha256": "97d572aaf48498eb343e0a7c69c44370dd0eb4effa0c6f35d576191b17514386",
+   "project": "Inspex-AutoCompoundVault",
+   "split_group": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/Inspex-AutoCompoundVault/mondayclub-9ec29e0bb41a6bbef5484976502c924f4557ca02/cleaned_StrategyCommonChefLP.sol",
+   "labels": {
+    "front_running": [
+     102,
+     103,
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112,
+     113,
+     125,
+     126,
+     127,
+     128,
+     129,
+     130,
+     131,
+     132,
+     133,
+     134,
+     135,
+     136
+    ]
+   },
+   "swc": {
+    "front_running": [
+     "SWC-114"
+    ]
+   },
+   "line_eligible": {
+    "front_running": false
+   },
+   "statement_missing": {
+    "front_running": [
+     112,
+     113,
+     125,
+     129,
+     132,
+     136
+    ]
+   },
+   "step": "pragma-outside",
+   "compiler": "0.8.9",
+   "compiled_sha256": "e8bbcccc89731ff21cb5c230a27117bd592a7f2bd43162029a5296b2668718ec",
+   "path": "hcg/datasets/b2w/sources/e8bbcccc8973_dappscan_fab7eeb3d8_StrategyCommonChefLP.sol",
+   "graph_nodes": {
+    "cfg": 963,
+    "cg": 154
+   },
+   "edits": [
+    {
+     "line": 2,
+     "kind": "imports",
+     "before": "import \"@openzeppelin/contracts/token/ERC20/ERC20.sol\";",
+     "after_chars": 19699
+    },
+    {
+     "line": 3,
+     "kind": "imports",
+     "before": "import \"@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 4,
+     "kind": "imports",
+     "before": "import \"@openzeppelin/contracts/utils/math/SafeMath.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 5,
+     "kind": "imports",
+     "before": "import \"../../interfaces/common/IUniswapRouterETH.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 6,
+     "kind": "imports",
+     "before": "import \"../../interfaces/common/IUniswapV2Pair.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 7,
+     "kind": "imports",
+     "before": "import \"../../interfaces/common/IMasterChef.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 8,
+     "kind": "imports",
+     "before": "import \"../Common/StratManager.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 9,
+     "kind": "imports",
+     "before": "import \"../Common/FeeManager.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 10,
+     "kind": "imports",
+     "before": "import \"../../utils/StringUtils.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 11,
+     "kind": "imports",
+     "before": "import \"../../utils/GasThrottler.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 1,
+     "kind": "pragma",
+     "before": "pragma solidity 0.8.12;",
+     "after_chars": 22
+    }
+   ]
+  },
+  {
+   "name": "dappscan_2b73b67bf1_BankingNode.sol",
+   "origin": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/PeckShield-BNPL/BNPL-0ee587a081668dcab166a3a275b8a6c4794ead4d/contracts/cleaned_BankingNode.sol",
+   "origin_sha256": "45d418a6fb09f20dab9e93e8964c7b9f0522902a7cb3382de7007e8cc1189ddb",
+   "sha256": "45d418a6fb09f20dab9e93e8964c7b9f0522902a7cb3382de7007e8cc1189ddb",
+   "project": "PeckShield-BNPL",
+   "split_group": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/PeckShield-BNPL/BNPL-0ee587a081668dcab166a3a275b8a6c4794ead4d/contracts/cleaned_BankingNode.sol",
+   "labels": {
+    "front_running": [
+     311,
+     312,
+     313,
+     314,
+     315,
+     316,
+     317,
+     318,
+     319,
+     320,
+     321,
+     322,
+     323,
+     324
+    ],
+    "reentrancy": [
+     415,
+     416,
+     417,
+     418,
+     419,
+     420,
+     421,
+     422,
+     423,
+     424,
+     425,
+     426,
+     427,
+     428,
+     429,
+     430,
+     431,
+     432
+    ]
+   },
+   "swc": {
+    "front_running": [
+     "SWC-114"
+    ],
+    "reentrancy": [
+     "SWC-107"
+    ]
+   },
+   "line_eligible": {
+    "front_running": false,
+    "reentrancy": false
+   },
+   "statement_missing": {
+    "front_running": [
+     311,
+     324
+    ],
+    "reentrancy": [
+     415,
+     419,
+     422,
+     432
+    ]
+   },
+   "step": "imports",
+   "compiler": "0.8.4",
+   "compiled_sha256": "163aa4e1e225c976e6f4027a4f6673edfe402b04c2bdb5552af04813ef1faca5",
+   "path": "dataset_candidates/dappscan_repaired_26/dataset_b_repaired/163aa4e1e225_dappscan_2b73b67bf1_BankingNode.sol",
+   "graph_nodes": {
+    "cfg": 920,
+    "cg": 176
+   },
+   "edits": [
+    {
+     "line": 1,
+     "kind": "pragma",
+     "before": "pragma solidity ^0.8.0;",
+     "after_chars": 22
+    },
+    {
+     "line": 2,
+     "kind": "imports",
+     "before": "import \"@openzeppelin/contracts/token/ERC20/ERC20.sol\";",
+     "after_chars": 20791
+    },
+    {
+     "line": 3,
+     "kind": "imports",
+     "before": "import \"./interfaces/ILendingPool.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 4,
+     "kind": "imports",
+     "before": "import \"./interfaces/ILendingPoolAddressesProvider.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 5,
+     "kind": "imports",
+     "before": "import \"./interfaces/IAaveIncentivesController.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 6,
+     "kind": "imports",
+     "before": "import \"./libraries/UniswapV2Library.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 7,
+     "kind": "imports",
+     "before": "import \"./libraries/TransferHelper.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 8,
+     "kind": "code",
+     "before": "error InvalidUser(address requiredUser);",
+     "after_chars": 0
+    },
+    {
+     "line": 9,
+     "kind": "code",
+     "before": "error NodeInactive();",
+     "after_chars": 0
+    },
+    {
+     "line": 10,
+     "kind": "code",
+     "before": "error KYCNotApproved();",
+     "after_chars": 0
+    },
+    {
+     "line": 11,
+     "kind": "code",
+     "before": "error NoPrincipalRemaining();",
+     "after_chars": 0
+    },
+    {
+     "line": 12,
+     "kind": "code",
+     "before": "error ZeroInput();",
+     "after_chars": 0
+    },
+    {
+     "line": 13,
+     "kind": "code",
+     "before": "error InvalidLoanInput();",
+     "after_chars": 0
+    },
+    {
+     "line": 14,
+     "kind": "code",
+     "before": "error MaximumLoanDurationExceeded();",
+     "after_chars": 0
+    },
+    {
+     "line": 15,
+     "kind": "code",
+     "before": "error LoanStillOngoing();",
+     "after_chars": 0
+    },
+    {
+     "line": 16,
+     "kind": "code",
+     "before": "error DonationRequired();",
+     "after_chars": 0
+    },
+    {
+     "line": 17,
+     "kind": "code",
+     "before": "error ActiveLoansOngoing();",
+     "after_chars": 0
+    },
+    {
+     "line": 18,
+     "kind": "code",
+     "before": "error InsufficientBalance();",
+     "after_chars": 0
+    },
+    {
+     "line": 19,
+     "kind": "code",
+     "before": "error InsufficentOutput();",
+     "after_chars": 0
+    },
+    {
+     "line": 20,
+     "kind": "code",
+     "before": "error LoanAlreadyStarted();",
+     "after_chars": 0
+    },
+    {
+     "line": 21,
+     "kind": "code",
+     "before": "error InsufficientCollateral();",
+     "after_chars": 0
+    },
+    {
+     "line": 22,
+     "kind": "code",
+     "before": "error LoanNotExpired();",
+     "after_chars": 0
+    },
+    {
+     "line": 23,
+     "kind": "code",
+     "before": "error LoanAlreadySlashed();",
+     "after_chars": 0
+    },
+    {
+     "line": 24,
+     "kind": "code",
+     "before": "error LoanStillUnbonding();",
+     "after_chars": 0
+    },
+    {
+     "line": 25,
+     "kind": "code",
+     "before": "error InvalidCollateral();",
+     "after_chars": 0
+    },
+    {
+     "line": 95,
+     "kind": "code",
+     "before": "                revert NodeInactive();",
+     "after_chars": 39
+    },
+    {
+     "line": 98,
+     "kind": "code",
+     "before": "                revert KYCNotApproved();",
+     "after_chars": 41
+    },
+    {
+     "line": 105,
+     "kind": "code",
+     "before": "            revert NoPrincipalRemaining();",
+     "after_chars": 43
+    },
+    {
+     "line": 112,
+     "kind": "code",
+     "before": "            revert InvalidUser(_operator);",
+     "after_chars": 34
+    },
+    {
+     "line": 118,
+     "kind": "code",
+     "before": "            revert ZeroInput();",
+     "after_chars": 32
+    },
+    {
+     "line": 124,
+     "kind": "code",
+     "before": "            revert InvalidCollateral();",
+     "after_chars": 40
+    },
+    {
+     "line": 178,
+     "kind": "code",
+     "before": "            revert InvalidLoanInput();",
+     "after_chars": 39
+    },
+    {
+     "line": 181,
+     "kind": "code",
+     "before": "            revert MaximumLoanDurationExceeded();",
+     "after_chars": 50
+    },
+    {
+     "line": 218,
+     "kind": "code",
+     "before": "            revert InvalidUser(loan.borrower);",
+     "after_chars": 34
+    },
+    {
+     "line": 221,
+     "kind": "code",
+     "before": "            revert LoanStillOngoing();",
+     "after_chars": 39
+    },
+    {
+     "line": 234,
+     "kind": "code",
+     "before": "            revert ZeroInput();",
+     "after_chars": 32
+    },
+    {
+     "line": 353,
+     "kind": "code",
+     "before": "            revert InsufficientBalance();",
+     "after_chars": 42
+    },
+    {
+     "line": 375,
+     "kind": "code",
+     "before": "                revert DonationRequired();",
+     "after_chars": 43
+    },
+    {
+     "line": 393,
+     "kind": "code",
+     "before": "            revert ActiveLoansOngoing();",
+     "after_chars": 41
+    },
+    {
+     "line": 397,
+     "kind": "code",
+     "before": "            revert InsufficientBalance();",
+     "after_chars": 42
+    },
+    {
+     "line": 418,
+     "kind": "code",
+     "before": "            revert ZeroInput();",
+     "after_chars": 32
+    },
+    {
+     "line": 421,
+     "kind": "code",
+     "before": "            revert LoanStillUnbonding();",
+     "after_chars": 41
+    },
+    {
+     "line": 439,
+     "kind": "code",
+     "before": "            revert LoanAlreadySlashed();",
+     "after_chars": 41
+    },
+    {
+     "line": 442,
+     "kind": "code",
+     "before": "            revert LoanNotExpired();",
+     "after_chars": 37
+    },
+    {
+     "line": 492,
+     "kind": "code",
+     "before": "            revert ZeroInput();",
+     "after_chars": 32
+    },
+    {
+     "line": 524,
+     "kind": "code",
+     "before": "            revert NodeInactive();",
+     "after_chars": 35
+    },
+    {
+     "line": 527,
+     "kind": "code",
+     "before": "            revert LoanAlreadyStarted();",
+     "after_chars": 41
+    },
+    {
+     "line": 530,
+     "kind": "code",
+     "before": "            revert InsufficientCollateral();",
+     "after_chars": 45
+    },
+    {
+     "line": 607,
+     "kind": "code",
+     "before": "            revert ZeroInput();",
+     "after_chars": 32
+    },
+    {
+     "line": 631,
+     "kind": "code",
+     "before": "            revert InsufficentOutput();",
+     "after_chars": 40
+    }
+   ]
+  },
+  {
+   "name": "dappscan_c5e1d53596_StakingProxyUniV3.sol",
+   "origin": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/PeckShield-Convex_Frax/frax-cvx-platform-2f8573ee796daa022c1050b4a749bf08049c439b/contracts/contracts/cleaned_StakingProxyUniV3.sol",
+   "origin_sha256": "b1d7692036a507fc01d188b29d870041a08c1f7040be3f799bda5ef673eba67c",
+   "sha256": "b1d7692036a507fc01d188b29d870041a08c1f7040be3f799bda5ef673eba67c",
+   "project": "PeckShield-Convex_Frax",
+   "split_group": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/PeckShield-Convex_Frax/frax-cvx-platform-2f8573ee796daa022c1050b4a749bf08049c439b/contracts/contracts/cleaned_StakingProxyUniV3.sol",
+   "labels": {
+    "reentrancy": [
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72
+    ]
+   },
+   "swc": {
+    "reentrancy": [
+     "SWC-107"
+    ]
+   },
+   "line_eligible": {
+    "reentrancy": false
+   },
+   "statement_missing": {
+    "reentrancy": [
+     67,
+     71,
+     72
+    ]
+   },
+   "step": "pragma-outside",
+   "compiler": "0.8.9",
+   "compiled_sha256": "4471db38ce6d2768f617f9b168c70aa2e86830c7d0700ddaca76513e1adb3da9",
+   "path": "hcg/datasets/b2w/sources/4471db38ce6d_dappscan_c5e1d53596_StakingProxyUniV3.sol",
+   "graph_nodes": {
+    "cfg": 387,
+    "cg": 131
+   },
+   "edits": [
+    {
+     "line": 2,
+     "kind": "imports",
+     "before": "import \"./interfaces/IProxyVault.sol\";",
+     "after_chars": 14679
+    },
+    {
+     "line": 3,
+     "kind": "imports",
+     "before": "import \"./interfaces/IFeeRegistry.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 4,
+     "kind": "imports",
+     "before": "import \"./interfaces/IFraxFarmUniV3.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 5,
+     "kind": "imports",
+     "before": "import \"./interfaces/IRewards.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 6,
+     "kind": "imports",
+     "before": "import \"./interfaces/INonfungiblePositionManager.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 7,
+     "kind": "imports",
+     "before": "import '@openzeppelin/contracts/token/ERC20/IERC20.sol';",
+     "after_chars": 0
+    },
+    {
+     "line": 8,
+     "kind": "imports",
+     "before": "import '@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol';",
+     "after_chars": 0
+    },
+    {
+     "line": 1,
+     "kind": "pragma",
+     "before": "pragma solidity 0.8.10;",
+     "after_chars": 22
+    }
+   ]
+  },
+  {
+   "name": "dappscan_d6737dbe88_Sliced.sol",
+   "origin": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/QuillAudits-BitSliced Smart Contract/SLICED-Smart-Contract-d243190125c15dbe9628a844f764a5d0e484f3a0/cleaned_Sliced.sol",
+   "origin_sha256": "1750b8cb6c219849578dc7d14700408ed3bfcfeee8c99bd60ebb385ec7891b3b",
+   "sha256": "1750b8cb6c219849578dc7d14700408ed3bfcfeee8c99bd60ebb385ec7891b3b",
+   "project": "QuillAudits-BitSliced Smart Contract",
+   "split_group": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/QuillAudits-BitSliced Smart Contract/SLICED-Smart-Contract-d243190125c15dbe9628a844f764a5d0e484f3a0/cleaned_Sliced.sol",
+   "labels": {
+    "time_manipulation": [
+     58
+    ]
+   },
+   "swc": {
+    "time_manipulation": [
+     "SWC-116"
+    ]
+   },
+   "line_eligible": {
+    "time_manipulation": true
+   },
+   "statement_missing": {
+    "time_manipulation": []
+   },
+   "step": "pragma-outside",
+   "compiler": "0.8.9",
+   "compiled_sha256": "2dbbe1195ad0324b64a14b85c7497e0fb9615eb007900734fe84f10823f3838e",
+   "path": "hcg/datasets/b2w/sources/2dbbe1195ad0_dappscan_d6737dbe88_Sliced.sol",
+   "graph_nodes": {
+    "cfg": 596,
+    "cg": 72
+   },
+   "edits": [
+    {
+     "line": 2,
+     "kind": "imports",
+     "before": "import \"@openzeppelin/contracts/access/Ownable.sol\";",
+     "after_chars": 7211
+    },
+    {
+     "line": 3,
+     "kind": "imports",
+     "before": "import \"@openzeppelin/contracts/token/ERC20/extensions/ERC20Burnable.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 4,
+     "kind": "imports",
+     "before": "import \"@openzeppelin/contracts/security/Pausable.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 1,
+     "kind": "pragma",
+     "before": "pragma solidity =0.8.12;",
+     "after_chars": 22
+    }
+   ]
+  },
+  {
+   "name": "dappscan_30e8422952_RequesterAuthorizerWhitelisterWithToken.sol",
+   "origin": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/Trail_of_Bits-API3/airnode-991af4d69e82c1954a5c6c8e247cde8eb76101de/packages/airnode-protocol-v1/contracts/monetization/cleaned_RequesterAuthorizerWhitelisterWithToken.sol",
+   "origin_sha256": "e0f6e422183e25a6659d12b245a563a319c7782630d85436493ab5efcc97d05f",
+   "sha256": "e0f6e422183e25a6659d12b245a563a319c7782630d85436493ab5efcc97d05f",
+   "project": "Trail_of_Bits-API3",
+   "split_group": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/Trail_of_Bits-API3/airnode-991af4d69e82c1954a5c6c8e247cde8eb76101de/packages/airnode-protocol-v1/contracts/dapis/cleaned_DapiServer.sol",
+   "labels": {
+    "front_running": [
+     185,
+     186,
+     187,
+     188,
+     189,
+     190,
+     191,
+     192,
+     193
+    ]
+   },
+   "swc": {
+    "front_running": [
+     "SWC-114"
+    ]
+   },
+   "line_eligible": {
+    "front_running": false
+   },
+   "statement_missing": {
+    "front_running": [
+     185,
+     186,
+     187,
+     190,
+     193
+    ]
+   },
+   "step": "imports",
+   "compiler": "0.8.9",
+   "compiled_sha256": "2c5befd1fe4934917e6f19047faa294048ecb92bfc9b69b873b7285597371e55",
+   "path": "dataset_candidates/dappscan_repaired_26/dataset_b_repaired/2c5befd1fe49_dappscan_30e8422952_RequesterAuthorizerWhitelisterWithToken.sol",
+   "graph_nodes": {
+    "cfg": 466,
+    "cg": 122
+   },
+   "edits": [
+    {
+     "line": 2,
+     "kind": "imports",
+     "before": "import \"@openzeppelin/contracts/token/ERC20/IERC20.sol\";",
+     "after_chars": 16144
+    },
+    {
+     "line": 3,
+     "kind": "imports",
+     "before": "import \"@openzeppelin/contracts/utils/Multicall.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 4,
+     "kind": "imports",
+     "before": "import \"../access-control-registry/AccessControlRegistryAdminnedWithManager.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 5,
+     "kind": "imports",
+     "before": "import \"./AirnodeEndpointPriceRegistryUser.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 6,
+     "kind": "imports",
+     "before": "import \"./RequesterAuthorizerRegistryUser.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 7,
+     "kind": "imports",
+     "before": "import \"./interfaces/IRequesterAuthorizerWhitelisterWithToken.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 8,
+     "kind": "imports",
+     "before": "import \"../authorizers/interfaces/IRequesterAuthorizer.sol\";",
+     "after_chars": 0
+    }
+   ]
+  },
+  {
+   "name": "dappscan_38821ec003_ZkAssetBase.sol",
+   "origin": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/Trail_of_Bits-aztec/AZTEC-c3f49df54849cd2e91a9ba4937d895179e7c283d/packages/protocol/contracts/ERC1724/base/cleaned_ZkAssetBase.sol",
+   "origin_sha256": "a5b4b51f72e651b8170b1859e17389d52a6023bf3b5bfd24ac4d3185cb2df0f7",
+   "sha256": "a5b4b51f72e651b8170b1859e17389d52a6023bf3b5bfd24ac4d3185cb2df0f7",
+   "project": "Trail_of_Bits-aztec",
+   "split_group": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/Trail_of_Bits-aztec/AZTEC-c3f49df54849cd2e91a9ba4937d895179e7c283d/packages/protocol/contracts/MultiSig/cleaned_MultiSigWalletWithTimeLock.sol",
+   "labels": {
+    "access_control": [
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79,
+     80,
+     81
+    ]
+   },
+   "swc": {
+    "access_control": [
+     "SWC-121"
+    ]
+   },
+   "line_eligible": {
+    "access_control": false
+   },
+   "statement_missing": {
+    "access_control": [
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     81
+    ]
+   },
+   "step": "imports",
+   "compiler": "0.5.1",
+   "compiled_sha256": "052301323171085652e138d6c9c88fff18bf1b6a1da4cfebd29fc56a1eeead3a",
+   "path": "dataset_candidates/dappscan_repaired_26/dataset_b_repaired/052301323171_dappscan_38821ec003_ZkAssetBase.sol",
+   "graph_nodes": {
+    "cfg": 1175,
+    "cg": 142
+   },
+   "edits": [
+    {
+     "line": 1,
+     "kind": "pragma",
+     "before": "pragma solidity >=0.5.0 <0.6.0;",
+     "after_chars": 22
+    },
+    {
+     "line": 2,
+     "kind": "imports",
+     "before": "import \"openzeppelin-solidity/contracts/math/SafeMath.sol\";",
+     "after_chars": 32032
+    },
+    {
+     "line": 3,
+     "kind": "imports",
+     "before": "import \"../../ACE/ACE.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 4,
+     "kind": "imports",
+     "before": "import \"../../interfaces/IAZTEC.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 5,
+     "kind": "imports",
+     "before": "import \"../../interfaces/IZkAsset.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 6,
+     "kind": "imports",
+     "before": "import \"../../libs/LibEIP712.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 7,
+     "kind": "imports",
+     "before": "import \"../../libs/MetaDataUtils.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 8,
+     "kind": "imports",
+     "before": "import \"../../libs/ProofUtils.sol\";",
+     "after_chars": 0
+    }
+   ]
+  },
+  {
+   "name": "dappscan_9fcf54b0f3_DydxFlashLoanAbstraction.sol",
+   "origin": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/consensys-Growth_Defi_V1/growthdefi-v1-core-761f0a7af73a082ac64498061749db4466673542/contracts/modules/cleaned_DydxFlashLoanAbstraction.sol",
+   "origin_sha256": "47a20dcd22850ad72d08eb0596e4a5e3d7fca2b01f0b301ed100df0abf5b3573",
+   "sha256": "47a20dcd22850ad72d08eb0596e4a5e3d7fca2b01f0b301ed100df0abf5b3573",
+   "project": "consensys-Growth_Defi_V1",
+   "split_group": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/consensys-Growth_Defi_V1/growthdefi-v1-core-761f0a7af73a082ac64498061749db4466673542/contracts/modules/cleaned_DydxFlashLoanAbstraction.sol",
+   "labels": {
+    "denial_of_service": [
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34
+    ]
+   },
+   "swc": {
+    "denial_of_service": [
+     "SWC-128"
+    ]
+   },
+   "line_eligible": {
+    "denial_of_service": false
+   },
+   "statement_missing": {
+    "denial_of_service": [
+     32,
+     33,
+     34
+    ]
+   },
+   "step": "imports",
+   "compiler": "0.6.9",
+   "compiled_sha256": "9d6867ae535a5a4740e3b3bc3e8724a54d9cd9654bc927a110fe6b1fb3f09c7e",
+   "path": "dataset_candidates/dappscan_repaired_26/dataset_b_repaired/9d6867ae535a_dappscan_9fcf54b0f3_DydxFlashLoanAbstraction.sol",
+   "graph_nodes": {
+    "cfg": 319,
+    "cg": 51
+   },
+   "edits": [
+    {
+     "line": 1,
+     "kind": "pragma",
+     "before": "pragma solidity ^0.6.0;",
+     "after_chars": 22
+    },
+    {
+     "line": 3,
+     "kind": "imports",
+     "before": "import { SafeMath } from \"@openzeppelin/contracts/math/SafeMath.sol\";",
+     "after_chars": 13967
+    },
+    {
+     "line": 4,
+     "kind": "imports",
+     "before": "import { IERC20 } from \"@openzeppelin/contracts/token/ERC20/IERC20.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 5,
+     "kind": "imports",
+     "before": "import { Transfers } from \"./Transfers.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 6,
+     "kind": "imports",
+     "before": "import { SoloMargin, Account, Actions, Types } from \"../interop/Dydx.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 7,
+     "kind": "imports",
+     "before": "import { $ } from \"../network/$.sol\";",
+     "after_chars": 0
+    }
+   ]
+  },
+  {
+   "name": "dappscan_c9e66549ba_Escrow.sol",
+   "origin": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/openzeppelin-Notional/contracts-b6fc6be4622422d0e34c90e77f2ec9da18596b8c/cleaned_Escrow.sol",
+   "origin_sha256": "3c7207ead236b5040575994619b4ca4450f7defdf270ea5449ba976bbaba5491",
+   "sha256": "3c7207ead236b5040575994619b4ca4450f7defdf270ea5449ba976bbaba5491",
+   "project": "openzeppelin-Notional",
+   "split_group": "DASP-DAppSCAN-datasets/DAppSCAN-source/cleaned_SWCsource/openzeppelin-Notional/contracts-b6fc6be4622422d0e34c90e77f2ec9da18596b8c/cleaned_Escrow.sol",
+   "labels": {
+    "arithmetic": [
+     78
+    ]
+   },
+   "swc": {
+    "arithmetic": [
+     "SWC-101"
+    ]
+   },
+   "line_eligible": {
+    "arithmetic": true
+   },
+   "statement_missing": {
+    "arithmetic": []
+   },
+   "step": "imports",
+   "compiler": "0.6.4",
+   "compiled_sha256": "9400d1c4e664d0b69e0eada3dd0e85ca80c7403e051a05b650e6cebd0c188fe5",
+   "path": "dataset_candidates/dappscan_repaired_26/dataset_b_repaired/9400d1c4e664_dappscan_c9e66549ba_Escrow.sol",
+   "graph_nodes": {
+    "cfg": 1404,
+    "cg": 237
+   },
+   "edits": [
+    {
+     "line": 1,
+     "kind": "pragma",
+     "before": "pragma solidity ^0.6.0;",
+     "after_chars": 22
+    },
+    {
+     "line": 3,
+     "kind": "imports",
+     "before": "import \"./utils/Governed.sol\";",
+     "after_chars": 43018
+    },
+    {
+     "line": 4,
+     "kind": "imports",
+     "before": "import \"./utils/Liquidation.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 5,
+     "kind": "imports",
+     "before": "import \"./lib/SafeInt256.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 6,
+     "kind": "imports",
+     "before": "import \"./lib/SafeMath.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 7,
+     "kind": "imports",
+     "before": "import \"./lib/SafeUInt128.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 8,
+     "kind": "imports",
+     "before": "import \"./lib/SafeERC20.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 9,
+     "kind": "imports",
+     "before": "import \"./interface/IERC20.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 10,
+     "kind": "imports",
+     "before": "import \"./interface/IERC777.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 11,
+     "kind": "imports",
+     "before": "import \"./interface/IERC777Recipient.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 12,
+     "kind": "imports",
+     "before": "import \"./interface/IERC1820Registry.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 13,
+     "kind": "imports",
+     "before": "import \"./interface/IAggregator.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 14,
+     "kind": "imports",
+     "before": "import \"./interface/IEscrowCallable.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 15,
+     "kind": "imports",
+     "before": "import \"./interface/IWETH.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 16,
+     "kind": "imports",
+     "before": "import \"./storage/EscrowStorage.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 17,
+     "kind": "imports",
+     "before": "import \"@openzeppelin/contracts/utils/SafeCast.sol\";",
+     "after_chars": 0
+    },
+    {
+     "line": 63,
+     "kind": "code",
+     "before": "        require(calledByPortfolios(), $$(ErrorCode(UNAUTHORIZED_CALLER)));",
+     "after_chars": 61
+    },
+    {
+     "line": 77,
+     "kind": "code",
+     "before": "        require(addressToCurrencyId[token] == 0 && token != WETH, $$(ErrorCode(INVALID_CURRENCY)));",
+     "after_chars": 86
+    },
+    {
+     "line": 95,
+     "kind": "code",
+     "before": "        require(buffer > G_SETTLEMENT_DISCOUNT(), $$(ErrorCode(INVALID_HAIRCUT_SIZE)));",
+     "after_chars": 74
+    },
+    {
+     "line": 118,
+     "kind": "code",
+     "before": "        require(amounts.length == maxCurrencyId + 1, $$(ErrorCode(INVALID_CURRENCY)));",
+     "after_chars": 73
+    },
+    {
+     "line": 145,
+     "kind": "code",
+     "before": "        require(msg.value <= Common.MAX_UINT_128, $$(ErrorCode(OVER_MAX_ETH_BALANCE)));",
+     "after_chars": 74
+    },
+    {
+     "line": 158,
+     "kind": "code",
+     "before": "        require(_freeCollateral(to) >= 0, $$(ErrorCode(INSUFFICIENT_FREE_COLLATERAL)));",
+     "after_chars": 74
+    },
+    {
+     "line": 161,
+     "kind": "code",
+     "before": "        require(success, $$(ErrorCode(TRANSFER_FAILED)));",
+     "after_chars": 44
+    },
+    {
+     "line": 170,
+     "kind": "code",
+     "before": "            revert($$(ErrorCode(INVALID_CURRENCY)));",
+     "after_chars": 39
+    },
+    {
+     "line": 206,
+     "kind": "code",
+     "before": "        require(token != address(0), $$(ErrorCode(INVALID_CURRENCY)));",
+     "after_chars": 57
+    },
+    {
+     "line": 212,
+     "kind": "code",
+     "before": "            require(fc >= 0, $$(ErrorCode(INSUFFICIENT_FREE_COLLATERAL)));",
+     "after_chars": 61
+    },
+    {
+     "line": 229,
+     "kind": "code",
+     "before": "        require(calledByERC1155Trade(), $$(ErrorCode(UNAUTHORIZED_CALLER)));",
+     "after_chars": 63
+    },
+    {
+     "line": 239,
+     "kind": "code",
+     "before": "        require(calledByERC1155Trade(), $$(ErrorCode(UNAUTHORIZED_CALLER)));",
+     "after_chars": 63
+    },
+    {
+     "line": 260,
+     "kind": "code",
+     "before": "        require(currencyId != 0, $$(ErrorCode(INVALID_CURRENCY)));",
+     "after_chars": 53
+    },
+    {
+     "line": 271,
+     "kind": "code",
+     "before": "        require(msg.sender == cg.cashMarket, $$(ErrorCode(UNAUTHORIZED_CALLER)));",
+     "after_chars": 68
+    },
+    {
+     "line": 287,
+     "kind": "code",
+     "before": "        require(msg.sender == cg.cashMarket, $$(ErrorCode(UNAUTHORIZED_CALLER)));",
+     "after_chars": 68
+    },
+    {
+     "line": 301,
+     "kind": "code",
+     "before": "        require(calledByPortfolios(), $$(ErrorCode(UNAUTHORIZED_CALLER)));",
+     "after_chars": 61
+    },
+    {
+     "line": 306,
+     "kind": "code",
+     "before": "        require(calledByPortfolios(), $$(ErrorCode(UNAUTHORIZED_CALLER)));",
+     "after_chars": 61
+    },
+    {
+     "line": 307,
+     "kind": "code",
+     "before": "        require(settledCash.length == maxCurrencyId + 1, $$(ErrorCode(INVALID_CURRENCY)));",
+     "after_chars": 77
+    },
+    {
+     "line": 356,
+     "kind": "code",
+     "before": "        require(payer != msg.sender, $$(ErrorCode(CANNOT_SETTLE_SELF)));",
+     "after_chars": 59
+    },
+    {
+     "line": 365,
+     "kind": "code",
+     "before": "        require(payerLocalBalance <= int256(valueToSettle).neg(), $$(ErrorCode(INCORRECT_CASH_BALANCE)));",
+     "after_chars": 92
+    },
+    {
+     "line": 422,
+     "kind": "code",
+     "before": "        require(payer != msg.sender, $$(ErrorCode(CANNOT_LIQUIDATE_SELF)));",
+     "after_chars": 62
+    },
+    {
+     "line": 428,
+     "kind": "code",
+     "before": "        require(fc.aggregate < 0,  $$(ErrorCode(CANNOT_LIQUIDATE_SUFFICIENT_COLLATERAL)));",
+     "after_chars": 77
+    },
+    {
+     "line": 456,
+     "kind": "code",
+     "before": "        require(fc.aggregate >= 0, $$(ErrorCode(INSUFFICIENT_FREE_COLLATERAL)));",
+     "after_chars": 67
+    },
+    {
+     "line": 459,
+     "kind": "code",
+     "before": "        require(payerLocalBalance <= int256(valueToSettle).neg(), $$(ErrorCode(INCORRECT_CASH_BALANCE)));",
+     "after_chars": 92
+    },
+    {
+     "line": 460,
+     "kind": "code",
+     "before": "        require(!_hasCollateral(payer), $$(ErrorCode(ACCOUNT_HAS_COLLATERAL)));",
+     "after_chars": 66
+    },
+    {
+     "line": 464,
+     "kind": "code",
+     "before": "            require(isValidCurrency(localCurrency), $$(ErrorCode(INVALID_CURRENCY)));",
+     "after_chars": 72
+    },
+    {
+     "line": 496,
+     "kind": "code",
+     "before": "        require(!_hasCollateral(payer), $$(ErrorCode(ACCOUNT_HAS_COLLATERAL)));",
+     "after_chars": 66
+    },
+    {
+     "line": 497,
+     "kind": "code",
+     "before": "        require(fc.aggregate < 0, $$(ErrorCode(CANNOT_LIQUIDATE_SUFFICIENT_COLLATERAL)));",
+     "after_chars": 76
+    },
+    {
+     "line": 518,
+     "kind": "code",
+     "before": "        require(!_hasCollateral(account), $$(ErrorCode(ACCOUNT_HAS_COLLATERAL)));",
+     "after_chars": 68
+    },
+    {
+     "line": 519,
+     "kind": "code",
+     "before": "        require(_hasNoAssets(account), $$(ErrorCode(ACCOUNT_HAS_COLLATERAL)));",
+     "after_chars": 65
+    },
+    {
+     "line": 522,
+     "kind": "code",
+     "before": "        require(accountLocalBalance < 0, $$(ErrorCode(INCORRECT_CASH_BALANCE)));",
+     "after_chars": 67
+    },
+    {
+     "line": 535,
+     "kind": "code",
+     "before": "        require(isValidCurrency(localCurrency), $$(ErrorCode(INVALID_CURRENCY)));",
+     "after_chars": 68
+    },
+    {
+     "line": 536,
+     "kind": "code",
+     "before": "        require(isValidCurrency(collateralCurrency), $$(ErrorCode(INVALID_CURRENCY)));",
+     "after_chars": 73
+    },
+    {
+     "line": 537,
+     "kind": "code",
+     "before": "        require(localCurrency != collateralCurrency, $$(ErrorCode(INVALID_CURRENCY)));",
+     "after_chars": 73
+    },
+    {
+     "line": 562,
+     "kind": "code",
+     "before": "                require(_freeCollateral(msg.sender) >= 0, $$(ErrorCode(INSUFFICIENT_FREE_COLLATERAL)));",
+     "after_chars": 90
+    }
+   ]
+  }
+ ]
+}

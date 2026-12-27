@@ -16,7 +16,7 @@ FAMILIES={"SolidiFI":"solidifi","SmartBugs-Wild-clean":"solidifi",
           "LLMAV":"llmav","LLMAV-clean":"llmav"}
 
 
-def balanced_groups(groups, strata, repeats=20):
+def balanced_groups(groups, strata, repeats=20, dataset="B2R"):
     """groups: nonoverlapping lists of names; strata: name->stratum."""
     if repeats<2:
         raise ValueError("at least two repeats required")
@@ -40,7 +40,7 @@ def balanced_groups(groups, strata, repeats=20):
     exposure=collections.Counter()
     results=[]
     for r in range(repeats):
-        rng=splits._rng("B2R","grouped","balanced","time_manipulation",r)
+        rng=splits._rng(dataset,"grouped","balanced","time_manipulation",r)
         priority=list(range(len(groups)));rng.shuffle(priority)
         rank={g:i for i,g in enumerate(priority)}
         test={g for g in order if forced_test[g]==r}
@@ -75,9 +75,10 @@ def balanced_groups(groups, strata, repeats=20):
     return results
 
 
-def balanced_time(files, units, level, repeats):
-    rows={r["name"]:r for r in dataset_b.rows("time_manipulation",dataset="B2R")[0]}
-    strata={n:FAMILIES[rows[n]["source"]]+(":"+str(rows[n]["target"]) if level=="contract" else "") for n in files}
-    results=balanced_groups([g for _,g in units],strata,repeats)
-    return {"version":"mandohgt-splits-v2-time-balanced","dataset":"B2R","protocol":"grouped",
+def balanced_time(files, units, level, repeats, dataset="B2R"):
+    rows={r["name"]:r for r in dataset_b.rows("time_manipulation",dataset=dataset)[0]}
+    source=lambda r:r["pairs_with"] if dataset=="B2W" and not r["target"] else r["source"]
+    strata={n:FAMILIES[source(rows[n])]+(":"+str(rows[n]["target"]) if level=="contract" else "") for n in files}
+    results=balanced_groups([g for _,g in units],strata,repeats,dataset)
+    return {"version":"mandohgt-splits-v2-time-balanced","dataset":dataset,"protocol":"grouped",
             "level":level,"category":"time_manipulation","train_rate":.7,"files":files,"repeats":results}

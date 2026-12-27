@@ -55,7 +55,8 @@ def _units(files, dataset, level, category, protocol):
               "SmartBugs-Wild-clean": "solidifi", "LLMAV": "llmav", "LLMAV-clean": "llmav"}
 
     def stratum(f):
-        return family[rows[f]["source"]] if level == "node" or protocol == "grouped" else "all"
+        source = rows[f]["pairs_with"] if dataset == "B2W" and not rows[f]["target"] else rows[f]["source"]
+        return family[source] if level == "node" or protocol == "grouped" else "all"
 
     if protocol == "fixed":
         return [(stratum(f), [f]) for f in files]
@@ -102,15 +103,15 @@ def _curated_names(category):
 def draw(files, dataset, protocol, level, category, repeats=REPEATS):
     if protocol not in PROTOCOLS:
         raise ValueError(f"unknown split protocol {protocol!r}")
-    if dataset in ("B2", "B2R") and protocol != "grouped":
+    if dataset in ("B2", "B2R", "B2W") and protocol != "grouped":
         raise ValueError("Dataset B2 requires grouped splits")
-    if protocol == "grouped" and dataset not in ("B", "B2", "B2R"):
+    if protocol == "grouped" and dataset not in ("B", "B2", "B2R", "B2W"):
         raise ValueError("the grouped protocol is defined for Dataset B")
     files = sorted(files)
     units = _units(files, dataset, level, category, protocol)
-    if dataset == "B2R" and category == "time_manipulation":
+    if dataset in ("B2R", "B2W") and category == "time_manipulation":
         from mandohgt.b2r_splits import balanced_time
-        return balanced_time(files, units, level, repeats)
+        return balanced_time(files, units, level, repeats, dataset)
     out = []
     for r in range(repeats):
         rng = _rng("B2" if dataset == "B2R" else dataset, protocol, level, category, r)
