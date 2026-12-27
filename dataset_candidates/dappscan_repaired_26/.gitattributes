@@ -1,0 +1,10 @@
+# Preserve the archived byte streams on systems with core.autocrlf enabled.
+dataset_b_repaired/*.sol -text
+dataset_b_repaired.json -text
+DATASET_B_REPAIR_AUDIT.md -text
+validation/** -text
+*.py text eol=lf
+README.md text eol=lf
+HANDOFF.md text eol=lf
+SHA256SUMS text eol=lf
+.gitattributes text eol=lf
