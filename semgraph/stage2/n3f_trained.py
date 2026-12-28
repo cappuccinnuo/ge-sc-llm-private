@@ -1,7 +1,7 @@
 """Two questions about N3 on B2R. ``docker/stage2_n3f_trained.sh`` calls it.
 
     confirm   Does the untaught attention head hold up as the one-network N3? Seeds 2 and 3 of
-              ``attention`` and ``readout`` from ``n3f_locate`` (70 fits), judged on those two seeds.
+              ``attention`` and ``readout`` from ``n3f_locate`` (140 fits), judged on those two seeds.
     gate      Does light training make Qwen better at telling guilty functions from safe ones?
               Five readers (``n3f_qwen``) against a classifier on the frozen vectors, no graph fits.
     pilot     Does that help the network? Ten more readers and 70 fits, seed 1. Needs a passed gate.
@@ -20,9 +20,11 @@ finished fits stay valid.
 """
 import argparse
 import copy
+import csv
+import hashlib
+import io
 import json
 import math
-import multiprocessing as mp
 import os
 import time
 from pathlib import Path
@@ -91,9 +93,23 @@ def write_answers(args, functions, base, log=print):
     dev, digests = device.resolve(args.device), {}
     read = {h: W.load(args.out / "readers", functions, h, base) for h in W.SINGLE + W.PAIRS}
     S.require(all(v is not None for v in read.values()), "Some trained readers are missing")
+    identities = _reader_digests(args, W.SINGLE + W.PAIRS)
     for c in I.CATEGORIES:
         source, part = R.source(args, c), functions.part[c]
         S.require(list(source.keys) == part["key"], f"{c}: changed function order")
+
+        path = answers_path(args, c)
+        stamp = path.with_suffix(".json")
+        inputs = I.sha(code_sha(), R.settings_of(args), identities, part["key"], part["fold"].tolist(),
+                       part["real"].tolist(), source.labels.tolist())
+        if stamp.exists():
+            meta = json.loads(stamp.read_text())
+            S.require(meta["inputs"] == inputs and meta["sha256"] == S.digest_file(path),
+                      f"Changed answers or settings in {path}. Use a new OUT.")
+            with np.load(path) as z:
+                digests[c] = answer_digest(z)
+            log(f"N3F_TRAINED_ANSWERS {c} cached=1")
+            continue
 
         def trained(h):
             return np.array([read[h].get((k, c), np.nan) for k in part["key"]])
@@ -103,11 +119,11 @@ def write_answers(args, functions, base, log=print):
         for name in ANSWERED:
             S.require(np.array_equal(np.isfinite(arrays[name]), np.broadcast_to(part["real"], arrays[name].shape)),
                       f"{c}: incomplete {name} answers")
-        path = answers_path(args, c)
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".tmp.npz")
         np.savez(tmp, **arrays)
         tmp.replace(path)
+        R.write(stamp, Q.dumps(dict(inputs=inputs, sha256=S.digest_file(path))))
         digests[c] = answer_digest(arrays)
         log(f"N3F_TRAINED_ANSWERS {c} functions={len(part['key'])} answered={int(part['real'].sum())}")
     return digests
@@ -115,7 +131,7 @@ def write_answers(args, functions, base, log=print):
 
 def answer_digest(arrays):
     """Of the content: a zip file's bytes change with its time stamps."""
-    return I.sha({n: [list(np.shape(arrays[n])), S.folds.hashlib.sha256(np.ascontiguousarray(arrays[n]).tobytes()).hexdigest()]
+    return I.sha({n: [list(np.shape(arrays[n])), hashlib.sha256(np.ascontiguousarray(arrays[n]).tobytes()).hexdigest()]
                   for n in ("node", "fold") + ANSWERED})
 
 
@@ -124,9 +140,12 @@ def answer_block(data, answers, version, fold, train_files):
     S.require(np.array_equal(answers["node"], data.slots["llm"]), f"{data.category}: answers belong to other nodes")
     z = answers[version][fold]
     inside = np.isin(data.node_file[answers["node"]], [data.file_index[f] for f in train_files])
+    S.require(np.array_equal(inside, answers["fold"] != fold),
+              f"{data.category}: answer folds disagree with the graph split")
     has = np.isfinite(z)
     # The answers of the readers of this test fold, about training contracts only, set the scale.
     fit = z[inside & has]
+    S.require(fit.size, f"{data.category}: no training answers for fold {fold}")
     out = np.zeros((len(data.nodes), 2), dtype=np.float32)
     out[answers["node"][has], 0] = (z[has] - fit.mean()) / max(fit.std(), 1e-6)
     out[answers["node"][has], 1] = 1
@@ -176,25 +195,7 @@ def gate_verdict(table):
             "reasons": [] if gain > 0 else [f"DAppSCAN: trained reader {gain:+.2f} AUC points against the frozen one"]}
 
 
-def gate(args, log=print):
-    from semgraph.stage2 import device
-    base, functions = X.base_cache(args), W.Functions(args, log)
-    W.make(args, functions, W.SINGLE, args.out / "readers", base, log)
-    read = {h: W.load(args.out / "readers", functions, h, base) for h in W.SINGLE}
-    dev, cells = device.resolve(args.device), {}
-    for c in I.CATEGORIES:
-        source, p = R.source(args, c), functions.part[c]
-        n = len(p["key"])
-        scores = {a: np.full(n, -np.inf) for a in ("asked", "probe", "trained")}
-        yes, _ = base.functions("yes", p["key"], c)
-        probes = _single_probes(source, p["real"], base, args, dev)
-        for k in S.KF:
-            m = np.flatnonzero(p["real"] & (p["fold"] == k))
-            scores["asked"][m] = yes[m, 0]
-            scores["probe"][m] = probes[k][m]
-            scores["trained"][m] = [read[(k,)][p["key"][i], c] for i in m]
-        cells[c] = gate_cells(functions, c, scores)
-        log(f"N3F_TRAINED_GATE {c} {json.dumps(cells[c])}")
+def gate_table(cells):
     table = {}
     for fam in Q.FAMILIES:
         for name in ("functions", "contracts", "new functions"):
@@ -202,8 +203,51 @@ def gate(args, log=print):
             if part:
                 table.setdefault(fam, {})[name] = dict({a: float(np.mean([x[a] for x in part])) for a in part[0]},
                                                        categories=len(part))
+    return table
+
+
+def gate_signature(args):
+    return I.sha(VERSION, code_sha(), W.design(), R.settings_of(args), S.SPLIT, S.PROTOCOL)
+
+
+def gate(args, log=print, *, reuse=False):
+    from semgraph.stage2 import device
+    base, functions = X.base_cache(args), W.Functions(args, log)
+    W.make(args, functions, W.SINGLE, args.out / "readers", base, log)
+    if reuse and (args.out / "gate-complete.json").is_file():
+        doc = checked_gate(args)
+        log(f"N3F_TRAINED_GATE_DONE {'PASS' if doc['decision']['pass'] else 'STOP'} cached=1 report={args.out / 'gate.md'}")
+        return doc
+    read = {h: W.load(args.out / "readers", functions, h, base) for h in W.SINGLE}
+    dev, cells = device.resolve(args.device), {}
+    for c in I.CATEGORIES:
+        source, p = R.source(args, c), functions.part[c]
+        n = len(p["key"])
+        scores = {a: np.full(n, -np.inf) for a in ("asked", "probe", "trained")}
+        yes, found = base.functions("yes", p["key"], c)
+        S.require(found[p["real"]].all(), f"{c}: missing frozen answers")
+        probes = _single_probes(source, p["real"], base, args, dev)
+        for k in S.KF:
+            m = np.flatnonzero(p["real"] & (p["fold"] == k))
+            scores["asked"][m] = yes[m, 0]
+            scores["probe"][m] = probes[k][m]
+            scores["trained"][m] = [read[(k,)][p["key"][i], c] for i in m]
+        S.require(all(np.isfinite(z[p["real"]]).all() for z in scores.values()), f"{c}: invalid gate scores")
+        cells[c] = gate_cells(functions, c, scores)
+        # Store only scored examples, so the reader gate can be replayed without weights.
+        use = p["real"]
+        path = args.out / "scores-gate" / f"{c}.npz"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp.npz")
+        np.savez_compressed(tmp, **{a: z[use] for a, z in scores.items()},
+                            **{k: np.asarray(p[k])[use] for k in ("at", "label", "fold", "key", "source", "vulnerable")})
+        tmp.replace(path)
+        log(f"N3F_TRAINED_GATE {c} {json.dumps(cells[c])}")
+    table = gate_table(cells)
     doc = dict(version=VERSION, design=W.design(), code=S.digest_file(W.__file__), table=table, by_category=cells,
-               decision=gate_verdict(table), readers=_reader_digests(args, W.SINGLE))
+               decision=gate_verdict(table), readers=_reader_digests(args, W.SINGLE),
+               signature=gate_signature(args),
+               scores={c: S.digest_file(args.out / "scores-gate" / f"{c}.npz") for c in I.CATEGORIES})
     title = {"asked": "Qwen asked directly, not trained", "probe": "classifier on frozen Qwen vectors", "trained": "trained Qwen"}
     d = doc["decision"]
     out = ["# Does light training make Qwen a better judge of functions?", "",
@@ -218,6 +262,8 @@ def gate(args, log=print):
     text = "\n".join(out) + "\n"
     R.write(args.out / "gate.md", text)
     R.write(args.out / "gate.json", Q.dumps(doc))
+    R.write(args.out / "gate-complete.json", Q.dumps({name: S.digest_file(args.out / name)
+                                                       for name in ("gate.json", "gate.md")}))
     log(text)
     log(f"N3F_TRAINED_GATE_DONE {'PASS' if d['pass'] else 'STOP'} report={args.out / 'gate.md'}")
     return doc
@@ -235,12 +281,22 @@ def _reader_digests(args, helds):
     return {W.stem(h): S.digest_file(args.out / "readers" / f"{W.stem(h)}.npz") for h in helds}
 
 
-def passed_gate(args):
+def checked_gate(args):
     path = args.out / "gate.json"
     S.require(path.is_file(), "Run gate first.")
     doc = json.loads(path.read_text())
-    S.require(doc["code"] == S.digest_file(W.__file__) and doc["readers"] == _reader_digests(args, W.SINGLE)
+    marker = args.out / "gate-complete.json"
+    S.require(marker.is_file() and S.digest_file(path) == json.loads(marker.read_text())["gate.json"]
+              and doc.get("signature") == gate_signature(args) and set(doc["by_category"]) == set(I.CATEGORIES)
+              and doc["table"] == gate_table(doc["by_category"])
+              and all(doc["scores"][c] == S.digest_file(args.out / "scores-gate" / f"{c}.npz") for c in I.CATEGORIES)
+              and doc["code"] == S.digest_file(W.__file__) and doc["readers"] == _reader_digests(args, W.SINGLE)
               and doc["decision"] == gate_verdict(doc["table"]), "The gate belongs to other readers. Run gate again.")
+    return doc
+
+
+def passed_gate(args):
+    doc = checked_gate(args)
     S.require(doc["decision"]["pass"], "The gate said STOP: " + "; ".join(doc["decision"]["reasons"]))
 
 
@@ -318,49 +374,8 @@ def _fit(job):
 
 
 def fit_all(args, seeds, log=print):
-    """Fit what is missing, several fits at a time when the GPU allows it."""
-    from concurrent.futures import ProcessPoolExecutor, as_completed
-
-    from semgraph.stage2 import device
-    dev, settings = device.resolve(args.device, graph=True), R.settings_of(args)
-    count, start, done = R.workers(args, dev), time.monotonic(), 0
-    jobs = {(s, c): [(args.out, v, s, k, settings, args.batch) for v in ANSWERED for k in S.KF
-                     if not (fold_dir(args.out, v, s, c, k) / "result.json").exists()]
-            for s in seeds for c in I.CATEGORIES}
-    total = sum(map(len, jobs.values()))
-    log(f"N3F_TRAINED_FITS fits={total} of {len(ANSWERED) * len(seeds) * len(I.CATEGORIES) * 5} workers={count} device={dev}")
-    for (seed, c), todo in jobs.items():
-        while todo:
-            n, budget, retry = min(count, len(todo)), None, []
-
-            def record(job, seconds):
-                nonlocal done
-                if seconds is None:
-                    retry.append(job)
-                    return
-                done += 1
-                spent = (time.monotonic() - start) / 60
-                log(f"N3F_TRAINED_FIT {c} {job[1]} seed={seed} fold={job[3]} seconds={seconds:.0f} complete={done}/{total} "
-                    f"remaining_minutes={spent / done * (total - done):.0f}")
-            if n == 1:
-                _init(args, c, dev, 1, None)
-                for j in todo:
-                    record(j, _fit(j))
-                S.require(not retry, "One fit does not fit on this GPU. Free GPU memory first.")
-                break
-            if dev != "cpu":
-                import torch
-                free, whole = torch.cuda.mem_get_info(dev)
-                budget = max(.02, min(1., .92 * free / whole / n))
-            with ProcessPoolExecutor(n, mp_context=mp.get_context("spawn"), initializer=_init,
-                                     initargs=(args, c, dev, n, budget)) as pool:
-                running = {pool.submit(_fit, j): j for j in todo}
-                for f in as_completed(running):
-                    record(running[f], f.result())
-            if retry:
-                count = max(1, n // 2)
-                log(f"N3F_FEWER_WORKERS {count} retry={len(retry)}")
-            todo = retry
+    from semgraph.stage2 import n3f_trained_tune as tune
+    tune.train_missing(args, args.out, ANSWERED, seeds, answered=True, log=log)
 
 
 def read_fit(args, version, c, s, k, stamps, settings, split, digest):
@@ -375,6 +390,7 @@ def read_fit(args, version, c, s, k, stamps, settings, split, digest):
     S.require(result["config_sha256"] == train.digest(cfg) and cfg["n3f"] == want and cfg["split_sha256"] == split
               and (cfg["category"], cfg["fold"], cfg["seed"], cfg["batch_files"]) == (c, k, s, args.batch),
               f"{folder} was made with other settings, answers or code. Set OUT to a new name.")
+    S.require(set(result["prediction_sha256"]) == {"files", "nodes"}, f"Missing prediction digests in {folder}")
     for table, sha in result["prediction_sha256"].items():
         S.require(S.digest_file(folder / (table + ".csv.gz")) == sha, f"Changed predictions in {folder}")
     stamp = result["audit"]["local_train_sha256"]
@@ -490,7 +506,8 @@ def markdown(doc, arms, title, good, bad, rule):
     d = doc["decision"]
     out = [f"# {title}", "", f"**{good}**" if d["pass"] else f"**{bad}**: " + "; ".join(d["reasons"]), "", rule, "",
            f"Seeds {', '.join(map(str, doc['seeds']))}. Buggy-F1 and Macro-F1 follow MANDO-HGT: argmax, best two of five folds. "
-           "All-five means are also shown."]
+           "All-five means are also shown. "
+           f"Per-category and per-seed scores are in [{doc['study']}-metrics.csv]({doc['study']}-metrics.csv)."]
     keys = ("buggy_upstream", "macro_upstream", "buggy_mean", "macro_mean")
     for task, name in (("contract", "Contracts"), ("line", "Lines")):
         t = doc[task]
@@ -512,11 +529,30 @@ def markdown(doc, arms, title, good, bad, rule):
     return "\n".join(out) + "\n"
 
 
+def metrics_csv(doc):
+    """Reuse the MANDO-HGT scorer. Average metrics after scoring each category and seed."""
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+    writer.writerow(["task", "category", "seed", "arm", "buggy_f1_best2", "macro_f1_best2",
+                     "buggy_f1_all5", "macro_f1_all5"])
+    for task in S.TASKS:
+        t = doc[task]
+        summaries = {seed: S.summary(cells) for seed, cells in t["folds"].items()}
+        summaries["mean"] = next(iter(t["comparisons"].values()))["summary"]
+        for seed, rows in summaries.items():
+            for category, scores in rows.items():
+                for name, v in scores.items():
+                    writer.writerow([task, category, seed, name, v["buggy_upstream"], v["macro_upstream"],
+                                     v["buggy_mean"], v["macro_mean"]])
+    return buf.getvalue()
+
+
 def finish(args, doc, text, log):
     stem = doc["study"]
     R.write(args.out / f"{stem}.md", text)
     R.write(args.out / f"{stem}.json", Q.dumps(doc))
-    names = [f"{stem}.md", f"{stem}.json"] + [f"scores-{stem}/{c}.npz" for c in I.CATEGORIES]
+    R.write(args.out / f"{stem}-metrics.csv", metrics_csv(doc))
+    names = [f"{stem}.md", f"{stem}.json", f"{stem}-metrics.csv"] + [f"scores-{stem}/{c}.npz" for c in I.CATEGORIES]
     R.write(args.out / f"{stem}-complete.json", Q.dumps(dict(seeds=doc["seeds"], code=doc["code"], files={
         n: S.digest_file(args.out / n) for n in names})))
     log(text)
@@ -547,19 +583,45 @@ def pilot_report(args, log=print):
 
 # --------------------------------------------------------------------------- steps
 
+def verify_locate(args, seeds, versions, *, required):
+    """Verify each existing completion record, including both held-out prediction tables."""
+    from semgraph.stage2.n3f import graph as G
+    largs = locate_args(args, seeds, versions)
+    stamps, count, code, settings = {}, 0, L.code_sha(), R.settings_of(args)
+    for c in I.CATEGORIES:
+        split = S.folds.digest(S.folds.category_split(c, "contract"))
+        for v in versions:
+            for seed in seeds:
+                for k in S.KF:
+                    path = L.fold_dir(args.locate, v, seed, c, k) / "result.json"
+                    if not path.is_file():
+                        S.require(not required, f"Missing {path} from the finished Locate pilot")
+                        continue
+                    expected = {"files", "nodes"} if v == "readout" else {"files", "nodes", "functions"}
+                    result = json.loads(path.read_text())
+                    cfg = result["config"]
+                    name = G.spec_of("contract", "llm")["name"] if v == "readout" else f"N3F-locate-{v}"
+                    S.require(cfg["arm"]["name"] == name and not cfg["inner_threshold"], f"Incompatible arm in {path}")
+                    S.require(set(result["prediction_sha256"]) == expected,
+                              f"Incomplete prediction digests in {path}")
+                    L.read_fit(largs, v, c, seed, k, stamps, code, settings, split)
+                    count += 1
+    return count
+
+
 def confirm(args, log=print):
+    from semgraph.stage2 import n3f_trained_tune as tune
     largs = locate_args(args, CONFIRM_SEEDS, ("readout", "attention"))
     X._confirmation(largs)
-    L.train_all(largs, log)
+    X._line_reference(largs)
+    verify_locate(args, largs.seeds, largs.versions, required=False)
+    tune.train_missing(largs, args.out, largs.versions, largs.seeds, answered=False, log=log)
     return confirm_report(args, log)
 
 
 def pilot(args, log=print):
     passed_gate(args)
-    for c in I.CATEGORIES:                                 # the finished network this pilot is compared with
-        for k in S.KF:
-            folder = L.fold_dir(args.locate, "attention", 1, c, k)
-            S.require((folder / "result.json").is_file(), f"Missing {folder} from the finished Locate pilot")
+    verify_locate(args, PILOT_SEEDS, ("attention",), required=True)
     base, functions = X.base_cache(args), W.Functions(args, log)
     W.make(args, functions, W.PAIRS, args.out / "readers", base, log)
     write_answers(args, functions, base, log)
@@ -568,18 +630,31 @@ def pilot(args, log=print):
 
 
 def check(args, log=print):
-    """Everything the study needs, without a GPU, a model or training."""
-    X._confirmation(locate_args(args, (1, 2, 3), ("attention",)))
-    X._line_reference(locate_args(args, (1, 2, 3), ("attention",)))
+    """Validate the reference fits and inputs without loading a model onto the GPU."""
+    largs = locate_args(args, (1, 2, 3), ("attention",))
+    confirmation = X._confirmation(largs)
+    X._line_reference(largs)
+    log("N3F_TRAINED_REFERENCES_OK seeds=1,2,3 tasks=line,contract")
+    have = verify_locate(args, PILOT_SEEDS, ("attention",), required=True)
+    earlier = verify_locate(args, CONFIRM_SEEDS, ("attention", "readout"), required=False)
     base, functions = X.base_cache(args), W.Functions(args, log)
+    for c in I.CATEGORIES:
+        X._frozen_contracts(largs, R.source(args, c), confirmation)
+        for feature in (args.feature, "yes"):
+            values, found = base.functions(feature, functions.part[c]["key"], c)
+            S.require(found.all() and np.isfinite(values).all(), f"{c}: missing or invalid {feature} inputs")
+            del values
+        log(f"N3F_TRAINED_INPUTS_OK {c} functions={len(functions.part[c]['key'])}")
     for h in W.SINGLE + W.PAIRS:
         pools, asked = functions.pools(h), functions.asked(h)
         S.require(all(k in base.where for k in asked), "The finished vectors lack some functions")
         log(f"N3F_TRAINED_READER {W.stem(h)} guilty={sum(len(p[0]) for p in pools.values())} near={sum(len(p[1]) for p in pools.values())} "
             f"clean={sum(len(p[2]) for p in pools.values())} questions={sum(map(len, asked.values()))}")
-    have = sum((L.fold_dir(args.locate, "attention", 1, c, k) / "result.json").is_file() for c in I.CATEGORIES for k in S.KF)
-    log(f"N3F_TRAINED_CHECK_OK finished_attention_fits={have}/{5 * len(I.CATEGORIES)} locate={args.locate} out={args.out}")
-    S.require(have == 5 * len(I.CATEGORIES), "The Locate pilot is not in this folder. Check N3F_WORK.")
+    log("N3F_TRAINED_WEIGHTS checking local snapshot")
+    log(f"N3F_TRAINED_WEIGHTS local={W.offline_snapshot(args, base)}")
+    n = len(I.CATEGORIES) * len(S.KF)
+    log(f"N3F_TRAINED_CHECK_OK finished_attention_fits={have}/{n} confirm_cached={earlier}/{4*n} "
+        f"confirm_pending={4*n-earlier} pilot_max={2*n} locate={args.locate} out={args.out}")
 
 
 def main(argv=None):
@@ -600,6 +675,8 @@ def main(argv=None):
     for name in (args.run, args.out, args.locate_out):
         if not name or Path(name).name != name or name in (".", ".."):
             p.error("RUN, OUT and LOCATE_OUT are folder names")
+    if args.batch <= 0:
+        p.error("Use the positive batch size of the archived run")
     if args.workers != "auto" and not (args.workers.isdigit() and int(args.workers) > 0):
         p.error("Use auto or a positive worker count")
     stem = f"{args.model}-{args.names}-{args.base}"
@@ -619,14 +696,17 @@ def main(argv=None):
     elif args.mode == "pilot":
         pilot(args, R.log)
     elif args.mode == "run":
+        verify_locate(args, PILOT_SEEDS, ("attention",), required=True)
         confirm(args, R.log)
-        if gate(args, R.log)["decision"]["pass"]:
+        if gate(args, R.log, reuse=True)["decision"]["pass"]:
             pilot(args, R.log)
         else:
             R.log("N3F_TRAINED_STOPPED the gate did not pass, so the ten further readers and 70 fits were not run")
     else:
         for name, build in (("confirm", confirm_report), ("pilot", pilot_report)):
             if (args.out / f"{name}.json").is_file():
+                if name == "pilot":
+                    passed_gate(args)
                 build(args, R.log)
 
 

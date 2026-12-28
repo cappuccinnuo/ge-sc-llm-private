@@ -25,7 +25,8 @@ def quiet(_):
 
 
 @pytest.fixture
-def functions(study):  # noqa: F811
+def functions(study, tiny, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(W, "offline_snapshot", lambda args, base: tiny)
     study.args.locate, study.args.out = study.args.root / "locate" / "main", study.args.root / "trained" / "main"
     return W.Functions(study.args, quiet)
 
@@ -190,7 +191,8 @@ def test_answer_block_is_scaled_on_training_contracts_only(setup):  # noqa: F811
     slots = data.slots["llm"]
     z = np.random.default_rng(0).normal(3, 5, (5, len(slots)))
     z[:, 4] = np.nan
-    a = dict(node=slots, trained=z)
+    split = np.array([int(data.files[i] in train) for i in data.node_file[slots]])
+    a = dict(node=slots, trained=z, fold=split)
     block = T.answer_block(data, a, "trained", 0, train)
     inside = np.isin(data.node_file[slots], [data.file_index[f] for f in train]) & np.isfinite(z[0])
     v = block[slots[inside], 0]
@@ -198,8 +200,10 @@ def test_answer_block_is_scaled_on_training_contracts_only(setup):  # noqa: F811
     assert block[slots[4]].tolist() == [0, 0] and block[:, 1].sum() == len(slots) - 1
     changed = z.copy()
     changed[0, ~inside] += 100
-    again = T.answer_block(data, dict(node=slots, trained=changed), "trained", 0, train)
+    again = T.answer_block(data, dict(node=slots, trained=changed, fold=split), "trained", 0, train)
     np.testing.assert_array_equal(again[slots[inside]], block[slots[inside]])
+    with pytest.raises(ValueError, match="answer folds"):
+        T.answer_block(data, dict(a, fold=1 - split), "trained", 0, train)
     with pytest.raises(ValueError, match="other nodes"):
         T.answer_block(data, dict(node=slots[::-1], trained=z), "trained", 0, train)
 
@@ -249,6 +253,7 @@ def test_study_end_to_end(study, functions, monkeypatch):  # noqa: F811
     assert doc["seeds"] == [2, 3] and len(pairs := T.pair(doc, "contract", "readout")["by_seed"]) == 2 and all(map(np.isfinite, pairs))
     assert sum("N3F_LOCATE_FIT" in s for s in log) == 20 and all(p.read_bytes() == b for p, b in old.items())
 
+    assert T.verify_locate(args, (2, 3), ("attention", "readout"), required=True) == 20
     with pytest.raises(ValueError, match="Run gate first"):
         T.pilot(args, log.append)
     monkeypatch.setattr(T, "gate_verdict", lambda t: {"pass": False, "gain": -1., "reasons": ["no"]})
@@ -259,6 +264,15 @@ def test_study_end_to_end(study, functions, monkeypatch):  # noqa: F811
     monkeypatch.setattr(W.Reader, "fit", lambda *a, **k: pytest.fail("Trained a finished reader again"))
     T.gate(args, log.append)
     assert len(list((args.out / "readers").glob("*.pt"))) == 5
+    monkeypatch.setattr(T, "_single_probes", lambda *a: pytest.fail("Recomputed a finished gate"))
+    assert T.gate(args, log.append, reuse=True)["decision"]["pass"]
+    args.dim += 1
+    with pytest.raises(ValueError, match="Run gate again"):
+        T.passed_gate(args)
+    args.dim -= 1
+    (args.out / "scores-gate" / f"{CATEGORY}.npz").write_bytes(b"changed")
+    with pytest.raises(ValueError, match="Run gate again"):
+        T.passed_gate(args)
 
 
 def test_pilot_end_to_end(study, functions, monkeypatch):  # noqa: F811
@@ -291,6 +305,7 @@ def test_pilot_end_to_end(study, functions, monkeypatch):  # noqa: F811
     assert first["config"]["n3f"]["head"]["compare"] is False
     # Resumes without new work, and refuses changed answers.
     log.clear()
+    monkeypatch.setattr(T, "probe_answers", lambda *a: pytest.fail("Rebuilt completed answers"))
     assert T.pilot(args, log.append)["contract"] == doc["contract"]
     assert not any("ADAPTER" in s or "TRAINED_FIT " in s for s in log)
     a["trained"][0, 0] += 1
@@ -339,3 +354,23 @@ def test_launcher_passes_its_paths_and_refuses_an_unknown_step(tmp_path):
         assert f"OFFLINE=1 args=-u -m semgraph.stage2.n3f_trained {mode} " in got.stdout
         assert "--run real-line-max --locate-out main --out main --batch 256" in got.stdout
     assert run("train").returncode == 2 and run().returncode == 2
+
+
+def test_tuner_real_training_only_prefix(study, monkeypatch):  # noqa: F811
+    import threading
+    from semgraph.stage2 import n3f_trained_tune as tune, local
+    monkeypatch.setattr(tune.train, "EPOCHS", 50)
+    monkeypatch.setattr(tune.old, "_worker", {"barrier": threading.Barrier(1)})
+    actual = local.cross_fit
+    seen = []
+
+    def fit(data, x, files, dev, *, training_only):
+        assert training_only and set(files) == set(study.plan[0][0])
+        seen.append(True)
+        return actual(data, x, files, dev, training_only=training_only)
+
+    monkeypatch.setattr(local, "cross_fit", fit)
+    before = set(study.args.root.rglob("*"))
+    trial = tune._probe(study.args, CATEGORY, "cpu", 1)
+    assert seen == [True] and trial["start"] < trial["warm"] < trial["end"]
+    assert set(study.args.root.rglob("*")) == before

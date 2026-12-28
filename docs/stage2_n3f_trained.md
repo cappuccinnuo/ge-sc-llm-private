@@ -1,82 +1,75 @@
-# Seeds 2 and 3 of the attention network, and a lightly trained Qwen
+# B2R attention confirmation and Qwen LoRA pilot
 
-## Why
-
-The Locate-then-Judge pilot (seed 1) stopped: contracts 82.58 against 82.76 for today's N3. Its scores show:
-
-* The version whose attention is not taught where to look was the best (83.97 contracts, 94.67 lines). It was one
-  of five versions, picked after seeing the result, so it needs seeds that did not pick it.
-* On DAppSCAN, finding the function is not the main limit. When a guilty function is already ranked first, 53 to 67%
-  of the contracts are detected by the versions with Qwen. The decision whether it is really broken is weak
-  (contract AUC about 66).
-* New heads, averaging seeds and similarity to known functions gave no reliable gain. Exchanging the reader did:
-  worst-function contracts score 79.3 with GraphCodeBERT and 82.5 with the frozen Qwen (three seeds).
-
-Qwen has only been used frozen. It has never seen a B2R label. The pilot trains it lightly.
+Seed 1 of the Locate study put the unsupervised attention head first among five candidates on contract Buggy-F1 (83.97). Selection used this seed. The confirmation therefore compares attention and readout on seeds 2 and 3 only. The LoRA pilot asks a separate question about the value of fitting the reader to the training labels.
 
 ## What runs
 
-| Step | Question | Cost |
+| Step | Computation | Maximum new work |
 |---|---|---|
-| `confirm` | Do the attention network's results hold on seeds 2 and 3? | 70 fits |
-| `gate` | Is a trained Qwen a better judge of functions than a classifier on its frozen vectors? | 5 short Qwen trainings |
-| `pilot` | Does that help the network? Only after a passed gate | 10 more Qwen trainings, 70 fits, seed 1 |
+| `check` | Validate previous inputs, scores, fold assignments, model files and task counts | CPU only |
+| `bench` | Time up to 20 LoRA steps and 600 answer requests on a disposable reader | No saved fits |
+| `confirm` | Readout and attention, each on seeds 2 and 3 | 2 heads × 2 seeds × 7 categories × 5 folds = **140 graph fits** |
+| `gate` | Compare three readers on out-of-fold examples | 5 LoRA fits |
+| `pilot` | Compare two new answers with the finished seed-1 attention model | 10 additional LoRA fits and 2 arms × 7 categories × 5 folds = **70 graph fits** |
+
+Each graph fit supplies both line and contract predictions. The two tasks share that fit. A full run adds up to 210 graph fits and 15 LoRA fits. The 35 seed-1 attention fits already on disk provide the frozen control. The Qwen benchmark estimates only reader time. Graph tuning, graph training, scoring and input checks take additional time.
+
+## Installation and launch
+
+On the original AutoDL instance, keep `/root/autodl-tmp/n3f-context` intact. Download the pinned `docker/n3f_trained_api.py` Git blob through the authenticated GitHub API, verify its release SHA-256 and run it with `python3 -IB`. Supply a token with Contents read permission on standard input. The installer authenticates the old installer by SHA-256, reuses files matching the expected Git object IDs, downloads the remainder and verifies the staged directory before publishing it. The token stays out of the command line, checkout and training logs.
+
+Run each step after the preceding command succeeds.
 
 ```bash
-bash docker/stage2_n3f_trained.sh check      # a few minutes, no GPU: references, labels, counts
-bash docker/stage2_n3f_trained.sh bench      # a few minutes: times Qwen training and prints an estimate
-bash docker/stage2_n3f_trained.sh run        # confirm, gate, and the pilot if the gate passes
+cd /root/autodl-tmp/n3f-trained
+bash run.sh check
+bash run.sh bench
+DEVICE=auto WORKERS=auto bash run.sh run
 ```
 
-Each step also runs alone. Everything resumes after an interruption; at most one Qwen training is repeated.
-Nothing is downloaded: Qwen must be where the finished vector step found it (`HF_HOME`, or `N3F_MODEL_DIR` if
-that was used). `peft` is not needed. The output is in
-`$B2R_HOME/semgraph-stage2-n3f/trained/7b-aliased-original-main/`: `confirm.md`, `gate.md`, `pilot.md`, the same as
-`.json`, every held-out score in `scores-*/`, the answers and the trained matrices in `answers/` and `readers/`.
+The wrapper verifies the installed files before each launch. It uses the existing Python environment under `/root/autodl-tmp/b2r4090/train`. Long jobs run under `nohup` with an exclusive lock. To reconnect to a running job use `tail -n 40 -F /root/autodl-tmp/n3f-trained/run.log`. After a stopped process, repeat `bash run.sh run` to resume. A second invocation during training is refused. The wrapper also accepts `confirm`, `gate`, `pilot` and `report`.
 
-## How Qwen is trained
+A full Git checkout can invoke the same study directly.
 
-* Same prompt and question as the frozen reader. The answer yes or no comes from the line labels: a function is guilty
-  when a labelled line lies in it. A text labelled both ways in the training contracts gets the mean.
-* Low-rank matrices (rank 16) on the query and value projections. Qwen's own weights stay fixed. Two passes, 16
-  examples per step, learning rate 1e-4. These are ordinary values and are not tuned on B2R.
-* All guilty functions, and twice as many safe ones: half from vulnerable contracts, half from clean ones, drawn
-  anew for the second pass.
-* One reader serves all seven bug types, because the B2R folds hold the same source files for every type. It sees the
-  same function under several questions, so it also learns which type a bug is. That matters on DAppSCAN, where
-  the clean contracts of one type contain bugs of another.
+```bash
+export B2R_HOME=/root/autodl-tmp/b2r4090
+export HF_HOME=/root/n3f-huggingface
+export HF_HUB_CACHE="$HF_HOME/hub"
+bash docker/stage2_n3f_trained.sh check
+bash docker/stage2_n3f_trained.sh bench
+DEVICE=auto WORKERS=auto bash docker/stage2_n3f_trained.sh run
+```
 
-## No answer from a reader that has seen the contract
+Both paths use `BASE=original`, `NAMES=aliased`, `MODEL=7b`, `FEATURE=question@0.75`, `DIM=512`, `RUN=real-line-max`, `LOCATE_OUT=main` and `BATCH=256`. These must match the archived run. The study reads the local Qwen2.5-Coder-7B-Instruct snapshot that generated the vectors. A migrated snapshot with changed file metadata is checked against the saved digests locally. A missing snapshot requires restoring the original model cache. No model download or vector generation runs here.
 
-A trained reader's answers about its own training functions look too good. A network trained on them would trust them
-too much on new contracts. So the answer about a contract in fold `j`, when fold `k` is the test fold, comes from a
-reader trained without `j` and `k`. That takes 5 + 10 readers. A held-out source file is
-left out for all seven bug types at once. For the same reason the network receives the reader's answer (one number) next to the frozen
-vector, not the trained vector: vectors of different readers do not share their axes, the yes/no answer does.
+## Adaptive graph scheduling
 
-Exact copies of a function can still occur in training and test contracts, and SolidiFI injects each type's bugs into
-the same 50 base contracts. That is part of the file-level folds of MANDO-HGT and holds for every version. The gate also reports functions without such a copy.
+On CUDA the runner uses the N3v2 worker pool, thread limits, memory checks and throughput ranking. At first use in each category it measures the frozen readout on the training partition of fold 0 using the real graph and vectors. Separate processes discard the timing models. A warm-up epoch precedes three timed epochs. No held-out predictions or F1 values are used in scheduling.
 
-## Versions of the pilot
+The search tries one through six workers, limited by available cores, RAM, GPU memory and pending fits. It compares one thread with up to four threads per worker. A positive integer in `WORKERS` sets a ceiling. Selection accounts for partially filled final waves and favors fewer workers within 3% of peak estimated throughput. It keeps the archived batch size, training schedule, seeds and scoring unchanged. Readout is a timing proxy for the attention arms. The measurements do not guarantee the fastest setting for every head.
 
-Same attention network, folds, inputs and seed. Only the added number differs.
+Check `N3F_HGT_TRY`, `N3F_HGT_SELECT`, `N3F_HGT_CACHE` and `N3F_HGT_BACKOFF`. A profile depends on hardware, code, store manifests, split and settings. Free memory is checked again before dispatch. On memory exhaustion the launcher drains running jobs, reduces concurrency and retries pending work. If a single fit fails, free memory before resuming. `N3_RETUNE=1` requests fresh timings. CPU execution uses a single worker. Qwen trains one adapter at a time and can split a gradient step into smaller passes.
 
-| Name | Added to a function's node |
-|---|---|
-| `attention` | nothing (finished) |
-| `probe` | cross-fitted answer of a classifier on the frozen vectors: is it only the extra number? |
-| `trained` | cross-fitted answer of the trained Qwen. **Primary** |
+## Inputs and independence
 
-## Rules, fixed before the runs
+The root is `$B2R_HOME/semgraph-stage2-n3f` unless `N3F_WORK` is set. The study reads `vectors/7b-aliased`, previous graph results in `graph/real-line-max`, the three contract controls in `confirm/contract-seeds`, the original graph archive, and seed-1 results in `locate/7b-aliased-original-main`. The confirmation adds missing readout and attention folds there for seeds 2 and 3. Earlier scoring and Locate source files retain their original hashes.
 
-MANDO-HGT scoring: argmax, Buggy-F1 of the best two of five folds.
+The original language model remains frozen. Rank-16 matrices on query and value projections train for two epochs, with 16 examples per step and a learning rate of 1e-4. Function targets come from the existing line labels. Conflicting labels for identical training text are averaged within a category. Negative examples are sampled from vulnerable and clean training contracts. Prompts longer than 4,096 tokens are excluded from adapter training and remain eligible for scoring.
 
-* **confirm**, seeds 2 and 3 only: `attention` above the graph model and above today's readout on contracts in both seeds,
-  at most 1 point below N3 on contracts and at most 0.5 below N3 on lines. Pass: it replaces today's two-step N3. The
-  claim is "as good, in one network", not "better".
-* **gate**: on DAppSCAN, the mean of the function AUC and the contract AUC is higher for the trained reader than for the
-  classifier on the frozen vectors.
-* **pilot**, seed 1: `trained` at least 1 point above `attention` and above `probe` on contracts, a higher DAppSCAN
-  contract AUC than `attention`, and at most 0.5 below it on lines. Pass: run seeds 2 and 3. One seed proves nothing.
+All seven categories share each reader. The study checks fold membership by source origin across categories. For outer test fold `k`, the reader answering for fold `j` excludes both `j` and `k`. This yields five single omissions and ten unordered pairs. The classifier on frozen vectors uses the same exclusions. The network receives the frozen vector, the standardized answer and an availability flag. Normalization uses only training contracts. Artificial whole-contract units keep their frozen vectors without the added answer. Identical function text can occur in different source files under the existing B2R split. The gate also reports a subset without same-category training copies.
 
-If the gate or the pilot stops, N3 stays with the frozen Qwen.
+## Evaluation and stopping rules
+
+Both tasks call the existing MANDO-HGT scorer on all seven categories. Argmax predictions are scored per fold. Buggy-F1 and Macro-F1 each select their own highest two of five folds for each category and seed. The all-five column is the unweighted mean over the five fold scores. Categories and seeds are then averaged equally. The separate DAppSCAN and LLMAV panels pool rows within source and category and remain secondary.
+
+* **Confirm** requires attention to beat the graph model and readout on contracts for both seeds. Its average loss against N3 may be at most 1 point on contracts and 0.5 points on lines.
+* **Gate** requires a positive average difference against the frozen-vector probe across DAppSCAN function AUC and contract AUC. Contract scores use the highest real function score.
+* **Pilot** requires at least a 1-point contract gain over frozen attention, a positive gain over the probe arm, higher DAppSCAN contract AUC than frozen attention, and at most a 0.5-point line loss against frozen attention.
+
+Only the gate controls whether `run` starts the pilot. A confirm STOP still allows the gate. A gate STOP completes the run without the last ten readers or the 70 pilot graph fits. A pilot PASS motivates separate validation on more seeds. These are repeated experiments on the same B2R data.
+
+## Output and restart
+
+Results are in `trained/7b-aliased-original-main/` under the study root. Read `confirm.md`, `gate.md` and, when applicable, `pilot.md`. The reporting stages publish JSON and completion digests. `confirm-metrics.csv` and `pilot-metrics.csv` contain both aggregation rules for each task, category, seed and arm. Rows labelled `mean` summarize categories or seeds. Raw predictions live in `scores-confirm/`, `scores-gate/` and `scores-pilot/`.
+
+Completed adapters are reused by checking their configuration and answer digests. A partially completed adapter can restart from its beginning. Cross-fitted answers are cached under `answers/`. A changed gate, input fingerprint or prediction digest requires investigation before reuse. The installer and runner do not publish results. Keep model matrices in `readers/*.pt` and vector caches local.

@@ -52,7 +52,7 @@ export PYTORCH_CUDA_ALLOC_CONF=${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:Tr
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=2 OMP_NUM_THREADS=2 NUMEXPR_NUM_THREADS=1
 unset STAGE2_N3 STAGE2_TRAIN_PREFIX STAGE2_EXPANDED_EXPORT STAGE2_PROTOCOL_SHA256 STAGE2_FILE_REFERENCE
 export STAGE2_ENGINE=joint-packed
-echo "N3F_TRAINED_START mode=$mode base=$base work=$work"
+echo "N3F_TRAINED_START mode=$mode base=$base work=$work workers=${WORKERS:-auto} batch=${BATCH:-256} offline=1"
 gpu python -u -m semgraph.stage2.n3f_trained "$mode" --normalized "$normalized" --original "$original" \
     --predictions "$predictions" --root "$work" --base "$base" --model "${MODEL:-7b}" \
     --names "${NAMES:-aliased}" --feature "${FEATURE:-question@0.75}" --dim "${DIM:-512}" \

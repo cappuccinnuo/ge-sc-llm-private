@@ -22,6 +22,7 @@ Labels are used for training files only. This file decides an adapter: changing 
 """
 import json
 import math
+import os
 import time
 from collections import defaultdict
 from itertools import combinations
@@ -63,6 +64,8 @@ class Functions:
             origin = [known[r["file"]]["origin"] for r in rows]
             for o, k in zip(origin, s.fold["contract"]):
                 folds[o].add(int(k))
+            S.require(np.array_equal(s.fn_fold, np.asarray(s.fold["contract"])[s.at])
+                      and set(s.fn_fold) <= set(S.KF), f"{c}: inconsistent function and contract folds")
             self.part[c] = {
                 "key": list(s.keys), "label": np.asarray(s.labels), "fold": np.asarray(s.fn_fold), "at": np.asarray(s.at),
                 "origin": [origin[i] for i in s.at], "source": [rows[i]["source"] for i in s.at],
@@ -222,6 +225,7 @@ class Reader:
                 block = sorted(order[i:i + 50 * STEP], key=lambda r: len(tokens[r[0], r[1]]))
                 chunks += [block[j:j + STEP] for j in range(0, len(block), STEP)]
             steps += [chunks[i] for i in rng.permutation(len(chunks))]
+        S.require(steps and (limit is None or limit > 0), "No usable training steps after applying the token limit")
         params = self.parameters()
         opt = torch.optim.AdamW(params, lr=RATE, weight_decay=DECAY)
         warm = max(1, round(WARMUP * len(steps)))
@@ -240,14 +244,17 @@ class Reader:
                     value = self._backward(rows, target, micro)
                     if value is not None:
                         break
-                    S.require(micro > max(map(len, rows)), "One training function does not fit on this GPU")
-                    micro //= 2
-                    torch.cuda.empty_cache()
+                    S.require(micro > 1, "One training function does not fit on this GPU")
+                    # A very long singleton may share the step with a group of shorter
+                    # rows. Keep splitting that group down to singletons if necessary.
+                    micro = max(1, micro // 2)
+                    if self._gpu():
+                        torch.cuda.empty_cache()
+                        torch.cuda.set_rng_state(state[1], self.device)
                     torch.random.set_rng_state(state[0])
-                    torch.cuda.set_rng_state(state[1], self.device)
                     log(f"N3F_QWEN_SMALLER_PASS tokens={micro}")
                 S.require(math.isfinite(value), "Non-finite training loss")
-                torch.nn.utils.clip_grad_norm_(params, CLIP)
+                torch.nn.utils.clip_grad_norm_(params, CLIP, error_if_nonfinite=True)
                 opt.step()
                 sched.step()
                 trace.append(value)
@@ -344,12 +351,51 @@ class Reader:
         return out
 
 
+def offline_snapshot(args, base):
+    """Resolve only the snapshot that produced the archived vectors. Never fetch a revision."""
+    from hcg.sources import models as hub
+    from semgraph.stage2.n3f import reader as RD
+    identity = base.meta["model"]
+    repo = RD.MODELS[args.model]
+    S.require(identity.get("repo_id") == repo, "Wrong model for cached vectors")
+    if "local_sha256" in identity:
+        S.require(os.environ.get("N3F_MODEL_DIR"), "Set N3F_MODEL_DIR to the original local weights")
+        folder, local = RD.snapshot(args.model, args.root)
+        S.require(identity == local, "The local weights differ from the cached model")
+        return folder
+    revision = identity["revision"]
+    lock = args.root / "models.lock.json"
+    if lock.exists():
+        S.require(json.loads(lock.read_text()).get(args.model) == identity, f"Model lock differs from vectors in {lock}")
+    folder = hub.default_cache() / ("models--" + repo.replace("/", "--")) / "snapshots" / revision
+    if os.environ.get("N3F_MODEL_DIR"):
+        folder = Path(os.environ["N3F_MODEL_DIR"])
+    record = hub._read_record(folder) or {}
+    S.require(record.get("repo_id") == repo and record.get("revision") == revision and record.get("files"),
+              f"No verified Qwen snapshot at {folder}. Check HF_HUB_CACHE. No download attempted.")
+    files = record["files"]
+    S.require("config.json" in files and any(n.endswith(".safetensors") for n in files),
+              f"Incomplete weight inventory in {folder}")
+    index = "model.safetensors.index.json"
+    if (folder / index).is_file():
+        S.require(index in files and set(json.loads((folder / index).read_text())["weight_map"].values()) <= set(files),
+                  f"Missing weight shards in the inventory of {folder}")
+    for name, entry in files.items():
+        item = folder / name
+        S.require(item.is_file() and item.stat().st_size == entry["size"], f"Missing or incomplete cached file {item}")
+        if hub._stat(item.resolve()) != entry["stat"]:
+            # Inodes may change when AutoDL clones a machine.
+            sha = entry["digest"]
+            meta = hub.FileMeta(name, entry["size"], "lfs" if len(sha) == 64 else "git", sha)
+            S.require(hub._file_digest(item, meta) == sha, f"Changed cached weights in {item}")
+    return folder
+
+
 def open_reader(args, base):
-    """The reader of the finished vectors, checked to be the same model, with untrained matrices."""
+    """Load the frozen weights locally and attach fresh, untrained matrices."""
     from semgraph.stage2 import device
-    identity, build = R.readers(args, [args.model])[args.model]
-    S.require(identity == base.meta["model"], "The finished vectors come from other model weights")
-    llm = build(device.resolve(args.device))
+    from semgraph.stage2.n3f import reader as RD
+    llm = RD.LLM(offline_snapshot(args, base), device.resolve(args.device))
     S.require(all(base.meta.get(k) == v for k, v in llm.meta().items()), "The reader differs from the finished vectors")
     return Reader(llm)
 
@@ -401,7 +447,12 @@ def load(folder, functions, held, base):
     table = path.with_suffix(".npz")
     S.require(S.digest_file(table) == doc["answers_sha256"], f"Changed answers in {table}")
     with np.load(table) as z:
-        out = {(k, I.CATEGORIES[c]): float(v) for k, c, v in zip(z["key"].tolist(), z["type"].tolist(), z["odds"].tolist())}
+        keys, categories, odds = z["key"], z["type"], z["odds"]
+        S.require(keys.ndim == 1 and keys.shape == categories.shape == odds.shape
+                  and categories.dtype.kind in "iu" and ((0 <= categories) & (categories < len(I.CATEGORIES))).all()
+                  and np.isfinite(odds).all(), f"Invalid reader answers in {table}")
+        out = {(k, I.CATEGORIES[c]): float(v) for k, c, v in zip(keys.tolist(), categories.tolist(), odds.tolist())}
+        S.require(len(out) == len(keys), f"Duplicate reader answers in {table}")
     asked = functions.asked(held)
     S.require(out.keys() == {(k, c) for k, v in asked.items() for c in v}, f"{table} holds other functions")
     return out
@@ -447,7 +498,7 @@ def make(args, functions, helds, folder, base, log=print):
 
 
 def bench(args, functions, base, log=print, steps=20, sample=600):
-    """Time 20 training steps and 600 functions, and estimate the whole run. Saves nothing."""
+    """Time 20 training steps and 600 functions, and estimate reader time only. Saves nothing."""
     reader = open_reader(args, base)
     log(f"N3F_QWEN_READER {json.dumps(same_as_frozen(reader, functions, base))}")
     audit = reader.fit(functions, functions.pools((0,)), steps, log)
@@ -462,5 +513,5 @@ def bench(args, functions, base, log=print, steps=20, sample=600):
         n = sum(EPOCHS * math.ceil((1 + NEGATIVES) * sum(len(p[0]) for p in functions.pools(h).values()) / STEP) for h in helds)
         hours[name] = (n * one + each * sum(len(functions.asked(h)) for h in helds)) / 3600
     log(f"N3F_QWEN_ESTIMATE seconds_per_step={one:.2f} functions_per_second={1 / each:.0f} "
-        f"gate_hours={hours['gate']:.1f} pilot_reader_hours={hours['pilot']:.1f}")
+        f"gate_hours={hours['gate']:.1f} pilot_reader_hours={hours['pilot']:.1f} excludes_graph_fits=1")
     return hours
