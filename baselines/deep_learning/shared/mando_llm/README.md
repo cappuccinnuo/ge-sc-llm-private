@@ -1,7 +1,153 @@
-# MANDO-LLM
+# MANDO-LLM on the common benchmark
 
-Additional candidate · contract, line · [Registry](../../../registry.csv)
+[English handoff](HANDOFF.md) · [Validation](VALIDATION.md) · [Source and parameter audit](UPSTREAM.md) · [Shared splits](../../../common/README.md) · [Environment](../../../envs/mando-llm/README.md)
 
-## Before reproduction
+Train the MANDO-LLM HGT file and node classifiers separately for AC, AR,
+DoS, FR, RE, TM and UL. Each category is a binary task. This directory
+uses the repository's existing MANDO-LLM code and tree-sitter graph builder.
+All required method code and the Solidity grammar ship in the same checkout.
+A CPU run works on Linux x86-64, including WSL2. CUDA is optional.
 
-Check the existing [MANDO-LLM code](../../../../mando/README.md) against the selected dataset. Verify the corpus, folds and output units before considering reuse of old predictions.
+The default `paper` profile follows the published learning-rate ranges and
+early-stopping parameters. Use `--profile release` for the public trainer's
+settings and gradient behavior. Both obey the project's five outer folds
+and reserve validation files within training. Select the profile in advance
+and use it across all categories. See [UPSTREAM.md](UPSTREAM.md) before
+comparing results with historical runs.
+
+## Independent checkout
+
+Use Bash, Git, curl, a C compiler and [uv](https://docs.astral.sh/uv/)
+with PyTorch backend and managed Python support. On WSL2 use the Linux
+filesystem for the work directory. Use a GitHub account with repository access.
+
+```bash
+set -euo pipefail
+git clone --single-branch --branch baselines --depth 1 --filter=blob:none \
+  --no-checkout https://github.com/cappuccinnuo/ge-sc-llm-private.git mando-llm-bench
+cd mando-llm-bench
+method=baselines/deep_learning/shared/mando_llm
+git sparse-checkout init --no-cone
+git show "HEAD:$method/checkout.paths" | git sparse-checkout set --no-cone --stdin
+git checkout baselines
+git rev-parse HEAD
+
+export MANDO_LLM_WORK="$PWD/runs/mando_llm"
+export DEVICE=auto WORKERS=auto
+bash "$method/run.sh" verify
+bash "$method/run.sh" setup
+bash "$method/run.sh" test
+bash "$method/run.sh" plan A
+bash "$method/run.sh" plan B2R
+```
+
+`verify` checks core local source hashes offline. `setup` installs the
+training runtime, probes DGL forward and backward operations, compiles
+the vendored grammar, builds a small graph and verifies the pinned
+CodeT5+ tokenizer. First use may need Python distributions, package
+indexes and Hugging Face access. No LLM model weights are required.
+
+For a CPU-only machine, set `export DEVICE=cpu` **before** setup. For a CUDA
+instance started without a GPU, set `export TORCH_WHEEL=cu128 DEVICE=auto`
+before setup and rerun setup with `DEVICE=cuda:0` after attaching the GPU.
+Use a different work directory to change wheel families. In a fresh shell
+restore `method` and any custom work or data paths.
+
+## Prepare and run
+
+Start with a small check. It covers both tasks on one category and does
+one update epoch in fold 0. Smoke artifacts have their own namespace.
+
+```bash
+method=baselines/deep_learning/shared/mando_llm
+bash "$method/run.sh" prepare A --category DoS
+bash "$method/run.sh" smoke A --category DoS
+```
+
+Full comparisons use the following commands from the repository root.
+
+```bash
+bash "$method/run.sh" prepare A
+bash "$method/run.sh" check A
+bash "$method/run.sh" run A
+
+bash "$method/run.sh" prepare B2R
+bash "$method/run.sh" check B2R
+bash "$method/run.sh" run B2R
+```
+
+A includes the source snapshot. B2R and B need the common pinned source
+checkouts or a verified local mirror. For A and B2R localization,
+`prepare` also creates a separate Python 3.8 environment and downloads
+verified Solidity compilers to reproduce the common MANDO-HGT V0 scoring
+nodes. To reuse a prior MVD-HG export, set `MANDO_LLM_REFERENCE_WORK` to
+its work root containing `reference/`. A missing or mismatched V0 file
+blocks common scoring.
+
+```bash
+# Full five-fold run with the public trainer's optimizer and stopping behavior
+bash "$method/run.sh" run A --profile release
+
+# One outer fold only. Resume with the same profile and protocol.
+bash "$method/run.sh" run B2R --category AR --task line --fold 2
+bash "$method/run.sh" run B2R --category AR --task line
+
+# Original B has native HCG localization only.
+bash "$method/run.sh" prepare B
+bash "$method/run.sh" run B
+```
+
+The launcher accepts `--task contract`, `--task line` or `--task both`
+(default). Repeat `--category` to choose several categories. Omit it to
+run all seven. `graphs` prepares the native graphs without V0.
+`--native-only` on `prepare`, `check`, `smoke` and `run` explicitly omits
+the V0 comparison. Keep these results in a separate native table.
+
+| Key | Full category |
+| --- | --- |
+| AC | `access_control` |
+| AR | `arithmetic` |
+| DoS | `denial_of_service` |
+| FR | `front_running` |
+| RE | `reentrancy` |
+| TM | `time_manipulation` |
+| UL | `unchecked_low_level_calls` |
+
+## Use one assignment across methods
+
+`plan` verifies the whole dataset and exports `folds.json` and `plan.json`
+under `$MANDO_LLM_WORK/plans/<dataset>/<global_sha256>/`. The common
+`file_kfold5` plan is the default. Reuse it directly without a fold map.
+For a new experiment, pass the **same protocol name and map** to each
+adapter that consumes `baselines.common.options`. The map is a JSON object
+whose keys are all dataset origins and whose values are integers 0 through 4.
+
+```bash
+bash "$method/run.sh" plan A --protocol grouped_kfold5
+bash "$method/run.sh" run A --protocol grouped_kfold5
+# For a project-defined assignment, replace the file path with the approved map.
+bash "$method/run.sh" plan A --protocol study_v1 --fold-map /path/to/folds.json
+bash "$method/run.sh" run A --protocol study_v1 --fold-map /path/to/folds.json
+```
+
+Check `global_sha256` across methods and `split_sha256` for the same
+dataset, category and task. Different subsets can have the same global
+assignment. A custom name changes the identity even if membership matches.
+See the [handoff](HANDOFF.md) for stratification, duplicate groups and
+the distinction between outer split seed 42 and training seed 1.
+
+## Read the results
+
+A completed task prints `MEAN5` and writes `summary.json` under the printed
+`RESULT_DIR`. When every task in the command has five valid folds, `REPORT`
+prints the aggregate JSON and CSV paths. In the CSV, filter for
+`primary=True` and use `f1` for the five-fold Buggy-F1. Values are fractions.
+The alternative unit, `macro_f1`, `coverage` and `success_only_f1` help
+interpret the comparison. Never rank folds before averaging.
+
+Repeat the original command after interruption. It verifies completed
+folds and starts an interrupted fold again. To update a clean installation,
+run `git pull --ff-only origin baselines`, reapply `checkout.paths` if it
+changed, then run `setup`, `test` and `prepare`. Use the same work root to
+reuse matching inputs. No graph classifier weights, source locations or
+individual test predictions are exported by the benchmark.

@@ -5,7 +5,7 @@
 | [MANDO-HGT](mando_hgt/README.md) | RHDA Tables 3 and 5 |
 | [MVD-HG](mvd_hg/README.md) | RHDA Tables 3 and 5 |
 | [MANDO](mando/README.md) | Additional lineage comparison |
-| [MANDO-LLM](mando_llm/README.md) | Additional lineage comparison |
+| [MANDO-LLM](mando_llm/README.md) | Shared five-fold benchmark and native node diagnostics |
 | [GraphCodeBERT](graphcodebert/README.md) | Additional encoder comparison |
 | [RHDA](rhda/README.md) | Additional comparison with the reference model |
 

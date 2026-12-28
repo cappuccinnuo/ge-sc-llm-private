@@ -1,23 +1,287 @@
-# MANDO-LLM handoff
+# MANDO-LLM benchmark handoff
 
-**Planned** · Additional candidate · contract detection and line localization · [Registry](../../../registry.csv)
+**Scope** — Closed, labelled datasets A, B and B2R. Seven category-specific
+binary classifiers per task. Contract detection and node localization are
+independent fits. The registry remains `in_progress` until the full comparison
+matrix has been run and reviewed.
 
-## Work recorded
+[Install and run](README.md) · [Evidence for parameters](UPSTREAM.md) ·
+[Shared data API](../../../common/README.md) ·
+[Common node population](../mvd_hg/REFERENCE.md)
 
-The [existing MANDO-LLM package](../../../../mando/README.md) contains graph construction,
-models and separate graph and node training entry points. Its documentation records the earlier
-moves from `sco_models` to `models` and from `process_graphs` to `graphs`. This directory has
-not altered those modules or integrated them with the shared scorer.
+## 1. Reproduce a run
 
-## Next verification
+Use the [sparse checkout](README.md#independent-checkout) from a clean Linux
+or WSL2 directory. Keep the output of `git rev-parse HEAD` with the results.
+The typical first run from the repository root is below.
 
-1. Identify the upstream revision and record the existing code differences. Check source
-   hashes, graph inputs, feature settings and fold assignments before deciding whether any
-   prior artifacts can be reused.
-2. Verify the graph classifier's file keys and the node classifier's original-line mapping.
-   Rerun any comparison whose training and held-out membership differ from the selected
-   assignment.
+```bash
+set -euo pipefail
+method=baselines/deep_learning/shared/mando_llm
+export MANDO_LLM_WORK="$PWD/runs/mando_llm"
+export DEVICE=auto WORKERS=auto
+bash "$method/run.sh" setup
+bash "$method/run.sh" test
+bash "$method/run.sh" plan A
+bash "$method/run.sh" prepare A --category DoS
+bash "$method/run.sh" smoke A --category DoS
+bash "$method/run.sh" run A --category DoS --profile paper
+```
 
-Use one [Benchmark](../../../common/README.md) assignment for both tasks. The [evaluation
-policy](../../../evaluation/README.md) uses all eligible files for detection and line-eligible
-positives for localization.
+Read the printed `RESULT_DIR` entries for the two tasks. Each directory
+contains one `spec.json`, up to five fold records and a `summary.json`
+after completion. Repeat the last command to verify reuse. Omit
+`--category DoS` after preparing the other categories. Each full dataset
+requires 7 × 2 × 5 = 70 fits per profile, with one training seed.
+The launcher runs them sequentially. A fresh fit starts from new weights.
+
+| Command | Responsibility |
+| --- | --- |
+| `verify` | Check 13 local SHA-256 pins without a Python environment |
+| `setup` | Verify code, install or probe the runtime, compile grammar and check tokens |
+| `test` | Run offline unit and small end-to-end tests using the installed environment |
+| `plan` | Validate shared assignments, print task digests and export origin membership |
+| `graphs` | Resolve verified sources, build or load native graphs, audit line projection |
+| `prepare` | Prepare sources and native graphs, build missing V0 exports when selected, check coordinates |
+| `check` | Re-read local sources, graph caches and requested references, validate labels and coverage |
+| `smoke` | Execute one epoch for fold 0 only in a separate location |
+| `run` | Execute missing selected folds and report complete five-fold tasks |
+
+`check`, `smoke` and `run` can reconstruct missing native graph entries
+from locally available sources. They do not fetch source repositories
+or generate missing reference files. Run `prepare` first to provision
+dependencies. A cold tokenizer cache still requires its pinned snapshot.
+
+## 2. Runtime and storage
+
+| Variable | Default and usage |
+| --- | --- |
+| `MANDO_LLM_WORK` | `runs/mando_llm` under the checkout. Use an absolute path on a persistent data volume for large jobs. |
+| `DEVICE` | `auto` chooses the passing CUDA device with the most available memory, or CPU when CUDA is unavailable. Use `cpu`, `cuda` or `cuda:N` to pin one device. Explicit CUDA requests fail if unavailable. |
+| `TORCH_WHEEL` | `auto`, `cpu` or `cu128`, applied during setup. A marker prevents mixing families in one train environment. |
+| `WORKERS` | `auto` uses at most two processes for new graph entries and the V0 exporter. An explicit positive integer or `--workers N` overrides it. |
+| `MANDO_LLM_THREADS` | 1 CPU thread for training by default. Graph workers do not distribute HGT training. |
+| `MANDO_LLM_PYTHON` | Optional existing interpreter. Setup probes it and skips managed installs. Leave unset for reproducible locks. |
+| `HF_HOME` | Standard Hugging Face cache root. Set it before setup and keep it available to graph workers. |
+| `SKIP_TOKENIZER=1` | Defer the tokenizer check in setup until a native graph needs encoding. |
+| `MANDO_DATA_DIR` | Defaults to `$MANDO_LLM_WORK/data`. Parent of pinned upstream source repositories for B and B2R. |
+| `MANDO_LLM_DATA_ROOT` | Optional mirror parent, containing `<dataset>/<category>/<name>.sol`. Every requested file must be present and match its manifest hash. |
+| `MANDO_LLM_FETCH=0` | Disable source Git fetch during `graphs` and `prepare`. Wheel, tokenizer and compiler downloads have their own caches. |
+| `MANDO_LLM_REFERENCE_WORK` | Defaults to `MANDO_LLM_WORK`. Point at an existing MVD-HG work root to reuse its checked `reference/<dataset>/<category>.json.gz`. |
+| `MVD_REF_PYTHON` | Optional preinstalled interpreter for the V0 exporter. Omit for its managed Python 3.8 environment. |
+
+The CPU lock uses CPython 3.11, PyTorch 2.2.1+cpu, DGL 2.1.0 and
+torchdata 0.7.1. The CUDA lock uses CPython 3.12, PyTorch 2.8.0+cu128
+and the [pinned DGL core installer](../../../../docker/stage2_dgl.py).
+Both use tree-sitter 0.20.4, Transformers 4.46.3 and tokenizers 0.20.3.
+[Direct requirements](env/requirements.txt) and [lock generation](env/lock.py)
+live beside the two wheel locks. Regenerate with Python 3.11 or newer
+and review hashes and dependency changes before updating the locks.
+The V0 parser and old Slither stack stay in a different environment.
+
+For a previous MVD-HG setup, keep separate training environments and
+share only compatible data and reference roots. For example, after setting
+`MVD_WORK` to the existing absolute work root, run the following.
+
+```bash
+export MANDO_LLM_REFERENCE_WORK="$MVD_WORK"
+export MANDO_DATA_DIR="$MVD_WORK/data"
+export MANDO_LLM_FETCH=0
+bash "$method/run.sh" prepare B2R --category FR
+bash "$method/run.sh" check B2R --category FR
+```
+
+The CUDA graph model uses the complete disjoint graph for each forward.
+The file batch size controls the readout and loss. Reducing graph workers
+does not reduce the model's full-graph activation memory. Start with a
+single task, especially for B2R arithmetic. Pin one GPU per job when
+running different tasks in parallel. Preserve the same device identity
+for continuation. Avoid two processes writing the same fold at once.
+
+## 3. One outer assignment for every baseline
+
+The CLI uses [options.add_splits and options.benchmark](../../../common/options.py).
+The only source of outer roles is
+[baselines.common.inputs.Benchmark](../../../common/inputs.py).
+There is no private KFold instance, category resampling or split by node.
+The default assignment shuffles global source origins into five folds
+with seed 42. Each category and task projects that same assignment onto
+its own eligible subset. A source appearing in several categories has
+one outer test fold. The training seed of 1 has no effect on this map.
+
+| Dataset | Origins | Contract pairs | Line pairs | Default global SHA-256 |
+| --- | ---: | ---: | ---: | --- |
+| A | 750 | 846 | 423 | `ca1a38d47efc1451978a10b9dd0b59086d2ae3097687d543749e94780428e8f2` |
+| B | 1,133 | 1,760 | 881 | `5c971e447e7dcfdbf168047cebe9b9ee6905257499f7ad05f6bbe5734f591ea0` |
+| B2R | 2,563 | 3,818 | 1,891 | `a0bd2d31e90d9bcfd7ffce0b81da87d091626363afd8068c32684eb24164d4c6` |
+
+A pair is a file in a category. Original B has 134 exclusions in the
+common dataset provider before assignment. An excluded pair differs from
+a parse failure in an eligible pair. The latter stays in the denominator.
+`plan` checks all 14 task identities against the frozen split CSVs for
+the default protocol, plus the original B2R split provider for B2R.
+
+For a new adapter, reuse the following calls from the repository root.
+
+```python
+from baselines.common.inputs import Benchmark, digest
+
+bench = Benchmark("B2R")
+print(bench.verify(), bench.global_sha256)
+category, task, k = "front_running", "line", 2
+split = bench.split(category, task)
+print(digest(split))
+train = bench.training_examples(category, task, k)
+test = bench.test_inputs(category, task, k)
+assert {s.origin for s, _ in train}.isdisjoint(s.origin for s in test)
+```
+
+- `file_kfold5` keeps each origin intact. Identical bytes can occur under
+  different origins. Default audits found 7, 15 and 14 cross-fold
+  category/content groups for A, B and B2R respectively.
+- `grouped_kfold5` puts byte-identical files together by SHA-256. It does
+  not detect semantic clones. `stratified_kfold5` stratifies the global
+  set by positive in any category versus clean in all categories.
+- A custom protocol, for example `--protocol study_v1 --fold-map map.json`,
+  requires a complete origin-to-integer object. Duplicate keys, missing
+  or extra origins, non-integers and empty test partitions are errors.
+  Pass both arguments consistently, including to `run`. A prior `plan`
+  command does not change defaults.
+- The loader verifies the frozen V0 export using its original identity.
+  For a new protocol it checks that all sources and labels are unchanged.
+  It then scores the requested outer folds. V0 contains no model state.
+  Other adapters need the same requested protocol to be comparable.
+
+## 4. Graph construction and supervision
+
+1. [SourceView](../../../common/sources.py) selects A's checked-in files
+   or the compiled B/B2R overlay and pinned upstream sources.
+   `Material.read()` checks SHA-256 after the provider's normalization.
+   A selected local mirror never falls back to another checkout.
+2. [graphs.py](graphs.py) reproduces the vendored empty-line and comment
+   processing in memory. It keeps an inverse map to one-based physical
+   source rows. This avoids treating cleaned row numbers as original
+   labels. Empty input, an unsupported bare carriage return, a map
+   mismatch or out-of-range coordinates fail validation.
+3. The builder produces a separate typed graph for each file. The union
+   has contiguous node IDs in the split document's file order. Cache
+   entries are checked non-pickle NPZ files containing graph structure,
+   source spans and fixed token IDs. Cache keys bind the source and graph
+   revision. Inputs and cache digests are rechecked even for a warm run.
+4. The A node targets use the existing reconstructed author endpoint
+   rule. B and B2R use the repository's
+   [statement rule](../../../../hcg/labels/projection.py). Missing endpoint
+   matches can use the smallest covering statement or declaration header.
+   This is a dataset adaptation. Contract targets always come from the
+   common file labels and never from whether projection found a node.
+5. Graphs contain no supervision. The model receives file identifiers
+   only for selection and pooling. The full label-free graph includes
+   held-out file components, as in the original HGT. No edge crosses
+   files. Type inventories therefore reflect the full category. This
+   disjoint full-graph evaluation does not test generalization to a
+   previously unseen type inventory.
+6. [training.py](training.py) receives only outer training targets and
+   successful held-out identifiers. It reserves about one fifth of
+   successful outer training files for validation using seed 1. It
+   samples separately by binary class for contract detection and uses
+   a single stratum for the positive localization files. All nodes in
+   one file stay together. A singleton stratum remains in fitting. A
+   missing viable validation set stops the fold.
+
+The training wrapper uses the existing MANDO-LLM constructors, which read
+a graph path. It serializes its own in-memory graph to a private temporary
+directory and removes it after construction. External graph pickles and
+pretrained checkpoints are outside this interface.
+
+## 5. Scoring and failure accounting
+
+[Evaluation](evaluation.py) checks exact held-out membership and finite
+probabilities before constructing the test masks. It delegates fold metrics
+to the [shared scorer](../../../evaluation/scoring.py) and common geometry
+to the [MVD-HG evaluator](../mvd_hg/evaluation.py).
+
+| Result unit | Interpretation |
+| --- | --- |
+| `file` | One observation for every eligible category/file pair |
+| `mando_hgt_node` | Primary A and B2R localization. The fixed V0 node population used by MVD-HG. |
+| `hcg_node` | Direct native node classification. Secondary for A and B2R, primary for B and explicit native-only runs. |
+
+Native scoring counts each node once. To project predictions onto V0, take
+the union of original physical rows represented by positive ordinary HCG
+endpoints. Synthetic `end_if` and `end_loop` markers carry no physical
+prediction. The adapter subtracts one when entering the common zero-based
+slot interface. The shared scorer restores one-based rows and marks a
+reference node positive if any of its rows intersects that set.
+All V0 nodes remain, including multiple nodes at one row. A wider V0
+span can hide a row mismatch or spread a false positive. Compare models
+using the same scoring unit and record both native and common results.
+Neither is an exact physical-line F1.
+
+An eligible file with a known parser failure or an empty graph contributes
+an empty prediction to the primary score and stays in its assigned fold.
+It provides no training supervision. V0 still counts every reference node
+in that file. Native HCG has no nodes on a failed file, so the shared
+fallback charges one false negative per distinct annotated line and records
+`fallback_files` and `fallback_fn`. When those counts are positive, the
+native all-file diagnostic mixes units. Use `success_only` to inspect
+pure native performance and include coverage. Never substitute this score
+for a common V0 comparison. A missing or changed V0 export, corrupt source,
+bad cache, invalid mask or failed training process interrupts the task.
+
+Within each category, task and fold, pool TP, FP, FN and TN. Buggy-F1 is
+`2TP / (2TP + FP + FN)`. Clean-F1 exchanges TP and TN. Macro-F1 averages
+those two F1 values. A zero denominator yields zero. The primary result is
+the equal arithmetic mean of **all five unrounded fold scores**. Do not
+recompute it from summed counts or use the best half of the folds.
+Coverage is total analyzed files divided by total eligible files. A fold
+with no successful files makes the success-only mean null.
+
+## 6. Outputs and continuation
+
+Paths below are relative to `MANDO_LLM_WORK` unless the reference root is
+overridden. Only local experiment artifacts are written.
+
+| Location | Contents |
+| --- | --- |
+| `plans/<dataset>/<global_sha256>/` | Exported origin map and the 14 category/task membership digests |
+| `cache/` | Source- and parser-specific NPZ records shared by compatible tasks |
+| `reference/<dataset>/` | Compressed, checked V0 geometries |
+| `audit/<dataset>/<global_sha256>/<category>/` | Graph sizes, source hashes, parse status, tokenizer truncation and line coverage |
+| `run/<dataset>/<protocol>/<profile>/<category>/<task>/<digest>/` | Settings, completed folds and summary |
+| `smoke/` | Isolated one-epoch fold-0 checks |
+| `reports/<dataset>/<profile>/` | Combined JSON and CSV for complete selections only |
+
+Each fold is written atomically. The run identity binds settings, the
+implementation, device, versions, thread count, split, graph and V0
+population. The loader rejects a mismatched checksum, fold, unit or
+denominator. Selected file memberships are represented by counts and
+hashes in the training record. It also records the first LR and beta1,
+epoch losses, LR history, minimum validation epoch, selected epoch and
+elapsed seconds. Test predictions and deployable weights are not saved.
+A fold interrupted before scoring restarts. Repeating `run` over the full
+selection verifies existing folds and assembles the final report.
+
+For a paper table retain the method profile, dataset, `global_sha256`,
+`split_sha256`, category, task, scoring unit, all five fold F1 values,
+mean F1, Macro-F1, coverage and success-only F1. Keep smoke measurements
+out of the table. A new code or dependency digest can produce another
+result directory. Use the path printed by the current command.
+
+## 7. Verification and limitations
+
+See [VALIDATION.md](VALIDATION.md) for the exercised datasets and CPU
+checks, including native coverage limits and the scope of the training
+runs. Start troubleshooting with the first failed validation.
+
+- A missing module after checkout usually means the sparse list was
+  incomplete. Reapply the complete `checkout.paths` and rerun `verify`.
+- A changed source pin requires a reviewed upstream update. Check local
+  edits and line endings before refreshing a hash. Keep the parser's
+  creation-site table and Solidity generator in sync.
+- A failed B/B2R Git fetch can use a verified local mirror. For compiler
+  downloads the existing V0 exporter retries missing releases by HTTPS
+  and verifies the pinned SHA-256. A tokenizer length warning is expected
+  on long nodes. The original first-512 truncation is audited.
+- A failed GPU probe, insufficient device memory or nonfinite loss is a
+  failed execution. Fix the runtime and repeat the same command. Do not
+  record such a fold as an empty prediction.

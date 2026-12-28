@@ -34,6 +34,12 @@ with the adapter and are verified locally during setup.
 Its [handoff](deep_learning/shared/mvd_hg/HANDOFF.md) distinguishes source-row
 prediction from MANDO-HGT reference-node evaluation.
 
+[MANDO-LLM](deep_learning/shared/mando_llm/README.md) uses the same outer
+folds and V0 reference nodes on A and B2R. It also reports native HCG node
+scores and supports B with native localization. Its
+[handoff](deep_learning/shared/mando_llm/HANDOFF.md) documents the paper
+and public release settings, training-only validation and local checks.
+
 Each registered method has an English `HANDOFF.md` beside its README. Start
 with the [Slither handoff](traditional/slither/HANDOFF.md) for the first working
 adapter. Its original source and local changes are tracked separately.
