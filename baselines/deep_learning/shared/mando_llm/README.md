@@ -15,6 +15,14 @@ and reserve validation files within training. Select the profile in advance
 and use it across all categories. See [UPSTREAM.md](UPSTREAM.md) before
 comparing results with historical runs.
 
+**A and B2R use endpoint labels for localization.** The first and last
+preprocessed rows of an ordinary node determine its native training,
+validation and test labels. An interior annotation alone leaves that node
+negative. By default each fit produces both native `hcg_node` scores and
+the primary `mando_hgt_node` comparison on the frozen V0 graph. File
+classification still uses the shared file labels. The original B dataset
+keeps its separate labeling policy. See the [worked example](HANDOFF.md#endpoint-example).
+
 ## Independent checkout
 
 Use Bash, Git, curl, a C compiler and [uv](https://docs.astral.sh/uv/)
@@ -142,6 +150,9 @@ A completed task prints `MEAN5` and writes `summary.json` under the printed
 `RESULT_DIR`. When every task in the command has five valid folds, `REPORT`
 prints the aggregate JSON and CSV paths. In the CSV, filter for
 `primary=True` and use `f1` for the five-fold Buggy-F1. Values are fractions.
+For a default A or B2R localization run, confirm `node_rule=endpoints`
+on both rows for every category. This field identifies the training
+labels. The `unit` field identifies the scoring population.
 The alternative unit, `macro_f1`, `coverage` and `success_only_f1` help
 interpret the comparison. Never rank folds before averaging.
 
@@ -151,3 +162,8 @@ run `git pull --ff-only origin baselines`, reapply `checkout.paths` if it
 changed, then run `setup`, `test` and `prepare`. Use the same work root to
 reuse matching inputs. No graph classifier weights, source locations or
 individual test predictions are exported by the benchmark.
+
+After updating from the previous B2R statement rule, rerun `prepare` and
+`run` with the same split arguments. The implementation digest separates
+the new results from earlier runs. Keep earlier B2R scores in a separate
+table. See the [upgrade procedure](HANDOFF.md#upgrading-an-existing-run).

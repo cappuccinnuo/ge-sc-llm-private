@@ -18,16 +18,129 @@ The default outer assignment was `file_kfold5` with seed 42.
   passed for all 42 dataset/category/task combinations. Grouped A reused
   the same DoS V0 population. Stratified A and a named custom A map passed
   plan validation. The tests reject malformed, partial and ambiguous maps.
-- All 25 offline tests passed. They cover both heads, optimizer behavior,
-  gradient flow, checkpoint choice, graph parity, endpoint conversion,
+- All 29 offline tests passed after the endpoint update. They cover
+  both heads, optimizer behavior, gradient flow, checkpoint choice,
+  graph parity, endpoint conversion,
   synthetic markers, held-out membership, cache corruption, duplicate
   origins, failure handling, complete means and CSV output. A small
   two-epoch fixture exercises both heads through five folds and checks
   reuse without fitting again.
+- The new regression cases use an annotation on an interior row and
+  another on a multiline declaration header. They check both endpoints,
+  removed rows, a parsed file with no positive nodes, the original B
+  policy and the differences between native and V0 confusion counts.
+  An inner split fixture keeps files with only interior annotations
+  in both fitting and validation and verifies their negative targets.
+  The same source bytes can use one graph cache across the datasets.
+  Targets are generated from the selected policy on every call.
+
+## Endpoint update
+
+The reference for this change is the
+[previous adapter](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/9eeed84ad4175fe92f26779a86ec5cbd31be6ffa/baselines/deep_learning/shared/mando_llm).
+Both training profiles now select `endpoints` for A and B2R. Original B
+continues to use `statement`. The new and previous `plan.json` and
+`folds.json` files compared byte for byte on A, B and B2R. For A and
+B2R the input check also verified every eligible source SHA-256, every
+outer training target and disjoint train/test membership in each fold.
+The contract tasks retained 423 positive and 423 negative file-category
+pairs on A and 1,909 of each on B2R.
+
+The previous and current graph cache keys differ. For all seven A
+localization categories and B2R front running, the comparison loaded
+both sets of cached records and verified their checksums. After removing
+the cache key, the records matched, including spans, edges and node
+order. The token matrices matched byte for byte across 493 distinct
+successfully parsed sources. The V0 population digests also matched.
+
+### How to reproduce the label checks
+
+Use the prepared environments and sources from the
+[handoff](HANDOFF.md#upgrading-an-existing-run). Run the following from
+the repository root. The two `check` commands read the full localization
+populations. The smoke commands exercise fold 0.
+
+```bash
+method=baselines/deep_learning/shared/mando_llm
+bash "$method/run.sh" test
+bash "$method/run.sh" check A --task line
+bash "$method/run.sh" check B2R --task line
+bash "$method/run.sh" smoke A --category DoS
+bash "$method/run.sh" smoke A --category DoS --task line --profile release
+bash "$method/run.sh" smoke B2R --category FR --task line
+```
+
+Use `graph.node_rule`, `coverage` and `reference.counts` in each
+`line-v0.json` audit. The expected rule is `endpoints`. A file may
+retain a line annotation even when none of its parsed HCG nodes is
+positive. The V0 reference retains the original annotation in that case.
+
+With the default splits, run this check on both sets of audit files
+before starting a long training job. For a different split, use the
+corresponding global digests from `plan`. The counts should stay fixed.
+
+```bash
+python3 - <<'PY'
+import json
+import os
+from pathlib import Path
+
+root = Path(os.environ.get("MANDO_LLM_WORK", "runs/mando_llm")).expanduser()
+plans = {
+    "A": "ca1a38d47efc1451978a10b9dd0b59086d2ae3097687d543749e94780428e8f2",
+    "B2R": "a0bd2d31e90d9bcfd7ffce0b81da87d091626363afd8068c32684eb24164d4c6",
+}
+# Parsed pairs, failures, parsed pairs with no positives, HCG nodes,
+# HCG positives, V0 nodes and V0 positives, summed across categories.
+expected = {"A": (423, 0, 0, 73688, 39070, 120597, 65169),
+            "B2R": (1870, 21, 12, 425532, 51026, 732437, 90321)}
+for name, digest in plans.items():
+    rows = []
+    for path in (root / "audit" / name / digest).glob("*/line-v0.json"):
+        record = json.loads(path.read_text())
+        g, c, v = record["graph"], record["coverage"], record["reference"]["counts"]
+        assert g["global_sha256"] == digest and g["node_rule"] == "endpoints", path
+        assert g["parsed"] + g["failed"] == v["files"], path
+        zero = c["n_files_without_positive_nodes"] - g["failed"]
+        rows.append((g["parsed"], g["failed"], zero, g["nodes"],
+                     c["n_positive_nodes"], v["nodes"], v["positive_nodes"]))
+    totals = tuple(map(sum, zip(*rows)))
+    assert len(rows) == 7 and totals == expected[name], (name, len(rows), totals)
+    print(name, "OK", totals)
+PY
+```
+
+### Verification of both scoring paths
+
+For each of the 70 localization folds (two datasets, seven categories,
+five folds), an independent check rebuilt the endpoint targets from
+the source row maps. It compared the fitting and validation masks with
+the expected targets and checked that no held-out targets entered either
+mask. It also verified each V0 label by intersecting the full reference
+row set with the original annotations.
+
+For a reproducible scoring check, the script assigned probability 0.9
+to test nodes with a zero-based HCG ID divisible by 11 and 0.1 to the
+rest. It counted TP, FP, FN and TN directly on HCG nodes, including the
+failure policy. For V0 it collected the original rows of predicted
+ordinary endpoints per file, intersected them with each reference
+node's row set and counted outcomes again. Both confusion matrices
+matched `evaluation.score` in every fold. These synthetic predictions
+test accounting only. The CPU smoke runs below use trained predictions.
+
+| Dataset | Test pairs across folds | HCG nodes | HCG positive nodes | Extra native FN on failed pairs | V0 nodes | V0 positive nodes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | 423 | 73,688 | 39,070 | 0 | 120,597 | 65,169 |
+| B2R | 1,891 | 425,532 | 51,026 | 87 | 732,437 | 90,321 |
+
+The common counts match the [frozen MANDO-HGT populations](../mvd_hg/REFERENCE.md).
+The native node columns exclude the extra false negatives shown separately.
 
 ## Dataset A
 
-All pairs parsed. V0 geometry and labels passed the common population pins
+All pairs parsed. A fresh endpoint check reproduced all 73,688 native
+node targets, including 39,070 positives, across 423 localization pairs.
+V0 geometry and labels passed the common population pins
 in every category. Rows below use the complete localization population.
 HCG covers native model nodes. Endpoint reach counts distinct annotated
 file/row pairs represented by ordinary model endpoints and is independent
@@ -43,11 +156,14 @@ of classifier predictions.
 | TM | 100 | 50 | 10,639 | 6,020 | 5,976 / 5,978 | 16,765 | 9,406 |
 | UL | 190 | 95 | 9,332 | 2,435 | 2,431 / 2,433 | 17,756 | 5,416 |
 
-The `release` profile completed fold 0 for one epoch on all 14 tasks.
-The `paper` profile completed both DoS smoke tasks. Repeating the DoS
-smoke command reused the saved results with no new updates.
+After the update the `paper` profile completed both DoS smoke tasks.
+Repeating the command reused the saved results with no new optimizer
+updates. The `release` profile also completed the DoS localization smoke
+test. Both profiles scored the same six test files with 971 native nodes
+and 1,430 V0 nodes. The earlier `release` check covered one epoch of
+fold 0 on all 14 tasks.
 
-### Full DoS training check
+### Historical full DoS training check
 
 The `paper` profile used its standard 50-epoch cap and early stopping.
 File folds stopped after 17, 29, 21, 18 and 18 epochs. Node folds stopped
@@ -83,30 +199,101 @@ bash "$method/run.sh" run A --category DoS --profile paper
 bash "$method/run.sh" run A --category DoS --profile paper --protocol grouped_kfold5
 ```
 
-## B and B2R
+## B2R
 
-The source and graph checks sampled all seven categories across B and
-B2R using verified compiled overlays. A separate full B2R front-running
-check used a local source mirror containing 145 overlay files and 97
-normalized upstream files. All 242 matched the common SHA-256 manifest.
+### Native labels before and after the change
+
+For each localization file, the check independently projected the
+original annotations through the preprocessing row map and tested
+membership of each span's endpoints. It compared every target with
+`GraphData.node_targets` and replayed the previous rule on a separate
+copy of the same nodes. No negative target became positive.
+
+The counts below use file-category pairs. **Old** and **New** count
+positive HCG nodes under `statement` and `endpoints`, respectively.
+**Zero** counts parsed pairs with no positive nodes under the new rule.
+**Newly zero** is the subset with at least one old positive node.
+
+| Category | Eligible | Parsed | HCG nodes | Old | New | Removed | Zero | Newly zero |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AC | 149 | 147 | 37,755 | 4,419 | 4,413 | 6 | 3 | 2 |
+| AR | 730 | 725 | 102,954 | 7,803 | 7,797 | 6 | 5 | 3 |
+| DoS | 251 | 245 | 76,133 | 6,008 | 6,007 | 1 | 1 | 1 |
+| FR | 120 | 119 | 44,627 | 13,709 | 13,705 | 4 | 1 | 1 |
+| RE | 186 | 183 | 68,351 | 9,234 | 9,233 | 1 | 1 | 0 |
+| TM | 250 | 248 | 53,528 | 6,873 | 6,864 | 9 | 1 | 1 |
+| UL | 205 | 203 | 42,184 | 3,008 | 3,007 | 1 | 0 | 0 |
+| Total | 1,891 | 1,870 | 425,532 | 51,054 | 51,026 | 28 | 12 | 8 |
+
+All 12 parsed pairs with no positive nodes remain in their folds.
+Their HCG nodes receive negative labels, and V0 retains the original
+annotations. The unchanged native parser failed on a separate 21 pairs
+(20 `UnboundLocalError`, one `IndexError`). The combined
+`n_files_without_positive_nodes` count is therefore 33. The failures
+contribute no training nodes. During testing they retain their V0
+population with an empty prediction and contribute 87 fallback false
+negatives in the all-file native diagnostic. The success-only diagnostic
+excludes these failures.
+
+The 28 changed node targets measure the effect on supervision. A new
+fit is required to measure any effect on F1. The shared file labels and
+the V0 reference labels remain fixed.
+
+### Front-running checks
+
+The source mirror contained 145 overlay files and 97 normalized
+upstream files. All 242 matched the common SHA-256 manifest.
 
 - The native builder parsed 238/242 contract files and 119/120 localization
   files. The untouched CFG generator raised `UnboundLocalError` for
   `update_node_id` on four files, one of which was eligible for localization.
   Graphs contained 86,501 contract nodes and 44,627 localization nodes.
 - Of 21,506 annotated file/row pairs, 16,798 survived preprocessing and
-  16,482 were reachable through ordinary endpoints. Native labeling yielded
-  13,709 positive nodes.
+  16,482 were reachable through ordinary endpoints.
 - The common V0 export passed the frozen population check with all 120
   localization files, 71,778 nodes and 20,894 positives.
-- The release profile completed a one-epoch fold-0 smoke run for both
-  tasks on the full category graphs. There were 54 contract test files
-  and 32 localization test files with 17,130 V0 nodes in that fold.
-- As a separate accounting test, forcing every successful prediction to
+- After the update the `paper` profile completed one epoch on fold 0
+  for localization. The saved `spec.json` recorded `node_rule=endpoints`
+  and `primary=mando_hgt_node`. The two results in `fold-0.json` covered
+  the same 32 test files, including 11,556 HCG and 17,130 V0 nodes.
+  Their confusion counts summed to the expected population for each
+  unit. The file with the missing HCG graph belonged to a different
+  test fold.
+- Before the change the `release` profile completed a one-epoch fold-0
+  smoke run for both tasks. There were 54 contract test files and 32
+  localization test files.
+- In an earlier accounting test, forcing every successful prediction to
   clean across five folds retained all 242 contract decisions and all
   71,778 V0 nodes. It charged 20,894 V0 false negatives. The native
   diagnostic reported seven fallback false negatives for the missing
   graph. This exercise only validates denominators and failure policy.
+
+### CPU memory during the B2R smoke test
+
+The default allocator run was killed with exit code 137 before writing
+a fold result. A retry on the same Linux host succeeded with one graph
+worker and jemalloc. The command below reproduces that retry when the
+library is installed at the indicated path. The environment variables
+apply only to this invocation. They leave the graph, split, model,
+optimizer and evaluation settings unchanged.
+
+```bash
+method=baselines/deep_learning/shared/mando_llm
+DEVICE=cpu WORKERS=1 LD_PRELOAD=/lib/x86_64-linux-gnu/libjemalloc.so.2 \
+MALLOC_CONF=narenas:1,dirty_decay_ms:0,muzzy_decay_ms:0 \
+    bash "$method/run.sh" smoke B2R --category FR --task line --profile paper
+```
+
+This is an optional workaround for limited CPU memory. It is outside
+the default runtime and does not establish a memory bound for other
+categories or a full training run.
+
+## Original B
+
+Earlier source and graph checks sampled the seven categories across
+B and B2R using verified compiled overlays. The current regression tests
+confirm that statement and declaration-header recovery still work on
+the original B benchmark.
 
 ## Remaining coverage
 

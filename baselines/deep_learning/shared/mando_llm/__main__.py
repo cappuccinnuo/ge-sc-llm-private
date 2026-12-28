@@ -68,6 +68,8 @@ def process(bench, info, view, args, work, device, ref_root, use_v0):
     md = data.metadata
     print(f"GRAPH {category}/{task} parsed={md['parsed']}/{info['files']} "
           f"nodes={md['nodes']} edges={md['edges']} sha256={digest(md)}")
+    if task == "line":
+        print(f"NATIVE_LABELS {category} node_rule={md['node_rule']}")
     if not data.files:
         raise RuntimeError("no usable graphs")
     ref_files, ref_info = None, {}

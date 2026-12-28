@@ -9,9 +9,9 @@ from unittest.mock import patch
 import networkx as nx
 import numpy as np
 
-from baselines.common.datasets import Source
+from baselines.common.datasets import Label, Source
 from baselines.common.sources import SourceView
-from baselines.deep_learning.shared.mando_llm import graphs
+from baselines.deep_learning.shared.mando_llm import evaluation, graphs, training
 from hcg.cfg import builder
 
 
@@ -101,19 +101,78 @@ class GraphTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 graphs._physical("statement", spans, mapping)
 
-    def test_fallback_for_middle_of_statement_is_native_only(self):
+    def multiline_graph(self, dataset, kind="expression_statement", end=5):
+        # Preprocessed rows 3, 4 and 5 map to physical rows 5, 6 and 8.
         graph = nx.MultiDiGraph()
-        graph.add_node(5, node_type="expression_statement", node_source_code_lines=[[3, 5]], code='"n"')
+        graph.add_node(5, node_type=kind, node_source_code_lines=[[3, end]], code='"n"')
+        self.bench.name = dataset
+        self.view = SimpleNamespace(dataset=dataset, resolve=self.view.resolve)
         with patch.object(builder, "build_contract", return_value=graph):
-            data = self.build("line")
-        self.assertEqual(data.lines[0], (5, 8))
-        self.assertEqual(data.node_targets({"a.sol": (6,)}), {0: 0})
-        for name in ("B", "B2R"):
-            self.bench.name = name
-            self.view = SimpleNamespace(dataset=name, resolve=self.view.resolve)
-            data = self.build("line")
-            self.assertEqual(data.node_targets({"a.sol": (6,)}), {0: 1})
-            self.assertEqual(data.coverage({"a.sol": (6,)})["n_addressable_lines"], 0)
+            return self.build("line")
+
+    def test_endpoints_only_in_both_comparison_datasets(self):
+        for dataset in ("A", "B2R"):
+            with self.subTest(dataset=dataset):
+                data = self.multiline_graph(dataset)
+                self.assertEqual(data.metadata["node_rule"], "endpoints")
+                self.assertEqual(data.lines[0], (5, 8))
+                for row, expected in ((5, 1), (6, 0), (7, 0), (8, 1)):
+                    self.assertEqual(data.node_targets({"a.sol": (row,)}), {0: expected})
+                missing = data.coverage({"a.sol": (6,)})
+                self.assertEqual(missing["n_preprocessed_lines_hit"], 1)
+                self.assertEqual(missing["n_addressable_lines"], 0)
+                self.assertEqual(missing["n_positive_nodes"], 0)
+                self.assertEqual(missing["n_files_without_positive_nodes"], 1)
+                self.assertIsNone(data.graph.nodes[0]["node_info_vulnerabilities"])
+
+    def test_declaration_header_fallback_stays_exclusive_to_original_b(self):
+        raw = (b"// heading\npragma solidity ^0.4.18;\n\ncontract Example {\n"
+               b"  function store(\n    uint value\n    // fixture\n  ) public {\n  }\n}\n")
+        (self.base / "a.sol").write_bytes(raw)
+        self.sources["a.sol"] = Source("a.sol", "a.sol", "a.sol", hashlib.sha256(raw).hexdigest())
+        for dataset, expected in (("B", 1), ("B2R", 0), ("A", 0)):
+            with self.subTest(dataset=dataset):
+                data = self.multiline_graph(dataset, "function_definition", 6)
+                self.assertEqual(data.lines[0], (5, 9))
+                self.assertEqual(data.node_targets({"a.sol": (6,)}), {0: expected})
+
+    def test_original_b_keeps_statement_recovery(self):
+        data = self.multiline_graph("B")
+        self.assertEqual(data.metadata["node_rule"], "statement")
+        self.assertEqual(data.node_targets({"a.sol": (6,)}), {0: 1})
+        self.assertEqual(data.coverage({"a.sol": (6,)})["n_addressable_lines"], 0)
+
+    def test_training_and_validation_keep_files_with_only_interior_hits(self):
+        (self.base / "c.sol").write_bytes((self.base / "a.sol").read_bytes())
+        self.sources["c.sol"] = Source("c.sol", "c.sol", "c.sol", self.sources["a.sol"].sha256)
+        self.bench.split = lambda *_: {"files": sorted(self.sources)}
+        for dataset in ("A", "B2R"):
+            with self.subTest(dataset=dataset):
+                data = self.multiline_graph(dataset)
+                outer = {"a.sol": (6,), "b.sol": (6,)}
+                _, labels, train, val, test = training._partitions(data, "line", outer, ["c.sol"], 1)
+                self.assertEqual((len(train), len(val), test), (1, 1, [2]))
+                self.assertEqual(labels, {0: 0, 1: 0})
+                self.assertEqual(data.node_targets({"c.sol": (8,)}), {2: 1})
+
+    def test_native_miss_keeps_v0_truth_and_full_reference_spans(self):
+        # The annotation is inside the HCG statement. Its positive prediction
+        # exports only rows 5 and 8, so the V0 singleton on row 6 stays missed.
+        self.bench.test_inputs = lambda *_: [self.sources["a.sol"]]
+        self.bench.data.labels = {(self.cat, "a.sol"): Label(1, (6,))}
+        self.bench.split = lambda *_: {"files": ["a.sol"], "repeats": [{"test": ["a.sol"]}]}
+        reference = {"a.sol": {"lines": 10, "nodes": [
+            [0, [4, 5, 6, 7], 1], [1, [6], 1], [2, [7], 0], [3, [8], 0]]}}
+        for dataset in ("A", "B2R"):
+            with self.subTest(dataset=dataset):
+                data = self.multiline_graph(dataset)
+                args = (self.bench, self.cat, "line", 0, {0: .9}, data)
+                scored = evaluation.score(*args, reference)
+                native = scored["hcg_node"]
+                self.assertEqual((native["units"], native["fp"], native["fallback_files"]), (1, 1, 0))
+                self.assertEqual(evaluation.score(*args), {"hcg_node": native})
+                common = scored["mando_hgt_node"]
+                self.assertEqual((common["tp"], common["fn"], common["tn"], common["fp"]), (1, 1, 1, 1))
 
     def test_failed_file_coverage_and_no_label_fallback(self):
         with patch.object(builder, "build_contract", side_effect=ValueError("fixture")):

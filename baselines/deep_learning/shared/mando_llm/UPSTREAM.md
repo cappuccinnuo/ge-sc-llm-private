@@ -102,6 +102,23 @@ records the actual first LR, first Adam beta1 and per-update LR history.
 
 ## Explicit protocol changes
 
+### Source rows and native supervision
+
+The public [graph generator](https://github.com/MANDO-Project/ge-sc-llm/blob/6c8d241b1829bbc4b55315568a6d71f70de2b7ab/process_graphs/tree_sitter_codeviews/generator.py#L33)
+records the rows covered by a node. The trainer's
+[label reader](https://github.com/MANDO-Project/ge-sc-llm/blob/6c8d241b1829bbc4b55315568a6d71f70de2b7ab/sco_models/graph_utils.py#L174)
+reads previously stored vulnerability records. Neither step establishes
+how the authors assigned training labels to multiline spans.
+
+For A and B2R this benchmark applies the same reconstructed endpoint
+convention to the shared annotations. [The worked example](HANDOFF.md#endpoint-example)
+shows the rules for ordinary and synthetic nodes. Extending the A
+convention to B2R is a project decision. The MANDO-HGT reference labels
+continue to use their complete source row sets. This distinction applies
+to both training profiles.
+
+### Folds and model selection
+
 The original training entry points create their own folds and use held-out
 loss to control stopping. The benchmark instead calls the shared
 [Benchmark](../../../common/inputs.py) once and uses its test files only for

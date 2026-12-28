@@ -18,6 +18,11 @@ from hcg.sources.annotations import preprocess_with_map, project
 from mando.graphs.tree_sitter_codeviews.utils import preprocessor
 
 
+# Only the original B benchmark retains statement and header recovery.
+# Training, validation and held-out HCG scoring all call node_targets().
+NODE_RULES = {"A": "endpoints", "B2R": "endpoints", "B": "statement"}
+
+
 def graph_version():
     """Bind cache entries to the local parser, graph conversion and token encoding."""
     root = builder.REPO
@@ -104,7 +109,7 @@ class GraphData:
         self.metadata = dict(dataset=bench.name, category=category, task=task, graph_version=revision,
                              global_sha256=bench.global_sha256, split_sha256=digest(split),
                              tokenizer=tokens.TOKENIZER, revision=tokens.REVISION, width=tokens.WIDTH,
-                             node_rule="endpoints" if bench.name == "A" else "statement",
+                             node_rule=NODE_RULES[bench.name],
                              projection="original_endpoints_excluding_synthetic", files={})
 
     def append(self, name, record, ids, checksum):

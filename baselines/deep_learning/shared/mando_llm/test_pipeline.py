@@ -41,7 +41,7 @@ def batch(bench, info):
         return {n: int(lines[n][0] in targets[a["source_file"]])
                 for n, a in graph.nodes(data=True) if a["source_file"] in targets}
 
-    meta = dict(info, nodes=len(graph))
+    meta = dict(info, nodes=len(graph), node_rule="endpoints")
     meta["files"] = {name: dict(status="ok") for name in names}
     return SimpleNamespace(files=names, graph=graph, lines=lines, metadata=meta, node_targets=labels), ref
 
@@ -79,6 +79,7 @@ class PipelineTests(unittest.TestCase):
                 doc = json.loads((folder / "summary.json").read_text())
                 key = "file" if task == "contract" else "mando_hgt_node"
                 self.assertEqual(doc["spec"]["primary"], key)
+                self.assertEqual(doc["spec"]["node_rule"], "endpoints" if task == "line" else None)
                 self.assertEqual(doc["scores"][key]["files"], len(data.files))
                 self.assertEqual(doc["scores"][key]["units"], 10)
                 self.assertEqual(doc["scores"][key]["coverage"], 1.)
@@ -90,6 +91,7 @@ class PipelineTests(unittest.TestCase):
                 with path.open() as stream:
                     rows = list(csv.DictReader(stream))
                 primary, = [r for r in rows if r["primary"] == "True"]
+                self.assertEqual({r["node_rule"] for r in rows}, {"endpoints" if task == "line" else ""})
                 self.assertEqual(primary["unit"], key)
                 self.assertEqual(float(primary["f1"]), doc["scores"][key]["metrics"]["f1"])
 

@@ -77,6 +77,7 @@ def run_spec(info, data, profile, device, reference, smoke):
         raise ValueError("graph and shared plan differ")
     return dict(**info, primary="file" if task == "contract" else (
                     "mando_hgt_node" if reference else "hcg_node"),
+                node_rule=data.metadata["node_rule"] if task == "line" else None,
                 mode="smoke" if smoke else "run", code_sha256=identity(),
                 graph_sha256=digest(data.metadata), reference_sha256=reference.get("population_sha256"),
                 config=training.settings(task, 1 if smoke else None, profile),

@@ -168,12 +168,14 @@ assert {s.origin for s, _ in train}.isdisjoint(s.origin for s in test)
    entries are checked non-pickle NPZ files containing graph structure,
    source spans and fixed token IDs. Cache keys bind the source and graph
    revision. Inputs and cache digests are rechecked even for a warm run.
-4. The A node targets use the existing reconstructed author endpoint
-   rule. B and B2R use the repository's
-   [statement rule](../../../../hcg/labels/projection.py). Missing endpoint
-   matches can use the smallest covering statement or declaration header.
-   This is a dataset adaptation. Contract targets always come from the
-   common file labels and never from whether projection found a node.
+4. [NODE_RULES](graphs.py) selects the native rule by dataset. A and
+   B2R both use `endpoints` for all seven categories in both training
+   profiles. Only the original B dataset keeps `statement`, including
+   its statement and declaration-header recovery. The shared
+   [label implementation](../../../../hcg/labels/projection.py) and
+   contract-level targets are unchanged. Contract supervision always
+   comes from the common file labels, even when a positive file has no
+   positive native nodes.
 5. Graphs contain no supervision. The model receives file identifiers
    only for selection and pooling. The full label-free graph includes
    held-out file components, as in the original HGT. No edge crosses
@@ -192,6 +194,41 @@ The training wrapper uses the existing MANDO-LLM constructors, which read
 a graph path. It serializes its own in-memory graph to a private temporary
 directory and removes it after construction. External graph pickles and
 pretrained checkpoints are outside this interface.
+
+### Endpoint example
+
+For A and B2R, `GraphData.node_targets` projects a file's annotated
+physical rows into the preprocessed coordinates of that file. An ordinary
+node is positive when at least one first or last row of its recorded
+spans is in the projected annotations. All nodes that match receive a
+positive label. A single-row span has one distinct endpoint. The
+reconstructed native convention keeps the stored root marker for synthetic
+`end_if` and `end_loop` nodes. These markers have no physical prediction
+in the V0 conversion. This rule is a reconstruction from released graphs.
+The public model reads stored node labels, and the paper does not specify
+how to label the interior of a multiline span.
+
+Suppose preprocessed rows 3, 4 and 5 map to physical rows 5, 6 and 8.
+An ordinary HCG node covers rows 3 through 5 in the preprocessed file.
+
+| Only annotated physical row | Native target for this node | Reason |
+| --- | ---: | --- |
+| 5 | 1 | First endpoint |
+| 6 | 0 | Interior row, even in a multiline statement or declaration header |
+| 7 | 0 | Removed during preprocessing in this example |
+| 8 | 1 | Last endpoint |
+
+An unmatched row never triggers a search for an enclosing statement
+or declaration on A or B2R. Keep the original row annotation, the file
+and its fold. A parsed file with no endpoint hits contributes its actual
+negative HCG nodes. A parser failure follows the separate failure policy
+in Section 5. In `check` output, `n_files_without_positive_nodes` counts
+both cases. Use the per-file graph statuses to distinguish them.
+
+The training code builds targets for the fitting and validation files
+only. Once the held-out scores are available, the native scorer calls
+the same function on the held-out files. Neither call writes labels to
+the model graph or the NPZ cache.
 
 ## 5. Scoring and failure accounting
 
@@ -212,6 +249,13 @@ endpoints. Synthetic `end_if` and `end_loop` markers carry no physical
 prediction. The adapter subtracts one when entering the common zero-based
 slot interface. The shared scorer restores one-based rows and marks a
 reference node positive if any of its rows intersects that set.
+V0 ground truth independently intersects the complete reference row
+set with the original file annotations. The endpoint rule never narrows
+the V0 spans. In the example above a prediction on the HCG node exports
+rows 5 and 8. With only row 6 annotated, a V0 node spanning rows 4–7
+counts as a true positive, a V0 node confined to row 6 counts as a
+false negative and the native HCG node counts as a false positive.
+
 All V0 nodes remain, including multiple nodes at one row. A wider V0
 span can hide a row mismatch or spread a false positive. Compare models
 using the same scoring unit and record both native and common results.
@@ -262,10 +306,59 @@ A fold interrupted before scoring restarts. Repeating `run` over the full
 selection verifies existing folds and assembles the final report.
 
 For a paper table retain the method profile, dataset, `global_sha256`,
-`split_sha256`, category, task, scoring unit, all five fold F1 values,
+`split_sha256`, category, task, `node_rule`, scoring unit, all five fold F1 values,
 mean F1, Macro-F1, coverage and success-only F1. Keep smoke measurements
 out of the table. A new code or dependency digest can produce another
 result directory. Use the path printed by the current command.
+
+### Upgrading an existing run
+
+The [previous adapter](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/9eeed84ad4175fe92f26779a86ec5cbd31be6ffa/baselines/deep_learning/shared/mando_llm)
+used `statement` on B2R. Retrain B2R localization for the endpoint
+comparison. A keeps its original targets. Dataset files, contract
+supervision, training settings and common fold assignments are unchanged.
+
+1. Update the clean `baselines` checkout and record the revision. Restore
+   the same environment, work root, source paths, profile and split
+   arguments. Reuse the verified V0 exports when available.
+2. Run the checks below from the repository root. Pass the same custom
+   split options to every command if the experiment uses a custom map.
+   The adapter hashes `graphs.py` for both graph caching and run identity.
+   Expect a fresh graph cache and result directories on the first run
+   after this update. Earlier artifacts can stay in place.
+3. Verify that the printed `NATIVE_LABELS` entries say `node_rule=endpoints`.
+   Compare the printed split digests to the experiment plan. Run both
+   datasets without `--native-only` to retain V0 and HCG results.
+
+```bash
+set -euo pipefail
+method=baselines/deep_learning/shared/mando_llm
+git rev-parse HEAD
+bash "$method/run.sh" verify
+bash "$method/run.sh" test
+for dataset in A B2R; do
+    bash "$method/run.sh" plan "$dataset"
+    bash "$method/run.sh" prepare "$dataset" --task line
+    bash "$method/run.sh" check "$dataset" --task line
+done
+bash "$method/run.sh" run A --task line --profile paper
+bash "$method/run.sh" run B2R --task line --profile paper
+```
+
+For each dataset, a complete seven-category localization report has 14
+CSV rows. Each category has a primary `mando_hgt_node` row and a secondary
+`hcg_node` row from the same fit. The `node_rule` column describes native
+supervision for both rows. It also appears in `spec.json`, the summary
+and the combined JSON. File tasks have a null rule in JSON and an empty
+CSV field. Historical reports may lack this field. Keep their original
+revision and do not combine their folds with the endpoint run.
+
+The [verification record](VALIDATION.md#how-to-reproduce-the-label-checks)
+includes a script to check both audit directories against the expected
+node counts. If a CPU smoke test exits with code 137, check available
+memory and the host logs. The [B2R CPU retry](VALIDATION.md#cpu-memory-during-the-b2r-smoke-test)
+documents the allocator settings used for the successful test. A
+directory containing only `spec.json` has no completed fold to reuse.
 
 ## 7. Verification and limitations
 
