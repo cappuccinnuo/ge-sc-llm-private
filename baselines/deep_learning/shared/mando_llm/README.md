@@ -3,9 +3,11 @@
 [English handoff](HANDOFF.md) · [Validation](VALIDATION.md) · [Source and parameter audit](UPSTREAM.md) · [Shared splits](../../../common/README.md) · [Environment](../../../envs/mando-llm/README.md)
 
 Train the MANDO-LLM HGT file and node classifiers separately for AC, AR,
-DoS, FR, RE, TM and UL. Each category is a binary task. This directory
-uses the repository's existing MANDO-LLM code and tree-sitter graph builder.
-All required method code and the Solidity grammar ship in the same checkout.
+DoS, FR, RE, TM and UL. Each category is a binary task. All method code,
+including the HGT models, graph builder, Solidity grammar, token features
+and endpoint mapping, lives in [runtime](runtime/). The [upstream](upstream/)
+directory preserves the authors' release for comparison. Both profiles
+run through the local adapter. No separate MANDO-LLM clone is needed.
 A CPU run works on Linux x86-64, including WSL2. CUDA is optional.
 
 The default `paper` profile follows the published learning-rate ranges and
@@ -60,6 +62,42 @@ instance started without a GPU, set `export TORCH_WHEEL=cu128 DEVICE=auto`
 before setup and rerun setup with `DEVICE=cuda:0` after attaching the GPU.
 Use a different work directory to change wheel families. In a fresh shell
 restore `method` and any custom work or data paths.
+
+## Move a single directory to another machine
+
+For a portable copy, run the following in a full or sparse Git checkout.
+Choose a new destination. The export uses committed files at `HEAD` and
+reads only local Git objects. It includes the shared data providers,
+split definitions, A snapshot, B and B2R manifests and overlays, V0
+exporter and scoring code alongside the method.
+
+```bash
+method=baselines/deep_learning/shared/mando_llm
+bash "$method/run.sh" export "$HOME/mando-llm-portable"
+cd "$HOME/mando-llm-portable"
+cat REVISION
+bash run.sh verify
+```
+
+Copy the entire exported directory. In a fresh shell on the target host,
+change to that directory and run the following commands.
+
+```bash
+export DEVICE=auto WORKERS=auto
+bash run.sh setup
+bash run.sh test
+bash run.sh plan A
+bash run.sh plan B2R
+bash run.sh prepare A --category DoS
+bash run.sh smoke A --category DoS
+```
+
+Use `bash run.sh` in place of `bash "$method/run.sh"` for all subsequent
+commands in this guide. The default work directory is `runs/mando_llm`
+under the export. Git metadata, environments, caches, external B and
+B2R source mirrors, compiler binaries and results stay outside the
+export. The first setup and data preparation may need network access.
+Copying only the method directory by hand leaves out the common inputs.
 
 ## Prepare and run
 

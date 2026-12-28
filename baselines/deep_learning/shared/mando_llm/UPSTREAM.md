@@ -6,8 +6,10 @@ The adapter implements the tokenizer-based variant of
 [MANDO-LLM, TOSEM, Sections 4.4–4.5 and 5.3–5.4](https://daoyuan14.github.io/papers/TOSEM25_MANDO-LLM.pdf).
 The public reference is
 [MANDO-Project/ge-sc-llm, TOSEM-release, 6c8d241](https://github.com/MANDO-Project/ge-sc-llm/tree/6c8d241b1829bbc4b55315568a6d71f70de2b7ab).
-These Git object IDs identify the files inspected. Runtime reads the project's
-existing MANDO-LLM implementation. No second author checkout is required.
+The [local source archive](upstream/) preserves the release's 53 Python
+files and `requirements.txt`. All 54 Git blob IDs were checked against
+the pinned revision, including the files listed below. Figures, datasets,
+outputs and the prebuilt macOS library are outside this source archive.
 
 | Public source | Git blob ID | Evidence |
 | --- | --- | --- |
@@ -17,21 +19,35 @@ existing MANDO-LLM implementation. No second author checkout is required.
 | [sco_models/classifier_cli.py](https://github.com/MANDO-Project/ge-sc-llm/blob/6c8d241b1829bbc4b55315568a6d71f70de2b7ab/sco_models/classifier_cli.py) | `1cac69ac8cd99604738993c6bb38cf5bb908cf72` | Runtime defaults including epoch budget and graph batch size |
 | [sco_models/tools.py](https://github.com/MANDO-Project/ge-sc-llm/blob/6c8d241b1829bbc4b55315568a6d71f70de2b7ab/sco_models/tools.py) | `5c6384b61b204e2e93608729ea9e9f268c5b41a3` | Patience, delta and saving at the stopping epoch |
 
-The integration started from
-[baselines at 2484763](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/24847633dd8bfd05e306432e155e1c4c79526a1e).
-The repository already houses `sco_models` under [mando/models](../../../../mando/models/)
-and `process_graphs` under [mando/graphs](../../../../mando/graphs/).
-The benchmark leaves that implementation intact. [upstream.sha256](upstream.sha256)
-pins the **local** model, projection, tokenizer and key parser files. These
-SHA-256 checks are separate from the public Git blob IDs above.
+### Runtime provenance
+
+The benchmark uses the working implementation from
+[baselines at cd90ec0](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/cd90ec02626783dc7480e8e185a7d87ec81b03d1).
+The runtime and the unmodified archive have separate roles. The archived
+entry points retain their original imports, defaults and fold selection.
+Use [run.sh](run.sh) to apply the shared splits and scoring rules.
+
+| Component in this directory | Origin and changes |
+| --- | --- |
+| [runtime/mando/models](runtime/mando/models/) | The HGT model, graph utilities, opcodes, early stopping and metrics from the working implementation, with the same file bytes. |
+| [runtime/mando/graphs](runtime/mando/graphs/) | Parser and CFG dependencies from the same revision, including the pinned Solidity grammar source, header and license. The existing CFG creation-site table requires this parser version. |
+| [runtime/hcg](runtime/hcg/) | Local graph conversion, tokenizer loading and labeling helpers. Imports and paths are package-relative. The row mapping module retains the preprocessing and projection functions used by the adapter. Shared data loading stays in the common benchmark. |
+| [env/stage2_dgl.py](env/stage2_dgl.py) | The same verified DGL installation and probe helper, copied from the previous checkout. |
+
+[upstream.sha256](upstream.sha256) pins both the release archive and the
+executable runtime. Paths are relative to this method directory. Run
+`bash run.sh verify` here to check the files without a Python environment.
+When updating, verify source identities against the intended revision,
+review the effective diff and refresh the affected pins. A parser change
+also requires checking the edge table against the new creation sites.
 [graphs.py](graphs.py) also hashes the Python parser tree, grammar, relevant
 library versions and feature revision when generating a cache key.
 
 ## What both profiles train
 
 - Build the original control-flow and call graph using
-  [hcg.cfg.builder](../../../../hcg/cfg/builder.py).
-  [author_schema.py](../../../../hcg/cfg/author_schema.py) restores the edge
+  [runtime.hcg.cfg.builder](runtime/hcg/cfg/builder.py).
+  [author_schema.py](runtime/hcg/cfg/author_schema.py) restores the edge
   names used by the authors' released graphs from creation sites in the
   pinned Solidity parser. The public parser emits a generic `next` for
   several of these relations. An unknown site stops processing.
@@ -42,7 +58,7 @@ library versions and feature revision when generating a cache key.
   the first 512 IDs, right-pad with the tokenizer pad ID and store float32.
   Input features stay fixed. The adapter never runs a transformer encoder.
   No teacher, SemGraph corrections, extra DFG, N1, N2 or N3 features enter.
-- Use the existing [HGTVulGraphClassifier and HGTVulNodeClassifier](../../../../mando/models/model_hgt.py).
+- Use the packaged [HGTVulGraphClassifier and HGTVulNodeClassifier](runtime/mando/models/model_hgt.py).
   They build a reflected typed DGL graph, use type-specific projections,
   two HGT layers of width 128 with eight heads, layer normalization and
   dropout 0.2. The graph head mean-pools per file. The node head uses each

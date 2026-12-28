@@ -107,7 +107,7 @@ def _partitions(data, task, targets, test_files, seed):
 
 
 def _classifier(graph, task, device, cfg):
-    from mando.models.model_hgt import HGTVulGraphClassifier, HGTVulNodeClassifier
+    from .runtime.mando.models.model_hgt import HGTVulGraphClassifier, HGTVulNodeClassifier
 
     cls = HGTVulGraphClassifier if task == "contract" else HGTVulNodeClassifier
     # The original constructors require a gpickle path. Only deserialize our
@@ -154,7 +154,7 @@ def fit(data, task, targets, test_files, *, device="cpu", epochs=None, seed=1, p
 
     import numpy as np
     import torch
-    from mando.models.tools import EarlyStopping
+    from .runtime.mando.models.tools import EarlyStopping
 
     random.seed(seed)
     np.random.seed(seed)

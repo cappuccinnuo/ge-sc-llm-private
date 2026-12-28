@@ -1,0 +1,6 @@
+# Keep the released source byte-exact on Windows and Linux.
+upstream/** -text
+runtime/** -text
+env/stage2_dgl.py -text
+*.sh text eol=lf
+*.sha256 text eol=lf

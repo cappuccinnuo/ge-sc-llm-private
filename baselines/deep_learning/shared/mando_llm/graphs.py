@@ -11,11 +11,11 @@ import networkx as nx
 import numpy as np
 
 from baselines.common.inputs import digest
-from hcg.cfg import author_schema as schema, builder
-from hcg.features import tokens
-from hcg.labels.projection import label_nodes
-from hcg.sources.annotations import preprocess_with_map, project
-from mando.graphs.tree_sitter_codeviews.utils import preprocessor
+from .runtime.hcg.cfg import author_schema as schema, builder
+from .runtime.hcg.features import tokens
+from .runtime.hcg.labels.projection import label_nodes
+from .runtime.hcg.sources.annotations import preprocess_with_map, project
+from .runtime.mando.graphs.tree_sitter_codeviews.utils import preprocessor
 
 
 # Only the original B benchmark retains statement and header recovery.
@@ -25,7 +25,7 @@ NODE_RULES = {"A": "endpoints", "B2R": "endpoints", "B": "statement"}
 
 def graph_version():
     """Bind cache entries to the local parser, graph conversion and token encoding."""
-    root = builder.REPO
+    root = builder.RUNTIME
     parser = root / "mando/graphs/tree_sitter_codeviews"
     files = [Path(__file__), Path(tokens.__file__), Path(schema.__file__), Path(builder.__file__),
              root / "hcg/sources/annotations.py", root / "hcg/labels/projection.py",
@@ -245,7 +245,7 @@ def build(bench, category, task, view, tokenizer=None, cache_dir=None, workers=1
         tokenizer = tokens.load_tokenizer()
     if pending and workers > 1:
         # Complete the shared C grammar build before spawning any readers.
-        from mando.graphs.tree_sitter_codeviews.tree_parser.custom_parser import _initialize_languages
+        from .runtime.mando.graphs.tree_sitter_codeviews.tree_parser.custom_parser import _initialize_languages
         os.environ.setdefault("TREE_SITTER_LIB_DIR", str(builder.grammar_dir()))
         _initialize_languages()
         ctx = multiprocessing.get_context("spawn")

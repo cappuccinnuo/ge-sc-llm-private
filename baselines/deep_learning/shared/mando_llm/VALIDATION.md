@@ -4,6 +4,54 @@ This record distinguishes training, preparation and bookkeeping checks.
 All training below used Linux x86-64, the managed CPU runtime and seed 1.
 The default outer assignment was `file_kfold5` with seed 42.
 
+## Source migration
+
+The control for this check was [the endpoint revision](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/cd90ec02626783dc7480e8e185a7d87ec81b03d1).
+The migration preserved the model and data policy.
+
+- Matched the 53 Python files and original requirements in [upstream](upstream/)
+  against their Git blob IDs at the pinned TOSEM release. Checked the 28
+  files copied from the project's existing MANDO model and parser against
+  their previous Git objects. The new package initializer is local.
+- Verified all 96 SHA-256 entries. A changed model in an isolated test
+  copy failed verification. Restoring the file passed.
+- Copied the method directory alone and used an isolated Python interpreter
+  with the installed dependencies. Both HGT classes imported. The packaged
+  parser, tokenizer and labeler produced four nodes, three edges and one
+  positive node on a small fixture without importing top-level `mando`,
+  `hcg` or `baselines` modules.
+- Applied the sparse manifest to a local Git checkout. Setup compiled a
+  fresh grammar and passed the CPU DGL and tokenizer checks. The sparse
+  tree contained no root `mando`, `hcg/cfg`, `hcg/features`, `hcg/labels`
+  or `docker` implementation. The shared data providers remained available.
+- Exported the portable directory to a path containing a space. The export
+  had no Git metadata. All 1,620 shared files matched their repository
+  blob IDs. Exporting again to the same path refused to overwrite it.
+  The portable launcher passed setup with an existing CPU environment
+  and all 33 tests, including four new source and import checks. All
+  six plan and assignment files for A, B and B2R matched the control
+  byte for byte in both the sparse checkout and portable export.
+- Rebuilt the seven localization populations on A and B2R with the
+  packaged implementation. Across 1,756 distinct successful sources,
+  the graph records matched after removing the versioned cache key and
+  the token arrays were byte-identical. All parser outcomes, target
+  coverage counts and V0 reference records matched the control.
+
+The portable launcher also ran the following one-epoch fold-0 checks
+using `paper`. Each saved training record and the complete score objects
+matched the control. Code identifiers, result paths and timing can change.
+
+| Dataset | Category | Task | Test files | Native units | V0 nodes |
+| --- | --- | --- | ---: | ---: | ---: |
+| A | DoS | Contract | 16 | 16 files | N/A |
+| A | DoS | Localization | 6 | 971 nodes | 1,430 |
+| B2R | FR | Localization | 32 | 11,556 nodes | 17,130 |
+
+These checks used the pinned tokenizer cache and verified V0 references.
+B2R used a local source mirror and the [CPU allocator settings](#cpu-memory-during-the-b2r-smoke-test)
+described below. The checks establish migration parity on these tasks.
+They do not provide a new five-fold performance estimate.
+
 ## Installation and regression checks
 
 - Verified local source pins, installed the locked CPU runtime, compiled
@@ -18,7 +66,7 @@ The default outer assignment was `file_kfold5` with seed 42.
   passed for all 42 dataset/category/task combinations. Grouped A reused
   the same DoS V0 population. Stratified A and a named custom A map passed
   plan validation. The tests reject malformed, partial and ambiguous maps.
-- All 29 offline tests passed after the endpoint update. They cover
+- All 29 tests present at the endpoint revision also passed after migration. They cover
   both heads, optimizer behavior, gradient flow, checkpoint choice,
   graph parity, endpoint conversion,
   synthetic markers, held-out membership, cache corruption, duplicate

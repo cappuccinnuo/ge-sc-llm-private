@@ -8,9 +8,10 @@ export PYTHONNOUSERSITE=1 PYTHONUTF8=1 PYTHONHASHSEED=1 DGLBACKEND=pytorch
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS="${MANDO_LLM_THREADS:-1}"
 export NVIDIA_TF32_OVERRIDE=0 TORCH_ALLOW_TF32_CUBLAS_OVERRIDE=0
 export MPLBACKEND=Agg TOKENIZERS_PARALLELISM=false
-# The original checkout contains a macOS library. Build from its vendored grammar.
+# Always compile the grammar from this method directory.
 export TREE_SITTER_LIB_DIR="$MANDO_LLM_WORK/grammar"
-export TREE_SITTER_VENDOR_DIR="$PWD/mando/graphs/tree_sitter_codeviews/vendor"
+method_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+export TREE_SITTER_VENDOR_DIR="$method_dir/runtime/mando/graphs/tree_sitter_codeviews/vendor"
 if [[ "${DEVICE:-auto}" == cpu ]]; then export CUDA_VISIBLE_DEVICES=-1; fi
 
 mando_llm_library_path() {

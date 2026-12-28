@@ -12,7 +12,7 @@ import numpy as np
 from baselines.common.datasets import Label, Source
 from baselines.common.sources import SourceView
 from baselines.deep_learning.shared.mando_llm import evaluation, graphs, training
-from hcg.cfg import builder
+from baselines.deep_learning.shared.mando_llm.runtime.hcg.cfg import builder
 
 
 class FixtureTokenizer:
@@ -54,7 +54,7 @@ class GraphTests(unittest.TestCase):
             self.build(tokenizer=FixtureTokenizer())
         self.assertFalse(self.cache.exists())
 
-    def test_union_and_cache_equal_repository_builder(self):
+    def test_union_and_cache_equal_packaged_builder(self):
         expected, failures = builder.build_corpus(list(self.base.glob("*.sol")))
         self.assertFalse(failures)
         result = self.build()

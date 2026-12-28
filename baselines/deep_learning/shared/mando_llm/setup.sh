@@ -7,7 +7,7 @@ source "$here/env/runtime.sh"
 
 fail() { echo "MANDO-LLM setup: $*" >&2; exit 2; }
 [[ $# == 0 ]] || fail 'Use bash setup.sh with no positional arguments.'
-[[ -f docker/stage2_dgl.py && -f "$TREE_SITTER_VENDOR_DIR/tree-sitter-solidity/src/parser.c" ]] ||
+[[ -f "$here/env/stage2_dgl.py" && -f "$TREE_SITTER_VENDOR_DIR/tree-sitter-solidity/src/parser.c" ]] ||
     fail 'Missing local DGL helper or Solidity grammar. Apply checkout.paths from README.md.'
 command -v cc >/dev/null || fail 'A C compiler is required. Install build-essential on Ubuntu.'
 device="${DEVICE:-auto}"
@@ -57,12 +57,12 @@ if [[ -z "${MANDO_LLM_PYTHON:-}" ]]; then
         mando_llm_library_path
         STAGE2_PYPI="${STAGE2_PYPI:-https://pypi.org/simple}" \
         B2R_HOME="$MANDO_LLM_WORK" STAGE2_TRAIN_PREFIX="$prefix" \
-            "$python" -u docker/stage2_dgl.py --core-only --device "$device"
+            "$python" -u "$here/env/stage2_dgl.py" --core-only --device "$device"
     fi
 fi
 
 command -v "$python" >/dev/null || fail "No Python interpreter at $python."
-"$python" -u - "$device" <<'PY'
+"$python" -u - "$device" "$here" <<'PY'
 import os
 import runpy
 import sys
@@ -72,11 +72,11 @@ from pathlib import Path
 
 import torch
 import dgl
-from hcg.cfg import builder
-from hcg.features import tokens
-from mando.models.model_hgt import HGTVulGraphClassifier, HGTVulNodeClassifier
+from baselines.deep_learning.shared.mando_llm.runtime.hcg.cfg import builder
+from baselines.deep_learning.shared.mando_llm.runtime.hcg.features import tokens
+from baselines.deep_learning.shared.mando_llm.runtime.mando.models.model_hgt import HGTVulGraphClassifier, HGTVulNodeClassifier
 
-runtime = runpy.run_path("docker/stage2_dgl.py")
+runtime = runpy.run_path(str(Path(sys.argv[2]) / "env/stage2_dgl.py"))
 request = sys.argv[1]
 if request == "auto" and (os.environ.get("DEVICE") == "cpu" or not torch.version.cuda):
     runtime["graph_test"](torch, dgl, "cpu")

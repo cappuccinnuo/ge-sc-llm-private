@@ -4,7 +4,7 @@ import tomllib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-# CUDA DGL is pinned separately by SHA-256 in docker/stage2_dgl.py.
+# CUDA DGL is pinned separately by SHA-256 in env/stage2_dgl.py.
 PROFILES = {
     "cpu": ("3.11", ("torch==2.2.1+cpu", "dgl==2.1.0", "torchdata==0.7.1")),
     "cu128": ("3.12", ("torch==2.8.0+cu128", "pip==25.2")),

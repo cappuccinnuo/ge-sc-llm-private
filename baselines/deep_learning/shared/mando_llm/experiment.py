@@ -64,7 +64,7 @@ def resolve_device(request):
         raise ValueError(f"expected auto, cpu, cuda or cuda:N, got {request}")
     # Use the setup probe at execution time as the available devices can change.
     # It leaves the best passing device current, trying the most free memory first.
-    runtime = runpy.run_path(str(HERE.parents[3] / "docker/stage2_dgl.py"))
+    runtime = runpy.run_path(str(HERE / "env/stage2_dgl.py"))
     runtime["probe"](True, request)
     return f"cuda:{torch.cuda.current_device()}"
 

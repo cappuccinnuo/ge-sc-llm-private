@@ -37,7 +37,8 @@ The launcher runs them sequentially. A fresh fit starts from new weights.
 
 | Command | Responsibility |
 | --- | --- |
-| `verify` | Check 13 local SHA-256 pins without a Python environment |
+| `verify` | Check 96 local SHA-256 pins without a Python environment |
+| `export NEW_DIRECTORY` | Copy committed method and shared inputs from the local Git checkout into a relocatable directory |
 | `setup` | Verify code, install or probe the runtime, compile grammar and check tokens |
 | `test` | Run offline unit and small end-to-end tests using the installed environment |
 | `plan` | Validate shared assignments, print task digests and export origin membership |
@@ -51,6 +52,53 @@ The launcher runs them sequentially. A fresh fit starts from new weights.
 from locally available sources. They do not fetch source repositories
 or generate missing reference files. Run `prepare` first to provision
 dependencies. A cold tokenizer cache still requires its pinned snapshot.
+
+### Source layout and portability
+
+The [release snapshot](upstream/) contains all Python source files from
+the pinned TOSEM-release revision, plus its original requirements. Use
+these files for source comparison. Both profiles call
+[training.py](training.py), which imports the HGT classes from
+[runtime/mando/models](runtime/mando/models/). The graph code resolves
+its Solidity parser and grammar under [runtime/mando/graphs](runtime/mando/graphs/).
+The native builder, token feature code, source mapping and labels live in
+[runtime/hcg](runtime/hcg/). Their Python imports are package-relative.
+Changes to the repository's root model and graph packages therefore
+cannot silently replace the implementation under test.
+
+Dataset membership and evaluation stay shared with the other baselines.
+[checkout.paths](checkout.paths) retains the common data providers
+and manifests under `hcg/{datasets,compiled,sources}`, the MANDO-HGT
+reference utilities, the common split and scoring code, and the V0
+exporter shared with MVD-HG. It excludes the repository's top-level
+`mando`, `hcg/cfg`, `hcg/features`, `hcg/labels` and `docker` code.
+Other experiments can continue to use the original root packages.
+
+Use the [portable export procedure](README.md#move-a-single-directory-to-another-machine)
+when the destination will have no project checkout. The export uses
+the committed manifest and files at the same Git revision. Uncommitted
+edits and local data directories stay behind. The launcher is at the
+top level, `REVISION` records the commit, and `source/` preserves the
+shared modules' relative paths. To update, export a new directory and
+use a separate work directory or let the result digests isolate new runs.
+To rerun with an existing data mirror, restore the same source and
+reference environment variables on the destination machine.
+
+For an in-place upgrade from a sparse checkout, run the following
+from the repository root after saving any local changes.
+
+```bash
+git pull --ff-only origin baselines
+method=baselines/deep_learning/shared/mando_llm
+git show "HEAD:$method/checkout.paths" | git sparse-checkout set --no-cone --stdin
+bash "$method/run.sh" verify
+bash "$method/run.sh" test
+```
+
+Continue with `prepare` and `check`. The source migration changes cache
+and run identities. Prior fold results stay separate. The supervision
+rules, training parameters, splits and scoring populations are unchanged
+from the [endpoint revision](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/cd90ec02626783dc7480e8e185a7d87ec81b03d1).
 
 ## 2. Runtime and storage
 
@@ -72,7 +120,7 @@ dependencies. A cold tokenizer cache still requires its pinned snapshot.
 
 The CPU lock uses CPython 3.11, PyTorch 2.2.1+cpu, DGL 2.1.0 and
 torchdata 0.7.1. The CUDA lock uses CPython 3.12, PyTorch 2.8.0+cu128
-and the [pinned DGL core installer](../../../../docker/stage2_dgl.py).
+and the [pinned DGL core installer](env/stage2_dgl.py).
 Both use tree-sitter 0.20.4, Transformers 4.46.3 and tokenizers 0.20.3.
 [Direct requirements](env/requirements.txt) and [lock generation](env/lock.py)
 live beside the two wheel locks. Regenerate with Python 3.11 or newer
@@ -171,9 +219,9 @@ assert {s.origin for s, _ in train}.isdisjoint(s.origin for s in test)
 4. [NODE_RULES](graphs.py) selects the native rule by dataset. A and
    B2R both use `endpoints` for all seven categories in both training
    profiles. Only the original B dataset keeps `statement`, including
-   its statement and declaration-header recovery. The shared
-   [label implementation](../../../../hcg/labels/projection.py) and
-   contract-level targets are unchanged. Contract supervision always
+   its statement and declaration-header recovery. The packaged
+   [label implementation](runtime/hcg/labels/projection.py) preserves
+   the earlier mapping rules. Contract supervision always
    comes from the common file labels, even when a positive file has no
    positive native nodes.
 5. Graphs contain no supervision. The model receives file identifiers

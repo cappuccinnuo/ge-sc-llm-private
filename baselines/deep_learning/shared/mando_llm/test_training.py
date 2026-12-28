@@ -154,7 +154,7 @@ class TestTraining(unittest.TestCase):
         self.assertAlmostEqual(scores[8], 1 / (1 + math.exp(-3)))
 
     def test_patience_boundary(self):
-        from mando.models.tools import EarlyStopping
+        from baselines.deep_learning.shared.mando_llm.runtime.mando.models.tools import EarlyStopping
         for profile in ("paper", "release"):
             stop = EarlyStopping(patience=1, delta=.125)
             for loss in (1., .875):
