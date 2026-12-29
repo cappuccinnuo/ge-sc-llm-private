@@ -30,7 +30,11 @@ mkdir -p -- "$parent"
 tmp="$(mktemp -d "$parent/.mando-llm.XXXXXXXX")"
 trap 'rm -rf -- "$tmp"' EXIT
 mkdir "$tmp/source"
-git archive --format=tar "$revision" -- "${paths[@]}" | tar -xf - -C "$tmp/source"
+# A partial clone can try to preload unrelated blobs when archive builds
+# its own attribute index. Use the sparse index and read attributes from
+# the selected revision. Keep the path list and offline guard in effect.
+GIT_ATTR_SOURCE="$revision" git archive --worktree-attributes --format=tar \
+    "$revision" -- "${paths[@]}" | tar -xf - -C "$tmp/source"
 bash "$tmp/source/$method/run.sh" verify
 printf '%s\n' "$revision" > "$tmp/REVISION"
 cat > "$tmp/run.sh" <<'SH'
