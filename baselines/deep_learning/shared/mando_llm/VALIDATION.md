@@ -4,6 +4,46 @@ This record distinguishes training, preparation and bookkeeping checks.
 All training below used Linux x86-64, the managed CPU runtime and seed 1.
 The default outer assignment was `file_kfold5` with seed 42.
 
+## Independent contract gradient selection
+
+The 35-test CPU suite passed with the pinned PyTorch 2.2.1 and DGL 2.1.0
+environment. The command `bash "$method/run.sh" verify` also passed.
+The gradient option changes no pinned source file.
+
+- For each optimizer profile, identical initialization and dropout seeds
+  gave identical first logits and identical classifier weights after one
+  Adam step. Only `connected` produced nonzero gradients and updates in
+  the HGT layers. Every encoder parameter stayed fixed in `detached`.
+- On a six-file fixture, the archived TOSEM contract class and the
+  detached adapter produced exactly equal logits and model state through
+  three consecutive CPU Adam updates. Both used the same optimizer,
+  learning rate, input graph and weights. This isolates the model boundary.
+- The five-fold pipeline test checked that the two contract modes write
+  separate results with identical graph and split hashes, per-fold file
+  memberships and initial learning rates. Repeating the implicit default
+  with `connected` reused the completed folds. Node fits produced identical
+  scores and training metadata and reused their results under both flags.
+- An invalid gradient value was rejected by the CLI before graph preparation.
+
+The paired checks below used `smoke` with `--profile paper --task contract`,
+fold 0 and one epoch. Train CE is measured before the update and validation
+CE after it. These values test the training path only.
+
+| Dataset | Category | Parsed files | Test files | Train CE in both modes | Connected validation CE | Detached validation CE |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| A | DoS | 92/92 | 16 | 0.722326 | 0.664698 | 0.708573 |
+| B2R | FR | 238/242 | 54 | 0.701799 | 0.668892 | 0.707036 |
+
+The B2R FR graph has 86,501 nodes and 143,261 edges. The four known
+[parser failures](#front-running-checks) still apply. Both modes use
+the same 242-file manifest. The detached run completed with jemalloc.
+The connected run exceeded the 9.7 GiB CPU host's memory budget
+(exit 137), including on a retry with jemalloc. For the connected check
+only, a temporary PyTorch saved-tensor hook stored large dense FP32
+activations on local disk and verified their SHA-256 on readback.
+This validation aid is outside the launcher. It leaves the actual
+model, precision, optimizer, file membership and scoring unchanged.
+
 ## Source migration
 
 The control for this check was [the endpoint revision](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/cd90ec02626783dc7480e8e185a7d87ec81b03d1).

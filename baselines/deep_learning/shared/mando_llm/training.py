@@ -5,8 +5,9 @@ validation split inside the supplied training set performs that job. The full HG
 input is a disjoint union, as in the original trainers. Only training files carry
 supervision, and labels never enter the graph passed to either classifier.
 
-The paper profile follows the repository's earlier replication. The release
-profile follows TOSEM-release 6c8d241b for pooling and optimizer settings. Its
+Contract gradients default to connected for paper and detached for release.
+An explicit override changes only the pooling gradient. The release
+profile follows TOSEM-release 6c8d241b for optimizer settings. Its
 node trainer checks pre-update training logits with dropout active. The release
 profile retains the stop-time weights. Outer scoring always disables dropout.
 """
@@ -16,6 +17,8 @@ import random
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+CONTRACT_GRADIENTS = ("connected", "detached")
+
 
 def epoch_limit(profile):
     if profile not in ("paper", "release"):
@@ -23,7 +26,7 @@ def epoch_limit(profile):
     return 50 if profile == "paper" else 100
 
 
-def settings(task, epochs=None, profile="paper"):
+def settings(task, epochs=None, profile="paper", contract_gradient=None):
     """Effective training parameters with inside_token features."""
     default_epochs = epoch_limit(profile)
     if epochs is None:
@@ -32,19 +35,27 @@ def settings(task, epochs=None, profile="paper"):
         raise ValueError("expected contract or line and a positive epoch limit")
     graph = task == "contract"
     release = profile == "release"
-    frozen = graph and release
+    release_contract = graph and release
+    if contract_gradient is not None and contract_gradient not in CONTRACT_GRADIENTS:
+        raise ValueError("contract_gradient must be connected or detached")
+    # A mixed run has only one node experiment, independent of the file head.
+    if not graph:
+        contract_gradient = None
+    elif contract_gradient is None:
+        contract_gradient = "detached" if release else "connected"
     initial_lr = .0005 if graph else .0002
     return dict(profile=profile, node_feature="inside_token", width=512, hidden_size=128, num_layers=2,
                 num_heads=8, use_norm=True, dropout=0.2, optimizer="Adam",
-                detached_pooling=frozen, batch_size=256 if graph else None,
-                initial_lr=.0004 if frozen else initial_lr,
-                adam_lr=.00005 if frozen else initial_lr, weight_decay=5e-6 if graph else 0.,
+                contract_gradient=contract_gradient, detached_pooling=contract_gradient == "detached",
+                batch_size=256 if graph else None,
+                initial_lr=.0004 if release_contract else initial_lr,
+                adam_lr=.00005 if release_contract else initial_lr, weight_decay=5e-6 if graph else 0.,
                 max_lr=.01 if graph else .005, div_factor=20. if graph and not release else 25.,
                 final_div_factor=10000. if release else 1., epochs=epochs,
-                schedule="initialize_only" if frozen else "per_update",
+                schedule="initialize_only" if release_contract else "per_update",
                 validation="pre_update_train" if release and not graph else "post_update_eval",
                 checkpoint="stop" if release else "minimum",
-                patience=10 if frozen else 7, delta=.005 if frozen else .001)
+                patience=10 if release_contract else 7, delta=.005 if release_contract else .001)
 
 
 def validation_split(task, targets, seed):
@@ -141,14 +152,15 @@ def _observe(stop, val_loss, profile):
         stop.best_score, stop.counter, stop.early_stop = -val_loss, 0, False
 
 
-def fit(data, task, targets, test_files, *, device="cpu", epochs=None, seed=1, profile="paper"):
+def fit(data, task, targets, test_files, *, device="cpu", epochs=None, seed=1, profile="paper",
+        contract_gradient=None):
     """Return ({held-out filename or node ID: P(buggy)}, JSON training metadata).
 
     Pass a label-free GraphData, the outer training mapping name -> contract
     target or original lines, and the exact held-out names represented by the
     graph. The caller scores any unrepresented files under the shared policy.
     """
-    cfg = settings(task, epochs, profile)
+    cfg = settings(task, epochs, profile, contract_gradient)
     epochs = cfg["epochs"]
     files, labels, train, validation, test = _partitions(data, task, targets, test_files, seed)
 

@@ -9,7 +9,7 @@ from baselines.common import options
 from baselines.common.datasets import PROVIDERS
 from baselines.common.inputs import FOLDS, digest
 from baselines.common.sources import SourceView
-from . import evaluation, experiment, reporting
+from . import evaluation, experiment, reporting, training
 
 HERE = Path(__file__).resolve().parent
 SHORT = dict(AC="access_control", AR="arithmetic", DOS="denial_of_service",
@@ -25,6 +25,9 @@ def arguments(argv=None):
     parser.add_argument("--task", choices=("contract", "line", "both"), default="both")
     parser.add_argument("--fold", type=int, choices=range(FOLDS), help="run only this outer fold")
     parser.add_argument("--profile", choices=("paper", "release"), default="paper")
+    parser.add_argument("--contract-gradient", choices=training.CONTRACT_GRADIENTS,
+                        help="Override contract pooling only. Connected trains HGT and head (paper default). "
+                             "Detached trains the head alone (release default). Line training is unchanged.")
     parser.add_argument("--native-only", action="store_true", help="omit V0 localization comparison")
     parser.add_argument("--device", default=os.getenv("DEVICE", "auto"))
     parser.add_argument("--workers", default=os.getenv("WORKERS", "auto"), help="graph workers or auto")

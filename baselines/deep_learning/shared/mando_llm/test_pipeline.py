@@ -13,6 +13,7 @@ import numpy as np
 from baselines.common.datasets import Dataset, Label, Source
 from baselines.common.inputs import Benchmark
 from baselines.deep_learning.shared.mando_llm import experiment, reporting
+from baselines.deep_learning.shared.mando_llm.__main__ import arguments
 
 
 def miniature():
@@ -57,23 +58,43 @@ class PipelineTests(unittest.TestCase):
                 reference = {"counts": {"nodes": len(data.graph)}, "population_sha256": "fixture"}
                 if task == "contract":
                     ref, reference = None, {}
-                args = SimpleNamespace(command="run", profile="paper", fold=2)
+                args = arguments(["run", "A", "--fold", "2"])
 
                 def run():
                     return experiment.execute(bench, info, data, ref, reference, args, work, "cpu")
 
+                def record(report, k):
+                    path = work / report["path"] / f"fold-{k}.json"
+                    return json.loads(path.read_text())["training"]
+
                 # A shortened epoch budget keeps this test offline and fast.
                 settings = experiment.training.settings
 
-                def short(task, epochs=None, profile="paper"):
-                    return settings(task, epochs or 2, profile)
+                def short(task, epochs=None, profile="paper", contract_gradient=None):
+                    return settings(task, epochs or 2, profile, contract_gradient)
 
                 with patch.object(experiment.training, "settings", short):
                     self.assertIsNone(run())
                     args.fold = None
                     result = run()
                     with patch.object(experiment.training, "fit", side_effect=AssertionError("unexpected refit")):
+                        args = arguments(["run", "A", "--contract-gradient", "connected"])
                         self.assertEqual(run(), result)
+                        args = arguments(["run", "A", "--contract-gradient", "detached"])
+                        if task == "line":
+                            self.assertEqual(run(), result)
+                    if task == "contract":
+                        other = run()
+                        self.assertNotEqual(result["path"], other["path"])
+                        self.assertEqual(result["spec"]["split_sha256"], other["spec"]["split_sha256"])
+                        self.assertEqual(result["spec"]["graph_sha256"], other["spec"]["graph_sha256"])
+                        for k in range(5):
+                            first, second = record(result, k), record(other, k)
+                            self.assertEqual(second["config"], other["spec"]["config"])
+                            self.assertTrue(second["config"]["detached_pooling"])
+                            self.assertFalse(first["config"]["detached_pooling"])
+                            for key in ("train_files", "validation_files", "test_files", "first_lr"):
+                                self.assertEqual(first[key], second[key])
                 folder = work / result["path"]
                 self.assertEqual(len(list(folder.glob("fold-*.json"))), 5)
                 doc = json.loads((folder / "summary.json").read_text())
@@ -91,6 +112,12 @@ class PipelineTests(unittest.TestCase):
                 with path.open() as stream:
                     rows = list(csv.DictReader(stream))
                 primary, = [r for r in rows if r["primary"] == "True"]
+                self.assertEqual({r["contract_gradient"] for r in rows},
+                                 {"connected" if task == "contract" else ""})
+                if task == "contract":
+                    reporting.table(path, [other])
+                    with path.open() as stream:
+                        self.assertEqual(next(csv.DictReader(stream))["contract_gradient"], "detached")
                 self.assertEqual({r["node_rule"] for r in rows}, {"endpoints" if task == "line" else ""})
                 self.assertEqual(primary["unit"], key)
                 self.assertEqual(float(primary["f1"]), doc["scores"][key]["metrics"]["f1"])

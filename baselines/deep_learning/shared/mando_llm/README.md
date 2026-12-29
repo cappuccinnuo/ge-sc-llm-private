@@ -10,12 +10,12 @@ directory preserves the authors' release for comparison. Both profiles
 run through the local adapter. No separate MANDO-LLM clone is needed.
 A CPU run works on Linux x86-64, including WSL2. CUDA is optional.
 
-The default `paper` profile follows the published learning-rate ranges and
-early-stopping parameters. Use `--profile release` for the public trainer's
-settings and gradient behavior. Both obey the project's five outer folds
-and reserve validation files within training. Select the profile in advance
-and use it across all categories. See [UPSTREAM.md](UPSTREAM.md) before
-comparing results with historical runs.
+The default `paper` profile uses the published learning-rate ranges and
+early-stopping parameters. Contract loss trains the HGT and classifier
+by default. Add **`--contract-gradient detached`** to reproduce the public
+code's gradient boundary with the same training settings. The separate
+`--profile release` option also changes the optimizer and stopping policy.
+Both profiles use the project's five outer folds with inner validation.
 
 **A and B2R use endpoint labels for localization.** The first and last
 preprocessed rows of an ordinary node determine its native training,
@@ -158,6 +158,30 @@ the V0 comparison. Keep these results in a separate native table.
 | RE | `reentrancy` |
 | TM | `time_manipulation` |
 | UL | `unchecked_low_level_calls` |
+
+## Compare contract gradients
+
+After `prepare`, run these two commands from the repository root.
+Replace `A` with `B2R` for the other dataset. Both commands use the
+default `paper` profile. Omit `--category` to run all seven categories.
+
+```bash
+method=baselines/deep_learning/shared/mando_llm
+bash "$method/run.sh" run A --task contract --contract-gradient connected
+bash "$method/run.sh" run A --task contract --contract-gradient detached
+```
+
+| Contract gradient | Parameters updated by contract loss | Default for |
+| --- | --- | --- |
+| `connected` | Input projections, HGT layers and classifier | `paper` |
+| `detached` | Classifier only, matching the released model | `release` |
+
+Either option works with either profile. Within a profile the two commands
+share graphs, splits, seed, LR schedule and stopping rules. Result directories
+and combined reports are separate. Check `contract_gradient` in the console
+and CSV. Node localization stays trainable and runs only once when both
+commands include it. See [handoff](HANDOFF.md#contract-gradient-control)
+for resume and comparison checks.
 
 ## Use one assignment across methods
 

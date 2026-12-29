@@ -69,7 +69,7 @@ def resolve_device(request):
     return f"cuda:{torch.cuda.current_device()}"
 
 
-def run_spec(info, data, profile, device, reference, smoke):
+def run_spec(info, data, profile, device, reference, smoke, contract_gradient=None):
     import torch
     task = info["task"]
     if any(info[k] != data.metadata[k] for k in (
@@ -80,7 +80,7 @@ def run_spec(info, data, profile, device, reference, smoke):
                 node_rule=data.metadata["node_rule"] if task == "line" else None,
                 mode="smoke" if smoke else "run", code_sha256=identity(),
                 graph_sha256=digest(data.metadata), reference_sha256=reference.get("population_sha256"),
-                config=training.settings(task, 1 if smoke else None, profile),
+                config=training.settings(task, 1 if smoke else None, profile, contract_gradient),
                 seed=SEED, threshold="p_buggy > 0.5", failure_policy=scoring.FAILURE_POLICY,
                 device=device, hardware=torch.cuda.get_device_name(device) if device != "cpu" else "cpu",
                 python=platform.python_version(), threads=torch.get_num_threads(),
@@ -99,7 +99,10 @@ def run_fold(bench, category, task, k, data, ref_files, spec):
     if test:
         scores, stats = training.fit(data, task, targets, test, device=spec["device"],
                                      epochs=spec["config"]["epochs"], seed=spec["seed"],
-                                     profile=spec["config"]["profile"])
+                                     profile=spec["config"]["profile"],
+                                     contract_gradient=spec["config"]["contract_gradient"])
+        if stats["config"] != spec["config"]:
+            raise ValueError("training configuration differs from the run specification")
         for role in ("train_files", "validation_files", "test_files"):
             names = stats.pop(role)
             stats[role] = {"count": len(names), "sha256": digest(sorted(names))}
@@ -128,11 +131,14 @@ def load_fold(path, spec, k):
 
 def execute(bench, info, data, ref_files, reference, args, work, device):
     smoke = args.command == "smoke"
-    spec = run_spec(info, data, args.profile, device, reference, smoke)
+    spec = run_spec(info, data, args.profile, device, reference, smoke, args.contract_gradient)
     category, task = info["category"], info["task"]
     base = work / args.command / bench.name / bench.protocol / args.profile / category / task
     folder = base / digest(spec)
     save(folder / "spec.json", spec)
+    if task == "contract":
+        print(f"CONTRACT_TRAINING {category} profile={args.profile} "
+              f"contract_gradient={spec['config']['contract_gradient']}", flush=True)
     print("RESULT_DIR", folder, flush=True)
     folds = [0] if smoke else range(FOLDS) if args.fold is None else [args.fold]
     paths = [folder / f"fold-{k}.json" for k in range(FOLDS)]

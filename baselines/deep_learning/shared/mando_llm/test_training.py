@@ -52,26 +52,97 @@ class TestTraining(unittest.TestCase):
         with self.assertRaises(ValueError):
             training.epoch_limit("unknown")
 
-    def test_release_gradient_boundary_preserves_dropout_and_logits(self):
+    def test_contract_gradient_is_independent_of_training_profile(self):
+        for profile, default in (("paper", "connected"), ("release", "detached")):
+            cfg = training.settings("contract", profile=profile)
+            self.assertEqual(cfg["contract_gradient"], default)
+            self.assertEqual(cfg["detached_pooling"], default == "detached")
+            line = training.settings("line", profile=profile)
+            self.assertIsNone(line["contract_gradient"])
+            for mode in ("connected", "detached"):
+                self.assertEqual(training.settings("contract", profile=profile, contract_gradient=mode),
+                                 dict(cfg, contract_gradient=mode, detached_pooling=mode == "detached"))
+                self.assertEqual(training.settings("line", profile=profile, contract_gradient=mode), line)
+        with self.assertRaises(ValueError):
+            training.settings("contract", contract_gradient="unknown")
+
+    def test_contract_gradient_changes_only_encoder_update_on_first_step(self):
         prev = torch.get_num_threads()
         self.addCleanup(torch.set_num_threads, prev)
         torch.set_num_threads(1)
-        graph = fixture().graph
-        for profile in ("paper", "release"):
-            torch.manual_seed(1)
-            cfg = training.settings("contract", profile=profile)
-            model = training._classifier(graph, "contract", "cpu", cfg).train()
-            logits, pooled = model(["a", "b"])
-            self.assertTrue(model.gcs[0].drop.training)
-            self.assertEqual(pooled.requires_grad, profile == "paper")
-            logits.sum().backward()
+        data = fixture()
+        targets = dict(a=0, b=1, c=0, d=1)
+        classifier = training._classifier
+
+        def one_step(profile, mode):
+            connected = mode == "connected"
+            before, outputs = {}, []
+
+            def observe(model, inputs, result):
+                if model.training:
+                    logits, pooled = result
+                    self.assertTrue(model.gcs[0].drop.training)
+                    self.assertEqual(pooled.requires_grad, connected)
+                    outputs.append((model, logits.detach()))
+
+            def build(*args):
+                model = classifier(*args)
+                before.update((k, p.detach().clone()) for k, p in model.named_parameters())
+                model.register_forward_hook(observe)
+                return model
+
+            with patch.object(training, "_classifier", side_effect=build):
+                _, meta = training.fit(data, "contract", targets, ["e", "f"], epochs=1,
+                                       profile=profile, contract_gradient=mode)
+            self.assertEqual(meta["config"]["contract_gradient"], mode)
+            self.assertEqual(len(outputs), 1)
+            model, logits = outputs.pop()
             self.assertIsNotNone(model.classify.weight.grad)
-            self.assertEqual(model.adapt_ws[0].weight.grad is None, profile == "release")
-            if profile == "paper":
-                # Public release: mean(...).tolist() -> torch.tensor(...).
-                expected = model.classify(torch.tensor(pooled.tolist())).detach()
+            self.assertFalse(torch.equal(before["classify.weight"], model.classify.weight))
+            encoder = {k: p for k, p in model.named_parameters() if not k.startswith("classify.")}
+            if connected:
+                self.assertTrue(any(p.grad is not None and p.grad.abs().sum() > 0
+                                    for p in model.gcs.parameters()))
+                self.assertTrue(any(not torch.equal(before[k], p) for k, p in encoder.items()
+                                    if k.startswith("gcs.")))
             else:
-                torch.testing.assert_close(logits, expected)
+                for k, p in encoder.items():
+                    self.assertIsNone(p.grad, k)
+                    self.assertTrue(torch.equal(before[k], p), k)
+            return logits, model.classify.state_dict()
+
+        for profile in ("paper", "release"):
+            with self.subTest(profile=profile):
+                torch.testing.assert_close(one_step(profile, "connected"), one_step(profile, "detached"),
+                                           rtol=0, atol=0)
+
+    def test_detached_matches_archived_contract_model(self):
+        from baselines.deep_learning.shared.mando_llm.runtime.mando.models import model_hgt
+        from baselines.deep_learning.shared.mando_llm.upstream.sco_models.model_hgt import HGTVulGraphClassifier
+
+        graph = fixture().graph
+        torch.manual_seed(1)
+        # Leave the original parameters trainable. The release itself breaks
+        # the gradient when converting each mean to a list.
+        with patch.object(model_hgt, "HGTVulGraphClassifier", HGTVulGraphClassifier):
+            original = training._classifier(graph, "contract", "cpu", training.settings("contract"))
+        torch.manual_seed(1)
+        cfg = training.settings("contract", contract_gradient="detached")
+        detached = training._classifier(graph, "contract", "cpu", cfg)
+        models = (original.train(), detached.train())
+        optimizers = [torch.optim.Adam(m.parameters(), lr=.0005, weight_decay=5e-6) for m in models]
+        for step in range(3):
+            outputs = []
+            for model, optimizer in zip(models, optimizers):
+                torch.manual_seed(step + 1)
+                optimizer.zero_grad()
+                logits, pooled = model(list("abcd"))
+                self.assertFalse(pooled.requires_grad)
+                outputs.append(logits.detach())
+                torch.nn.functional.cross_entropy(logits, torch.tensor([0, 1, 0, 1])).backward()
+                optimizer.step()
+            torch.testing.assert_close(*outputs, rtol=0, atol=0)
+            torch.testing.assert_close(original.state_dict(), detached.state_dict(), rtol=0, atol=0)
 
     def test_inner_validation_respects_file_labels_and_seed(self):
         targets = {str(i): i % 2 for i in range(20)}
@@ -178,6 +249,10 @@ class TestTraining(unittest.TestCase):
             self.assertEqual(meta["best_val_loss"], min(row["val_loss"] for row in meta["history"]))
             json.dumps(meta, allow_nan=False)
             self.assertTrue(all(n["node_info_vulnerabilities"] is None for _, n in data.graph.nodes(data=True)))
+            if task == "line":
+                for mode in ("connected", "detached"):
+                    line = training.fit(data, task, targets, ["e", "f"], epochs=2, contract_gradient=mode)
+                    self.assertEqual(line, (scores, meta))
 
         _, release = training.fit(data, "line", targets, ["e", "f"], epochs=5, profile="release")
         self.assertAlmostEqual(release["first_lr"], .0002)

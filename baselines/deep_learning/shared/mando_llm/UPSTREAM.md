@@ -87,11 +87,15 @@ optimizer behavior. Preserve these distinctions in experimental reports.
 | Initial / final division factors | 20 / 1 | 25 / 1 | 25 / 10000 | 25 / 10000 |
 | Scheduler step | each update | each update | initialization only | each update |
 | Patience / delta | 7 / 0.001 | 7 / 0.001 | 10 / 0.005 | 7 / 0.001 |
-| Gradients | HGT and head | HGT and head | file head only | HGT and head |
+| Default gradients | HGT and head | HGT and head | file head only | HGT and head |
 | Inner validation | post-update, eval | post-update, eval | post-update, eval | pre-update logits with training dropout |
 | Weights evaluated | minimum inner CE | minimum inner CE | stop or cap | stop or cap |
 
-The table gives scheduled endpoints. Early stopping can truncate a cycle.
+The table shows defaults. The independent `--contract-gradient` switch
+overrides only the file gradient row. A `paper` run with `detached`
+keeps every paper optimizer and model selection setting. A `release`
+run with `connected` keeps every release optimizer and model selection
+setting. Early stopping can truncate the schedule.
 The smoke budget of one epoch changes OneCycle initialization. Fold JSON
 records the actual first LR, first Adam beta1 and per-update LR history.
 
@@ -105,10 +109,12 @@ records the actual first LR, first Adam beta1 and per-update LR history.
 2. The public model converts each mean embedding to a Python list and
    creates a new tensor from the lists. That stops gradients before the
    file classifier. A source comparison found that the existing local
-   model replaces this conversion with `torch.stack`. The release profile
-   disables gradients on the encoder and leaves the classifier trainable.
-   The forward pass still uses training dropout. Regression tests compare
-   the logits with the original conversion and inspect the gradients.
+   model replaces this conversion with `torch.stack`. In `detached` mode
+   the adapter freezes the encoder and input projections. The input token
+   IDs are already fixed, so no gradient flows through the pooled tensor.
+   Dropout stays active during training and the classifier remains trainable.
+   The CPU regression test executes the archived class with trainable
+   parameters and checks the logits and weights after each Adam update.
 3. The public node trainer reuses the training forward pass for its
    validation mask. Its validation logits predate the optimizer step.
    Release scoring uses the final updated weights with dropout disabled.
@@ -144,6 +150,6 @@ coordinates, failure accounting, five-fold reporting and optional V0
 projection. All profiles use training seed 1.
 
 Report results as **MANDO-LLM, paper settings** or **MANDO-LLM, release
-settings**, followed by dataset, protocol and scoring unit. Neither label
+settings**, followed by contract gradient, dataset, protocol and scoring unit. Neither label
 implies a bitwise replay of the authors' training runs or their published
 test sets. Keep results from different profiles in separate tables.

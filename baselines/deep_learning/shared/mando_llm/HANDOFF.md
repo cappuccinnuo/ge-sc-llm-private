@@ -53,6 +53,51 @@ from locally available sources. They do not fetch source repositories
 or generate missing reference files. Run `prepare` first to provision
 dependencies. A cold tokenizer cache still requires its pinned snapshot.
 
+### Contract gradient control
+
+`--contract-gradient connected` passes the file loss through mean pooling
+to the two HGT layers and input projections. `--contract-gradient detached`
+keeps those parameters fixed and trains only the final classifier. Both
+compute the same forward features at the same weights and dropout mask.
+The latter implements the gradient behavior of the released file model.
+It makes no claim about the exact training run behind the paper.
+
+Choose the profile and gradient separately. Omitting the flag preserves
+the prior defaults of `paper` with connected gradients and `release` with
+detached gradients. For a controlled comparison hold the profile fixed.
+With `paper` both arms use the 50-epoch cap, the same OneCycle schedule,
+patience 7, delta 0.001 and the minimum inner validation loss checkpoint.
+The observed stop epoch and selected weights can differ. See the
+[profile defaults](UPSTREAM.md#effective-settings) for `release`.
+
+For a prepared dataset, this sequence runs the two contract variants
+and localization once. Set `dataset=A` to repeat on A.
+
+```bash
+method=baselines/deep_learning/shared/mando_llm
+dataset=B2R
+bash "$method/run.sh" run "$dataset" --profile paper --contract-gradient connected
+bash "$method/run.sh" run "$dataset" --profile paper --task contract --contract-gradient detached
+```
+
+Use `smoke` in place of `run` for a one-epoch check. The switch has
+no effect on node training, endpoint labels or either localization scorer.
+With one profile and both modes a complete dataset has 70 contract fits
+and 35 node fits. No second graph preparation is needed.
+
+1. Check the printed `CONTRACT_TRAINING` mode and each `spec.json` field
+   `config.contract_gradient`. The value is null for node runs and blank
+   in their CSV rows. The existing `detached_pooling` Boolean is retained.
+2. Compare `graph_sha256`, `split_sha256`, seed and per-fold training,
+   validation and test file hashes. They must match between contract runs.
+   The only configuration differences should be `contract_gradient` and
+   `detached_pooling`. Report both variants under their own names.
+3. Repeat the same command to resume. Each effective contract gradient
+   has a distinct result digest. An explicit profile default reuses the
+   implicit default. Changing this flag in a mixed run reuses node folds.
+   An update from older code creates new result digests for both tasks.
+   Compatible graph caches and V0 reference files remain reusable.
+
 ### Source layout and portability
 
 The [release snapshot](upstream/) contains all Python source files from
@@ -353,7 +398,7 @@ elapsed seconds. Test predictions and deployable weights are not saved.
 A fold interrupted before scoring restarts. Repeating `run` over the full
 selection verifies existing folds and assembles the final report.
 
-For a paper table retain the method profile, dataset, `global_sha256`,
+For a paper table retain the method profile, `contract_gradient`, dataset, `global_sha256`,
 `split_sha256`, category, task, `node_rule`, scoring unit, all five fold F1 values,
 mean F1, Macro-F1, coverage and success-only F1. Keep smoke measurements
 out of the table. A new code or dependency digest can produce another

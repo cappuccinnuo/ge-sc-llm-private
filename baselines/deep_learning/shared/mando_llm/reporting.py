@@ -8,7 +8,8 @@ from pathlib import Path
 def table(path, reports):
     columns = ("dataset", "protocol", "global_sha256", "split_sha256", "profile", "seed", "category",
                "task", "unit", "primary", "files", "analyzed", "coverage", "units", "fallback_files",
-               "precision", "recall", "f1", "clean_f1", "macro_f1", "success_only_f1", "path", "node_rule")
+               "precision", "recall", "f1", "clean_f1", "macro_f1", "success_only_f1", "path", "node_rule",
+               "contract_gradient")
     with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", newline="", encoding="utf8",
                                      delete=False) as stream:
         tmp = Path(stream.name)
@@ -25,7 +26,8 @@ def table(path, reports):
                                          analyzed=rec["analyzed"], coverage=rec["coverage"],
                                          units=rec["units"], fallback_files=rec.get("fallback_files", 0),
                                          **rec["metrics"], success_only_f1=(rec["success_only"] or {}).get("f1"),
-                                         path=report["path"], node_rule=spec["node_rule"]))
+                                         path=report["path"], node_rule=spec["node_rule"],
+                                         contract_gradient=spec["config"]["contract_gradient"]))
             stream.flush()
             os.replace(tmp, path)
         finally:
