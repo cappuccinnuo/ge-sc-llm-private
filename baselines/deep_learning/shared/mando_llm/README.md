@@ -160,6 +160,29 @@ the same scoring unit.
 | TM | `time_manipulation` |
 | UL | `unchecked_low_level_calls` |
 
+## Adaptive fold training
+
+On CUDA the default `run` command measures how many independent folds to
+train together on the selected GPU. This works with existing launchers
+that set `DEVICE=cuda:0 WORKERS=auto`. `WORKERS` controls graph preparation.
+`MANDO_LLM_PARALLEL` controls training. Use `--parallel` to override it
+for one command.
+
+| Policy | Behavior |
+| --- | --- |
+| `auto` (default) | Time early training epochs on CUDA and choose a safe measured width. CPU runs stay serial. |
+| `1` | Run serially without timing or spawning training workers. |
+| `2` through `5` | Request that many simultaneous folds, subject to the pending folds, CPU and memory limits. This also works on CPU. |
+
+Watch for `PARALLEL_BENCH`, `PARALLEL_SELECT` and `RUN_FOLD`. A width of one
+is valid. Each category, task and contract gradient mode has its own
+resource demands. The same command resumes validated folds after a stop,
+including when the parallel policy changes. The scheduler keeps the
+training profile, splits and all scoring units fixed.
+
+See [Adaptive training on a single GPU](HANDOFF.md#adaptive-training-on-a-single-gpu)
+for the RTX PRO 6000 sequence, timing rule, memory fallback and logs.
+
 ## Compare contract gradients
 
 After `prepare`, run these two commands from the repository root.

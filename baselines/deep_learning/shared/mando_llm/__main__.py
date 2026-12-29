@@ -9,9 +9,10 @@ from baselines.common import options
 from baselines.common.datasets import PROVIDERS
 from baselines.common.inputs import FOLDS, digest
 from baselines.common.sources import SourceView
-from . import evaluation, experiment, reporting, training
+from . import evaluation, experiment, parallel, reporting, training
 
 HERE = Path(__file__).resolve().parent
+PARALLEL_CHOICES = ("auto", *(str(i) for i in range(1, FOLDS + 1)))
 SHORT = dict(AC="access_control", AR="arithmetic", DOS="denial_of_service",
              FR="front_running", RE="reentrancy", TM="time_manipulation",
              UL="unchecked_low_level_calls")
@@ -32,8 +33,14 @@ def arguments(argv=None):
     parser.add_argument("--native-only", action="store_true", help="omit V0 localization comparison")
     parser.add_argument("--device", default=os.getenv("DEVICE", "auto"))
     parser.add_argument("--workers", default=os.getenv("WORKERS", "auto"), help="graph workers or auto")
+    parser.add_argument("--parallel", choices=PARALLEL_CHOICES,
+                        default=os.getenv("MANDO_LLM_PARALLEL", "auto"),
+                        help="For run, benchmark simultaneous folds on CUDA (auto), "
+                             "run serially (1), or request up to N processes on the selected device")
     options.add_splits(parser)
     args = parser.parse_args(argv)
+    if args.parallel not in PARALLEL_CHOICES:
+        parser.error("MANDO_LLM_PARALLEL must be auto or an integer from 1 through 5")
     if args.fold is not None and args.command != "run":
         parser.error("--fold is available only with run. Smoke always uses fold 0.")
     if args.command == "lookup":
@@ -69,7 +76,7 @@ def build_reference(work, dataset, categories, workers):
                        check=True, env=env)
 
 
-def process(bench, info, view, args, work, device, ref_root, use_v0):
+def process(bench, info, view, args, work, device, ref_root, use_v0, idle):
     from . import graphs
     category, task = info["category"], info["task"]
     data = graphs.build(bench, category, task, view, cache_dir=work / "cache", workers=args.workers)
@@ -85,7 +92,7 @@ def process(bench, info, view, args, work, device, ref_root, use_v0):
         ref_files, ref_info = evaluation.reference(bench, category, ref_root, md["files"])
         print("V0", category, ref_info["counts"], ref_info["population_sha256"])
     if args.command in ("run", "smoke", "lookup"):
-        return experiment.execute(bench, info, data, ref_files, ref_info, args, work, device)
+        return experiment.execute(bench, info, data, ref_files, ref_info, args, work, device, idle=idle)
     audit = dict(graph=md, reference=ref_info)
     if task == "line":
         coverage = data.coverage({name: bench.data.labels[category, name].lines for name in md["files"]})
@@ -126,11 +133,12 @@ def main(argv=None):
         build_reference(ref_root, bench.name, cats, args.workers)
     device = experiment.resolve_device(args.device) if args.command in ("run", "smoke") else "cpu"
     reports = []
-    for info in plans:
-        row = process(bench, info, view, args, work, device, ref_root, use_v0)
-        gc.collect()
-        if row is not None:
-            reports.append(row)
+    with parallel.workers() as idle:
+        for info in plans:
+            row = process(bench, info, view, args, work, device, ref_root, use_v0, idle)
+            gc.collect()
+            if row is not None:
+                reports.append(row)
     if reports and len(reports) == len(plans):
         profile = reports[0]["spec"]["config"]["profile"]
         path = work / "reports" / bench.name / profile / (digest([r["spec"] for r in reports]) + ".json")

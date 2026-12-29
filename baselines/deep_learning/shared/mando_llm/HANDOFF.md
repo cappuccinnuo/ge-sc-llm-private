@@ -33,7 +33,9 @@ contains one `spec.json`, up to five fold records and a `summary.json`
 after completion. Repeat the last command to verify reuse. Omit
 `--category DoS` after preparing the other categories. Each full dataset
 requires 7 × 2 × 5 = 70 fits per profile, with one training seed.
-The launcher runs them sequentially. A fresh fit starts from new weights.
+The launcher processes one category and task at a time. CUDA runs can
+train several folds of that task concurrently. Each fit starts with a
+fresh model, optimizer, scheduler and early-stopping state.
 
 | Command | Responsibility |
 | --- | --- |
@@ -154,7 +156,8 @@ from the [endpoint revision](https://github.com/cappuccinnuo/ge-sc-llm-private/c
 | `DEVICE` | `auto` chooses the passing CUDA device with the most available memory, or CPU when CUDA is unavailable. Use `cpu`, `cuda` or `cuda:N` to pin one device. Explicit CUDA requests fail if unavailable. |
 | `TORCH_WHEEL` | `auto`, `cpu` or `cu128`, applied during setup. A marker prevents mixing families in one train environment. |
 | `WORKERS` | `auto` uses at most two processes for new graph entries and the V0 exporter. An explicit positive integer or `--workers N` overrides it. |
-| `MANDO_LLM_THREADS` | 1 CPU thread for training by default. Graph workers do not distribute HGT training. |
+| `MANDO_LLM_THREADS` | One training thread per process by default. The scheduler preserves this setting. |
+| `MANDO_LLM_PARALLEL` | `auto` times CUDA training and keeps CPU training serial. Set `1` for serial execution or request up to 2–5 simultaneous folds. The CLI option `--parallel` takes precedence. |
 | `MANDO_LLM_PYTHON` | Optional existing interpreter. Setup probes it and skips managed installs. Leave unset for reproducible locks. |
 | `HF_HOME` | Standard Hugging Face cache root. Set it before setup and keep it available to graph workers. |
 | `SKIP_TOKENIZER=1` | Defer the tokenizer check in setup until a native graph needs encoding. |
@@ -185,12 +188,128 @@ bash "$method/run.sh" prepare B2R --category FR
 bash "$method/run.sh" check B2R --category FR
 ```
 
-The CUDA graph model uses the complete disjoint graph for each forward.
-The file batch size controls the readout and loss. Reducing graph workers
-does not reduce the model's full-graph activation memory. Start with a
-single task, especially for B2R arithmetic. Pin one GPU per job when
-running different tasks in parallel. Preserve the same device identity
-for continuation. Avoid two processes writing the same fold at once.
+### Adaptive training on a single GPU
+
+For one RTX PRO 6000 Blackwell with the managed CUDA environment, keep
+the work directory on the data volume. The following sequence assumes a
+fresh checkout and the paths from section 1. Existing wrappers that call
+`run` get CUDA timing automatically. Run one copy of the wrapper.
+
+```bash
+set -euo pipefail
+method=baselines/deep_learning/shared/mando_llm
+export DEVICE=cuda:0 TORCH_WHEEL=cu128 WORKERS=auto
+export MANDO_LLM_PARALLEL=auto
+bash "$method/run.sh" verify
+bash "$method/run.sh" setup
+bash "$method/run.sh" test
+bash "$method/run.sh" plan A
+bash "$method/run.sh" plan B2R
+bash "$method/run.sh" prepare A --category DoS
+bash "$method/run.sh" smoke A --category DoS
+bash "$method/run.sh" prepare B2R --category AR --task contract
+bash "$method/run.sh" smoke B2R --category AR --task contract --contract-gradient connected
+
+for dataset in A B2R; do
+    bash "$method/run.sh" prepare "$dataset"
+    bash "$method/run.sh" check "$dataset"
+    bash "$method/run.sh" run "$dataset" --profile paper --contract-gradient connected
+    bash "$method/run.sh" run "$dataset" --profile paper --task contract --contract-gradient detached
+    bash "$method/run.sh" lookup "$dataset"
+done
+```
+
+The first training command covers contract and line tasks. The second
+adds detached contracts. Together they produce 105 fits per dataset
+and 210 across A and B2R, excluding the separate smoke checks.
+`lookup` is a model-free control. `prepare`, `check`, `smoke`, `lookup`
+and a single pending fold bypass fold timing. Use a full `run` on a
+prepared category to observe worker selection.
+
+#### How the scheduler decides
+
+[parallel.py](parallel.py) adapts the
+[Stage 2 pilot](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/c41248e3cce8dcd9669c52518b586b7687d82d1b/semgraph/stage2/pilot_auto.py)
+and [N3F trainer](https://github.com/cappuccinnuo/ge-sc-llm-private/blob/c41248e3cce8dcd9669c52518b586b7687d82d1b/semgraph/stage2/n3f_trained_tune.py)
+to five folds per task. Only the number of simultaneous fits varies.
+A category with a different graph, head or gradient path gets a fresh
+measurement. The scheduler also rechecks resources on resume.
+
+1. The coordinator verifies existing records, resolves the shared outer
+   roles and queues only missing folds with usable test inputs. It sends
+   each child the label-free graph, the training targets for its fold
+   and the test filenames. Test labels and the V0 scoring reference stay
+   in the parent.
+2. Each new worker runs one warm-up epoch. At an epoch boundary the
+   coordinator releases all active workers together and times two
+   complete training and inner-validation epochs. Workers synchronize
+   CUDA before reporting completion. Aggregate throughput is twice the
+   worker count divided by elapsed wall seconds. Only timing and resource
+   counters enter selection.
+3. Try one worker and then two if safe. If two improve throughput by
+   enough to win, try the largest remaining safe width, at most five.
+   Choose the smallest safe measured width within 3% of the fastest
+   rate. This bounded search can skip intermediate widths. Process startup,
+   scoring and the final partially occupied wave affect end-to-end time.
+4. Selected workers resume their own model and optimizer at the next
+   epoch. Timed epochs count toward the original cap and early stopping.
+   A worker can reach at most epoch 7 during selection. A discarded
+   prefix produces no prediction, checkpoint or fold record. Its fold
+   returns to the queue and starts from the original seed.
+5. The next missing fold goes to the first free worker. Python uses
+   `spawn` to isolate CUDA and random state. The command can reuse the
+   interpreter and imported libraries across tasks after releasing the
+   prior graph and clearing unused CUDA cache. Each fit still reseeds
+   Python, NumPy and PyTorch. The parent alone scores and atomically saves
+   completed folds. It reloads folds in numeric order for the five-fold
+   mean, regardless of completion order.
+
+The contract readout keeps batches of 256 files. Both heads still run
+the full disjoint graph. The line loss uses the original full training
+mask. Precision, dropout, updates per epoch, learning-rate schedule,
+gradient path, early stopping and checkpoint selection follow the chosen
+profile. The scheduler never searches these parameters. Endpoint labels,
+the shared outer assignment, the inner validation rule, the strict
+`p_buggy > 0.5` threshold, all scoring populations and the failed-file
+policy stay fixed.
+
+#### Limits, logs and recovery
+
+- A numeric request of 2–5 skips throughput comparisons. It still warms
+  workers and checks capacity. `--parallel 1` or `MANDO_LLM_PARALLEL=1`
+  uses the original single-process path. The automatic CPU default is
+  serial. Graph and V0 workers remain separately controlled by `WORKERS`.
+- Available CPU affinity, cgroup CPU quota and the configured thread
+  count bound concurrency. The admission check budgets 84% of initially
+  available host RAM and 86% of free device memory. It uses at least
+  1 GiB or 1.25 times peak resident memory per worker, whichever is
+  larger. It adds 1 GiB to peak reserved CUDA memory per worker. Observed
+  decreases in free memory can tighten both estimates. These are admission
+  checks for extra workers. External allocations can still exhaust memory.
+- `PARALLEL_START` lists pending folds. `PARALLEL_BENCH` gives aggregate
+  epochs per second, peak reserved GiB per worker and the remaining
+  limit. `PARALLEL_SELECT` reports the chosen width. Interleaved
+  `EPOCH` messages can include discarded prefixes. Count completed
+  `RUN_FOLD` records and check `MEAN5` and `REPORT` for final output.
+- `parallel.json` in the printed result directory records the latest
+  multiprocess selection and any retry attempts. Memory fields use
+  bytes. This file is diagnostic only. Changing worker policy on this
+  revision preserves the result identity. Updating the training code
+  changes its digest, so results from earlier revisions remain separate.
+- A recognized out-of-memory error in a child stops new assignments.
+  The coordinator keeps completed folds, drains in-flight results during
+  normal dispatch and retries unfinished folds at half the failed width,
+  rounded down to at least one. Watch for `PARALLEL_BACKOFF`. Before a
+  final serial attempt, it closes the child processes and their CUDA
+  contexts. An out-of-memory error in the serial path, an unexpected
+  process exit or a numerical error stops the command. Free resources and
+  rerun with the same work directory and device. Explicit CUDA runs stay
+  on CUDA.
+- The connected B2R arithmetic task needs particular care. Each active
+  fold has its own full graph and activations. A successful smoke check
+  proves only that the single check completed. Avoid simultaneous
+  launchers writing the same result directory. No fixed speedup or
+  bitwise reproducibility across CUDA configurations is assumed.
 
 ## 3. One outer assignment for every baseline
 
@@ -504,6 +623,6 @@ runs. Start troubleshooting with the first failed validation.
   downloads the existing V0 exporter retries missing releases by HTTPS
   and verifies the pinned SHA-256. A tokenizer length warning is expected
   on long nodes. The original first-512 truncation is audited.
-- A failed GPU probe, insufficient device memory or nonfinite loss is a
-  failed execution. Fix the runtime and repeat the same command. Do not
+- A failed GPU probe, insufficient memory for one fit or nonfinite loss
+  is a failed execution. Fix the runtime and repeat the same command. Do not
   record such a fold as an empty prediction.

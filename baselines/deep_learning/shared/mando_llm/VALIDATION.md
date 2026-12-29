@@ -4,6 +4,93 @@ This record distinguishes training, preparation and bookkeeping checks.
 All training below used Linux x86-64, the managed CPU runtime and seed 1.
 The default outer assignment was `file_kfold5` with seed 42.
 
+## Adaptive fold training checks
+
+The comparison point was [3987b3a9](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/3987b3a9c44bcc4e20aa3abe98d97f70d16c2e10).
+The managed runtime used CPython 3.11.18, PyTorch 2.2.1+cpu and DGL 2.1.0.
+All 52 tests passed with no skips. The nine policy tests passed again
+after suppressing simulated memory warnings in the test log. The sparse
+manifest included both new Python files. The exported launcher verified
+all 96 pinned files and advertised `--parallel {auto,1,2,3,4,5}`.
+
+Use the [single-GPU sequence](HANDOFF.md#adaptive-training-on-a-single-gpu)
+to check an actual CUDA host.
+
+### Inputs and scoring
+
+- The exported `plan.json` and `folds.json` matched the previous revision
+  byte for byte on both A and B2R. Both plans cover seven categories and
+  both tasks. The global SHA-256 values were
+  `ca1a38d47efc1451978a10b9dd0b59086d2ae3097687d543749e94780428e8f2`
+  for A and
+  `a0bd2d31e90d9bcfd7ffce0b81da87d091626363afd8068c32684eb24164d4c6`
+  for B2R.
+- The graph, scoring, reporting, lookup, shared split and pinned model
+  sources stayed unchanged. An AST comparison of `training.py` matched
+  the previous revision after removing the optional epoch callback,
+  its argument and documentation. The callback runs after the original
+  validation, checkpoint update and history entry.
+- The five-fold `lookup` records matched the prior training metadata,
+  scores and summaries for A DoS with V0 and B2R FR with
+  `--native-only`. The latter includes the failed parse. An explicit
+  `--parallel 5` left both controls outside the training scheduler.
+
+### Reproducible worker checks
+
+Run `bash "$method/run.sh" test` after setup. The parallel integration
+test needs at least 3 GiB of available host RAM at discovery. It uses
+two spawned CPU processes with the actual HGT heads on a small graph.
+The test supplies the concurrency decision to cover both workers even
+on a slow host. Separate policy tests vary the timing and memory inputs.
+
+- For localization and both contract gradient settings, the five-fold
+  checks use an eight-epoch cap. They compare every held-out probability,
+  partition digest, training history, selected epoch, confusion count,
+  subset and summary with a serial run. Only elapsed time is removed
+  from the validated fold records. The same two process IDs serve all
+  three tasks.
+- Repeating a completed selection with serial execution makes no fits.
+  Removing fold 2 from the temporary test directory repeats only that
+  fold. Its probabilities and the complete summary must match.
+- Policy tests cover the 1, 2 and 5 worker timing sequence, a slower
+  extra width, the 3% preference for fewer workers, CPU quota, host RAM,
+  GPU headroom, explicit device selection and environment overrides.
+  Simulated allocation failures cover warm-up and dispatch. The tests
+  check that completed results survive and that other failures propagate.
+
+### Dataset A DoS training comparison
+
+During development the CPU check ran the original serial fold 0 and
+then two concurrent localization folds with the standard `paper`
+settings. A test harness enabled the CUDA scheduling policy on CPU
+and fixed the choice at two to exercise synchronization. The shared
+plan, graph, V0 population and all other specification fields except
+the implementation digest matched the serial revision. Fold 0 stopped
+at epoch 22 and selected epoch 15 in both runs. The complete training
+history, file role hashes and every score field matched. The comparison
+used the following held-out counts across six files.
+
+| Population | Units | TP | FP | FN | TN |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Native HCG nodes | 971 | 518 | 8 | 4 | 441 |
+| MANDO-HGT V0 nodes | 1,430 | 806 | 12 | 6 | 606 |
+| Physical source lines | 1,777 | 643 | 9 | 93 | 1,032 |
+
+Fold 1 also stopped at epoch 22 and selected epoch 17. Only fold 0
+had a fresh serial control. This check provides no
+five-fold performance estimate. The process reuse tests above cover
+the final worker lifecycle across distinct tasks.
+
+### Hardware limits
+
+No NVIDIA GPU was attached to this validation host. The CPU results
+verify the worker protocol and numerical comparisons. They do not
+measure Blackwell throughput, CUDA peak memory, GPU kernel determinism
+or actual GPU allocation recovery. On the target machine keep the log
+and the `parallel.json` files alongside the run revision. Compare
+wall-clock times only for fresh runs with matching work, device and
+cache state. A resumed run can skip every fit.
+
 ## Source-line and lookup integration checks
 
 The CPU integration run used a clean sparse checkout at `f085a793` plus this

@@ -153,12 +153,14 @@ def _observe(stop, val_loss, profile):
 
 
 def fit(data, task, targets, test_files, *, device="cpu", epochs=None, seed=1, profile="paper",
-        contract_gradient=None):
+        contract_gradient=None, epoch_hook=None):
     """Return ({held-out filename or node ID: P(buggy)}, JSON training metadata).
 
     Pass a label-free GraphData, the outer training mapping name -> contract
     target or original lines, and the exact held-out names represented by the
     graph. The caller scores any unrepresented files under the shared policy.
+    A scheduling hook may pause the worker between epochs. It receives
+    only the completed epoch number and cannot select a checkpoint.
     """
     cfg = settings(task, epochs, profile, contract_gradient)
     epochs = cfg["epochs"]
@@ -239,6 +241,8 @@ def fit(data, task, targets, test_files, *, device="cpu", epochs=None, seed=1, p
         if epoch == 1 or epoch % 5 == 0 or stop.early_stop or epoch == epochs:
             print(f"EPOCH {task} {epoch}/{epochs} train_ce={train_loss/steps:.6f} "
                   f"val_ce={val_loss:.6f} min_epoch={best_epoch} lr={lrs[-1]:.8g}", flush=True)
+        if epoch_hook is not None:
+            epoch_hook(epoch)
         if stop.early_stop:
             break
 

@@ -3,6 +3,7 @@ import csv
 import json
 import tempfile
 import unittest
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -26,6 +27,11 @@ def miniature():
     return Benchmark(Dataset("toy", rows, {}), protocol="toy_folds", fold_by_origin=mapping)
 
 
+def _labels(graph, lines, targets):
+    return {n: int(lines[n][0] in targets[a["source_file"]])
+            for n, a in graph.nodes(data=True) if a["source_file"] in targets}
+
+
 def batch(bench, info):
     names = bench.split("cat", info["task"])["files"]
     graph, lines, ref = nx.MultiDiGraph(), {}, {}
@@ -38,10 +44,7 @@ def batch(bench, info):
         graph.add_edge(first, first + 1, edge_type="next")
         ref[name] = {"lines": 2, "nodes": [[first, [1], 0], [first + 1, [2], 1]]}
 
-    def labels(targets):
-        return {n: int(lines[n][0] in targets[a["source_file"]])
-                for n, a in graph.nodes(data=True) if a["source_file"] in targets}
-
+    labels = partial(_labels, graph, lines)
     meta = dict(info, nodes=len(graph), node_rule="endpoints")
     meta["files"] = {name: dict(status="ok", nlines=2) for name in names}
     return SimpleNamespace(files=names, graph=graph, lines=lines, metadata=meta, node_targets=labels), ref

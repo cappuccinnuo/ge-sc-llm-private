@@ -5,14 +5,13 @@ import os
 import platform
 import runpy
 import tempfile
-import time
 from importlib.metadata import version
 from pathlib import Path
 
 from baselines.common.inputs import FOLDS, digest
 from baselines.deep_learning.shared.mvd_hg import evaluation as v0
 from baselines.evaluation import scoring
-from . import evaluation, lookup, training
+from . import evaluation, lookup, parallel, training
 
 HERE = Path(__file__).resolve().parent
 SEED = 1
@@ -49,7 +48,7 @@ def plan(bench, category, task):
 
 def identity():
     files = [HERE / s for s in ("__main__.py", "training.py", "lookup.py", "graphs.py", "evaluation.py",
-                                 "experiment.py", "upstream.sha256", "env/runtime.sh")]
+                                 "experiment.py", "parallel.py", "upstream.sha256", "env/runtime.sh")]
     files.extend([Path(v0.__file__), Path(scoring.__file__)])
     return digest([hashlib.sha256(p.read_bytes()).hexdigest() for p in files])
 
@@ -88,32 +87,27 @@ def run_spec(info, data, config, device, reference, mode):
                 dgl=__import__("dgl").__version__)
 
 
-def run_fold(bench, category, task, k, data, ref_files, spec):
+def fold_inputs(bench, category, task, k, data):
     # No test labels enter training. A graph failure retains the outer role.
     ok = set(data.files)
     test = [s.name for s in bench.test_inputs(category, task, k) if s.name in ok]
     targets = {s.name: y for s, y in bench.training_examples(category, task, k) if s.name in ok}
     if ok != set(test) | set(targets) or set(test) & set(targets):
         raise ValueError("outer role mismatch")
-    start = time.monotonic()
-    if test:
-        if spec["mode"] == "lookup":
-            scores, stats = lookup.fit(data, targets, test)
-        else:
-            scores, stats = training.fit(data, task, targets, test, device=spec["device"],
-                                         epochs=spec["config"]["epochs"], seed=spec["seed"],
-                                         profile=spec["config"]["profile"],
-                                         contract_gradient=spec["config"]["contract_gradient"])
+    return targets, test
+
+
+def score_fold(bench, category, task, k, data, ref_files, spec, scores, stats, seconds):
+    # Only the parent has the benchmark, held-out labels and scoring reference.
+    if "skipped" not in stats:
         if stats["config"] != spec["config"]:
             raise ValueError("training configuration differs from the run specification")
         for role in ("train_files", "validation_files", "test_files"):
             names = stats.pop(role)
             stats[role] = {"count": len(names), "sha256": digest(sorted(names))}
-    else:
-        scores, stats = {}, {"skipped": "no parsed test inputs"}
     result = evaluation.score(bench, category, task, k, scores, data, ref_files)
     return dict(run_sha256=digest(spec), fold=k, training=stats, results=result,
-                seconds=round(time.monotonic() - start, 3))
+                seconds=round(seconds, 3))
 
 
 def load_fold(path, spec, k):
@@ -132,7 +126,7 @@ def load_fold(path, spec, k):
     return row
 
 
-def execute(bench, info, data, ref_files, reference, args, work, device):
+def execute(bench, info, data, ref_files, reference, args, work, device, *, idle=None):
     smoke = args.command == "smoke"
     category, task = info["category"], info["task"]
     if args.command == "lookup":
@@ -149,15 +143,27 @@ def execute(bench, info, data, ref_files, reference, args, work, device):
     print("RESULT_DIR", folder, flush=True)
     folds = [0] if smoke else range(FOLDS) if args.fold is None else [args.fold]
     paths = [folder / f"fold-{k}.json" for k in range(FOLDS)]
-    for k in folds:
-        path = paths[k]
-        if not path.is_file():
-            row = run_fold(bench, category, task, k, data, ref_files, spec)
-            save(path, dict(sha256=digest(row), **row))
-        row = load_fold(path, spec, k)
+
+    def report(k):
+        row = load_fold(paths[k], spec, k)
         print(f"{args.command.upper()}_FOLD {category}/{task} fold={k} "
               f"tested={spec['test_sizes'][k]} epochs={row['training'].get('epochs_run', 0)} "
               f"seconds={row['seconds']}", flush=True)
+
+    def accept(k, scores, stats, seconds):
+        row = score_fold(bench, category, task, k, data, ref_files, spec, scores, stats, seconds)
+        save(paths[k], dict(sha256=digest(row), **row))
+        report(k)
+
+    jobs = {}
+    for k in folds:
+        if paths[k].is_file():
+            report(k)
+        else:
+            jobs[k] = fold_inputs(bench, category, task, k, data)
+    if jobs:
+        parallel.train(data, spec, jobs, args.parallel, accept,
+                       lambda record: save(folder / "parallel.json", record), idle=idle)
     if smoke or not all(path.is_file() for path in paths):
         return None
     rows = [load_fold(path, spec, k)["results"] for k, path in enumerate(paths)]
