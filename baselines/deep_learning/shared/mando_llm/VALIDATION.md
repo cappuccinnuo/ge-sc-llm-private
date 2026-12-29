@@ -4,6 +4,40 @@ This record distinguishes training, preparation and bookkeeping checks.
 All training below used Linux x86-64, the managed CPU runtime and seed 1.
 The default outer assignment was `file_kfold5` with seed 42.
 
+## Source-line and lookup integration checks
+
+The CPU integration run used a clean sparse checkout at `f085a793` plus this
+update. All 96 pinned files verified and 42 tests passed. The added tests
+include duplicate endpoints, a source group absent from some folds, exact
+lookup keys, score ties and CSV primary flags. Both dataset plans passed.
+
+| CPU check | Observations |
+| --- | --- |
+| A, all seven categories, `lookup --native-only` | All 35 test folds covered 423 files, 73,688 HCG nodes and 140,265 physical rows. The seven-category means were 99.35% for HCG nodes and 94.92% for physical rows. The four grouped values matched the [control table](#model-free-control). |
+| A, DoS, `lookup` with V0 | The same predictions gave identical native and V0 results in each fold with the old and new scorers. An independent recount of endpoint rows matched all four source-line counts in all five folds. The V0 export had 13,968 nodes. |
+| A, DoS, trained node model | A one-epoch fold-0 CPU smoke run completed with all three scoring units. |
+| B2R, FR, `lookup --native-only` | All five test folds ran. The parser handled 119 of 120 files. The failed file contributed seven missed annotations. Physical scoring covered all 54,069 rows, including all 21,506 annotated rows. |
+
+The integration checks above are separate from the patch author's longer
+training runs, perfect-node experiments and full B2R control reported below.
+The integration run used no GPU. To repeat the CPU checks after setup, run
+these commands from the repository root.
+
+```bash
+method=baselines/deep_learning/shared/mando_llm
+export DEVICE=cpu
+bash "$method/run.sh" verify
+bash "$method/run.sh" test
+bash "$method/run.sh" plan A
+bash "$method/run.sh" plan B2R
+bash "$method/run.sh" lookup A --native-only
+bash "$method/run.sh" prepare A --category DoS --task line
+bash "$method/run.sh" lookup A --category DoS
+bash "$method/run.sh" smoke A --category DoS --task line
+bash "$method/run.sh" prepare B2R --category FR --task line --native-only
+bash "$method/run.sh" lookup B2R --category FR --native-only
+```
+
 ## Independent contract gradient selection
 
 The 35-test CPU suite passed with the pinned PyTorch 2.2.1 and DGL 2.1.0
@@ -43,6 +77,76 @@ only, a temporary PyTorch saved-tensor hook stored large dense FP32
 activations on local disk and verified their SHA-256 on readback.
 This validation aid is outside the launcher. It leaves the actual
 model, precision, optimizer, file membership and scoring unchanged.
+
+### Five-fold comparison on Dataset A
+
+Both modes ran with `--profile paper --task contract`, seed 1 and the default
+folds on CPU. Vocabulary files came from the CodeT5 GitHub repository, because
+the Hub was unreachable. They reproduce the four A/DoS losses above to six
+decimals. Values are mean Buggy-F1 over five folds, in percent.
+
+| Category | Connected | Detached |
+| --- | ---: | ---: |
+| AC | 92.83 | 88.84 |
+| AR | 85.30 | 88.81 |
+| DoS | 94.60 | 93.30 |
+| FR | 94.63 | 97.77 |
+| RE | 92.99 | 93.59 |
+| TM | 94.51 | 92.99 |
+| Mean of six | 92.48 | 92.55 |
+
+UL is not included because its detached run was stopped early.
+With one seed there is no consistent winner (three categories each, and 10
+fold wins, 11 ties and 9 losses for `connected`). The detached runs often reached
+the 50-epoch cap with their best validation loss in the last epoch, so a
+higher cap could change their scores.
+
+## Source-line scoring
+
+An independent recount from raw annotations and node endpoints matched the
+`source_line` TP, FP and FN in all 140 checks (A and B2R, seven categories,
+five folds, perfect and random node predictions). The table gives pooled
+source-line F1 when predictions exactly match the native node labels.
+This measures how the projection behaves. A different set of node predictions
+could produce a better line score.
+
+| Source | Source-line F1 (%) |
+| --- | ---: |
+| A SolidiFI | 93.36 |
+| A SmartBugs | 89.80 |
+| B2R SolidiFI | 93.17 |
+| B2R DAppSCAN | 81.80 |
+| B2R LLMAV | 90.16 |
+
+A full A/DoS localization run after this change gave 99.17 on `hcg_node` and
+98.96 on `mando_hgt_node`, equal to the historical check below. The new
+`source_line` mean was 93.17. On the six files that are not injected, node and
+source-line F1 were both zero.
+
+## Model-free control
+
+`lookup` results in percent. The first column is the mean over the seven
+categories of the five-fold mean. The others pool counts over all categories.
+
+| Dataset | Unit | All files | Injected | Not injected |
+| --- | --- | ---: | ---: | ---: |
+| A | `hcg_node` | 99.35 | 99.70 | 46.88 |
+| A | `source_line` | 94.92 | 93.13 | 45.28 |
+| B2R | `hcg_node` | 91.78 | 99.48 | 25.90 |
+| B2R | `source_line` | 87.18 | 92.74 | 20.80 |
+
+The all-file column averages fold scores. The two source columns use
+pooled counts, so averaging those columns will not reproduce the first.
+Repeated node inputs can explain high aggregate scores in this control.
+This experiment alone cannot determine what the neural model learned.
+
+## Training memory
+
+These are estimates of the activations kept for one connected training step,
+calibrated on A/DoS. They exclude CUDA overhead and were not measured on a GPU.
+The largest B2R file tasks are AR at about 19 GiB, DoS at 11 GiB and RE and TM
+at 8 GiB. All Dataset A tasks and all B2R node tasks stay below 9 GiB. On a
+16 GB card expect B2R AR contract with `connected` to run out of memory.
 
 ## Source migration
 

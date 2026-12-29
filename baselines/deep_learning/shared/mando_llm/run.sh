@@ -6,7 +6,7 @@ if [[ "${1:-}" == export ]]; then
     exec bash "$here/export.sh" "$@"
 fi
 case "${1:-}" in
-    verify|setup|graphs|prepare|check|smoke|run|test|plan)
+    verify|setup|graphs|prepare|check|smoke|run|lookup|test|plan)
         (cd "$here" && sha256sum --strict --quiet -c upstream.sha256) ;;
 esac
 if [[ "${1:-}" == verify ]]; then echo MANDO_LLM_SOURCES_OK; exit 0; fi

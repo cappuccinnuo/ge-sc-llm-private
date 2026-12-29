@@ -43,7 +43,7 @@ def batch(bench, info):
                 for n, a in graph.nodes(data=True) if a["source_file"] in targets}
 
     meta = dict(info, nodes=len(graph), node_rule="endpoints")
-    meta["files"] = {name: dict(status="ok") for name in names}
+    meta["files"] = {name: dict(status="ok", nlines=2) for name in names}
     return SimpleNamespace(files=names, graph=graph, lines=lines, metadata=meta, node_targets=labels), ref
 
 
@@ -95,6 +95,16 @@ class PipelineTests(unittest.TestCase):
                             self.assertFalse(first["config"]["detached_pooling"])
                             for key in ("train_files", "validation_files", "test_files", "first_lr"):
                                 self.assertEqual(first[key], second[key])
+                    if task == "line":
+                        # The lookup control never calls the trainer and has its own namespace.
+                        with patch.object(experiment.training, "fit", side_effect=AssertionError("no model")):
+                            args = arguments(["lookup", "A"])
+                            table = run()
+                        self.assertNotEqual(table["path"], result["path"])
+                        self.assertEqual(table["spec"]["split_sha256"], result["spec"]["split_sha256"])
+                        for unit in ("hcg_node", "source_line", "mando_hgt_node"):
+                            self.assertEqual(table["scores"][unit]["metrics"]["f1"], 1.)
+                        self.assertEqual(record(table, 0)["test_nodes_seen"], record(table, 0)["test_nodes"])
                 folder = work / result["path"]
                 self.assertEqual(len(list(folder.glob("fold-*.json"))), 5)
                 doc = json.loads((folder / "summary.json").read_text())
@@ -120,6 +130,21 @@ class PipelineTests(unittest.TestCase):
                         self.assertEqual(next(csv.DictReader(stream))["contract_gradient"], "detached")
                 self.assertEqual({r["node_rule"] for r in rows}, {"endpoints" if task == "line" else ""})
                 self.assertEqual(primary["unit"], key)
+                self.assertEqual((primary["subset"], primary["aggregation"]), ("all", "equal_fold_mean"))
+                if task == "line":
+                    # All toy files are non-injected. Only native and physical units have subsets.
+                    for report in (result, table):
+                        reporting.table(path, [report])
+                        with path.open() as stream:
+                            rows = list(csv.DictReader(stream))
+                        self.assertEqual({r["profile"] for r in rows}, {report["spec"]["config"]["profile"]})
+                        self.assertCountEqual(
+                            [(r["unit"], r["subset"], r["primary"], r["aggregation"]) for r in rows],
+                            [("mando_hgt_node", "all", "True", "equal_fold_mean"),
+                             ("hcg_node", "all", "False", "equal_fold_mean"),
+                             ("source_line", "all", "False", "equal_fold_mean"),
+                             ("hcg_node", "not_injected", "False", "pooled_counts"),
+                             ("source_line", "not_injected", "False", "pooled_counts")])
                 self.assertEqual(float(primary["f1"]), doc["scores"][key]["metrics"]["f1"])
 
 

@@ -9,7 +9,7 @@ def table(path, reports):
     columns = ("dataset", "protocol", "global_sha256", "split_sha256", "profile", "seed", "category",
                "task", "unit", "primary", "files", "analyzed", "coverage", "units", "fallback_files",
                "precision", "recall", "f1", "clean_f1", "macro_f1", "success_only_f1", "path", "node_rule",
-               "contract_gradient")
+               "contract_gradient", "subset", "aggregation")
     with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", newline="", encoding="utf8",
                                      delete=False) as stream:
         tmp = Path(stream.name)
@@ -27,7 +27,16 @@ def table(path, reports):
                                          units=rec["units"], fallback_files=rec.get("fallback_files", 0),
                                          **rec["metrics"], success_only_f1=(rec["success_only"] or {}).get("f1"),
                                          path=report["path"], node_rule=spec["node_rule"],
-                                         contract_gradient=spec["config"]["contract_gradient"]))
+                                         contract_gradient=spec["config"]["contract_gradient"],
+                                         subset="all", aggregation=rec["aggregation"]))
+                    # Subset rows are never the primary result and pool their counts.
+                    for key, part in rec.get("subsets", {}).items():
+                        writer.writerow(dict(**setup, profile=spec["config"]["profile"], unit=unit,
+                                             primary=False, files=part["files"], analyzed=part["analyzed"],
+                                             coverage=part["analyzed"] / part["files"], units=part["units"],
+                                             **part["metrics"], path=report["path"], node_rule=spec["node_rule"],
+                                             contract_gradient=spec["config"]["contract_gradient"],
+                                             subset=key, aggregation=part["aggregation"]))
             stream.flush()
             os.replace(tmp, path)
         finally:

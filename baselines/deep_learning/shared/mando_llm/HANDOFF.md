@@ -46,9 +46,10 @@ The launcher runs them sequentially. A fresh fit starts from new weights.
 | `prepare` | Prepare sources and native graphs, build missing V0 exports when selected, check coordinates |
 | `check` | Re-read local sources, graph caches and requested references, validate labels and coverage |
 | `smoke` | Execute one epoch for fold 0 only in a separate location |
+| `lookup` | Score the model-free control on every localization fold |
 | `run` | Execute missing selected folds and report complete five-fold tasks |
 
-`check`, `smoke` and `run` can reconstruct missing native graph entries
+`check`, `smoke`, `lookup` and `run` can reconstruct missing native graph entries
 from locally available sources. They do not fetch source repositories
 or generate missing reference files. Run `prepare` first to provision
 dependencies. A cold tokenizer cache still requires its pinned snapshot.
@@ -335,6 +336,7 @@ to the [MVD-HG evaluator](../mvd_hg/evaluation.py).
 | `file` | One observation for every eligible category/file pair |
 | `mando_hgt_node` | Primary A and B2R localization. The fixed V0 node population used by MVD-HG. |
 | `hcg_node` | Direct native node classification. Secondary for A and B2R, primary for B and explicit native-only runs. |
+| `source_line` | Physical rows of the original file. Always secondary. |
 
 Native scoring counts each node once. To project predictions onto V0, take
 the union of original physical rows represented by positive ordinary HCG
@@ -352,7 +354,29 @@ false negative and the native HCG node counts as a false positive.
 All V0 nodes remain, including multiple nodes at one row. A wider V0
 span can hide a row mismatch or spread a false positive. Compare models
 using the same scoring unit and record both native and common results.
-Neither is an exact physical-line F1.
+Neither is an exact physical-line F1. Use `source_line` for that.
+
+`source_line` takes the same flagged endpoint rows and compares them with the
+original annotations. Its population is every physical row of every eligible
+file. An annotated row with no graph node, such as a removed or brace-only
+row, stays a false negative. A file without a graph contributes all its
+annotated rows as false negatives, so there is no change of unit and no
+fallback. Multiple positive nodes on one row produce one row prediction.
+Even perfect native-node predictions can miss annotations or flag extra
+rows. See the [measured scores](VALIDATION.md#source-line-scoring).
+
+`hcg_node` and `source_line` also report `subsets`. `injected` holds the
+SolidiFI files and `not_injected` holds every other source. Some folds have no
+file of one kind, so subset F1 comes from counts pooled over the five test
+sets. These are source groups. The origin filter does not independently
+verify the authenticity of every reported vulnerability.
+
+The [lookup control](lookup.py) uses all outer training files with parsed
+graphs and has no validation split. It groups nodes within each category
+and fold by node type and the exact 512-token vector. Scores are the training
+fraction labeled positive for each key. Unseen keys score zero and ties are
+clean. Fold JSON records how many test nodes had a matching training key.
+It uses the same projection and scoring code as the trained model.
 
 An eligible file with a known parser failure or an empty graph contributes
 an empty prediction to the primary score and stays in its assigned fold.
@@ -367,9 +391,9 @@ bad cache, invalid mask or failed training process interrupts the task.
 
 Within each category, task and fold, pool TP, FP, FN and TN. Buggy-F1 is
 `2TP / (2TP + FP + FN)`. Clean-F1 exchanges TP and TN. Macro-F1 averages
-those two F1 values. A zero denominator yields zero. The primary result is
-the equal arithmetic mean of **all five unrounded fold scores**. Do not
-recompute it from summed counts or use the best half of the folds.
+those two F1 values. A zero denominator yields zero. Each `subset=all` F1
+is the equal arithmetic mean of **all five unrounded fold scores**.
+Subset rows use `aggregation=pooled_counts` and are always secondary.
 Coverage is total analyzed files divided by total eligible files. A fold
 with no successful files makes the success-only mean null.
 
@@ -385,6 +409,7 @@ overridden. Only local experiment artifacts are written.
 | `reference/<dataset>/` | Compressed, checked V0 geometries |
 | `audit/<dataset>/<global_sha256>/<category>/` | Graph sizes, source hashes, parse status, tokenizer truncation and line coverage |
 | `run/<dataset>/<protocol>/<profile>/<category>/<task>/<digest>/` | Settings, completed folds and summary |
+| `lookup/<dataset>/<protocol>/lookup/<category>/line/<digest>/` | Five model-free folds, match counts and summary |
 | `smoke/` | Isolated one-epoch fold-0 checks |
 | `reports/<dataset>/<profile>/` | Combined JSON and CSV for complete selections only |
 
@@ -392,7 +417,7 @@ Each fold is written atomically. The run identity binds settings, the
 implementation, device, versions, thread count, split, graph and V0
 population. The loader rejects a mismatched checksum, fold, unit or
 denominator. Selected file memberships are represented by counts and
-hashes in the training record. It also records the first LR and beta1,
+hashes in the fold record. For trained models it records the first LR and beta1,
 epoch losses, LR history, minimum validation epoch, selected epoch and
 elapsed seconds. Test predictions and deployable weights are not saved.
 A fold interrupted before scoring restarts. Repeating `run` over the full
@@ -406,7 +431,17 @@ result directory. Use the path printed by the current command.
 
 ### Upgrading an existing run
 
-The [previous adapter](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/9eeed84ad4175fe92f26779a86ec5cbd31be6ffa/baselines/deep_learning/shared/mando_llm)
+**From the endpoint and gradient release (`f085a793`).** Reuse verified
+source, graph and V0 caches. This scoring update changes the code digest
+for both tasks. It leaves the old fold directories intact and starts new
+ones on the next run. The old fold summaries cannot recover individual
+predictions. To obtain the extra scores, rerun localization with
+`bash "$method/run.sh" run A --task line` or the same command for B2R.
+You can keep existing contract results. Run the separate control with
+`bash "$method/run.sh" lookup A` or `bash "$method/run.sh" lookup B2R`.
+Pass the same split options as the corresponding training run.
+
+**From the earlier statement-based version.** The [previous adapter](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/9eeed84ad4175fe92f26779a86ec5cbd31be6ffa/baselines/deep_learning/shared/mando_llm)
 used `statement` on B2R. Retrain B2R localization for the endpoint
 comparison. A keeps its original targets. Dataset files, contract
 supervision, training settings and common fold assignments are unchanged.
@@ -438,10 +473,11 @@ bash "$method/run.sh" run A --task line --profile paper
 bash "$method/run.sh" run B2R --task line --profile paper
 ```
 
-For each dataset, a complete seven-category localization report has 14
-CSV rows. Each category has a primary `mando_hgt_node` row and a secondary
-`hcg_node` row from the same fit. The `node_rule` column describes native
-supervision for both rows. It also appears in `spec.json`, the summary
+For each A or B2R category the default localization CSV has three
+`subset=all` rows from the same predictions. Select `mando_hgt_node` for
+the primary comparison, `hcg_node` for native nodes and `source_line` for
+physical rows. Each source group present adds one row for each of the two
+secondary units. The `node_rule` column describes native supervision. It also appears in `spec.json`, the summary
 and the combined JSON. File tasks have a null rule in JSON and an empty
 CSV field. Historical reports may lack this field. Keep their original
 revision and do not combine their folds with the endpoint run.

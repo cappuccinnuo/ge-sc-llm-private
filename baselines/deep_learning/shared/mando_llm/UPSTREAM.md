@@ -99,6 +99,18 @@ setting. Early stopping can truncate the schedule.
 The smoke budget of one epoch changes OneCycle initialization. Fold JSON
 records the actual first LR, first Adam beta1 and per-update LR history.
 
+### What the release shows about the gradient
+
+The paper never says that the encoder is frozen. Section 4.4 describes
+training by back-propagation and Section 5.6 interprets contract-level
+attention. The released code detaches the pooled embedding, so only the 258
+classifier parameters of the file model receive gradients. In all 14
+contract-level checkpoints in the authors' public asset folder, every graph
+weight still lies inside its initialization range. All 14 line-level
+checkpoints are trained. Those files do not include the tokenizer variants
+behind the paper's main tables, so this does not prove how those numbers were
+produced. Report `connected` and `detached` side by side.
+
 ### Why the file settings differ
 
 1. The public graph trainer initializes Adam with `0.00005`, then builds
@@ -138,6 +150,33 @@ shows the rules for ordinary and synthetic nodes. Extending the A
 convention to B2R is a project decision. The MANDO-HGT reference labels
 continue to use their complete source row sets. This distinction applies
 to both training profiles.
+
+### Contract and line graphs in the release
+
+The [release CLI](upstream/sco_models/classifier_cli.py) pairs Tree-sitter
+contract checkpoints with CFG+CG graphs. For localization it pairs files
+named `*_tree_sitter_cfg_cg_hgt.pth` with `*_tree_sitter_cfg_compressed_graphs.gpickle`.
+All seven public Tree-sitter node checkpoints load strictly against the
+corresponding CFGs. None loads against the Tree-sitter CFG+CGs restricted to
+the same 423 file-category pairs. The seven older node checkpoints match
+their own CFG+CG graphs. These [released checkpoints](https://drive.google.com/drive/folders/1EJAwvVFlpuCYjT5Iosqr8R5eVzmhlSNk)
+use one-hot node types. Their shapes cannot establish the exact graphs used
+for the paper's 512-dimensional token experiments.
+
+The benchmark builds a Tree-sitter CFG+CG for both tasks. The Dataset A
+comparison matched node types, source rows and typed connections against
+the authors' contract graphs on 846 file-category pairs. Localization uses
+the corresponding 423 positive pairs. The released contract graph builder
+does not reproduce the separate localization CFGs. Excluding end markers,
+the patch author's comparison found 66,942 of 69,111 released CFG nodes in
+the rebuilt graphs. Many unmatched nodes represent expressions such as
+modifier uses in function headers.
+
+This choice lets A and B2R use the same builder. Both training profiles
+use the five shared outer folds and CodeT5+ token IDs. The paper describes
+ten folds for localization and compares three tokenizers. Here `hcg_node`
+always refers to the graph built by the benchmark. The separate V0 graph
+only supplies the common evaluation nodes.
 
 ### Folds and model selection
 

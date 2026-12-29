@@ -12,7 +12,7 @@ from pathlib import Path
 from baselines.common.inputs import FOLDS, digest
 from baselines.deep_learning.shared.mvd_hg import evaluation as v0
 from baselines.evaluation import scoring
-from . import evaluation, training
+from . import evaluation, lookup, training
 
 HERE = Path(__file__).resolve().parent
 SEED = 1
@@ -48,7 +48,7 @@ def plan(bench, category, task):
 
 
 def identity():
-    files = [HERE / s for s in ("__main__.py", "training.py", "graphs.py", "evaluation.py",
+    files = [HERE / s for s in ("__main__.py", "training.py", "lookup.py", "graphs.py", "evaluation.py",
                                  "experiment.py", "upstream.sha256", "env/runtime.sh")]
     files.extend([Path(v0.__file__), Path(scoring.__file__)])
     return digest([hashlib.sha256(p.read_bytes()).hexdigest() for p in files])
@@ -69,7 +69,7 @@ def resolve_device(request):
     return f"cuda:{torch.cuda.current_device()}"
 
 
-def run_spec(info, data, profile, device, reference, smoke, contract_gradient=None):
+def run_spec(info, data, config, device, reference, mode):
     import torch
     task = info["task"]
     if any(info[k] != data.metadata[k] for k in (
@@ -78,9 +78,9 @@ def run_spec(info, data, profile, device, reference, smoke, contract_gradient=No
     return dict(**info, primary="file" if task == "contract" else (
                     "mando_hgt_node" if reference else "hcg_node"),
                 node_rule=data.metadata["node_rule"] if task == "line" else None,
-                mode="smoke" if smoke else "run", code_sha256=identity(),
+                mode=mode, code_sha256=identity(),
                 graph_sha256=digest(data.metadata), reference_sha256=reference.get("population_sha256"),
-                config=training.settings(task, 1 if smoke else None, profile, contract_gradient),
+                config=config,
                 seed=SEED, threshold="p_buggy > 0.5", failure_policy=scoring.FAILURE_POLICY,
                 device=device, hardware=torch.cuda.get_device_name(device) if device != "cpu" else "cpu",
                 python=platform.python_version(), threads=torch.get_num_threads(),
@@ -97,10 +97,13 @@ def run_fold(bench, category, task, k, data, ref_files, spec):
         raise ValueError("outer role mismatch")
     start = time.monotonic()
     if test:
-        scores, stats = training.fit(data, task, targets, test, device=spec["device"],
-                                     epochs=spec["config"]["epochs"], seed=spec["seed"],
-                                     profile=spec["config"]["profile"],
-                                     contract_gradient=spec["config"]["contract_gradient"])
+        if spec["mode"] == "lookup":
+            scores, stats = lookup.fit(data, targets, test)
+        else:
+            scores, stats = training.fit(data, task, targets, test, device=spec["device"],
+                                         epochs=spec["config"]["epochs"], seed=spec["seed"],
+                                         profile=spec["config"]["profile"],
+                                         contract_gradient=spec["config"]["contract_gradient"])
         if stats["config"] != spec["config"]:
             raise ValueError("training configuration differs from the run specification")
         for role in ("train_files", "validation_files", "test_files"):
@@ -118,7 +121,7 @@ def load_fold(path, spec, k):
     checksum = row.pop("sha256")
     units = {spec["primary"]}
     if spec["task"] == "line":
-        units.add("hcg_node")
+        units.update(("hcg_node", "source_line"))
     if (digest(row) != checksum or row["run_sha256"] != digest(spec) or row["fold"] != k
             or set(row["results"]) != units):
         raise ValueError(f"{path}: stale or damaged fold record")
@@ -131,9 +134,13 @@ def load_fold(path, spec, k):
 
 def execute(bench, info, data, ref_files, reference, args, work, device):
     smoke = args.command == "smoke"
-    spec = run_spec(info, data, args.profile, device, reference, smoke, args.contract_gradient)
     category, task = info["category"], info["task"]
-    base = work / args.command / bench.name / bench.protocol / args.profile / category / task
+    if args.command == "lookup":
+        config = lookup.settings()
+    else:
+        config = training.settings(task, 1 if smoke else None, args.profile, args.contract_gradient)
+    spec = run_spec(info, data, config, device, reference, args.command)
+    base = work / args.command / bench.name / bench.protocol / config["profile"] / category / task
     folder = base / digest(spec)
     save(folder / "spec.json", spec)
     if task == "contract":
@@ -163,9 +170,13 @@ def execute(bench, info, data, ref_files, reference, args, work, device):
         native = summary["hcg_node"]
         if native["units"] != data.metadata["nodes"] + native["fallback_fn"]:
             raise ValueError("native denominator changed")
+        if summary["source_line"]["units"] != sum(f["nlines"] for f in data.metadata["files"].values()):
+            raise ValueError("source-line denominator changed")
     save(folder / "summary.json", {"spec": spec, "scores": summary})
     for unit, rec in summary.items():
         print(f"MEAN5 {category}/{task} {unit} f1={rec['metrics']['f1']:.6f} "
               f"macro_f1={rec['metrics']['macro_f1']:.6f} coverage={rec['coverage']:.6f}")
+        for key, part in rec.get("subsets", {}).items():
+            print(f"POOLED {category}/{task} {unit}/{key} f1={part['metrics']['f1']:.6f} files={part['files']}")
     return {"path": str(folder.relative_to(work)), "spec": spec, "scores": {
         key: {k: v for k, v in rec.items() if k != "folds"} for key, rec in summary.items()}}

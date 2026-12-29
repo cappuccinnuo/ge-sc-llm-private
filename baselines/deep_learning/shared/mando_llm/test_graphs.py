@@ -170,7 +170,9 @@ class GraphTests(unittest.TestCase):
                 scored = evaluation.score(*args, reference)
                 native = scored["hcg_node"]
                 self.assertEqual((native["units"], native["fp"], native["fallback_files"]), (1, 1, 0))
-                self.assertEqual(evaluation.score(*args), {"hcg_node": native})
+                alone = evaluation.score(*args)
+                self.assertEqual(alone["hcg_node"], native)
+                self.assertEqual(set(alone), {"hcg_node", "source_line"})
                 common = scored["mando_hgt_node"]
                 self.assertEqual((common["tp"], common["fn"], common["tn"], common["fp"]), (1, 1, 1, 1))
 

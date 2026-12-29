@@ -20,10 +20,10 @@ Both profiles use the project's five outer folds with inner validation.
 **A and B2R use endpoint labels for localization.** The first and last
 preprocessed rows of an ordinary node determine its native training,
 validation and test labels. An interior annotation alone leaves that node
-negative. By default each fit produces both native `hcg_node` scores and
-the primary `mando_hgt_node` comparison on the frozen V0 graph. File
-classification still uses the shared file labels. The original B dataset
-keeps its separate labeling policy. See the [worked example](HANDOFF.md#endpoint-example).
+negative. By default each fit produces native `hcg_node` scores, physical
+`source_line` scores and the primary `mando_hgt_node` comparison on the
+frozen V0 graph. File classification still uses the shared file labels.
+The original B dataset keeps its separate labeling policy. See the [worked example](HANDOFF.md#endpoint-example).
 
 ## Independent checkout
 
@@ -138,7 +138,7 @@ bash "$method/run.sh" run A --profile release
 bash "$method/run.sh" run B2R --category AR --task line --fold 2
 bash "$method/run.sh" run B2R --category AR --task line
 
-# Original B has native HCG localization only.
+# Original B reports native HCG and source-line localization without V0.
 bash "$method/run.sh" prepare B
 bash "$method/run.sh" run B
 ```
@@ -146,8 +146,9 @@ bash "$method/run.sh" run B
 The launcher accepts `--task contract`, `--task line` or `--task both`
 (default). Repeat `--category` to choose several categories. Omit it to
 run all seven. `graphs` prepares the native graphs without V0.
-`--native-only` on `prepare`, `check`, `smoke` and `run` explicitly omits
-the V0 comparison. Keep these results in a separate native table.
+`--native-only` omits V0 on `prepare`, `check`, `smoke`, `run` and `lookup`.
+It keeps both native-node and physical-line scores. Compare runs that use
+the same scoring unit.
 
 | Key | Full category |
 | --- | --- |
@@ -183,6 +184,26 @@ and CSV. Node localization stays trainable and runs only once when both
 commands include it. See [handoff](HANDOFF.md#contract-gradient-control)
 for resume and comparison checks.
 
+## Run the model-free control
+
+Run `prepare` first for the same dataset and categories. The CPU-only
+`lookup` command uses the same outer file folds, graphs, native labels and
+scorers as localization. It has no optimizer or inner validation split.
+For each test node, it looks up all outer training nodes with exactly the
+same node type and 512 token IDs. The score is the fraction labeled buggy,
+or zero for an unseen key. Only scores above 0.5 flag a node. The lookup
+ignores edges and never uses test labels to fill the table.
+
+```bash
+bash "$method/run.sh" lookup A
+bash "$method/run.sh" lookup B2R
+```
+
+Results use `profile=lookup` and a separate report directory. Compare them
+with the neural model on the same split, unit and subset. Repeated injected
+snippets can give high node F1 even when the predictor ignores graph edges.
+See [the measured values](VALIDATION.md#model-free-control).
+
 ## Use one assignment across methods
 
 `plan` verifies the whole dataset and exports `folds.json` and `plan.json`
@@ -213,10 +234,15 @@ A completed task prints `MEAN5` and writes `summary.json` under the printed
 prints the aggregate JSON and CSV paths. In the CSV, filter for
 `primary=True` and use `f1` for the five-fold Buggy-F1. Values are fractions.
 For a default A or B2R localization run, confirm `node_rule=endpoints`
-on both rows for every category. This field identifies the training
-labels. The `unit` field identifies the scoring population.
-The alternative unit, `macro_f1`, `coverage` and `success_only_f1` help
-interpret the comparison. Never rank folds before averaging.
+on every localization row. This field identifies the training labels.
+The `unit` field identifies the scoring population.
+`source_line` compares flagged original rows with the original annotations.
+Rows with `subset=injected` (SolidiFI) and `subset=not_injected` (all other
+sources) pool their counts over the five folds. Rows with `subset=all` hold
+the five-fold mean, as given in `aggregation`.
+Source subsets appear only for `hcg_node` and `source_line`. They are
+secondary and have no success-only score. The JSON includes the counts.
+Use `subset=all` to compare the three units without counting a file twice.
 
 Repeat the original command after interruption. It verifies completed
 folds and starts an interrupted fold again. To update a clean installation,
@@ -224,6 +250,12 @@ run `git pull --ff-only origin baselines`, reapply `checkout.paths` if it
 changed, then run `setup`, `test` and `prepare`. Use the same work root to
 reuse matching inputs. No graph classifier weights, source locations or
 individual test predictions are exported by the benchmark.
+
+When upgrading from `f085a793`, the graph and V0 caches remain reusable.
+The new code digest gives both tasks new result directories. Earlier fold
+summaries lack the predictions needed to recover source-line scores. Run
+`run DATASET --task line` for those scores. Existing contract scores remain
+valid. See [continuation and upgrades](HANDOFF.md#upgrading-an-existing-run).
 
 After updating from the previous B2R statement rule, rerun `prepare` and
 `run` with the same split arguments. The implementation digest separates

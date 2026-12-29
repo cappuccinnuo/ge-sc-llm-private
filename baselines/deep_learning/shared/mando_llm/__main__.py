@@ -19,7 +19,8 @@ SHORT = dict(AC="access_control", AR="arithmetic", DOS="denial_of_service",
 
 def arguments(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("plan", "graphs", "prepare", "check", "run", "smoke"))
+    parser.add_argument("command", choices=("plan", "graphs", "prepare", "check", "run", "smoke", "lookup"),
+                        help="lookup scores a model-free training-node table on every localization fold")
     parser.add_argument("dataset", type=str.upper, choices=sorted(PROVIDERS))
     parser.add_argument("--category", action="append", help="repeatable category name or AC/AR/DoS/FR/RE/TM/UL")
     parser.add_argument("--task", choices=("contract", "line", "both"), default="both")
@@ -35,6 +36,10 @@ def arguments(argv=None):
     args = parser.parse_args(argv)
     if args.fold is not None and args.command != "run":
         parser.error("--fold is available only with run. Smoke always uses fold 0.")
+    if args.command == "lookup":
+        if args.task == "contract":
+            parser.error("lookup covers localization only")
+        args.task = "line"
     if args.workers == "auto":
         cpus = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()
         args.workers = min(2, cpus or 1)
@@ -79,7 +84,7 @@ def process(bench, info, view, args, work, device, ref_root, use_v0):
     if task == "line" and args.command != "graphs" and use_v0:
         ref_files, ref_info = evaluation.reference(bench, category, ref_root, md["files"])
         print("V0", category, ref_info["counts"], ref_info["population_sha256"])
-    if args.command in ("run", "smoke"):
+    if args.command in ("run", "smoke", "lookup"):
         return experiment.execute(bench, info, data, ref_files, ref_info, args, work, device)
     audit = dict(graph=md, reference=ref_info)
     if task == "line":
@@ -119,7 +124,7 @@ def main(argv=None):
     if use_v0 and args.command == "prepare":
         cats = [info["category"] for info in plans if info["task"] == "line"]
         build_reference(ref_root, bench.name, cats, args.workers)
-    device = experiment.resolve_device(args.device) if args.command in ("run", "smoke") else None
+    device = experiment.resolve_device(args.device) if args.command in ("run", "smoke") else "cpu"
     reports = []
     for info in plans:
         row = process(bench, info, view, args, work, device, ref_root, use_v0)
@@ -127,7 +132,8 @@ def main(argv=None):
         if row is not None:
             reports.append(row)
     if reports and len(reports) == len(plans):
-        path = work / "reports" / bench.name / args.profile / (digest([r["spec"] for r in reports]) + ".json")
+        profile = reports[0]["spec"]["config"]["profile"]
+        path = work / "reports" / bench.name / profile / (digest([r["spec"] for r in reports]) + ".json")
         experiment.save(path, reports)
         reporting.table(path.with_suffix(".csv"), reports)
         print("REPORT", path, path.with_suffix(".csv"))
