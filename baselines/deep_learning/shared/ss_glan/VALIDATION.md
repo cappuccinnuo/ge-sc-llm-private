@@ -169,6 +169,31 @@ bash baselines/deep_learning/shared/ss_glan/run.sh run A \
     --category access_control --task line --epochs 1
 ```
 
+## One-GPU launcher checks on a CPU host
+
+The standalone launcher fetched a pinned sparse checkout from a local Git
+mirror, reused verified source and compiler caches, and completed `probe`
+with the CPU interpreters and pinned CodeBERT files. Both dataset plans
+passed. A access control prepared 113 distinct graphs and ran the first
+fold for both tasks. A separate launch with an invalid concurrency value
+stopped with an error. The workspace lock rejected a second writer.
+
+Ran all five A access control line folds with two CPU processes, width 600,
+batch size 4, full PCA and one epoch. Repeating with one process produced
+five `REPLAY_OK` messages. The independent serial smoke test for fold zero
+used a different CPU thread count. Its three sets of scores and its PCA
+record agreed with the parallel fit. The maximum absolute difference in
+probabilities was below 3.5e-7. A smaller fixed-thread test timed real
+training with one and two workers and matched the serial predictions exactly.
+Enable that test with `SS_GLAN_TEST_SPAWN=1` when running `run.sh test`.
+
+The scheduler tests also check memory limits and a simulated worker memory
+failure. The archive regression test combines real split membership with
+synthetic predictions and scores. It checks the two CSVs and all 140 fold
+records, then verifies rejection of a damaged prediction file. These tests
+provide no full-run performance estimate. The PRO 6000 still needs the
+on-device CUDA probes and the full training run.
+
 ## Repeating checks
 
 Run `verify`, `setup`, `test` and both `plan` commands as documented in the

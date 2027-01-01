@@ -105,7 +105,7 @@ def batch(inputs, names, device):
 
 
 def fit_predict(task, train, test, targets, *, device, epochs=100, batch_size=4, seed=1,
-                model_dim=600):
+                model_dim=600, epoch_hook=None):
     """Return positive probabilities only for held-out files, in supplied order."""
     if (task not in ("line", "contract") or epochs < 1 or batch_size < 1 or not train
             or set(train) & set(test) or set(targets) != set(train)):
@@ -138,6 +138,8 @@ def fit_predict(task, train, test, targets, *, device, epochs=100, batch_size=4,
             runner.optimizer.step()
         if epoch == 1 or epoch % 10 == 0:
             print(f"SS-GLAN {task} epoch {epoch}/{epochs}", flush=True)
+        if epoch_hook is not None:
+            epoch_hook(epoch)
 
     inputs.clear()
     result = {}

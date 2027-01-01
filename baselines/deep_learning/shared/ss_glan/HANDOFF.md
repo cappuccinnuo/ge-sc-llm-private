@@ -22,6 +22,73 @@ SS-GLAN model. File names and origins
 are join keys. The model receives only line vectors, graph connectivity and
 training targets. Test labels are joined by the scorer after inference.
 
+## Single-GPU launcher
+
+Follow the [AutoDL instructions](README.md#autodl-with-one-rtx-pro-6000).
+`pro.sh start` runs in the background. `run` runs the same pipeline in the
+foreground. `probe` stops after setup, both split checks and the A access
+control graph, scoring and one-epoch checks for both heads. `status` checks
+the lock and shows the end of the background log. Each launch accepts a
+full commit ID as its second argument. A standalone copy checks that its
+contents match the selected revision before installation.
+
+The default root is `/root/autodl-tmp/ss-glan-only`. Override it with
+`SS_GLAN_HOME` for every invocation, including status. Its `work` directory
+holds a Python 3.8 reference environment and a Python 3.12 training
+environment with PyTorch 2.8.0 and CUDA 12.8. Existing MANDO-LLM environments,
+models and outputs are left alone. By default, the launcher looks for pinned
+B2R sources and matching Solidity compilers under
+`/root/autodl-tmp/mando-only/work` (override with `MANDO_PREVIOUS`).
+Missing inputs are fetched into the new workspace. Shared reference export
+and scoring code are required for the comparison. No other model is trained.
+
+The launcher defaults to `cuda:0` and requires working GPU execution even
+when the shell exports `DEVICE=auto`. It tests GAT and LSTM forward and
+backward passes, verifies CodeBERT hashes, checks both split manifests,
+prepares and validates the features and runs the tests before formal fitting.
+For a CPU check, use `DEVICE=cpu` with a separate `SS_GLAN_HOME`.
+
+### Automatic fold scheduling
+
+- The default `SS_GLAN_PARALLEL=auto` tests one to five concurrent folds
+  independently for each dataset, category and task. Each new worker warms
+  up for one epoch. All active workers then run two timed epochs per
+  candidate. The scheduler checks CPU quotas, RAM, available VRAM and peak
+  reserved memory. It selects the smallest safe worker count within 3% of
+  the highest measured total epochs per second.
+- The selected workers keep their training progress. Other folds restart
+  from the same seed when scheduled. Workers receive training labels and
+  held-out filenames. The parent scores their predictions. Neither held-out
+  labels nor F1 enter the scheduling decision. Batch size 4, hidden width 600,
+  Adam learning rate 1e-5, seed 1 and the final epoch 100 stay fixed.
+- Look for `PARALLEL_BENCH`, `PARALLEL_SELECT` and `PARALLEL_BACKOFF` in
+  the log. A handled worker out-of-memory error reduces concurrency and
+  retries incomplete fits. A failure at one worker stops the run. Set
+  `SS_GLAN_PARALLEL=1` to run serially or use 2 through 5 as a cap.
+  `WORKERS=auto` separately allows up to four graph workers.
+- Resume with the same revision, PCA mode and workspace. Concurrency can
+  change on resume. Completed folds are checked against their hashes and
+  rescored. An interrupted fold restarts at epoch one. Only one launcher
+  may write to a workspace at a time.
+
+### Outputs and PCA scope
+
+`SS_GLAN_PCA=full` uses the whole category, including clean contracts and
+held-out feature vectors, without their labels. This exposes the feature
+distribution of the test fold. `SS_GLAN_PCA=train` fits only on the training
+partition for each task and fold. The settings have separate report identities.
+Both settings keep the original eligible localization population. Clean
+contracts do not supply additional supervised line examples.
+
+Under the launcher root, `train.log` accumulates background output. The
+current formal logs are `A-<pca>.log` and `B2R-<pca>.log`. Each prints a
+`REPORT` path. [collect.py](collect.py) checks both 56-row CSVs, the frozen
+memberships, the 140 prediction files and the summaries before writing
+`ss-glan-<pca>-<digest>.tar.gz`. The archive includes the reports, predictions,
+mapping files, specs, summaries, available scheduling records and a SHA-256
+manifest. Only formal results are included. The archive stays local.
+Look for `SS_GLAN_VERIFIED 140 folds` and then `SS_GLAN_ALL_DONE`.
+
 ## From source bytes to a score
 
 1. [SourceView](../../../common/sources.py) supplies SHA-checked A files and
@@ -95,6 +162,7 @@ Use the `run` directory for measured results.
 | `prepared/<dataset>/<category>.json` | File identity, compiler, physical length, clean-to-source rows, graph sizes, long rows and feature hashes |
 | `run/<dataset>/<category>/<task>/<digest>/spec.json` | Split, source and graph identity, parameters, software, hardware, code and reference digests |
 | `.../mapping.json` | Localization file maps for auditable prediction replay |
+| `.../parallel.json` | Scheduler samples, resource limits, choices and memory retries for a multi-fold invocation |
 | `.../fold-0.json` through `fold-4.json` | Positive probabilities, fold ID, prediction digest, PCA fitted row count, component digest, elapsed fit/inference time and confusion counts |
 | `.../summary.json` | Complete five-fold scores by unit, including fold details |
 | `reports/<dataset>/<digest>/summary.csv` | One row per category, task, unit and aggregation in the completed selection |

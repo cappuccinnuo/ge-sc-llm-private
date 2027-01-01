@@ -60,6 +60,8 @@ def main():
                                   "or on each fold's training files only (paper's Table VI)")
             cmd.set_defaults(epochs=1, fold=None)
         if name == "run":
+            cmd.add_argument("--parallel", choices=("auto", "1", "2", "3", "4", "5"),
+                             default="1", help="time CUDA training folds or cap concurrent folds")
             cmd.add_argument("--epochs", type=int, default=100)
             cmd.add_argument("--fold", type=int, choices=range(5))
     args = parser.parse_args()

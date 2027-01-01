@@ -49,17 +49,26 @@ def audit(bench, category, index, ref):
                 raise ValueError("replay differs from reference population")
 
 
-def fit(bench, category, task, fold, features, index, settings, pca=None):
-    from .learning import fit_predict
+def fold_job(bench, category, task, fold, index):
     targets = {}
     for source, label in bench.training_examples(category, task, fold):
         targets[source.name] = (label if task == "contract" else
                                 mapping.targets(label, index[source.name]["rows"]))
     test = [s.name for s in bench.test_inputs(category, task, fold)]
+    return targets, test
+
+
+def train_job(features, task, job, settings, pca, epoch_hook=None):
+    from .learning import fit_predict
+    targets, test = job
     train_input, test_input, info = fold_features(features, list(targets), test, pca)
     started = time.monotonic()
-    predictions = fit_predict(task, train_input, test_input, targets, **settings)
+    predictions = fit_predict(task, train_input, test_input, targets, epoch_hook=epoch_hook, **settings)
     return dict(predictions=predictions, pca=info, training_seconds=time.monotonic() - started)
+
+
+def fit(bench, category, task, fold, features, index, settings, pca=None):
+    return train_job(features, task, fold_job(bench, category, task, fold, index), settings, pca)
 
 
 def rescore(record, bench, spec, k, index, ref):
@@ -76,7 +85,7 @@ def run(bench, category, task, index, features, work, cache, args):
     smoke = args.command == "smoke"
     settings = dict(device=cache.device, epochs=1 if smoke else args.epochs, seed=1,
                     model_dim=args.model_dim, batch_size=args.batch_size)
-    identity = code_hash("learning.py", "mapping.py", "evaluation.py", "experiment.py",
+    identity = code_hash("learning.py", "mapping.py", "evaluation.py", "experiment.py", "parallel.py",
                          "features.py", "upstream.sha256", "types.tsv", "../mvd_hg/evaluation.py",
                          "../../../evaluation/scoring.py")
     spec = dict(**plan(bench, category, task), mode=args.command, settings=settings,
@@ -91,33 +100,44 @@ def run(bench, category, task, index, features, work, cache, args):
     if task == "line":
         save(folder / "mapping.json", {n: index[n] for n in bench.split(category, task)["files"]})
     print("SS_GLAN_OUTPUT", folder, flush=True)
-    results, full_pca = [], None
-    for k in range(FOLDS):
-        path = folder / f"fold-{k}.json"
+    results, pending = {}, []
+    paths = [folder / f"fold-{k}.json" for k in range(FOLDS)]
+
+    def accept(k, record):
+        record.update(fold=k, spec_sha256=digest(spec),
+                      predictions_sha256=digest(record["predictions"]))
+        record["scores"] = rescore(record, bench, spec, k, index, ref)
+        save(paths[k], record)
+        results[k] = record["scores"]
+        print("FOLD_DONE", bench.name, category, task, k, flush=True)
+
+    for k, path in enumerate(paths):
         if not path.exists():
-            if (smoke and k != 0) or (args.fold is not None and args.fold != k):
-                continue
-            # "full": one PCA on every contract of the category, vulnerable and clean,
-            # held-out files included, as in the authors' files and the paper's main results.
-            # "train": a separate PCA per fold on its training files (paper, Table VI).
-            if args.pca == "full" and full_pca is None:
-                full_pca = fit_pca(features, sorted(features))
-            print("FIT", bench.name, category, task, k, settings, "pca", args.pca, flush=True)
-            record = fit(bench, category, task, k, features, index, settings, full_pca)
-            record.update(fold=k, spec_sha256=digest(spec),
-                          predictions_sha256=digest(record["predictions"]))
-            record["scores"] = rescore(record, bench, spec, k, index, ref)
-            save(path, record)
+            if (not smoke or k == 0) and args.fold in (None, k):
+                pending.append(k)
+            continue
+        record = json.loads(path.read_bytes())
+        if record["scores"] != rescore(record, bench, spec, k, index, ref):
+            raise ValueError(f"saved metrics disagree with replay: {path}")
+        results[k] = record["scores"]
+        print("REPLAY_OK", k)
+    if pending:
+        from . import parallel
+        # Full PCA includes every contract of the category. Train-PCA stays inside each fold.
+        pca = fit_pca(features, sorted(features)) if args.pca == "full" else None
+        policy = getattr(args, "parallel", "1")
+        print("FIT", bench.name, category, task, pending, settings, "pca", args.pca, flush=True)
+        if parallel.limit_for(policy, spec, len(pending)) > 1:
+            jobs = {k: fold_job(bench, category, task, k, index) for k in pending}
+            parallel.run(features, pca, spec, jobs, policy, folder, accept)
         else:
-            record = json.loads(path.read_bytes())
-            if record["scores"] != rescore(record, bench, spec, k, index, ref):
-                raise ValueError(f"saved metrics disagree with replay: {path}")
-            print("REPLAY_OK", k)
-        results.append(record["scores"])
-        for unit, result in record["scores"].items():
+            for k in pending:
+                accept(k, fit(bench, category, task, k, features, index, settings, pca))
+    for k in sorted(results):
+        for unit, result in results[k].items():
             print("FOLD", k, unit, result["metrics"], flush=True)
     if len(results) == FOLDS and not smoke:
-        summary = evaluation.summarize(task, results)
+        summary = evaluation.summarize(task, [results[k] for k in range(FOLDS)])
         save(folder / "summary.json", dict(spec=spec, scores=summary))
         for unit, item in sorted(summary.items()):
             print("MEAN5", bench.name, category, unit, item["metrics"], "POOLED", item["pooled_metrics"])
