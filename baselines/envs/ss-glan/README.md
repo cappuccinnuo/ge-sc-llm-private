@@ -14,7 +14,7 @@ bash baselines/deep_learning/shared/ss_glan/run.sh setup
 | Environment | Runtime | Functions |
 | --- | --- | --- |
 | `reference-venv` | Python 3.8, Slither 0.8.0, crytic-compile 0.2.0, NetworkX 2.6.3, matplotlib 3.7.5 | Original CFG and CG, compact AST and independent frozen reference export |
-| `train-venv` | Python 3.12, PyTorch 2.8.0, NumPy 1.26.4, scikit-learn 1.5.0, Transformers 4.41.2 | Frozen CodeBERT, fold-specific PCA, GAT, LSTM, fusion, classifiers and evaluation |
+| `train-venv` | Python 3.12, PyTorch 2.8.0, NumPy 1.26.4, scikit-learn 1.5.0, Transformers 4.41.2 | Frozen CodeBERT, PCA, GAT, LSTM, fusion, classifiers and evaluation |
 
 [Graph requirements](../../deep_learning/shared/ss_glan/reference-requirements.txt)
 and [training requirements](../../deep_learning/shared/ss_glan/requirements.txt)

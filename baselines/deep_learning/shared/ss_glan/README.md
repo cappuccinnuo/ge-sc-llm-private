@@ -74,6 +74,8 @@ done
 | `--task contract`, `--task line` | Select one head for `plan`, `run` or `smoke`. Default is both. |
 | `--fold 0` through `--fold 4` | Limit new training to one outer fold during `run`. |
 | `--model-dim 600` | Default hidden width from all 14 released result filenames. `640` selects the author's CLI default. |
+| `--pca full` | Default. Fit PCA once per category on all its contracts, as in the paper's main results. |
+| `--pca train` | Fit PCA on each fold's training files only, the paper's Table VI variant. Results are saved separately. |
 | `--epochs 100`, `--batch-size 4` | Default full run. Batch size also affects contract pooling. |
 
 | Category key | A files | A localization | B2R files | B2R localization |

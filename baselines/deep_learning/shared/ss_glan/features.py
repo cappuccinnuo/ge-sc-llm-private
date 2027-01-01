@@ -1,4 +1,4 @@
-"""SS-GLAN line features and training-partition PCA."""
+"""SS-GLAN line features, with PCA fitted on the full category or the training partition."""
 from functools import lru_cache
 import hashlib
 
@@ -55,13 +55,22 @@ def read_category(bench, category, view, work, cache=None, *, prepare=False):
     return index, features
 
 
-def fold_features(features, train, test):
-    """Fit the paper's Train-PCA variant on every training row, with multiplicity."""
+def fit_pca(features, names):
+    """Compress CodeBERT rows from 768 to 300, counting every repeated row."""
+    semantic = np.concatenate([features[n][0] for n in names], dtype=np.float64)
+    return PCA(n_components=300, svd_solver="covariance_eigh").fit(semantic)
+
+
+def fold_features(features, train, test, pca=None):
+    """Project one fold. Without a fitted ``pca``, fit it on the training rows only.
+
+    The caller passes the category-wide PCA for the paper's original pipeline and
+    nothing for its Train-PCA variant. Labels are never used in either case.
+    """
     if not train or not test or set(train).intersection(test):
         raise ValueError("invalid PCA partition")
-    semantic = np.concatenate([features[n][0] for n in train], dtype=np.float64)
-    pca = PCA(n_components=300, svd_solver="covariance_eigh").fit(semantic)
-    del semantic
+    if pca is None:
+        pca = fit_pca(features, train)
 
     def project(names):
         result = {}

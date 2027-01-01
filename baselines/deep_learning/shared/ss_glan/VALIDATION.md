@@ -15,8 +15,10 @@ tests and `python -m baselines check --dataset all` also passed.
 The existing split check reports 7 category/content groups in A and 14 in
 B2R appearing across folds. The frozen protocol assigns by origin. All
 memberships are preserved for comparison with the previous baselines.
-Training-only PCA prevents fitting on held-out rows but cannot eliminate
-identical content already present in the frozen partitions.
+The default PCA is fitted on the full category, as in the paper's main results,
+so it also sees held-out rows. `--pca train` prevents that but cannot eliminate
+identical content already present in the frozen partitions. The smoke and
+five-fold checks recorded below predate the option and used training-only PCA.
 
 ## Structural coverage
 
@@ -116,6 +118,11 @@ Compare maps as well as lengths.
   from the published vocabulary, subword IDs and memory-mapped input rows.
   A second export with FastText 0.9.3 C++ word-vector arithmetic and on-demand
   matrix reads matched all 56 serialized vectors byte for byte.
+- Fitted the default full-category PCA on the authors' released line vectors for
+  AC, DoS and TM and compared it with their released PCA files. Row counts
+  matched (19,986, 20,637 and 20,942) and every projected value agreed within
+  2e-11, signs included. One-epoch A/DoS contract fits ran with both `--pca`
+  settings on 20,637 and 17,774 fitted rows.
 - Recomputed 16 actual A rows individually via the upstream CodeBERT
   tokenization and hidden-state mean. Maximum absolute difference from the
   cached batched vectors was 3.34e-6. A 1,286-token row from A produced
@@ -169,6 +176,7 @@ Run `verify`, `setup`, `test` and both `plan` commands as documented in the
 the downloaded B2R sources, A graph fixture and both full reference grids.
 The DGL parity test is optional
 and can be enabled with `SS_GLAN_DGL_PARITY=1` in a compatible DGL environment.
-Tests also perturb held-out embeddings to verify training-only PCA, reject
+Tests also perturb held-out embeddings to verify training-only PCA, check that
+the default PCA covers the whole category, keep both scopes in separate runs, reject
 missing and foreign predictions, check masked means, corrupt a cache entry,
 and validate single-fold resume and equal-fold versus pooled reporting.

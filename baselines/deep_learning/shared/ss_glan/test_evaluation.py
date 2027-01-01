@@ -82,7 +82,7 @@ class ScoringTests(unittest.TestCase):
                        self.index, self.refs) for k in range(5)]
         replay = json.loads(json.dumps(folds, sort_keys=True))
         spec = dict(dataset="A", category="cat", task="line", split_sha256="example",
-                    primary="mando_hgt_node",
+                    primary="mando_hgt_node", pca="full",
                     settings=dict(seed=1, epochs=1, model_dim=600, batch_size=4))
         with TemporaryDirectory() as tmp, patch("builtins.print"):
             root = Path(tmp)

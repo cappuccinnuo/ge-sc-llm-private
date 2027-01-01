@@ -1,4 +1,4 @@
-"""Regression tests for released row features, train-only PCA and fold replay."""
+"""Regression tests for released row features, both PCA scopes and fold replay."""
 import json
 from pathlib import Path
 import sqlite3
@@ -71,14 +71,61 @@ class FeatureTests(unittest.TestCase):
         np.testing.assert_array_equal(new["train"][0], train["train"][0])
         self.assertEqual(info, info2)
 
+    def test_full_pca_uses_every_category_file(self):
+        rng = np.random.default_rng(5)
+        def item(count):
+            return (rng.normal(size=(count, 768)).astype(np.float32),
+                    rng.normal(size=(count, 300)).astype(np.float32), [[0]], [])
+        # "clean" belongs to the category but to neither side of a localization fold.
+        x = {"train": item(301), "test": item(5), "clean": item(40)}
+        pca = features.fit_pca(x, sorted(x))
+        train, test, info = features.fold_features(x, ["train"], ["test"], pca)
+        self.assertEqual(info["fit_rows"], 346)
+        np.testing.assert_allclose(test["test"][0][:, :300], pca.transform(x["test"][0]), rtol=1e-5)
+        np.testing.assert_array_equal(test["test"][0][:, 300:], x["test"][1])
+        # The same PCA serves another fold, and differs from the train-only one.
+        other, _, info2 = features.fold_features(x, ["test"], ["train"], pca)
+        np.testing.assert_array_equal(other["test"][0], test["test"][0])
+        self.assertEqual(info, info2)
+        self.assertNotEqual(info, features.fold_features(x, ["train"], ["test"])[2])
+
+    def test_pca_option(self):
+        """Full by default, fitted once per task. Train-only results are stored separately."""
+        bench, category, seen = Benchmark("A"), "access_control", []
+        index = {n: {"status": "ok"} for n in bench.split(category, "contract")["files"]}
+        args = SimpleNamespace(command="run", model_dim=600, batch_size=4, epochs=100, fold=None,
+                               pca="full")
+        cache = SimpleNamespace(revision="test", device="cpu")
+
+        def fixture(bench, cat, task, fold, features, index, settings, pca):
+            seen.append(pca)
+            return {"predictions": {s.name: .25 for s in bench.test_inputs(cat, task, fold)}}
+
+        x = dict.fromkeys(["b", "a"])
+        with (TemporaryDirectory() as tmp, patch("builtins.print"),
+              patch.object(experiment, "fit", side_effect=fixture),
+              patch.object(experiment, "fit_pca", return_value="fitted") as fitted):
+            params = (bench, category, "contract", index, x, Path(tmp), cache, args)
+            full, _ = experiment.run(*params)
+            experiment.run(*params)
+            fitted.assert_called_once_with(x, ["a", "b"])
+            self.assertEqual(seen, ["fitted"] * 5)
+            args.pca = "train"
+            train, _ = experiment.run(*params)
+            fitted.assert_called_once()
+            self.assertEqual(seen[5:], [None] * 5)
+            self.assertEqual((full["pca"], train["pca"]), ("full", "train"))
+            self.assertEqual(len(list(Path(tmp).rglob("summary.json"))), 2)
+
     def test_real_fold_membership_resume_and_tamper(self):
         bench = Benchmark("A")
         category = "access_control"
         index = {n: {"status": "ok"} for n in bench.split(category, "contract")["files"]}
-        args = SimpleNamespace(command="run", model_dim=600, batch_size=4, epochs=100, fold=None)
+        args = SimpleNamespace(command="run", model_dim=600, batch_size=4, epochs=100, fold=None,
+                               pca="train")
         cache = SimpleNamespace(revision="test", device="cpu")
 
-        def fixture(bench, cat, task, fold, features, index, settings):
+        def fixture(bench, cat, task, fold, features, index, settings, pca):
             return {"predictions": {s.name: .25 for s in bench.test_inputs(cat, task, fold)}}
 
         with TemporaryDirectory() as tmp, patch.object(experiment, "fit", side_effect=fixture) as train:

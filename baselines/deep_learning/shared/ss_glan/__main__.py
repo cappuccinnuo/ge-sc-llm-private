@@ -55,6 +55,9 @@ def main():
         if name in ("smoke", "run"):
             cmd.add_argument("--model-dim", type=int, choices=(600, 640), default=600)
             cmd.add_argument("--batch-size", type=int, default=4)
+            cmd.add_argument("--pca", choices=("full", "train"), default="full",
+                             help="fit PCA on the whole category (paper's main results, default) "
+                                  "or on each fold's training files only (paper's Table VI)")
             cmd.set_defaults(epochs=1, fold=None)
         if name == "run":
             cmd.add_argument("--epochs", type=int, default=100)

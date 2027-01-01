@@ -29,7 +29,7 @@ See the [FastText table](#fasttext-table) for the verified replacement.
 | Models | [main.py](upstream/main.py), [line](upstream/model/GraphLSTM.py), [contract](upstream/model/GraphLSTMContract.py) | Independent `gat_lstm` and `gat_lstm_contract` fits using `graph_vectortype` and PCA |
 | CodeBERT | Paper and [line encoder](upstream/preprocess/LineVectorPreprocess.py) | Frozen `microsoft/codebert-base`, last hidden layer, arithmetic mean including CLS and EOS, 768 features |
 | Syntax | [LineTypePreprocess.mjs](upstream/preprocess/LineTypePreprocess.mjs) and [SplitDataset.py](upstream/SplitDataset.py) | Mean of FastText 300-vectors for all covering AST nodes with multiplicity. The paper describes a sum. The executable loader divides by the number of occurrences. |
-| PCA | Paper Appendix Table VI compares full-data and training-only fitting | Fit 768 to 300 independently on each training partition, with row multiplicity, using float64 covariance eigendecomposition. Concatenate semantic and syntactic features as float32. |
+| PCA | The main results fit PCA on the full dataset (Appendix, "Orig."). The released PCA files were fitted on the rows of all vulnerable and clean contracts of a category. Table VI also reports training-only fitting. | `--pca full` (default) fits 768 to 300 once per category on all its contracts, held-out files included, for both tasks. `--pca train` fits on each training partition. Both count repeated rows and use float64 covariance eigendecomposition. Concatenate semantic and syntactic features as float32. |
 | Graph inputs | [SplitDataset.py](upstream/SplitDataset.py), `Split_dataset_graphvectortype_pca` | Mean over each node's retained line vectors, one added self-loop per node, parallel edges retained |
 | Hidden width | [parser1.py](upstream/parser1.py) defaults to 640. [print.py](upstream/print.py) and [all 14 result names](https://github.com/GLT2020/SS-GLAN/tree/b4377612e6240e309e627329c2b3cbd53c8d0551/print_result) use 600. The paper specifies the concatenated input width. | Default hidden width 600, optional `--model-dim 640`. Input width always 600. |
 | GAT and LSTM | Both released class definitions | Three GAT layers, two heads each, flatten twice then head mean, node mean per file. Six unidirectional LSTM layers with 0.1 dropout. |
@@ -40,8 +40,10 @@ See the [FastText table](#fasttext-table) for the verified replacement.
 
 The paper samples 70/30 train/test splits. The release splits positive and
 negative contracts separately and reads a pre-fitted category PCA. This comparison
-uses the project's fixed outer folds, training seed 1 and the paper's Train-PCA
-variant. Localization uses the eligible positive-file population directly.
+uses the project's fixed outer folds and training seed 1. Like the release, the
+default PCA sees unlabelled held-out rows. Use `--pca train` to exclude them.
+In Table VI that lowers the average F1 by 0.35 points for lines and 1.42 for
+contracts. Localization uses the eligible positive-file population directly.
 Contract predictions do not gate the localization task. Saved fold means
 measure the common benchmark, so they answer a different question from the
 published random-split averages.

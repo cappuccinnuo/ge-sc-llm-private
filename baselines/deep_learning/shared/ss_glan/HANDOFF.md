@@ -15,8 +15,10 @@ seed 1. Recreating a random split inside the model would invalidate the comparis
 The contract task consumes the file labels of the full benchmark.
 The line classifier trains on eligible files with line supervision. On B2R,
 18 positive file/category entries lack eligible localization labels. They
-still participate in contract training and testing. The two tasks each get
-their own training-only PCA and a fresh SS-GLAN model. File names and origins
+still participate in contract training and testing. By default both tasks use
+one PCA fitted on every contract of the category. With `--pca train` each fold
+and task fits its own PCA on its training files. Every fit starts a fresh
+SS-GLAN model. File names and origins
 are join keys. The model receives only line vectors, graph connectivity and
 training targets. Test labels are joined by the scorer after inference.
 
@@ -42,8 +44,8 @@ training targets. Test labels are joined by the scorer after inference.
    The compiler cache is checked against the shared SHA-256 pins.
 4. [semantic.py](semantic.py) deduplicates identical line text only while
    encoding it. Every occurrence returns to its own position before training.
-   [features.py](features.py) fits PCA using the actual outer training rows,
-   then applies the same transformation to held-out vectors. Each graph node
+   [features.py](features.py) applies one PCA to the training and held-out
+   vectors of a fold. `--pca` selects the rows it is fitted on. Each graph node
    receives the mean of its aligned 600-dimensional lines. Edges preserve
    direction and multiplicity. The GAT adds one loop per node.
 5. [learning.py](learning.py) runs the released heads, optimizer and criterion.
@@ -93,7 +95,7 @@ Use the `run` directory for measured results.
 | `prepared/<dataset>/<category>.json` | File identity, compiler, physical length, clean-to-source rows, graph sizes, long rows and feature hashes |
 | `run/<dataset>/<category>/<task>/<digest>/spec.json` | Split, source and graph identity, parameters, software, hardware, code and reference digests |
 | `.../mapping.json` | Localization file maps for auditable prediction replay |
-| `.../fold-0.json` through `fold-4.json` | Positive probabilities, fold ID, prediction digest, PCA training row count, component digest, elapsed fit/inference time and confusion counts |
+| `.../fold-0.json` through `fold-4.json` | Positive probabilities, fold ID, prediction digest, PCA fitted row count, component digest, elapsed fit/inference time and confusion counts |
 | `.../summary.json` | Complete five-fold scores by unit, including fold details |
 | `reports/<dataset>/<digest>/summary.csv` | One row per category, task, unit and aggregation in the completed selection |
 | `smoke/...` | Single-epoch first-fold execution checks |

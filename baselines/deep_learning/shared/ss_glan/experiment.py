@@ -10,7 +10,7 @@ from baselines.common.inputs import FOLDS, SEED as SPLIT_SEED, digest
 from baselines.deep_learning.shared.mvd_hg import evaluation as v0
 from . import evaluation, mapping
 from .data import code_hash, save, write_atomic
-from .features import fold_features
+from .features import fit_pca, fold_features
 
 
 def plan(bench, category, task):
@@ -49,17 +49,17 @@ def audit(bench, category, index, ref):
                 raise ValueError("replay differs from reference population")
 
 
-def fit(bench, category, task, fold, features, index, settings):
+def fit(bench, category, task, fold, features, index, settings, pca=None):
     from .learning import fit_predict
     targets = {}
     for source, label in bench.training_examples(category, task, fold):
         targets[source.name] = (label if task == "contract" else
                                 mapping.targets(label, index[source.name]["rows"]))
     test = [s.name for s in bench.test_inputs(category, task, fold)]
-    train_input, test_input, pca = fold_features(features, list(targets), test)
+    train_input, test_input, info = fold_features(features, list(targets), test, pca)
     started = time.monotonic()
     predictions = fit_predict(task, train_input, test_input, targets, **settings)
-    return dict(predictions=predictions, pca=pca, training_seconds=time.monotonic() - started)
+    return dict(predictions=predictions, pca=info, training_seconds=time.monotonic() - started)
 
 
 def rescore(record, bench, spec, k, index, ref):
@@ -82,7 +82,7 @@ def run(bench, category, task, index, features, work, cache, args):
     spec = dict(**plan(bench, category, task), mode=args.command, settings=settings,
                 primary="file" if task == "contract" else "mando_hgt_node",
                 index_sha256=digest(index), reference_sha256=ref_hash, code_sha256=identity,
-                encoder=cache.revision, pca="train_only", python=platform.python_version(),
+                encoder=cache.revision, pca=args.pca, python=platform.python_version(),
                 threads=torch.get_num_threads(), hardware="cpu" if cache.device == "cpu"
                 else torch.cuda.get_device_name(cache.device),
                 packages={n: version(n) for n in ("torch", "numpy", "scikit-learn", "scipy")})
@@ -91,14 +91,19 @@ def run(bench, category, task, index, features, work, cache, args):
     if task == "line":
         save(folder / "mapping.json", {n: index[n] for n in bench.split(category, task)["files"]})
     print("SS_GLAN_OUTPUT", folder, flush=True)
-    results = []
+    results, full_pca = [], None
     for k in range(FOLDS):
         path = folder / f"fold-{k}.json"
         if not path.exists():
             if (smoke and k != 0) or (args.fold is not None and args.fold != k):
                 continue
-            print("FIT", bench.name, category, task, k, settings, flush=True)
-            record = fit(bench, category, task, k, features, index, settings)
+            # "full": one PCA on every contract of the category, vulnerable and clean,
+            # held-out files included, as in the authors' files and the paper's main results.
+            # "train": a separate PCA per fold on its training files (paper, Table VI).
+            if args.pca == "full" and full_pca is None:
+                full_pca = fit_pca(features, sorted(features))
+            print("FIT", bench.name, category, task, k, settings, "pca", args.pca, flush=True)
+            record = fit(bench, category, task, k, features, index, settings, full_pca)
             record.update(fold=k, spec_sha256=digest(spec),
                           predictions_sha256=digest(record["predictions"]))
             record["scores"] = rescore(record, bench, spec, k, index, ref)
@@ -125,12 +130,12 @@ def report_table(work, reports):
     output = io.StringIO()
     columns = ("dataset", "category", "task", "unit", "primary", "aggregation", "files",
                "units", "coverage", "precision", "recall", "f1", "clean_f1", "macro_f1",
-               "accuracy", "seed", "epochs", "model_dim", "batch_size", "split_sha256",
+               "accuracy", "pca", "seed", "epochs", "model_dim", "batch_size", "split_sha256",
                "spec_sha256")
     writer = csv.DictWriter(output, fieldnames=columns)
     writer.writeheader()
     for spec, summary in reports:
-        info = {key: spec[key] for key in ("dataset", "category", "task", "split_sha256")}
+        info = {key: spec[key] for key in ("dataset", "category", "task", "pca", "split_sha256")}
         for key in ("seed", "epochs", "model_dim", "batch_size"):
             info[key] = spec["settings"][key]
         # Saved fold JSON sorts keys, while new predictions follow model order.
