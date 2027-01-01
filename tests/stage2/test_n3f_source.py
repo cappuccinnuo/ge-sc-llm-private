@@ -298,6 +298,16 @@ def test_installer(tmp_path, monkeypatch):
     for f in ("run.sh", "docker/stage2_n3f_source.sh"):
         subprocess.run(["bash", "-n", dest / f], check=True)
     subprocess.run(["python3", "-IB", dest / "verify.py", "--verify"], check=True)
+    launcher = dest / "docker/stage2_n3f_source.sh"                      # run.sh hands its mode to the launcher
+    saved = launcher.read_bytes()
+    (dest / "verify.py").write_text("")
+    launcher.write_text('echo "GOT $# $1 $SEEDS $VERSIONS"\n')
+    for mode in ("check", "train", "report", "run"):
+        out = subprocess.run(["bash", dest / "run.sh", mode], check=True, capture_output=True, text=True).stdout
+        assert f"GOT 1 {mode} 1 gcb,swapped,none" in out
+    launcher.write_bytes(saved)
+    (dest / "verify.py").write_bytes((ROOT / "docker/n3f_source_api.py").read_bytes())
+    api.verify(dest)
     (dest / "semgraph/stage2/n3f_source.py").write_text("# changed")
     with pytest.raises(SystemExit, match="changed file"):
         api.verify(dest)
