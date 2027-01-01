@@ -6,6 +6,7 @@
 | [MVD-HG](mvd_hg/README.md) | RHDA Tables 3 and 5 |
 | [MANDO](mando/README.md) | Additional lineage comparison |
 | [MANDO-LLM](mando_llm/README.md) | Shared five-fold benchmark and native node diagnostics |
+| [SS-GLAN](ss_glan/README.md) | A and B2R file classifiers, V0 projection and native cleaned-line scoring |
 | [GraphCodeBERT](graphcodebert/README.md) | Additional encoder comparison |
 | [RHDA](rhda/README.md) | Additional comparison with the reference model |
 

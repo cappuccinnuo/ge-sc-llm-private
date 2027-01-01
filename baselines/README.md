@@ -40,6 +40,10 @@ scores and supports B with native localization. Its
 [handoff](deep_learning/shared/mando_llm/HANDOFF.md) documents the paper
 and public release settings, training-only validation and local checks.
 
+[SS-GLAN](deep_learning/shared/ss_glan/README.md) uses the shared A and B2R folds
+for both classifiers. The [handoff](deep_learning/shared/ss_glan/HANDOFF.md)
+documents the verified row mapping, native cleaned-line metrics and V0 scoring.
+
 Each registered method has an English `HANDOFF.md` beside its README. Start
 with the [Slither handoff](traditional/slither/HANDOFF.md) for the first working
 adapter. Its original source and local changes are tracked separately.
@@ -53,7 +57,7 @@ adapter. Its original source and local changes are tracked separately.
 
 The [registry](registry.csv) follows [RHDA](https://doi.org/10.1016/j.engappai.2026.116074),
 section 4.2 and Tables 3 and 5. The tables have 8 and 6 comparator rows with 2 methods
-in common, giving 12 distinct comparison methods. The paper's own model and six additional
+in common, giving 12 distinct comparison methods. The paper's own model and seven additional
 candidates have a separate scope. See the [task definitions](evaluation/README.md)
 before interpreting a paper's use of the term "line-level".
 
@@ -67,7 +71,7 @@ and the next checks. A planned entry describes outstanding work.
 | Traditional analysis | [Slither](traditional/slither/HANDOFF.md), [SmartCheck](traditional/smartcheck/HANDOFF.md), [Mythril](traditional/mythril/HANDOFF.md), [Securify](traditional/securify/HANDOFF.md), [Oyente](traditional/oyente/HANDOFF.md) |
 | Contract classification | [SaferSC](deep_learning/contract/safersc/HANDOFF.md), [ReGVD](deep_learning/contract/regvd/HANDOFF.md), [EA-RGCN](deep_learning/contract/ea_rgcn/HANDOFF.md), [MRN-GCN](deep_learning/contract/mrn_gcn/HANDOFF.md) |
 | Line localization | [GCN](deep_learning/line/gcn/HANDOFF.md), [GAT](deep_learning/line/gat/HANDOFF.md), [GraphSAGE](deep_learning/line/graphsage/HANDOFF.md), [GGNN](deep_learning/line/ggnn/HANDOFF.md) |
-| Both tasks | [MANDO-HGT](deep_learning/shared/mando_hgt/HANDOFF.md), [MVD-HG](deep_learning/shared/mvd_hg/HANDOFF.md), [MANDO](deep_learning/shared/mando/HANDOFF.md), [MANDO-LLM](deep_learning/shared/mando_llm/HANDOFF.md), [GraphCodeBERT](deep_learning/shared/graphcodebert/HANDOFF.md), [RHDA](deep_learning/shared/rhda/HANDOFF.md) |
+| Both tasks | [MANDO-HGT](deep_learning/shared/mando_hgt/HANDOFF.md), [MVD-HG](deep_learning/shared/mvd_hg/HANDOFF.md), [MANDO](deep_learning/shared/mando/HANDOFF.md), [MANDO-LLM](deep_learning/shared/mando_llm/HANDOFF.md), [SS-GLAN](deep_learning/shared/ss_glan/HANDOFF.md), [GraphCodeBERT](deep_learning/shared/graphcodebert/HANDOFF.md), [RHDA](deep_learning/shared/rhda/HANDOFF.md) |
 
 ## Inspect the catalogue
 
