@@ -71,6 +71,34 @@ For a CPU check, use `DEVICE=cpu` with a separate `SS_GLAN_HOME`.
   rescored. An interrupted fold restarts at epoch one. Only one launcher
   may write to a workspace at a time.
 
+### Recovering a slow package installation
+
+For an existing standalone PRO workspace, run [fast_setup.py](fast_setup.py)
+with system Python 3. The helper uses the revision recorded by the launcher,
+including older workspaces at `57b73a6`. It does not fetch a new benchmark
+checkout. Run it as `python3 fast_setup.py` after a failed installation.
+To switch a running installer, use `python3 fast_setup.py --replace-setup PID`
+with the launcher PID printed by `SS_GLAN_STARTED`. This explicitly stops the
+matching launcher and its uv package download only after checking the lock,
+revision, launcher contents, setup process and target requirements. A different
+active job, including a training job, is left running. Do not stop it manually.
+
+The helper first asks uv to install offline from the SS-GLAN, previous
+MANDO-LLM and user caches. If the old cache was pruned, it can copy the
+installed PyTorch 2.8.0+cu128, Triton and NVIDIA packages to a separate
+Python 3.12 environment with sufficient free space. It never installs into
+the previous environment. On a miss, it times the NumPy index page from
+Tsinghua, Alibaba Cloud and PyPI and tries indexes in response-time order.
+Index timing is an estimate and does not guarantee large-file throughput.
+The helper checks dependencies and the installed Torch and CUDA versions.
+For CodeBERT it tries `HF_ENDPOINT` (default `https://hf-mirror.com` in the
+helper) and the original Hugging Face endpoint. The original six SHA-256
+checks apply. Index and endpoint choices are local to this invocation.
+
+Watch `train.log` for `SS_GLAN_LOCAL_OK`, `SS_GLAN_LOCAL_COPY` or
+`SS_GLAN_INDEX`. The original launcher then runs its probes and training
+with the prepared interpreters. Use `--probe` for foreground checks only.
+
 ### Outputs and PCA scope
 
 `SS_GLAN_PCA=full` uses the whole category, including clean contracts and
