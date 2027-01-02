@@ -106,35 +106,45 @@ def _cg(parsed, function_type):
     """Direct calls only. Discard Solidity builtins and preserve isolated functions."""
     # Slither stores functions in sets. Resolve inheritance duplicates in
     # favour of the declaring contract, with stable IDs across processes.
+    def function_order(fn):
+        contract = getattr(fn, "contract", None)
+        return (contract != getattr(fn, "contract_declarer", None),
+                getattr(contract, "id", -1), fn.source_mapping.get("start", -1))
+
     functions = {}
     for unit in parsed.compilation_units:
         for fn in unit.functions:
-            owner = getattr(fn, "contract_declarer", None)
-            if fn.canonical_name not in functions or getattr(fn, "contract", None) == owner:
+            previous = functions.get(fn.canonical_name)
+            if previous is None or function_order(fn) < function_order(previous):
                 functions[fn.canonical_name] = fn
     owners = {getattr(fn, "contract_declarer", None) for fn in functions.values()}
-    kinds, positions, links = {}, {}, set()
+    nodes, links = {}, set()
 
-    def record(owner, target):
+    def record(owner, target, declaration=False):
         # Identifiers are local join keys only. Do not inspect the file name
         # for "fallback", as the release did for a concatenated identifier.
         key = (getattr(owner, "id", -1), target.full_name)
-        kinds[key] = "fallback_function" if getattr(target, "is_fallback", False) else "contract_function"
-        positions[key] = target.source_mapping.get("start", -1)
+        kind = "fallback_function" if getattr(target, "is_fallback", False) else "contract_function"
+        # A super call and an override may have the same upstream node key.
+        # Prefer the declaration's position, then the earliest reference.
+        # Last-write-wins would tie the random node rows to set iteration.
+        candidate = (not declaration, target.source_mapping.get("start", -1), kind)
+        if key not in nodes or candidate < nodes[key]:
+            nodes[key] = candidate
         return key
 
     for fn in functions.values():
         owner = getattr(fn, "contract_declarer", None)
-        src = record(owner, fn)
+        src = record(owner, fn, declaration=True)
         for target in fn.internal_calls:
             if isinstance(target, function_type):
                 links.add((src, record(owner, target), "internal_call"))
         for contract, target in fn.high_level_calls:
             if contract in owners:
                 links.add((src, record(contract, target), "external_call"))
-    ordered = sorted(kinds, key=lambda k: (positions[k], k))
+    ordered = sorted(nodes, key=lambda k: (nodes[k][1], k))
     ids = {k: i for i, k in enumerate(ordered)}
-    return {"nodes": [kinds[k] for k in ordered],
+    return {"nodes": [nodes[k][2] for k in ordered],
             "edges": sorted([ids[u], ids[v], r] for u, v, r in links)}
 
 

@@ -12,13 +12,15 @@ attention representation. Logistic regression makes the final decision.
 | `--protocol` | `primary` | Frozen MANDO-HGT tests, equal mean of five positive-class F1 scores |
 | | `author` | Ten stratified folds, mean accuracy and two-class macro precision, recall and F1 |
 | `--gradient` | `connected` | **Headline arm.** Update each graph encoder from its own binary classification loss |
-| | `detached` | Supplementary arm. Reproduce the released pooling gradient cut |
+| | `detached` | Supplementary arm. Reproduce the released pooling gradient cut with the same three views and training isolation |
+| `--train-policy` | `shared` | Keep the benchmark's training files and report exact source overlap |
+| | `purge-exact` | Remove training copies of held-out source bytes and keep every test file |
 
-Report `primary` with `connected` in comparison tables. These rows carry
+Report `primary` with `connected` and `shared` in comparison tables. These rows carry
 `role=headline` in `summary.csv`. All other rows are `supplementary`.
 Training uses the same file lists as the other baselines on the shared split.
 
-The default is **`--protocol primary --gradient both`**. This gives 140
+The default is **`--protocol primary --gradient both --train-policy shared`**. This gives 140
 contract fits across A and B2R (2 datasets × 7 categories × 5 folds × 2
 arms). Each dataset has 35 connected fits and 35 detached fits. Each fit
 starts from scratch and includes all three views, attention training and LR.
@@ -27,6 +29,12 @@ The five-fold reports include accuracy and two-class macro scores from the
 same predictions. Use `--protocol author` for a separate stratified ten-fold
 experiment or `--protocol both` to request both explicitly. Use the same
 selection for planning, running and exporting.
+
+**Upgrading from 94a2f034 or earlier** requires a fresh `prepare` and new fits.
+The call graph now assigns stable node positions when an override and a
+base call share a key. Earlier graph indexes, predictions and archives
+belong to the original revision. Keep the previous checkout for replay.
+The launcher's full run prepares both datasets automatically.
 
 ## Inspect the original source
 
@@ -92,6 +100,29 @@ or graph cache are read during replay.
 bash "$m/run.sh" verify "/path/to/mv-scvd-A-DIGEST.tar.gz"
 ```
 
+## Check the effect of exact source overlap
+
+In the default five folds, **14 of 846 A** and **29 of 3,818 B2R**
+category/file test records have a byte-identical training peer. All are
+positive. The shared result retains those peers for comparison with prior
+baselines. The following optional run drops them before any learning. It
+uses the existing graph indexes and the same test IDs, scoring, seed and
+connected model. It adds 70 fits if requested for both datasets.
+
+```bash
+for ds in A B2R; do
+    for action in plan run export; do
+        bash "$m/run.sh" "$action" "$ds" --gradient connected --train-policy purge-exact
+    done
+done
+```
+
+Compare `aggregation=mean5` within the same dataset, category and gradient.
+Check that `split_sha256` matches between policies. Use `train_policy` to
+select the rows. The purged results are always supplementary. Do not
+choose a policy or gradient based on the higher test F1. See
+[the overlap audit](HANDOFF.md#exact-source-overlap) for interpretation.
+
 ## Control a run
 
 - Contract categories are `access_control`, `arithmetic`, `denial_of_service`,
@@ -109,7 +140,7 @@ bash "$m/run.sh" verify "/path/to/mv-scvd-A-DIGEST.tar.gz"
   A change in the code, graph index, training settings or hardware identity
   creates a different run. Supply the same settings to `run` and `export`.
   Runs from the earlier topology-based initialization need fresh predictions.
-  Verified graph caches can be reused.
+  Verified graph caches can be reused within the same parser revision.
 - `WORKERS` controls CPU graph preparation. On GPU, `--parallel auto` measures
   a real fold and permits up to four simultaneous workers based on
   available resources. CPU auto uses serial training. Use `--parallel 1`

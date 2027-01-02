@@ -3,7 +3,7 @@
 These checks cover the adapter, data boundaries and scoring pipeline.
 The short training exercises below do not establish benchmark accuracy.
 
-## Optional source checkout
+## Optional source checkout at 94a2f034
 
 - Compared the 20 Python files and `requirements.txt` with the Git tree at
   `2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb`. The paths, object IDs and
@@ -22,9 +22,9 @@ The short training exercises below do not establish benchmark accuracy.
 
 The registered inputs produced the following counts. Duplicates count training
 observations that are byte-identical to a test file of the same fold, summed
-over the folds **once** per category and protocol. They stay in training, as
-in the other baselines. The current runs use the same training membership.
-Historical probes are labeled separately.
+over the folds **once** per category and protocol. This table uses the
+default `shared` training assignment. The supplementary `purge-exact` policy
+excludes each listed training copy and retains all original test files.
 
 | Dataset | Test pairs per protocol | Primary duplicate groups spanning folds | Primary duplicates kept | Author duplicates kept |
 | --- | ---: | ---: | ---: | ---: |
@@ -32,7 +32,7 @@ Historical probes are labeled separately.
 | B2R | 3,818 | 14 | 29 | 26 |
 
 Verified the frozen training and test membership, disjoint origin IDs,
-and complete held-out coverage for every category. Each primary training
+and complete held-out coverage for every category. Each shared primary training
 list equals the `train` list of the shared split.
 The default uses 70 distinct train/test partitions, each evaluated with
 both gradient arms. Primary test sizes, A and B2R split
@@ -42,10 +42,99 @@ For each real partition, simulated probabilities included ties and
 parser failures. An independent scikit-learn calculation checked positive
 P/R/F1, two-class macro P/R/F1, accuracy, fold means and pooled scores.
 Using simulated probabilities, exported and independently replayed the
-default 140 fits. Each dataset passed `MV_VERIFY_OK` with 14 runs and
-70 folds. These simulations check accounting only.
+default 140 fits and a separate 140-fit grid with `purge-exact`. For each
+policy, both datasets passed `MV_VERIFY_OK` with 14 runs and 70 folds each.
+These simulations check accounting only.
+
+## Rechecks after the overlap and call graph changes
+
+- Re-read and verified the registered bytes for 846 A and 3,818 B2R pairs.
+  Checked the dataset hash, split hash and five test sizes against all 28
+  archived MANDO-LLM contract specifications and 14 SS-GLAN specifications.
+  Every comparison matched. Removing exact training copies changes 14
+  A and 21 B2R category/fold partitions. All 70 test lists are unchanged
+  and all purged train/test source hash intersections are empty.
+- On the frozen A access-control fold zero, ran a CPU check using tiny
+  synthetic graphs and real optimizers. Flipping every held-out target
+  left the full fit audit and the predicted probabilities unchanged.
+  Separate tests reject a training ID digest mismatch and an extra fold
+  even after the corresponding checksums are recalculated.
+- Repeatedly permuted the Slither function collection for four B2R
+  access-control examples. At the previous revision, 12 permutations per
+  file produced four distinct call graph payloads for `CoinMama.sol` and
+  two each for `AMOCoinSale.sol`, `Pool.sol` and the LLMAV file starting
+  with `llmav_sbr_0x34623cc4`. After preferring the declaration's offset,
+  each file produced one payload across its 12 permutations. The cache
+  revision includes the graph module, so the old index fails validation.
+- Tested the standalone launcher against a local Git mirror in a new
+  directory, using a sparse fetch with the same filters as the GitHub
+  command. Installed both environments from cached packages. Both
+  70-fit plans, all 30 tests and both A access-control probes passed.
+  The launcher printed `MV_SCVD_PROBE_OK`. Direct GitHub transport was
+  unavailable for this checkout test. The launcher also rejected a
+  work root shared with a previous baseline before creating any files.
+- Verified all 20 A and 56 B2R compiler releases. The new A index covered
+  all 846 pairs and 743 unique graphs. All 20 A access-control graph
+  records in the separate launcher checkout matched the full index.
+  The new B2R smoke index covered 20 files per category, 140 pairs and
+  137 unique graphs. Every selected file passed graph loading and checksum
+  validation. Full B2R extraction after this ordering change remains a
+  deployment check.
+- Compared the rebuilt A graphs with the previous index. The AST and CFG
+  matched in every record. Call graph numbering changed for 100 pairs
+  representing 79 unique sources. A directed graph isomorphism check
+  preserved node types and edge labels, with separate counts for isolated
+  node types. Every changed graph passed. A different ordering can still
+  assign the same random draws to different nodes, so earlier probabilities
+  must stay with the revision that produced them.
+- Ran `smoke` with ten files per class for both datasets and all seven
+  categories. All 28 CPU fits returned probabilities for every selected
+  test file, with 768 fused coordinates. All three view encoders changed
+  in every connected fit and stayed fixed in every detached fit.
+  These probes used one epoch per stage and produced no benchmark table.
+
+### Paired CPU check on A denial of service
+
+Used all 92 files, training seed 1 and the detached arm with the default
+50-step graph schedule, one actual head update per view and 20 fusion
+epochs. Both five-fold archives passed independent `verify`. A second
+calculation read the probabilities and original contract labels directly
+and reproduced both positive F1 aggregates. Scores below are fractions.
+
+| Training policy | Removed training records | Test files scored | Mean5 F1 | Pooled F1 | Mean5 macro F1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `shared` | 0 | 92 | 0.658654 | 0.666667 | 0.654613 |
+| `purge-exact` | 2 | 92 | 0.637060 | 0.645161 | 0.612363 |
+
+Folds 0–2 had identical training membership, fit audits and probabilities.
+Folds 3 and 4 each lost one training record. Positive F1 increased from
+0.58333 to 0.60870 on fold 3 and fell from 0.80000 to 0.66667 on fold 4.
+This example checks that the sensitivity analysis can change predictions
+while preserving every test ID. It gives no estimate for the connected
+model, other categories or B2R.
+
+To repeat the check from the repository root after preparing A, run
+
+```bash
+set -euo pipefail
+m=baselines/deep_learning/contract/mv_scvd
+export DEVICE=cpu OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+for policy in shared purge-exact; do
+    args=(A --category denial_of_service --gradient detached --train-policy "$policy")
+    bash "$m/run.sh" run "${args[@]}"
+    log=$(bash "$m/run.sh" export "${args[@]}")
+    printf '%s\n' "$log"
+    archive=$(sed -n 's/^MV_EXPORT \(.*\) folds 5 sha256 .*$/\1/p' <<<"$log")
+    bash "$m/run.sh" verify "$archive"
+done
+```
 
 ## Source and graph comparison
+
+The following graph counts describe the **earlier** graph index, before
+the deterministic call ordering fix. Comparisons of exact source bytes
+are independent of that ordering. Recompute graph matches before drawing
+conclusions about the new graph index.
 
 For each category, grouped the registered files by source SHA-256 and
 checked for contradictory targets. Then compared the ordered node types
@@ -87,7 +176,7 @@ whether a target is correct.
   These checks establish shared test membership only. Each method builds
   its own inputs.
 
-## Current training checks
+## Training checks at 82b160ee
 
 Used CPU, the shared folds and `per_file_v2` throughout these checks.
 
@@ -114,7 +203,8 @@ Used CPU, the shared folds and `per_file_v2` throughout these checks.
 
 The following earlier training probes used topology-based draws and
 excluded exact test copies from training. Their numerical diagnostics
-apply to those revisions only. Graph extraction is unchanged.
+apply to those revisions only. These checks predate the stable ordering
+of inherited call targets.
 
 Ran the two Python environments on Linux x86-64 CPU. A clean setup
 installed the Python 3.8.20 reference interpreter, PyTorch 2.8.0 CPU
@@ -167,7 +257,7 @@ for 20 A releases and 56 B2R releases. Common compilers are reused.
   spawned processes. Their per-file probabilities and audit dictionaries
   matched exactly. Elapsed times were excluded from this comparison.
 
-## Verified graph coverage
+## Historical graph coverage
 
 | Task | A pairs | B2R first pass | B2R successful retries | B2R total |
 | --- | ---: | ---: | ---: | ---: |
@@ -210,22 +300,22 @@ all three fixed. An empty call graph requires no evaluation exclusion.
 
 Run `bash baselines/deep_learning/contract/mv_scvd/run.sh test` after
 preparing the small A index as shown in [README.md](README.md). The
-compiler-backed case needs the prepared A compiler. The current suite has 24 cases.
+compiler-backed case needs the prepared A compiler. The current suite has 30 cases.
 
 | Test module | What it checks |
 | --- | --- |
-| `test_graphs` | Anonymous AST construction, modifiers, direct calls, stable ordering, cache tampering, real compiler probe |
+| `test_graphs` | Anonymous AST construction, modifiers, direct calls, overrides and super calls, stable ordering, cache tampering, real compiler probe |
 | `test_encoder` | Sparse and dense forward/gradient agreement, streamed projections, per-file draws, initial arm agreement, held-out isolation |
 | `test_training` | Gate order, both gradients, one versus 50 detached updates, empty call graphs, failed rows and feature perturbation |
-| `test_protocol` | CLI defaults, all split memberships, same-byte targets, listed duplicates, score equivalence, invalid probabilities |
-| `test_pipeline` | Training-only targets, resume, configuration changes, incomplete runs, damaged archives and independent replay |
+| `test_protocol` | CLI defaults, all split memberships, exact-copy removal, unchanged test IDs, score equivalence, invalid probabilities |
+| `test_pipeline` | Training-only targets, held-out label reversal, fit digests, policy isolation, resume, extra or missing files and archive replay |
 | `test_parallel` | Capacity, retained warm-up results, ordering, simulated out-of-memory recovery and non-memory errors |
 
 The perturbation test replaces one held-out graph with an unseen relation
 and reverses held-out order. Fitted parameter hashes, both normalization
 stages, LR and the unaffected prediction remain stable within the asserted
-tolerance. The shared baseline suite ran 132 tests with 125 passes and
-seven skips for unrelated tool or source prerequisites.
+tolerance. An earlier run of the shared baseline suite had 125 passes
+and seven skips for unrelated tool or source prerequisites.
 
 ## Remaining deployment checks
 

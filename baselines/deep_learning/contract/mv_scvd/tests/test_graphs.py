@@ -114,6 +114,20 @@ class GraphTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "mismatch"):
                 graphs.load_index(bench, work, category)
 
+    def test_override_and_super_call_share_a_stable_position(self):
+        base, child = Contract(1), Contract(2)
+        inherited = Function(base, "transfer", 10)
+        caller = Function(child, "caller", 20)
+        override = Function(child, "transfer", 30)
+        caller.internal_calls = [inherited]
+        # The upstream key is (caller contract, full signature). Retain that
+        # key and anchor it at the child declaration even when seen first.
+        for order in ([override, caller, inherited], [inherited, caller, override]):
+            unit = Obj(functions=order)
+            view = graphs._cg(Obj(compilation_units=[unit]), Function)
+            self.assertEqual(view["edges"], [[1, 2, "internal_call"]])
+            self.assertEqual(len(view["nodes"]), 3)
+
     def test_smoke_only_selection(self):
         files = ["a", "b", "c", "d"]
         labels = {("access_control", n): Obj(target=int(i >= 2)) for i, n in enumerate(files)}

@@ -26,11 +26,12 @@ fitted transforms are never reused between fits.
 
 ## Which result belongs in the comparison
 
-**The connected arm on `file_kfold5` is the headline result.** This was
+**The connected arm on `file_kfold5` with `train_policy=shared` is the headline result.** This was
 fixed on 2 January 2027, before any full run. The paper describes graph
 features learned with attention, and only the connected arm learns them.
-Report the detached arm beside it as the released-code variant, because the
-public code cuts that gradient. Keep both visible even when their scores
+Report the detached arm beside it as a check of the released gradient cut.
+Both arms use the paper's three views and the same fold-local preprocessing.
+Keep both visible even when their scores
 disagree. Do not swap them after seeing the scores, since choosing the better
 arm on the reported test folds creates selection bias. `role` in
 `summary.csv` and `seven_category_means.json` marks the headline rows.
@@ -67,15 +68,10 @@ the same explicit failure policy to our benchmark populations.
    applies unshuffled `StratifiedKFold(10)` to the canonical ordered filenames
    in each task. Labels enter the stratifier only for this split. A smoke
    cohort also uses labels for balanced sampling and cannot be scored as a run.
-2. Use the shared fold membership unchanged, so training lists are identical
-   to those of the other baselines. Assert disjoint origin IDs and verify
-   exact test coverage over the outer folds. Distinct origins can hold the
-   same bytes. Such copies of a test file **stay in training** and are
-   listed per fold under `duplicates`. They number 14 on A and 29 on B2R,
-   summed over the primary folds. This overlap affects every method on
-   the shared split. To remove it, move all methods to the
-   [`grouped_kfold5` protocol](../../../common/README.md) together.
-   Revision 1daf07c removed these copies for MV-SCVD only.
+2. Check the shared train and test membership, disjoint origin IDs and
+   exact test coverage. Different origins may contain the same bytes.
+   The default lists those copies. A separate sensitivity analysis can
+   remove them from training. See [exact source overlap](#exact-source-overlap).
 3. Parse individual verified source files before training. Cache only
    label-free typed structures. Graphs have local node IDs. Labels, line
    marks, paths, file names, source tokens and identifiers are excluded from
@@ -93,10 +89,49 @@ the same explicit failure policy to our benchmark populations.
    their statistics from training examples. There is no global scaler, test
    optimizer step, validation-driven checkpoint choice or threshold search.
 5. Save probabilities before reading targets for scoring. The fit API rejects
-   shared names even when called outside the CLI.
-   Export validates every fold and recomputes scores. The independent
-   `verify` command reads the archived metadata and replays the same rules
-   against the frozen benchmark, without calling a fitting routine.
+   shared names, and in `purge-exact` it rejects any matching input hash.
+   The worker records the count and digest of the sorted IDs it fitted
+   after failed parses. The parent reconstructs these from the partition
+   and index when accepting a fold, resuming, exporting and verifying.
+   Independent replay regenerates scores without calling a fitting routine
+   and rejects missing or extra artifacts, including stale fold files.
+
+## Exact source overlap
+
+The primary plan counts each test file once in its category. These counts
+come from the registered Solidity bytes before graph extraction. They
+describe the benchmark split, independent of the training arm.
+
+| Dataset | AC | AR | DoS | FR | RE | TM | UL | Matched test records | Affected category/fold pairs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 14 / 846 | 14 / 35 |
+| B2R | 4 | 4 | 9 | 6 | 4 | 2 | 0 | 29 / 3,818 | 21 / 35 |
+
+All affected test records are positive. No category contains contradictory
+targets for identical bytes. The amount of any score inflation is unknown
+until the corresponding models have been refitted. The available checks
+cover exact bytes. Near clones and shared projects can still span folds.
+
+- `shared` retains the common training assignment. Use it to compare with
+  existing MANDO-LLM and SS-GLAN results. Each method can have its own
+  training parse failures.
+- `purge-exact` removes all training names whose registered SHA-256 occurs
+  in that fold's test list, including copies of test files that fail parsing.
+  This occurs before vocabulary construction, graph training, both feature
+  transformations, fusion and LR. Only retained files and the original
+  test files enter the worker index. No test target determines removal.
+  The result is supplementary even when a category has zero matches.
+- In each fold, `role.duplicates` lists candidate training copies before
+  filtering. `role.matched_test` lists their held-out peers. Their counts
+  can differ within a fold. `role.train` is the effective training list
+  before parse failures. The CSV sums the first two counts as
+  `overlap_train` and `overlap_test`, and records exclusions in
+  `removed_train`. These are category totals repeated on each aggregation.
+  Do not sum them across arms or aggregations.
+- Keep the two policies in separate exports. Each run records the original
+  split digest and an effective fold digest. For a cross-method comparison
+  under a new grouped split, all methods would need to use the same
+  [grouped assignment](../../../common/README.md) and be trained again.
 
 ## Model and computation
 

@@ -7,7 +7,7 @@ from pathlib import Path
 from baselines.common.datasets import ROOT
 from baselines.common.inputs import Benchmark
 from . import graphs
-from .protocol import GRADIENTS, PROTOCOLS, partitions
+from .protocol import GRADIENTS, PROTOCOLS, TRAIN_POLICIES, overlap_counts, partitions
 
 
 def arguments():
@@ -23,6 +23,8 @@ def arguments():
         if command in ("plan", "smoke", "run", "export"):
             cmd.add_argument("--gradient", "--contract-gradient", choices=("both", *GRADIENTS), default="both")
             cmd.add_argument("--protocol", choices=("both", *PROTOCOLS), default="primary")
+            cmd.add_argument("--train-policy", choices=TRAIN_POLICIES, default="shared",
+                             help="purge-exact removes byte-identical test copies from training only")
         if command in ("run", "export", "smoke"):
             cmd.add_argument("--seed", type=int, default=1)
             cmd.add_argument("--node-budget", type=int, default=16000)
@@ -84,9 +86,12 @@ def main():
     if args.command == "plan":
         for cat in categories:
             for proto in protocols:
-                doc = partitions(bench, cat, proto)
+                doc = partitions(bench, cat, proto, train_policy=args.train_policy)
+                counts = overlap_counts(doc)
                 print("MV_PLAN", cat, doc["protocol"], "test", [len(f["test"]) for f in doc["folds"]],
-                      "duplicates", sum(len(f["duplicates"]) for f in doc["folds"]), doc["split_sha256"])
+                      "train_policy", args.train_policy, "duplicates", counts["overlap_train"],
+                      "matched_test", counts["overlap_test"], "removed_train", counts["removed_train"],
+                      doc["split_sha256"])
         total = len(categories) * len(gradients) * sum(5 if p == "primary" else 10 for p in protocols)
         print("MV_PLAN_OK", bench.name, "contract_fits", total, "gradient", *gradients)
         return
@@ -99,7 +104,7 @@ def main():
         index = graphs.load_index(bench, work, cat, getattr(args, "limit_per_class", None))
         subset = graphs.selected_files(bench, cat, args.limit_per_class or 10) if smoke else None
         for proto in protocols:
-            plan = partitions(bench, cat, proto, subset=subset)
+            plan = partitions(bench, cat, proto, subset=subset, train_policy=args.train_policy)
             for gradient in gradients:
                 result = execute(work, bench, cat, proto, plan, index, gradient, settings,
                                  fold=getattr(args, "fold", None), replay=args.command == "export", smoke=smoke,

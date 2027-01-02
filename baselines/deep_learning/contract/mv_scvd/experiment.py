@@ -14,7 +14,7 @@ from statistics import mean
 from baselines.common.datasets import ROOT
 from baselines.common.inputs import digest
 from . import graphs
-from .protocol import HEADLINE, graph_epochs, score, summarize
+from .protocol import HEADLINE, graph_epochs, overlap_counts, partitions, score, summarize
 
 
 def write(path, data):
@@ -61,6 +61,7 @@ def setting(args):
 
 def spec(bench, category, plan, index, gradient, settings):
     return dict(dataset=bench.name, category=category, task="contract", protocol=plan["protocol"],
+                train_policy=plan["train_policy"], **overlap_counts(plan),
                 split_sha256=plan["split_sha256"], effective_sha256=plan["effective_sha256"],
                 global_sha256=bench.global_sha256, index_sha256=digest(index), code_sha256=code_id(),
                 gradient=gradient, settings=settings, views=list(graphs.VIEWS),
@@ -69,8 +70,17 @@ def spec(bench, category, plan, index, gradient, settings):
                 scoring="positive_f1" if plan["protocol"] == "file_kfold5" else "macro_f1")
 
 
+def _check_fit_ids(role, index, audit):
+    """Match the worker's actual training set to the plan after parse failures."""
+    retained = sorted(n for n in role["train"] if index[n]["status"] == "ok")
+    if audit.get("fit_files") != len(retained) or audit.get("fit_ids_sha256") != digest(retained):
+        raise ValueError("fitted file IDs differ from the training partition")
+
+
 def execute(work, bench, category, protocol, plan, index, gradient, settings,
             *, fold=None, replay=False, smoke=False, parallel="auto"):
+    if not smoke and plan != partitions(bench, category, protocol, train_policy=plan["train_policy"]):
+        raise ValueError("unexpected training or test partition")
     info = spec(bench, category, plan, index, gradient, settings)
     mode = "smoke" if smoke else "run"
     path = work / mode / bench.name / category / plan["protocol"] / gradient / digest(info)
@@ -96,14 +106,17 @@ def execute(work, bench, category, protocol, plan, index, gradient, settings,
             signature = row.pop("checksum")
             if row["key"] != digest([info, role]) or row["role"] != role or digest(row) != signature:
                 raise ValueError(f"wrong fold or checksum in {file}")
+            _check_fit_ids(role, index, row["audit"])
             existing[k] = row
         else:
             if replay:
                 raise ValueError(f"incomplete run, missing {file}")
             labels = {n: bench.data.labels[category, n].target for n in role["train"]}
             options = {n: settings[n] for n in ("device", "seed", "epochs", "fusion_epochs", "node_budget")}
-            options["gradient"] = gradient
-            pending.append((k, work, index, labels, role["test"], options))
+            options.update(gradient=gradient, train_policy=plan["train_policy"])
+            # Even the label-free graph index excludes any purged or out-of-scope files.
+            inputs = {n: index[n] for n in role["train"] + role["test"]}
+            pending.append((k, work, inputs, labels, role["test"], options))
     if pending:
         from .parallel import fit_jobs
         jobs = fit_jobs(pending, policy=parallel)
@@ -116,10 +129,12 @@ def execute(work, bench, category, protocol, plan, index, gradient, settings,
         else:
             print("MV_TRAIN", bench.name, category, protocol, gradient, k,
                   "train", len(role["train"]), "test", len(role["test"]),
-                  "duplicates", len(role["duplicates"]), "graph_epochs", info["graph_epochs"], flush=True)
+                  "train_policy", info["train_policy"], "duplicates", len(role["duplicates"]),
+                  "matched_test", len(role["matched_test"]), "graph_epochs", info["graph_epochs"], flush=True)
             index_k, preds, audit, seconds = next(jobs)
             if index_k != k:
                 raise RuntimeError("scheduler returned the wrong fold")
+            _check_fit_ids(role, index, audit)
             row = dict(key=digest([info, role]), role=role, predictions=preds, audit=audit, seconds=seconds)
             save(path / f"fold-{k}.json", dict(**row, checksum=digest(row)))
         if smoke:
@@ -142,9 +157,9 @@ def execute(work, bench, category, protocol, plan, index, gradient, settings,
     return dict(spec=info, path=str(path.relative_to(work)), summary=summary)
 
 
-def role(protocol, gradient):
+def role(protocol, gradient, train_policy):
     """Label the one arm meant for comparison tables."""
-    return "headline" if (protocol, gradient) == HEADLINE else "supplementary"
+    return "headline" if train_policy == "shared" and (protocol, gradient) == HEADLINE else "supplementary"
 
 
 def report_rows(reports):
@@ -153,8 +168,9 @@ def report_rows(reports):
     for item in reports:
         info, result = item["spec"], item["summary"]
         base = {k: info[k] for k in ("dataset", "category", "task", "protocol", "gradient",
+                                    "train_policy", "overlap_train", "overlap_test", "removed_train",
                                     "graph_epochs", "initialization", "split_sha256", "effective_sha256", "scoring")}
-        base["role"] = role(info["protocol"], info["gradient"])
+        base["role"] = role(info["protocol"], info["gradient"], info["train_policy"])
         for pooled in (False, True):
             m = result["pooled_metrics" if pooled else "metrics"]
             success = result["pooled_success_only" if pooled else "success_only"]
@@ -168,14 +184,30 @@ def report_rows(reports):
     return rows
 
 
+def _bundle_paths(work, reports):
+    """Derive the complete allowed file list from the recomputed run identities."""
+    dataset = reports[0]["spec"]["dataset"]
+    out = work / "reports" / dataset / digest([r["spec"] for r in reports])
+    files = [out / "summary.csv", out / "seven_category_means.json"]
+    for category in sorted({item["spec"]["category"] for item in reports}):
+        files.append(work / "index" / dataset / (category + ".json"))
+    for item in reports:
+        folder = work / item["path"]
+        files.extend([folder / "spec.json", folder / "summary.json"])
+        files.extend(folder / ("fold-%d.json" % row["fold"]) for row in item["summary"]["folds"])
+    return out, files
+
+
 def publish(work, reports, export=False):
     """Package complete results with their graph metadata. No source or parameters."""
     if not reports:
         raise ValueError("no complete population")
-    groups = {(r["spec"]["dataset"], digest(r["spec"]["settings"])) for r in reports}
+    groups = {(r["spec"]["dataset"], digest(r["spec"]["settings"]), r["spec"]["train_policy"])
+              for r in reports}
     keys = {(r["spec"]["category"], r["spec"]["protocol"], r["spec"]["gradient"]) for r in reports}
     if len(groups) != 1 or len(keys) != len(reports):
-        raise ValueError("mixed settings, datasets or repeated runs")
+        raise ValueError("mixed settings, datasets, training policies or repeated runs")
+    train_policy = reports[0]["spec"]["train_policy"]
     rows = report_rows(reports)
     counts = Counter((r["protocol"], r["gradient"], r["aggregation"]) for r in rows)
     overall = []
@@ -186,11 +218,13 @@ def publish(work, reports, export=False):
         values = {m: mean(r[m] for r in subset) for m in
                   ("precision", "recall", "f1", "clean_f1", "accuracy", "macro_precision",
                    "macro_recall", "macro_f1")}
+        label = role(key[0], key[1], train_policy)
         overall.append(dict(protocol=key[0], gradient=key[1], aggregation=key[2],
-                            role=role(*key[:2]), **values))
-        print("MV_SEVEN", *key, role(*key[:2]), "positive_f1=%.5f macro_f1=%.5f" % (values["f1"], values["macro_f1"]))
+                            train_policy=train_policy, role=label, **values))
+        print("MV_SEVEN", *key, train_policy, label,
+              "positive_f1=%.5f macro_f1=%.5f" % (values["f1"], values["macro_f1"]))
     dataset = reports[0]["spec"]["dataset"]
-    out = work / "reports" / dataset / digest([r["spec"] for r in reports])
+    out, files = _bundle_paths(work, reports)
     csvfile = io.StringIO()
     writer = csv.DictWriter(csvfile, fieldnames=list(rows[0]))
     writer.writeheader()
@@ -200,16 +234,9 @@ def publish(work, reports, export=False):
     print("MV_REPORT", out)
     if not export:
         return
-    files = [out / "summary.csv", out / "seven_category_means.json"]
-    for category in sorted({item["spec"]["category"] for item in reports}):
-        files.append(work / "index" / dataset / (category + ".json"))
-    for item in reports:
-        folder = work / item["path"]
-        files.extend([folder / "spec.json", folder / "summary.json"])
-        files.extend(folder / ("fold-%d.json" % k) for k in range(len(item["summary"]["folds"])))
     hashes = {p.relative_to(work).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     revision = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True)
-    manifest = dict(dataset=dataset, runs=[r["path"] for r in reports],
+    manifest = dict(dataset=dataset, train_policy=train_policy, runs=[r["path"] for r in reports],
                     revision=revision.stdout.strip() or "exported tree",
                     folds=sum(len(r["summary"]["folds"]) for r in reports), sha256=hashes)
     save(out / "manifest.json", manifest)
@@ -231,7 +258,7 @@ def publish(work, reports, export=False):
 def verify(archive):
     """Replay on CPU from the pinned benchmark and a self-contained prediction bundle."""
     from baselines.common.inputs import Benchmark
-    from .protocol import GRADIENTS, PROTOCOLS, partitions
+    from .protocol import GRADIENTS, PROTOCOLS
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
         with tarfile.open(archive, mode="r:gz") as tar:
@@ -269,20 +296,20 @@ def verify(archive):
             if cat not in bench.data.sources or gradient not in GRADIENTS:
                 raise ValueError("unknown run identity")
             proto = {v: k for k, v in PROTOCOLS.items()}[info["protocol"]]
-            plan = partitions(bench, cat, proto)
+            plan = partitions(bench, cat, proto, train_policy=manifest["train_policy"])
             index = graphs.load_index(bench, work, cat)
             item = execute(work, bench, cat, proto, plan, index, gradient, info["settings"], replay=True)
             if item["path"] != run or info != item["spec"]:
                 raise ValueError("incorrect run path or code revision")
             reports.append(item)
             counts += len(plan["folds"])
-        if (counts != manifest["folds"] or
-                {p for p in seen if p.endswith("/spec.json")} != {r + "/spec.json" for r in manifest["runs"]}):
+        if not reports or counts != manifest["folds"]:
             raise ValueError("manifest does not account for all folds")
+        _, files = _bundle_paths(work, reports)
+        if {p.relative_to(work).as_posix() for p in files} != set(expected):
+            raise ValueError("unexpected or missing run artifacts")
         # Overwrite the temporary summaries and tables from predictions, then
         # compare every regenerated byte and reject omitted summary files.
         publish(work, reports)
-        if {p.relative_to(work).as_posix() for p in work.rglob("*") if p.is_file()} != seen:
-            raise ValueError("missing report")
         check()
         print("MV_VERIFY_OK", bench.name, "runs", len(reports), "folds", counts)

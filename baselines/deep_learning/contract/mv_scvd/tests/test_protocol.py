@@ -11,7 +11,9 @@ from sklearn.model_selection import StratifiedKFold
 
 from baselines.common.inputs import Benchmark, digest, read_snapshot
 from baselines.deep_learning.contract.mv_scvd.__main__ import arguments
-from baselines.deep_learning.contract.mv_scvd.protocol import graph_epochs, partitions, score, summarize
+from baselines.deep_learning.contract.mv_scvd.protocol import (
+    graph_epochs, overlap_counts, partitions, score, summarize,
+)
 
 
 class Evaluation(unittest.TestCase):
@@ -20,6 +22,7 @@ class Evaluation(unittest.TestCase):
             with patch.object(sys, "argv", ["mv_scvd", command, "A"]):
                 args = arguments()
                 self.assertEqual((args.protocol, args.gradient), ("primary", "both"))
+                self.assertEqual(args.train_policy, "shared")
                 if command in ("run", "export"):
                     self.assertEqual(graph_epochs("connected", args.epochs), 50)
                     self.assertEqual(graph_epochs("detached", args.epochs), 1)
@@ -65,6 +68,30 @@ class Evaluation(unittest.TestCase):
                         for f, r in zip(plan["folds"], frozen["repeats"]):
                             self.assertEqual(f["train"], sorted(r["train"]))
             self.assertEqual(len(duplicates), groups)
+
+    def test_exact_purge_freezes_tests_and_preserves_all_other_training_ids(self):
+        for dataset, counts, affected in [("A", [2]*7, 14), ("B2R", [4, 4, 9, 6, 4, 2, 0], 21)]:
+            bench = Benchmark(dataset)
+            changed = 0
+            for cat, count in zip(sorted(bench.data.sources), counts, strict=True):
+                sources = bench.data.sources[cat]
+                shared = partitions(bench, cat, "primary")
+                strict = partitions(bench, cat, "primary", train_policy="purge-exact")
+                self.assertEqual(shared["split_sha256"], strict["split_sha256"])
+                self.assertEqual(overlap_counts(shared), dict(overlap_train=count, overlap_test=count,
+                                                              removed_train=0))
+                self.assertEqual(overlap_counts(strict)["removed_train"], count)
+                for a, b in zip(shared["folds"], strict["folds"], strict=True):
+                    self.assertEqual(a["test"], b["test"])
+                    train_sha = {sources[n].sha256 for n in a["train"]}
+                    test_sha = {sources[n].sha256 for n in a["test"]}
+                    self.assertEqual(a["matched_test"], [n for n in a["test"] if sources[n].sha256 in train_sha])
+                    self.assertEqual(b["train"], [n for n in a["train"] if sources[n].sha256 not in test_sha])
+                    self.assertEqual(set(a["train"]) - set(b["train"]), set(b["duplicates"]))
+                    self.assertTrue({sources[n].sha256 for n in b["train"]}.isdisjoint(test_sha))
+                    self.assertTrue(all(bench.data.labels[cat, n].target == 1 for n in a["matched_test"]))
+                    changed += int(a["train"] != b["train"])
+            self.assertEqual(changed, affected)
 
     def test_primary_and_native_against_sklearn(self):
         b, cat = Benchmark("A"), "access_control"

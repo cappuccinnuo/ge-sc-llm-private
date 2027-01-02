@@ -38,6 +38,36 @@ training, export and prediction replay work without the submodule.
 | Test access | [TrainAttention.py](https://github.com/Xiguo-Gu/MV-SCVD/blob/2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb/TrainAttention.py#L76-L108) includes optimizer steps on its test loader. [LogisticRegreesion.py](https://github.com/Xiguo-Gu/MV-SCVD/blob/2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb/ClassifierFusion/LogisticRegreesion.py#L41-L54) scales the entire feature array before cross-validation. | Split before any fitting. For each outer fold, learn the graph parameters, attention, scaling and LR using that fold's retained training files. |
 | Evaluation | Section 5.2 defines vulnerable-class precision, recall, F1 and accuracy. The public final LR routine requests `cv=10` with accuracy and macro P/R/F1, and prints NumPy means and standard deviations. The intermediate attention helper separately prints weighted scores. | Report both positive-class and two-class macro metrics under each protocol. The ten-fold rows use the final LR convention and population standard deviation. Preserve the shared five-fold split as the primary comparison. |
 
+## What can be reproduced
+
+The [upstream README](https://github.com/Xiguo-Gu/MV-SCVD/blob/2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb/README.md#L47)
+sets `--epochs 50 --repeat 20`. The [graph training loop](https://github.com/Xiguo-Gu/MV-SCVD/blob/2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb/graph_classification.py#L605-L650)
+draws a new 70/30 split on each repetition. The graph scripts reuse a
+`last_hiddens.json` output path while [the attention script](https://github.com/Xiguo-Gu/MV-SCVD/blob/2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb/TrainAttention.py#L204-L265)
+expects `hiddens.json` and creates its own 80/20 split. Each of the two
+datasets inside that script computes its own normalization statistics,
+so held-out examples influence one another. The final LR then performs
+another split for ten-fold scoring. The published scripts leave the
+construction of the intermediate training population unresolved.
+
+Here, one outer fold controls all three graph views, normalization and
+both downstream fits. There is one initialization per arm and fold.
+The graph schedule has 50 epochs and the gates train for 20 epochs.
+There is no additional repetition factor of 20. The optional ten-fold
+run follows the final LR scoring convention with the same isolation.
+These choices implement a controlled comparison on this project's data.
+They cannot establish which intermediate files were used for the paper.
+
+Section 4.1 describes eight control-flow node types. The [released CFG
+generator](https://github.com/Xiguo-Gu/MV-SCVD/blob/2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb/process_graphs/control_flow_graph_generator.py#L242-L304)
+keeps the Slither types and inserts a `FUNCTION_NAME` root. We follow
+that generator. For calls, the [upstream node key](https://github.com/Xiguo-Gu/MV-SCVD/blob/2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb/process_graphs/call_graph_generator.py#L46-L64)
+uses the contract and function signature within each file. When a call to
+a base implementation shares that key with an override, we prefer the
+declaration's source offset for ordering and otherwise take the earliest
+reference. This preserves the node key and makes numbering independent of
+Slither's set iteration. Source offsets never enter the feature vectors.
+
 ## Initial features
 
 The [released metapath2vec branch](https://github.com/Xiguo-Gu/MV-SCVD/blob/2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb/model_hetero.py#L157-L171)

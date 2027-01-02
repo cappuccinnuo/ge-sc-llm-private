@@ -85,6 +85,13 @@ The default total is 140 scored fits. A manual `run.sh` invocation uses
 new launcher and pass the desired commit to `probe` or `start` explicitly.
 The old revision remains selected until you do so.
 
+The launcher retries transient Git failures. It keeps the uv package cache
+and downloaded Python runtimes under the selected home unless overridden.
+Choose a dedicated home. It rejects a work directory shared with a configured
+MANDO-LLM or SS-GLAN work root. A previous graph index will be rejected
+after the call-graph ordering change. Run `prepare` again on both datasets
+if you use the manual commands.
+
 The sparse checkout includes the submodule registration. To inspect the
 original MV-SCVD code, run `bash "$method/run.sh" upstream` once after
 checkout. This optional step contacts the authors' GitHub repository.
@@ -112,12 +119,13 @@ The automatic launcher does not download or run the authors' scripts.
 | --- | --- |
 | `MV_SCVD_PROTOCOL` | Default `primary` runs the shared five folds. Select `author` for ten folds or `both` for both protocols. Applies to launcher planning, smoke, training and export. |
 | `MV_SCVD_GRADIENT` | Default `both`. Select `connected` or `detached` for one arm. Applies to the same launcher stages. |
+| `MV_SCVD_TRAIN_POLICY` | Default `shared`. For the optional exact-copy sensitivity analysis, use `MV_SCVD_TRAIN_POLICY=purge-exact MV_SCVD_GRADIENT=connected bash mv-scvd-pro.sh start`. The original test IDs and scoring are preserved. Manual commands take `--train-policy`. |
 | `TORCH_WHEEL` | `auto`, `cpu` or `cu128`. A managed train environment remembers the backend. Use a new work root to switch. |
 | `MV_SCVD_PARALLEL` | Fold concurrency cap for training. GPU `auto` uses up to four workers after a measured first fold. CPU `auto` and `1` are serial. |
 | `MV_SCVD_PARSE_TIMEOUT` | Positive integer seconds per file, default 600. Repeat `prepare` to retry failed files. |
 | `WORKERS`, `OMP_NUM_THREADS` | Number of graph workers (`auto` or a positive integer) and CPU threads per process (default 1). |
 | `MV_SCVD_INDEX` | Set `cn` for Tsinghua PyPI or supply an HTTPS simple-index URL. PyTorch backend wheels and Python runtime downloads use their respective upstreams. |
-| `UV_CACHE_DIR`, `UV_FIND_LINKS` | Use a prepopulated uv cache or a local wheel directory. |
+| `UV_CACHE_DIR`, `UV_PYTHON_INSTALL_DIR`, `UV_FIND_LINKS` | Reuse an existing uv cache, managed Python directory or wheel directory. |
 | `SOLC_DIR` | Optional read-only source of `solc-<version>` binaries. Missing releases are fetched into the new work root. |
 | `MANDO_DATA_DIR`, `MV_SCVD_FETCH` | Pinned B2R repository root, default `$MV_SCVD_WORK/data`. Set `MV_SCVD_FETCH=0` to disable new B2R fetches. |
 | `MV_SCVD_DATA_ROOT` | Optional directory containing verified `A/<category>/<file>` and `B2R/<category>/<file>` source mirrors. |

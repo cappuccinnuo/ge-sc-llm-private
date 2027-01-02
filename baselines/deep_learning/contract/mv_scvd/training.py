@@ -15,9 +15,10 @@ from sklearn.preprocessing import StandardScaler
 from torch import nn
 from torch.nn import functional as F
 
+from baselines.common.inputs import digest
 from .encoder import ViewEncoder
 from .graphs import VIEWS, load
-from .protocol import graph_epochs
+from .protocol import TRAIN_POLICIES, graph_epochs
 
 
 class AttentionFusion(nn.Module):
@@ -162,10 +163,17 @@ def fuse(fit_h, test_h, y, seed, epochs):
                        lr_sha256=_hash(scaler.mean_, scaler.scale_, lr.coef_, lr.intercept_))
 
 
-def fit(work, index, targets, heldout, *, gradient, device, seed, epochs, fusion_epochs, node_budget):
+def fit(work, index, targets, heldout, *, gradient, device, seed, epochs, fusion_epochs, node_budget,
+        train_policy="shared"):
     """The caller supplies a training-only label map. Parse failures never enter fitting."""
     if not targets or not heldout or set(targets).intersection(heldout):
         raise ValueError("invalid training and test identities")
+    if train_policy not in TRAIN_POLICIES:
+        raise ValueError("unknown training policy")
+    if train_policy == "purge-exact":
+        held_hashes = {index[n]["sha256"] for n in heldout}
+        if any(index[n]["sha256"] in held_hashes for n in targets):
+            raise ValueError("exact test copy reached training")
     train = sorted(n for n in targets if index[n]["status"] == "ok")
     if {targets[n] for n in train} != {0, 1}:
         raise ValueError("both classes required among successfully parsed training files")
@@ -178,4 +186,5 @@ def fit(work, index, targets, heldout, *, gradient, device, seed, epochs, fusion
             work, index, train, y, test, v, gradient, seed + i, epochs, node_budget, device)
     scores, audit["fusion"] = fuse(fit_h, test_h, y, seed + len(VIEWS), fusion_epochs)
     audit["fit_files"] = len(train)
+    audit["fit_ids_sha256"] = digest(sorted(train))
     return dict(zip(test, map(float, scores))), audit

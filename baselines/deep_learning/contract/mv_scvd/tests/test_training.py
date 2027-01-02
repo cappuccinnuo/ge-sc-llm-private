@@ -20,10 +20,10 @@ class Training(unittest.TestCase):
                                  sha256=name, status="ok") for name, row in self.views.items()}
         self.labels = {str(i): i % 2 for i in range(6)}
 
-    def run_fold(self, mode, names, epochs=2):
+    def run_fold(self, mode, names, epochs=2, train_policy="shared"):
         with patch.object(t, "load", lambda work, row: self.views[row["sha256"]]):
             return t.fit(None, self.index, self.labels, names, gradient=mode, device="cpu",
-                         seed=1, epochs=epochs, fusion_epochs=2, node_budget=11)
+                         seed=1, epochs=epochs, fusion_epochs=2, node_budget=11, train_policy=train_policy)
 
     def test_unseen_test_topology_and_order_leave_fit_unchanged(self):
         traces = {}
@@ -73,6 +73,8 @@ class Training(unittest.TestCase):
         self.index["7"]["sha256"] = "0"
         # Byte-identical files under another name follow the shared split.
         self.assertEqual(set(self.run_fold("connected", ["7"])[0]), {"7"})
+        with self.assertRaisesRegex(ValueError, "exact test copy"):
+            self.run_fold("connected", ["7"], train_policy="purge-exact")
         self.index["7"]["sha256"] = "7"
         for row in self.views.values():
             row["cg"] = dict(nodes=[], edges=[])

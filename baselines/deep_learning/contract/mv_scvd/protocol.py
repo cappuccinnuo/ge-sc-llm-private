@@ -9,6 +9,7 @@ from baselines.evaluation.scoring import Prediction, _fold, _metrics
 
 PROTOCOLS = {"primary": "file_kfold5", "author": "stratified10"}
 GRADIENTS = ("connected", "detached")
+TRAIN_POLICIES = ("shared", "purge-exact")
 # Fixed before the full runs. The paper describes learned graph features, so
 # the connected arm on the shared folds is the number for comparison tables.
 HEADLINE = ("file_kfold5", "connected")
@@ -21,14 +22,12 @@ def graph_epochs(gradient, requested):
     return 1 if gradient == "detached" else requested
 
 
-def partitions(bench, category, protocol, subset=None):
-    """Keep the shared membership: train on every file outside the test fold.
-
-    Files with the same bytes as a test file stay in training, as they do for
-    the other baselines. They are listed per fold for reporting only.
-    """
+def partitions(bench, category, protocol, subset=None, *, train_policy="shared"):
+    """Freeze tests first. The optional sensitivity run filters only training IDs."""
     if protocol not in PROTOCOLS or bench.protocol != PROTOCOLS["primary"]:
         raise ValueError("expected the frozen benchmark and primary or author protocol")
+    if train_policy not in TRAIN_POLICIES:
+        raise ValueError("unknown training policy")
     doc = bench.split(category, "contract")
     names = doc["files"]
     if subset is not None:
@@ -54,12 +53,30 @@ def partitions(bench, category, protocol, subset=None):
     for k, test in enumerate(tests):
         held = {sources[n].sha256 for n in test}
         train = sorted(set(names).difference(test))
-        if not train or {sources[n].origin for n in train} & {sources[n].origin for n in test}:
-            raise ValueError("empty train fold or shared source identity")
+        if protocol == "primary" and train != sorted(set(doc["repeats"][k]["train"]).intersection(names)):
+            raise ValueError("training membership differs from the shared split")
+        if {sources[n].origin for n in train} & {sources[n].origin for n in test}:
+            raise ValueError("shared source identity")
+        # Record both sides before filtering. In a group with three copies
+        # the number of affected test files can differ from the train count.
         duplicates = [n for n in train if sources[n].sha256 in held]
-        rows.append(dict(fold=k, train=train, duplicates=duplicates, test=test))
+        shared_hashes = {sources[n].sha256 for n in duplicates}
+        matched_test = [n for n in test if sources[n].sha256 in shared_hashes]
+        if train_policy == "purge-exact":
+            train = [n for n in train if sources[n].sha256 not in held]
+        if not train:
+            raise ValueError("empty train fold")
+        rows.append(dict(fold=k, train=train, duplicates=duplicates, matched_test=matched_test, test=test))
     return dict(protocol=PROTOCOLS[protocol], split_sha256=split_hash,
-                effective_sha256=digest(rows), folds=rows)
+                train_policy=train_policy, effective_sha256=digest(rows), folds=rows)
+
+
+def overlap_counts(plan):
+    """Counts across a category's folds, before parse failures are applied."""
+    train = sum(len(r["duplicates"]) for r in plan["folds"])
+    test = sum(len(r["matched_test"]) for r in plan["folds"])
+    return dict(overlap_train=train, overlap_test=test,
+                removed_train=train if plan["train_policy"] == "purge-exact" else 0)
 
 
 def author_metrics(counts):
