@@ -28,6 +28,21 @@ same predictions. Use `--protocol author` for a separate stratified ten-fold
 experiment or `--protocol both` to request both explicitly. Use the same
 selection for planning, running and exporting.
 
+## Inspect the original source
+
+The [MV-SCVD release](https://github.com/Xiguo-Gu/MV-SCVD/tree/2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb)
+is pinned as the `upstream/` Git submodule. From the repository root,
+fetch and verify the release with one command. No Python setup is required.
+
+```bash
+bash baselines/deep_learning/contract/mv_scvd/run.sh upstream
+```
+
+Use `run.sh verify-upstream` for an offline recheck of the revision and
+[all 21 source checksums](upstream.sha256). The original scripts are for
+comparison. Training runs the independent adapter even if the submodule
+is absent. See [source provenance](UPSTREAM.md) for differences.
+
 ## From an existing checkout
 
 From the repository root, the following runs a small integrity and training

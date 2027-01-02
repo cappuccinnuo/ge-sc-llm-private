@@ -3,6 +3,21 @@
 These checks cover the adapter, data boundaries and scoring pipeline.
 The short training exercises below do not establish benchmark accuracy.
 
+## Optional source checkout
+
+- Compared the 20 Python files and `requirements.txt` with the Git tree at
+  `2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb`. The paths, object IDs and
+  file modes matched. All 21 entries in `upstream.sha256` passed.
+- Tested the sparse checkout with the submodule uninitialized. Both datasets
+  produced 70 planned fits each. The offline source check rejected the missing
+  checkout. With cached Git objects, `run.sh upstream` restored the pinned
+  version. Editing a temporary copy of `TrainAttention.py`
+  triggered a checksum failure. Restoring the file cleared the failure.
+- All 24 CPU tests passed with the source present. Replaying a saved A
+  denial-of-service archive verified all five detached folds. The test used
+  the GitHub connector for source retrieval and a local Git cache for submodule
+  initialization. A fresh network clone was not tested.
+
 ## Inputs and test isolation
 
 The registered inputs produced the following counts. Duplicates count training

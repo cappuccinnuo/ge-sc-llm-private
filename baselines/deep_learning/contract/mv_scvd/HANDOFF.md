@@ -7,6 +7,12 @@ benchmarks. Keep this entry in the candidate group. It does not add a line
 or node localization result. See [execution](README.md), [environment](../../../envs/mv-scvd/README.md),
 [upstream decisions](UPSTREAM.md) and [evidence](VALIDATION.md).
 
+For source review, `bash run.sh upstream` in this directory fetches the
+authors' pinned Git submodule and checks 21 files. Repeat the check offline
+with `bash run.sh verify-upstream`. The separate `verify ARCHIVE` command
+replays predictions. The training launcher leaves the optional checkout
+untouched.
+
 | Dataset | Categories | Category/file pairs | Origins | Default five-fold fits | Optional ten-fold fits |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | A | 7 | 846 | 750 | 70 | 140 |

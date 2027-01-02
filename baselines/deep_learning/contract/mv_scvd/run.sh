@@ -4,6 +4,23 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$here/../../../.."
 env_dir="$PWD/baselines/envs/mv-scvd"
 fail() { echo "MV-SCVD: $*" >&2; exit 2; }
+# The reference source is optional and never imported by the training code.
+if [[ "${1:-}" == upstream || "${1:-}" == verify-upstream ]]; then
+    [[ $# == 1 ]] || fail "Usage: bash run.sh $1"
+    path=baselines/deep_learning/contract/mv_scvd/upstream
+    pin=2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb
+    [[ "$(git rev-parse "HEAD:$path")" == "$pin" ]] || fail "Unexpected upstream gitlink."
+    [[ ! -L "$path" ]] || fail "Refusing a symlink at $path."
+    if [[ "$1" == upstream && ! -e "$path/.git" ]]; then
+        git -c core.autocrlf=false -c http.version=HTTP/1.1 submodule update \
+            --init --depth 1 --checkout -- "$path"
+    fi
+    [[ -e "$path/.git" ]] || fail "Missing upstream checkout. Run bash $here/run.sh upstream."
+    [[ "$(git -C "$path" rev-parse HEAD)" == "$pin" ]] || fail "Unexpected upstream revision."
+    (cd "$here" && sha256sum --check --strict --quiet upstream.sha256)
+    echo "MV_SCVD_UPSTREAM_OK $pin files=$(wc -l < "$here/upstream.sha256")"
+    exit 0
+fi
 [[ -f "$env_dir/setup.sh" && -f baselines/common/inputs.py ]] ||
     fail "Missing shared files. Use baselines/envs/mv-scvd/checkout.paths."
 export PYTHONNOUSERSITE=1 PYTHONUTF8=1 PYTHONHASHSEED=0 PYTHONDONTWRITEBYTECODE=1

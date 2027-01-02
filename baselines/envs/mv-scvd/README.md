@@ -85,6 +85,12 @@ The default total is 140 scored fits. A manual `run.sh` invocation uses
 new launcher and pass the desired commit to `probe` or `start` explicitly.
 The old revision remains selected until you do so.
 
+The sparse checkout includes the submodule registration. To inspect the
+original MV-SCVD code, run `bash "$method/run.sh" upstream` once after
+checkout. This optional step contacts the authors' GitHub repository.
+Use `bash "$method/run.sh" verify-upstream` for subsequent offline checks.
+The automatic launcher does not download or run the authors' scripts.
+
 ## Dependencies and reuse
 
 - The [reference environment](reference-requirements.txt) uses Python

@@ -4,12 +4,25 @@ Cui et al., [Smart contract vulnerability detection method based on multi-view f
 *Applied Soft Computing* 182 (2025), 113557. See sections 4.1–4.3,
 equations (1)–(7), sections 5.1–5.3, Figure 4 and Table 2.
 
-The [public repository](https://github.com/Xiguo-Gu/MV-SCVD/tree/2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb)
-was inspected at `2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb`. This directory
-contains an independent implementation. There is no runtime dependency on
-a writable upstream checkout, pre-exported vectors, original experiment
-files or a patched DGL installation. The public scripts and the paper PDF
-are not redistributed.
+## Original source and benchmark code
+
+The `upstream/` submodule pins [Xiguo-Gu/MV-SCVD](https://github.com/Xiguo-Gu/MV-SCVD/tree/2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb)
+at `2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb`. The parent repository stores
+the Git reference and [SHA-256 manifest](upstream.sha256) for all 20 Python
+files and the original `requirements.txt`. A plain clone or ZIP of the parent
+does not include the contents of the submodule.
+
+In a Git checkout, run `bash run.sh upstream` from this directory to
+initialize the submodule from the authors' repository and verify the source.
+It leaves existing checkouts in place. Run `bash run.sh verify-upstream`
+to check the revision and file contents offline. If either check fails,
+inspect local changes before updating the checkout. The manifest covers
+source and dependencies only. It excludes data, generated graphs and figures.
+
+The benchmark runs the independent implementation in this directory.
+It never imports the submodule, loads the authors' generated graphs,
+installs their requirements or uses their test data. The commands for
+training, export and prediction replay work without the submodule.
 
 ## Reproduction decisions
 
