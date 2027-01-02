@@ -15,3 +15,9 @@ The [two traditional methods](../../traditional/README.md) complete the eight
 comparison rows. Use each dataset’s contract population with positives and
 negatives. Record the aggregation rule for a method that predicts per definition
 inside a Solidity file. See the [shared candidates](../shared/README.md).
+
+## Additional contract candidate
+
+[MV-SCVD](mv_scvd/README.md) runs detached and connected graph encoders
+on A and B2R. The [handoff](mv_scvd/HANDOFF.md) explains the three-view
+fusion, train-only preprocessing and both evaluation protocols.

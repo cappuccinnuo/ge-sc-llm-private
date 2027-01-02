@@ -5,6 +5,7 @@
 | [build-legacy](build-legacy/README.md) | Existing legacy graph preparation |
 | [train](train/README.md) | Compatible trainable methods |
 | [mvd-hg](mvd-hg/README.md) | MVD-HG training and independent V0 geometry |
+| [mv-scvd](mv-scvd/README.md) | MV-SCVD graph preparation and three-view contract classification |
 | [ss-glan](ss-glan/README.md) | SS-GLAN graph preparation, CodeBERT and the two classifiers |
 | [tool-cfg](tool-cfg/README.md) | Checked-in parser and host constraints, installed separately per tool |
 | [tool-slither](tool-slither/README.md) | Standalone Slither comparison |

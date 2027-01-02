@@ -1,0 +1,101 @@
+"""Frozen five-fold tests and a separate, fold-local ten-fold author evaluation."""
+import math
+from collections import Counter
+from statistics import mean, pstdev
+
+from baselines.common.inputs import digest
+from baselines.deep_learning.shared.mvd_hg import evaluation as common
+from baselines.evaluation.scoring import Prediction, _fold, _metrics
+
+PROTOCOLS = {"primary": "file_kfold5", "author": "stratified10"}
+GRADIENTS = ("detached", "connected")
+
+
+def partitions(bench, category, protocol, subset=None):
+    """Keep every test observation and purge identical sources from its training set."""
+    if protocol not in PROTOCOLS or bench.protocol != PROTOCOLS["primary"]:
+        raise ValueError("expected the frozen benchmark and primary or author protocol")
+    doc = bench.split(category, "contract")
+    names = doc["files"]
+    if subset is not None:
+        if not set(subset) <= set(names):
+            raise ValueError("unknown smoke files")
+        names = sorted(subset)
+    if protocol == "primary":
+        tests = [sorted(set(r["test"]).intersection(names)) for r in doc["repeats"]]
+        split_hash = digest(doc)
+    else:
+        # Class labels are used here only for stratification, as with cv=10.
+        from sklearn.model_selection import StratifiedKFold
+        y = [bench.data.labels[category, n].target for n in names]
+        if set(y) != {0, 1} or min(Counter(y).values()) < 10:
+            raise ValueError("ten-fold evaluation requires ten files per class")
+        tests = [[names[i] for i in test] for _, test in
+                 StratifiedKFold(n_splits=10, shuffle=False).split(names, y)]
+        split_hash = digest([bench.name, category, PROTOCOLS[protocol], tests])
+    if sorted(n for test in tests for n in test) != names:
+        raise ValueError("invalid outer test coverage")
+    sources = bench.data.sources[category]
+    rows = []
+    for k, test in enumerate(tests):
+        forbidden = {sources[n].sha256 for n in test}
+        candidates = set(names).difference(test)
+        purged = sorted(n for n in candidates if sources[n].sha256 in forbidden)
+        train = sorted(candidates.difference(purged))
+        if not train or {sources[n].origin for n in train} & {sources[n].origin for n in test}:
+            raise ValueError("empty train fold or shared source identity")
+        rows.append(dict(fold=k, train=train, purged=purged, test=test))
+    return dict(protocol=PROTOCOLS[protocol], split_sha256=split_hash,
+                effective_sha256=digest(rows), folds=rows)
+
+
+def author_metrics(counts):
+    """Accuracy and two-class macro P/R/F1, with zero for undefined ratios."""
+    tp, fp, fn, tn = (counts[k] for k in ("tp", "fp", "fn", "tn"))
+    pos, neg = _metrics(tp, fp, fn), _metrics(tn, fn, fp)
+    return dict(accuracy=(tp + tn) / (tp + fp + fn + tn),
+                **{"macro_" + k: (pos[k] + neg[k]) / 2 for k in pos})
+
+
+def score(bench, category, protocol, role, index, predictions):
+    """Read test targets after validating an exact set of sealed predictions."""
+    test = role["test"]
+    expected = {n for n in test if index[n]["status"] == "ok"}
+    if set(predictions) != expected or any(
+            type(p) is not float or not math.isfinite(p) or not 0 <= p <= 1
+            for p in predictions.values()):
+        raise ValueError("missing, extra or invalid probabilities")
+    flags = {name: p > .5 for name, p in predictions.items()}
+    k = role["fold"]
+    if protocol == "primary":
+        result = common.score_fold(bench, category, "contract", k, flags, index, {})
+    else:
+        records = {(category, n): Prediction(index[n]["status"], flags.get(n, False)) for n in test}
+        result = dict(fold=k, **_fold(bench.data.labels, records, category, "contract", test, common.masks))
+    result["author_metrics"] = author_metrics(result)
+    return result
+
+
+def summarize(protocol, folds):
+    size = 5 if protocol == "primary" else 10
+    if [r["fold"] for r in folds] != list(range(size)):
+        raise ValueError("expected exactly one ordered result per fold")
+    counts = {k: sum(f[k] for f in folds) for k in ("files", "analyzed", "tp", "fp", "fn", "tn")}
+    pooled = _metrics(*(counts[k] for k in ("tp", "fp", "fn", "tn")))
+    success = [f["success_counts"] for f in folds]
+    success_pooled = (_metrics(*(sum(f[k] for f in success) for k in ("tp", "fp", "fn", "tn")))
+                      if counts["analyzed"] else None)
+    if protocol == "primary":
+        base = common.summary("contract", folds)
+        metrics = base["metrics"]
+        success_mean = base["success_only"]
+    else:
+        metrics = {k: mean(f["metrics"][k] for f in folds) for k in pooled}
+        success_mean = ({k: mean(f["success_only"][k] for f in folds) for k in pooled}
+                        if all(f["success_only"] for f in folds) else None)
+    def native(fn):
+        return {k: fn(f["author_metrics"][k] for f in folds) for k in folds[0]["author_metrics"]}
+    return dict(**counts, unit="file", coverage=counts["analyzed"] / counts["files"],
+                aggregation="mean%d" % size, metrics=metrics, success_only=success_mean,
+                author_mean=native(mean), author_std=native(pstdev), pooled_metrics=pooled,
+                pooled_success_only=success_pooled, author_pooled=author_metrics(counts), folds=folds)
