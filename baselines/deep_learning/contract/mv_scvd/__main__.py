@@ -22,14 +22,15 @@ def arguments():
             cmd.add_argument("--limit-per-class", type=int, help="isolated smoke index only")
         if command in ("plan", "smoke", "run", "export"):
             cmd.add_argument("--gradient", "--contract-gradient", choices=("both", *GRADIENTS), default="both")
-            cmd.add_argument("--protocol", choices=("both", *PROTOCOLS), default="both")
+            cmd.add_argument("--protocol", choices=("both", *PROTOCOLS), default="primary")
         if command in ("run", "export", "smoke"):
             cmd.add_argument("--seed", type=int, default=1)
             cmd.add_argument("--node-budget", type=int, default=16000)
             if command == "smoke":
                 cmd.set_defaults(epochs=1, fusion_epochs=1)
             else:
-                cmd.add_argument("--epochs", type=int, default=50)
+                cmd.add_argument("--epochs", type=int, default=50,
+                                 help="graph schedule length (default 50). Detached stops after one update.")
                 cmd.add_argument("--fusion-epochs", type=int, default=20)
         if command == "run":
             cmd.add_argument("--fold", type=int)

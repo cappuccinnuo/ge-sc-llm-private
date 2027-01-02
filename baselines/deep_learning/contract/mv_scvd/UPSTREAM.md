@@ -20,7 +20,7 @@ are not redistributed.
 | Model selection | Section 5.3 describes 128-dimensional metapath2vec inputs and 256-dimensional MODDA outputs. The checkout also has experimental alternatives, including an LSTM invocation in [graph_classification.py](https://github.com/Xiguo-Gu/MV-SCVD/blob/2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb/graph_classification.py#L605-L650). | Use the metapath2vec branch and the heterogeneous graph classifier. See the initialization qualification below. |
 | Paths and pooling | [model_hetero.py](https://github.com/Xiguo-Gu/MV-SCVD/blob/2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb/model_hetero.py#L228-L265) and `get_length_2_metapath` in graph_utils.py | Follow the released path mean and sum of node-type means. This differs from taking a single mean over all nodes, as the paper's description of pooling could suggest. A singleton semantic softmax has weight one. |
 | Gradient boundary | [model_hetero.py](https://github.com/Xiguo-Gu/MV-SCVD/blob/2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb/model_hetero.py#L250-L265) converts pooled values to lists and creates a fresh tensor before the graph classifier. | Both modes compute the same values at identical weights. The detached arm drops the gradient at that boundary. The connected arm keeps graph autograd. |
-| Graph optimization | [graph_classification.py](https://github.com/Xiguo-Gu/MV-SCVD/blob/2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb/graph_classification.py#L81-L94) uses Adam, cross-entropy and OneCycleLR. The script's short default and section 5.3 differ. | Use 50 graph epochs from section 5.3 and the release's schedule. Retain independent training and frozen feature handoffs. |
+| Graph optimization | [graph_classification.py](https://github.com/Xiguo-Gu/MV-SCVD/blob/2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb/graph_classification.py#L81-L94) uses Adam, cross-entropy and OneCycleLR. The script's short default and section 5.3 differ. | Use the release's schedule for 50 connected epochs as in section 5.3. Stop after the first detached head update for the gradient audit. The downstream stages consume frozen features. |
 | Fusion | Paper equations (5)–(7) include all three gated vectors. [TrainAttention.py](https://github.com/Xiguo-Gu/MV-SCVD/blob/2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb/TrainAttention.py#L49-L74) computes a call gate but concatenates only the syntax and control-flow features. | Use three trainable gates, restore the call features and change the temporary classifier input from 512 to 768. |
 | Test access | [TrainAttention.py](https://github.com/Xiguo-Gu/MV-SCVD/blob/2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb/TrainAttention.py#L76-L108) includes optimizer steps on its test loader. [LogisticRegreesion.py](https://github.com/Xiguo-Gu/MV-SCVD/blob/2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb/ClassifierFusion/LogisticRegreesion.py#L41-L54) scales the entire feature array before cross-validation. | Split before any fitting. For each outer fold, learn the graph parameters, attention, scaling and LR using that fold's retained training files. |
 | Evaluation | Section 5.2 defines vulnerable-class precision, recall, F1 and accuracy. The public final LR routine requests `cv=10` with accuracy and macro P/R/F1, and prints NumPy means and standard deviations. The intermediate attention helper separately prints weighted scores. | Report both positive-class and two-class macro metrics under each protocol. The ten-fold rows use the final LR convention and population standard deviation. Preserve the shared five-fold split as the primary comparison. |
@@ -36,13 +36,22 @@ The paper does not provide a distinct training schedule for these embeddings.
 This implementation matches the distribution of that **initial** readout.
 For a start type with k paths, the average of k independent standard
 normal vectors is drawn directly with coordinate standard deviation
-`1 / sqrt(k)`. Inputs with no applicable path contribute zero. A local
-generator keyed by the training seed and the file's typed topology keeps
-the input stable across packing and held-out changes. Identical typed
-topologies therefore share initial draws. This differs from the original
-global node indexing and is not bitwise PyG replay. Neither arm claims
-that skip-gram embeddings were trained. Only the connected arm learns
-the graph attention weights from the view classification loss.
+`1 / sqrt(k)`. Inputs with no applicable path contribute zero.
+
+[The upstream ID assignment](https://github.com/Xiguo-Gu/MV-SCVD/blob/2b58b6dbf0ce52b005af4d18428afe6ebc2c57eb/graph_utils.py#L10-L20)
+numbers nodes consecutively within each type across the combined graph.
+Nodes belonging to different files occupy different embedding rows, even
+when two files have the same typed structure. The release uses one global
+index per type. We reproduce independent draws with a local generator for
+each file and view. Its seed comes from a digest of the view seed and the
+file's stable benchmark ID. No targets, topology, or sample order enter
+the seed. The ID is never a model input. Packing order and batch boundaries
+do not affect the draws. Exact bitwise PyG replay is outside this design.
+
+Earlier revisions keyed the generator by topology. That tied the initial
+features of structural copies. Use fresh runs with `per_file_v2` to avoid
+mixing them with the current results. No skip-gram training is performed.
+Only the connected arm learns graph attention weights from the view loss.
 
 ## Source pins
 

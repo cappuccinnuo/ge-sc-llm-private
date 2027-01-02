@@ -7,14 +7,16 @@ benchmarks. Keep this entry in the candidate group. It does not add a line
 or node localization result. See [execution](README.md), [environment](../../../envs/mv-scvd/README.md),
 [upstream decisions](UPSTREAM.md) and [evidence](VALIDATION.md).
 
-| Dataset | Categories | Category/file pairs | Origins | Primary fits | Author fits |
+| Dataset | Categories | Category/file pairs | Origins | Default five-fold fits | Optional ten-fold fits |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | A | 7 | 846 | 750 | 70 | 140 |
 | B2R | 7 | 3,818 | 2,563 | 70 | 140 |
 
 A source can participate in different binary tasks. Each category, fold,
 dataset, protocol and gradient arm has independent parameters. The counts
-include both arms. Models and fitted transforms are never reused between them.
+include both arms. The default run has **140 scored fits**, with 70 per
+dataset. The ten-fold protocol requires an explicit request. Models and
+fitted transforms are never reused between fits.
 
 ## Which result belongs in the comparison
 
@@ -71,8 +73,12 @@ the same explicit failure policy to our benchmark populations.
 3. Parse individual verified source files before training. Cache only
    label-free typed structures. Graphs have local node IDs. Labels, line
    marks, paths, file names, source tokens and identifiers are excluded from
-   the feature tensors. Structural equality can occur across files after
-   anonymization. These checks cover file identities and exact source copies.
+   the feature tensors. The registered filename serves only as an opaque
+   random stream key together with the view seed. No filename tokens or
+   metadata are encoded. Different files can have identical typed structures
+   after anonymization and still receive independent random node rows.
+   See the [source and graph comparison](VALIDATION.md#source-and-graph-comparison).
+   These checks cover file identities and exact source copies.
    Near clones, common templates and related projects may still span folds.
 4. Build the relation vocabulary from the retained training graphs.
    Test-only paths cannot allocate parameters. No graph connects two files.
@@ -102,17 +108,23 @@ the same explicit failure policy to our benchmark populations.
   See [initial features](UPSTREAM.md) for why the 128-dimensional inputs
   use fixed draws from the released initialization distribution.
 - `training.py` applies one binary classification objective
-  per view using two logits and cross-entropy loss. The 50-epoch graph
-  training uses Adam with the released OneCycleLR schedule (initial learning
+  per view using two logits and cross-entropy loss. The connected arm
+  uses 50 epochs of Adam with the released OneCycleLR schedule (initial learning
   rate 0.0002, maximum 0.005). The final microbatch has its correct example
   weight. One optimizer step covers the entire training fold per epoch.
 - `detached` computes the pooled representation without autograd. Only the
-  graph head is optimized at this step. `connected` carries gradients through
-  pooling into the view encoder. Both arms start from the same seeded
-  weights. Neither propagates the final LR loss into the graphs. Audit
-  fields include first-step gradient norms, pre/post parameter hashes,
-  number of metapaths and head updates. An empty path vocabulary can produce
-  a zero update even when the implementation is connected.
+  graph head receives an update. Keep one step per view to audit the
+  gradient boundary, then stop. The head is discarded and the encoder is
+  frozen. Each view is exported in evaluation mode and fusion is seeded
+  independently. Further head updates cannot affect those exported features.
+  `connected` carries gradients through pooling into the view encoder.
+  Both arms start with the same graph weights and per-file inputs. Neither
+  propagates the final LR loss into the graphs. `settings.epochs` sets the
+  schedule length. Read `graph_epochs` in the run specification, per-view
+  audit and CSV for the actual step count. The specification and CSV also
+  record `initialization=per_file_v2`. Audit fields include first-step
+  gradient norms, pre/post parameter hashes, metapaths and head updates.
+  An empty path vocabulary can produce a zero update even when the implementation is connected.
 - For each view, standardize the 256 exported coordinates using training
   means and sample standard deviations plus 1e-7. Learn three independent
   linear sigmoid gates and multiply them coordinate-wise into the respective

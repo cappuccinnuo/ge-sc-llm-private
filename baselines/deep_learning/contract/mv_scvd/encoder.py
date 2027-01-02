@@ -7,7 +7,6 @@ evaluated in row blocks instead of storing the full two-hop projection.
 from __future__ import annotations
 
 import hashlib
-import json
 from collections import Counter, defaultdict
 from dataclasses import dataclass, replace
 
@@ -55,19 +54,18 @@ def _vocabulary(train_views):
     return tuple(sorted(paths))
 
 
-def _initial(view, counts, seed, dim):
+def _initial(view, counts, seed, dim, record_id):
     """Reproduce the *distribution* of the released MetaPath2Vec readout.
 
     Upstream materializes PyG's initial N(0,1) embedding once per path and
     immediately averages, without a skip-gram update. The mean of k such
-    independent draws is N(0,1/k). Derive a local stream solely from typed
-    topology + seed, never from labels, filenames, fold order or batch size.
+    independent draws is N(0,1/k). Distinct files get distinct node rows
+    even if they share a cached graph. Use the opaque benchmark ID only
+    to select a reproducible stream, independent of packing or fold order.
     """
     types = view["nodes"]
-    canonical = json.dumps([seed, types, sorted(view["edges"])],
-                           separators=(",", ":")).encode()
-    rng = torch.Generator().manual_seed(
-        int.from_bytes(hashlib.sha256(canonical).digest()[:8], "little"))
+    stream = hashlib.sha256(f"mv-scvd-v2/{seed}/{record_id}".encode()).digest()
+    rng = torch.Generator().manual_seed(int.from_bytes(stream[:8], "little"))
     scale = torch.tensor([counts[t] ** -.5 if counts[t] else 0. for t in types])
     return torch.randn(len(types), dim, generator=rng) * scale[:, None]
 
@@ -219,16 +217,16 @@ class ViewEncoder(nn.Module):
                 nn.init.xavier_normal_(self.right[i:i + 1], gain=2 ** .5)
             self.classify = nn.Linear(self.out_features, 2)
 
-    def pack(self, views):
+    def pack(self, views, *, record_ids):
         """Pack files in supplied order. No observed vocabulary is updated here."""
         edges = defaultdict(list)
         features, owners, factors, present = [], [], [], []
         offset = 0
-        for file_id, view in enumerate(views):
+        for file_id, (view, record_id) in enumerate(zip(views, record_ids, strict=True)):
             types = view["nodes"]
             for rel, i, j in _relations(view):
                 edges[rel].append((offset + i, offset + j))
-            features.append(_initial(view, self.counts, self.seed, self.in_features))
+            features.append(_initial(view, self.counts, self.seed, self.in_features, record_id))
             within = Counter(types)
             owners.extend([file_id] * len(types))
             factors.extend(1. / (within[t] * self.counts[t]) if self.counts[t] else 0.

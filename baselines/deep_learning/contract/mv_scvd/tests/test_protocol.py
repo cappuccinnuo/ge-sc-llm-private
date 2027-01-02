@@ -1,5 +1,7 @@
 """Independently check both scoring conventions and the untouched test population."""
+import sys
 import unittest
+from unittest.mock import patch
 from collections import Counter
 from statistics import mean
 
@@ -8,10 +10,24 @@ from sklearn import metrics
 from sklearn.model_selection import StratifiedKFold
 
 from baselines.common.inputs import Benchmark, digest, read_snapshot
-from baselines.deep_learning.contract.mv_scvd.protocol import partitions, score, summarize
+from baselines.deep_learning.contract.mv_scvd.__main__ import arguments
+from baselines.deep_learning.contract.mv_scvd.protocol import graph_epochs, partitions, score, summarize
 
 
 class Evaluation(unittest.TestCase):
+    def test_cli_defaults_and_optional_protocols(self):
+        for command in ("plan", "smoke", "run", "export"):
+            with patch.object(sys, "argv", ["mv_scvd", command, "A"]):
+                args = arguments()
+                self.assertEqual((args.protocol, args.gradient), ("primary", "both"))
+                if command in ("run", "export"):
+                    self.assertEqual(graph_epochs("connected", args.epochs), 50)
+                    self.assertEqual(graph_epochs("detached", args.epochs), 1)
+                    self.assertEqual(args.fusion_epochs, 20)
+            for protocol in ("author", "both"):
+                with patch.object(sys, "argv", ["mv_scvd", command, "B2R", "--protocol", protocol]):
+                    self.assertEqual(arguments().protocol, protocol)
+
     def test_all_frozen_populations_and_shared_membership(self):
         for dataset, expected, groups in [("A", 846, 7), ("B2R", 3818, 14)]:
             bench = Benchmark(dataset)
@@ -21,6 +37,11 @@ class Evaluation(unittest.TestCase):
             self.assertEqual(sum(map(len, bench.data.sources.values())), expected)
             duplicates = set()
             for cat, sources in bench.data.sources.items():
+                # Check the registered bytes before comparing any feature representations.
+                targets = {}
+                for name, source in sources.items():
+                    label = bench.data.labels[cat, name].target
+                    self.assertEqual(targets.setdefault(source.sha256, label), label)
                 frozen = bench.split(cat, "contract")
                 for protocol in ("primary", "author"):
                     plan = partitions(bench, cat, protocol)

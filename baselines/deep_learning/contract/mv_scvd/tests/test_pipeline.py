@@ -69,6 +69,8 @@ class Pipeline(unittest.TestCase):
             table = list(csv.DictReader(f))
         self.assertEqual([r["aggregation"] for r in table], ["mean5", "pooled", "mean10", "pooled"])
         self.assertEqual([r["role"] for r in table], ["headline"] * 2 + ["supplementary"] * 2)
+        self.assertEqual({r["initialization"] for r in table}, {"per_file_v2"})
+        self.assertEqual({r["graph_epochs"] for r in table}, {"1"})
         self.assertEqual(json.loads(summary.with_name("seven_category_means.json").read_bytes()), [])
         bad = self.work / "broken.tar.gz"
         with tarfile.open(archive, "r:gz") as src, tarfile.open(bad, "w:gz") as dst:

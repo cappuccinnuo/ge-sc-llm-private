@@ -14,9 +14,9 @@ B = dict(nodes=["X", "Y", "X", "X"], edges=[[0, 1, "a"], [2, 1, "a"], [1, 3, "a"
 EMPTY = dict(nodes=[], edges=[])
 
 
-def dense(model, view):
+def dense(model, view, record_id):
     """Boolean reachability, attention and pooling without any packing."""
-    x = model.pack([view]).x
+    x = model.pack([view], record_ids=[record_id]).x
     types = view["nodes"]
     graph = torch.zeros(model.out_features)
     for t in set(types):
@@ -63,15 +63,15 @@ class TestEncoder(unittest.TestCase):
         self.assertNotIn(("X", "a", "X", "a"), model.paths)
         self.assertIn(("X", "a", "Y", "b"), model.paths)
         views = [A, B, EMPTY, dict(nodes=["Y"], edges=[])]
-        expected = torch.stack([dense(model, v) for v in views])
+        expected = torch.stack([dense(model, v, i) for i, v in enumerate(views)])
         g = torch.autograd.grad(model.classify(expected).square().sum(), tuple(model.parameters()))
         for streaming in (False, True):
             if streaming:
                 with patch.object(encoder, "_BLOCK", 4), patch.object(encoder, "_EXPAND", 3):
-                    batch = model.pack(iter(views)).to("cpu")
+                    batch = model.pack(iter(views), record_ids=range(len(views))).to("cpu")
                 self.assertTrue(any(b.factors for b in batch.blocks))
             else:
-                batch = model.pack(views)
+                batch = model.pack(views, record_ids=range(len(views)))
             logits, actual = model(batch)
             torch.testing.assert_close(actual, expected, rtol=1e-5, atol=1e-6)
             grads = torch.autograd.grad(logits.square().sum(), tuple(model.parameters()))
@@ -89,7 +89,7 @@ class TestEncoder(unittest.TestCase):
             before = {k: v.detach().clone() for k, v in model.named_parameters()}
             with torch.random.fork_rng(devices=[]):
                 torch.random.default_generator.manual_seed(53)
-                logits, h = model(model.pack([A, B]))
+                logits, h = model(model.pack([A, B], record_ids=[0, 1]))
             self.assertEqual(tuple(h.shape), (2, 256))
             self.assertEqual(h.requires_grad, model.gradient == "connected")
             outputs.append(logits)
@@ -109,24 +109,37 @@ class TestEncoder(unittest.TestCase):
         unseen = dict(nodes=["Z", "Z"], edges=[[0, 1, "new"]])
         model = encoder.ViewEncoder(iter([A, B])).eval()
         self.assertEqual(model.paths, encoder.ViewEncoder([B, A]).paths)
-        alone = model(model.pack([A]))[1][0]
-        batch = model.pack([B, dict(A, filename="anything", labels=[1]), unseen, EMPTY])
+        alone = model(model.pack([A], record_ids=[0]))[1][0]
+        batch = model.pack([B, dict(A, filename="anything", labels=[1]), unseen, EMPTY],
+                           record_ids=[1, 0, 2, 3])
         torch.testing.assert_close(batch.x[len(B["nodes"]):len(B["nodes"]) + len(A["nodes"])],
-                                   model.pack([A]).x, atol=0., rtol=0.)
+                                   model.pack([A], record_ids=[0]).x, atol=0., rtol=0.)
         h = model(batch)[1]
         torch.testing.assert_close(h[1], alone)
         self.assertEqual(int(h[2:].count_nonzero()), 0)
         self.assertFalse(any("new" in path for path in model.paths))
-        self.assertTrue(torch.equal(model(model.pack([A]))[1][0], alone))
+        self.assertTrue(torch.equal(model(model.pack([A], record_ids=[0]))[1][0], alone))
         empty = encoder.ViewEncoder([EMPTY])
-        self.assertEqual(int(empty(empty.pack([B, EMPTY]))[1].count_nonzero()), 0)
+        self.assertEqual(int(empty(empty.pack([B, EMPTY], record_ids=[1, 3]))[1].count_nonzero()), 0)
         with self.assertRaises(ValueError):
-            model.pack([dict(nodes=["Y"], edges=[[-1, 0, "a"]])])
+            model.pack([dict(nodes=["Y"], edges=[[-1, 0, "a"]])], record_ids=[0])
+
+    def test_identical_graphs_get_independent_reproducible_node_rows(self):
+        model = encoder.ViewEncoder([A], seed=1).eval()
+        packed = model.pack([A, A], record_ids=["a", "b"])
+        first, second = packed.x.chunk(2)
+        self.assertFalse(torch.equal(first, second))
+        self.assertTrue(torch.equal(second, model.pack([A], record_ids=["b"]).x))
+        other = encoder.ViewEncoder([A], seed=1, gradient="detached")
+        reordered = other.pack([A, A], record_ids=["b", "a"])
+        self.assertTrue(torch.equal(torch.cat([second, first]), reordered.x))
+        with self.assertRaises(ValueError):
+            model.pack([A, A], record_ids=["a"])
 
     def test_star_keeps_factors(self):
         star = dict(nodes=["X"] * 300 + ["Y"], edges=[[i, 300, "a"] for i in range(300)])
         model = encoder.ViewEncoder([star], heads=2, width=3, dropout=0.)
-        batch = model.pack([star])
+        batch = model.pack([star], record_ids=[0])
         self.assertGreater(len([b for b in batch.blocks if b.factors is not None]), 1)
         logits, _ = model(batch)
         logits.sum().backward()

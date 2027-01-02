@@ -8,8 +8,8 @@ The short training exercises below do not establish benchmark accuracy.
 The registered inputs produced the following counts. Duplicates count training
 observations that are byte-identical to a test file of the same fold, summed
 over the folds **once** per category and protocol. They stay in training, as
-in the other baselines. Training probes recorded below were run at earlier
-revisions that removed them. The graphs are unaffected.
+in the other baselines. The current runs use the same training membership.
+Historical probes are labeled separately.
 
 | Dataset | Test pairs per protocol | Primary duplicate groups spanning folds | Primary duplicates kept | Author duplicates kept |
 | --- | ---: | ---: | ---: | ---: |
@@ -19,18 +19,87 @@ revisions that removed them. The graphs are unaffected.
 Verified the frozen training and test membership, disjoint origin IDs,
 and complete held-out coverage for every category. Each primary training
 list equals the `train` list of the shared split.
-Both protocols together have 210 distinct sets of train/test roles.
-The two arms use identical roles. Primary test sizes, A and B2R split
+The default uses 70 distinct train/test partitions, each evaluated with
+both gradient arms. Primary test sizes, A and B2R split
 hashes, and zero-based fold IDs come from the shared benchmark.
 
 For each real partition, simulated probabilities included ties and
 parser failures. An independent scikit-learn calculation checked positive
 P/R/F1, two-class macro P/R/F1, accuracy, fold means and pooled scores.
-A separate exercise passed simulated probabilities through the full
-420-fold packaging and replay path. These simulations check accounting.
-They do not measure the trained model.
+Using simulated probabilities, exported and independently replayed the
+default 140 fits. Each dataset passed `MV_VERIFY_OK` with 14 runs and
+70 folds. These simulations check accounting only.
 
-## Model checks
+## Source and graph comparison
+
+For each category, grouped the registered files by source SHA-256 and
+checked for contradictory targets. Then compared the ordered node types
+and sorted, typed edges of **all three** views. For each file in a primary
+test fold, counted one match if any training file had the same key.
+An opposite target counts once even if several peers match. These are
+diagnostics on the frozen folds. They never select or remove training rows.
+
+| Dataset | Test files across tasks | Same bytes, opposite target | Same three views | Same three views, any opposite target |
+| --- | ---: | ---: | ---: | ---: |
+| A | 846 | 0 | 114 | 0 |
+| B2R | 3,818 | 0 | 510 | 162 |
+
+No category contained opposite targets on identical bytes, including
+within a fold. The same held for the cleaned source lines used before
+SS-GLAN tokenization. The 162 observations came from 15 distinct graph
+signatures. Of these, 160 observations were in arithmetic and two in time
+manipulation. In 143 cases the training matches had both targets, and
+19 had only the opposite target. Graph equality alone cannot determine
+whether a target is correct.
+
+- Checked 158 arithmetic and two time records against LLMAV's
+  `csvs/sample_of_interest.csv` at `da079440bf2cf4fd803c864ef29aeea8a3da50c3`.
+  All 160 agreed with the original tags. None belonged to the specific
+  [time family reviewed for B2R](../../../../hcg/datasets/DATASET_B2R_DESIGN.md).
+- The other two records were different DAppSCAN versions of
+  `FixedRateSwap.sol`. One had an arithmetic annotation and the other was
+  drawn from the benchmark clean pool. The source hashes differ. For this
+  pair, the AST, CFG and call views had 3,746, 762 and 96 nodes respectively.
+  At seed 1 the new initialization gave different node tensors and different
+  pooled vectors for each of the three views. Independent draws cannot
+  restore source semantics discarded by graph construction.
+- Cross-checked the archived [MANDO-LLM](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/d0165bd3f63bad6e195b5638da89539b338674b4)
+  and [SS-GLAN](https://github.com/cappuccinnuo/ge-sc-llm-private/tree/9a8d13fc2b3d8bd2ce2f823995ff6a29eff3ec9a)
+  results. The dataset and contract split hashes matched for every category
+  and both datasets. All 162 observations were already in their held-out
+  scoring populations. SS-GLAN stored per-file probabilities. MANDO-LLM
+  recorded aggregate scores and included parse failures in the denominator.
+  These checks establish shared test membership only. Each method builds
+  its own inputs.
+
+## Current training checks
+
+Used CPU, the shared folds and `per_file_v2` throughout these checks.
+
+- Ran 28 small real-graph probes covering both datasets, all seven
+  categories and both arms. Each used one epoch per stage. The B2R
+  arithmetic probe included two extra training files with call edges
+  from the diagnostic below. The fused dimension was 768. All three
+  encoders changed in the 14 connected fits and stayed fixed in the
+  14 detached fits.
+- Compared one detached update per view with a test-only reference that
+  completed all 50 updates. Both used the same independent node draws,
+  50-step schedule and 20 fusion epochs. The A reentrancy subset had
+  eight training and two test files. The B2R unchecked-call subset had
+  seven training and three test files. The largest absolute difference
+  in test probability was zero in both comparisons. Encoder, fusion and
+  logistic-regression parameter hashes also matched.
+- Ran 50 connected graph epochs and 20 fusion epochs on small A
+  unchecked-call and B2R time subsets. All three encoders updated.
+- Completed the five full A denial-of-service folds in detached mode
+  with 20 fusion epochs. All 92 test files received scores. Export and
+  independent replay passed. The full two-dataset training run is pending.
+
+## Historical model and environment checks
+
+The following earlier training probes used topology-based draws and
+excluded exact test copies from training. Their numerical diagnostics
+apply to those revisions only. Graph extraction is unchanged.
 
 Ran the two Python environments on Linux x86-64 CPU. A clean setup
 installed the Python 3.8.20 reference interpreter, PyTorch 2.8.0 CPU
@@ -96,7 +165,7 @@ for 20 A releases and 56 B2R releases. Common compilers are reused.
 | Unchecked low-level calls | 190 | 416 | 2 | 418 |
 | **All** | **846** | **3,809** | **9** | **3,818** |
 
-## Additional category probes
+## Historical category probes
 
 A separate smoke exercise covered 2 datasets × 7 categories × 2 protocols
 × 2 gradient modes, for **56 real short fits**. Within each category we
@@ -126,14 +195,14 @@ all three fixed. An empty call graph requires no evaluation exclusion.
 
 Run `bash baselines/deep_learning/contract/mv_scvd/run.sh test` after
 preparing the small A index as shown in [README.md](README.md). The
-compiler-backed case needs the prepared A compiler. The suite has 21 cases.
+compiler-backed case needs the prepared A compiler. The current suite has 24 cases.
 
 | Test module | What it checks |
 | --- | --- |
 | `test_graphs` | Anonymous AST construction, modifiers, direct calls, stable ordering, cache tampering, real compiler probe |
-| `test_encoder` | Sparse and dense forward/gradient agreement, streamed projections, identical initial predictions, held-out isolation |
-| `test_training` | Gate order, both gradient modes, empty call graphs, failed rows and feature perturbation |
-| `test_protocol` | All real split memberships, shared training lists, listed duplicates, score equivalence, invalid probabilities |
+| `test_encoder` | Sparse and dense forward/gradient agreement, streamed projections, per-file draws, initial arm agreement, held-out isolation |
+| `test_training` | Gate order, both gradients, one versus 50 detached updates, empty call graphs, failed rows and feature perturbation |
+| `test_protocol` | CLI defaults, all split memberships, same-byte targets, listed duplicates, score equivalence, invalid probabilities |
 | `test_pipeline` | Training-only targets, resume, configuration changes, incomplete runs, damaged archives and independent replay |
 | `test_parallel` | Capacity, retained warm-up results, ordering, simulated out-of-memory recovery and non-memory errors |
 
@@ -148,6 +217,6 @@ seven skips for unrelated tool or source prerequisites.
 No CUDA device was available for these checks. Worker limits and CUDA
 out-of-memory recovery were tested with simulated resource readings.
 Measure actual peak GPU and host memory on the target machine. Run the
-full 50/20-epoch matrix and retain both verified archives before reporting
-any comparison. The historical paper scores and exact training order have
+default 140 fits and retain both verified archives before reporting any
+comparison. The historical paper scores and exact training order have
 not been independently reproduced.

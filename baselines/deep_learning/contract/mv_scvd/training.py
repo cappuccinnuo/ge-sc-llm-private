@@ -17,6 +17,7 @@ from torch.nn import functional as F
 
 from .encoder import ViewEncoder
 from .graphs import VIEWS, load
+from .protocol import graph_epochs
 
 
 class AttentionFusion(nn.Module):
@@ -68,7 +69,7 @@ def _graph_fit(work, index, train, labels, test, view, gradient, seed, epochs, b
     packed, start = [], 0
     for group in _batches(train, index, view, budget):
         end = start + len(group)
-        packed.append((model.pack(views[start:end]), labels[start:end]))
+        packed.append((model.pack(views[start:end], record_ids=group), labels[start:end]))
         views[start:end] = [None] * len(group)
         start = end
     del views
@@ -77,9 +78,13 @@ def _graph_fit(work, index, train, labels, test, view, gradient, seed, epochs, b
     head_start = _hash(*model.classify.parameters())
     opt = torch.optim.Adam(model.parameters(), lr=.0002)
     schedule = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=.005, total_steps=epochs)
-    trace = dict(metapaths=len(model.paths), initial_sha256=before, batches=len(packed))
+    # Keep the same initial LR in both arms. After the first detached
+    # update only a discarded head could change. Fusion is seeded afresh.
+    steps = graph_epochs(gradient, epochs)
+    trace = dict(metapaths=len(model.paths), initial_sha256=before, batches=len(packed),
+                 graph_epochs=steps)
     model.train()
-    for step in range(epochs):
+    for step in range(steps):
         opt.zero_grad(set_to_none=True)
         # One optimizer update per epoch, including uneven final microbatches.
         total = torch.zeros((), device=device)
@@ -107,7 +112,7 @@ def _graph_fit(work, index, train, labels, test, view, gradient, seed, epochs, b
         del packed
         infer = []
         for group in _batches(test, index, view, budget):
-            batch = model.pack(load(work, index[n])[view] for n in group)
+            batch = model.pack((load(work, index[n])[view] for n in group), record_ids=group)
             infer.append(model(batch.to(device))[1])
         test_h = torch.cat(infer) if infer else fit_h[:0]
     return fit_h, test_h, trace

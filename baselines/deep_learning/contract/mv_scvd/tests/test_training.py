@@ -20,10 +20,10 @@ class Training(unittest.TestCase):
                                  sha256=name, status="ok") for name, row in self.views.items()}
         self.labels = {str(i): i % 2 for i in range(6)}
 
-    def run_fold(self, mode, names):
+    def run_fold(self, mode, names, epochs=2):
         with patch.object(t, "load", lambda work, row: self.views[row["sha256"]]):
             return t.fit(None, self.index, self.labels, names, gradient=mode, device="cpu",
-                         seed=1, epochs=2, fusion_epochs=2, node_budget=11)
+                         seed=1, epochs=epochs, fusion_epochs=2, node_budget=11)
 
     def test_unseen_test_topology_and_order_leave_fit_unchanged(self):
         traces = {}
@@ -39,6 +39,7 @@ class Training(unittest.TestCase):
             self.assertEqual(audit["fusion"]["width"], 768)
             for view in t.VIEWS:
                 stats = audit[view]
+                self.assertEqual(stats["graph_epochs"], 2 if mode == "connected" else 1)
                 self.assertGreater(stats["batches"], 1)
                 self.assertTrue(stats["head_changed"])
                 self.assertGreater(stats["head_grad_l2"], 0)
@@ -51,6 +52,20 @@ class Training(unittest.TestCase):
         for view in t.VIEWS:
             for key in ("initial_sha256", "head_grad_l2"):
                 self.assertEqual(traces["connected"][view][key], traces["detached"][view][key])
+
+    def test_detached_one_update_matches_full_schedule(self):
+        quick, audit = self.run_fold("detached", ["6", "7"], epochs=50)
+        # Force all 50 updates for this comparison only. Both runs retain
+        # the same schedule, file draws, dropout seed and fusion settings.
+        with patch.object(t, "graph_epochs", return_value=50):
+            full, reference = self.run_fold("detached", ["6", "7"], epochs=50)
+        self.assertEqual(quick, full)
+        self.assertEqual(audit["fusion"], reference["fusion"])
+        for view in t.VIEWS:
+            self.assertEqual(audit[view]["graph_epochs"], 1)
+            self.assertEqual(reference[view]["graph_epochs"], 50)
+            self.assertEqual(audit[view]["final_sha256"], reference[view]["final_sha256"])
+            self.assertEqual(audit[view]["head_grad_l2"], reference[view]["head_grad_l2"])
 
     def test_duplicates_missing_views_and_failed_rows(self):
         with self.assertRaisesRegex(ValueError, "identities"):

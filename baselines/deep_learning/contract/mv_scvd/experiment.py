@@ -14,7 +14,7 @@ from statistics import mean
 from baselines.common.datasets import ROOT
 from baselines.common.inputs import digest
 from . import graphs
-from .protocol import HEADLINE, score, summarize
+from .protocol import HEADLINE, graph_epochs, score, summarize
 
 
 def write(path, data):
@@ -64,6 +64,7 @@ def spec(bench, category, plan, index, gradient, settings):
                 split_sha256=plan["split_sha256"], effective_sha256=plan["effective_sha256"],
                 global_sha256=bench.global_sha256, index_sha256=digest(index), code_sha256=code_id(),
                 gradient=gradient, settings=settings, views=list(graphs.VIEWS),
+                graph_epochs=graph_epochs(gradient, settings["epochs"]), initialization="per_file_v2",
                 threshold="p_buggy > 0.5", failure_policy="empty_prediction_v1",
                 scoring="positive_f1" if plan["protocol"] == "file_kfold5" else "macro_f1")
 
@@ -115,7 +116,7 @@ def execute(work, bench, category, protocol, plan, index, gradient, settings,
         else:
             print("MV_TRAIN", bench.name, category, protocol, gradient, k,
                   "train", len(role["train"]), "test", len(role["test"]),
-                  "duplicates", len(role["duplicates"]), flush=True)
+                  "duplicates", len(role["duplicates"]), "graph_epochs", info["graph_epochs"], flush=True)
             index_k, preds, audit, seconds = next(jobs)
             if index_k != k:
                 raise RuntimeError("scheduler returned the wrong fold")
@@ -152,7 +153,7 @@ def report_rows(reports):
     for item in reports:
         info, result = item["spec"], item["summary"]
         base = {k: info[k] for k in ("dataset", "category", "task", "protocol", "gradient",
-                                    "split_sha256", "effective_sha256", "scoring")}
+                                    "graph_epochs", "initialization", "split_sha256", "effective_sha256", "scoring")}
         base["role"] = role(info["protocol"], info["gradient"])
         for pooled in (False, True):
             m = result["pooled_metrics" if pooled else "metrics"]

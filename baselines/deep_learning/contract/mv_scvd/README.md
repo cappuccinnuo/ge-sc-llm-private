@@ -18,9 +18,15 @@ Report `primary` with `connected` in comparison tables. These rows carry
 `role=headline` in `summary.csv`. All other rows are `supplementary`.
 Training uses the same file lists as the other baselines on the shared split.
 
-Both switches default to `both`. The experiment has 140 primary and 280
-author-protocol fits across the two datasets. Each fit includes all three
-views, attention training and LR. Every fit starts from scratch.
+The default is **`--protocol primary --gradient both`**. This gives 140
+contract fits across A and B2R (2 datasets × 7 categories × 5 folds × 2
+arms). Each dataset has 35 connected fits and 35 detached fits. Each fit
+starts from scratch and includes all three views, attention training and LR.
+
+The five-fold reports include accuracy and two-class macro scores from the
+same predictions. Use `--protocol author` for a separate stratified ten-fold
+experiment or `--protocol both` to request both explicitly. Use the same
+selection for planning, running and exporting.
 
 ## From an existing checkout
 
@@ -81,9 +87,14 @@ bash "$m/run.sh" verify "/path/to/mv-scvd-A-DIGEST.tar.gz"
   Append `--fold 0` to `run` to fit just the first fold. Select one protocol
   for `--fold`. Run the same command without `--fold` to resume all folds.
 - Defaults are `--seed 1 --epochs 50 --fusion-epochs 20 --node-budget 16000`.
-  The seed controls training. Split membership is frozen separately.
+  The graph schedule is 50 epochs. Connected completes it. Detached stops
+  after the first head update and gradient check. Both arms train the three
+  fusion gates for 20 epochs. The seed controls training and independent
+  per-file node draws. Split membership is frozen separately.
   A change in the code, graph index, training settings or hardware identity
   creates a different run. Supply the same settings to `run` and `export`.
+  Runs from the earlier topology-based initialization need fresh predictions.
+  Verified graph caches can be reused.
 - `WORKERS` controls CPU graph preparation. On GPU, `--parallel auto` measures
   a real fold and permits up to four simultaneous workers based on
   available resources. CPU auto uses serial training. Use `--parallel 1`

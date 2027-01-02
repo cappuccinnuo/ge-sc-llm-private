@@ -30,9 +30,11 @@ mv mv-scvd-pro.sh.tmp mv-scvd-pro.sh &&
 bash mv-scvd-pro.sh probe "$rev"
 ```
 
-`probe` checks setup and tests, validates both plans and exercises the
-A access-control subset with ten files per class. To continue at the
-recorded revision, run the following commands in the same shell.
+`probe` checks setup and tests, validates the plans for A and B2R and
+exercises the A access-control subset with ten files per class. The default
+plan prints `contract_fits 70 gradient connected detached` for each dataset.
+To continue at the recorded revision, run the following commands in the
+same shell.
 
 ```bash
 bash mv-scvd-pro.sh start
@@ -76,8 +78,12 @@ done
 After the checks, proceed with the [method commands](../../deep_learning/contract/mv_scvd/README.md)
 or invoke `bash "$method/pro.sh" run` from the clean checkout with
 `MV_SCVD_HOME` set to the parent of its intended `work` directory. The
-launcher runs preparation, checks, a smoke test, both training protocols
-and export with independent replay. A manual `run.sh` invocation uses `MV_SCVD_WORK` directly.
+launcher runs preparation, checks, a smoke test, the shared five-fold
+experiment with both gradient arms, and export with independent replay.
+The default total is 140 scored fits. A manual `run.sh` invocation uses
+`MV_SCVD_WORK` directly. When upgrading a pinned work root, download the
+new launcher and pass the desired commit to `probe` or `start` explicitly.
+The old revision remains selected until you do so.
 
 ## Dependencies and reuse
 
@@ -98,7 +104,8 @@ and export with independent replay. A manual `run.sh` invocation uses `MV_SCVD_W
 
 | Variable | Scope |
 | --- | --- |
-| `MV_SCVD_PROTOCOL`, `MV_SCVD_GRADIENT` | Launcher training and export only. Defaults to `both` for each. Alternatives are `primary` or `author`, and `connected` or `detached`. |
+| `MV_SCVD_PROTOCOL` | Default `primary` runs the shared five folds. Select `author` for ten folds or `both` for both protocols. Applies to launcher planning, smoke, training and export. |
+| `MV_SCVD_GRADIENT` | Default `both`. Select `connected` or `detached` for one arm. Applies to the same launcher stages. |
 | `TORCH_WHEEL` | `auto`, `cpu` or `cu128`. A managed train environment remembers the backend. Use a new work root to switch. |
 | `MV_SCVD_PARALLEL` | Fold concurrency cap for training. GPU `auto` uses up to four workers after a measured first fold. CPU `auto` and `1` are serial. |
 | `MV_SCVD_PARSE_TIMEOUT` | Positive integer seconds per file, default 600. Repeat `prepare` to retry failed files. |

@@ -70,7 +70,8 @@ git diff --quiet HEAD -- || fail "Uncommitted changes in checkout."
 echo "MV_SCVD_REV $rev"
 launch() { bash "$method/run.sh" "$@"; }
 launch setup
-for ds in A B2R; do launch plan "$ds"; done
+options=(--protocol "${MV_SCVD_PROTOCOL:-primary}" --gradient "${MV_SCVD_GRADIENT:-both}")
+for ds in A B2R; do launch plan "$ds" "${options[@]}"; done
 
 # Reuse verified source and compiler inputs only. Do not mutate sibling workspaces.
 python="${MV_SCVD_PYTHON:-$MV_SCVD_WORK/train-venv/bin/python}"
@@ -95,9 +96,8 @@ done
 if [[ "$action" == probe ]]; then
     launch prepare A --category access_control --limit-per-class 10
     launch test
-    for step in check smoke; do
-        launch "$step" A --category access_control --limit-per-class 10
-    done
+    launch check A --category access_control --limit-per-class 10
+    launch smoke A --category access_control --limit-per-class 10 "${options[@]}"
     echo "MV_SCVD_PROBE_OK"
     exit 0
 fi
@@ -106,11 +106,10 @@ for ds in A B2R; do
     launch check "$ds"
     if [[ "$ds" == A ]]; then
         launch test
-        launch smoke A --category access_control
+        launch smoke A --category access_control "${options[@]}"
     fi
 done
 for ds in A B2R; do
-    options=(--protocol "${MV_SCVD_PROTOCOL:-both}" --gradient "${MV_SCVD_GRADIENT:-both}")
     launch run "$ds" "${options[@]}"
     launch export "$ds" "${options[@]}" | tee "$home/export-$ds.log"
     archive="$(sed -n 's/^MV_EXPORT \(.*\) folds [0-9][0-9]* sha256 .*$/\1/p' "$home/export-$ds.log")"

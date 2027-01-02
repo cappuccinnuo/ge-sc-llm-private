@@ -14,6 +14,13 @@ GRADIENTS = ("connected", "detached")
 HEADLINE = ("file_kfold5", "connected")
 
 
+def graph_epochs(gradient, requested):
+    """Keep the first head update for the gradient audit in the frozen arm."""
+    if gradient not in GRADIENTS or requested < 1:
+        raise ValueError("invalid graph training configuration")
+    return 1 if gradient == "detached" else requested
+
+
 def partitions(bench, category, protocol, subset=None):
     """Keep the shared membership: train on every file outside the test fold.
 
