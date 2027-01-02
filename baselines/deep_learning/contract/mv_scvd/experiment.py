@@ -14,7 +14,7 @@ from statistics import mean
 from baselines.common.datasets import ROOT
 from baselines.common.inputs import digest
 from . import graphs
-from .protocol import score, summarize
+from .protocol import HEADLINE, score, summarize
 
 
 def write(path, data):
@@ -115,7 +115,7 @@ def execute(work, bench, category, protocol, plan, index, gradient, settings,
         else:
             print("MV_TRAIN", bench.name, category, protocol, gradient, k,
                   "train", len(role["train"]), "test", len(role["test"]),
-                  "purged", len(role["purged"]), flush=True)
+                  "duplicates", len(role["duplicates"]), flush=True)
             index_k, preds, audit, seconds = next(jobs)
             if index_k != k:
                 raise RuntimeError("scheduler returned the wrong fold")
@@ -141,6 +141,11 @@ def execute(work, bench, category, protocol, plan, index, gradient, settings,
     return dict(spec=info, path=str(path.relative_to(work)), summary=summary)
 
 
+def role(protocol, gradient):
+    """Label the one arm meant for comparison tables."""
+    return "headline" if (protocol, gradient) == HEADLINE else "supplementary"
+
+
 def report_rows(reports):
     """Category results, weighted only by the stated aggregation."""
     rows = []
@@ -148,6 +153,7 @@ def report_rows(reports):
         info, result = item["spec"], item["summary"]
         base = {k: info[k] for k in ("dataset", "category", "task", "protocol", "gradient",
                                     "split_sha256", "effective_sha256", "scoring")}
+        base["role"] = role(info["protocol"], info["gradient"])
         for pooled in (False, True):
             m = result["pooled_metrics" if pooled else "metrics"]
             success = result["pooled_success_only" if pooled else "success_only"]
@@ -179,8 +185,9 @@ def publish(work, reports, export=False):
         values = {m: mean(r[m] for r in subset) for m in
                   ("precision", "recall", "f1", "clean_f1", "accuracy", "macro_precision",
                    "macro_recall", "macro_f1")}
-        overall.append(dict(protocol=key[0], gradient=key[1], aggregation=key[2], **values))
-        print("MV_SEVEN", *key, "positive_f1=%.5f macro_f1=%.5f" % (values["f1"], values["macro_f1"]))
+        overall.append(dict(protocol=key[0], gradient=key[1], aggregation=key[2],
+                            role=role(*key[:2]), **values))
+        print("MV_SEVEN", *key, role(*key[:2]), "positive_f1=%.5f macro_f1=%.5f" % (values["f1"], values["macro_f1"]))
     dataset = reports[0]["spec"]["dataset"]
     out = work / "reports" / dataset / digest([r["spec"] for r in reports])
     csvfile = io.StringIO()

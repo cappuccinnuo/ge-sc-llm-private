@@ -40,7 +40,7 @@ class Pipeline(unittest.TestCase):
         def simulate(work, index, targets, test, **kwargs):
             role, = [r for r in plan["folds"] if r["test"] == test]
             self.assertEqual(sorted(targets), role["train"])
-            self.assertFalse(set(targets).intersection(role["purged"] + test))
+            self.assertFalse(set(targets).intersection(test))
             return {n: .7 if i % 3 else .5 for i, n in enumerate(test)
                     if index[n]["status"] == "ok"}, {}
         with patch.object(training, "fit", side_effect=simulate) as mock, contextlib.redirect_stdout(self.output):
@@ -68,6 +68,7 @@ class Pipeline(unittest.TestCase):
         with summary.open() as f:
             table = list(csv.DictReader(f))
         self.assertEqual([r["aggregation"] for r in table], ["mean5", "pooled", "mean10", "pooled"])
+        self.assertEqual([r["role"] for r in table], ["headline"] * 2 + ["supplementary"] * 2)
         self.assertEqual(json.loads(summary.with_name("seven_category_means.json").read_bytes()), [])
         bad = self.work / "broken.tar.gz"
         with tarfile.open(archive, "r:gz") as src, tarfile.open(bad, "w:gz") as dst:

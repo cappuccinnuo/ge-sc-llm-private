@@ -12,14 +12,14 @@ from baselines.deep_learning.contract.mv_scvd.protocol import partitions, score,
 
 
 class Evaluation(unittest.TestCase):
-    def test_all_frozen_populations_and_decontamination(self):
+    def test_all_frozen_populations_and_shared_membership(self):
         for dataset, expected, groups in [("A", 846, 7), ("B2R", 3818, 14)]:
             bench = Benchmark(dataset)
             bench.verify()
             pins = read_snapshot(dataset)
             self.assertEqual(len(bench.data.sources), 7)
             self.assertEqual(sum(map(len, bench.data.sources.values())), expected)
-            purged = set()
+            duplicates = set()
             for cat, sources in bench.data.sources.items():
                 frozen = bench.split(cat, "contract")
                 for protocol in ("primary", "author"):
@@ -34,15 +34,16 @@ class Evaluation(unittest.TestCase):
                         tests = [[names[j] for j in test] for _, test in StratifiedKFold(10).split(names, y)]
                     self.assertEqual([f["test"] for f in plan["folds"]], tests)
                     self.assertEqual(Counter(n for t in tests for n in t), Counter(names))
-                    for f in plan["folds"]:
+                    for f, test in zip(plan["folds"], tests):
                         held = {sources[n].sha256 for n in f["test"]}
-                        self.assertFalse(held.intersection(sources[n].sha256 for n in f["train"]))
-                        self.assertEqual(sorted(f["train"] + f["test"] + f["purged"]), names)
-                        for n in f["purged"]:
-                            self.assertIn(sources[n].sha256, held)
-                            if protocol == "primary":
-                                purged.add((cat, sources[n].sha256))
-            self.assertEqual(len(purged), groups)
+                        self.assertEqual(f["train"], sorted(set(names).difference(test)))
+                        self.assertEqual(f["duplicates"], [n for n in f["train"] if sources[n].sha256 in held])
+                        if protocol == "primary":
+                            duplicates.update((cat, sources[n].sha256) for n in f["duplicates"])
+                    if protocol == "primary":
+                        for f, r in zip(plan["folds"], frozen["repeats"]):
+                            self.assertEqual(f["train"], sorted(r["train"]))
+            self.assertEqual(len(duplicates), groups)
 
     def test_primary_and_native_against_sklearn(self):
         b, cat = Benchmark("A"), "access_control"

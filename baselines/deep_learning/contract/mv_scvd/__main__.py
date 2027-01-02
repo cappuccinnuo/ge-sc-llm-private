@@ -85,7 +85,7 @@ def main():
             for proto in protocols:
                 doc = partitions(bench, cat, proto)
                 print("MV_PLAN", cat, doc["protocol"], "test", [len(f["test"]) for f in doc["folds"]],
-                      "purged", sum(len(f["purged"]) for f in doc["folds"]), doc["split_sha256"])
+                      "duplicates", sum(len(f["duplicates"]) for f in doc["folds"]), doc["split_sha256"])
         total = len(categories) * len(gradients) * sum(5 if p == "primary" else 10 for p in protocols)
         print("MV_PLAN_OK", bench.name, "contract_fits", total, "gradient", *gradients)
         return

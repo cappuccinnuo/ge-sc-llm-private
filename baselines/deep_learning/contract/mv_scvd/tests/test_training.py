@@ -56,8 +56,8 @@ class Training(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "identities"):
             self.run_fold("connected", ["1"])
         self.index["7"]["sha256"] = "0"
-        with self.assertRaisesRegex(ValueError, "content"):
-            self.run_fold("connected", ["7"])
+        # Byte-identical files under another name follow the shared split.
+        self.assertEqual(set(self.run_fold("connected", ["7"])[0]), {"7"})
         self.index["7"]["sha256"] = "7"
         for row in self.views.values():
             row["cg"] = dict(nodes=[], edges=[])

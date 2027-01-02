@@ -8,11 +8,18 @@ from baselines.deep_learning.shared.mvd_hg import evaluation as common
 from baselines.evaluation.scoring import Prediction, _fold, _metrics
 
 PROTOCOLS = {"primary": "file_kfold5", "author": "stratified10"}
-GRADIENTS = ("detached", "connected")
+GRADIENTS = ("connected", "detached")
+# Fixed before the full runs. The paper describes learned graph features, so
+# the connected arm on the shared folds is the number for comparison tables.
+HEADLINE = ("file_kfold5", "connected")
 
 
 def partitions(bench, category, protocol, subset=None):
-    """Keep every test observation and purge identical sources from its training set."""
+    """Keep the shared membership: train on every file outside the test fold.
+
+    Files with the same bytes as a test file stay in training, as they do for
+    the other baselines. They are listed per fold for reporting only.
+    """
     if protocol not in PROTOCOLS or bench.protocol != PROTOCOLS["primary"]:
         raise ValueError("expected the frozen benchmark and primary or author protocol")
     doc = bench.split(category, "contract")
@@ -38,13 +45,12 @@ def partitions(bench, category, protocol, subset=None):
     sources = bench.data.sources[category]
     rows = []
     for k, test in enumerate(tests):
-        forbidden = {sources[n].sha256 for n in test}
-        candidates = set(names).difference(test)
-        purged = sorted(n for n in candidates if sources[n].sha256 in forbidden)
-        train = sorted(candidates.difference(purged))
+        held = {sources[n].sha256 for n in test}
+        train = sorted(set(names).difference(test))
         if not train or {sources[n].origin for n in train} & {sources[n].origin for n in test}:
             raise ValueError("empty train fold or shared source identity")
-        rows.append(dict(fold=k, train=train, purged=purged, test=test))
+        duplicates = [n for n in train if sources[n].sha256 in held]
+        rows.append(dict(fold=k, train=train, duplicates=duplicates, test=test))
     return dict(protocol=PROTOCOLS[protocol], split_sha256=split_hash,
                 effective_sha256=digest(rows), folds=rows)
 

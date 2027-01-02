@@ -161,9 +161,6 @@ def fit(work, index, targets, heldout, *, gradient, device, seed, epochs, fusion
     """The caller supplies a training-only label map. Parse failures never enter fitting."""
     if not targets or not heldout or set(targets).intersection(heldout):
         raise ValueError("invalid training and test identities")
-    hashes = {index[n]["sha256"] for n in heldout}
-    if any(index[n]["sha256"] in hashes for n in targets):
-        raise ValueError("training includes test content")
     train = sorted(n for n in targets if index[n]["status"] == "ok")
     if {targets[n] for n in train} != {0, 1}:
         raise ValueError("both classes required among successfully parsed training files")
