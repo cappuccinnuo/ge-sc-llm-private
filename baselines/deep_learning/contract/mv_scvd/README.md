@@ -11,8 +11,12 @@ attention representation. Logistic regression makes the final decision.
 | --- | --- | --- |
 | `--protocol` | `primary` | Frozen MANDO-HGT tests, equal mean of five positive-class F1 scores |
 | | `author` | Ten stratified folds, mean accuracy and two-class macro precision, recall and F1 |
-| `--gradient` | `detached` | Reproduce the released pooling gradient cut |
-| | `connected` | Update each graph encoder from its own binary classification loss |
+| `--gradient` | `connected` | **Headline arm.** Update each graph encoder from its own binary classification loss |
+| | `detached` | Supplementary arm. Reproduce the released pooling gradient cut |
+
+Report `primary` with `connected` in comparison tables. These rows carry
+`role=headline` in `summary.csv`. All other rows are `supplementary`.
+Training uses the same file lists as the other baselines on the shared split.
 
 Both switches default to `both`. The experiment has 140 primary and 280
 author-protocol fits across the two datasets. Each fit includes all three

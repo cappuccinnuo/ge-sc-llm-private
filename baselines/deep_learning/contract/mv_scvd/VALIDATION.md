@@ -5,17 +5,20 @@ The short training exercises below do not establish benchmark accuracy.
 
 ## Inputs and test isolation
 
-The registered inputs produced the following counts. Purges count removed
-training observations over the folds **once** per category and protocol,
-before repeating the same roles for the two gradient modes.
+The registered inputs produced the following counts. Duplicates count training
+observations that are byte-identical to a test file of the same fold, summed
+over the folds **once** per category and protocol. They stay in training, as
+in the other baselines. Training probes recorded below were run at earlier
+revisions that removed them. The graphs are unaffected.
 
-| Dataset | Test pairs per protocol | Primary duplicate groups spanning folds | Primary purges | Author purges |
+| Dataset | Test pairs per protocol | Primary duplicate groups spanning folds | Primary duplicates kept | Author duplicates kept |
 | --- | ---: | ---: | ---: | ---: |
 | A | 846 | 7 | 14 | 14 |
 | B2R | 3,818 | 14 | 29 | 26 |
 
-Verified the frozen test membership, disjoint training/test origin IDs
-and SHA-256 values, and complete held-out coverage for every category.
+Verified the frozen training and test membership, disjoint origin IDs,
+and complete held-out coverage for every category. Each primary training
+list equals the `train` list of the shared split.
 Both protocols together have 210 distinct sets of train/test roles.
 The two arms use identical roles. Primary test sizes, A and B2R split
 hashes, and zero-based fold IDs come from the shared benchmark.
@@ -130,7 +133,7 @@ compiler-backed case needs the prepared A compiler. The suite has 21 cases.
 | `test_graphs` | Anonymous AST construction, modifiers, direct calls, stable ordering, cache tampering, real compiler probe |
 | `test_encoder` | Sparse and dense forward/gradient agreement, streamed projections, identical initial predictions, held-out isolation |
 | `test_training` | Gate order, both gradient modes, empty call graphs, failed rows and feature perturbation |
-| `test_protocol` | All real split memberships, exact duplicate purging, score equivalence, invalid probabilities |
+| `test_protocol` | All real split memberships, shared training lists, listed duplicates, score equivalence, invalid probabilities |
 | `test_pipeline` | Training-only targets, resume, configuration changes, incomplete runs, damaged archives and independent replay |
 | `test_parallel` | Capacity, retained warm-up results, ordering, simulated out-of-memory recovery and non-memory errors |
 

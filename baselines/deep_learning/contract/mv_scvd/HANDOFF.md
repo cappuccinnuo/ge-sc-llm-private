@@ -18,14 +18,18 @@ include both arms. Models and fitted transforms are never reused between them.
 
 ## Which result belongs in the comparison
 
-Keep both arms visible even when their scores disagree. The detached arm
-matches the public code's graph gradient boundary. The connected arm is
-an explicit correction. Selecting the better arm on the reported test
-folds creates selection bias.
+**The connected arm on `file_kfold5` is the headline result.** This was
+fixed on 2 January 2027, before any full run. The paper describes graph
+features learned with attention, and only the connected arm learns them.
+Report the detached arm beside it as the released-code variant, because the
+public code cuts that gradient. Keep both visible even when their scores
+disagree. Do not swap them after seeing the scores, since choosing the better
+arm on the reported test folds creates selection bias. `role` in
+`summary.csv` and `seven_category_means.json` marks the headline rows.
 
 | Question | Rows in `summary.csv` | Read |
 | --- | --- | --- |
-| Comparison with MANDO-LLM and other V0 contract runs | `protocol=file_kfold5` and `aggregation=mean5` | `precision`, `recall`, `f1` for the vulnerable class |
+| Comparison with MANDO-LLM and other V0 contract runs | `role=headline` and `aggregation=mean5` | `precision`, `recall`, `f1` for the vulnerable class |
 | Paper definitions in section 5.2 | Either protocol, identified explicitly | Positive-class P/R/F1 and `accuracy` |
 | Public final LR scoring convention | `protocol=stratified10` and `aggregation=mean10` | `accuracy` and `macro_precision`, `macro_recall`, `macro_f1` with their `_std` columns |
 | Sensitivity to fold size | Same protocol, `aggregation=pooled` | Recomputed metrics using the sum of held-out confusion matrices |
@@ -55,14 +59,15 @@ the same explicit failure policy to our benchmark populations.
    applies unshuffled `StratifiedKFold(10)` to the canonical ordered filenames
    in each task. Labels enter the stratifier only for this split. A smoke
    cohort also uses labels for balanced sampling and cannot be scored as a run.
-2. In each fold, retain every test file. Remove any training file with a
-   source SHA-256 present in that category's test set. Assert disjoint origin
-   IDs and hashes, and verify exact test coverage over the outer folds.
-   The protocol records both the original split digest and the effective
-   train/test/purged lists and digest. This **changes training membership**
-   where exact copies cross the original folds. Compare with historical
-   baselines with that qualification. Identical test lists alone do not imply
-   identical training lists.
+2. Use the shared fold membership unchanged, so training lists are identical
+   to those of the other baselines. Assert disjoint origin IDs and verify
+   exact test coverage over the outer folds. Distinct origins can hold the
+   same bytes. Such copies of a test file **stay in training** and are
+   listed per fold under `duplicates`. They number 14 on A and 29 on B2R,
+   summed over the primary folds. This overlap affects every method on
+   the shared split. To remove it, move all methods to the
+   [`grouped_kfold5` protocol](../../../common/README.md) together.
+   Revision 1daf07c removed these copies for MV-SCVD only.
 3. Parse individual verified source files before training. Cache only
    label-free typed structures. Graphs have local node IDs. Labels, line
    marks, paths, file names, source tokens and identifiers are excluded from
@@ -76,7 +81,7 @@ the same explicit failure policy to our benchmark populations.
    their statistics from training examples. There is no global scaler, test
    optimizer step, validation-driven checkpoint choice or threshold search.
 5. Save probabilities before reading targets for scoring. The fit API rejects
-   shared names and shared source hashes even when called outside the CLI.
+   shared names even when called outside the CLI.
    Export validates every fold and recomputes scores. The independent
    `verify` command reads the archived metadata and replays the same rules
    against the frozen benchmark, without calling a fitting routine.
