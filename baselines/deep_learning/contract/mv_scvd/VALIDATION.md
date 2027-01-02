@@ -36,11 +36,19 @@ for 20 A releases and 56 B2R releases. Common compilers are reused.
 
 - A full graph build and check covered 846 category/file pairs and
   743 distinct graph cache keys. All A files parsed.
-- Verified the pinned source material for all B2R pairs. Exercised real
-  B2R parsing and both training arms. A large input exceeded an initial
-  120-second trial limit and parsed in approximately 243 seconds on retry.
-  The default is now 600 seconds per file. Use `check B2R` and inspect
-  the per-category counts before interpreting the results.
+- Verified source bytes for all 3,818 B2R pairs. The first pass built
+  2,541 of 2,545 distinct graphs. Four inputs exceeded the initial
+  120-second timeout and accounted for nine category/file pairs. All
+  four succeeded on a separate run of the committed parser with its
+  600-second limit. Their parsing times were approximately 104, 320,
+  324 and 224 seconds. The first pass and retries together covered the
+  entire population. These were two builds with separate cache identities.
+  The only change in the graph module was the timeout policy.
+- Checked the graph payload hashes, the three view keys and all edge
+  endpoints against node counts for both datasets. Confirmed identical
+  extraction routines across the two builds. Retained the original
+  statuses in the initial index. Use `prepare` followed by `check` in
+  the committed checkout to generate and inspect a fresh index.
 - On 10 positive and 10 negative access-control files from each dataset,
   trained a one-epoch probe under each protocol and gradient combination.
   In all eight cases the fused width was 768 and every gate had a nonzero
@@ -60,10 +68,56 @@ for 20 A releases and 56 B2R releases. Common compilers are reused.
   detached arm and one epoch per neural stage. All 92 test files were
   scored. Export and independent replay agreed. This was a pipeline
   check with shortened training.
-- Checked a clean sparse file selection using local Git objects and
-  the launcher probe. Setup, both complete plans, the real A subset and
-  the four probe fits succeeded. The launcher rejects an invalid revision
-  and concurrent use of its work root.
+- After pushing [the implementation](https://github.com/cappuccinnuo/ge-sc-llm-private/commit/22481cffb7727b3a8ccc54d1049337f5bc3458bb),
+  fetched its launcher from the raw GitHub URL and compared it with the
+  staged file. The launcher performed a separate sparse checkout from
+  GitHub into an empty work root. Reusing the verified compilers and
+  explicit interpreters, it passed setup, both plans, all 21 tests and
+  the four A access-control probe fits, ending in `MV_SCVD_PROBE_OK`.
+  Clean installation was tested separately. The launcher also rejects
+  an invalid revision and concurrent use of its work root.
+- Executed two independent CPU training jobs both serially and in two
+  spawned processes. Their per-file probabilities and audit dictionaries
+  matched exactly. Elapsed times were excluded from this comparison.
+
+## Verified graph coverage
+
+| Task | A pairs | B2R first pass | B2R successful retries | B2R total |
+| --- | ---: | ---: | ---: | ---: |
+| Access control | 114 | 303 | 1 | 304 |
+| Arithmetic | 120 | 1,461 | 3 | 1,464 |
+| Denial of service | 92 | 506 | 2 | 508 |
+| Front running | 88 | 242 | 0 | 242 |
+| Reentrancy | 142 | 377 | 1 | 378 |
+| Time manipulation | 100 | 504 | 0 | 504 |
+| Unchecked low-level calls | 190 | 416 | 2 | 418 |
+| **All** | **846** | **3,809** | **9** | **3,818** |
+
+## Additional category probes
+
+A separate smoke exercise covered 2 datasets × 7 categories × 2 protocols
+× 2 gradient modes, for **56 real short fits**. Within each category we
+selected small verified files from fold zero of each protocol (three per
+class for training and one per class for testing, ordered by source size
+and name). We took the union of the two probe cohorts, then intersected
+it with each protocol's own retained training and test lists. All fits
+used one epoch per neural stage. This deliberately small cohort has no
+performance interpretation.
+
+| Observation | Fits |
+| --- | ---: |
+| Detached, all encoders unchanged | 28 / 28 |
+| Connected, HAST and HCFG changed | 28 / 28 |
+| Connected, HFCG changed with training call edges present | 26 / 26 |
+| Connected, no call edges in the training subset | 2 / 28 |
+
+Both edge-free cases were B2R arithmetic. Keeping those results, we ran
+a separate diagnostic that added two files from the intersection of
+the two **training** lists. They supplied three call edges in total.
+With two epochs per stage and unchanged test files, the first-step call
+encoder gradient norms were 0.10099 (primary) and 0.08058 (author).
+Each connected run changed all three encoders. Both detached runs kept
+all three fixed. An empty call graph requires no evaluation exclusion.
 
 ## Repeatable tests
 
