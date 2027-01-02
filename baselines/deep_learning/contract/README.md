@@ -16,6 +16,13 @@ comparison rows. Use each dataset’s contract population with positives and
 negatives. Record the aggregation rule for a method that predicts per definition
 inside a Solidity file. See the [shared candidates](../shared/README.md).
 
+## MRN-GCN contract adaptation
+
+[MRN-GCN](mrn_gcn/README.md) trains with one contract label per source file,
+using nested function graphs and the maximum function logit margin.
+See the [standalone setup](../../envs/mrn-gcn/README.md) and
+[handoff](mrn_gcn/HANDOFF.md) for the shared five-fold A and B2R runs.
+
 ## Additional contract candidate
 
 [MV-SCVD](mv_scvd/README.md) runs detached and connected graph encoders

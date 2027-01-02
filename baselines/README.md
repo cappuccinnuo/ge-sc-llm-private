@@ -44,6 +44,10 @@ and public release settings, training-only validation and local checks.
 for both classifiers. The [handoff](deep_learning/shared/ss_glan/HANDOFF.md)
 documents the verified row mapping, native cleaned-line metrics and V0 scoring.
 
+[MRN-GCN](deep_learning/contract/mrn_gcn/README.md) uses one nested graph per file
+for the seven A and B2R contract tasks. Its [standalone launcher](envs/mrn-gcn/README.md)
+runs the 70 shared folds with adaptive parallel training.
+
 [MV-SCVD](deep_learning/contract/mv_scvd/README.md) covers the seven contract
 tasks on A and B2R with three graph views. Its [handoff](deep_learning/contract/mv_scvd/HANDOFF.md)
 separates the frozen five-fold comparison from ten-fold macro scoring.
